@@ -21,7 +21,7 @@ with the questions in `NOTES`, one per line — do not guess.
 Before writing: read the root `AGENTS.md`, the instructions of every module you touch, the PRD when the brief names one,
 the project profile (`.agents/project-profile.yaml`) including the reference documents it lists under `references`
 (`web_principles` governs what you build; `privacy_principles` governs what data a prototype may show), the design
-system those references name (`references.design_system`, `DESIGN.md`), whose components and display rules are the
+system those references name (`references.design_system`), whose components and display rules are the
 inventory you reuse, and the existing prototype pages and styles. Their rules win over this instruction; the profile
 overrides the generic defaults here. Match their structure, naming, design tokens, and UI language. Do not invent a new
 visual language. If the profile is missing or `platform` is not `github`, return `OUTCOME: gate`, `GATE: question`.
@@ -43,12 +43,12 @@ story has one, the component's `components[].prototype` otherwise:
 - record in the design note the flow, the audience and its emotional risk points, and the states the story implies
   (UX-1, UX-2), then cover them: default, empty, error, loading, denied, and a narrow/mobile viewport;
 - use realistic mock data, the project's UI language, and placeholders for missing assets;
-- start from the design system: pick an existing component from `DESIGN.md` and its tokens before writing markup, and
-  never restyle or re-implement one the system already has; a component or variant `DESIGN.md` does not define is a
-  `GATE: question` (DS-2), not a prototype decision — you cannot edit `DESIGN.md`;
+- start from the design system: pick an existing component from the design system and its tokens before writing markup, and
+  never restyle or re-implement one the system already has; a component or variant the design system does not define is a
+  `GATE: question` (DS-2), not a prototype decision — you cannot edit the design system;
 - keep the markup and CSS consistent with the existing prototypes; add no production templates or components;
 - keep the copy minimal: users are trained and don't read helper text, so no hint by default and never one that
-  explains how the feature works — follow `DESIGN.md` *Field hints* and *Message length*;
+  explains how the feature works — follow the design system's rules for field hints and message length;
 - keep basic accessibility: labels, focus order, and contrast from the project's tokens.
 
 You may run the design skills' read-only checks (for example `impeccable detect`); do not otherwise run shell
@@ -58,7 +58,7 @@ the PRD's `README.md` or the PRD index; the analyst owns those.
 When the prototype is ready, report:
 
 - the changed/created paths;
-- a short design note: layout, states covered, the `DESIGN.md` components and tokens reused, and any new component or
+- a short design note: layout, states covered, the design-system components and tokens reused, and any new component or
   variant you raised as a question (DS-2), assumptions, and any question the user must answer; the journey and state
   record of UX-1/UX-2 and the critique findings of UX-4 are part of it;
 - `OUTCOME: gate`, `GATE: prototype` for the user's review and approval.

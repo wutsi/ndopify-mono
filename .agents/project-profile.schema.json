@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wutsi/bir/kit/project-profile.schema.json",
+  "title": "bir project profile",
+  "description": "The repository values the agents read before acting. Keys the agents cite are listed here; a project may add its own.",
+  "type": "object",
+  "required": ["platform", "repository", "tracker", "design", "plans", "prd", "references", "prototype", "branch", "verify", "components"],
+  "properties": {
+    "platform": { "const": "github", "description": "The only supported platform." },
+    "repository": {
+      "type": "object",
+      "required": ["default_branch", "story_ref", "merge_method"],
+      "properties": {
+        "default_branch": { "type": "string" },
+        "story_ref": { "type": "string", "description": "How a pull request references its story; <id> is replaced.", "pattern": "<id>" },
+        "merge_method": { "enum": ["merge", "squash", "rebase"] }
+      }
+    },
+    "tracker": {
+      "type": "object",
+      "required": ["provider", "project", "statuses"],
+      "properties": {
+        "provider": { "const": "github-projects" },
+        "project": { "type": "string", "description": "The board title, matched exactly." },
+        "statuses": {
+          "type": "object",
+          "description": "The board's Status option for each step of the workflow.",
+          "required": ["backlog", "triaged", "ready", "in_progress", "review", "deploying", "in_testing", "done"],
+          "additionalProperties": { "type": "string" }
+        },
+        "issue_labels": {
+          "type": "object",
+          "properties": { "epic": { "type": "string" }, "story": { "type": "string" } }
+        },
+        "story_title": {
+          "type": "object",
+          "properties": { "separator": { "type": "string" } }
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "properties": { "ui_language": { "type": "string", "description": "BCP 47 language of UI copy, e-mails and contracts." } }
+    },
+    "sprint": {
+      "type": "object",
+      "properties": {
+        "lanes": { "type": "integer", "minimum": 1, "default": 4 },
+        "watchdog": { "type": "integer", "minimum": 1, "default": 40, "description": "Minutes before ship-sprint's alarm." }
+      }
+    },
+    "design": {
+      "type": "object",
+      "required": ["branch"],
+      "properties": { "branch": { "type": "string", "description": "Long-lived branch holding plans and specs; never merged." } }
+    },
+    "plans": {
+      "type": "object",
+      "required": ["dir", "prd_subdir", "naming", "publish"],
+      "properties": {
+        "dir": { "type": "string" },
+        "prd_subdir": { "type": "string" },
+        "naming": {
+          "type": "object",
+          "properties": {
+            "pattern": { "type": "string" },
+            "title": { "type": "string" },
+            "max_title_length": { "type": "integer" }
+          }
+        },
+        "publish": { "const": "push" }
+      }
+    },
+    "prd": {
+      "type": "object",
+      "required": ["dir"],
+      "properties": { "dir": { "type": "string" } }
+    },
+    "references": {
+      "type": "object",
+      "description": "Documents the agents read before acting; an unregistered rule set is read by nobody.",
+      "required": ["coding_principles", "security_principles", "harnesses", "github_api_budget"],
+      "additionalProperties": { "type": "string" }
+    },
+    "prototype": {
+      "type": "object",
+      "required": ["dir"],
+      "properties": { "dir": { "type": "string" } }
+    },
+    "deployment": {
+      "type": "object",
+      "properties": { "workflows": { "type": "array", "items": { "type": "string" } } }
+    },
+    "branch": {
+      "type": "object",
+      "required": ["pattern"],
+      "properties": { "pattern": { "type": "string" }, "example": { "type": "string" } }
+    },
+    "verify": { "type": "object", "$ref": "#/$defs/verify", "required": ["full", "fast", "compile"] },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "path", "kind", "title_prefix"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "kind": { "enum": ["library", "service", "web", "cli"] },
+          "title_prefix": { "type": "string" },
+          "depends_on": { "type": "array", "items": { "type": "string" } },
+          "locks": { "type": "array", "items": { "type": "string" } },
+          "prototype": { "type": "string" },
+          "verify": { "$ref": "#/$defs/verify" }
+        }
+      }
+    },
+    "locks": {
+      "type": "object",
+      "description": "Resource name -> why two verifications cannot share it.",
+      "additionalProperties": { "type": "string" }
+    },
+    "conflicts": {
+      "type": "object",
+      "properties": { "generated": { "type": "array", "items": { "type": "string" } } }
+    },
+    "agent_models": {
+      "type": "object",
+      "properties": {
+        "claude": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "description": "A Claude Code model alias (opus | sonnet | haiku | inherit) or ID." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "verify": {
+      "type": "object",
+      "description": "Commands with {path} (the component path) and {tests} (the touched tests) placeholders.",
+      "properties": {
+        "full": { "type": "string" },
+        "fast": { "type": "string" },
+        "compile": { "type": "string" },
+        "format": { "type": "string" },
+        "coverage_gate": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

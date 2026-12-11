@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=project-profile.schema.json
 # Project profile: the repository values the agents in .agents/ read before acting.
 # Keep project values here, never in the agent instructions. Precedence, models and the
 # fixed layout are described in .agents/README.md.
