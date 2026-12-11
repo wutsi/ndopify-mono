@@ -65,12 +65,13 @@ To drive the story workflow you also need the agent runtime, not only the app:
    [`power-design`](https://github.com/ItsssssJack/power-design) and
    [`impeccable`](https://github.com/pbakaus/impeccable).
 
-The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, vendored in
-[`.agents/`](.agents/README.md): never edit a kit file here — change it in bir and run its `tools/sync.py`, which also
-renders the copies OpenCode (`.opencode/agents/`) and Claude Code (`.claude/agents/`) read. The instructions are
+The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, installed once per machine —
+`git clone https://github.com/wutsi/bir.git ~/.bir && python3 ~/.bir/tools/bir.py install` — into the user agents and
+skills directories of OpenCode and Claude Code, and updated with `python3 ~/.bir/tools/bir.py update`. Nothing of it
+is copied into this repository: change it in bir. The instructions are
 `AGENTS.md`; Claude Code reads them through `CLAUDE.md`, a one-line `@AGENTS.md` import. Models are set in
 [`opencode.jsonc`](opencode.jsonc) under `agents` and in the profile's `agent_models.claude`. See
-[`.agents/WORKFLOW.md`](.agents/WORKFLOW.md) for the workflow and [docs/agentic-workflow.md](docs/agentic-workflow.md)
+[bir's `WORKFLOW.md`](https://github.com/wutsi/bir/blob/main/kit/WORKFLOW.md) for the workflow and [docs/agentic-workflow.md](docs/agentic-workflow.md)
 for this repository's board and models.
 
 ## External services

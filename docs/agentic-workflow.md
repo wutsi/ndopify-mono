@@ -1,10 +1,10 @@
 # How we build
 
 Every change is a story on the `ndopify` GitHub board, taken from its PRD to In Testing by six agents and to Done once
-you have tested it. The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, vendored in
-[`.agents/`](../.agents/README.md) at the version in `.agents/kit.lock`; **how the workflow runs — the board, the
+you have tested it. The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, installed once per machine at
+`~/.bir` and shared by every repository — none of it is copied here; **how the workflow runs — the board, the
 commands, the review loop, attribution, what you still do yourself — is
-[`.agents/WORKFLOW.md`](../.agents/WORKFLOW.md).** This page holds only what is ndopify's: the board's labels, the
+[bir's `WORKFLOW.md`](https://github.com/wutsi/bir/blob/main/kit/WORKFLOW.md).** This page holds only what is ndopify's: the board's labels, the
 models, and the GitHub rules. `.github/tools/check_agents.py` checks both tables against the profile and
 `opencode.jsonc`.
 
@@ -35,17 +35,19 @@ models, and the GitHub rules. `.github/tools/check_agents.py` checks both tables
 The *May / may not* column is enforced by each agent's frontmatter on OpenCode and is instructions on Claude Code. On
 GitHub, the `protect-main-branch` ruleset blocks force-pushes to and deletion of `main` on every harness; nothing more
 is enforced there — every agent acts as the same GitHub user, so an approval or a per-agent limit cannot be. See
-[*What holds where*](../.agents/references/harnesses.md#what-holds-where).
+[*What holds where*](https://github.com/wutsi/bir/blob/main/kit/references/harnesses.md#what-holds-where).
 
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents` for OpenCode, and in the profile's `agent_models.claude`
-([`.agents/project-profile.yaml`](../.agents/project-profile.yaml)) for Claude Code (written into its rendered agents) — never in the agent sources; the keys each
-agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
+([`.agents/project-profile.yaml`](../.agents/project-profile.yaml)) for Claude Code (passed at dispatch) — never in the
+agent sources; the keys each agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
 
 ## Updating the kit
 
-The kit is never edited here: change it in bir, then sync and commit the result.
+The kit is never edited here: change it in bir and release it. Every machine picks the release up with
+`update`; this repository changes only when it needs a newer kit (`kit.min_version` in the profile).
 
 ```bash
-python3 <bir checkout>/tools/sync.py .            # copies the kit, rewrites kit.lock, renders the agents
-python3 .github/tools/check_agents.py             # the kit's checks and this repository's
+python3 ~/.bir/tools/bir.py update                # the newest bir release, agents re-rendered
+python3 ~/.bir/tools/bir.py doctor .              # installed state, missing skills, this repository's fit
+python3 .github/tools/check_agents.py             # the kit's checks and this repository's (CI runs it too)
 ```

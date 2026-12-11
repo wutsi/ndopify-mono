@@ -1,9 +1,12 @@
-# yaml-language-server: $schema=project-profile.schema.json
-# Project profile: the repository values the agents in .agents/ read before acting.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/wutsi/bir/main/kit/project-profile.schema.json
+# Project profile: the repository values the bir agents (installed at ~/.bir) read before acting.
 # Keep project values here, never in the agent instructions. Precedence, models and the
-# fixed layout are described in .agents/README.md.
+# fixed layout are described in ~/.bir/kit/README.md.
 
 platform: github
+
+kit:
+  min_version: "0.2.0"         # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
 
 repository:
   default_branch: main
@@ -62,23 +65,11 @@ prd:
   dir: docs/prd
 
 references:
-  # Project-agnostic documents the agents read before acting. The values in this
-  # profile and in the repository's agent instructions bind them.
-  coding_principles: .agents/references/engineering/coding-principles.md
-  security_principles: .agents/references/engineering/security-principles.md
-  # Multi-tenant repositories only: TEN-* (isolation, tenant context, cross-tenant writes, tenant keys).
-  tenancy_principles: .agents/references/engineering/tenancy-principles.md
-  api_data_principles: .agents/references/engineering/api-and-data-principles.md
-  web_principles: .agents/references/engineering/web-principles.md
-  operations_principles: .agents/references/engineering/operations-principles.md
-  privacy_principles: .agents/references/engineering/privacy-principles.md
-  # The shared GitHub token's GraphQL/REST budget, the board snapshot cache and the REST-first read table (GHB-*).
-  github_api_budget: .agents/references/github-api-budget.md
-  # What differs between harnesses: attribution trailers and footers, model sources, helper subagent names.
-  harnesses: .agents/references/harnesses.md
+  # The bir rule sets the agents read and enforce, by ID (~/.bir/kit/references/engineering/<id>-principles.md);
+  # tenancy (TEN-*) because this repository is multi-tenant. The GitHub API budget and the harness notes are always read.
+  rules: [coding, security, tenancy, api-and-data, web, operations, privacy]
   # Project-specific: the product truth every feature extends, and the design system. DESIGN.md is the entry point
-  # (frontmatter, overview, index); the rules live under docs/references/design/, not .agents/references/ (the
-  # project-agnostic rule sets).
+  # (frontmatter, overview, index); the rules live under docs/references/design/.
   product_doc: PRODUCT.md
   design_system: DESIGN.md
 
@@ -161,9 +152,9 @@ conflicts:
     - ".github/badges/*.svg"
 
 agent_models:
-  # The model each workflow agent runs on, per harness that takes it from here: render_agents.py writes
-  # agent_models.claude.<agent> into .claude/agents/<agent>.md, and the dispatchers name it on the `Model:` line.
-  # OpenCode has no entry: its models are in opencode.jsonc.
+  # The model each workflow agent runs on, per harness that takes it from here: the story skills pass
+  # agent_models.claude.<agent> at dispatch and name it on the `Model:` line. OpenCode has no entry: its models are
+  # in opencode.jsonc.
   claude:                      # Claude Code aliases: opus | sonnet | haiku | inherit
     product-manager: opus
     analyst: sonnet

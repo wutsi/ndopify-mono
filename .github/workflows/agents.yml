@@ -4,8 +4,6 @@ on:
     pull_request:
         paths:
             - '.agents/**'
-            - '.claude/**'
-            - '.opencode/**'
             - '.github/tools/**'
             - '.github/workflows/agents.yml'
             - 'docs/agentic-workflow.md'
@@ -20,8 +18,6 @@ on:
             - main
         paths:
             - '.agents/**'
-            - '.claude/**'
-            - '.opencode/**'
             - '.github/tools/**'
             - '.github/workflows/agents.yml'
             - 'docs/agentic-workflow.md'
@@ -39,6 +35,11 @@ jobs:
 
         steps:
             -   uses: actions/checkout@v7
+
+            -   name: Install bir (newest release)
+                run: |
+                    git clone -q https://github.com/wutsi/bir.git ~/.bir
+                    git -C ~/.bir checkout -q "$(git -C ~/.bir tag -l 'v*' --sort=-v:refname | head -1)"
 
             -   name: Test the checker
                 run: python3 -m unittest discover -s .github/tools -p 'test_*.py' -v

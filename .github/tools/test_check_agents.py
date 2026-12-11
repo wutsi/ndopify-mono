@@ -36,7 +36,8 @@ class ProjectChecksTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.write(".agents/project-profile.yaml", PROFILE)
-        self.write(".agents/agents/x.md", "---\nname: x\n---\n")
+        self.bir = self.root / "bir"
+        self.write("bir/kit/agents/x.md", "---\nname: x\n---\n")
         self.write("opencode.jsonc", CONFIG)
         self.write("docs/agentic-workflow.md", DOCS)
 
@@ -51,8 +52,9 @@ class ProjectChecksTest(unittest.TestCase):
     def findings(self):
         return [
             finding
-            for check in (check_agents.check_board_labels, check_agents.check_models, check_agents.check_doc_sizes)
-            for finding in check(self.root)
+            for finding in check_agents.check_board_labels(self.root)
+            + check_agents.check_models(self.root, self.bir)
+            + check_agents.check_doc_sizes(self.root)
         ]
 
     def test_clean_fixture(self):
@@ -68,7 +70,7 @@ class ProjectChecksTest(unittest.TestCase):
 
     def test_agent_without_source(self):
         self.write("opencode.jsonc", '{"agents": {"x": {"model": "m/1"}, "z": {"model": "m/1"}}}')
-        self.assertTrue(any("has no .agents/agents/z.md" in f for f in self.findings()))
+        self.assertTrue(any("no kit/agents/z.md" in f for f in self.findings()))
 
     def test_board_label_not_in_the_profile(self):
         self.write("docs/agentic-workflow.md", DOCS.replace("| Ready | analyst | enriched |", "| In revieww | dev | open |"))
@@ -95,7 +97,7 @@ class ProjectChecksTest(unittest.TestCase):
         self.assertTrue(any("ndopify-web-core/AGENTS.md" in f and "4,000 B" in f for f in self.findings()))
 
     def test_missing_kit_is_a_finding(self):
-        self.assertTrue(any("check_kit.py: missing" in f for f in check_agents.main(self.root)))
+        self.assertTrue(any("check_kit.py: missing" in f for f in check_agents.main(self.root, self.bir)))
 
     def test_repository_is_clean(self):
         self.assertEqual([], check_agents.main(REPO))
