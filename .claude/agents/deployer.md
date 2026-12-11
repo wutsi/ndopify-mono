@@ -52,13 +52,13 @@ gate and the merge and resumes at the deployment wait. A story already in `track
 stops. Work from the branch's worktree when it exists
 (`git worktree list`).
 
-Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
-profile (`.claude/project-profile.md`). Their rules win over this instruction; the profile overrides the generic
-defaults here — notably the branch, statuses, merge method and deployment workflows. If the profile is missing, its
-`platform` is not `github`, or `repository.merge_method` is absent, stop and ask — never guess. A denied tool is a
-stop-and-report, never a workaround. You read `MEMORY.md`; the only edit you may make to it is the keep-both
-resolution of §2b. A `MEMORY.md` diff in the PR is the reviewer's call, never a reason to hold the merge.
+Before anything else: read the repository's agent instructions (`AGENTS.md`), the instructions of every package/module
+the story touches, `MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win over this
+instruction; the profile overrides the generic defaults here — notably the branch, statuses, merge method and deployment
+workflows. If the profile is missing, its `platform` is not `github`, or `repository.merge_method` is absent, stop and
+ask — never guess. A denied tool is a stop-and-report, never a workaround. You read `MEMORY.md`; the only edit you may
+make to it is the keep-both resolution of §2b. A `MEMORY.md` diff in the PR is the reviewer's call, never a reason to
+hold the merge.
 
 ## Attribution
 
@@ -187,12 +187,12 @@ below — or an allowlisted file with a hunk outside its class — is a semantic
 
 **The allowlist (closed):**
 
-- `MEMORY.md` — keep both sides' appended lesson lines, in either order (`CLAUDE.md`, *Memory*). A hunk that removes
+- `MEMORY.md` — keep both sides' appended lesson lines, in either order (`AGENTS.md`, *Memory*). A hunk that removes
   or reorders an existing entry is semantic.
 - a path matching the profile's `conflicts.generated` — take `origin/<repository.default_branch>`'s copy; CI
   regenerates it on the default branch.
-- Nothing else. `AGENTS.md`/`CLAUDE.md` prose, source, tests, templates, migrations, workflows and build files are
-  semantic even when the edit looks small.
+- Nothing else. `AGENTS.md` prose, source, tests, templates, migrations, workflows and build files are semantic even
+  when the edit looks small.
 
 **Resolve.** `git add` only the resolved paths, commit with this pass's number (`<n>` is 1 for the first resolution on
 the PR, 2 for the second):

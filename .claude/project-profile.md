@@ -3,10 +3,9 @@
 The agent instructions in `.claude/agents/` are project-agnostic. This file supplies the repository values they read
 before acting. Keep project values here, not in the agent instructions.
 
-**Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`) and the
-touched module's instructions win over this profile. The profile wins over the agents' generic defaults. An agent stops
-and asks when a value it needs is missing. Only `platform: github` (with `tracker.provider: github-projects`) is
-supported.
+**Precedence:** the repository's agent instructions (`AGENTS.md`) and the touched module's instructions win over this
+profile. The profile wins over the agents' generic defaults. An agent stops and asks when a value it needs is missing.
+Only `platform: github` (with `tracker.provider: github-projects`) is supported.
 
 **Models:** the agent files never name a model. OpenCode reads them from `opencode.jsonc` (`agents.<id>.model`); Claude
 Code from `agent_models.claude` below, which whoever dispatches an agent passes as the subagent tool's `model`.

@@ -27,7 +27,7 @@ Package `com.wutsi.ndopify.web.core`:
   `exp` (its TTL is ndopify-server's, per application), which a renewal moves forward within the session's 90-day cap,
   or is a session cookie with `persistent = false`.
 - `service/security/JwtDecoder` — reads the token's claims without checking the signature (see *Token trust* in the
-  root `CLAUDE.md`). Not a `@Service`: each web app declares it with the `ApplicationCode` whose tokens it accepts.
+  root `AGENTS.md`). Not a `@Service`: each web app declares it with the `ApplicationCode` whose tokens it accepts.
 - `service/security/JwtAuthenticationFilter`, `service/security/JwtAuthentication` — added by each web app's
   `SecurityConfiguration`.
 - `service/security/AccessTokenRenewalFilter` — the apps that opt in declare it in their `SecurityConfiguration`,
@@ -45,5 +45,5 @@ Plain unit tests: `MockRestServiceServer` for the client and interceptors, `Mock
 
 ## Versioning
 
-Never released, like `ndopify-dto` (see *Versioning* in `modules/ndopify-dto/CLAUDE.md`): the web apps build it from
+Never released, like `ndopify-dto` (see *Versioning* in `modules/ndopify-dto/AGENTS.md`): the web apps build it from
 source. `ndopify-web-core-main.yml` builds it and its coverage badge; `ndopify-web-core-pr.yml` tests it on a PR.

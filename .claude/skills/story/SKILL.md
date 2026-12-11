@@ -14,11 +14,11 @@ git yourself.
 (the chain stops at the approved pull request). If the mode or the id is missing, ask for it — never guess the story or
 the pull request.
 
-**Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
-`MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference documents it lists under
-`references` — notably the GitHub API budget (`GHB-*`). Their rules win. The profile
-supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_branch`. If the profile is missing or its
-`platform` is not `github`, stop and ask. Never hardcode a board, a field id, a status label or a branch.
+**Read first:** the repository's agent instructions (`AGENTS.md`), `MEMORY.md`, and the project profile
+(`.claude/project-profile.md`), including the reference documents it lists under `references` — notably the GitHub API
+budget (`GHB-*`). Their rules win. The profile supplies `tracker.statuses.*`, `repository.story_ref` and
+`repository.default_branch`. If the profile is missing or its `platform` is not `github`, stop and ask. Never hardcode a
+board, a field id, a status label or a branch.
 
 ## Agents
 

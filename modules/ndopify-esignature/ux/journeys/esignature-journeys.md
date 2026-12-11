@@ -1,7 +1,7 @@
 # Ndopify e-Signature — Journey Maps (Stage 1)
 
 Sources: *Structure du Site Ndopify e-Signature*, *Ndopify — Pitch*, *Ndopify Vision + Mission*. Product context:
-`CLAUDE.md` (contract domain) and the only contract template that exists today,
+`AGENTS.md` (contract domain) and the only contract template that exists today,
 `ndopify-server/src/main/resources/mandate/contract/search.mjml` (*Mandat de recherche immobilière (location)*).
 
 ## What the site is

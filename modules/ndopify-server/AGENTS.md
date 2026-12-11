@@ -4,7 +4,7 @@
 > enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
 
 Guidance for `modules/ndopify-server` (the REST API, port 8080, Swagger UI at `/api.html`). Build, test, environment
-and the rules shared by all modules are in the root `CLAUDE.md`.
+and the rules shared by all modules are in the root `AGENTS.md`.
 
 ## Code Organization
 

@@ -5,11 +5,10 @@
 The rule IDs below are the vocabulary reviews cite (`WEB-1`, not "it looks broken without JavaScript"). The
 prototype process in §1 governs how the prototype comes to exist; §2–§4 govern what it must do once built.
 
-**Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
-violation — a plan defect, not an override (§0). The approved prototype wins only on appearance, never on behaviour,
-access or truth (§5). This document wins over the agents' generic defaults. When they disagree, they win and this file
-is wrong — fix it.
+**Precedence:** the repository's agent instructions (`AGENTS.md`), the touched module's instructions and the story's
+plan win over this document, except where the plan requires a MUST violation — a plan defect, not an override (§0). The
+approved prototype wins only on appearance, never on behaviour, access or truth (§5). This document wins over the
+agents' generic defaults. When they disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic: it names no repository, module or framework, and its code samples
 are illustrative. The placeholders — "the design tokens", "the product language", "the module's formatter" — bind to

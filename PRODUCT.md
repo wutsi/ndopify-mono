@@ -144,7 +144,7 @@ collect a signature.
 ## Evidence on Hand
 
 - Root and per-module `README.md` files: product scope, module responsibilities, per-surface features.
-- `CLAUDE.md` files: architecture, tenancy, token trust, formatting and prototype rules; `DESIGN.md` and its
+- `AGENTS.md` files: architecture, tenancy, token trust, formatting and prototype rules; `DESIGN.md` and its
   do/don't guidance.
 - The mandate and contract domains: `MandateService.close` / `closeDeal`, `ContractType`, `MandateEntity.age` — the
   closing model this document describes.

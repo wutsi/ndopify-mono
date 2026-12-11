@@ -3,10 +3,9 @@
 **Audience:** the `developer` agent before and after writing code, and the `reviewer` agent when reviewing a pull
 request. The rule IDs below are the vocabulary reviews cite (`KISS-3`, not "I'd prefer it without the interface").
 
-**Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
-violation — a plan defect, not an override (§0). This document wins over the agents' generic defaults. When they
-disagree, they win and this file is wrong — fix it.
+**Precedence:** the repository's agent instructions (`AGENTS.md`), the touched module's instructions and the story's
+plan win over this document, except where the plan requires a MUST violation — a plan defect, not an override (§0). This
+document wins over the agents' generic defaults. When they disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic and is meant to be reused by other repositories: it names no
 repository, module or framework, and its code samples are illustrative. Repository values live in the repository's
@@ -104,11 +103,11 @@ The reader has no memory of your reasoning, and the reader may be an agent worki
 - **DOC-2 (MUST).** Public documentation on every public class and public method: what it is for, plus the non-obvious
   rules (error codes in the order they are checked, why something is deliberately not validated). No comment that
   restates the code.
-- **DOC-3 (MUST).** Documentation updates ship in the same PR as the behaviour change. A stale doc is worse than no
-  doc: delete it rather than leave it wrong. A feature's behaviour is documented where it lives — the doc comment of its
-  class, the names of its tests, its plan — never in the agent instructions files (`AGENTS.md` / `CLAUDE.md`). Those
-  change only when a convention or a cross-cutting rule changes, and never narrate an endpoint, a page, a message's
-  wording or a field: a paragraph that describes one feature is a finding, moved to its doc comment or test or dropped.
+- **DOC-3 (MUST).** Documentation updates ship in the same PR as the behaviour change. A stale doc is worse than no doc:
+  delete it rather than leave it wrong. A feature's behaviour is documented where it lives — the doc comment of its
+  class, the names of its tests, its plan — never in the agent instructions files (`AGENTS.md`). Those change only when
+  a convention or a cross-cutting rule changes, and never narrate an endpoint, a page, a message's wording or a field: a
+  paragraph that describes one feature is a finding, moved to its doc comment or test or dropped.
 - **DOC-4 (SHOULD).** One language per audience: the product's language for anything a user reads (pages, e-mails,
   contracts), the team's working language for code, comments, logs and docs. Never mix the two inside a file.
 - **DOC-5 (SHOULD).** If a function needs more than two sentences of documentation to be understandable, that is a KISS

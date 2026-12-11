@@ -4,10 +4,9 @@
 authentication, authorization, trust boundaries or personal data, and the `reviewer` agent when reviewing a pull
 request. The rule IDs below are the vocabulary reviews cite (`AUTH-3`, not "this looks unsafe").
 
-**Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
-violation — a plan defect, not an override (§0). This document wins over the agents' generic defaults. When they
-disagree, they win and this file is wrong — fix it.
+**Precedence:** the repository's agent instructions (`AGENTS.md`), the touched module's instructions and the story's
+plan win over this document, except where the plan requires a MUST violation — a plan defect, not an override (§0). This
+document wins over the agents' generic defaults. When they disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic and is meant to be reused by other repositories: it names no
 repository, module or framework, and its code samples are illustrative. The placeholders — "the identity resolver",

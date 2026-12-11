@@ -38,6 +38,6 @@ alphabetical order. The clients compare `ErrorResponse.error.code` against these
 
 Never released: every module depends on it at `${project.version}` and builds it from source (CI installs it before
 the module; locally the reactor build does, or `-am`). A DTO change ships in the PR of the story that uses it and
-redeploys every app, in no set order — so it stays wire-compatible (root `CLAUDE.md`, *DTO changes*).
+redeploys every app, in no set order — so it stays wire-compatible (root `AGENTS.md`, *DTO changes*).
 
 The DTO has no tests: it's covered by the server's endpoint tests and the clients' tests.

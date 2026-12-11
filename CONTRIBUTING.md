@@ -66,7 +66,7 @@ To drive the story workflow you also need the agent runtime, not only the app:
    [`impeccable`](https://github.com/pbakaus/impeccable).
 
 The agent prompts live in [`.claude/agents/`](.claude/agents); OpenCode reads them because `.opencode` points at
-`.claude/`, and `AGENTS.md` points at `CLAUDE.md`, so the same files also work in Claude Code. Their models are set in
+`.claude/`. The instructions are `AGENTS.md`; Claude Code reads them through `CLAUDE.md`, a one-line `@AGENTS.md` import. Their models are set in
 [`opencode.jsonc`](opencode.jsonc) under `agents`, not in the Markdown files. See
 [docs/agentic-workflow.md](docs/agentic-workflow.md) for the board, the agents and the commands.
 
@@ -166,7 +166,7 @@ per-module override.
 
 ## Conventions
 
-See [`CLAUDE.md`](CLAUDE.md) for architecture, multi-tenancy, testing and migration conventions. In short:
+See [`AGENTS.md`](AGENTS.md) for architecture, multi-tenancy, testing and migration conventions. In short:
 
 - Assertions use `kotlin.test` (`assertEquals`, `assertFailsWith`…), not JUnit's `Assertions`.
 - Never edit an existing Flyway migration; add a new `V{version}__{description}.sql`.

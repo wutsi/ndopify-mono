@@ -47,6 +47,8 @@ class CheckAgentsTest(unittest.TestCase):
         self.write(".claude/project-profile.md", PROFILE)
         self.write("opencode.jsonc", CONFIG)
         self.write("docs/agentic-workflow.md", DOCS)
+        self.write("AGENTS.md", "# AGENTS.md\n")
+        self.write("CLAUDE.md", check_agents.CLAUDE_STUB)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -187,24 +189,42 @@ class CheckAgentsTest(unittest.TestCase):
         self.assertEqual([], self.findings())
 
     def test_root_doc_one_byte_over_budget(self):
-        self.write("CLAUDE.md", "x" * 12_001)
-        self.assertTrue(any("CLAUDE.md" in f and "12,000 B" in f for f in self.findings()))
+        self.write("AGENTS.md", "x" * 12_001)
+        self.assertTrue(any("AGENTS.md" in f and "12,000 B" in f for f in self.findings()))
 
     def test_root_doc_at_budget(self):
-        self.write("CLAUDE.md", "x" * 12_000)
+        self.write("AGENTS.md", "x" * 12_000)
         self.assertEqual([], self.findings())
 
     def test_module_doc_over_budget(self):
-        self.write("modules/ndopify-server/CLAUDE.md", "x" * 16_001)
-        self.assertTrue(any("ndopify-server/CLAUDE.md" in f and "16,000 B" in f for f in self.findings()))
+        self.write("modules/ndopify-server/AGENTS.md", "x" * 16_001)
+        self.assertTrue(any("ndopify-server/AGENTS.md" in f and "16,000 B" in f for f in self.findings()))
 
     def test_module_doc_at_budget(self):
-        self.write("modules/ndopify-server/CLAUDE.md", "x" * 16_000)
+        self.write("modules/ndopify-server/AGENTS.md", "x" * 16_000)
+        self.write("modules/ndopify-server/CLAUDE.md", check_agents.CLAUDE_STUB)
         self.assertEqual([], self.findings())
 
     def test_small_module_doc_over_its_budget(self):
-        self.write("modules/ndopify-web-core/CLAUDE.md", "x" * 4_001)
-        self.assertTrue(any("ndopify-web-core/CLAUDE.md" in f and "4,000 B" in f for f in self.findings()))
+        self.write("modules/ndopify-web-core/AGENTS.md", "x" * 4_001)
+        self.assertTrue(any("ndopify-web-core/AGENTS.md" in f and "4,000 B" in f for f in self.findings()))
+
+    def test_claude_stub_missing(self):
+        self.write("modules/m/AGENTS.md", "# m\n")
+        self.assertTrue(any("modules/m/CLAUDE.md: missing" in f for f in self.findings()))
+
+    def test_claude_stub_with_instructions(self):
+        self.write("CLAUDE.md", check_agents.CLAUDE_STUB + "\nAlways run the tests.\n")
+        self.assertTrue(any("CLAUDE.md: must be exactly" in f for f in self.findings()))
+
+    def test_claude_without_agents(self):
+        self.write("modules/m/CLAUDE.md", check_agents.CLAUDE_STUB)
+        self.assertTrue(any("has no AGENTS.md beside it" in f for f in self.findings()))
+
+    def test_module_with_stub_is_clean(self):
+        self.write("modules/m/AGENTS.md", "# m\n")
+        self.write("modules/m/CLAUDE.md", check_agents.CLAUDE_STUB)
+        self.assertEqual([], self.findings())
 
     def test_repository_is_clean(self):
         self.assertEqual([], check_agents.main(REPO))

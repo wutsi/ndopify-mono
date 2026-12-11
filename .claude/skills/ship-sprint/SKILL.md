@@ -18,14 +18,14 @@ There is one level of orchestration: you dispatch every phase agent directly, an
 **Arguments:** `$ARGUMENTS` is an optional list of story ids, e.g. `ship-sprint 360 375`. Without it, every story in
 Ready. An id that is not in Ready is not added.
 
-**Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
-`MEMORY.md`, the project profile (`.claude/project-profile.md`), including the reference documents it lists under
-`references` — notably the GitHub API budget (`GHB-*`) and the harnesses — and the `story` skill
-(`.claude/skills/story/SKILL.md`): its *Dispatch*, its *Ship* start-point table and its routing are this skill's,
-except where *Dispatch* below says otherwise. Their rules win. The profile supplies `tracker.project`,
-`tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`, `plans.dir`, `plans.prd_subdir`,
-`prd.dir`, `design.branch`, `components`, `locks`, `agent_models` and, optionally, `sprint.lanes` (four when absent)
-and `sprint.watchdog`. If the profile is missing or its `platform` is not `github`, stop and ask.
+**Read first:** the repository's agent instructions (`AGENTS.md`), `MEMORY.md`, the project profile
+(`.claude/project-profile.md`), including the reference documents it lists under `references` — notably the GitHub API
+budget (`GHB-*`) and the harnesses — and the `story` skill (`.claude/skills/story/SKILL.md`): its *Dispatch*, its *Ship*
+start-point table and its routing are this skill's, except where *Dispatch* below says otherwise. Their rules win. The
+profile supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`,
+`plans.dir`, `plans.prd_subdir`, `prd.dir`, `design.branch`, `components`, `locks`, `agent_models` and, optionally,
+`sprint.lanes` (four when absent) and `sprint.watchdog`. If the profile is missing or its `platform` is not `github`,
+stop and ask.
 
 ## Preconditions
 

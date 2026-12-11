@@ -1,7 +1,7 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to the coding agents (OpenCode, or Claude Code) when working with code in this
-repository. The agent definitions in `.claude/` are shared by both; their models are set in `opencode.jsonc`.
+Guidance for every coding agent working in this repository. Claude Code reads it through `CLAUDE.md`, a one-line
+`@AGENTS.md` import, as each module does. The agent definitions in `.claude/` are shared; models: `opencode.jsonc`.
 
 **Scope and budget** (`DOC-3`, `DOC-7`): this file holds only conventions and cross-cutting rules.
 A line stays only if it is a rule an agent could break and no test or KDoc enforces; a feature's behaviour goes in its
@@ -25,7 +25,7 @@ would exceed it replaces or prunes text in the same PR.
   as an executable jar.
 
 The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps deploy to Heroku and each module has
-its own `CLAUDE.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
+its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
 
@@ -122,18 +122,18 @@ built from source, so a library change ships with its consumers. Shared web code
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
-  DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`.
+  DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
 - **Prototypes**: `docs/prototype/<component>/` is the standing prototype: never serve it,
   never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
 - **Memory**: `MEMORY.md` holds lessons that recur, are true of this repository for every agent, and have no other
-  home — never a module fact (its `CLAUDE.md`), a general principle (a rule ID), a one-off (its plan or review) or
+  home — never a module fact (its `AGENTS.md`), a general principle (a rule ID), a one-off (its plan or review) or
   anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>. (#<source>)`,
   100 max; two lanes appending conflict — keep both, never rebase one away. The review fixer (the analyst for a plan
   defect, never the deployer) writes and commits it; the human prunes at `Done`. It ranks **below** this file,
-  the module `CLAUDE.md`s and the rule sets; an entry that contradicts them is deleted, and none exists without a
+  the module `AGENTS.md`s and the rule sets; an entry that contradicts them is deleted, and none exists without a
   source.
 
 ## Testing Conventions
@@ -143,7 +143,7 @@ built from source, so a library change ships with its consumers. Shared web code
 enforces it (ktlint doesn't check semantics); review does.
 
 **Mocks:** `mockito-kotlin` (`com.nhaarman.mockitokotlin2`: `mock`, `doReturn(...).whenever(...)`, `argumentCaptor`,
-`verify`) in every module. Tests mirror the main package (`<package>/<Class>Test.kt`); each module's `CLAUDE.md` has
+`verify`) in every module. Tests mirror the main package (`<package>/<Class>Test.kt`); each module's `AGENTS.md` has
 its patterns.
 
 ## Code Style
