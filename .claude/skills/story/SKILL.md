@@ -41,15 +41,19 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
 - **A report is the completion signal.** `OUTCOME: done` while `NOTES` names a child still running is a parked
   session, not a finished phase: resume its session, never treat it as done. An idle child is not a finished child.
 - Use the harness's subagent tool with the agent ID above (`analyst`, `developer`, `reviewer`, `deployer`), passing the
-  mode's id and the repository path. Never a generic agent, never `fork`. A prompt is enough:
+  mode's id, the repository path, and the harness and model the agent attributes its work to
+  (`.claude/references/harnesses.md`, *What the dispatcher passes*). Never a generic agent, never `fork`. A prompt is
+  enough:
 
   ```text
   Run the <agent> agent for <mode> <id> in <repository path>. Follow your instructions to their "Done when".
+  Harness: <id>
+  Model: <provider/model>
   ```
 
-- Model: pass the profile's `agent_models.<harness>.<agent>` as the subagent tool's `model` (`claude` under Claude
-  Code). When the harness or the agent has no entry, or the tool takes no model (OpenCode, configured in
-  `opencode.jsonc`), pass none.
+- Model: pass the profile's `agent_models.<harness>.<agent>` as the subagent tool's `model` when the tool takes one
+  (`claude` under Claude Code); a harness that configures models itself (OpenCode, `opencode.jsonc`) gets none. Either
+  way, the `Model:` line names the model the agent runs on.
 
 - Keep the child session id. The agent's final message is its report, in the format of `.claude/agent-report.md` —
   `OUTCOME`, `GATE`, `STORY`, `BRANCH`, `WORKTREE`, `PR`, `PLAN`, `PROTOTYPE`, `STATUS`, `APPROVAL`,

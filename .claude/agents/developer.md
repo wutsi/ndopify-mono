@@ -61,19 +61,9 @@ stop-and-report, never a workaround.
 
 ## Attribution
 
-Every commit, pull request, review reply, PR comment and story comment you write says that you wrote it and with which
-model. Use the model configured for you in `opencode.jsonc` (`agents.developer.model`).
-
-- A commit message ends with the trailers `Co-authored-by: OpenCode <noreply@opencode.ai>`, `AI-Agent: developer` and
-  `AI-Model: <provider/model>`, in one paragraph (for example
-  `git commit -m "…" -m $'Co-authored-by: OpenCode <noreply@opencode.ai>\nAI-Agent: developer\nAI-Model: deepseek/deepseek-flash'`).
-- A pull request body, a review reply and a story comment ends with:
-
-  ```text
-  ---
-  🤖 developer · <provider/model> · via OpenCode
-  <!-- ai-agent: developer; ai-model: <provider/model> -->
-  ```
+Every commit, pull request, review reply, PR comment and story comment you write names you (`developer`), your harness
+and your model — the `Harness:` and `Model:` lines of your dispatch prompt — in the trailer and the footer
+`.claude/references/harnesses.md` (*Attribution*) defines.
 
 ## 1. Start
 

@@ -374,6 +374,29 @@ def check_no_force_push(root: Path) -> list[str]:
     return findings
 
 
+HARNESS_LITERAL = re.compile(r"Co-authored-by:\s*\S|noreply@|via (?:OpenCode|Claude Code)\b")
+HARNESS_REFERENCE = ".claude/references/harnesses.md"
+
+
+def check_harness_neutral(root: Path) -> list[str]:
+    """No agent or skill hard-codes a harness's attribution: the trailers and footers live in the harness reference.
+
+    A literal co-author trailer or footer in an agent credits one harness on every run, whichever runs it. Every agent
+    with an *Attribution* section points at the reference instead.
+    """
+    findings = [
+        f"{_rel(path, root)}:{number}: harness-specific attribution ({match.group(0)!r}); use {HARNESS_REFERENCE}"
+        for path, number, line in _scan(root)
+        for match in [HARNESS_LITERAL.search(line)]
+        if match
+    ]
+    for path in _agent_files(root):
+        text = path.read_text()
+        if "## Attribution" in text and HARNESS_REFERENCE not in text:
+            findings.append(f"{_rel(path, root)}: its Attribution section does not point at {HARNESS_REFERENCE}")
+    return findings
+
+
 def check_doc_sizes(root: Path) -> list[str]:
     """Every instruction file stays within its byte budget (DOC-7): bytes are what a session pays for it.
 
@@ -410,6 +433,7 @@ def main(root: Path) -> list[str]:
         check_models,
         check_no_model_in_agents,
         check_no_force_push,
+        check_harness_neutral,
         check_doc_sizes,
     ):
         findings.extend(check(root))

@@ -62,6 +62,22 @@ class CheckAgentsTest(unittest.TestCase):
     def test_clean_tree(self):
         self.assertEqual([], self.findings())
 
+    def test_hard_coded_co_author_trailer(self):
+        self.write(".claude/agents/x.md", AGENT + "\nEnd with `Co-authored-by: OpenCode <noreply@opencode.ai>`.\n")
+        self.assertTrue(any("harness-specific attribution" in f for f in self.findings()))
+
+    def test_hard_coded_footer_harness(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\n🤖 s · m/1 · via OpenCode\n")
+        self.assertTrue(any("harness-specific attribution" in f for f in self.findings()))
+
+    def test_attribution_section_without_the_reference(self):
+        self.write(".claude/agents/x.md", AGENT + "\n## Attribution\n\nSign your work.\n")
+        self.assertTrue(any("does not point at" in f for f in self.findings()))
+
+    def test_attribution_section_with_the_reference(self):
+        self.write(".claude/agents/x.md", AGENT + "\n## Attribution\n\nSee `.claude/references/harnesses.md`.\n")
+        self.assertEqual([], self.findings())
+
     def test_unknown_outcome(self):
         self.write(".claude/agents/x.md", AGENT + "\nOUTCOME: shipped\n")
         self.assertTrue(any("unknown OUTCOME 'shipped'" in f for f in self.findings()))

@@ -166,9 +166,9 @@ gh repo view --json nameWithOwner,defaultBranchRef            # for the PRD link
 3. Edit the epic body once, with the numbers.
 4. Update the PRD index's *Story* column and the PRD's §11 *Story* line with the epic, then commit them in the worktree
    (push gate: `git diff --cached --name-only` touches only those two files) and push
-   `HEAD:<repository.default_branch>`, with the repository's attribution trailers naming the session's agent (never the
-   skill's name) and model. Remove the worktree and its branch afterwards; a worktree that will not remove cleanly is a
-   stop.
+   `HEAD:<repository.default_branch>`, with the attribution trailers of `.claude/references/harnesses.md`, naming the
+   session's agent (never the skill's name), harness and model. Remove the worktree and its branch afterwards; a
+   worktree that will not remove cleanly is a stop.
 5. Verify over REST (GHB-2): `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq 'length'` counts the slices,
    `gh api repos/<owner>/<repo>/issues/<slice>/dependencies/blocked_by --jq '[.[].number]'` matches the plan, and every
    item reads Backlog in a refreshed snapshot (`bash .claude/scripts/gh-board.sh snapshot <tracker.project> --refresh`).
