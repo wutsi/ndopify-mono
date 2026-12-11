@@ -32,7 +32,7 @@ Run the prd-to-story skill for PRD-001
 ```
 
 `story`'s modes and the status each one ends on are in
-[`../../docs/agentic-workflow.md#running-it`](../../docs/agentic-workflow.md#running-it).
+[`../WORKFLOW.md#running-it`](../WORKFLOW.md#running-it).
 
 ## Required skills
 
@@ -54,7 +54,7 @@ for a UI feature; `prd-to-story` a `gh` login with board write access and a user
 - **The agents must be registered** under the IDs above; a missing agent is reported as a block, never replaced by a
   generic one.
 - **A nesting depth of 2** — the skill → the phase agents → the developer's implementation agents and the analyst's
-  designer, for `story` and `ship-sprint` alike. OpenCode sets it in [`../../opencode.jsonc`](../../opencode.jsonc)
+  designer, for `story` and `ship-sprint` alike. OpenCode sets it in the project's `opencode.jsonc`
   (`experimental.subagent_depth`); see [`../references/harnesses.md`](../references/harnesses.md#nesting).
 - **Background subagents at the root** for `ship-sprint`: up to the profile's `sprint.lanes` phase agents (four when
   absent) plus one deployer; each phase agent dispatches its helpers in the foreground, so it cannot park with one

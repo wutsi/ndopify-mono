@@ -2,18 +2,18 @@
 
 The six agent definitions that run the workflow — `product-manager`, `analyst`, `designer`, `developer`, `reviewer`,
 `deployer`. Their roles, models and permissions are in
-[`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#the-agents); this page covers what each one needs in order
+[`../WORKFLOW.md`](../WORKFLOW.md#the-agents); this page covers what each one needs in order
 to run.
 
 Each file is the source of one agent: its prompt, and its permissions in a harness-neutral frontmatter. No harness
 reads this directory: [`../scripts/render_agents.py`](../scripts/render_agents.py) writes each harness's copy
 (`.opencode/agents/`, `.claude/agents/`) — see [`../README.md`](../README.md). Models live in
-[`../../opencode.jsonc`](../../opencode.jsonc) for OpenCode and the profile's `agent_models.claude` for Claude Code; the
+the project's `opencode.jsonc` for OpenCode and the profile's `agent_models.claude` for Claude Code; the
 repository values in [`../project-profile.yaml`](../project-profile.yaml).
 
 `designer` is the child of the `analyst` (a story) or the `product-manager` (a PRD): each dispatches it for a feature
 that changes UI, and no other agent does. Which mode dispatches whom is in
-[`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#running-it). Every
+[`../WORKFLOW.md`](../WORKFLOW.md#running-it). Every
 agent's final message is its report, in the shape of [`../agent-report.md`](../agent-report.md) — that file is a
 template and is never edited.
 
@@ -22,7 +22,7 @@ template and is never edited.
 The agents are prompts only: what they do comes from the skills the harness loads. A missing skill is not silent — the
 `designer` returns `GATE: question` naming it — but for the others, check the list before a run rather than discovering
 it mid-story. Installation (the plugin, the three repositories, the keys) is in
-[`../../CONTRIBUTING.md#agent-runtime`](../../CONTRIBUTING.md#agent-runtime).
+[`../WORKFLOW.md#requirements`](../WORKFLOW.md#requirements).
 
 ### The Superpowers plugin
 
@@ -58,8 +58,8 @@ the agent environment like the Superpowers skills.
 Beyond the skills: story runs need a `gh` login that can read this repository and edit the board named by the profile's
 `tracker.project`, the agents' API keys, and a profile with `platform: github` — an agent stops and asks when the
 profile is missing or a value it needs is absent.
-All of it is in [`../../CONTRIBUTING.md#agent-runtime`](../../CONTRIBUTING.md#agent-runtime), with the board and the
-review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md).
+All of it is in [`../WORKFLOW.md#requirements`](../WORKFLOW.md#requirements), with the board and the review loop in
+the same page.
 
 ## When editing an agent
 
