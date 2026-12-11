@@ -8,12 +8,12 @@
 
 **Tech Stack:** Kotlin, Spring Boot 4.1.2 (Thymeleaf), Maven, JUnit 5 + `kotlin.test` + jsoup, `java.awt.image` / `javax.imageio` for the PNG assertions, a hand-parsed ICO directory, Python 3 + Pillow for the one-off asset generation (not a project dependency).
 
-**Spec:** https://github.com/wutsi/ndopify-mono/issues/288 (enriched story) and its approved prototype, `modules/ndopify-esignature/src/main/html/favicon.html`.
+**Spec:** https://github.com/wutsi/ndopify-mono/issues/288 (enriched story) and its approved prototype, `docs/prototype/esignature/favicon.html`.
 
 ## Global Constraints
 
 - `modules/ndopify-esignature` only: no `ndopify-dto`, `ndopify-web-core`, `ndopify-server`, `ndopify-web` or `ndopify-partner-central` change; no database, Flyway, `application*.yml`, new dependency, `SecurityConfiguration` or `manifest.json` change.
-- **The approved prototype is the baseline.** This plan ports it; it does not design it. The prototype sheet and pages are already committed with this plan — do not reopen the design, and do not edit `src/main/html/favicon.html`, `sign.html` or `verify.html` in this plan.
+- **The approved prototype is the baseline.** This plan ports it; it does not design it. The prototype sheet and pages are already committed with this plan — do not reopen the design, and do not edit `docs/prototype/esignature/favicon.html`, `sign.html` or `verify.html` in this plan.
 - The attachment is the source of truth: `https://github.com/user-attachments/assets/4a1c07e3-c1b1-4539-8762-fb2f3f86a613` — 500×500 PNG, opaque white square, `#1d7edf` disc (non-white bbox 6..493, ≈ 6 px white margin), white pen with black details and a black signature line. SHA-256: `9fed84d1c53f14c45137dd4ffcf881694fef974f28a1eba36146e16bec32f5aa`.
 - Delivered files, exactly, under `src/main/resources/public/assets/images/`: `favicon.png` 500×500 (transparent master), `favicon-16.png` 16×16, `favicon-32.png` 32×32, `favicon.ico` (16/32/48, 32-bit) and `apple-touch-icon.png` 180×180. The file names match the sibling story #286.
 - **The tab files are transparent around the disc.** The cut sits at 47 % of the image (radius 235 px at 500, inside the disc's ≈ 244 px antialiased edge): alpha 0 outside, opaque inside, a 1 px feather, and nothing added behind it (no white square, no tile, no halo). The pen's white stays opaque. No recolouring, no redraw.
@@ -31,7 +31,7 @@
 - **A page left on the shared N mark.** Four templates each carry their own head. Task 2 asserts the three icon links and the apple-touch link in the sign, verify, 403 and 404 renders, and asserts no `/assets/images/icon.png` link remains.
 - **A 16 px mark that cannot be read.** The pen survives the resample in the approved sheet's actual-size preview; the plan must not redraw or simplify it. If the committed 16 px file looks different from the sheet, the generator is wrong, not the design.
 - **Browsers caching favicons aggressively**, often outside `Cache-Control`. An existing visitor may keep the old N mark until the browser's icon cache expires; expect it, and do not "fix" it by renaming the paths.
-- **The prototype pages point at files that only exist after Task 1.** Task 1 copies the four delivered icon files into `src/main/html/assets/images/` so the approved prototype's tab and apple-touch links resolve; without it, the prototype's heads 404 locally.
+- **The prototype pages point at files that only exist after Task 1.** Task 1 copies the four delivered icon files into `docs/prototype/esignature/assets/images/` so the approved prototype's tab and apple-touch links resolve; without it, the prototype's heads 404 locally.
 
 ---
 
@@ -43,15 +43,15 @@
 - Create: `modules/ndopify-esignature/src/main/resources/public/assets/images/favicon-32.png`
 - Create: `modules/ndopify-esignature/src/main/resources/public/assets/images/favicon.ico`
 - Create: `modules/ndopify-esignature/src/main/resources/public/assets/images/apple-touch-icon.png`
-- Create: `modules/ndopify-esignature/src/main/html/assets/images/favicon-16.png`
-- Create: `modules/ndopify-esignature/src/main/html/assets/images/favicon-32.png`
-- Create: `modules/ndopify-esignature/src/main/html/assets/images/favicon.ico`
-- Create: `modules/ndopify-esignature/src/main/html/assets/images/apple-touch-icon.png`
+- Create: `docs/prototype/esignature/assets/images/favicon-16.png`
+- Create: `docs/prototype/esignature/assets/images/favicon-32.png`
+- Create: `docs/prototype/esignature/assets/images/favicon.ico`
+- Create: `docs/prototype/esignature/assets/images/apple-touch-icon.png`
 - Test: `modules/ndopify-esignature/src/test/kotlin/com/wutsi/ndopify/esignature/FaviconAssetsTest.kt` (new)
 
 **Interfaces:**
 - Consumes: the story's attachment and its SHA-256 above.
-- Produces: the five classpath resources above under `public/assets/images/`, in the composition the approved sheet shows; the same four served tab/apple files copied into the prototype's `assets/images/` so `src/main/html/{sign,verify}.html` resolve their links.
+- Produces: the five classpath resources above under `public/assets/images/`, in the composition the approved sheet shows; the same four served tab/apple files copied into the prototype's `assets/images/` so `docs/prototype/esignature/{sign,verify}.html` resolve their links.
 
 - [ ] **Step 1: Write the failing asset test**
 
@@ -234,7 +234,7 @@ import math
 
 SRC = "/tmp/esignature-favicon.png"
 OUT = "modules/ndopify-esignature/src/main/resources/public/assets/images"
-PROTO = "modules/ndopify-esignature/src/main/html/assets/images"
+PROTO = "docs/prototype/esignature/assets/images"
 BLUE = (29, 126, 223)
 SIDE = 500
 CUT = round(SIDE * 0.47)  # 235 px, inside the disc's antialiased edge (~244)
@@ -269,7 +269,7 @@ Then copy the four files the prototype heads link:
 
 ```bash
 cp modules/ndopify-esignature/src/main/resources/public/assets/images/{favicon.ico,favicon-16.png,favicon-32.png,apple-touch-icon.png} \
-   modules/ndopify-esignature/src/main/html/assets/images/
+   docs/prototype/esignature/assets/images/
 ```
 
 - [ ] **Step 5: Run the asset test to verify it passes**
@@ -285,10 +285,10 @@ git add modules/ndopify-esignature/src/main/resources/public/assets/images/favic
         modules/ndopify-esignature/src/main/resources/public/assets/images/favicon-32.png \
         modules/ndopify-esignature/src/main/resources/public/assets/images/favicon.ico \
         modules/ndopify-esignature/src/main/resources/public/assets/images/apple-touch-icon.png \
-        modules/ndopify-esignature/src/main/html/assets/images/favicon-16.png \
-        modules/ndopify-esignature/src/main/html/assets/images/favicon-32.png \
-        modules/ndopify-esignature/src/main/html/assets/images/favicon.ico \
-        modules/ndopify-esignature/src/main/html/assets/images/apple-touch-icon.png \
+        docs/prototype/esignature/assets/images/favicon-16.png \
+        docs/prototype/esignature/assets/images/favicon-32.png \
+        docs/prototype/esignature/assets/images/favicon.ico \
+        docs/prototype/esignature/assets/images/apple-touch-icon.png \
         modules/ndopify-esignature/src/test/kotlin/com/wutsi/ndopify/esignature/FaviconAssetsTest.kt
 git commit -m "feat(esignature): add the portal's favicon set" -m "Refs #288"
 ```
@@ -308,7 +308,7 @@ git commit -m "feat(esignature): add the portal's favicon set" -m "Refs #288"
 - Test: `modules/ndopify-esignature/src/test/kotlin/com/wutsi/ndopify/esignature/ui/layout/ErrorTemplateTest.kt`
 
 **Interfaces:**
-- Consumes: the approved prototype heads (`src/main/html/{sign,verify}.html`) and Task 1's five assets.
+- Consumes: the approved prototype heads (`docs/prototype/esignature/{sign,verify}.html`) and Task 1's five assets.
 - Produces: every rendered e-signature page declares the three `rel="icon"` links and the `180x180` apple-touch link pointing at `/assets/images/…`, and no `/assets/images/icon.png` link.
 
 - [ ] **Step 1: Write the failing head tests**
