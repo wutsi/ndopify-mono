@@ -118,7 +118,7 @@ These win over this page:
 - [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the components
   with their `verify` commands, dependencies and locks, the branch pattern and the registered reference documents;
 - [`.claude/references/engineering/`](../.claude/references/engineering) — the project-agnostic rule sets reviews cite
-  by ID (coding, security & tenancy, API & data, web & UX, operations, privacy);
+  by ID (coding, security, tenancy, API & data, web & UX, operations, privacy);
 - [`.claude/agents/`](../.claude/agents) — the agents' prompts and permissions (shared with Claude Code);
 - [`.claude/agent-report.md`](../.claude/agent-report.md) — the report format every agent ends with.
 

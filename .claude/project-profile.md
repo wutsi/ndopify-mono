@@ -75,6 +75,8 @@ references:
   # profile and in the repository's agent instructions bind them.
   coding_principles: .claude/references/engineering/coding-principles.md
   security_principles: .claude/references/engineering/security-principles.md
+  # Multi-tenant repositories only: TEN-* (isolation, tenant context, cross-tenant writes, tenant keys).
+  tenancy_principles: .claude/references/engineering/tenancy-principles.md
   api_data_principles: .claude/references/engineering/api-and-data-principles.md
   web_principles: .claude/references/engineering/web-principles.md
   operations_principles: .claude/references/engineering/operations-principles.md
