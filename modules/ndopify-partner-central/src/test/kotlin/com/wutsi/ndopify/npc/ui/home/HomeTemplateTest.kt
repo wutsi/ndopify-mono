@@ -571,7 +571,7 @@ class HomeTemplateTest {
         val stats = card.selectFirst("[data-listing-stats]")!!
         assertEquals("p", stats.tagName())
         assertEquals("activity-stats", stats.className())
-        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres", card.selectFirst("[data-listing-stats] > span > span:last-child")?.wholeText())
+        assertEquals("2\u00A0intéressés · 3\u00A0visites · 3\u00A0offres", card.selectFirst("[data-listing-stats] > span > span:last-child")?.wholeText())
     }
 
     @Test
@@ -657,7 +657,7 @@ class HomeTemplateTest {
 
         assertNotNull(card.selectFirst("[data-listing-line]"))
         assertEquals(
-            "2\u00A0personnes intéressées · 3\u00A0visites",
+            "2\u00A0intéressés · 3\u00A0visites",
             card.selectFirst("[data-listing-stats] > span > span:last-child")?.wholeText(),
         )
     }

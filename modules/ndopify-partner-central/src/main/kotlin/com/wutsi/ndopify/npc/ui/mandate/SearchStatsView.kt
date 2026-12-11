@@ -30,7 +30,7 @@ data class SearchStatsView(
     val label: String?
         get() = listOfNotNull(
             properties.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "bien", "biens") },
-            interested.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "intéressé", "intéressés") },
+            MatchRules.interest(interested),
             visits?.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "visite", "visites") },
             offers?.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "offre", "offres") },
         ).joinToString(" · ").ifEmpty { null }

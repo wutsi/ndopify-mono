@@ -569,7 +569,7 @@ class MandateTemplateTest {
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
         assertEquals(
-            "2 intéressées · 2 visites",
+            "2 intéressés · 2 visites",
             page.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
         // Directly under the steps and their summary, outside any panel

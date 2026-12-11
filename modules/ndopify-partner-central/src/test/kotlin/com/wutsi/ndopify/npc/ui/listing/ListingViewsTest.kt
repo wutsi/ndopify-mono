@@ -1160,7 +1160,7 @@ class ListingViewsTest {
         assertNotNull(view.published)
         assertEquals("Texte public", view.published.description)
         assertEquals("https://ndopify.com/douala/bonapriso/listing/501/appartement", view.publicUrl)
-        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", view.stats)
+        assertEquals("2\u00A0intéressés · 3\u00A0visites", view.stats)
         assertEquals(7, view.rows.size)
         assertEquals("/mandates/203", view.backUrl)
         assertFalse(view.readOnly)

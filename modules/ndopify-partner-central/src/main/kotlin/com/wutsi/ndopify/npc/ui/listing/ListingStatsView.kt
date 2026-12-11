@@ -7,9 +7,9 @@ import com.wutsi.ndopify.npc.ui.visit.VisitStats
 /** A published listing's activity: who it interested, its visits and the offers it received. */
 data class ListingStatsView(val interest: String?, val visits: VisitStats?, val offers: Int) {
     /**
-     * "2 personnes intéressées · 3 visites · 3 offres"; the visits are left out when they can't be read, a zero
-     * segment is left out, and null when nothing is left to show (no line). The mandate page builds [interest] with
-     * `MatchRules.interestShort` and so reads "2 intéressées · 3 visites · 3 offres".
+     * "2 intéressés · 3 visites · 3 offres"; the visits are left out when they can't be read, a zero segment is left
+     * out, and null when nothing is left to show (no line). [interest] is [MatchRules.interest], so every page words
+     * the count the same way.
      */
     val label: String?
         get() = listOfNotNull(

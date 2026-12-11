@@ -76,6 +76,14 @@ class SearchStatsViewTest {
     }
 
     @Test
+    fun `label - plural interest`() {
+        assertEquals(
+            "2\u00A0biens · 2\u00A0intéressés",
+            SearchStatsView(1, 2, 2, 0, 0).label,
+        )
+    }
+
+    @Test
     fun `label - singular`() {
         assertEquals(
             "1\u00A0bien · 1\u00A0intéressé · 1\u00A0visite · 1\u00A0offre",

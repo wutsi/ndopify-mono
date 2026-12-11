@@ -460,15 +460,8 @@ class MatchRulesTest {
     @Test
     fun interest() {
         assertNull(MatchRules.interest(0))
-        assertEquals("1\u00A0personne intéressée", MatchRules.interest(1))
-        assertEquals("3\u00A0personnes intéressées", MatchRules.interest(3))
-    }
-
-    @Test
-    fun interestShort() {
-        assertNull(MatchRules.interestShort(0))
-        assertEquals("1\u00A0intéressée", MatchRules.interestShort(1))
-        assertEquals("3\u00A0intéressées", MatchRules.interestShort(3))
+        assertEquals("1\u00A0intéressé", MatchRules.interest(1))
+        assertEquals("3\u00A0intéressés", MatchRules.interest(3))
     }
 
     private fun date(year: Int, month: Int, day: Int): Date =

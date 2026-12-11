@@ -230,7 +230,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
         val view = model(result)["mandateListing"] as MandateListingView
 
-        assertEquals("2\u00A0intéressées · 2\u00A0visites", (model(result)["listingStats"] as ListingStatsView).label)
+        assertEquals("2\u00A0intéressés · 2\u00A0visites", (model(result)["listingStats"] as ListingStatsView).label)
         assertTrue(model(result)["listingProposals"] is ProposalsView)
         verify(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         // The agent is resolved once for the whole page, not again for the listing's clients.
@@ -257,7 +257,7 @@ class MandateControllerTest {
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertEquals("2\u00A0intéressées · 2\u00A0visites · 2\u00A0offres", (model(result)["listingStats"] as ListingStatsView).label)
+        assertEquals("2\u00A0intéressés · 2\u00A0visites · 2\u00A0offres", (model(result)["listingStats"] as ListingStatsView).label)
     }
 
     @Test
@@ -268,7 +268,7 @@ class MandateControllerTest {
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertEquals("2\u00A0intéressées", (model(result)["listingStats"] as ListingStatsView).label)
+        assertEquals("2\u00A0intéressés", (model(result)["listingStats"] as ListingStatsView).label)
     }
 
     @Test
