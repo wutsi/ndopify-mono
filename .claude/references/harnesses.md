@@ -5,7 +5,7 @@ between harnesses is here, and the dispatcher tells each agent which harness and
 
 ## What the dispatcher passes
 
-The `story` skill, which dispatches the analyst, developer, reviewer and deployer, adds two lines to the dispatch
+The `story` and `ship-sprint` skills, which dispatch the analyst, developer, reviewer and deployer, add two lines to the dispatch
 prompt. The designer writes no commit or comment, so its dispatchers pass neither:
 
 ```text
@@ -31,6 +31,8 @@ Never copy an example value, and never guess.
 | Model source | `opencode.jsonc` (`agents.<agent>.model`) | the profile's `agent_models.claude.<agent>` |
 | General-purpose helper subagent | `general` | `general-purpose` |
 | Read-only explore subagent | `explore` | `Explore` |
+| Background shell (the sprint alarm) | `shell` with `background: true` | `Bash` with `run_in_background: true` |
+| Nesting limit | `experimental.subagent_depth` in `opencode.jsonc`, default 1 | no setting; the agent's `tools:` must allow dispatch |
 | Agent frontmatter `permissions:` | enforced | not read (its format takes `tools:`): instructions only |
 
 ## What holds where
@@ -47,6 +49,12 @@ guarantee.
 GitHub cannot hold approvals or per-agent limits while every agent works under one GitHub identity: GitHub refuses a
 user's approval of their own pull request (the reviewer then posts its verdict as a comment), and a bypass granted to
 that user covers every agent. Holding them needs one GitHub identity per role, such as a GitHub App per agent.
+
+## Nesting
+
+The orchestrator skills dispatch the phase agents, and a phase agent may dispatch its own helpers (the developer's
+implementation agents, the analyst's designer): two levels below the main session, for `story` and `ship-sprint`
+alike. A harness with a nesting limit needs it at 2 or more; OpenCode's default of 1 forbids the helpers.
 
 ## Attribution
 
