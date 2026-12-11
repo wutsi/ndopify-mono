@@ -98,10 +98,11 @@ one it can resolve goes straight back to review.
 
 ## Attribution
 
-Every commit, pull request, review and comment an agent writes is attributable: a commit ends with the
-`Co-authored-by: OpenCode` trailer plus `AI-Agent` and `AI-Model`, and a GitHub body ends with a footer naming the agent
-and the model (with the same pair in an HTML comment). A comment with neither is a human's. The model is the one
-configured for that agent in `opencode.jsonc`.
+Every commit, pull request, review and comment an agent writes is attributable: a commit ends with the harness's
+co-author trailer plus `AI-Agent`, `AI-Harness` and `AI-Model`, and a GitHub body ends with a footer naming the agent,
+the model and the harness (with the same values in an HTML comment). A comment with neither is a human's. The `story`
+skill tells each agent its harness and model when it dispatches it; the trailers, the footer and the per-harness values
+are in [`.claude/references/harnesses.md`](../.claude/references/harnesses.md).
 
 ## Where the rules live
 

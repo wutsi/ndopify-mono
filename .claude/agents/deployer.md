@@ -62,14 +62,9 @@ resolution of §2b. A `MEMORY.md` diff in the PR is the reviewer's call, never a
 
 ## Attribution
 
-Every comment you write says that you wrote it and with which model. Use the model configured for you in
-`opencode.jsonc` (`agents.deployer.model`). A story comment — the close comment included — ends with:
-
-```text
----
-🤖 deployer · <provider/model> · via OpenCode
-<!-- ai-agent: deployer; ai-model: <provider/model> -->
-```
+Every commit and comment you write — the close comment included — names you (`deployer`), your harness and your model —
+the `Harness:` and `Model:` lines of your dispatch prompt — in the trailer and the footer
+`.claude/references/harnesses.md` (*Attribution*) defines.
 
 ## Story tracker
 
@@ -204,8 +199,9 @@ the PR, 2 for the second):
 
 ```bash
 git commit -m "chore: merge <repository.default_branch> into <branch>" \
-  -m "Conflict-Pass: <n>/2" -m "Co-authored-by: OpenCode <noreply@opencode.ai>
+  -m "Conflict-Pass: <n>/2" -m "<co-author trailer>
 AI-Agent: deployer
+AI-Harness: <id>
 AI-Model: <provider/model>"
 git push origin <branch>
 ```

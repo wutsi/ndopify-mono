@@ -36,18 +36,9 @@ stop and ask — never guess. A denied tool is a stop-and-report, never a workar
 
 ## Attribution
 
-Every commit and story comment you write says that you wrote it and with which model. Use the model configured for you
-in `opencode.jsonc` (`agents.analyst.model`).
-
-- A commit message ends with the trailers `Co-authored-by: OpenCode <noreply@opencode.ai>`, `AI-Agent: analyst` and
-  `AI-Model: <provider/model>`, in one paragraph.
-- A story comment ends with:
-
-  ```text
-  ---
-  🤖 analyst · <provider/model> · via OpenCode
-  <!-- ai-agent: analyst; ai-model: <provider/model> -->
-  ```
+Every commit and story comment you write names you (`analyst`), your harness and your model — the `Harness:` and
+`Model:` lines of your dispatch prompt — in the trailer and the footer `.claude/references/harnesses.md` (*Attribution*)
+defines.
 
 ## Start in a fresh grooming worktree
 
@@ -199,7 +190,7 @@ git -C <worktree> add <prototype-paths>          # UI: yes only
 git -C <worktree> add MEMORY.md                  # only when the plan produced a lesson
 git -C <worktree> diff --cached --name-only      # only those files
 git -C <worktree> commit -m "docs(<scope>): add the <topic> prototype and lesson" -m "Refs #<id>" \
-  -m $'Co-authored-by: OpenCode <noreply@opencode.ai>\nAI-Agent: analyst\nAI-Model: <provider/model>'
+  -m $'<co-author trailer>\nAI-Agent: analyst\nAI-Harness: <id>\nAI-Model: <provider/model>'
 git -C <worktree> push origin HEAD:<repository.default_branch>
 
 # 2. plan commit: the plan alone, on the design branch
@@ -208,7 +199,7 @@ git -C <worktree> switch -c plan-publish-<id> origin/<design.branch>
 git -C <worktree> add <plan-dir>/<id>-<title>.md
 git -C <worktree> diff --cached --name-only      # only the plan
 git -C <worktree> commit -m "docs(<scope>): add the <topic> plan" -m "Refs #<id>" \
-  -m $'Co-authored-by: OpenCode <noreply@opencode.ai>\nAI-Agent: analyst\nAI-Model: <provider/model>'
+  -m $'<co-author trailer>\nAI-Agent: analyst\nAI-Harness: <id>\nAI-Model: <provider/model>'
 git -C <worktree> push origin HEAD:<design.branch>
 git -C <worktree> switch <groom-branch>
 ```

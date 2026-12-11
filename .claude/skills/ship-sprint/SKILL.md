@@ -32,8 +32,9 @@ absent). If the profile is missing or its `platform` is not `github`, stop and a
 
   `unset` or lower than 3 — stop with the line to add to `opencode.json`/`opencode.jsonc`:
   `"experimental": { "subagent_depth": 3 }`. Never fall back to running the stories in the main thread.
-- The dispatched `general` subagent must load the `story` skill. If it reports that it cannot, it reads
-  `.claude/skills/story/SKILL.md` and follows it; if that is unreadable, stop.
+- The dispatched general-purpose subagent (its harness name: `.claude/references/harnesses.md`) must load the `story`
+  skill. If it reports that it cannot, it reads `.claude/skills/story/SKILL.md` and follows it; if that is unreadable,
+  stop.
 - The harness must run subagents in the background: `sprint.lanes` lanes plus the merge child. They are the run's only
   background subagent dispatch: every dispatch below them is in the foreground (the `story` skill's *Dispatch*), so a
   lane cannot end its turn with a phase still running. When the harness cannot run them in the background, run one
@@ -184,7 +185,7 @@ once its cause is fixed. Without a file, start from a fresh snapshot.
 
 ### A lane
 
-Dispatch with the `general` agent, the story id and the repository path:
+Dispatch with the harness's general-purpose subagent, the story id and the repository path:
 
 ```text
 Run the `story` skill's `ship <id> --to-review` mode in <repository path>: developer then reviewer, stopping before

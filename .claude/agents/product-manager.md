@@ -80,7 +80,8 @@ For `UI: no`, skip this step.
 After the prototype approval (or the PRD approval for `UI: no`):
 
 - set the index row's Prototype column to `<NNN>-<slug>/prototype/` (or `-`) and its Status to `ready`;
-- commit the PRD folder and the index in the worktree, with the attribution trailers;
+- commit the PRD folder and the index in the worktree, with the attribution trailers of
+  `.claude/references/harnesses.md`;
 - push the commit to the default branch;
 - remove the worktree and its branch.
 
