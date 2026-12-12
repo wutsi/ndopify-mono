@@ -70,3 +70,18 @@ INSERT INTO T_LISTING(
      'APARTMENT', 'FURNISHED', 2, 1, 75, true,
      175000, 'XAF', 'MONTHLY', 'Appartement vendu',
      '/yaounde/bastos/listing/501/appartement-vendu', '2026-10-01 10:00:00', '2026-10-01 10:00:00', '2026-10-01 10:00:00');
+
+-- A customer who already created three new searches today: a fourth is rate limited (AC8)
+INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
+    (302, 1, 'capped.visitor@gmail.com', 'Capped', 'Visitor');
+
+INSERT INTO T_CUSTOMER(id, tenant_id, party_id) VALUES
+    (103, 1, 302);
+
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, property_category, status, mandate_type, listing_type, city_id,
+    price, price_periodicity_type, currency_code, created_at
+) VALUES
+    (403, 1, 103, 'RESIDENTIAL', 'CLOSED', 'SEARCH', 'RENTAL', 2370201, 175000, 'MONTHLY', 'XAF', NOW()),
+    (404, 1, 103, 'RESIDENTIAL', 'CLOSED', 'SEARCH', 'RENTAL', 2370201, 175000, 'MONTHLY', 'XAF', NOW()),
+    (405, 1, 103, 'RESIDENTIAL', 'CLOSED', 'SEARCH', 'RENTAL', 2370201, 175000, 'MONTHLY', 'XAF', NOW());

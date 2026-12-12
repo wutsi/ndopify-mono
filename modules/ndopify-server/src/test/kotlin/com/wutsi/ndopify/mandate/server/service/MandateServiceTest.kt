@@ -419,6 +419,30 @@ class MandateServiceTest {
     }
 
     @Test
+    fun `a fourth new search from the wizard is refused`() {
+        givenCustomer()
+        doReturn(3L).whenever(dao).countByCustomerIdAndMandateTypeAndCreatedAtAfter(any(), any(), any())
+
+        val ex = assertFailsWith<ConflictException> {
+            service.create(CreateMandateRequest(mandateType = MandateType.SEARCH, email = visitor.email))
+        }
+
+        assertEquals(ErrorCode.MANDATE_RATE_LIMITED, ex.error.code)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `a listing mandate is not capped`() {
+        givenCustomer()
+        doReturn(3L).whenever(dao).countByCustomerIdAndMandateTypeAndCreatedAtAfter(any(), any(), any())
+
+        val mandate = service.create(CreateMandateRequest(mandateType = MandateType.LISTING, email = visitor.email))
+
+        assertEquals(1L, mandate.id)
+        verify(dao, never()).countByCustomerIdAndMandateTypeAndCreatedAtAfter(any(), any(), any())
+    }
+
+    @Test
     fun `create stores the documents of a sale whatever its type`() {
         givenCustomer()
 
