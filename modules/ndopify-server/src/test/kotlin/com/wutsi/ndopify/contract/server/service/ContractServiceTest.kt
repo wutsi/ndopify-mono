@@ -1,20 +1,16 @@
 package com.wutsi.ndopify.contract.server.service
 
 import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
-import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.agent.server.domain.AgentEntity
-import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
@@ -29,8 +25,6 @@ import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
-import com.wutsi.ndopify.mandate.server.dao.MandateRepository
-import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.mail.EmailAttachment
@@ -55,8 +49,6 @@ import kotlin.test.assertNull
 class ContractServiceTest {
     private val dao = mock<ContractRepository>()
     private val partyDao = mock<ContractPartyRepository>()
-    private val mandateDao = mock<MandateRepository>()
-    private val agentService = mock<AgentService>()
     private val tenantService = mock<TenantService>()
     private val partyService = mock<PartyService>()
     private val numberGenerator = mock<ContractNumberGenerator>()
@@ -64,8 +56,6 @@ class ContractServiceTest {
     private val service = ContractService(
         dao = dao,
         partyDao = partyDao,
-        mandateDao = mandateDao,
-        agentService = agentService,
         partyService = partyService,
         signerService = mock<ContractSignerService>(),
         tenantService = tenantService,
@@ -266,7 +256,7 @@ class ContractServiceTest {
         assertEquals(2, service.sendSignedContentEmails("c-1", pdf))
 
         val parties = argumentCaptor<ContractPartyEntity>()
-        verify(signedMailet, times(2)).send(any(), parties.capture(), any(), anyOrNull(), anyOrNull())
+        verify(signedMailet, times(2)).send(any(), parties.capture(), any())
         assertEquals(listOf("cp-1", "cp-2"), parties.allValues.map { party -> party.id })
     }
 
@@ -277,22 +267,7 @@ class ContractServiceTest {
 
         assertEquals(1, service.sendSignedContentEmails("c-1", pdf))
 
-        verify(signedMailet, times(1)).send(any(), any(), any(), anyOrNull(), anyOrNull())
-    }
-
-    @Test
-    fun `sendSignedContentEmails - a mandate's signer joins its conversation, the agent keeps the platform copy`() {
-        val mandate = MandateEntity(id = 7L, tenantId = 1L, agentId = 20L)
-        val agent = AgentEntity(id = 20L, party = PartyEntity(id = 200L, firstName = "Kim", lastName = "Possible"))
-        doReturn(Optional.of(signedContract)).whenever(dao).findById("c-1")
-        doReturn(listOf(mandator, agentParty)).whenever(partyDao).findByContract(signedContract)
-        doReturn(mandate).whenever(mandateDao).findByContractId("c-1")
-        doReturn(agent).whenever(agentService).findByIdOrNull(20L)
-
-        service.sendSignedContentEmails("c-1", pdf)
-
-        verify(signedMailet).send(eq(signedContract), eq(mandator), any(), eq(agent), eq(mandate))
-        verify(signedMailet).send(eq(signedContract), eq(agentParty), any(), isNull(), isNull())
+        verify(signedMailet, times(1)).send(any(), any(), any())
     }
 
     @Test
@@ -300,11 +275,11 @@ class ContractServiceTest {
         doReturn(Optional.of(signedContract)).whenever(dao).findById("c-1")
         doReturn(listOf(mandator, agentParty)).whenever(partyDao).findByContract(signedContract)
         doThrow(IllegalStateException("smtp down")).whenever(signedMailet)
-            .send(any(), eq(mandator), any(), anyOrNull(), anyOrNull())
+            .send(any(), eq(mandator), any())
 
         assertEquals(1, service.sendSignedContentEmails("c-1", pdf))
 
-        verify(signedMailet).send(any(), eq(agentParty), any(), anyOrNull(), anyOrNull())
+        verify(signedMailet).send(any(), eq(agentParty), any())
     }
 
     @Test
@@ -313,7 +288,7 @@ class ContractServiceTest {
 
         assertEquals(0, service.sendSignedContentEmails("c-1", pdf))
 
-        verify(signedMailet, never()).send(any(), any(), any(), anyOrNull(), anyOrNull())
+        verify(signedMailet, never()).send(any(), any(), any())
     }
 
     @Test
@@ -324,7 +299,7 @@ class ContractServiceTest {
         service.sendSignedContentEmails("c-1", pdf)
 
         val attachment = argumentCaptor<EmailAttachment>()
-        verify(signedMailet).send(any(), any(), attachment.capture(), anyOrNull(), anyOrNull())
+        verify(signedMailet).send(any(), any(), attachment.capture())
         assertEquals("contrat-MNDT-2026-000001.pdf", attachment.firstValue.name)
         assertEquals("application/pdf", attachment.firstValue.contentType)
         assertContentEquals(pdf, attachment.firstValue.content)
