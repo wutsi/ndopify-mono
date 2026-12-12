@@ -7,4 +7,6 @@ object HttpHeader {
     const val CLIENT_ID = "X-Client-ID"
     const val DEVICE_ID = "X-Device-ID"
     const val CLIENT_INFO = "X-Client-Info"
+    const val FORWARDED_CLIENT_IP = "X-Forwarded-Client-IP"
+    const val FORWARDED_CLIENT_IP_SECRET = "X-Forwarded-Client-IP-Secret"
 }

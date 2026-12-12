@@ -20,8 +20,10 @@ Package `com.wutsi.ndopify.web.core`:
 - `client/ndopify/NdTokenClient` — `POST /v1/auth/refresh` with the cookie's token, on the plain `RestTemplate` (the
   token is passed explicitly); it returns the renewed token.
 - `client/LoggingClientHttpRequestInterceptor`, `client/TenantIdClientHttpRequestInterceptor`,
-  `client/AuthorizationClientHttpRequestInterceptor` — added by each web app's `RestConfiguration` to its
-  `RestClient.Builder`. The authorization one takes the access-token cookie name, the same as `AccessTokenService`'s.
+  `client/AuthorizationClientHttpRequestInterceptor`, `client/ForwardedClientIpClientHttpRequestInterceptor` — added
+  by each web app's `RestConfiguration` to its `RestClient.Builder`. The authorization one takes the access-token
+  cookie name, the same as `AccessTokenService`'s. The forwarded-IP one sends the visitor's `remoteAddr` and the
+  shared secret, so ndopify-server's per-IP budgets are per visitor.
 - `client/Parallel` — runs a page's independent REST calls on virtual threads, re-binding the request attributes the
   interceptors read (Partner Central's home/mandate pages and the public listing page).
 - `service/security/AccessTokenService` — the access-token cookie. Not a `@Service`: each web app declares it as a
