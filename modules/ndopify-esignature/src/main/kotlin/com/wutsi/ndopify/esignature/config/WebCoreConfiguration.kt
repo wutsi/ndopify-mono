@@ -2,6 +2,7 @@ package com.wutsi.ndopify.esignature.config
 
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.web.core.client.ndopify.NdTenantClient
+import com.wutsi.ndopify.web.core.service.LocationCache
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantPortal
 import com.wutsi.ndopify.web.core.service.security.AccessTokenService
@@ -19,7 +20,7 @@ import java.time.Duration
  * `__nes_access_token` cookie (1 hour, the token's TTL on ndopify-server) and only `e-signature` tokens.
  */
 @Configuration
-@Import(NdTenantClient::class)
+@Import(NdTenantClient::class, LocationCache::class)
 class WebCoreConfiguration(private val clock: Clock) {
     companion object {
         const val ACCESS_TOKEN_COOKIE = "__nes_access_token"
