@@ -4,7 +4,7 @@
 > enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
 
 Guidance for `modules/ndopify-server` (the REST API, port 8080, Swagger UI at `/api.html`). Build, test, environment
-and the rules shared by all modules are in the root `AGENTS.md`.
+and shared rules: the root `AGENTS.md`.
 
 ## Code Organization
 
@@ -46,8 +46,8 @@ Conventions in every domain:
 - **Formatting**: dates and amounts in e-mails, Telegram messages and generated contracts go through `TenantFormatter`,
   never a hard-coded pattern or currency.
 - **Domain dependencies point one way**: `party` never depends on `agent`, `mandate` never on `listing`, `mandate` /
-  `listing` never on `match`. An upstream domain needing a downstream fact declares an interface the downstream
-  implements; never add the reverse import.
+  `listing` never on `match`, `visit` or `offer`, and `contract` never on `mandate`. An upstream domain needing a
+  downstream fact declares a port the downstream implements; never the reverse import.
 
 ## Cross-cutting rules
 
@@ -123,7 +123,7 @@ rejected status.
 `@OpsEndpoint` (`platform/endpoint`) marks an operational method; `OpsEndpointHandlerMapping` doesn't map it unless
 `ndopify.endpoints.ops` is `true` (`false` in prod and when missing: the route is a 404). It's admin-only
 (`admin-console` token with the `admin` role). Mark any endpoint that mustn't be open in prod;
-`GET /v1/locations/import` is **not** one — first-time setup of every environment needs it.
+`GET /v1/locations/import` is **not** one — first-time setup needs it.
 
 ## Platform rules
 
