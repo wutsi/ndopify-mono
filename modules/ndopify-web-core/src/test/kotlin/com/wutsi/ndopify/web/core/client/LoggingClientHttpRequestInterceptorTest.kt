@@ -59,6 +59,19 @@ class LoggingClientHttpRequestInterceptorTest {
     }
 
     @Test
+    fun masksTokenQueryParameter() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/confirmation?token=s3cr3t&lang=fr"))
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON))
+
+        rest.get().uri("/v1/mandates/confirmation?token=s3cr3t&lang=fr").retrieve().body<String>()
+
+        val message = argumentCaptor<String>()
+        verify(logger).info(message.capture())
+        assertTrue(message.firstValue.contains("token=***&lang=fr"), message.firstValue)
+        assertTrue(!message.firstValue.contains("s3cr3t"), message.firstValue)
+    }
+
+    @Test
     fun logsFailedCall() {
         server.expect(requestTo("http://localhost:8080/v1/tenants"))
             .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))

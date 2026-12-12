@@ -3,6 +3,7 @@ package com.wutsi.koki.common.logger.servlet
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.koki.platform.logger.servlet.KVLoggerFilter
@@ -86,6 +87,20 @@ class KVLoggerFilterTest {
 
         verify(kv).add("language", "fr")
         verify(kv).log()
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun shouldMaskToken() {
+        val secret = arrayOf("s3cr3t")
+        doReturn(mapOf("token" to secret)).whenever(request).parameterMap
+
+        // When
+        filter.doFilter(request, response, chain)
+
+        // Then
+        verify(kv).add("http_param_token", listOf("***"))
+        verify(kv, never()).add("http_param_token", secret.toList())
     }
 
     @Test
