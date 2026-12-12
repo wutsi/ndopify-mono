@@ -250,6 +250,9 @@ ndopify:
         ttl: 90d                           # A key's life; no per-key duration in v1
     endpoints:
         ops: true                          # @OpsEndpoint endpoints (admin-only): off in prod
+    tenant:
+        cache:
+            ttl: 1d                        # Tenant rows are read-only reference data: the TTL is only a safety valve (the qa profile disables it)
     image:
         type: local                        # local | image-kit
         image-kit:

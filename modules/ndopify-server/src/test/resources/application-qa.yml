@@ -28,6 +28,9 @@ management:
 ndopify:
     database:
         pool-size: 4 # Small: the suite caches many Spring contexts, each with its own pool, and CI's MySQL allows 151 connections
+    tenant:
+        cache:
+            ttl: 0s # Disabled: the suite shares one Spring context, so no cached tenant may outlive its fixture
     security:
         jwt:
             secret: qa-secret-not-for-prod-0123456789abcdef
