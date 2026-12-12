@@ -9,6 +9,10 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import java.util.Date
 
+/**
+ * A KYC verification. Prints and compares by `id` only, so a loaded case can print it without recursing through
+ * [case]. Its id is nullable: a transient verification is equal only to itself.
+ */
 @Entity
 @Table(name = "T_KYC_VERIFICATION")
 data class KycVerificationEntity(
@@ -30,4 +34,11 @@ data class KycVerificationEntity(
     val errorMessage: String? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
-)
+) {
+    override fun toString(): String = "KycVerificationEntity(id=$id)"
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is KycVerificationEntity && id != null && id == other.id)
+
+    override fun hashCode(): Int = id?.hashCode() ?: System.identityHashCode(this)
+}

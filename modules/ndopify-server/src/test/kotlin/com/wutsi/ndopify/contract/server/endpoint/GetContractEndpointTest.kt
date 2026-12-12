@@ -5,6 +5,7 @@ import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.GetContractResponse
+import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
@@ -15,6 +16,8 @@ import com.wutsi.ndopify.security.server.service.AccessTokenService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Instant
 import java.util.Date
 import kotlin.test.Test
@@ -30,6 +33,12 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Autowired
     private lateinit var tokenService: AccessTokenService
+
+    @Autowired
+    private lateinit var dao: ContractRepository
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     companion object {
         // Set in GetContractEndpoint.sql
@@ -77,6 +86,30 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(ContractPartyRole.GUARANTOR, parties[1].role)
         assertFalse(parties[1].signed)
         assertNull(parties[1].signedAt)
+    }
+
+    @Test
+    fun `a loaded contract with its parties prints the class and id only`() {
+        // One transaction, one session: the lazy parties and their contract back-reference resolve to the same instance
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            val contract = dao.findById("c-1").get()
+            assertEquals(2, contract.contractParties.size) // Loads the parties in this transaction: the graph is cyclic
+
+            assertEquals("ContractEntity(id=c-1)", contract.toString())
+            assertEquals(
+                listOf("ContractPartyEntity(id=cp-1)", "ContractPartyEntity(id=cp-2)"),
+                contract.contractParties.map { party -> party.toString() }.sorted(),
+            )
+            contract.contractParties.forEach { party ->
+                assertEquals("ContractEntity(id=c-1)", party.contract.toString())
+            }
+
+            val printed = contract.toString() + contract.contractParties.joinToString { party -> party.toString() }
+            assertFalse(printed.contains(SIGNATURE_SALT))
+            assertFalse(printed.contains(SIGNATURE_HASH))
+            assertFalse(printed.contains("10.0.0.1"))
+            assertFalse(printed.contains("Mozilla/5.0"))
+        }
     }
 
     @Test

@@ -12,6 +12,10 @@ import java.math.BigDecimal
 import java.util.Date
 import java.util.UUID
 
+/**
+ * A contract. Prints and compares by `id` only, so a loaded contract can be logged or compared without following
+ * [contractParties] back into itself and a party's signature evidence is never printed.
+ */
 @Entity
 @Table(name = "T_CONTRACT")
 data class ContractEntity(
@@ -57,4 +61,10 @@ data class ContractEntity(
     // A contract written before V29_0 carries only the legacy whole percentage: read it as the rate
     val successCommissionRate: BigDecimal?
         get() = commissionRatePercent ?: commissionRate?.toBigDecimal()
+
+    override fun toString(): String = "ContractEntity(id=$id)"
+
+    override fun equals(other: Any?): Boolean = other is ContractEntity && other.id == id
+
+    override fun hashCode(): Int = id.hashCode()
 }
