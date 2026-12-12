@@ -45,6 +45,8 @@ springdoc:
 ndopify:
     endpoints:
         ops: false                         # The @OpsEndpoint endpoints are admin-only, and still off here
+    forwarded-client-ip:
+        secret: ${FORWARDED_CLIENT_IP_SECRET} # No default: the server doesn't start without it
     security:
         jwt:
             secret: ${JWT_SECRET}          # No default: the server doesn't start without it

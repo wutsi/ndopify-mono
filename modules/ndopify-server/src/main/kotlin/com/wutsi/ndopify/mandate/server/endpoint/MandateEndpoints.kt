@@ -55,6 +55,7 @@ class MandateEndpoints(
     private val ownershipService: OwnershipVerdictService,
     private val confirmationService: MandateConfirmationService,
     private val tenantService: TenantService,
+    private val clientIp: ClientIp,
 ) {
     @GetMapping
     fun search(@ModelAttribute request: SearchMandateRequest): SearchMandateResponse {
@@ -127,7 +128,7 @@ class MandateEndpoints(
         @RequestBody @Valid request: CreateMandateRequest,
         http: HttpServletRequest,
     ): CreateMandateResponse {
-        val mandate = service.create(request, ClientIp.of(http))
+        val mandate = service.create(request, clientIp.of(http))
         return CreateMandateResponse(
             mandateId = mandate.id ?: -1,
             confirmationRequired = mandate.status == MandateStatus.PENDING_CONFIRMATION,

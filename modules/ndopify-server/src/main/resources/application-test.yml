@@ -58,6 +58,8 @@ ndopify:
     listing:
         publish:
             require-owner-verification: false  # Same as PROD: publish a PENDING or unusable verdict, never a contradicted one; the fact is still frozen
+    forwarded-client-ip:
+        secret: ${FORWARDED_CLIENT_IP_SECRET} # No default: the server doesn't start without it
     security:
         jwt:
             secret: ${JWT_SECRET}          # No default: the server doesn't start without it

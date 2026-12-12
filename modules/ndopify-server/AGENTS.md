@@ -132,8 +132,7 @@ rejected status.
   `local`.
 - Image work is memory-bounded on purpose (header-read dimensions, subsampled decode, capped concurrency): the dyno
   runs `-Xmx300m`.
-- There is no per-IP limit worth trusting: behind Heroku's router the client address is a client-supplied
-  `X-Forwarded-For`.
+- Per-IP buckets count the real visitor: a web app's authenticated `X-Forwarded-Client-IP`, else the router's address.
 - Telegram runs **one** transport, picked by `ndopify.telegram.transport`: long polling locally (it clears the webhook
   first) or the webhook in TEST/PROD, which registers `${SERVER_URL}/telegram/webhook`. The webhook is public and
   protected only by the `X-Telegram-Bot-Api-Secret-Token` header. An update carries no JWT and no tenant: the chat's
