@@ -42,7 +42,10 @@ data class AuthFactorEntity(
         return expiresAt != null && expiresAt.time < clock.millis()
     }
 
-    /** Whether a wrong-code streak locked this account: true until [lockedUntil] passes. */
+    /**
+     * Whether the current code's wrong-code streak locked the account: true until [lockedUntil] passes. A new code
+     * clears it (`AuthFactorService.saveOtp`).
+     */
     fun isLocked(clock: Clock): Boolean {
         return lockedUntil != null && lockedUntil.time > clock.millis()
     }

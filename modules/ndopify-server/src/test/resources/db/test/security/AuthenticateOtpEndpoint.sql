@@ -26,7 +26,8 @@ INSERT INTO T_USER (id, email, deleted, created_at, deleted_at) VALUES
   (7, 'other-tenant@gmail.com', false, NOW(), NULL),
   (8, 'signer@gmail.com', false, NOW(), NULL),
   (9, 'locked-otp@gmail.com', false, NOW(), NULL),
-  (10, 'expired-lock-otp@gmail.com', false, NOW(), NULL);
+  (10, 'expired-lock-otp@gmail.com', false, NOW(), NULL),
+  (11, 'counted-otp@gmail.com', false, NOW(), NULL);
 
 -- 1's membership has a party (its id goes in the token), the others none
 INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
@@ -44,7 +45,8 @@ INSERT INTO T_MEMBERSHIP (id, tenant_id, user_id) VALUES
   (7, 2, 7),
   (8, 1, 8),
   (9, 1, 9),
-  (10, 1, 10);
+  (10, 1, 10),
+  (11, 1, 11);
 
 -- data = md5("<code>-<salt>"), same as PasswordEncryptor.
 INSERT INTO T_AUTH_FACTOR (id, user_id, auth_type, data, salt, created_at, modified_at, expires_at, last_logged_in_at) VALUES
@@ -58,9 +60,11 @@ INSERT INTO T_AUTH_FACTOR (id, user_id, auth_type, data, salt, created_at, modif
 
 -- 9: locked for good (from this run's point of view), 5 wrong codes already counted
 -- 10: the same 5 wrong codes, but the lock ended in 2020
+-- 11: two wrong codes already counted, not locked
 INSERT INTO T_AUTH_FACTOR (id, user_id, auth_type, data, salt, created_at, modified_at, expires_at, last_logged_in_at, failed_attempts, locked_until) VALUES
   (9, 9, 'OTP', '123456-test-salt', 'test-salt', NOW(), NOW(), '2099-01-01 00:00:00', NULL, 5, '2099-01-01 00:00:00'),
-  (10, 10, 'OTP', '123456-test-salt', 'test-salt', NOW(), NOW(), '2099-01-01 00:00:00', NULL, 5, '2020-01-01 00:00:00');
+  (10, 10, 'OTP', '123456-test-salt', 'test-salt', NOW(), NOW(), '2099-01-01 00:00:00', NULL, 5, '2020-01-01 00:00:00'),
+  (11, 11, 'OTP', '123456-test-salt', 'test-salt', NOW(), NOW(), '2099-01-01 00:00:00', NULL, 2, NULL);
 
 INSERT INTO T_USER_APPLICATION (id, membership_id, application_id) VALUES
   (11, 1, 3),
@@ -71,7 +75,8 @@ INSERT INTO T_USER_APPLICATION (id, membership_id, application_id) VALUES
   (71, 7, 3),
   (81, 8, 4),
   (91, 9, 3),
-  (101, 10, 3);
+  (101, 10, 3),
+  (111, 11, 3);
 
 INSERT INTO T_USER_APPLICATION_ROLE (user_application_id, role_id) VALUES
   (11, 31),

@@ -110,6 +110,10 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
     @Test
     fun `wrong codes count down, the fifth locks`() {
+        val stored = authFactorRepository.findById(1L).get()
+        val dataBefore = stored.data
+        val expiryBefore = stored.expiresAt
+
         for (remaining in 4 downTo 1) {
             val response = loginError("ray.sponsible@gmail.com", "654321")
 
@@ -123,7 +127,12 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.CONFLICT, locked.statusCode)
         assertEquals(ErrorCode.AUTH_ACCOUNT_LOCKED, locked.body?.error?.code)
         assertNotNull(locked.body?.error?.data?.get("lockedUntil"))
-        assertNotNull(authFactorRepository.findById(1L).get().lockedUntil)
+
+        // AC1: the lock trips on the current code, which stays stored with the same expiry
+        val authFactor = authFactorRepository.findById(1L).get()
+        assertNotNull(authFactor.lockedUntil)
+        assertEquals(dataBefore, authFactor.data)
+        assertEquals(expiryBefore, authFactor.expiresAt)
     }
 
     @Test
@@ -246,6 +255,36 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(5L, accessTokenService.decode(response.body!!.accessToken).getUserId())
+    }
+
+    @Test
+    fun `a code requested after a lock signs in`() {
+        doReturn(CODE).whenever(otpGenerator).generate()
+        doReturn("hashed-code").whenever(passwordEncryptor).encrypt(any(), anyOrNull())
+
+        assertEquals(HttpStatus.OK, createOtp("locked-otp@gmail.com").statusCode)
+
+        val response = login("locked-otp@gmail.com", CODE)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(9L, accessTokenService.decode(response.body!!.accessToken).getUserId())
+        val authFactor = authFactorRepository.findById(9L).get()
+        assertNull(authFactor.lockedUntil)
+        assertEquals(0, authFactor.failedAttempts)
+    }
+
+    @Test
+    fun `a new code starts the count over`() {
+        doReturn(CODE).whenever(otpGenerator).generate()
+        doReturn("hashed-code").whenever(passwordEncryptor).encrypt(any(), anyOrNull())
+
+        assertEquals(HttpStatus.OK, createOtp("counted-otp@gmail.com").statusCode)
+
+        val response = loginError("counted-otp@gmail.com", "654321")
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+        assertEquals(4, response.body?.error?.data?.get("remainingAttempts"))
     }
 
     @Test

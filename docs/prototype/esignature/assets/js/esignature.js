@@ -82,7 +82,7 @@
         save(state);
     }
 
-    // The account lock, kept with the signer like the code: a new code buys no attempts.
+    // The current code's lock, kept with the signer like the code: a new code resets it.
     function isLocked() {
         return Number(state.lockedUntil) > Date.now();
     }
@@ -241,7 +241,9 @@
         setBusy(button, MESSAGES.sending);
         window.setTimeout(function () {
             setBusy(button, null);
-            update({ codeSent: true, codeExpiresAt: Date.now() + CODE_TTL_MS });
+            // PROTOTYPE: a new code resets the count and the lock — POST /otp answers 200, even while the current
+            // code is locked.
+            update({ codeSent: true, codeExpiresAt: Date.now() + CODE_TTL_MS, failedAttempts: 0, lockedUntil: null });
             onSent();
         }, LATENCY_MS);
     }
@@ -282,11 +284,6 @@
                 introInput.reportValidity();
                 return;
             }
-            if (isLocked()) {
-                // PROTOTYPE: a locked account gets no code — POST /otp answers AUTH_ACCOUNT_LOCKED.
-                showIntroError(MESSAGES.codeLocked(lockedMinutes()));
-                return;
-            }
             clearIntroError();
             update({ email: introInput.value.trim().toLowerCase() });
             sendCode(submit, function () {
@@ -323,8 +320,8 @@
         setEnabled(codeSubmit, digits.length === CODE_LENGTH && !isLocked());
     }
 
-    // Counts a wrong code: the last one allowed locks the account, the earlier ones say what's left. The count
-    // survives a new code (a new code buys no attempts); a lock that expired starts it over.
+    // Counts a wrong code: the last one allowed locks the current code, the earlier ones say what's left. A new code
+    // resets the count and the lock; a lock that expired starts it over.
     function wrongCode() {
         var previous = state.lockedUntil && !isLocked() ? 0 : Number(state.failedAttempts) || 0;
         var used = previous + 1;
@@ -374,15 +371,12 @@
             var button = this;
             if (button.getAttribute("aria-busy") === "true") return;
             status.textContent = "";
-            if (isLocked()) {
-                // PROTOTYPE: no e-mail to a locked account, and the row is left as it is (POST /otp).
-                status.textContent = MESSAGES.codeLocked(lockedMinutes());
-                return;
-            }
+            // PROTOTYPE: a resend is the way out of a lock — POST /otp answers 200, and a new code resets the count
+            // and the lock.
             setBusy(button, MESSAGES.sending);
             window.setTimeout(function () {
                 setBusy(button, null);
-                update({ codeExpiresAt: Date.now() + CODE_TTL_MS });
+                update({ codeExpiresAt: Date.now() + CODE_TTL_MS, failedAttempts: 0, lockedUntil: null });
                 renderExpiry();
                 clearCodeError();
                 codeInput.value = "";
