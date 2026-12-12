@@ -230,6 +230,7 @@ class ListingControllerTest {
         assertEquals(false, result.modelAndView?.model?.get("done"))
         assertNotNull(result.modelAndView?.model?.get("interestForm"))
         verify(mandateClient, never()).create(any())
+        verify(listingClient, times(1)).get(123)
     }
 
     @Test
@@ -254,11 +255,10 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `the listing is read once more to word a missing horizon`() {
+    fun `a missing horizon reads the listing once`() {
         interest("firstName" to "Awa", "lastName" to "Ndiaye", "email" to "awa.ndiaye@gmail.com", "whatsappNumber" to "+237650000001")
 
-        // The type lookup, then the page's own read
-        verify(listingClient, times(2)).get(123)
+        verify(listingClient, times(1)).get(123)
     }
 
     @Test

@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.client.HttpClientErrorException
-import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.view.RedirectView
 import java.time.Clock
 import java.util.concurrent.CompletableFuture
@@ -87,39 +86,41 @@ class ListingController(
     }
 
     /**
-     * The "Contacter l'agent" form: creates the visitor's SEARCH mandate seeded from the listing, or attaches
-     * the interest to the search it already has (ndopify-server then records an accepted match), then shows the
-     * confirmation. A filled honeypot or a rate-limited request (409 `MANDATE_RATE_LIMITED`) also shows it, without
+     * The "Contacter l'agent" form: reads the listing once, then creates the visitor's SEARCH mandate seeded from it,
+     * or attaches the interest to the search it already has (ndopify-server then records an accepted match), and shows
+     * the confirmation. A filled honeypot or a rate-limited request (409 `MANDATE_RATE_LIMITED`) also shows it, without
      * anything created: the page never says which case it was. An invalid form or a 400 shows the page again, its
      * popup open, with the French messages and the typed values. A refused e-mail (400 `EMAIL_ADDRESS_INVALID`) reopens
      * the popup on its e-mail field; any other 400 keeps the global message. A missing moving period is worded as a
-     * purchase horizon on a sale listing, which costs one read of the listing — and only then.
+     * purchase horizon on a sale listing. Reading the listing before `create` means an unpublished listing is a 404,
+     * with no mandate created.
      */
     @PostMapping("/listings/{id}/interest")
     fun interest(@PathVariable id: Long, @ModelAttribute form: ListingInterestForm, model: Model): Any {
+        val listing = listingClient.get(id)
         if (form.isHoneypotFilled()) {
-            return confirmation(id)
+            return confirmation(listing)
         }
         val errors = ListingInterestRules.validate(form).toMutableMap()
-        if (errors["movingPeriod"] != null && isSale(id)) {
+        if (errors["movingPeriod"] != null && listing.listingType == ListingType.SALE) {
             errors["movingPeriod"] = ListingInterestRules.movingPeriodError(sale = true)
         }
         if (errors.isNotEmpty()) {
-            return page(id = id, listing = listingClient.get(id), images = null, model = model, form = form, errors = errors, done = false)
+            return page(id = id, listing = listing, images = null, model = model, form = form, errors = errors, done = false)
         }
 
         return try {
             mandateClient.create(form.toRequest(id))
-            confirmation(id)
+            confirmation(listing)
         } catch (ex: HttpClientErrorException.Conflict) {
-            confirmation(id) // Rate limited: the same screen, nothing created
+            confirmation(listing) // Rate limited: the same screen, nothing created
         } catch (ex: HttpClientErrorException.BadRequest) {
             val errors = if (errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
                 mapOf("email" to INVALID_EMAIL)
             } else {
                 mapOf("global" to "Votre demande n'a pas pu être envoyée. Vérifiez vos informations.")
             }
-            page(id = id, listing = listingClient.get(id), images = null, model = model, form = form, errors = errors, done = false)
+            page(id = id, listing = listing, images = null, model = model, form = form, errors = errors, done = false)
         }
     }
 
@@ -156,18 +157,10 @@ class ListingController(
             throw ex.cause ?: ex
         }
 
-    private fun confirmation(id: Long): RedirectView =
-        RedirectView("${listingClient.get(id).url ?: "/"}?interest=done#visit").apply {
+    private fun confirmation(listing: Listing): RedirectView =
+        RedirectView("${listing.url ?: "/"}?interest=done#visit").apply {
             setStatusCode(HttpStatus.FOUND)
             setExposeModelAttributes(false)
-        }
-
-    /** Whether the listing is a sale (its form then asks for a purchase horizon); a failed read counts as a rental. */
-    private fun isSale(id: Long): Boolean =
-        try {
-            listingClient.get(id).listingType == ListingType.SALE
-        } catch (ex: RestClientException) {
-            false
         }
 
     private fun errorCode(ex: HttpClientErrorException): String? =
