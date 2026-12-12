@@ -14,7 +14,7 @@ import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
-import com.wutsi.ndopify.npc.config.Parallel
+import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LISTINGS

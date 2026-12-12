@@ -41,7 +41,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
 import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
-import com.wutsi.ndopify.npc.config.Parallel
+import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.document.DocumentSectionView
