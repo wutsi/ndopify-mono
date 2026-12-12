@@ -57,10 +57,12 @@ open class AuthFactorService(
     }
 
     /**
-     * Stores a new one-time code and counts the send, or refuses it (429 `AUTH_RATE_LIMITED`, `data.retryAt`) when
-     * [rateLimit] is spent: at most `maxPerHour` sends in the window its first send opened, and one per `minInterval`.
-     * A refusal writes nothing, so the stored code, its expiry and the mail that carries it stay as they were. The
-     * caller reads the row `FOR UPDATE`, so two parallel requests cannot both pass the limit.
+     * Stores a new one-time code, counts the send, and resets the wrong-code count and the lock because the count
+     * belongs to the code it protects: a member who requests a code can always recover from a stranger's guesses.
+     * It refuses a send the limit forbids (429 `AUTH_RATE_LIMITED`, `data.retryAt`): at most `maxPerHour` sends in the
+     * window its first send opened, and one per `minInterval`. A refusal is a no-op, so the stored code, its expiry,
+     * its count and the mail that carries it stay as they were. The caller reads the row `FOR UPDATE`, so two parallel
+     * requests cannot both pass the limit.
      */
     fun saveOtp(
         user: UserEntity,
@@ -91,6 +93,8 @@ open class AuthFactorService(
                 salt = null,
                 modifiedAt = now,
                 expiresAt = expiresAt,
+                failedAttempts = 0,
+                lockedUntil = null,
                 lastSentAt = now,
                 sentCount = sentCount + 1,
                 sentWindowStartedAt = windowStart,
@@ -155,8 +159,9 @@ open class AuthFactorService(
     }
 
     /**
-     * Counts one wrong code, locking the account once [maxAttempts] is reached. A lock that expired starts the count
-     * over: the last failure before it is not carried into the new streak.
+     * Counts one wrong code on the current code, locking it once [maxAttempts] is reached. A lock that expired starts
+     * the count over: the last failure before it is not carried into the new streak. A new code clears the count and
+     * the lock (`saveOtp`), so a stranger's guesses do not survive a resend.
      */
     fun recordFailedAttempt(
         authFactor: AuthFactorEntity,

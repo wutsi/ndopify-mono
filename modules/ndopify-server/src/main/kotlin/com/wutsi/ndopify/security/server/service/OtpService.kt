@@ -2,7 +2,6 @@ package com.wutsi.ndopify.security.server.service
 
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
-import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.security.dto.CreateOtpRequest
@@ -37,9 +36,10 @@ open class OtpService(
      * no longer fails the request: the user asks for a new code. The tenant is resolved here, before the hand-off,
      * so a missing or unknown tenant still fails the request (and rolls back) instead of failing silently later.
      * A user who isn't a member of the tenant is not found: it can't get a code branded by another tenant.
-     * A locked account gets no code: no email is sent, and the stored code is left as it is. So does an address that
-     * asked for too many codes in the send limit's window (429 `AUTH_RATE_LIMITED`, `data.retryAt`): the stored code is
-     * untouched, so a code already received still signs in.
+     * A locked account does get a code: the send resets the lock and the wrong-code count, so a member can always
+     * recover from a stranger's guesses. An address that asked for too many codes in the send limit's window is still
+     * refused (429 `AUTH_RATE_LIMITED`, `data.retryAt`), leaving the stored code untouched, so a code already received
+     * still signs in.
      * `rollbackOn` is needed because jakarta's @Transactional does not roll back on checked exceptions by default.
      */
     @Transactional(rollbackOn = [Exception::class])
@@ -51,16 +51,6 @@ open class OtpService(
             throw NotFoundException(error = Error(code = ErrorCode.USER_NOT_FOUND))
         }
         val existing = authFactorService.findByUserAndAuthTypeForUpdateOrNull(user, AuthType.OTP)
-        existing
-            ?.takeIf { it.isLocked(clock) }
-            ?.let {
-                throw ConflictException(
-                    error = Error(
-                        code = ErrorCode.AUTH_ACCOUNT_LOCKED,
-                        data = mapOf("lockedUntil" to it.lockedUntil!!.toInstant().toString()),
-                    )
-                )
-            }
 
         val now = Date(clock.millis())
         val code = otpGenerator.generate()
