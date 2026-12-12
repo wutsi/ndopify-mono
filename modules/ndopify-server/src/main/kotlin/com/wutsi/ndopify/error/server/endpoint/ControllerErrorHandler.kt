@@ -44,6 +44,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.support.MissingServletRequestPartException
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
+/**
+ * Turns the server's errors into [ErrorResponse]s. A `WutsiException`'s designed `Error` and the framework 4xx
+ * messages are echoed; an unexpected exception or a lock failure answers its code and trace id only, and its text
+ * stays in the log (SEC-5).
+ */
 @RestControllerAdvice
 class ControllerErrorHandler(private val logger: KVLogger) {
     @ExceptionHandler(Throwable::class)
@@ -55,9 +60,8 @@ class ControllerErrorHandler(private val logger: KVLogger) {
             status = status(e),
             e = e,
             parameter = error?.parameter,
-            // A WutsiException's own Error is passed through: a code that carries no message answers none, instead of
-            // echoing the internal "error-code=…" in the payload
-            message = if (error != null) error.message else e.message,
+            // Only a WutsiException's designed Error is echoed; an unexpected exception's text stays in the log (SEC-5)
+            message = error?.message,
             data = error?.data,
             downstreamCode = error?.downstreamCode,
         )
@@ -96,7 +100,6 @@ class ControllerErrorHandler(private val logger: KVLogger) {
             },
             status = CONFLICT,
             e = e,
-            message = e.message,
         )
 
     // A row lock not acquired (a deadlock, or a lock wait timeout) by concurrent requests: the caller's transaction is
@@ -111,7 +114,6 @@ class ControllerErrorHandler(private val logger: KVLogger) {
             code = ErrorCode.HTTP_VERSION_CONFLICT,
             status = CONFLICT,
             e = e,
-            message = e.message,
         )
 
     @ExceptionHandler(AuthenticationException::class)
