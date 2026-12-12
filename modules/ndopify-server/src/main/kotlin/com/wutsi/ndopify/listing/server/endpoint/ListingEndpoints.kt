@@ -28,7 +28,7 @@ import com.wutsi.ndopify.listing.server.service.ListingCoBrokerageService
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.listing.server.service.ListingSectionService
 import com.wutsi.ndopify.listing.server.service.ListingService
-import com.wutsi.ndopify.listing.server.service.ListingStatsService
+import com.wutsi.ndopify.stats.server.service.ListingStatsService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.DeleteMapping

@@ -25,7 +25,7 @@ import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.server.mapper.MandateMapper
 import com.wutsi.ndopify.mandate.server.service.MandateAccessService
 import com.wutsi.ndopify.mandate.server.service.MandateService
-import com.wutsi.ndopify.mandate.server.service.MandateStatsService
+import com.wutsi.ndopify.stats.server.service.MandateStatsService
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.platform.endpoint.OpsEndpoint
 import com.wutsi.ndopify.platform.tenant.TenantContext
