@@ -1003,6 +1003,7 @@ class FindPropertyTemplateTest {
         val page = render(get("/find-property?step=confirmation"))
 
         val text = page.text()
+        assertEquals("Demande enregistrée — Ndopify", page.title())
         assertEquals("Demande enregistrée", page.selectFirst("#confirmation-title")?.text())
         assertTrue(text.contains("Elle part chez les agents dès que votre adresse est confirmée"))
         val alert = assertNotNull(page.selectFirst(".alert.alert--info"))
@@ -1036,6 +1037,45 @@ class FindPropertyTemplateTest {
         assertTrue(text.contains("Vous n'avez rien à confirmer"))
         assertTrue(text.contains("envoyée aux agents"))
         assertFalse(text.contains("Vérifiez votre adresse e-mail"))
+    }
+
+    @Test
+    fun `sale confirmation names the sales agent`() {
+        session.setAttribute(
+            SubmittedMandate.SESSION_ATTRIBUTE,
+            SubmittedMandate("ray@gmail.com", "+237670000001", ContactPeriodType.EVENING, ListingType.SALE),
+        )
+
+        val page = render(get("/find-property?step=confirmation"))
+
+        val text = page.text()
+        assertTrue(text.contains("Un agent vente vous est attribué"))
+        assertTrue(text.contains("qui traite les ventes"))
+        assertTrue(text.contains("Vous visitez des biens à acheter"))
+        assertTrue(text.contains("signature de la vente"))
+        assertFalse(text.contains("Un agent vous est attribué"))
+    }
+
+    @Test
+    fun `a sale waiting confirmation words a purchase, never a rental`() {
+        session.setAttribute(
+            SubmittedMandate.SESSION_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                ListingType.SALE,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        )
+
+        val text = render(get("/find-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Vous visitez des biens à acheter"))
+        assertTrue(text.contains("signature de la vente"))
+        assertFalse(text.contains("Vous visitez des biens vérifiés"))
     }
 
     @Test

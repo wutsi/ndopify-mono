@@ -1009,6 +1009,65 @@ class OfferPropertyTemplateTest {
     }
 
     @Test
+    fun `a sale waiting confirmation words the seller's next steps, never a lease`() {
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                ListingType.SALE,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        )
+
+        val text = render(get("/offer-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Votre agent la présente aux acheteurs"))
+        assertTrue(text.contains("commission de votre agent"))
+        assertFalse(text.contains("locataires vérifiés"))
+        assertFalse(text.contains("signature du bail"))
+    }
+
+    @Test
+    fun `a sale sent confirmation words the seller's next steps, never a lease`() {
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                ListingType.SALE,
+                confirmationRequired = false,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        )
+
+        val text = render(get("/offer-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Votre agent la présente aux acheteurs"))
+        assertTrue(text.contains("commission de votre agent"))
+        assertFalse(text.contains("locataires vérifiés"))
+        assertFalse(text.contains("signature du bail"))
+    }
+
+    @Test
+    fun `a rental confirmation keeps the lease wording`() {
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate("ray@gmail.com", "+237670000001", ContactPeriodType.EVENING, ListingType.RENTAL),
+        )
+
+        val text = render(get("/offer-property?step=confirmation")).text()
+
+        assertTrue(text.contains("locataires vérifiés"))
+        assertTrue(text.contains("signature du bail"))
+        assertFalse(text.contains("Votre agent la présente aux acheteurs"))
+    }
+
+    @Test
     fun `a sent-directly confirmation never mentions a confirmation e-mail`() {
         session.setAttribute(
             OfferPropertyController.SUBMITTED_ATTRIBUTE,

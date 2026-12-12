@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head(${step == 'confirmation'} ? 'Demande envoyée — Ndopify' : 'Trouver un bien — Ndopify', 'Décrivez le bien que vous cherchez : un Agent Vérifié Ndopify de votre secteur vous accompagne. 3 à 5 minutes, aucun document requis.', true)}"></head>
+<head th:replace="~{fragments/head :: head(${step == 'confirmation' and confirmationRequired} ? 'Demande enregistrée — Ndopify' : (${step == 'confirmation'} ? 'Demande envoyée — Ndopify' : 'Trouver un bien — Ndopify'), 'Décrivez le bien que vous cherchez : un Agent Vérifié Ndopify de votre secteur vous accompagne. 3 à 5 minutes, aucun document requis.', true)}"></head>
 <!--/*
   One page, seven steps then the confirmation: FindPropertyController picks the step (model attribute "step") and
   only renders that one. Each step is its own form, posted to /find-property/{step}; the answers live in the HTTP
@@ -844,9 +844,15 @@
                 </li>
                 <li>
                     <div>
-                        <p class="next-steps__title">Vous visitez des biens vérifiés</p>
-                        <p>Votre agent vous propose des biens qui correspondent à vos critères et vous accompagne
-                            jusqu'à la signature.</p>
+                        <p class="next-steps__title" th:if="${#strings.equals(listingType.name(), 'SALE')}">Vous visitez
+                            des biens à acheter</p>
+                        <p class="next-steps__title" th:unless="${#strings.equals(listingType.name(), 'SALE')}">Vous
+                            visitez des biens vérifiés</p>
+                        <p th:if="${#strings.equals(listingType.name(), 'SALE')}">Votre agent vous propose des biens à
+                            visiter qui correspondent à vos critères et vous accompagne jusqu'à la signature de la
+                            vente.</p>
+                        <p th:unless="${#strings.equals(listingType.name(), 'SALE')}">Votre agent vous propose des biens
+                            qui correspondent à vos critères et vous accompagne jusqu'à la signature.</p>
                     </div>
                 </li>
             </ol>
@@ -866,8 +872,14 @@
             <ol class="next-steps">
                 <li>
                     <div>
-                        <p class="next-steps__title">Un agent vous est attribué</p>
-                        <p>Nous choisissons un Agent Vérifié qui connaît le secteur demandé.</p>
+                        <p class="next-steps__title" th:if="${#strings.equals(listingType.name(), 'SALE')}">Un agent
+                            vente vous est attribué</p>
+                        <p class="next-steps__title" th:unless="${#strings.equals(listingType.name(), 'SALE')}">Un agent
+                            vous est attribué</p>
+                        <p th:if="${#strings.equals(listingType.name(), 'SALE')}">Nous choisissons un Agent Vérifié qui
+                            traite les ventes et connaît le secteur demandé.</p>
+                        <p th:unless="${#strings.equals(listingType.name(), 'SALE')}">Nous choisissons un Agent Vérifié
+                            qui connaît le secteur demandé.</p>
                     </div>
                 </li>
                 <li>
@@ -882,9 +894,15 @@
                 </li>
                 <li>
                     <div>
-                        <p class="next-steps__title">Vous visitez des biens vérifiés</p>
-                        <p>Votre agent vous propose des biens qui correspondent à vos critères et vous accompagne
-                            jusqu'à la signature.</p>
+                        <p class="next-steps__title" th:if="${#strings.equals(listingType.name(), 'SALE')}">Vous visitez
+                            des biens à acheter</p>
+                        <p class="next-steps__title" th:unless="${#strings.equals(listingType.name(), 'SALE')}">Vous
+                            visitez des biens vérifiés</p>
+                        <p th:if="${#strings.equals(listingType.name(), 'SALE')}">Votre agent vous propose des biens à
+                            visiter qui correspondent à vos critères et vous accompagne jusqu'à la signature de la
+                            vente.</p>
+                        <p th:unless="${#strings.equals(listingType.name(), 'SALE')}">Votre agent vous propose des biens
+                            qui correspondent à vos critères et vous accompagne jusqu'à la signature.</p>
                     </div>
                 </li>
             </ol>
