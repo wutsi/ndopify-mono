@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.listing.server.endpoint
+package com.wutsi.ndopify.stats.server.endpoint
 
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode

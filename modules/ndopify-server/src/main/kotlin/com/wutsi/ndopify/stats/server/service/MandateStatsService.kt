@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.mandate.server.service
+package com.wutsi.ndopify.stats.server.service
 
 import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.match.dto.MatchStatus

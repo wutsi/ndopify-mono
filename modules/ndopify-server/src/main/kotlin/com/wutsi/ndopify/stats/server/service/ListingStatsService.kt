@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.listing.server.service
+package com.wutsi.ndopify.stats.server.service
 
 import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.match.dto.MatchStatus
