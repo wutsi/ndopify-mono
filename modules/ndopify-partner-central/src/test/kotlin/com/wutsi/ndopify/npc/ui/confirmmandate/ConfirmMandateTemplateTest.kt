@@ -93,6 +93,15 @@ class ConfirmMandateTemplateTest {
     }
 
     @Test
+    fun `the page carries a no-referrer policy for its token-bearing URL`() {
+        doReturn(ready()).whenever(client).confirmation("t")
+
+        val page = render(get("/confirm-mandate?token=t"))
+
+        assertEquals("no-referrer", page.selectFirst("meta[name=referrer]")?.attr("content"))
+    }
+
+    @Test
     fun `the success state confirms the request and has no form`() {
         val page = render(get("/confirm-mandate?done=1"))
 

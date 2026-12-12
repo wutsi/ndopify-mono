@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Confirmation de votre demande — Ndopify', 'Votre adresse e-mail est confirmée : votre demande part aux agents Ndopify.', false)}"></head>
+<head th:replace="~{fragments/head :: head(title='Confirmation de votre demande — Ndopify', description='Votre adresse e-mail est confirmée : votre demande part aux agents Ndopify.', cdn=false, referrer='no-referrer')}"></head>
 <!--/*
   The public page a mandate's confirmation e-mail opens. A user-initiated navigation of the link confirms the address
   with no further click and redirects here with ?done=1 (success); a prefetcher, a HEAD or a headerless client gets the
