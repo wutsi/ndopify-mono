@@ -668,7 +668,7 @@ class MandateControllerTest {
 
     @Test
     fun `location names unavailable`() {
-        whenever(locationClient.search(any())).thenThrow(ResourceAccessException("timeout"))
+        whenever(locationClient.locations(any())).thenThrow(ResourceAccessException("timeout"))
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
@@ -1523,7 +1523,7 @@ class MandateControllerTest {
 
     @Test
     fun `edit form - location names unavailable`() {
-        whenever(locationClient.search(any())).thenThrow(ResourceAccessException("timeout"))
+        whenever(locationClient.locations(any())).thenThrow(ResourceAccessException("timeout"))
 
         val result = mvc.perform(get("/mandates/201/edit")).andReturn()
 

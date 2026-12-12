@@ -254,7 +254,7 @@ class MandateContractControllerTest {
 
     @Test
     fun `show - locations that can't be read leave the sector out`() {
-        doThrow(ResourceAccessException("timeout")).whenever(locationClient).search(any())
+        doThrow(ResourceAccessException("timeout")).whenever(locationClient).locations(any())
 
         val result = mvc.perform(get("/mandates/201/contract")).andReturn()
 
