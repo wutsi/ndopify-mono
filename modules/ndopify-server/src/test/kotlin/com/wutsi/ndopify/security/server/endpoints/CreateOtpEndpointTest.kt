@@ -188,20 +188,20 @@ class CreateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `a locked account gets no code`() {
+    fun `a locked account gets a new code and recovers`() {
         val response = rest.postForEntity(
             "/v1/otp",
             CreateOtpRequest(email = "locked-otp@gmail.com", ttl = 300),
-            ErrorResponse::class.java,
+            Void::class.java,
         )
 
-        assertEquals(HttpStatus.CONFLICT, response.statusCode)
-        assertEquals(ErrorCode.AUTH_ACCOUNT_LOCKED, response.body?.error?.code)
-        assertEquals("2099-01-01T00:00:00Z", response.body?.error?.data?.get("lockedUntil"))
+        assertEquals(HttpStatus.OK, response.statusCode)
 
-        // No e-mail, and the stored code is left as it is (a replaced one would still be dead for an hour)
-        assertEquals(0, smtp.receivedMessages.size)
-        assertEquals("old-hash", authFactorRepository.findById(9L).get().data)
+        val otp = authFactorRepository.findById(9L).get()
+        assertEquals(0, otp.failedAttempts)
+        assertNull(otp.lockedUntil)
+        assertNotEquals("old-hash", otp.data)
+        assertEquals("locked-otp@gmail.com", recipient(receivedMessage()).address)
     }
 
     @Test

@@ -92,12 +92,14 @@ class CreateOtpRateLimitEndpointTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `a locked account answers the lock before the limit`() {
-        val response = post("locked-otp@gmail.com")
+    fun `a locked account gets a code, then the send limit applies`() {
+        assertEquals(HttpStatus.OK, post("locked-otp@gmail.com").statusCode)
+        assertTrue(smtp.waitForIncomingEmail(MAIL_TIMEOUT_MS, 1))
 
-        assertEquals(HttpStatus.CONFLICT, response.statusCode)
-        assertEquals(ErrorCode.AUTH_ACCOUNT_LOCKED, response.body?.error?.code)
-        assertEquals(0, smtp.receivedMessages.size)
+        val second = post("locked-otp@gmail.com")
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, second.statusCode)
+        assertEquals(ErrorCode.AUTH_RATE_LIMITED, second.body?.error?.code)
     }
 
     @Test
