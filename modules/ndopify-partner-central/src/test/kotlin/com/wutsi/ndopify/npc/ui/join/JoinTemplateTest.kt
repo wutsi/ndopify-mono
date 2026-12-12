@@ -33,6 +33,9 @@ import org.springframework.web.client.HttpClientErrorException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -47,6 +50,7 @@ class JoinTemplateTest {
     private val agentClient = mock<NdAgentClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
+    private val clock = Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var session: MockHttpSession
     private lateinit var mvc: MockMvc
 
@@ -93,7 +97,7 @@ class JoinTemplateTest {
                 },
             )
         }
-        mvc = MockMvcBuilders.standaloneSetup(JoinController(agentClient, locationClient, tenantContext))
+        mvc = MockMvcBuilders.standaloneSetup(JoinController(agentClient, locationClient, tenantContext, clock))
             .setViewResolvers(viewResolver(engine))
             .build()
         session = MockHttpSession()
@@ -386,6 +390,17 @@ class JoinTemplateTest {
     }
 
     @Test
+    fun `the review form carries an unreachable honeypot`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        val page = render(get("/join?step=review"))
+
+        val input = assertNotNull(page.selectFirst("div[aria-hidden=true].visually-hidden input[name=website]"))
+        assertEquals("-1", input.attr("tabindex"))
+        assertEquals("off", input.attr("autocomplete"))
+    }
+
+    @Test
     fun reviewAgentAlreadyExists() {
         session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
         val conflict = HttpClientErrorException(HttpStatus.CONFLICT)
@@ -462,7 +477,7 @@ class JoinTemplateTest {
                 },
             )
         }
-        val advised = MockMvcBuilders.standaloneSetup(JoinController(agentClient, locationClient, tenantContext))
+        val advised = MockMvcBuilders.standaloneSetup(JoinController(agentClient, locationClient, tenantContext, clock))
             .setControllerAdvice(advice)
             .setViewResolvers(viewResolver(engine))
             .build()

@@ -225,7 +225,17 @@ class ListingControllerTest {
     }
 
     private fun interest(vararg params: Pair<String, String>) =
-        perform(post("/listings/123/interest").apply { params.forEach { (name, value) -> param(name, value) } })
+        perform(
+            post("/listings/123/interest").apply {
+                // A real form posts the page's render time: a submission no faster than the minimum fill time.
+                val all = if (params.any { it.first == "startedAt" }) {
+                    params.asList()
+                } else {
+                    params.asList() + ("startedAt" to (clock.millis() - 10_000).toString())
+                }
+                all.forEach { (name, value) -> param(name, value) }
+            },
+        )
 
     @Test
     fun `interest creates a mandate and redirects to the confirmation`() {
@@ -324,6 +334,44 @@ class ListingControllerTest {
         )
         verify(mandateClient, never()).create(any())
         verify(listingClient, times(1)).get(123)
+    }
+
+    @Test
+    fun `a submission before the minimum fill time shows the confirmation`() {
+        val result = interest(
+            "firstName" to "Awa",
+            "lastName" to "Ndiaye",
+            "email" to "awa.ndiaye@gmail.com",
+            "whatsappNumber" to "+237650000001",
+            "movingPeriod" to "WITHIN_1_MONTH",
+            "startedAt" to clock.millis().toString(),
+        )
+
+        assertEquals(302, result.response.status)
+        assertEquals(
+            "/douala/bonapriso/listing/123/appartement?interest=done#visit",
+            result.response.redirectedUrl,
+        )
+        verify(mandateClient, never()).create(any())
+    }
+
+    @Test
+    fun `a missing start shows the confirmation`() {
+        val result = interest(
+            "firstName" to "Awa",
+            "lastName" to "Ndiaye",
+            "email" to "awa.ndiaye@gmail.com",
+            "whatsappNumber" to "+237650000001",
+            "movingPeriod" to "WITHIN_1_MONTH",
+            "startedAt" to "",
+        )
+
+        assertEquals(302, result.response.status)
+        assertEquals(
+            "/douala/bonapriso/listing/123/appartement?interest=done#visit",
+            result.response.redirectedUrl,
+        )
+        verify(mandateClient, never()).create(any())
     }
 
     @Test

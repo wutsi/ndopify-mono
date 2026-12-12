@@ -32,6 +32,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -47,6 +50,7 @@ class JoinControllerTest {
     private val agentClient = mock<NdAgentClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
+    private val clock = Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var session: MockHttpSession
     private lateinit var mvc: MockMvc
 
@@ -82,7 +86,7 @@ class JoinControllerTest {
             locations.filter { it.id in ids }.associateBy { it.id }
         }
 
-        val controller = JoinController(agentClient, locationClient, tenantContext)
+        val controller = JoinController(agentClient, locationClient, tenantContext, clock)
         // The view is named after its URL ("join" at /join); the default resolver would take that for a loop.
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
@@ -715,6 +719,30 @@ class JoinControllerTest {
         assertEquals(false, model(result)["existingAccount"])
         assertEquals("Envoi impossible pour le moment. Réessayez dans quelques instants.", model(result)["error"])
         assertEquals(complete, pending())
+    }
+
+    @Test
+    fun `a filled honeypot shows the confirmation without creating anything`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        val result = mvc.perform(post("/join/review").param("website", "spam").session(session)).andReturn()
+
+        assertEquals("redirect:/join?step=confirmation", result.modelAndView?.viewName)
+        verify(agentClient, never()).create(any())
+        assertNull(pending())
+        assertEquals(JoinedAgent(email = "ray@gmail.com"), session.getAttribute(JoinedAgent.SESSION_ATTRIBUTE))
+    }
+
+    @Test
+    fun `a submission before the minimum fill time is suspected`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+        session.setAttribute(JoinController.START_ATTRIBUTE, clock.millis() - 1_000)
+
+        val result = mvc.perform(post("/join/review").session(session)).andReturn()
+
+        assertEquals("redirect:/join?step=confirmation", result.modelAndView?.viewName)
+        verify(agentClient, never()).create(any())
+        assertEquals(JoinedAgent(email = "ray@gmail.com"), session.getAttribute(JoinedAgent.SESSION_ATTRIBUTE))
     }
 
     private fun assertCityRejected(cityId: Long) {

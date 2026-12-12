@@ -4,9 +4,11 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.ui.common.FormGuardForm
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.login.LoginController
 import com.wutsi.ndopify.refdata.dto.Tenant
+import com.wutsi.ndopify.web.core.service.FormGuard
 import com.wutsi.ndopify.web.core.service.TenantContext
 import jakarta.servlet.http.HttpSession
 import org.slf4j.LoggerFactory
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.client.HttpClientErrorException
+import java.time.Clock
 
 /**
  * The "Rejoindre Ndopify" sign-up wizard, on a single page (`rejoindre.html`) like `login.html`, with five steps —
@@ -36,6 +39,7 @@ class JoinController(
     private val agentClient: NdAgentClient,
     private val locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
+    private val clock: Clock,
 ) {
     private val sector = SectorValidator(locationClient, tenantContext)
 
@@ -51,6 +55,9 @@ class JoinController(
         const val STEP_CONFIRMATION = "confirmation"
         const val RETURN_TO_REVIEW = "review"
 
+        /** The session key of the run's first render time, the minimum fill time's start. */
+        const val START_ATTRIBUTE = "npc.join.started"
+
         val STEPS = listOf(STEP_IDENTITY, STEP_EXPERIENCE, STEP_AREA, STEP_PAYMENT, STEP_REVIEW)
     }
 
@@ -65,6 +72,9 @@ class JoinController(
         session: HttpSession,
         model: Model,
     ): String {
+        // This wizard keeps a returning run's answers, so the first view's mark stands: a person can't be refused
+        // for taking long between steps.
+        FormGuard.markStart(session, START_ATTRIBUTE, clock.millis())
         val joined = joined(session)
         if (requestedStep == STEP_CONFIRMATION && joined != null) {
             model.addAttribute("step", STEP_CONFIRMATION)
@@ -152,10 +162,24 @@ class JoinController(
         return save(STEP_PAYMENT, answers, errors, returnTo, session, model)
     }
 
+    /**
+     * Submits the session to ndopify-server. A filled honeypot or a submission before [FormGuard.MIN_FILL_MILLIS] (a
+     * suspected bot) lands on the form's usual confirmation with no agent created, and never says which check stopped
+     * it: the [JoinedAgent] it sets is the one a real submission sets, so a reload keeps the confirmation. Any other
+     * refusal keeps the review error.
+     */
     @PostMapping("/$STEP_REVIEW")
-    fun submit(session: HttpSession, model: Model): String {
+    fun submit(@ModelAttribute guard: FormGuardForm, session: HttpSession, model: Model): String {
         val pending = pending(session)
         if (pending.firstIncompleteStep() != STEP_REVIEW) return redirect(pending.firstIncompleteStep())
+        if (FormGuard.isHoneypotFilled(guard.website) ||
+            FormGuard.isTooFast(FormGuard.startOf(session, START_ATTRIBUTE), clock.millis())
+        ) {
+            session.removeAttribute(PendingJoin.SESSION_ATTRIBUTE)
+            session.removeAttribute(START_ATTRIBUTE)
+            session.setAttribute(JoinedAgent.SESSION_ATTRIBUTE, JoinedAgent(email = pending.email.orEmpty()))
+            return redirect(STEP_CONFIRMATION)
+        }
 
         try {
             agentClient.create(pending.toCreateAgentRequest())
@@ -170,6 +194,7 @@ class JoinController(
         }
 
         session.removeAttribute(PendingJoin.SESSION_ATTRIBUTE)
+        session.removeAttribute(START_ATTRIBUTE)
         session.setAttribute(JoinedAgent.SESSION_ATTRIBUTE, JoinedAgent(email = pending.email.orEmpty()))
         return redirect(STEP_CONFIRMATION)
     }

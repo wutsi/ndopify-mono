@@ -161,6 +161,7 @@ class ListingTemplateTest {
             "interestForm" to form,
             "done" to done,
             "sent" to sent,
+            "startedAt" to "1800000000000",
             "interestMaskedEmail" to interestMaskedEmail,
             "confirmationTtlHours" to confirmationTtlHours,
         )
@@ -483,9 +484,10 @@ class ListingTemplateTest {
         assertEquals("/listings/123/interest", form.attr("action"))
         assertEquals("post", form.attr("method"))
         assertEquals(
-            listOf("firstName", "lastName", "email", "whatsappNumber", "movingPeriod", "website"),
+            listOf("firstName", "lastName", "email", "whatsappNumber", "movingPeriod", "startedAt", "website"),
             form.select("input[name]").map { it.attr("name") }.distinct(),
         )
+        assertEquals("hidden", form.selectFirst("input[name=startedAt]")!!.attr("type"))
         assertEquals(3, form.select("input[name=movingPeriod]").size)
         assertEquals("whatsappNumber", form.selectFirst("[data-phone-name]")?.attr("data-phone-name"))
         assertNull(form.selectFirst("[name=website]")?.attr("tabindex")?.takeIf { it != "-1" })
