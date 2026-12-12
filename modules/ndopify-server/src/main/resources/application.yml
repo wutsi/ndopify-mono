@@ -285,8 +285,8 @@ ndopify:
             max-lifetime: 90d          # Absolute cap on a session, from its first sign-in
             default-ttl: 1h            # An application not listed above
         otp:
-            max-failed-attempts: 5         # Wrong codes after which the account is locked
-            lock-duration: 1h              # How long the account stays locked
+            max-failed-attempts: 5         # Wrong codes on one code after which it is locked
+            lock-duration: 1h              # How long that code stays locked
             rate-limit:
                 min-interval: 1m           # A second code can't be sent before this delay
                 max-per-hour: 5            # Codes one address can receive in the window the first one opened

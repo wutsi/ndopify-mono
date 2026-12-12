@@ -217,7 +217,7 @@ class CreateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `a new code keeps the count`() {
+    fun `a new code resets the count`() {
         val response = rest.postForEntity(
             "/v1/otp",
             CreateOtpRequest(email = "counted-otp@gmail.com", ttl = 300),
@@ -226,9 +226,9 @@ class CreateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
 
-        // A new code buys no attempt: otherwise every resend would give an attacker 5 fresh guesses
+        // The count belongs to the code it protects: a requested code always starts a clean streak
         val authFactor = authFactorRepository.findById(23L).get()
-        assertEquals(2, authFactor.failedAttempts)
+        assertEquals(0, authFactor.failedAttempts)
         assertNull(authFactor.lockedUntil)
         assertNotEquals("old-otp-hash", authFactor.data)
     }

@@ -120,6 +120,26 @@ class AuthFactorServiceTest {
     }
 
     @Test
+    fun `a send resets the wrong-code count and the lock`() {
+        val sent = factor.copy(
+            failedAttempts = 3,
+            lockedUntil = Date(now.toEpochMilli() + 60_000),
+            lastSentAt = Date(now.toEpochMilli() - 120_000),
+            sentCount = 2,
+            sentWindowStartedAt = Date(now.toEpochMilli() - 120_000),
+        )
+
+        val saved = service.saveOtp(user, sent, "new-hash", Date(now.toEpochMilli() + 300_000), nowDate, rateLimit)
+
+        assertEquals(0, saved.failedAttempts)
+        assertNull(saved.lockedUntil)
+        assertEquals("new-hash", saved.data)
+        assertEquals(3, saved.sentCount)
+        assertEquals(nowDate, saved.lastSentAt)
+        assertEquals(sent.sentWindowStartedAt, saved.sentWindowStartedAt)
+    }
+
+    @Test
     fun `a refusal writes nothing`() {
         val windowStartedAt = Date(now.toEpochMilli() - 30 * 60_000)
         val sent = factor.copy(lastSentAt = windowStartedAt, sentCount = 5, sentWindowStartedAt = windowStartedAt)
