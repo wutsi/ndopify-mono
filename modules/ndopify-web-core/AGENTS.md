@@ -22,6 +22,8 @@ Package `com.wutsi.ndopify.web.core`:
 - `client/LoggingClientHttpRequestInterceptor`, `client/TenantIdClientHttpRequestInterceptor`,
   `client/AuthorizationClientHttpRequestInterceptor` — added by each web app's `RestConfiguration` to its
   `RestClient.Builder`. The authorization one takes the access-token cookie name, the same as `AccessTokenService`'s.
+- `client/Parallel` — runs a page's independent REST calls on virtual threads, re-binding the request attributes the
+  interceptors read (Partner Central's home/mandate pages and the public listing page).
 - `service/security/AccessTokenService` — the access-token cookie. Not a `@Service`: each web app declares it as a
   bean with its own cookie name (ex: `__npc_access_token`, `__nes_access_token`). The cookie lives until the token's
   `exp` (its TTL is ndopify-server's, per application), which a renewal moves forward within the session's 90-day cap,

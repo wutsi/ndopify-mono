@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.config
 
+import com.wutsi.ndopify.web.core.client.Parallel
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 

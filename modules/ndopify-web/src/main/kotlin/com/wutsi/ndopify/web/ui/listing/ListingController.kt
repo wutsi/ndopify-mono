@@ -2,11 +2,14 @@ package com.wutsi.ndopify.web.ui.listing
 
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.web.client.ndopify.NdListingClient
 import com.wutsi.ndopify.web.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.web.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -17,15 +20,17 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.client.HttpClientErrorException
-import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.view.RedirectView
 import java.time.Clock
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
 
 /**
  * A listing's public page, at its `url` (`/<city>/<neighborhood>/listing/<id>/<slug>`, see ndopify-server's
  * `ListingPublisherService`). Any other path to the same id (an old slug, a hand-typed link) is redirected there for
  * good (301), so the page has one address. ndopify-server returns a PUBLISHED, SOLD or RENTED listing without a token:
- * any other is a 404 ([com.wutsi.ndopify.web.ui.layout.HttpClientErrorHandler]).
+ * any other is a 404 ([com.wutsi.ndopify.web.ui.layout.HttpClientErrorHandler]). A page view reads the listing once
+ * and fetches its images alongside that read, then the location names.
  *
  * Its "Contacter l'agent" form posts the visitor's contact and moving period to [interest], which creates a
  * SEARCH mandate seeded from the listing (`NdMandateClient.create`, `originListingId`) — or, when the visitor's e-mail
@@ -44,6 +49,7 @@ class ListingController(
     private val locationClient: NdLocationClient,
     private val mandateClient: NdMandateClient,
     private val clock: Clock,
+    private val parallel: Parallel,
 ) {
     companion object {
         const val VIEW = "listing"
@@ -58,6 +64,7 @@ class ListingController(
         "/{city}/{neighborhood}/listing/{id}/{slug}",
     )
     fun index(@PathVariable id: Long, request: HttpServletRequest, model: Model): Any {
+        val images = parallel.async { listingClient.images(id) }
         val listing = listingClient.get(id)
         val url = listing.url
         if (url != null && url != request.requestURI) {
@@ -69,6 +76,8 @@ class ListingController(
 
         return page(
             id = id,
+            listing = listing,
+            images = images,
             model = model,
             form = ListingInterestForm(),
             errors = emptyMap(),
@@ -77,73 +86,81 @@ class ListingController(
     }
 
     /**
-     * The "Contacter l'agent" form: creates the visitor's SEARCH mandate seeded from the listing, or attaches
-     * the interest to the search it already has (ndopify-server then records an accepted match), then shows the
-     * confirmation. A filled honeypot or a rate-limited request (409 `MANDATE_RATE_LIMITED`) also shows it, without
+     * The "Contacter l'agent" form: reads the listing once, then creates the visitor's SEARCH mandate seeded from it,
+     * or attaches the interest to the search it already has (ndopify-server then records an accepted match), and shows
+     * the confirmation. A filled honeypot or a rate-limited request (409 `MANDATE_RATE_LIMITED`) also shows it, without
      * anything created: the page never says which case it was. An invalid form or a 400 shows the page again, its
      * popup open, with the French messages and the typed values. A refused e-mail (400 `EMAIL_ADDRESS_INVALID`) reopens
      * the popup on its e-mail field; any other 400 keeps the global message. A missing moving period is worded as a
-     * purchase horizon on a sale listing, which costs one read of the listing — and only then.
+     * purchase horizon on a sale listing. Reading the listing before `create` means an unpublished listing is a 404,
+     * with no mandate created.
      */
     @PostMapping("/listings/{id}/interest")
     fun interest(@PathVariable id: Long, @ModelAttribute form: ListingInterestForm, model: Model): Any {
+        val listing = listingClient.get(id)
         if (form.isHoneypotFilled()) {
-            return confirmation(id)
+            return confirmation(listing)
         }
         val errors = ListingInterestRules.validate(form).toMutableMap()
-        if (errors["movingPeriod"] != null && isSale(id)) {
+        if (errors["movingPeriod"] != null && listing.listingType == ListingType.SALE) {
             errors["movingPeriod"] = ListingInterestRules.movingPeriodError(sale = true)
         }
         if (errors.isNotEmpty()) {
-            return page(id = id, model = model, form = form, errors = errors, done = false)
+            return page(id = id, listing = listing, images = null, model = model, form = form, errors = errors, done = false)
         }
 
         return try {
             mandateClient.create(form.toRequest(id))
-            confirmation(id)
+            confirmation(listing)
         } catch (ex: HttpClientErrorException.Conflict) {
-            confirmation(id) // Rate limited: the same screen, nothing created
+            confirmation(listing) // Rate limited: the same screen, nothing created
         } catch (ex: HttpClientErrorException.BadRequest) {
             val errors = if (errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
                 mapOf("email" to INVALID_EMAIL)
             } else {
                 mapOf("global" to "Votre demande n'a pas pu être envoyée. Vérifiez vos informations.")
             }
-            page(id = id, model = model, form = form, errors = errors, done = false)
+            page(id = id, listing = listing, images = null, model = model, form = form, errors = errors, done = false)
         }
     }
 
     private fun page(
         id: Long,
+        listing: Listing,
+        images: CompletableFuture<List<ListingImage>>?,
         model: Model,
         form: ListingInterestForm,
         errors: Map<String, String>,
         done: Boolean,
     ): String {
-        val listing = listingClient.get(id)
-        val images = listingClient.images(id)
-        val locations = locationClient.search(listOfNotNull(listing.cityId, listing.neighborhoodId))
+        val imagesCall = images ?: parallel.async { listingClient.images(id) }
+        val locationsCall = parallel.async {
+            locationClient.search(listOfNotNull(listing.cityId, listing.neighborhoodId))
+        }
         val tenant = model.getAttribute("tenant") as Tenant
         val formatter = TenantFormatter(tenant)
-        model.addAttribute("page", ListingPages.of(listing, images, locations, tenant, formatter, formatter.today(clock)))
+        model.addAttribute(
+            "page",
+            ListingPages.of(listing, imagesCall.await(), locationsCall.await(), tenant, formatter, formatter.today(clock)),
+        )
         model.addAttribute("interestForm", form)
         model.addAttribute("errors", errors)
         model.addAttribute("done", done)
         return VIEW
     }
 
-    private fun confirmation(id: Long): RedirectView =
-        RedirectView("${listingClient.get(id).url ?: "/"}?interest=done#visit").apply {
-            setStatusCode(HttpStatus.FOUND)
-            setExposeModelAttributes(false)
+    /** A concurrent read's failure is surfaced as its cause, so `HttpClientErrorHandler` still maps the 404/401. */
+    private fun <T> CompletableFuture<T>.await(): T =
+        try {
+            join()
+        } catch (ex: CompletionException) {
+            throw ex.cause ?: ex
         }
 
-    /** Whether the listing is a sale (its form then asks for a purchase horizon); a failed read counts as a rental. */
-    private fun isSale(id: Long): Boolean =
-        try {
-            listingClient.get(id).listingType == ListingType.SALE
-        } catch (ex: RestClientException) {
-            false
+    private fun confirmation(listing: Listing): RedirectView =
+        RedirectView("${listing.url ?: "/"}?interest=done#visit").apply {
+            setStatusCode(HttpStatus.FOUND)
+            setExposeModelAttributes(false)
         }
 
     private fun errorCode(ex: HttpClientErrorException): String? =

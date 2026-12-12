@@ -1,10 +1,8 @@
-package com.wutsi.ndopify.npc.config
+package com.wutsi.ndopify.web.core.client
 
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.common.dto.HttpHeader
-import com.wutsi.ndopify.web.core.client.AuthorizationClientHttpRequestInterceptor
-import com.wutsi.ndopify.web.core.client.TenantIdClientHttpRequestInterceptor
 import com.wutsi.ndopify.web.core.service.TenantContext
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.AfterEach
