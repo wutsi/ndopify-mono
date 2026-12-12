@@ -100,6 +100,19 @@ class ListingControllerTest {
     }
 
     @Test
+    fun `a 401 from the concurrent images read clears the cookie and reloads the page`() {
+        doReturn("aaa.bbb.ccc").`when`(accessTokenService).get()
+        doThrow(HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "", HttpHeaders.EMPTY, null, null))
+            .`when`(listingClient).images(123)
+
+        val result = request("/douala/bonapriso/listing/123/appartement")
+
+        assertEquals(302, result.response.status)
+        assertEquals("/douala/bonapriso/listing/123/appartement", result.response.redirectedUrl)
+        verify(accessTokenService).remove()
+    }
+
+    @Test
     fun `listing page`() {
         val result = request("/douala/bonapriso/listing/123/appartement")
 
@@ -148,6 +161,31 @@ class ListingControllerTest {
         assertEquals(HttpStatus.MOVED_PERMANENTLY.value(), result.response.status)
         assertEquals("/douala/bonapriso/listing/123/appartement", result.response.getHeader("Location"))
         verify(listingClient, times(1)).get(123)
+    }
+
+    @Test
+    fun `the redirect does not wait for the images read`() {
+        val imagesStarted = CountDownLatch(1)
+        val releaseImages = CountDownLatch(1)
+        doAnswer {
+            imagesStarted.countDown()
+            releaseImages.await(5, TimeUnit.SECONDS)
+            listOf(ListingImage(id = 1, url = "https://cdn/1.jpg"))
+        }.whenever(listingClient).images(123)
+
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val redirected = executor.submit<MvcResult> { request("/douala/bonapriso/listing/123/old") }
+            assertTrue(imagesStarted.await(2, TimeUnit.SECONDS), "the images read must be issued")
+
+            // The 301 answers while the images read is still blocked: a redirect never awaits it.
+            val result = redirected.get(2, TimeUnit.SECONDS)
+            assertEquals(HttpStatus.MOVED_PERMANENTLY.value(), result.response.status)
+            assertEquals("/douala/bonapriso/listing/123/appartement", result.response.getHeader("Location"))
+        } finally {
+            releaseImages.countDown()
+            executor.shutdownNow()
+        }
     }
 
     @Test
@@ -216,6 +254,7 @@ class ListingControllerTest {
             result.response.redirectedUrl,
         )
         verify(mandateClient, never()).create(any())
+        verify(listingClient, times(1)).get(123)
     }
 
     @Test
@@ -278,7 +317,6 @@ class ListingControllerTest {
             "movingPeriod" to "WITHIN_1_MONTH",
         )
 
-        // Only the confirmation's own read to know where to redirect
         verify(listingClient, times(1)).get(123)
     }
 
@@ -297,6 +335,7 @@ class ListingControllerTest {
 
         assertEquals(302, result.response.status)
         assertEquals("/douala/bonapriso/listing/123/appartement?interest=done#visit", result.response.redirectedUrl)
+        verify(listingClient, times(1)).get(123)
     }
 
     @Test
