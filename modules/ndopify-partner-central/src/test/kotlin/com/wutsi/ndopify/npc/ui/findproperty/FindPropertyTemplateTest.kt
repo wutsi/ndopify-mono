@@ -39,6 +39,9 @@ import org.springframework.web.client.ResourceAccessException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -53,6 +56,7 @@ class FindPropertyTemplateTest {
     private val mandateClient = mock<NdMandateClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
+    private val clock = Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var session: MockHttpSession
     private lateinit var mvc: MockMvc
 
@@ -105,7 +109,7 @@ class FindPropertyTemplateTest {
             templateEngine = engine
             characterEncoding = "UTF-8"
         }
-        mvc = MockMvcBuilders.standaloneSetup(FindPropertyController(mandateClient, locationClient, tenantContext))
+        mvc = MockMvcBuilders.standaloneSetup(FindPropertyController(mandateClient, locationClient, tenantContext, clock))
             .setViewResolvers(viewResolver)
             .build()
         session = MockHttpSession()
@@ -881,6 +885,17 @@ class FindPropertyTemplateTest {
     }
 
     @Test
+    fun `the review form carries an unreachable honeypot`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+
+        val page = render(get("/find-property?step=review"))
+
+        val input = assertNotNull(page.selectFirst("div[aria-hidden=true].visually-hidden input[name=website]"))
+        assertEquals("-1", input.attr("tabindex"))
+        assertEquals("off", input.attr("autocomplete"))
+    }
+
+    @Test
     fun reviewWithoutOptionalAnswers() {
         session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(amenities = emptySet(), comments = ""))
 
@@ -1014,6 +1029,45 @@ class FindPropertyTemplateTest {
         assertTrue(alert.text().contains("votre demande expire"))
         assertEquals("ol", alert.nextElementSibling()?.tagName())
         assertFalse(text.contains("Un agent vous est attribué"))
+    }
+
+    @Test
+    fun `a refused confirmation omits the window line`() {
+        session.setAttribute(
+            SubmittedMandate.SESSION_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                confirmationRequired = true,
+                confirmationTtlHours = 0,
+                maskedEmail = "",
+            ),
+        )
+
+        val text = render(get("/find-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Ouvrez l'e-mail envoyé à"))
+        assertFalse(text.contains("Sans confirmation sous"))
+    }
+
+    @Test
+    fun `a waiting confirmation keeps the server's window`() {
+        session.setAttribute(
+            SubmittedMandate.SESSION_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "",
+            ),
+        )
+
+        val text = render(get("/find-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Sans confirmation sous 72"))
     }
 
     @Test
@@ -1184,7 +1238,7 @@ class FindPropertyTemplateTest {
                 },
             )
         }
-        val advised = MockMvcBuilders.standaloneSetup(FindPropertyController(mandateClient, locationClient, tenantContext))
+        val advised = MockMvcBuilders.standaloneSetup(FindPropertyController(mandateClient, locationClient, tenantContext, clock))
             .setControllerAdvice(advice)
             .setViewResolvers(
                 ThymeleafViewResolver().apply {

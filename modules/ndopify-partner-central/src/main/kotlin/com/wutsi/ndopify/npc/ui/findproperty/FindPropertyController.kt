@@ -7,6 +7,7 @@ import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.ui.common.FormGuardForm
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyController.Companion.STEPS
 import com.wutsi.ndopify.npc.ui.join.JoinRules
 import com.wutsi.ndopify.npc.ui.listing.RentalTerms
@@ -16,6 +17,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Tenant
+import com.wutsi.ndopify.web.core.service.FormGuard
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import jakarta.servlet.http.HttpSession
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
+import java.time.Clock
 import kotlin.math.roundToLong
 
 /**
@@ -55,6 +58,7 @@ class FindPropertyController(
     private val mandateClient: NdMandateClient,
     private val locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
+    private val clock: Clock,
 ) {
     private val sector = SectorValidator(locationClient, tenantContext)
 
@@ -71,6 +75,9 @@ class FindPropertyController(
         const val STEP_REVIEW = "review"
         const val STEP_CONFIRMATION = "confirmation"
         const val RETURN_TO_REVIEW = "review"
+
+        /** The session key of the run's first render time, the minimum fill time's start. */
+        const val START_ATTRIBUTE = "npc.find-property.started"
 
         private const val INVALID_EMAIL = "Cette adresse email n'est pas valide."
 
@@ -127,8 +134,12 @@ class FindPropertyController(
             // request whose confirmation is still in the session).
             session.removeAttribute(PendingMandate.SESSION_ATTRIBUTE)
             session.removeAttribute(SubmittedMandate.SESSION_ATTRIBUTE)
+            // The run's first render time: the minimum fill time is measured from it (a later step keeps it).
+            session.setAttribute(START_ATTRIBUTE, clock.millis())
             PendingMandate(listingType = FindPropertyRules.parseListingType(type))
         } else {
+            // A step opened without the entry point still gets a start, so a person can't be refused for arriving late.
+            FormGuard.markStart(session, START_ATTRIBUTE, clock.millis())
             pending(session)
         }
         val keys = steps(pending)
@@ -329,17 +340,26 @@ class FindPropertyController(
     }
 
     /**
-     * Submits the session to ndopify-server. A refused contact e-mail comes back to the contact step, the review
-     * would show a dead end; any other refusal keeps the review error.
+     * Submits the session to ndopify-server. Three refusals land on the form's usual confirmation with nothing
+     * created, and never say which check stopped them: a filled honeypot, a submission before
+     * [FormGuard.MIN_FILL_MILLIS] (a suspected bot), and the server's daily cap (409 `MANDATE_RATE_LIMITED`, which a
+     * direct caller can also trigger). A refused contact e-mail comes back to the contact step, the review would show
+     * a dead end; any other refusal keeps the review error.
      */
     @PostMapping("/$STEP_REVIEW")
-    fun submit(session: HttpSession, model: Model): String {
+    fun submit(@ModelAttribute guard: FormGuardForm, session: HttpSession, model: Model): String {
         val pending = pending(session)
         if (pending.firstIncompleteStep() != STEP_REVIEW) return redirect(pending.firstIncompleteStep())
+        if (FormGuard.isHoneypotFilled(guard.website) ||
+            FormGuard.isTooFast(FormGuard.startOf(session, START_ATTRIBUTE), clock.millis())
+        ) {
+            return confirmation(pending, session)
+        }
 
         try {
             val response = mandateClient.create(pending.toCreateMandateRequest(tenantContext.getTenant().currencyCode))
             session.removeAttribute(PendingMandate.SESSION_ATTRIBUTE)
+            session.removeAttribute(START_ATTRIBUTE)
             session.setAttribute(
                 SubmittedMandate.SESSION_ATTRIBUTE,
                 SubmittedMandate(
@@ -358,11 +378,38 @@ class FindPropertyController(
             if (ex is HttpClientErrorException && errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
                 return step(STEP_CONTACT, pending, RETURN_TO_REVIEW, mapOf("email" to INVALID_EMAIL), model)
             }
+            // The daily cap: the same silent confirmation, nothing created
+            if (ex is HttpClientErrorException && errorCode(ex) == ErrorCode.MANDATE_RATE_LIMITED) {
+                return confirmation(pending, session)
+            }
             // 4xx, 5xx or unreachable: nothing the visitor can fix, except trying again.
             LOGGER.error("Unable to create the mandate", ex)
             model.addAttribute("error", "Envoi impossible pour le moment. Réessayez dans quelques instants.")
             return step(STEP_REVIEW, pending, null, emptyMap(), model)
         }
+    }
+
+    /**
+     * The form's usual confirmation for a suspected bot or a capped request: nothing was created, and no server
+     * response carries a confirmation window or a masked address, so the page omits the window line. The pending
+     * answers and the run's start are dropped; the [SubmittedMandate] lets the confirmation survive a reload.
+     */
+    private fun confirmation(pending: PendingMandate, session: HttpSession): String {
+        session.removeAttribute(PendingMandate.SESSION_ATTRIBUTE)
+        session.removeAttribute(START_ATTRIBUTE)
+        session.setAttribute(
+            SubmittedMandate.SESSION_ATTRIBUTE,
+            SubmittedMandate(
+                email = pending.email.orEmpty(),
+                whatsappNumber = pending.whatsappNumber.orEmpty(),
+                preferredContactPeriod = pending.preferredContactPeriod,
+                listingType = pending.listingType ?: ListingType.RENTAL,
+                confirmationRequired = true,
+                confirmationTtlHours = 0,
+                maskedEmail = "",
+            ),
+        )
+        return redirect(STEP_CONFIRMATION)
     }
 
     /** Stores valid answers and moves on, or shows the step again with its errors (the session is left untouched). */

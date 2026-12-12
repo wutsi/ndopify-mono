@@ -43,6 +43,9 @@ import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -57,6 +60,7 @@ class FindPropertyControllerTest {
     private val mandateClient = mock<NdMandateClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
+    private val clock = Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var session: MockHttpSession
     private lateinit var mvc: MockMvc
 
@@ -95,7 +99,7 @@ class FindPropertyControllerTest {
             locations.filter { it.id in ids }.associateBy { it.id }
         }
 
-        val controller = FindPropertyController(mandateClient, locationClient, tenantContext)
+        val controller = FindPropertyController(mandateClient, locationClient, tenantContext, clock)
         // The view is named after its URL ("find-property" at /find-property); the default resolver would loop.
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
@@ -1423,6 +1427,43 @@ class FindPropertyControllerTest {
         verify(mandateClient, times(1)).create(any())
     }
 
+    @Test
+    fun `a filled honeypot shows the confirmation without creating anything`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+
+        val result = mvc.perform(post("/find-property/review").param("website", "spam").session(session)).andReturn()
+
+        assertEquals("redirect:/find-property?step=confirmation", result.modelAndView?.viewName)
+        verify(mandateClient, never()).create(any())
+        assertNull(pending())
+        val submitted = session.getAttribute(SubmittedMandate.SESSION_ATTRIBUTE) as SubmittedMandate
+        assertEquals(true, submitted.confirmationRequired)
+        assertEquals(0, submitted.confirmationTtlHours)
+    }
+
+    @Test
+    fun `a submission before the minimum fill time is suspected`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+        session.setAttribute(FindPropertyController.START_ATTRIBUTE, clock.millis() - 1_000)
+
+        val result = mvc.perform(post("/find-property/review").session(session)).andReturn()
+
+        assertEquals("redirect:/find-property?step=confirmation", result.modelAndView?.viewName)
+        verify(mandateClient, never()).create(any())
+        assertNull(pending())
+    }
+
+    @Test
+    fun `a capped search shows the confirmation`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+        doThrow(conflict(ErrorCode.MANDATE_RATE_LIMITED)).whenever(mandateClient).create(any())
+
+        val result = mvc.perform(post("/find-property/review").session(session)).andReturn()
+
+        assertEquals("redirect:/find-property?step=confirmation", result.modelAndView?.viewName)
+        assertNull(pending())
+    }
+
     // GET /find-property?step=confirmation
 
     @Test
@@ -1482,6 +1523,12 @@ class FindPropertyControllerTest {
 
     private fun badRequest(code: String): HttpClientErrorException {
         val ex = HttpClientErrorException(HttpStatus.BAD_REQUEST)
+        ex.setBodyConvertFunction { ErrorResponse(Error(code = code)) }
+        return ex
+    }
+
+    private fun conflict(code: String): HttpClientErrorException {
+        val ex = HttpClientErrorException(HttpStatus.CONFLICT)
         ex.setBodyConvertFunction { ErrorResponse(Error(code = code)) }
         return ex
     }
