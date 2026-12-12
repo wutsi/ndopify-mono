@@ -19,6 +19,7 @@ import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.server.mapper.MandateMapper
 import com.wutsi.ndopify.mandate.server.service.MandateAccessService
+import com.wutsi.ndopify.mandate.server.service.MandateContractService
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.platform.endpoint.OpsEndpoint
@@ -38,12 +39,14 @@ import org.springframework.web.bind.annotation.RestController
 
 /**
  * Only the mandate's agent or an admin may see or change a mandate ([MandateAccessService]): checked here for the
- * reads, which the server also does for itself, and by [MandateService] for the changes. Creating one is public.
+ * reads, which the server also does for itself, and by [MandateService] and [MandateContractService] for the changes.
+ * Creating one is public.
  */
 @RestController
 @RequestMapping("/v1/mandates")
 class MandateEndpoints(
     private val service: MandateService,
+    private val mandateContractService: MandateContractService,
     private val access: MandateAccessService,
     private val mapper: MandateMapper,
     private val ownershipService: OwnershipVerdictService,
@@ -154,7 +157,7 @@ class MandateEndpoints(
         @PathVariable id: Long,
         @RequestBody(required = false) @Valid request: RequestMandateApprovalRequest?,
     ) {
-        service.requestApproval(id, request)
+        mandateContractService.requestApproval(id, request)
     }
 
     @PostMapping("/{id}/cancel")

@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.contract.server.service
 
-import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
@@ -24,7 +23,6 @@ import com.wutsi.ndopify.error.dto.ParameterType
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
-import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -52,8 +50,6 @@ import java.util.Date
 class ContractService(
     private val dao: ContractRepository,
     private val partyDao: ContractPartyRepository,
-    private val mandateDao: MandateRepository,
-    private val agentService: AgentService,
     private val partyService: PartyService,
     private val signerService: ContractSignerService,
     private val tenantService: TenantService,
@@ -290,15 +286,11 @@ class ContractService(
             return 0 // Signed or cancelled in the meantime: nothing to sign anymore
         }
 
-        // A mandate's contract also carries its agent, for the customer e-mail's signature, and joins the mandate's
-        // customer conversation; a lease has neither
-        val mandate = mandateDao.findByContractId(id)
-        val agent = mandate?.agentId?.let { agentService.findByIdOrNull(it) }
         return partyDao.findByContract(contract)
             .filter { party -> party.signatureRequired && !party.signed }
             .count { party ->
                 try {
-                    signatureMailet.send(contract, party, agent, mandate)
+                    signatureMailet.send(contract, party)
                     true
                 } catch (ex: Exception) {
                     LOGGER.warn("Contract#$id - Unable to send the signature request to party#${party.id}", ex)
@@ -318,8 +310,6 @@ class ContractService(
         if (contract.status != ContractStatus.SIGNED || contract.signedContentUrl == null) {
             return 0
         }
-        val mandate = mandateDao.findByContractId(id)
-        val agent = mandate?.agentId?.let { agentService.findByIdOrNull(it) }
         val attachment = EmailAttachment(
             name = "contrat-${contract.number}.pdf",
             content = pdf,
@@ -330,15 +320,7 @@ class ContractService(
             .distinctBy { party -> party.legalEmail.lowercase() }
             .count { party ->
                 try {
-                    // A mandate's signing parties join its customer conversation; the agent party, and a lease, keep the platform copy
-                    val customerCopy = mandate != null && party.signatureRequired
-                    signedMailet.send(
-                        contract = contract,
-                        contractParty = party,
-                        attachment = attachment,
-                        agent = if (customerCopy) agent else null,
-                        mandate = if (customerCopy) mandate else null,
-                    )
+                    signedMailet.send(contract = contract, contractParty = party, attachment = attachment)
                     true
                 } catch (ex: Exception) {
                     LOGGER.warn("Contract#$id - Unable to send the signed PDF to party#${party.id}", ex)

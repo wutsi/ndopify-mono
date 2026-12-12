@@ -1,11 +1,9 @@
 package com.wutsi.ndopify.contract.server.mail
 
-import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
-import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.contract.server.service.MandateMailProvider
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -17,15 +15,16 @@ import org.springframework.stereotype.Service
 
 /**
  * Sends the signed PDF of a contract to one of its parties, as an attachment and never a link: the copy can be
- * archived or printed. A mandate's signing party joins the mandate's customer conversation in the agent's voice,
- * exactly like the signature request; the agent party and a lease's parties keep the platform subject and voice.
+ * archived or printed. A mandate's signing party joins the mandate's customer conversation in the agent's voice
+ * ([MandateMailProvider]), exactly like the signature request; the agent party and a lease's parties keep the platform
+ * subject and voice.
  */
 @Service
 class ContractSignedMailet(
     private val tenantService: TenantService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
-    private val conversationService: MandateConversationService,
+    private val mailProvider: MandateMailProvider,
 ) {
     companion object {
         const val SUBJECT = "{{tenant_name}}: Votre contrat {{contract_number}} signé"
@@ -35,12 +34,14 @@ class ContractSignedMailet(
         contract: ContractEntity,
         contractParty: ContractPartyEntity,
         attachment: EmailAttachment,
-        agent: AgentEntity? = null,
-        mandate: MandateEntity? = null,
     ) {
         val tenant = tenantService.findById(contract.tenantId!!)
+        val contractId = contract.id!!
+        // A mandate's signing parties join its customer conversation; the agent party, and a lease, keep the platform copy
+        val mail = if (contractParty.signatureRequired) mailProvider.of(contractId) else null
+        val conversation = mail?.conversation
+        val agent = mail?.agent
         val formatter = TenantFormatter(tenant)
-        val conversation = mandate?.let { conversationService.of(it.id!!) }
         val agentContext = agent?.let {
             AgentMailContext.customer(it, formatter) +
                 mapOf("agent_whatsapp_reply_url" to AgentMailContext.replyUrl(it, "de votre contrat ${contract.number}"))
@@ -71,7 +72,7 @@ class ContractSignedMailet(
             )
         )
         if (conversation != null && conversation.inReplyTo == null) {
-            conversationService.recordRoot(mandate!!.id!!, sentMessageId)
+            mailProvider.recordRoot(contractId, sentMessageId)
         }
     }
 }

@@ -65,6 +65,7 @@ class MandateServiceTest {
     private val customerService = mock<CustomerService>()
     private val agentService = mock<AgentService>()
     private val contractService = mock<ContractService>()
+    private val mandateContractService = mock<MandateContractService>()
     private val approvedNotifier = mock<MandateApprovedNotifier>()
     private val originListingResolver = mock<OriginListingResolver>()
     private val listingPublication = mock<MandateListingPublication>()
@@ -84,17 +85,12 @@ class MandateServiceTest {
         agentService = agentService,
         eventPublisher = eventPublisher,
         contractService = contractService,
+        mandateContractService = mandateContractService,
         dispatcher = mock(),
-        contractGenerator = mock(),
-        storageProvider = mock(),
-        tx = mock(),
         access = mock(),
         approvedNotifier = approvedNotifier,
         originListingResolver = originListingResolver,
         listingPublication = listingPublication,
-        contractDurationMonths = 6,
-        saleCommissionRate = 5.0,
-        rentalCommissionRate = 8.33,
         coBrokerageRate = coBrokerageRate,
     )
 
@@ -502,10 +498,10 @@ class MandateServiceTest {
 
         service.cancel(1L, CancelMandateRequest())
 
-        val order = inOrder(contractService, dao)
-        order.verify(contractService).cancel("c-1")
+        val order = inOrder(mandateContractService, dao)
+        order.verify(mandateContractService).cancel("c-1")
         order.verify(dao).findByIdForUpdate(1L)
-        verify(contractService, times(1)).cancel(any())
+        verify(mandateContractService, times(1)).cancel(any())
     }
 
     @Test
@@ -515,8 +511,8 @@ class MandateServiceTest {
 
         service.cancel(1L, CancelMandateRequest())
 
-        verify(contractService).cancel("c-2")
-        verify(contractService, times(1)).cancel(any())
+        verify(mandateContractService).cancel("c-2")
+        verify(mandateContractService, times(1)).cancel(any())
     }
 
     @Test
@@ -525,7 +521,7 @@ class MandateServiceTest {
 
         service.cancel(1L, CancelMandateRequest())
 
-        verify(contractService, never()).cancel(any())
+        verify(mandateContractService, never()).cancel(any())
     }
 
     @Test
@@ -588,11 +584,11 @@ class MandateServiceTest {
 
         assertEquals(MandateStatus.ASSIGNED, updated.status)
         assertEquals("Vue mer", updated.comments)
-        val order = inOrder(contractService, dao)
-        order.verify(contractService).findByIdForUpdate("c-1")
+        val order = inOrder(mandateContractService, dao)
+        order.verify(mandateContractService).lock("c-1")
         order.verify(dao).findByIdForUpdate(1L)
         verify(dao, never()).findById(any())
-        verify(contractService, never()).cancel(any())
+        verify(mandateContractService, never()).cancel(any())
     }
 
     @Test
@@ -603,7 +599,7 @@ class MandateServiceTest {
 
         assertEquals(MandateStatus.ASSIGNED, updated.status)
         assertEquals("c-1", updated.contractId)
-        verify(contractService).cancel("c-1")
+        verify(mandateContractService).cancel("c-1")
     }
 
     @Test
@@ -613,8 +609,8 @@ class MandateServiceTest {
         val updated = service.update(1L, UpdateMandateRequest(comments = "Vue mer"))
 
         assertEquals(MandateStatus.PENDING_ASSIGNMENT, updated.status)
-        verify(contractService, never()).findByIdForUpdate(any())
-        verify(contractService, never()).cancel(any())
+        verify(mandateContractService, never()).lock(any())
+        verify(mandateContractService, never()).cancel(any())
     }
 
     @Test
@@ -625,7 +621,7 @@ class MandateServiceTest {
 
         assertEquals(ErrorCode.MANDATE_ALREADY_APPROVED, ex.error.code)
         verify(dao, never()).save(any())
-        verify(contractService, never()).cancel(any())
+        verify(mandateContractService, never()).cancel(any())
     }
 
     @Test
@@ -649,7 +645,7 @@ class MandateServiceTest {
 
         assertEquals(ErrorCode.MANDATE_VERSION_CONFLICT, ex.error.code)
         verify(dao, never()).save(any())
-        verify(contractService, never()).cancel(any())
+        verify(mandateContractService, never()).cancel(any())
     }
 
     @Test
