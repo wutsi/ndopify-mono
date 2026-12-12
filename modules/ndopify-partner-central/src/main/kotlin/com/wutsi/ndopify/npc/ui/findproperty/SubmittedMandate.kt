@@ -13,6 +13,15 @@ data class SubmittedMandate(
     val whatsappNumber: String,
     val preferredContactPeriod: ContactPeriodType?,
     val listingType: ListingType = ListingType.RENTAL,
+
+    /** True when the mandate waits for the customer to confirm the submitted address before any agent is offered it. */
+    val confirmationRequired: Boolean = false,
+
+    /** The confirmation window sent by ndopify-server, for the page's copy; 0 when no confirmation is required. */
+    val confirmationTtlHours: Int = 0,
+
+    /** The submitted address, masked by ndopify-server; blank when the response predates this story. */
+    val maskedEmail: String = "",
 ) : Serializable {
     companion object {
         const val SESSION_ATTRIBUTE = "npc.submitted-mandate"

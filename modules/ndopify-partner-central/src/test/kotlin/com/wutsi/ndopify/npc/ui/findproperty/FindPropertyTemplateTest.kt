@@ -986,20 +986,56 @@ class FindPropertyTemplateTest {
     }
 
     @Test
-    fun `sale confirmation names the sales agent`() {
+    fun `waiting confirmation shows the inbox callout ahead of the steps`() {
         session.setAttribute(
             SubmittedMandate.SESSION_ATTRIBUTE,
-            SubmittedMandate("ray@gmail.com", "+237670000001", ContactPeriodType.EVENING, ListingType.SALE),
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                ListingType.SALE,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
         )
 
         val page = render(get("/find-property?step=confirmation"))
 
         val text = page.text()
-        assertTrue(text.contains("Un agent vente vous est attribué"))
-        assertTrue(text.contains("qui traite les ventes"))
-        assertTrue(text.contains("Vous visitez des biens à acheter"))
-        assertTrue(text.contains("signature de la vente"))
+        assertEquals("Demande enregistrée", page.selectFirst("#confirmation-title")?.text())
+        assertTrue(text.contains("Elle part chez les agents dès que votre adresse est confirmée"))
+        val alert = assertNotNull(page.selectFirst(".alert.alert--info"))
+        assertTrue(alert.text().contains("Vérifiez votre adresse e-mail"))
+        assertTrue(alert.text().contains("Ouvrez l'e-mail envoyé à"))
+        assertEquals("ra•••@gmail.com", alert.selectFirst("[data-done-email]")?.text())
+        assertTrue(alert.text().contains("72"))
+        assertTrue(alert.text().contains("votre demande expire"))
+        assertEquals("ol", alert.nextElementSibling()?.tagName())
         assertFalse(text.contains("Un agent vous est attribué"))
+    }
+
+    @Test
+    fun `a sent-directly confirmation never mentions a confirmation e-mail`() {
+        session.setAttribute(
+            SubmittedMandate.SESSION_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                ListingType.SALE,
+                confirmationRequired = false,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        )
+
+        val page = render(get("/find-property?step=confirmation"))
+
+        val text = page.text()
+        assertEquals("Demande envoyée", page.selectFirst("#confirmation-sent-title")?.text())
+        assertTrue(text.contains("Vous n'avez rien à confirmer"))
+        assertTrue(text.contains("envoyée aux agents"))
+        assertFalse(text.contains("Vérifiez votre adresse e-mail"))
     }
 
     @Test
@@ -1012,7 +1048,7 @@ class FindPropertyTemplateTest {
         val page = render(get("/find-property?step=confirmation"))
 
         assertEquals("Demande envoyée — Ndopify", page.title())
-        assertEquals("Demande envoyée", page.selectFirst("#confirmation-title")?.text())
+        assertEquals("Demande envoyée", page.selectFirst("#confirmation-sent-title")?.text())
         assertEquals("ra•••@gmail.com", page.selectFirst("[data-done-email]")?.text())
         assertEquals("+237670000001", page.selectFirst("[data-done-whatsapp]")?.text())
         assertEquals("le soir", page.selectFirst("[data-done-period]")?.text())
@@ -1052,7 +1088,7 @@ class FindPropertyTemplateTest {
     }
 
     @Test
-    fun `the confirmation shows the submitted project under the title`() {
+    fun `the confirmation never shows the project pill`() {
         session.setAttribute(
             SubmittedMandate.SESSION_ATTRIBUTE,
             SubmittedMandate("ray@gmail.com", "+237670000001", ContactPeriodType.EVENING, ListingType.SALE),
@@ -1060,8 +1096,8 @@ class FindPropertyTemplateTest {
 
         val page = render(get("/find-property?step=confirmation"))
 
-        assertEquals("Achat", page.selectFirst(".confirmation__head [data-project-label]")?.text())
-        assertEquals("Demande envoyée", page.selectFirst("#confirmation-title")?.text())
+        assertNull(page.selectFirst(".confirmation__head [data-project-label]"))
+        assertEquals("Demande envoyée", page.selectFirst("#confirmation-sent-title")?.text())
     }
 
     @Test

@@ -1231,7 +1231,14 @@ class OfferPropertyControllerTest {
     @Test
     fun submitSendsAListing() {
         session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete)
-        doReturn(CreateMandateResponse(mandateId = 42)).whenever(mandateClient).create(any())
+        doReturn(
+            CreateMandateResponse(
+                mandateId = 42,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        ).whenever(mandateClient).create(any())
 
         val result = mvc.perform(post("/offer-property/review").session(session)).andReturn()
 
@@ -1245,10 +1252,15 @@ class OfferPropertyControllerTest {
         assertNull(pending())
         val submitted = session.getAttribute(OfferPropertyController.SUBMITTED_ATTRIBUTE) as SubmittedMandate
         assertEquals("ray@gmail.com", submitted.email)
+        assertEquals(true, submitted.confirmationRequired)
+        assertEquals(72, submitted.confirmationTtlHours)
+        assertEquals("ra•••@gmail.com", submitted.maskedEmail)
 
         val confirmation = mvc.perform(get("/offer-property?step=confirmation").session(session)).andReturn()
         assertEquals("confirmation", model(confirmation)["step"])
-        assertEquals(LoginController.maskEmail("ray@gmail.com"), model(confirmation)["maskedEmail"])
+        assertEquals(true, model(confirmation)["confirmationRequired"])
+        assertEquals(72, model(confirmation)["confirmationTtlHours"])
+        assertEquals("ra•••@gmail.com", model(confirmation)["maskedEmail"])
         assertEquals("+237670000001", model(confirmation)["whatsappNumber"])
         assertEquals("le matin", model(confirmation)["contactPeriodLabel"])
     }

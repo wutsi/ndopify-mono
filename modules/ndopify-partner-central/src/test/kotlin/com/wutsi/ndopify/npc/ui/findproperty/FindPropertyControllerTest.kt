@@ -1259,7 +1259,14 @@ class FindPropertyControllerTest {
     @Test
     fun submit() {
         session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
-        doReturn(CreateMandateResponse(mandateId = 42)).whenever(mandateClient).create(any())
+        doReturn(
+            CreateMandateResponse(
+                mandateId = 42,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        ).whenever(mandateClient).create(any())
 
         val result = mvc.perform(post("/find-property/review").session(session)).andReturn()
 
@@ -1276,6 +1283,14 @@ class FindPropertyControllerTest {
         assertEquals("+237670000001", submitted.whatsappNumber)
         assertEquals(ContactPeriodType.EVENING, submitted.preferredContactPeriod)
         assertEquals(ListingType.RENTAL, submitted.listingType)
+        assertEquals(true, submitted.confirmationRequired)
+        assertEquals(72, submitted.confirmationTtlHours)
+        assertEquals("ra•••@gmail.com", submitted.maskedEmail)
+
+        val confirmation = mvc.perform(get("/find-property?step=confirmation").session(session)).andReturn()
+        assertEquals(true, model(confirmation)["confirmationRequired"])
+        assertEquals(72, model(confirmation)["confirmationTtlHours"])
+        assertEquals("ra•••@gmail.com", model(confirmation)["maskedEmail"])
     }
 
     @Test
