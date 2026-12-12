@@ -63,7 +63,7 @@ class MandateEndpoints(
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: Long): GetMandateResponse {
-        val mandate = service.findById(id)
+        val mandate = service.findWithNeighborhoodsById(id)
         access.ensureCanReadAsCustomerOrAgent(mandate) // The customer reads its own mandate too
         return GetMandateResponse(
             mandate = mapper.toMandate(

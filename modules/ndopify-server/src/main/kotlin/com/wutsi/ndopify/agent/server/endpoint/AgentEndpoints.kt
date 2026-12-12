@@ -37,7 +37,7 @@ class AgentEndpoints(
     fun get(
         @PathVariable id: Long,
     ): GetAgentResponse {
-        val agent = service.findById(id)
+        val agent = service.findWithNeighborhoodsById(id)
         return GetAgentResponse(agent = mapper.toAgent(agent, telegramService.isConnected(agent.id!!)))
     }
 
@@ -49,7 +49,7 @@ class AgentEndpoints(
     fun me(): GetAgentResponse {
         val partyId = callerService.findPartyIdOrNull(callerService.getPrincipal())
             ?: throw NotFoundException(error = Error(code = ErrorCode.AGENT_NOT_FOUND))
-        val agent = service.findByPartyIdOrNull(partyId)
+        val agent = service.findWithNeighborhoodsByPartyId(partyId)
             ?: throw NotFoundException(error = Error(code = ErrorCode.AGENT_NOT_FOUND))
         return GetAgentResponse(agent = mapper.toAgent(agent, telegramService.isConnected(agent.id!!)))
     }

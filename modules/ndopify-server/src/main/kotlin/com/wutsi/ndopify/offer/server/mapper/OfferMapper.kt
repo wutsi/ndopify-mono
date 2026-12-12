@@ -66,7 +66,7 @@ class OfferMapper(
                 Money(amount, entity.currencyCode, PeriodicityType.NONE)
             },
             comment = entity.comment,
-            documentIds = if (withDocumentIds) entity.documentIds else emptyList(),
+            documentIds = if (withDocumentIds) entity.documentIds.toList() else emptyList(),
             documents = documents,
             customerName = customerName,
             sellerName = sellerName,

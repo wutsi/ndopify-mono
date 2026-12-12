@@ -86,6 +86,18 @@ class KycService(
         }
     }
 
+    /**
+     * The case with its verifications and images, loaded inside this transaction: the response mapper reads them after it
+     * commits. The two collections are initialized separately, never by one join: two bags would multiply the rows.
+     */
+    @Transactional
+    fun findWithDetailsById(id: String): KycCaseEntity {
+        val case = findById(id)
+        Hibernate.initialize(case.verifications)
+        Hibernate.initialize(case.images)
+        return case
+    }
+
     fun findImageById(id: String): KycImageEntity {
         return kycImageDao.findById(id)
             .orElseThrow {

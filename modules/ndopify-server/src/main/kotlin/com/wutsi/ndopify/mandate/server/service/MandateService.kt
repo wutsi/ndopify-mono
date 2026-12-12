@@ -82,6 +82,7 @@ class MandateService(
         private const val DAY_MILLIS = 86_400_000L
     }
 
+    @Transactional
     fun search(request: SearchMandateRequest): List<MandateEntity> {
         val spec = Specification<MandateEntity> { root, query, cb ->
             query.distinct(true)
@@ -127,7 +128,14 @@ class MandateService(
             cb.and(*predicates.toTypedArray())
         }
 
-        return dao.findAll(spec, OffsetLimitPageRequest(request.offset, request.limit, Sort.by("id"))).content
+        val mandates = dao.findAll(spec, OffsetLimitPageRequest(request.offset, request.limit, Sort.by("id"))).content
+        val ids = mandates.mapNotNull { it.id }
+        if (ids.isEmpty()) {
+            return mandates
+        }
+        // Loads the page's neighbourhoods in this transaction: the summary mapper reads them after it commits.
+        val withNeighborhoods = dao.findAllWithNeighborhoodsByIds(ids).associateBy { it.id }
+        return ids.map { id -> withNeighborhoods.getValue(id) }
     }
 
     fun findByIdOrNull(id: Long, forUpdate: Boolean = false): MandateEntity? {
@@ -140,6 +148,12 @@ class MandateService(
 
     fun findById(id: Long, forUpdate: Boolean = false): MandateEntity {
         return findByIdOrNull(id, forUpdate)
+            ?: throw NotFoundException(error = Error(code = ErrorCode.MANDATE_NOT_FOUND))
+    }
+
+    /** The mandate and its neighbourhoods, loaded in this call: `GET /v1/mandates/{id}` maps them after it returns. */
+    fun findWithNeighborhoodsById(id: Long): MandateEntity {
+        return dao.findWithNeighborhoodsById(id)
             ?: throw NotFoundException(error = Error(code = ErrorCode.MANDATE_NOT_FOUND))
     }
 
