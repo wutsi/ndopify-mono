@@ -121,6 +121,17 @@ interface MandateRepository : CrudRepository<MandateEntity, Long>, JpaSpecificat
     @Query("SELECT m FROM MandateEntity m WHERE m.id = :id")
     fun findByIdForUpdate(id: Long): MandateEntity?
 
+    /** The mandate a confirmation link names, filtered by the current tenant like every mandate read. */
+    fun findByConfirmationTokenHash(hash: String): MandateEntity?
+
+    /** The same lookup under a row lock: two confirmations of one link never dispatch twice. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM MandateEntity m WHERE m.confirmationTokenHash = :hash")
+    fun findByConfirmationTokenHashForUpdate(hash: String): MandateEntity?
+
+    /** The mandates whose confirmation window passed, for the expiry job. */
+    fun findByStatusAndConfirmationExpiresAtBefore(status: MandateStatus, at: Date): List<MandateEntity>
+
     @Query(
         "SELECT m.agentId AS agentId, COUNT(m) AS total FROM MandateEntity m " +
             "WHERE m.agentId IN :agentIds AND m.status IN :statuses GROUP BY m.agentId"

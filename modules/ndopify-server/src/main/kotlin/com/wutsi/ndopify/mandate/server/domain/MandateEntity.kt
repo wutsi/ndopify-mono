@@ -174,6 +174,21 @@ data class MandateEntity(
     val ownershipOverrideBy: Long? = null,
     val ownershipOverrideAt: Date? = null,
 
+    /**
+     * The SHA-256 hex of the one-time confirmation token sent to the customer's address, never the raw token: a public
+     * form's mandate waits in [MandateStatus.PENDING_CONFIRMATION] until the link is opened. Null for any other mandate.
+     */
+    val confirmationTokenHash: String? = null,
+
+    /** When the confirmation e-mail was sent; null when none was. */
+    val confirmationSentAt: Date? = null,
+
+    /** When the confirmation link dies (sent time + `ndopify.mandate.confirmation.ttl-hours`); null when none was sent. */
+    val confirmationExpiresAt: Date? = null,
+
+    /** When the customer confirmed the address through the link; null until then, and for a mandate never confirmed. */
+    val confirmationConfirmedAt: Date? = null,
+
     // Optimistic locking: a write based on a stale read fails (409) instead of silently overwriting the change
     @Version
     val version: Long? = null,
