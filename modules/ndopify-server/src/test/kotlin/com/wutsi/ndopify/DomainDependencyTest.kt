@@ -25,21 +25,26 @@ class DomainDependencyTest {
     @Test
     fun `contract never depends on mandate`() = assertNoDependency("contract", "mandate")
 
-    /** A renamed domain package would leave a rule matching nothing: every domain the rules name must be imported. */
+    /** A renamed or typoed domain package would leave a rule matching nothing: every domain the rules name is checked. */
     @Test
     fun `every domain the rules name is on the classpath`() {
-        listOf("party", "agent", "mandate", "listing", "match", "visit", "offer", "contract").forEach { domain ->
-            val prefix = "com.wutsi.ndopify.$domain.server"
-            assertTrue(classes.any { it.packageName.startsWith(prefix) }, "$prefix has no class")
-        }
+        listOf("party", "agent", "mandate", "listing", "match", "visit", "offer", "contract")
+            .forEach { assertDomainExists(it) }
     }
 
     private fun assertNoDependency(domain: String, vararg forbidden: String) {
+        (listOf(domain) + forbidden).forEach { assertDomainExists(it) }
         noClasses()
             .that().resideInAPackage("com.wutsi.ndopify.$domain.server..")
             .should().dependOnClassesThat()
             .resideInAnyPackage(*forbidden.map { "com.wutsi.ndopify.$it.server.." }.toTypedArray())
             .check(classes)
+    }
+
+    /** A package pattern that matches no imported class would let a rule pass vacuously: fail naming it. */
+    private fun assertDomainExists(domain: String) {
+        val prefix = "com.wutsi.ndopify.$domain.server"
+        assertTrue(classes.any { it.packageName.startsWith(prefix) }, "$prefix has no class")
     }
 
     private companion object {
