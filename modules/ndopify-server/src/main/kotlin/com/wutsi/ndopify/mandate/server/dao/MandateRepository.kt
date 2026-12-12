@@ -92,6 +92,11 @@ interface MandateRepository : CrudRepository<MandateEntity, Long>, JpaSpecificat
     @Query("SELECT m FROM MandateEntity m WHERE m.id = :id")
     fun findWithNeighborhoodsById(id: Long): MandateEntity?
 
+    // The page's mandates with their neighbourhoods, in one bounded query: no fetch join over the paginated search
+    @EntityGraph(attributePaths = ["neighborhoodIds"])
+    @Query("SELECT m FROM MandateEntity m WHERE m.id IN :ids")
+    fun findAllWithNeighborhoodsByIds(@Param("ids") ids: Collection<Long>): List<MandateEntity>
+
     @EntityGraph(attributePaths = ["neighborhoodIds"])
     fun findByAgentIdAndMandateTypeAndStatus(
         agentId: Long,

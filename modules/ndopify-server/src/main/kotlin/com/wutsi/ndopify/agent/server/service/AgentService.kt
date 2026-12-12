@@ -108,6 +108,16 @@ class AgentService(
             ?: throw NotFoundException(error = Error(code = ErrorCode.AGENT_NOT_FOUND))
     }
 
+    /** The agent and its neighbourhoods, loaded in this call: the profile mapper reads them after the service returns. */
+    fun findWithNeighborhoodsById(id: Long): AgentEntity {
+        return dao.findWithNeighborhoodsById(id)
+            ?: throw NotFoundException(error = Error(code = ErrorCode.AGENT_NOT_FOUND))
+    }
+
+    /** The caller's agent and its neighbourhoods, for `GET /v1/agents/me`; null when the party is no agent. */
+    fun findWithNeighborhoodsByPartyId(partyId: Long): AgentEntity? =
+        dao.findWithNeighborhoodsByPartyId(partyId)
+
     @Transactional
     fun create(request: CreateAgentRequest): AgentEntity {
         // Party

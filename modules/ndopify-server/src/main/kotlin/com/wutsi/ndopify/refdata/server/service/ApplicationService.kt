@@ -27,6 +27,6 @@ class ApplicationService(
     }
 
     fun search(): List<ApplicationEntity> {
-        return dao.findAll().toList()
+        return dao.findAllWithRoles()
     }
 }
