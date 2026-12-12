@@ -132,6 +132,15 @@ object ErrorCode {
     val MANDATE_RATE_LIMITED = "$PREFIX:mandate:rate-limited"
     val MANDATE_VERSION_CONFLICT = "$PREFIX:mandate:version-conflict"
 
+    /** A confirmation link names no mandate of the current tenant, or the request is malformed. */
+    val MANDATE_CONFIRMATION_NOT_FOUND = "$PREFIX:mandate:confirmation-not-found"
+
+    /** The 72-hour confirmation window of the link passed. */
+    val MANDATE_CONFIRMATION_EXPIRED = "$PREFIX:mandate:confirmation-expired"
+
+    /** The link was already used: the address is confirmed, and the mandate was dispatched once. */
+    val MANDATE_ALREADY_CONFIRMED = "$PREFIX:mandate:already-confirmed"
+
     val MANDATE_DOCUMENT_LAST_PAGE = "$PREFIX:mandate-document:last-page"
 
     /** A mandate holds 5 documents at most. */

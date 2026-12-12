@@ -86,7 +86,9 @@
 <!--/*
   "Contacter l'agent" popup: the visitor asks an agent to call about the listing, never a booking. With no
   search of this city and type yet, the server creates one seeded from the listing; with one, it records the interest
-  as an accepted match. The confirmation is the same either way. No day or time here. Without JavaScript it opens with
+  as an accepted match. The confirmation depends on the address: `?interest=done` while it waits for the e-mail
+  confirmation (the flash carries the masked address and the server's window), `?interest=sent` when it went out
+  directly. No day or time here. Without JavaScript it opens with
   :target (#visit) and the form posts; the server answers with the confirmation (?#interest=done), or the page again with
   the fields' errors (the popup then has `is-open`). listing.js makes it a modal dialog and binds the WhatsApp number
   (E.164 in a hidden whatsappNumber); it never posts, nor fakes an answer. Hidden field: website, the honeypot;
@@ -112,7 +114,7 @@
         </header>
 
         <form class="modal__body interest-form" data-listing-interest-form method="post" novalidate
-              th:action="@{/listings/{id}/interest(id=${page.id})}" th:hidden="${done}">
+              th:action="@{/listings/{id}/interest(id=${page.id})}" th:hidden="${done or sent}">
             <div class="interest-form__row">
                 <div class="field">
                     <label for="first-name">Prénom</label>
@@ -165,14 +167,37 @@
                 <input autocomplete="off" id="website" name="website" tabindex="-1" type="text">
             </div>
             <button class="btn btn-primary interest-form__submit" type="submit">Envoyer ma demande</button>
-            <p class="interest-form__privacy">Un agent vous contacte sous 24 h. Seul l'agent voit vos
-                coordonnées.</p>
+            <p class="interest-form__privacy">Après confirmation de votre e-mail, un agent vous contacte sous 24 h.
+                Seul l'agent voit vos coordonnées.</p>
         </form>
 
         <div class="modal__body interest-done" data-listing-interest-done th:hidden="${!done}" tabindex="-1">
             <svg aria-hidden="true" class="icon icon--lg"><use href="#i-check"/></svg>
             <h3>Merci, votre demande est enregistrée</h3>
-            <p>Un agent vous contacte sous 24 h par WhatsApp ou par e-mail pour organiser la visite.</p>
+            <p>Elle part aux agents dès que vous confirmez votre adresse.</p>
+            <div class="alert alert--info">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <rect fill="none" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5" width="15" x="2.5"
+                          y="4.5"/>
+                    <path d="m3.25 5.5 6.75 5 6.75-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-linejoin="round" stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <p class="alert__title">Vérifiez votre adresse e-mail</p>
+                    <p>Ouvrez l'e-mail envoyé à <strong
+                        th:text="${interestMaskedEmail != null ? interestMaskedEmail : 'l''adresse saisie'}">l'adresse
+                        saisie</strong>. <th:block th:if="${confirmationTtlHours != null}">Sans confirmation sous
+                        <span th:text="${confirmationTtlHours}">72</span>&nbsp;heures, votre demande
+                        expire.</th:block></p>
+                </div>
+            </div>
+            <a class="btn btn-secondary" data-modal-close href="#main">Fermer</a>
+        </div>
+
+        <div class="modal__body interest-done" data-listing-interest-sent th:hidden="${!sent}" tabindex="-1">
+            <svg aria-hidden="true" class="icon icon--lg"><use href="#i-check"/></svg>
+            <h3>Merci, votre demande est envoyée</h3>
+            <p>Vous n'avez rien à confirmer&nbsp;: votre demande a été transmise aux agents.</p>
             <a class="btn btn-secondary" data-modal-close href="#main">Fermer</a>
         </div>
     </div>

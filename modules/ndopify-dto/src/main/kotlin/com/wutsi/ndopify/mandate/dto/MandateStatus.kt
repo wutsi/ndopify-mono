@@ -2,6 +2,7 @@ package com.wutsi.ndopify.mandate.dto
 
 enum class MandateStatus {
     UNKNOWN,
+    PENDING_CONFIRMATION, // Saved from a public form, waiting for its customer to confirm the e-mail address
     PENDING_ASSIGNMENT,
     ASSIGNED,
     PENDING_APPROVAL,

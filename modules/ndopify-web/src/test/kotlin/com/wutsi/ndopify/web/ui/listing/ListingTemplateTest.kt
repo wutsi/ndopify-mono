@@ -150,6 +150,9 @@ class ListingTemplateTest {
         errors: Map<String, String> = emptyMap(),
         form: ListingInterestForm = ListingInterestForm(),
         done: Boolean = false,
+        sent: Boolean = false,
+        interestMaskedEmail: String? = null,
+        confirmationTtlHours: Int? = 72,
     ): Document {
         controller.attributes = mapOf(
             "tenant" to tenant,
@@ -157,6 +160,9 @@ class ListingTemplateTest {
             "errors" to errors,
             "interestForm" to form,
             "done" to done,
+            "sent" to sent,
+            "interestMaskedEmail" to interestMaskedEmail,
+            "confirmationTtlHours" to confirmationTtlHours,
         )
         return Jsoup.parse(mvc.perform(get("/listing")).andReturn().response.contentAsString)
     }
@@ -443,7 +449,7 @@ class ListingTemplateTest {
     fun `listing not under offer has no state and no notice`() {
         val doc = render()
 
-        assertNull(doc.selectFirst(".alert"))
+        assertNull(doc.selectFirst("main .alert"))
         assertNull(doc.selectFirst(".price-card__status"))
         assertNull(doc.selectFirst(".price-card__note"))
         assertNull(doc.selectFirst(".cta-bar .badge"))
@@ -463,7 +469,7 @@ class ListingTemplateTest {
         )
 
         assertEquals("Loué le 12 oct. 2026", doc.selectFirst(".listing__badges .badge")?.text())
-        assertNull(doc.selectFirst(".alert"))
+        assertNull(doc.selectFirst("main .alert"))
         assertNull(doc.selectFirst(".price-card__status"))
         assertNull(doc.selectFirst(".price-card__note"))
         assertNull(doc.selectFirst(".price-card__cta"))
@@ -512,19 +518,46 @@ class ListingTemplateTest {
 
     @Test
     fun `the confirmation replaces the form`() {
-        val doc = render(done = true)
+        val doc = render(done = true, interestMaskedEmail = "ra•••@gmail.com")
 
         assertTrue(doc.selectFirst("form[data-listing-interest-form]")!!.hasAttr("hidden"))
         val done = doc.selectFirst("[data-listing-interest-done]")!!
         assertFalse(done.hasAttr("hidden"))
         assertTrue(done.text().contains("Merci, votre demande est enregistrée"))
-        assertTrue(done.text().contains("Un agent vous contacte sous 24 h"))
-        assertTrue(done.text().contains("pour organiser la visite"))
+        assertTrue(done.text().contains("Elle part aux agents dès que vous confirmez votre adresse"))
+        val alert = assertNotNull(done.selectFirst(".alert.alert--info"))
+        assertTrue(alert.text().contains("Vérifiez votre adresse e-mail"))
+        assertTrue(alert.text().contains("Ouvrez l'e-mail envoyé à"))
+        assertEquals("ra•••@gmail.com", alert.selectFirst("strong")?.text())
+        assertTrue(alert.text().contains("72"))
+        assertTrue(alert.text().contains("votre demande expire"))
+    }
+
+    @Test
+    fun `the confirmation takes its window from the server response`() {
+        val doc = render(done = true, interestMaskedEmail = "ra•••@gmail.com", confirmationTtlHours = 48)
+
+        val alert = assertNotNull(doc.selectFirst("[data-listing-interest-done] .alert.alert--info"))
+        assertTrue(alert.text().contains("48"))
+        assertFalse(alert.text().contains("72"))
+    }
+
+    @Test
+    fun `the sent-directly confirmation never mentions a confirmation e-mail`() {
+        val doc = render(sent = true, interestMaskedEmail = "ra•••@gmail.com")
+
+        val sent = doc.selectFirst("[data-listing-interest-sent]")!!
+        assertFalse(sent.hasAttr("hidden"))
+        assertTrue(sent.text().contains("Merci, votre demande est envoyée"))
+        assertTrue(sent.text().contains("Vous n'avez rien à confirmer"))
+        assertTrue(sent.text().contains("transmise aux agents"))
+        assertFalse(sent.text().contains("Vérifiez votre adresse e-mail"))
+        assertTrue(doc.selectFirst("[data-listing-interest-done]")!!.hasAttr("hidden"))
     }
 
     @Test
     fun `the confirmation has no steps`() {
-        val doc = render(done = true)
+        val doc = render(done = true, interestMaskedEmail = "ra•••@gmail.com")
 
         assertTrue(doc.select(".interest-done__steps").isEmpty())
         assertTrue(doc.selectFirst("[data-listing-interest-done]")!!.select("ol, li").isEmpty())

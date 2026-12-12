@@ -35,6 +35,7 @@ import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.ExistingSearchInterestEvent
 import com.wutsi.ndopify.mandate.server.event.MandateApprovedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateClosedEvent
+import com.wutsi.ndopify.mandate.server.event.MandateConfirmationRequestedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateCreatedEvent
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.party.server.service.PartyService
@@ -42,6 +43,7 @@ import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.security.server.service.CallerService
+import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
@@ -63,6 +65,8 @@ class MandateServiceTest {
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = mock<Clock>()
     private val customerService = mock<CustomerService>()
+    private val confirmedEmailService = mock<ConfirmedEmailService>()
+    private val confirmationService = mock<MandateConfirmationService>()
     private val agentService = mock<AgentService>()
     private val contractService = mock<ContractService>()
     private val mandateContractService = mock<MandateContractService>()
@@ -80,6 +84,8 @@ class MandateServiceTest {
         clock = clock,
         customerService = customerService,
         emailVerification = mock(),
+        confirmedEmailService = confirmedEmailService,
+        confirmationService = confirmationService,
         partyService = partyService,
         callerService = callerService,
         agentService = agentService,
@@ -206,6 +212,75 @@ class MandateServiceTest {
         val mandate = service(coBrokerageRate = 40).create(CreateMandateRequest(mandateType = MandateType.SEARCH))
 
         assertEquals(40, mandate.coBrokerageRate)
+    }
+
+    @Test
+    fun `create with a new address waits for confirmation and publishes the confirmation event`() {
+        givenCustomer()
+        doReturn(false).whenever(confirmedEmailService).isConfirmed(any())
+        doReturn(ConfirmationToken(raw = "raw-token", hash = "token-hash")).whenever(confirmationService).newToken()
+        doReturn(Date(now + 72 * 3_600_000L)).whenever(confirmationService).expiresAt(any())
+
+        val mandate = service.create(CreateMandateRequest(mandateType = MandateType.SEARCH))
+
+        assertEquals(MandateStatus.PENDING_CONFIRMATION, mandate.status)
+        assertEquals("token-hash", mandate.confirmationTokenHash)
+        assertEquals(Date(now), mandate.confirmationSentAt)
+        assertEquals(Date(now + 72 * 3_600_000L), mandate.confirmationExpiresAt)
+        verify(eventPublisher).publishEvent(
+            MandateConfirmationRequestedEvent(mandateId = 1L, tenantId = 1L, token = "raw-token"),
+        )
+        verify(eventPublisher, never()).publishEvent(MandateCreatedEvent(mandateId = 1L, tenantId = 1L))
+    }
+
+    @Test
+    fun `create by the address's own signed-in party dispatches directly`() {
+        givenCustomer()
+        doReturn(PartyEntity(id = 301L, email = visitor.email)).whenever(partyService).findByEmailOrNull(visitor.email)
+        doReturn(301L).whenever(callerService).findPartyIdOrNull()
+        doReturn(false).whenever(confirmedEmailService).isConfirmed(any())
+
+        val mandate = service.create(CreateMandateRequest(mandateType = MandateType.SEARCH, email = visitor.email))
+
+        assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
+        verify(eventPublisher).publishEvent(MandateCreatedEvent(mandateId = 1L, tenantId = 1L))
+        verify(eventPublisher, never()).publishEvent(any<MandateConfirmationRequestedEvent>())
+    }
+
+    @Test
+    fun `create from an already-confirmed address dispatches directly`() {
+        givenCustomer()
+        doReturn(true).whenever(confirmedEmailService).isConfirmed(any())
+
+        val mandate = service.create(CreateMandateRequest(mandateType = MandateType.SEARCH))
+
+        assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
+        verify(eventPublisher).publishEvent(MandateCreatedEvent(mandateId = 1L, tenantId = 1L))
+        verify(eventPublisher, never()).publishEvent(any<MandateConfirmationRequestedEvent>())
+    }
+
+    @Test
+    fun `create attaching to a PENDING_CONFIRMATION search with a confirmed address dispatches it`() {
+        givenCustomer()
+        doReturn(true).whenever(confirmedEmailService).isConfirmed(any())
+        doReturn(OriginListing(7L, 70L, true, criteria)).whenever(originListingResolver).resolve(7L)
+        val pending = MandateEntity(
+            id = 42L,
+            customerId = 10L,
+            cityId = 2370201L,
+            status = MandateStatus.PENDING_CONFIRMATION,
+        )
+        givenExistingSearch(pending)
+        doReturn(pending.copy(status = MandateStatus.PENDING_ASSIGNMENT))
+            .whenever(confirmationService).confirm(any<MandateEntity>())
+
+        val mandate = service.create(visitor)
+
+        assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
+        verify(confirmationService).confirm(any<MandateEntity>())
+        verify(eventPublisher).publishEvent(
+            ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L, accepted = true),
+        )
     }
 
     private fun givenExistingSearch(mandate: MandateEntity?) {

@@ -25,6 +25,7 @@ import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
@@ -49,6 +50,9 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Autowired
     private lateinit var ds: DataSource
+
+    @Autowired
+    private lateinit var confirmedEmailService: ConfirmedEmailService
 
     private val request = CreateMandateRequest(
         propertyCategory = PropertyCategory.RESIDENTIAL,
@@ -124,7 +128,7 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val mandate = dao.findById(response.body!!.mandateId).get()
         assertEquals(TENANT_ID, mandate.tenantId)
-        assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
+        assertEquals(MandateStatus.PENDING_CONFIRMATION, mandate.status)
         assertNull(mandate.agentId)
         assertEquals(request.propertyCategory, mandate.propertyCategory)
         assertEquals(request.mandateType, mandate.mandateType)
@@ -183,6 +187,7 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         ],
     )
     fun `the new mandate is offered to an agent`() {
+        confirmedEmailService.confirm(request.email) // AC7: an already-confirmed address dispatches directly
         val response = rest.postForEntity("/v1/mandates", request, CreateMandateResponse::class.java)
         awaitAsyncTasks() // Dispatched after commit
 

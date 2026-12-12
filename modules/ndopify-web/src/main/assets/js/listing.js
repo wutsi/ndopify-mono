@@ -48,7 +48,7 @@
       dialog.setAttribute('aria-modal', 'true');
       document.body.classList.add('modal-open');
       var first = dialog.querySelector(
-        '[data-listing-interest-form]:not([hidden]) input, [data-listing-interest-done]:not([hidden]), [data-chat-form] textarea');
+        '[data-listing-interest-form]:not([hidden]) input, [data-listing-interest-done]:not([hidden]), [data-listing-interest-sent]:not([hidden]), [data-chat-form] textarea');
       if (first) first.focus();
     }
 

@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:fragment="head(title, description, cdn)">
+<head th:fragment="head(title, description, cdn)" th:with="referrer=${referrer}">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Ndopify Partner Central</title>
     <meta th:if="${description != null}" name="description" th:content="${description}">
+    <meta th:if="${referrer != null}" name="referrer" th:content="${referrer}">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <!--/* #406: the deployment's slim-select switch. Absent when the page renders without SlimSelectAdvice; the scripts read a missing meta as on. */-->

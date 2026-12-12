@@ -33,17 +33,17 @@ class NdMandateClient(
             ?: Mandate()
 
     /**
-     * Creates a mandate (the SEARCH one of a visitor of a listing's page): its id. Without a token: the endpoint is
+     * Creates a mandate (the SEARCH one of a visitor of a listing's page) and returns the server's response: its id,
+     * whether the customer must confirm the submitted address, and the masked address. Without a token: the endpoint is
      * public, and the server takes the search's criteria from the origin listing, never from the request. A 400 / 404 /
-     * 409 is the caller's to handle.
+     * 409 is the caller's to handle. An older server's body omits the confirmation fields (API-3).
      */
-    fun create(request: CreateMandateRequest): Long =
+    fun create(request: CreateMandateRequest): CreateMandateResponse =
         rest.post()
             .uri("/v1/mandates")
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .retrieve()
             .body<CreateMandateResponse>()
-            ?.mandateId
-            ?: -1
+            ?: CreateMandateResponse()
 }

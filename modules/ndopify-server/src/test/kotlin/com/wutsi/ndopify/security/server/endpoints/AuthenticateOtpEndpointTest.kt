@@ -9,12 +9,14 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.TenantAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.platform.mail.verification.EmailAddress
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.security.dto.AuthenticateRequest
 import com.wutsi.ndopify.security.dto.AuthenticateResponse
 import com.wutsi.ndopify.security.dto.CreateOtpRequest
 import com.wutsi.ndopify.security.server.dao.AuthFactorRepository
+import com.wutsi.ndopify.security.server.dao.ConfirmedEmailRepository
 import com.wutsi.ndopify.security.server.service.AccessTokenService
 import com.wutsi.ndopify.security.server.service.OtpGenerator
 import com.wutsi.ndopify.security.server.service.PasswordEncryptor
@@ -48,6 +50,9 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
     @Autowired
     private lateinit var authFactorRepository: AuthFactorRepository
 
+    @Autowired
+    private lateinit var confirmedEmailRepository: ConfirmedEmailRepository
+
     @BeforeEach
     override fun setUp() {
         super.setUp()
@@ -80,6 +85,9 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         // Consumed: the code expires as it's used
         assertTrue(authFactor.expiresAt!!.time < now)
+
+        // A successful OTP sign-in records the address in the shared confirmed-address store
+        assertTrue(confirmedEmailRepository.existsById(EmailAddress.hash("ray.sponsible@gmail.com")))
     }
 
     @Test
@@ -88,6 +96,7 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(1L, accessTokenService.decode(response.body!!.accessToken).getUserId())
+        assertTrue(confirmedEmailRepository.existsById(EmailAddress.hash("ray.sponsible@gmail.com")))
     }
 
     @Test
@@ -259,6 +268,9 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
         assertEquals(TENANT_ID, principal.getTenantId())
         assertNull(principal.getPartyId()) // Its membership has no party
         assertEquals(Duration.ofHours(1), lifetime(response.body!!.accessToken)) // e-signature's ttl
+
+        // The e-signature portal confirms through the same store: no e-signature code change
+        assertTrue(confirmedEmailRepository.existsById(EmailAddress.hash("signer@gmail.com")))
     }
 
     @Test

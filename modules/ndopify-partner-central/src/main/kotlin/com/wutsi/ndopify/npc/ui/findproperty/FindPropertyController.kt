@@ -107,7 +107,12 @@ class FindPropertyController(
         val submitted = submitted(session)
         if (requestedStep == STEP_CONFIRMATION && submitted != null) {
             model.addAttribute("step", STEP_CONFIRMATION)
-            model.addAttribute("maskedEmail", LoginController.maskEmail(submitted.email))
+            model.addAttribute(
+                "maskedEmail",
+                submitted.maskedEmail.ifBlank { LoginController.maskEmail(submitted.email) },
+            )
+            model.addAttribute("confirmationRequired", submitted.confirmationRequired)
+            model.addAttribute("confirmationTtlHours", submitted.confirmationTtlHours)
             model.addAttribute("whatsappNumber", submitted.whatsappNumber)
             model.addAttribute("contactPeriodLabel", MandateLabels.CONTACT_PERIOD_LABELS[submitted.preferredContactPeriod])
             model.addAttribute("listingType", submitted.listingType)
@@ -333,7 +338,21 @@ class FindPropertyController(
         if (pending.firstIncompleteStep() != STEP_REVIEW) return redirect(pending.firstIncompleteStep())
 
         try {
-            mandateClient.create(pending.toCreateMandateRequest(tenantContext.getTenant().currencyCode))
+            val response = mandateClient.create(pending.toCreateMandateRequest(tenantContext.getTenant().currencyCode))
+            session.removeAttribute(PendingMandate.SESSION_ATTRIBUTE)
+            session.setAttribute(
+                SubmittedMandate.SESSION_ATTRIBUTE,
+                SubmittedMandate(
+                    email = pending.email.orEmpty(),
+                    whatsappNumber = pending.whatsappNumber.orEmpty(),
+                    preferredContactPeriod = pending.preferredContactPeriod,
+                    listingType = pending.listingType ?: ListingType.RENTAL,
+                    confirmationRequired = response.confirmationRequired == true,
+                    confirmationTtlHours = response.confirmationTtlHours ?: 0,
+                    maskedEmail = response.maskedEmail.orEmpty(),
+                ),
+            )
+            return redirect(STEP_CONFIRMATION)
         } catch (ex: RestClientException) {
             // A refused address is the visitor's to fix: back to the contact step, with the answers kept
             if (ex is HttpClientErrorException && errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
@@ -344,18 +363,6 @@ class FindPropertyController(
             model.addAttribute("error", "Envoi impossible pour le moment. Réessayez dans quelques instants.")
             return step(STEP_REVIEW, pending, null, emptyMap(), model)
         }
-
-        session.removeAttribute(PendingMandate.SESSION_ATTRIBUTE)
-        session.setAttribute(
-            SubmittedMandate.SESSION_ATTRIBUTE,
-            SubmittedMandate(
-                email = pending.email.orEmpty(),
-                whatsappNumber = pending.whatsappNumber.orEmpty(),
-                preferredContactPeriod = pending.preferredContactPeriod,
-                listingType = pending.listingType ?: ListingType.RENTAL,
-            ),
-        )
-        return redirect(STEP_CONFIRMATION)
     }
 
     /** Stores valid answers and moves on, or shows the step again with its errors (the session is left untouched). */

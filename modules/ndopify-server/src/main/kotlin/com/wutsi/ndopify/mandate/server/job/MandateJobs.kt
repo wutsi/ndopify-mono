@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.mandate.server.job
 
 import com.wutsi.ndopify.mandate.server.service.AssignmentService
+import com.wutsi.ndopify.mandate.server.service.MandateConfirmationService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service
 @Service
 class MandateJobs(
     private val service: AssignmentService,
+    private val confirmationService: MandateConfirmationService,
     private val tenantService: TenantService,
 ) {
     companion object {
@@ -29,6 +31,21 @@ class MandateJobs(
     /** Offers the mandates waiting without an offer: came at night (first run after it), or had no candidate yet. */
     @Scheduled(cron = "\${ndopify.mandate.assignment.dispatch.cron}")
     fun dispatch() = forEachTenant("dispatch") { service.dispatchPending() }
+
+    /** Cancels the unconfirmed mandates past their 72-hour window; they are never dispatched (AC6). */
+    @Scheduled(cron = "\${ndopify.mandate.confirmation.expire.cron}")
+    fun expireConfirmations() = forEachTenant("expire-confirmation") {
+        confirmationService.expired().count { id -> expireOne(id) }
+    }
+
+    // Each item in its own transaction and its own catch: one failure skips that item, never the run
+    private fun expireOne(id: Long): Boolean = try {
+        confirmationService.expire(id)
+        true
+    } catch (ex: Exception) {
+        LOGGER.warn("Mandate#$id - confirmation expiry failed", ex)
+        false
+    }
 
     private fun forEachTenant(name: String, block: () -> Int) {
         tenantService.search(true).forEach { tenant ->

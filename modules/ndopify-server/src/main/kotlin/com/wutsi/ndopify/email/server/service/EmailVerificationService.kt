@@ -6,6 +6,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
 import com.wutsi.ndopify.error.dto.ParameterType
 import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.platform.mail.verification.EmailAddress
 import com.wutsi.ndopify.platform.mail.verification.EmailSyntax
 import com.wutsi.ndopify.platform.mail.verification.EmailVerification
 import com.wutsi.ndopify.platform.mail.verification.EmailVerificationThrottle
@@ -13,8 +14,6 @@ import com.wutsi.ndopify.platform.mail.verification.EmailVerifier
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
-import java.math.BigInteger
-import java.security.MessageDigest
 import java.time.Clock
 import java.util.Date
 
@@ -50,10 +49,10 @@ class EmailVerificationService(
     fun ensureDeliverable(email: String, clientIp: String?) {
         if (provider != PROVIDER_SES) return
 
-        val normalized = email.trim().lowercase()
+        val normalized = EmailAddress.normalize(email)
         if (!EmailSyntax.isValid(normalized)) throw invalid()
 
-        val hash = sha256(normalized)
+        val hash = EmailAddress.hash(normalized)
         val now = Date(clock.millis())
         val cached = dao.findByEmailHash(hash)
         if (cached != null && cached.expiresAt.after(now)) {
@@ -102,11 +101,6 @@ class EmailVerificationService(
             parameter = Parameter(name = "email", type = ParameterType.PARAMETER_TYPE_PAYLOAD),
         ),
     )
-
-    private fun sha256(value: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
-        return BigInteger(1, digest).toString(16).padStart(64, '0')
-    }
 
     private fun domain(email: String): String = email.substringAfterLast('@')
 }

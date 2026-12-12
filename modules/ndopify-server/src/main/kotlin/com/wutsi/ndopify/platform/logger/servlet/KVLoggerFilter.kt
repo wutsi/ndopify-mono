@@ -51,7 +51,12 @@ class KVLoggerFilter(private val kv: KVLogger) : Filter {
         kv.add("client_info", request.getHeader(HttpHeader.CLIENT_INFO))
 
         val params = request.parameterMap
-        params.keys.forEach { kv.add("http_param_$it", params[it]?.toList()) }
+        params.keys.forEach { name ->
+            // A `token` query parameter is a credential (a confirmation or a customer link): log its name, never its
+            // value, the same way Authorization and X-Api-Key are masked above (SEC-4, PRIV-13).
+            val value = if (name.equals("token", ignoreCase = true)) listOf("***") else params[name]?.toList()
+            kv.add("http_param_$name", value)
+        }
 
         request.getHeader("Authorization")?.let { kv.add("http_authorization", "***") }
         request.getHeader("X-Api-Key")?.let { kv.add("api_key", "***") }

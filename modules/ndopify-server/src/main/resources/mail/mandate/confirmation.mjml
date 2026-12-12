@@ -1,0 +1,46 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Votre demande est enregistrée. Confirmez votre adresse pour l'envoyer aux agents.</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-section css-class="main-content">
+            <mj-column>
+                <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+
+                <mj-divider css-class="divider"/>
+
+                <mj-text>
+                    Bonjour <strong>{{recipient_name}}</strong>,
+                </mj-text>
+                <mj-text>
+                    Votre demande est enregistrée. Pour l'envoyer aux agents de votre secteur, confirmez votre adresse
+                    e-mail :
+                </mj-text>
+
+                <mj-button align="center" css-class="nd-btn" href="{{confirm_url}}" mj-class="button-primary">
+                    Confirmer mon adresse e-mail
+                </mj-button>
+
+                <mj-text font-size="13px" color="#64748b">
+                    Le bouton ne s'ouvre pas ? Copiez ce lien dans votre navigateur :<br/>
+                    <a href="{{confirm_url}}" style="color:#64748b;word-break:break-all;">{{confirm_url}}</a>
+                </mj-text>
+
+                <mj-text>
+                    Ce lien est valable {{ttl_hours}} heures. Sans confirmation, votre demande expire et n'est pas
+                    envoyée aux agents.
+                </mj-text>
+                <mj-text>
+                    Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+                </mj-text>
+
+                <mj-spacer/>
+                <mj-text>
+                    Cordialement,<br/>
+                    L'équipe {{tenant_name}}
+                </mj-text>
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml>
