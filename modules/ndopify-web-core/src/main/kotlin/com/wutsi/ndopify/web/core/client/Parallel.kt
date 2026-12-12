@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.npc.config
+package com.wutsi.ndopify.web.core.client
 
 import org.springframework.web.context.request.RequestContextHolder
 import java.util.concurrent.CompletableFuture
@@ -14,7 +14,7 @@ import java.util.concurrent.Executors
  */
 class Parallel(
     private val executor: ExecutorService = Executors.newThreadPerTaskExecutor(
-        Thread.ofVirtual().name("npc-parallel-", 0).factory(),
+        Thread.ofVirtual().name("parallel-", 0).factory(),
     ),
 ) : AutoCloseable {
     fun <T> async(block: () -> T): CompletableFuture<T> {

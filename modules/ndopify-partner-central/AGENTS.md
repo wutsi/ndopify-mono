@@ -26,7 +26,7 @@ Package `com.wutsi.ndopify.npc`:
   `RestClient.Builder` so web-core's logging, `Authorization` and `X-Tenant-ID` interceptors (added by
   `config/RestConfiguration`) apply. `NdTenantClient` is the exception: plain `RestTemplate`, tenants are global.
 - `service/security/` — the signed-in user (`CurrentParty`, `CurrentAgent`) and `SignInRequiredException`.
-- `config/` — `SecurityConfiguration` (which paths are public), REST clients, `Clock`, `Parallel`, and
+- `config/` — `SecurityConfiguration` (which paths are public), REST clients, `Clock`, `ParallelConfiguration`, and
   `WebCoreConfiguration`: the web-core beans (`TenantContext` on `TenantPortal.PARTNER_CENTRAL`, `AccessTokenService`
   on the `__npc_access_token` session cookie, `JwtDecoder` accepting only `ApplicationCode.PARTNER_CENTRAL`) and
   `@Import(NdTenantClient, NdTokenClient)`. `AccessTokenRenewalFilter` is built inside the security chain, after
@@ -162,9 +162,9 @@ Keep these in step with the server; a change on one side needs the other in the 
 
 ### Parallel reads
 
-`HomeController` and the mandate page load independent reads together on virtual threads (`config/Parallel`). Each
-task re-binds the request attributes the `Authorization` / `X-Tenant-ID` interceptors read; every `Model` write stays
-on the request thread; each section still degrades on its own.
+`HomeController` and the mandate page load independent reads together on virtual threads (web-core's `Parallel`, its bean
+in `ParallelConfiguration`). Each task re-binds the request attributes the `Authorization` / `X-Tenant-ID` interceptors
+read; every `Model` write stays on the request thread; each section still degrades on its own.
 
 ### Prototype
 
