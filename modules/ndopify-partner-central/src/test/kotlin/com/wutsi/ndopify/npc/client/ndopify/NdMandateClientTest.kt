@@ -6,9 +6,12 @@ import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
+import com.wutsi.ndopify.mandate.dto.GetMandateConfirmationResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
+import com.wutsi.ndopify.mandate.dto.MandateConfirmation
+import com.wutsi.ndopify.mandate.dto.MandateConfirmationState
 import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateSummary
@@ -85,6 +88,46 @@ class NdMandateClientTest {
             .andRespond(withSuccess("""{"mandateId":42}""", MediaType.APPLICATION_JSON))
 
         assertEquals(42L, client.create(request).mandateId)
+        server.verify()
+    }
+
+    @Test
+    fun `confirmation parses the link's state without consuming it`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/confirmation?token=t"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    JsonMapper.builder().build().writeValueAsString(
+                        GetMandateConfirmationResponse(
+                            MandateConfirmation(
+                                mandateId = 42,
+                                state = MandateConfirmationState.READY,
+                                maskedEmail = "ra•••@gmail.com",
+                                ttlHours = 72,
+                            ),
+                        ),
+                    ),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val confirmation = client.confirmation("t")
+
+        assertEquals(42L, confirmation.mandateId)
+        assertEquals(MandateConfirmationState.READY, confirmation.state)
+        assertEquals("ra•••@gmail.com", confirmation.maskedEmail)
+        assertEquals(72, confirmation.ttlHours)
+        server.verify()
+    }
+
+    @Test
+    fun `confirm posts the token and expects 204`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/confirmation"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"token":"t"}"""))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT))
+
+        client.confirm("t")
         server.verify()
     }
 
