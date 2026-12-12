@@ -249,6 +249,36 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a code requested after a lock signs in`() {
+        doReturn(CODE).whenever(otpGenerator).generate()
+        doReturn("hashed-code").whenever(passwordEncryptor).encrypt(any(), anyOrNull())
+
+        assertEquals(HttpStatus.OK, createOtp("locked-otp@gmail.com").statusCode)
+
+        val response = login("locked-otp@gmail.com", CODE)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(9L, accessTokenService.decode(response.body!!.accessToken).getUserId())
+        val authFactor = authFactorRepository.findById(9L).get()
+        assertNull(authFactor.lockedUntil)
+        assertEquals(0, authFactor.failedAttempts)
+    }
+
+    @Test
+    fun `a new code starts the count over`() {
+        doReturn(CODE).whenever(otpGenerator).generate()
+        doReturn("hashed-code").whenever(passwordEncryptor).encrypt(any(), anyOrNull())
+
+        assertEquals(HttpStatus.OK, createOtp("counted-otp@gmail.com").statusCode)
+
+        val response = loginError("counted-otp@gmail.com", "654321")
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+        assertEquals(4, response.body?.error?.data?.get("remainingAttempts"))
+    }
+
+    @Test
     fun `no access to the application`() {
         val response = loginError("no-access@gmail.com", CODE)
 
