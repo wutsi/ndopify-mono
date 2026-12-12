@@ -25,6 +25,7 @@ import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
+import com.wutsi.ndopify.mandate.server.service.RentalTerms
 import com.wutsi.ndopify.refdata.dto.LocationType
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest

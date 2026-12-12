@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.listing.server.service
+package com.wutsi.ndopify.mandate.server.service
 
 /**
  * The caution and advance bounds the API accepts, like the BFF's `RentalTerms`: null (none), or a legacy 0 to 24.
