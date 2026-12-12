@@ -67,6 +67,7 @@
         <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
 
         <amqp-client.version>5.28.0</amqp-client.version>
+        <archunit.version>1.5.1</archunit.version>
         <aws.version>1.12.797</aws.version>
         <aws-sdk-v2.version>2.60.2</aws-sdk-v2.version>
         <commons-cli.version>1.9.0</commons-cli.version>
