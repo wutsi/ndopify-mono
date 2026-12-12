@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.contract.server.mail
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
@@ -12,9 +13,9 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
-import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.MandateConversation
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.contract.server.service.ContractConversation
+import com.wutsi.ndopify.contract.server.service.MandateMail
+import com.wutsi.ndopify.contract.server.service.MandateMailProvider
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.EmailAttachment
@@ -33,8 +34,8 @@ class ContractSignedMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
     private val mailBodyResolver = mock<MailBodyResolver>()
-    private val conversationService = mock<MandateConversationService>()
-    private val mailet = ContractSignedMailet(tenantService, mailService, mailBodyResolver, conversationService)
+    private val mailProvider = mock<MandateMailProvider>()
+    private val mailet = ContractSignedMailet(tenantService, mailService, mailBodyResolver, mailProvider)
 
     private val tenant = TenantEntity(id = 1L, name = "Ndopify", logoUrl = "https://cdn.ndopify.com/logo.png")
     private val contract = ContractEntity(
@@ -46,7 +47,6 @@ class ContractSignedMailetTest {
         validFrom = Date.from(Instant.parse("2026-10-18T13:32:00Z")),
         validUntil = Date.from(Instant.parse("2027-10-18T13:32:00Z")),
     )
-    private val mandate = MandateEntity(id = 7L, tenantId = 1L)
     private val agent = AgentEntity(
         id = 20L,
         party = PartyEntity(id = 200L, firstName = "Kim", lastName = "Possible", email = "kim@example.com"),
@@ -58,6 +58,12 @@ class ContractSignedMailetTest {
         legalName = "Ray Sponsible",
         legalEmail = "ray@example.com",
     )
+    private val conversation = ContractConversation(
+        subject = "Votre recherche : appartement à Yaounde · mandat 7",
+        messageId = "mandate-1-7-abc@wutsi.com",
+        inReplyTo = "mandate-1-7@wutsi.com",
+        references = listOf("mandate-1-7@wutsi.com"),
+    )
     private val attachment = EmailAttachment(
         name = "contrat-MNDT-2026-000001.pdf",
         content = "%PDF-signed".toByteArray(),
@@ -68,14 +74,6 @@ class ContractSignedMailetTest {
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
         doReturn("<html>signed</html>").whenever(mailBodyResolver).resolve(any(), any())
-        doReturn(
-            MandateConversation(
-                subject = "Votre recherche : appartement à Yaounde · mandat 7",
-                messageId = "mandate-1-7-abc@wutsi.com",
-                inReplyTo = "mandate-1-7@wutsi.com",
-                references = listOf("mandate-1-7@wutsi.com"),
-            ),
-        ).whenever(conversationService).of(7L)
     }
 
     @Test
@@ -95,7 +93,9 @@ class ContractSignedMailetTest {
 
     @Test
     fun `a mandate's customer copy joins its conversation in the agent's voice`() {
-        mailet.send(contract, party, attachment, agent, mandate)
+        doReturn(MandateMail(agent, conversation)).whenever(mailProvider).of("c-1")
+
+        mailet.send(contract, party, attachment)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
@@ -105,6 +105,19 @@ class ContractSignedMailetTest {
         assertEquals(listOf("mandate-1-7@wutsi.com"), email.firstValue.references)
         assertEquals("Kim Possible", email.firstValue.sender?.displayName)
         assertEquals(listOf(attachment), email.firstValue.attachments)
+    }
+
+    @Test
+    fun `the agent party keeps the platform copy`() {
+        doReturn(MandateMail(agent, conversation)).whenever(mailProvider).of("c-1")
+
+        mailet.send(contract, party.copy(signatureRequired = false), attachment)
+
+        verify(mailProvider, never()).of(any())
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("Ndopify: Votre contrat MNDT-2026-000001 signé", email.firstValue.subject)
+        assertNull(email.firstValue.sender)
     }
 
     @Test
@@ -130,21 +143,22 @@ class ContractSignedMailetTest {
 
     @Test
     fun `the first conversation e-mail records the relay's id`() {
-        doReturn(
-            MandateConversation("Votre recherche · mandat 7", "mandate-1-7@wutsi.com", null, emptyList()),
-        ).whenever(conversationService).of(7L)
+        doReturn(MandateMail(agent, conversation.copy(messageId = "mandate-1-7@wutsi.com", inReplyTo = null, references = emptyList())))
+            .whenever(mailProvider).of("c-1")
         doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
 
-        mailet.send(contract, party, attachment, agent, mandate)
+        mailet.send(contract, party, attachment)
 
-        verify(conversationService).recordRoot(7L, "0101-abc@email.amazonses.com")
+        verify(mailProvider).recordRoot("c-1", "0101-abc@email.amazonses.com")
     }
 
     @Test
     fun `a lease never opens a conversation`() {
         mailet.send(contract, party, attachment)
 
-        verify(conversationService, never()).of(any())
-        verify(conversationService, never()).recordRoot(any(), any())
+        verify(mailProvider, never()).recordRoot(any(), anyOrNull())
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("Ndopify: Votre contrat MNDT-2026-000001 signé", email.firstValue.subject)
     }
 }
