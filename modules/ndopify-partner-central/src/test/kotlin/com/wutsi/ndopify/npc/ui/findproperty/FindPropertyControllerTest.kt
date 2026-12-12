@@ -29,8 +29,6 @@ import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.npc.ui.offerproperty.PendingListing
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
-import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -92,9 +90,9 @@ class FindPropertyControllerTest {
     @BeforeEach
     fun setUp() {
         doReturn(TENANT).whenever(tenantContext).getTenant()
-        whenever(locationClient.search(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<SearchLocationRequest>(0)
-            SearchLocationResponse(locations = locations.filter { request.ids.contains(it.id) })
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            locations.filter { it.id in ids }.associateBy { it.id }
         }
 
         val controller = FindPropertyController(mandateClient, locationClient, tenantContext)
@@ -1387,7 +1385,7 @@ class FindPropertyControllerTest {
         // ndopify-server is down: the location names of the review can't be loaded either.
         session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
         doThrow(ResourceAccessException("Connection refused")).whenever(mandateClient).create(any())
-        doThrow(ResourceAccessException("Connection refused")).whenever(locationClient).search(any())
+        doThrow(ResourceAccessException("Connection refused")).whenever(locationClient).locations(any())
 
         val result = mvc.perform(post("/find-property/review").session(session)).andReturn()
 

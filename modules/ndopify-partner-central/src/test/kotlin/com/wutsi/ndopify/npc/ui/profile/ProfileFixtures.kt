@@ -12,8 +12,6 @@ import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
-import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
 import com.wutsi.ndopify.web.core.service.TenantContext
 
 /** The signed-in agent and the locations of the profile tests. */
@@ -54,9 +52,9 @@ object ProfileFixtures {
 
     fun mockLocations(locationClient: NdLocationClient, tenantContext: TenantContext) {
         doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
-        whenever(locationClient.search(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<SearchLocationRequest>(0)
-            SearchLocationResponse(locations = LOCATIONS.filter { request.ids.contains(it.id) })
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            LOCATIONS.filter { it.id in ids }.associateBy { it.id }
         }
     }
 }

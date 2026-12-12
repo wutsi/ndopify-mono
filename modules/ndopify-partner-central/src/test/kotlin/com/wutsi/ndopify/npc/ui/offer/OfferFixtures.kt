@@ -28,8 +28,6 @@ import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
-import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
 import com.wutsi.ndopify.web.core.service.TenantContext
 import java.time.Instant
 import java.util.Date
@@ -58,9 +56,9 @@ object OfferFixtures {
     /** The tenant and the two location names of the offer's samples, for the controllers' sector lookup. */
     fun mockLocations(locationClient: NdLocationClient, tenantContext: TenantContext) {
         doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
-        whenever(locationClient.search(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<SearchLocationRequest>(0)
-            SearchLocationResponse(locations = LOCATIONS.values.filter { it.id in request.ids })
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            LOCATIONS.filterKeys { it in ids }
         }
     }
 

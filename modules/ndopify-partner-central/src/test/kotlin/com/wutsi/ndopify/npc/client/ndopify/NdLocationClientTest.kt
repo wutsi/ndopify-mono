@@ -2,6 +2,7 @@ package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.refdata.dto.LocationType
 import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
+import com.wutsi.ndopify.web.core.service.LocationCache
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpMethod
@@ -14,6 +15,7 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
+import java.time.Clock
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -25,7 +27,7 @@ class NdLocationClientTest {
     fun setUp() {
         val builder = RestClient.builder()
         server = MockRestServiceServer.bindTo(builder).build()
-        client = NdLocationClient("http://localhost:8080", builder)
+        client = NdLocationClient("http://localhost:8080", builder, LocationCache(Clock.systemUTC()))
     }
 
     @Test
@@ -89,6 +91,26 @@ class NdLocationClientTest {
 
         server.verify()
         assertEquals(listOf(1L, 2L), response.locations.map { it.id })
+    }
+
+    @Test
+    fun `locations reads only the ids it has never seen`() {
+        server.expect(requestTo("http://localhost:8080/v1/locations?id=1&id=2&limit=2&offset=0"))
+            .andRespond(
+                withSuccess(
+                    """{"locations":[{"id":1,"name":"A","type":"CITY","country":"CM","population":0},{"id":2,"name":"B","type":"CITY","country":"CM","population":0}]}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+        server.expect(requestTo("http://localhost:8080/v1/locations?id=3&limit=1&offset=0"))
+            .andRespond(withSuccess("""{"locations":[{"id":3,"name":"C","type":"CITY","country":"CM","population":0}]}""", MediaType.APPLICATION_JSON))
+
+        val first = client.locations(listOf(1, 2))
+        val second = client.locations(listOf(2, 3))
+
+        server.verify()
+        assertEquals(setOf(1L, 2L), first.keys)
+        assertEquals(setOf(2L, 3L), second.keys)
     }
 
     @Test

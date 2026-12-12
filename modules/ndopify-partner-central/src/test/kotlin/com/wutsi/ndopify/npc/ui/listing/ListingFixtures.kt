@@ -12,12 +12,13 @@ object ListingFixtures {
     fun mockNeighborhoods(locationClient: NdLocationClient) {
         whenever(locationClient.search(any())).thenAnswer { invocation ->
             val request = invocation.getArgument<SearchLocationRequest>(0)
-            val locations = if (request.parentId != null) {
-                ProfileFixtures.LOCATIONS.filter { it.parentId == request.parentId && it.type in request.types }
-            } else {
-                ProfileFixtures.LOCATIONS.filter { request.ids.contains(it.id) }
-            }
-            SearchLocationResponse(locations = locations)
+            SearchLocationResponse(
+                locations = ProfileFixtures.LOCATIONS.filter { it.parentId == request.parentId && it.type in request.types },
+            )
+        }
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            ProfileFixtures.LOCATIONS.filter { it.id in ids }.associateBy { it.id }
         }
     }
 }

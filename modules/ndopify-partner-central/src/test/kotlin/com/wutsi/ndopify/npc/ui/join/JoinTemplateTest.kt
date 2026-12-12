@@ -16,8 +16,6 @@ import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SlimSelectAdvice
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
-import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
@@ -81,9 +79,9 @@ class JoinTemplateTest {
     @BeforeEach
     fun setUp() {
         doReturn(tenant).whenever(tenantContext).getTenant()
-        whenever(locationClient.search(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<SearchLocationRequest>(0)
-            SearchLocationResponse(locations = locations.filter { request.ids.contains(it.id) })
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            locations.filter { it.id in ids }.associateBy { it.id }
         }
 
         val engine = SpringTemplateEngine().apply {
