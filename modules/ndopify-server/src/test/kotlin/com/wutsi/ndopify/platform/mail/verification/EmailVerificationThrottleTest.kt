@@ -14,7 +14,7 @@ class EmailVerificationThrottleTest {
 
     @Test
     fun `the per-IP window refuses the 21st call and another address still passes`() {
-        val throttle = EmailVerificationThrottle(clock, 20, 1000)
+        val throttle = EmailVerificationThrottle(clock, 20, 1000, 1000)
 
         repeat(20) { assertTrue(throttle.tryAcquire("1.2.3.4")) }
         assertFalse(throttle.tryAcquire("1.2.3.4"))
@@ -23,7 +23,7 @@ class EmailVerificationThrottleTest {
 
     @Test
     fun `the window forgets calls older than an hour`() {
-        val throttle = EmailVerificationThrottle(clock, 20, 1000)
+        val throttle = EmailVerificationThrottle(clock, 20, 1000, 1000)
         repeat(20) { throttle.tryAcquire("1.2.3.4") }
 
         clock.instant = clock.instant.plus(Duration.ofMinutes(61))
@@ -33,7 +33,7 @@ class EmailVerificationThrottleTest {
 
     @Test
     fun `the daily cap counts every call, whatever the IP`() {
-        val throttle = EmailVerificationThrottle(clock, 20, 2)
+        val throttle = EmailVerificationThrottle(clock, 20, 2, 1000)
 
         assertTrue(throttle.tryAcquire("1.2.3.4"))
         assertTrue(throttle.tryAcquire("5.6.7.8"))
@@ -42,7 +42,7 @@ class EmailVerificationThrottleTest {
 
     @Test
     fun `a null IP counts against the daily cap only`() {
-        val throttle = EmailVerificationThrottle(clock, 1, 3)
+        val throttle = EmailVerificationThrottle(clock, 1, 3, 1000)
 
         assertTrue(throttle.tryAcquire(null))
         assertTrue(throttle.tryAcquire(null))
@@ -52,13 +52,24 @@ class EmailVerificationThrottleTest {
 
     @Test
     fun `the daily counter resets on the next UTC day`() {
-        val throttle = EmailVerificationThrottle(clock, 20, 1)
+        val throttle = EmailVerificationThrottle(clock, 20, 1, 1000)
         assertTrue(throttle.tryAcquire("1.2.3.4"))
         assertFalse(throttle.tryAcquire("1.2.3.4"))
 
         clock.instant = Instant.parse("2026-11-28T00:00:01Z")
 
         assertTrue(throttle.tryAcquire("1.2.3.4"))
+    }
+
+    @Test
+    fun `the remembered addresses stay bounded`() {
+        val throttle = EmailVerificationThrottle(clock, perIpPerHour = 1, dailyCap = 1000, maxIps = 2)
+
+        assertTrue(throttle.tryAcquire("A"))
+        assertTrue(throttle.tryAcquire("B"))
+        assertFalse(throttle.tryAcquire("A")) // A's window is full and still remembered
+        assertTrue(throttle.tryAcquire("C")) // evicts the least-recently-used address
+        assertTrue(throttle.tryAcquire("B")) // B was evicted, so its window is fresh
     }
 
     private class MutableClock(

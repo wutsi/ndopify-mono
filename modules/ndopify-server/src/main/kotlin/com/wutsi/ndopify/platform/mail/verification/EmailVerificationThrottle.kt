@@ -12,16 +12,21 @@ import java.util.ArrayDeque
  * The cost guard of the paid SES calls: a per-IP window over the last hour and a daily global counter, both reset by a
  * restart. A call is a paid call — the service asks only on a cache miss.
  *
+ * The per-IP address is the one [com.wutsi.ndopify.platform.util.http.ClientIp] resolves — a web app's authenticated
+ * forward, else the router-observed address — so a direct caller cannot choose its bucket. At most `max-ips` addresses
+ * are remembered: the least-recently-used is forgotten first, and an evicted address starts a fresh window.
+ *
  * It is a budget guard, not a security control: when spent, the caller accepts the submission without verifying
- * (fail open), and a spoofed `X-Forwarded-For` only moves the per-IP bucket while the daily cap still holds.
+ * (fail open).
  */
 @Component
 class EmailVerificationThrottle(
     private val clock: Clock,
     @param:Value("\${ndopify.mail.verification.throttle.per-ip-per-hour}") private val perIpPerHour: Int,
     @param:Value("\${ndopify.mail.verification.throttle.daily-cap}") private val dailyCap: Int,
+    @param:Value("\${ndopify.mail.verification.throttle.max-ips}") private val maxIps: Int,
 ) {
-    private val windows = mutableMapOf<String, ArrayDeque<Instant>>()
+    private val windows = LinkedHashMap<String, ArrayDeque<Instant>>(16, 0.75f, true)
     private var day: LocalDate? = null
     private var dailyCalls = 0
 
@@ -40,6 +45,12 @@ class EmailVerificationThrottle(
             }
             if (window.size >= perIpPerHour) return false
             window.addLast(now)
+            while (windows.size > maxIps) {
+                val eldest = windows.keys.iterator()
+                if (!eldest.hasNext()) break
+                eldest.next()
+                eldest.remove()
+            }
         }
 
         dailyCalls++
