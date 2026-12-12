@@ -14,9 +14,11 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
+import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.refdata.server.domain.ApplicationEntity
 import com.wutsi.ndopify.refdata.server.domain.RoleEntity
 import com.wutsi.ndopify.refdata.server.service.ApplicationService
+import com.wutsi.ndopify.security.dto.AuthenticateRequest
 import com.wutsi.ndopify.security.dto.JwtPrincipal
 import com.wutsi.ndopify.security.server.domain.MembershipEntity
 import com.wutsi.ndopify.security.server.domain.UserApplicationEntity
@@ -37,6 +39,7 @@ class AuthenticationServiceTest {
     private val membershipService = mock<MembershipService>()
     private val applicationService = mock<ApplicationService>()
     private val userApplicationService = mock<UserApplicationService>()
+    private val confirmedEmailService = mock<ConfirmedEmailService>()
     private val properties = AccessTokenProperties(ttl = mapOf(ApplicationCode.PARTNER_CENTRAL to Duration.ofDays(30)))
     private val clock = Clock.fixed(Instant.now(), ZoneOffset.UTC)
     private val now = clock.instant()
@@ -47,6 +50,7 @@ class AuthenticationServiceTest {
         membershipService,
         applicationService,
         userApplicationService,
+        confirmedEmailService,
         properties,
         clock,
     )
@@ -164,6 +168,44 @@ class AuthenticationServiceTest {
         doReturn(null).whenever(userApplicationService).findByMembershipAndApplicationOrNull(membership, application)
 
         assertEquals(ErrorCode.AUTH_ACCESS_DENIED, assertFailsWith<ConflictException> { service.refresh() }.error.code)
+    }
+
+    @Test
+    fun `an OTP sign-in records the address in the confirmed-address store`() {
+        val authenticator = mock<Authenticator>()
+        doReturn("otp-token").whenever(authenticator).authenticate(any())
+        doReturn(authenticator).whenever(provider).get(AuthType.OTP)
+
+        val token = service.authenticate(
+            AuthenticateRequest(
+                email = "Ray.Sponsible@GMAIL.com",
+                applicationCode = ApplicationCode.PARTNER_CENTRAL,
+                authType = AuthType.OTP,
+                secret = "123456",
+            ),
+        )
+
+        assertEquals("otp-token", token)
+        verify(confirmedEmailService).confirm("Ray.Sponsible@GMAIL.com")
+    }
+
+    @Test
+    fun `a password sign-in never confirms the address`() {
+        val authenticator = mock<Authenticator>()
+        doReturn("password-token").whenever(authenticator).authenticate(any())
+        doReturn(authenticator).whenever(provider).get(AuthType.PASSWORD)
+
+        val token = service.authenticate(
+            AuthenticateRequest(
+                email = "ray.sponsible@gmail.com",
+                applicationCode = ApplicationCode.PARTNER_CENTRAL,
+                authType = AuthType.PASSWORD,
+                secret = "secret",
+            ),
+        )
+
+        assertEquals("password-token", token)
+        verify(confirmedEmailService, never()).confirm(any())
     }
 
     private fun token(

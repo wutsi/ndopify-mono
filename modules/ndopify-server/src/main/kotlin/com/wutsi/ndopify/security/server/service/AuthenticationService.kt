@@ -5,6 +5,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
+import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.refdata.server.service.ApplicationService
 import com.wutsi.ndopify.security.dto.AuthenticateRequest
 import org.springframework.stereotype.Service
@@ -20,12 +21,17 @@ class AuthenticationService(
     private val membershipService: MembershipService,
     private val applicationService: ApplicationService,
     private val userApplicationService: UserApplicationService,
+    private val confirmedEmailService: ConfirmedEmailService,
     private val properties: AccessTokenProperties,
     private val clock: Clock,
 ) {
     /**
      * `noRollbackFor` keeps the wrong-code count: an authenticator writes it before answering 409, and a rollback
      * with that 409 would make every attempt the first one (no account ever locks).
+     *
+     * A successful OTP sign-in records the address in the shared confirmed-address store, so a later public form from
+     * it is dispatched without a confirmation e-mail; a password sign-in never does, the only other writer being a
+     * mandate confirmation.
      */
     @Transactional(noRollbackFor = [ConflictException::class])
     fun authenticate(request: AuthenticateRequest): String {
@@ -33,7 +39,11 @@ class AuthenticationService(
             ?: throw BadRequestException(
                 Error(code = ErrorCode.AUTH_TYPE_NOT_SUPPORTED, parameter = Parameter(value = request.authType)),
             )
-        return authenticator.authenticate(request)
+        val accessToken = authenticator.authenticate(request)
+        if (request.authType == AuthType.OTP) {
+            confirmedEmailService.confirm(request.email)
+        }
+        return accessToken
     }
 
     /**

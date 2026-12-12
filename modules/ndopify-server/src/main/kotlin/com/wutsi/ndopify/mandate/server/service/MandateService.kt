@@ -33,12 +33,14 @@ import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.ExistingSearchInterestEvent
 import com.wutsi.ndopify.mandate.server.event.MandateApprovedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateClosedEvent
+import com.wutsi.ndopify.mandate.server.event.MandateConfirmationRequestedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateCreatedEvent
 import com.wutsi.ndopify.party.dto.UpdatePartyRequest
 import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.security.server.service.CallerService
+import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.Predicate
@@ -60,6 +62,8 @@ class MandateService(
     private val clock: Clock,
     private val customerService: CustomerService,
     private val emailVerification: EmailVerificationService,
+    private val confirmedEmailService: ConfirmedEmailService,
+    private val confirmationService: MandateConfirmationService,
     private val partyService: PartyService,
     private val callerService: CallerService,
     private val agentService: AgentService,
@@ -261,6 +265,11 @@ class MandateService(
         // the caller's token is that party's: otherwise a stranger is asking for a listing on someone else's behalf
         val owner = partyService.findByEmailOrNull(request.email)
         val speaksForCustomer = owner == null || owner.id == callerService.findPartyIdOrNull()
+        // A signed-in owner of the address, or an address already confirmed (a previous mandate, an OTP sign-in), is
+        // trusted: the mandate goes to an agent at once, with no confirmation e-mail
+        val callerPartyId = callerService.findPartyIdOrNull()
+        val confirmed = (owner != null && callerPartyId != null && owner.id == callerPartyId) ||
+            confirmedEmailService.isConfirmed(request.email)
         val customer = customerService.findOrCreate(
             CreateCustomerRequest(
                 firstName = request.firstName,
@@ -297,6 +306,10 @@ class MandateService(
                         accepted = speaksForCustomer,
                     ),
                 )
+                // The search was still waiting for its address: this confirmed submission dispatches it now (AC7)
+                if (attached.status == MandateStatus.PENDING_CONFIRMATION && confirmed) {
+                    return confirmationService.confirm(attached)
+                }
                 return attached
             }
             // A visitor can't flood an agent with offers: their page creates at most 3 new searches per day
@@ -309,11 +322,16 @@ class MandateService(
                 throw ConflictException(error = Error(code = ErrorCode.MANDATE_RATE_LIMITED))
             }
         }
+        // A fresh token only when the address must be confirmed; the mandate is dispatched by the link's confirmation
+        val token = if (confirmed) null else confirmationService.newToken()
         val mandate = dao.save(
             MandateEntity(
                 customerId = customer.id ?: -1,
                 coBrokerageRate = coBrokerageRate,
-                status = MandateStatus.PENDING_ASSIGNMENT,
+                status = if (confirmed) MandateStatus.PENDING_ASSIGNMENT else MandateStatus.PENDING_CONFIRMATION,
+                confirmationTokenHash = token?.hash,
+                confirmationSentAt = token?.let { now },
+                confirmationExpiresAt = token?.let { confirmationService.expiresAt(now) },
                 originListingId = origin?.id?.takeIf { origin.published && speaksForCustomer },
                 propertyCategory = criteria.propertyCategory,
                 mandateType = criteria.mandateType,
@@ -361,8 +379,19 @@ class MandateService(
             )
         )
 
-        // Offered to an agent after commit, by a listener of this event
-        eventPublisher.publishEvent(MandateCreatedEvent(mandateId = mandate.id!!, tenantId = TenantContext.get()!!))
+        // Offered to an agent after commit by a listener of the events: the confirmation mail when the address must be
+        // confirmed, the dispatch itself otherwise.
+        if (token == null) {
+            eventPublisher.publishEvent(MandateCreatedEvent(mandateId = mandate.id!!, tenantId = TenantContext.get()!!))
+        } else {
+            eventPublisher.publishEvent(
+                MandateConfirmationRequestedEvent(
+                    mandateId = mandate.id!!,
+                    tenantId = TenantContext.get()!!,
+                    token = token.raw,
+                ),
+            )
+        }
         return mandate
     }
 
