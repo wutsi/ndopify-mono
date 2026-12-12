@@ -14,6 +14,10 @@ import org.hibernate.annotations.TenantId
 import java.util.Date
 import java.util.UUID
 
+/**
+ * A KYC case. Prints and compares by `id` only, so a loaded case can be logged or compared without following
+ * [verifications] or [images] back into itself.
+ */
 @Entity
 @Table(name = "T_KYC_CASE")
 data class KycCaseEntity(
@@ -47,4 +51,10 @@ data class KycCaseEntity(
     // Optimistic locking: a write based on a stale read fails (409) instead of silently overwriting the change
     @Version
     val version: Long? = null,
-)
+) {
+    override fun toString(): String = "KycCaseEntity(id=$id)"
+
+    override fun equals(other: Any?): Boolean = other is KycCaseEntity && other.id == id
+
+    override fun hashCode(): Int = id.hashCode()
+}

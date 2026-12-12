@@ -13,6 +13,9 @@ import org.hibernate.annotations.TenantId
 import java.util.Date
 import java.util.UUID
 
+/**
+ * A KYC image. Prints and compares by `id` only, so a loaded case can print it without recursing through [kycCase].
+ */
 @Entity
 @Table(name = "T_KYC_IMAGE")
 data class KycImageEntity(
@@ -36,4 +39,10 @@ data class KycImageEntity(
 
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
-)
+) {
+    override fun toString(): String = "KycImageEntity(id=$id)"
+
+    override fun equals(other: Any?): Boolean = other is KycImageEntity && other.id == id
+
+    override fun hashCode(): Int = id.hashCode()
+}
