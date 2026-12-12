@@ -177,8 +177,6 @@
         return;
       }
       form.hidden = true;
-      done.querySelector('[data-interest-done-text]').textContent = 'Merci ' + firstName.value.trim() + ' ! ' +
-        'Un agent vous contacte sous 24 h par WhatsApp ou par e-mail pour organiser la visite.';
       done.hidden = false;
       done.focus();
     });

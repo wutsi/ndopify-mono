@@ -236,7 +236,7 @@
                     <a class="btn btn-primary price-card__cta" data-modal-open href="#visit">
                         <svg aria-hidden="true" class="icon"><use href="#i-search"/></svg>Être contacté par un agent
                     </a>
-                    <p class="price-card__hint">Un agent vous contacte sous 24 h pour organiser la visite.</p>
+                    <p class="price-card__hint">Un agent vous contacte sous 24 h une fois votre adresse confirmée.</p>
                     <!--
                       SOLD / RENTED listing: the price card keeps the last published price, with the notice below
                       instead of the terms, the call to action and the hint; the bottom bar and the #visit popup are
@@ -325,14 +325,27 @@
                 <input autocomplete="off" id="website" name="website" tabindex="-1" type="text">
             </div>
             <button class="btn btn-primary interest-form__submit" type="submit">Envoyer ma demande</button>
-            <p class="interest-form__privacy">Un agent vous contacte sous 24 h. Seul l'agent voit vos coordonnées.</p>
+            <p class="interest-form__privacy">Après confirmation de votre e-mail, un agent vous contacte sous 24 h.
+                Seul l'agent voit vos coordonnées.</p>
         </form>
 
         <div class="modal__body interest-done" data-interest-done hidden tabindex="-1">
             <svg aria-hidden="true" class="icon icon--lg"><use href="#i-check"/></svg>
             <h3>Merci, votre demande est enregistrée</h3>
-            <p data-interest-done-text>Un agent vous contacte sous 24 h par WhatsApp ou par e-mail pour organiser la
-                visite.</p>
+            <p data-interest-done-text>Un e-mail de confirmation vient d'être envoyé à l'adresse saisie. Ouvrez-le
+                pour confirmer&nbsp;: votre demande part alors aux agents.</p>
+            <a class="btn btn-secondary" data-modal-close href="#main">Fermer</a>
+        </div>
+
+        <!--
+          AC7: the visitor is signed in, or their address is already confirmed — the mandate goes to the
+          agents directly. The server renders this block in place of the one above; kept here, hidden, as
+          the record of that variant.
+        -->
+        <div class="modal__body interest-done" data-interest-done-sent hidden tabindex="-1">
+            <svg aria-hidden="true" class="icon icon--lg"><use href="#i-check"/></svg>
+            <h3>Merci, votre demande est envoyée</h3>
+            <p>Vous n'avez rien à confirmer&nbsp;: votre demande a été transmise aux agents.</p>
             <a class="btn btn-secondary" data-modal-close href="#main">Fermer</a>
         </div>
     </div>

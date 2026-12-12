@@ -692,7 +692,84 @@
                 d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                 stroke-width="1.5"/></svg></span>
             <h2 id="confirmation-title">Bien enregistré</h2>
-            <p>Félicitations&nbsp;! Votre bien est enregistré. Voici la suite pour le mettre en location&nbsp;:</p>
+            <p>Félicitations&nbsp;! Votre bien est enregistré. Confirmez votre adresse e-mail pour le proposer aux
+                agents.</p>
+            <ol class="next-steps">
+                <li>
+                    <div>
+                        <p class="next-steps__title">Vérifiez votre adresse e-mail</p>
+                        <p>Nous avons envoyé un lien à <strong data-done-email>votre adresse email</strong>. Sans
+                            confirmation sous 72&nbsp;heures, votre bien n'est pas proposé aux agents.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title">Votre bien part chez les agents</p>
+                        <p>Dès votre confirmation, il est proposé aux agents de votre quartier.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title">Un agent vous contacte pour planifier l'audit</p>
+                        <p>Sous 24&nbsp;heures après votre confirmation, sur WhatsApp, au <strong
+                            data-done-whatsapp>numéro indiqué</strong>, <span data-done-period>au moment
+                            choisi</span>.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title">Préparez vos documents</p>
+                        <p>Votre pièce d'identité (CNI ou passeport) et une preuve de propriété&nbsp;: titre foncier,
+                            attestation d'attribution, mandat de gestion ou acte de vente.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title">Audit et photos, sans frais</p>
+                        <p>L'agent vérifie vos documents, inspecte le bien (Eneo, Camwater, accès) et réalise les
+                            photos et vidéos HD, sans rien vous demander d'avance.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title">Vous validez l'annonce</p>
+                        <p>L'annonce certifiée n'est publiée qu'après votre accord, auprès de locataires vérifiés.</p>
+                    </div>
+                </li>
+            </ol>
+            <div class="hint">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <rect fill="none" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5" width="12" x="4"
+                          y="9"/>
+                    <path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <p><strong>Garantie anti-fraude.</strong> Aucun bien n'est publié sans vérification de l'identité
+                        du bailleur et de son titre de propriété. L'audit et la publication sont gratuits&nbsp;; les
+                        frais de service, 1&nbsp;mois de loyer, ne sont dus qu'à la signature du bail.</p>
+                </div>
+            </div>
+            <div class="cta-row">
+                <a class="btn btn--primary" href="https://www.ndopify.com/">Retour à l'accueil</a>
+            </div>
+        </section>
+
+        <!--
+          AC7: the customer is signed in, or their address is already confirmed — the request goes to the
+          agents right away, with no confirmation step. The server renders this block in place of the one
+          above; the static prototype keeps it here, hidden, as the record of that variant.
+        -->
+        <section aria-labelledby="confirmation-sent-title" class="confirmation stack" data-confirmation-sent hidden
+                 tabindex="-1">
+            <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                  viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                            stroke="currentColor" stroke-width="1.5"/><path
+                d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                stroke-width="1.5"/></svg></span>
+            <h2 id="confirmation-sent-title">Bien proposé</h2>
+            <p>Félicitations&nbsp;! Vous n'avez rien à confirmer&nbsp;: votre bien a été proposé aux agents de votre
+                quartier.</p>
             <ol class="next-steps">
                 <li>
                     <div>
@@ -703,9 +780,8 @@
                 <li>
                     <div>
                         <p class="next-steps__title">Il vous contacte pour planifier l'audit</p>
-                        <p>Sur WhatsApp, au <strong data-done-whatsapp>numéro indiqué</strong>, <span
-                            data-done-period>au moment choisi</span>. Le suivi arrive aussi à <strong
-                            data-done-email>votre adresse email</strong>.</p>
+                        <p>Sur WhatsApp, au <strong>+237 6 77 12 34 56</strong>, au moment choisi. Le suivi arrive
+                            aussi à <strong>ra•••@gmail.com</strong>.</p>
                     </div>
                 </li>
                 <li>
