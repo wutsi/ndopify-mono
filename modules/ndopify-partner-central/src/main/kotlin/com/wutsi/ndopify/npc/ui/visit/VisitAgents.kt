@@ -3,9 +3,9 @@ package com.wutsi.ndopify.npc.ui.visit
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
-import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
 import com.wutsi.ndopify.visit.dto.VisitSummary
+import com.wutsi.ndopify.web.core.client.Parallel
 import org.slf4j.LoggerFactory
 import org.springframework.web.client.RestClientException
 

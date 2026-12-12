@@ -7,11 +7,11 @@ import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
-import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitType
+import com.wutsi.ndopify.web.core.client.Parallel
 import org.junit.jupiter.api.AfterEach
 import org.springframework.web.client.ResourceAccessException
 import java.util.Date
