@@ -10,6 +10,10 @@ import org.hibernate.annotations.TenantId
 import java.util.Date
 import java.util.UUID
 
+/**
+ * A contract's party. Prints and compares by `id` only, so its signature salt, hash, IP address and user agent never
+ * reach a log, and a loaded contract can print it without recursing through [contract].
+ */
 @Entity
 @Table(name = "T_CONTRACT_PARTY")
 data class ContractPartyEntity(
@@ -36,4 +40,10 @@ data class ContractPartyEntity(
     val signedAt: Date? = null,
     val signatureSalt: String? = null, // Random, first input of signatureHash (ContractHasher). Stored only
     val signatureHash: String? = null, // SHA-256 of the signature (ContractHasher), set by the signature
-)
+) {
+    override fun toString(): String = "ContractPartyEntity(id=$id)"
+
+    override fun equals(other: Any?): Boolean = other is ContractPartyEntity && other.id == id
+
+    override fun hashCode(): Int = id.hashCode()
+}
