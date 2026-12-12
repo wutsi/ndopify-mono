@@ -53,6 +53,7 @@ spring:
         clean-disabled: false
         locations: "classpath:db/migration/common,classpath:db/migration/local,classpath:db/migration/seed"
     jpa:
+        open-in-view: false
         show-sql: false
         hibernate:
             ddl-auto: none
