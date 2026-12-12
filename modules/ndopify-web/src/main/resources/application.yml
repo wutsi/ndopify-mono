@@ -30,6 +30,9 @@ spring:
 
 server:
     port: 8082
+    # Behind a proxy (Heroku's router), Tomcat's RemoteIpValve sets the client's IP, scheme and host from the
+    # X-Forwarded-* headers, trusted only from internal proxies (server.tomcat.remoteip.internal-proxies).
+    forward-headers-strategy: native
     servlet:
         session:
             cookie:
@@ -72,3 +75,5 @@ ndopify:
     server:
         api:
             base-url: http://localhost:8080
+    forwarded-client-ip:
+        secret: local-dev-forwarded-client-ip-secret # Dummy: TEST/PROD read FORWARDED_CLIENT_IP_SECRET

@@ -46,7 +46,7 @@ class RestConfigurationTest {
         RequestContextHolder.setRequestAttributes(ServletRequestAttributes(request))
 
         val core = WebCoreConfiguration(Clock.systemUTC())
-        val config = RestConfiguration(Duration.ofSeconds(1), Duration.ofSeconds(1))
+        val config = RestConfiguration(Duration.ofSeconds(1), Duration.ofSeconds(1), "secret")
         val builder = RestClient.builder()
         config.authorizationRestClientCustomizer(core.accessTokenService(request, MockHttpServletResponse()))
             .customize(builder)

@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.web.config
 
 import com.wutsi.ndopify.web.core.client.AuthorizationClientHttpRequestInterceptor
+import com.wutsi.ndopify.web.core.client.ForwardedClientIpClientHttpRequestInterceptor
 import com.wutsi.ndopify.web.core.client.LoggingClientHttpRequestInterceptor
 import com.wutsi.ndopify.web.core.client.TenantIdClientHttpRequestInterceptor
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -24,10 +25,17 @@ import java.time.Duration
 class RestConfiguration(
     @param:Value("\${spring.http.clients.connect-timeout}") private val connectTimeout: Duration,
     @param:Value("\${spring.http.clients.read-timeout}") private val readTimeout: Duration,
+    @param:Value("\${ndopify.forwarded-client-ip.secret}") private val forwardedClientIpSecret: String,
 ) {
     @Bean
     fun loggingRestClientCustomizer(): RestClientCustomizer =
         RestClientCustomizer { builder -> builder.requestInterceptor(LoggingClientHttpRequestInterceptor()) }
+
+    @Bean
+    fun forwardedClientIpRestClientCustomizer(): RestClientCustomizer =
+        RestClientCustomizer { builder ->
+            builder.requestInterceptor(ForwardedClientIpClientHttpRequestInterceptor(forwardedClientIpSecret))
+        }
 
     @Bean
     fun tenantIdRestClientCustomizer(tenantContext: TenantContext): RestClientCustomizer =

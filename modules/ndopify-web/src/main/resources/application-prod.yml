@@ -11,6 +11,8 @@ ndopify:
     server:
         api:
             base-url: ${NDOPIFY_SERVER_URL}
+    forwarded-client-ip:
+        secret: ${FORWARDED_CLIENT_IP_SECRET} # No default: the deployed app doesn't start without it
 
 server:
     servlet:

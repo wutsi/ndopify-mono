@@ -64,3 +64,5 @@ ndopify:
     server:
         api:
             base-url: http://localhost:8080
+    forwarded-client-ip:
+        secret: local-dev-forwarded-client-ip-secret # Dummy: TEST/PROD read FORWARDED_CLIENT_IP_SECRET
