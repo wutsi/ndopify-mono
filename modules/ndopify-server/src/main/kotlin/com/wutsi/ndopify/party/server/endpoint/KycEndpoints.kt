@@ -43,7 +43,7 @@ class KycEndpoints(
     /** The case's own party or an admin only ([KycAccessService]); 404 KYC_CASE_NOT_FOUND before 403. */
     @GetMapping("/{id}")
     fun get(@PathVariable id: String): GetKycCaseResponse {
-        val case = service.findById(id)
+        val case = service.findWithDetailsById(id)
         accessService.ensureCanRead(case)
         return GetKycCaseResponse(case = mapper.toKycCase(case))
     }
