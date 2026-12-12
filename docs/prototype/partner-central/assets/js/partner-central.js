@@ -142,7 +142,7 @@
         return h + " h " + m;
     }
 
-    // PROTOTYPE: the account lock, told the way the served page tells it from the error's data.
+    // PROTOTYPE: the current code's lock, told the way the served page tells it from the error's data.
     function otpLockedUntil() {
         return Number(store.get(KEYS.otpLockedUntil)) || 0;
     }
@@ -281,18 +281,10 @@
                 return;
             }
 
-            // The count is per account: another address starts with attempts of its own.
-            if (store.get(KEYS.email) !== email) {
-                store.remove(KEYS.otpAttempts);
-                store.remove(KEYS.otpLockedUntil);
-            }
-
-            // PROTOTYPE: a locked account gets no code — POST /v1/otp answers AUTH_ACCOUNT_LOCKED.
-            if (isOtpLocked()) {
-                setFieldError(input, error, otpLockMessage());
-                input.focus();
-                return;
-            }
+            // PROTOTYPE: a new code resets the count and the lock — POST /v1/otp answers 200, even while the current
+            // code is locked, so the count belongs to the address's current code.
+            store.remove(KEYS.otpAttempts);
+            store.remove(KEYS.otpLockedUntil);
 
             store.set(KEYS.email, email);
             store.set(KEYS.otpExpiry, String(Date.now() + OTP_TTL_MS));
@@ -416,7 +408,7 @@
                 var used = attempts() + 1;
                 store.set(KEYS.otpAttempts, String(used));
                 if (used >= OTP_MAX_ATTEMPTS) {
-                    // PROTOTYPE: the 5th wrong code locks the account, whatever the code asked next (POST /v1/auth).
+                    // PROTOTYPE: the 5th wrong code locks the current code, whatever code is asked next (POST /v1/auth).
                     store.set(KEYS.otpLockedUntil, String(Date.now() + OTP_LOCK_MS));
                     setFieldError(input, error, otpLockMessage());
                 } else {
@@ -435,13 +427,10 @@
         });
 
         resend.addEventListener("click", function () {
-            // PROTOTYPE: a locked account gets no code — POST /v1/otp answers AUTH_ACCOUNT_LOCKED.
-            if (isOtpLocked()) {
-                announce(status, otpLockMessage());
-                return;
-            }
-            // PROTOTYPE: a real resend calls the API, which applies its own rate limit. A new code buys no
-            // attempts, so the count and the lock are kept.
+            // PROTOTYPE: a resend is the way out of a lock — POST /v1/otp answers 200, and a new code resets the
+            // count and the lock. A real resend calls the API, which applies its own send limit.
+            store.remove(KEYS.otpAttempts);
+            store.remove(KEYS.otpLockedUntil);
             store.set(KEYS.otpExpiry, String(Date.now() + OTP_TTL_MS));
             input.value = "";
             setFieldError(input, error, "");
