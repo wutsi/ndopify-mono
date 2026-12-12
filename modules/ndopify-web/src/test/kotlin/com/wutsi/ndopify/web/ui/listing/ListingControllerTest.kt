@@ -2,6 +2,7 @@ package com.wutsi.ndopify.web.ui.listing
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
@@ -23,11 +24,13 @@ import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.client.ndopify.NdListingClient
 import com.wutsi.ndopify.web.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.web.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.security.AccessTokenService
 import com.wutsi.ndopify.web.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.web.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.web.ui.layout.TenantAdvice
+import org.junit.jupiter.api.AfterEach
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.test.web.servlet.MvcResult
@@ -40,6 +43,9 @@ import org.springframework.web.servlet.view.InternalResourceViewResolver
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -66,9 +72,13 @@ class ListingControllerTest {
     private val accessTokenService = mock<AccessTokenService>()
     private val context = mock<TenantContext> { on { getTenant() } doReturn TENANT }
     private val clock = Clock.fixed(Instant.parse("2026-10-30T10:00:00Z"), ZoneOffset.UTC)
+    private val parallel = Parallel()
+
+    @AfterEach
+    fun closeParallel() = parallel.close()
 
     private fun perform(request: MockHttpServletRequestBuilder): MvcResult =
-        MockMvcBuilders.standaloneSetup(ListingController(listingClient, locationClient, mandateClient, clock))
+        MockMvcBuilders.standaloneSetup(ListingController(listingClient, locationClient, mandateClient, clock, parallel))
             .setControllerAdvice(TenantAdvice(context), HttpClientErrorHandler(accessTokenService))
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
             .build()
@@ -100,6 +110,35 @@ class ListingControllerTest {
         assertEquals("Bonapriso, Douala", page.place)
         assertEquals(false, result.modelAndView?.model?.get("done"))
         verify(locationClient).search(listOf(2370201L, 5L))
+        verify(listingClient, times(1)).get(123)
+        verify(listingClient, times(1)).images(123)
+    }
+
+    @Test
+    fun `the images are read while the listing is still loading`() {
+        val listingStarted = CountDownLatch(1)
+        val releaseListing = CountDownLatch(1)
+        val imagesCalled = CountDownLatch(1)
+        doAnswer {
+            listingStarted.countDown()
+            assertTrue(releaseListing.await(2, TimeUnit.SECONDS))
+            listing
+        }.whenever(listingClient).get(123)
+        doAnswer {
+            imagesCalled.countDown()
+            listOf(ListingImage(id = 1, url = "https://cdn/1.jpg"))
+        }.whenever(listingClient).images(123)
+
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val rendered = executor.submit<MvcResult> { request("/douala/bonapriso/listing/123/appartement") }
+            assertTrue(listingStarted.await(2, TimeUnit.SECONDS))
+            assertTrue(imagesCalled.await(2, TimeUnit.SECONDS), "the images must be read while the listing read is blocked")
+            releaseListing.countDown()
+            assertEquals(ListingController.VIEW, rendered.get(5, TimeUnit.SECONDS).modelAndView?.viewName)
+        } finally {
+            executor.shutdownNow()
+        }
     }
 
     @Test
@@ -108,7 +147,7 @@ class ListingControllerTest {
 
         assertEquals(HttpStatus.MOVED_PERMANENTLY.value(), result.response.status)
         assertEquals("/douala/bonapriso/listing/123/appartement", result.response.getHeader("Location"))
-        verify(listingClient, never()).images(any())
+        verify(listingClient, times(1)).get(123)
     }
 
     @Test
