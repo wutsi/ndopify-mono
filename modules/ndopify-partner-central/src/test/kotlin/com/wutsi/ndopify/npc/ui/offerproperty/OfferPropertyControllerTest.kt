@@ -25,7 +25,6 @@ import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.npc.ui.findproperty.PendingMandate
 import com.wutsi.ndopify.npc.ui.findproperty.SubmittedMandate
-import com.wutsi.ndopify.npc.ui.login.LoginController
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Location

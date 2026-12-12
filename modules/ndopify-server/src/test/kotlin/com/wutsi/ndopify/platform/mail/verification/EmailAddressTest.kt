@@ -1,7 +1,5 @@
 package com.wutsi.ndopify.platform.mail.verification
 
-import java.math.BigInteger
-import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

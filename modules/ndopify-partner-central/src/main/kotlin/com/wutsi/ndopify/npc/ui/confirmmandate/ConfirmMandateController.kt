@@ -2,7 +2,6 @@ package com.wutsi.ndopify.npc.ui.confirmmandate
 
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
-import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.MandateConfirmation
 import com.wutsi.ndopify.mandate.dto.MandateConfirmationState
 import com.wutsi.ndopify.mandate.dto.MandateType
