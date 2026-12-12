@@ -62,6 +62,7 @@ class OfferPropertyControllerTest {
     private val mandateClient = mock<NdMandateClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
+    private val clock = Clock.fixed(Instant.parse("2026-10-21T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var session: MockHttpSession
     private lateinit var mvc: MockMvc
 
@@ -112,7 +113,6 @@ class OfferPropertyControllerTest {
             locations.filter { it.id in ids }.associateBy { it.id }
         }
 
-        val clock = Clock.fixed(Instant.parse("2026-10-21T10:00:00Z"), ZoneOffset.UTC)
         val controller = OfferPropertyController(mandateClient, locationClient, tenantContext, clock)
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
@@ -1319,6 +1319,32 @@ class OfferPropertyControllerTest {
 
         assertEquals("redirect:/offer-property?step=contact", result.modelAndView?.viewName)
         verify(mandateClient, never()).create(any())
+    }
+
+    @Test
+    fun `a filled honeypot shows the confirmation without creating anything`() {
+        session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete)
+
+        val result = mvc.perform(post("/offer-property/review").param("website", "spam").session(session)).andReturn()
+
+        assertEquals("redirect:/offer-property?step=confirmation", result.modelAndView?.viewName)
+        verify(mandateClient, never()).create(any())
+        assertNull(pending())
+        val submitted = session.getAttribute(OfferPropertyController.SUBMITTED_ATTRIBUTE) as SubmittedMandate
+        assertEquals(true, submitted.confirmationRequired)
+        assertEquals(0, submitted.confirmationTtlHours)
+    }
+
+    @Test
+    fun `a submission before the minimum fill time is suspected`() {
+        session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete)
+        session.setAttribute(OfferPropertyController.START_ATTRIBUTE, clock.millis() - 1_000)
+
+        val result = mvc.perform(post("/offer-property/review").session(session)).andReturn()
+
+        assertEquals("redirect:/offer-property?step=confirmation", result.modelAndView?.viewName)
+        verify(mandateClient, never()).create(any())
+        assertNull(pending())
     }
 
     @Test

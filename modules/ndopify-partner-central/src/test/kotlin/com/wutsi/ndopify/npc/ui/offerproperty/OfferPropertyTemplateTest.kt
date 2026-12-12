@@ -915,6 +915,15 @@ class OfferPropertyTemplateTest {
     }
 
     @Test
+    fun `the review form carries an unreachable honeypot`() {
+        val page = render(get("/offer-property?step=review"))
+
+        val input = assertNotNull(page.selectFirst("div[aria-hidden=true].visually-hidden input[name=website]"))
+        assertEquals("-1", input.attr("tabindex"))
+        assertEquals("off", input.attr("autocomplete"))
+    }
+
+    @Test
     fun `a sale review words the sale and its documents`() {
         session.setAttribute(PendingListing.SESSION_ATTRIBUTE, sale.copy(ownershipDocuments = emptyList()))
 
@@ -1006,6 +1015,45 @@ class OfferPropertyTemplateTest {
         assertTrue(alert.text().contains("votre bien n'est pas proposé aux agents"))
         assertEquals("ol", alert.nextElementSibling()?.tagName())
         assertFalse(text.contains("Un agent vous est attribué"))
+    }
+
+    @Test
+    fun `a refused confirmation omits the window line`() {
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                confirmationRequired = true,
+                confirmationTtlHours = 0,
+                maskedEmail = "",
+            ),
+        )
+
+        val text = render(get("/offer-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Ouvrez l'e-mail envoyé à"))
+        assertFalse(text.contains("Sans confirmation sous"))
+    }
+
+    @Test
+    fun `a waiting confirmation keeps the server's window`() {
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "",
+            ),
+        )
+
+        val text = render(get("/offer-property?step=confirmation")).text()
+
+        assertTrue(text.contains("Sans confirmation sous 72"))
     }
 
     @Test

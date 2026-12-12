@@ -772,6 +772,12 @@
                         </div>
                     </div>
 
+                    <!--/* Honeypot: a bot fills it, a person never sees it. A filled one creates nothing. */-->
+                    <div aria-hidden="true" class="visually-hidden">
+                        <label for="website">Site web</label>
+                        <input autocomplete="off" id="website" name="website" tabindex="-1" type="text">
+                    </div>
+
                     <div class="form__actions">
                         <a class="btn btn--outline" data-prev th:href="@{/offer-property(step=${previous})}">Précédent</a>
                         <button aria-describedby="review-hint" class="btn btn--primary" data-submit type="submit">
@@ -801,9 +807,9 @@
                 <div>
                     <p class="alert__title">Vérifiez votre adresse e-mail</p>
                     <p>Ouvrez l'e-mail envoyé à <strong data-done-email th:text="${maskedEmail}">l'adresse
-                        saisie</strong>. Sans confirmation sous <span
+                        saisie</strong>.<th:block th:if="${confirmationTtlHours != null && confirmationTtlHours > 0}"> Sans confirmation sous <span
                         th:text="${confirmationTtlHours}">72</span>&nbsp;heures, votre bien n'est pas proposé aux
-                        agents.</p>
+                        agents.</th:block></p>
                 </div>
             </div>
             <ol class="next-steps">

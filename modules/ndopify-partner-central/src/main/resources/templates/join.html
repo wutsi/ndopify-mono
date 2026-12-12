@@ -451,6 +451,12 @@
                         </div>
                     </div>
 
+                    <!--/* Honeypot: a bot fills it, a person never sees it. A filled one creates nothing. */-->
+                    <div aria-hidden="true" class="visually-hidden">
+                        <label for="website">Site web</label>
+                        <input autocomplete="off" id="website" name="website" tabindex="-1" type="text">
+                    </div>
+
                     <div class="form__actions">
                         <a class="btn btn--outline" data-prev th:href="@{/join(step='payment')}">Précédent</a>
                         <button aria-describedby="review-hint" class="btn btn--primary" data-submit type="submit">

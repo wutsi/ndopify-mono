@@ -80,7 +80,7 @@ class MandateService(
     @param:Value("\${ndopify.mandate.co-brokerage.rate}") private val coBrokerageRate: Int,
 ) {
     companion object {
-        // New SEARCH mandates a visitor's page may create for one customer in 24 h (attaching to an existing search
+        // New SEARCH mandates a customer may create in 24 h, from any public form (attaching to an existing search
         // isn't counted: it creates nothing)
         const val MAX_NEW_SEARCHES_PER_DAY = 3L
         private const val DAY_MILLIS = 86_400_000L
@@ -227,8 +227,10 @@ class MandateService(
      * Creates the mandate. The contact e-mail is checked first (`EMAIL_ADDRESS_INVALID` when SES rates it
      * undeliverable), then the customer's nationality (400 `HTTP_INVALID_PARAMETER` on `nationality` when it isn't an
      * ISO 3166-1 alpha-2 code; see [MandateNationality]), both before `LISTING_NOT_FOUND` and `MANDATE_RATE_LIMITED`,
-     * so a refused address or code writes nothing. A missing or blank nationality stores none, and it always comes
-     * from the request, never from an origin listing: it is a contact fact, not a criterion. The
+     * so a refused address or code writes nothing. Any new `SEARCH` mandate is capped at [MAX_NEW_SEARCHES_PER_DAY]
+     * per customer in 24 h, whichever public form created it; a `LISTING` mandate and an interest attached to an
+     * existing search are not counted (they create nothing new). A missing or blank nationality stores none, and it
+     * always comes from the request, never from an origin listing: it is a contact fact, not a criterion. The
      * purchase answers are the buyer's brief: a rental keeps no financing, and a sale of any
      * type keeps its documents (empty is a valid answer). The seller's ownership documents are the seller's brief in
      * the same way: any sale keeps them, a rental has none, and they filter nothing. A building sold as a whole
@@ -312,7 +314,10 @@ class MandateService(
                 }
                 return attached
             }
-            // A visitor can't flood an agent with offers: their page creates at most 3 new searches per day
+        }
+        // A public form can't flood an agent: any new SEARCH mandate is capped per customer, whatever created it.
+        // Attaching the interest to an existing search returns above and creates nothing, so it is not counted.
+        if (criteria.mandateType == MandateType.SEARCH) {
             val recent = dao.countByCustomerIdAndMandateTypeAndCreatedAtAfter(
                 customerId = customer.id!!,
                 mandateType = MandateType.SEARCH,

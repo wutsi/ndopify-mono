@@ -161,6 +161,8 @@
             </div>
             <p class="field-error" th:if="${errors != null && errors.containsKey('global')}"
                th:text="${errors['global']}"></p>
+            <!--/* The page's render time: the server refuses a form filled faster than a person can (the bot filter). */-->
+            <input name="startedAt" th:value="${startedAt}" type="hidden">
             <!--/* Honeypot: a bot fills it, a person never sees it. The server creates nothing when it isn't empty. */-->
             <div aria-hidden="true" class="visually-hidden">
                 <label for="website">Site web</label>

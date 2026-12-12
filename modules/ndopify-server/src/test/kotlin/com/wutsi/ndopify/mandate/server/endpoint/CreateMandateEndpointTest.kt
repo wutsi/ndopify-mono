@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDate
+import java.util.Date
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -705,6 +706,29 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
                 rs.getInt(1)
             }
         }
+    }
+
+    @Test
+    fun `a fourth new search is rate limited`() {
+        val search = request.copy(
+            mandateType = MandateType.SEARCH,
+            email = "capped.visitor@gmail.com",
+            whatsappNumber = "+237650000003",
+        )
+
+        val response = rest.postForEntity("/v1/mandates", search, ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_RATE_LIMITED, response.body?.error?.code)
+        // The fixture's three searches are still the only ones for this customer: the fourth was not saved.
+        assertEquals(
+            3L,
+            dao.countByCustomerIdAndMandateTypeAndCreatedAtAfter(
+                103,
+                MandateType.SEARCH,
+                Date(System.currentTimeMillis() - 86_400_000L),
+            ),
+        )
     }
 
     private fun matchId(mandateId: Long, listingId: Long): Long = ds.connection.use { conn ->
