@@ -12,6 +12,7 @@ import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
@@ -19,10 +20,12 @@ import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.server.mapper.MandateMapper
 import com.wutsi.ndopify.mandate.server.service.MandateAccessService
+import com.wutsi.ndopify.mandate.server.service.MandateConfirmationService
 import com.wutsi.ndopify.mandate.server.service.MandateContractService
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.platform.endpoint.OpsEndpoint
+import com.wutsi.ndopify.platform.mail.verification.EmailAddress
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.platform.util.http.ClientIp
 import com.wutsi.ndopify.refdata.server.service.TenantService
@@ -50,6 +53,7 @@ class MandateEndpoints(
     private val access: MandateAccessService,
     private val mapper: MandateMapper,
     private val ownershipService: OwnershipVerdictService,
+    private val confirmationService: MandateConfirmationService,
     private val tenantService: TenantService,
 ) {
     @GetMapping
@@ -124,7 +128,12 @@ class MandateEndpoints(
         http: HttpServletRequest,
     ): CreateMandateResponse {
         val mandate = service.create(request, ClientIp.of(http))
-        return CreateMandateResponse(mandateId = mandate.id ?: -1)
+        return CreateMandateResponse(
+            mandateId = mandate.id ?: -1,
+            confirmationRequired = mandate.status == MandateStatus.PENDING_CONFIRMATION,
+            confirmationTtlHours = confirmationService.ttlHours,
+            maskedEmail = EmailAddress.mask(request.email),
+        )
     }
 
     @PostMapping("/{id}")

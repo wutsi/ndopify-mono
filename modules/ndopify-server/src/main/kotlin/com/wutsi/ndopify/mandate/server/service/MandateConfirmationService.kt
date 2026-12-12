@@ -80,6 +80,7 @@ class MandateConfirmationService(
      * past its window (or after the mandate left PENDING_CONFIRMATION). 404 [ErrorCode.MANDATE_CONFIRMATION_NOT_FOUND]
      * for a blank or unknown token. The returned address is masked; the raw token and the plaintext address never are.
      */
+    @Transactional
     fun lookup(token: String): MandateConfirmation {
         if (token.isBlank()) throw notFound()
         val mandate = dao.findByConfirmationTokenHash(sha256(token)) ?: throw notFound()

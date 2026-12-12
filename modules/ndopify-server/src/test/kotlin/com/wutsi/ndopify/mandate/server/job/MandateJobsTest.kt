@@ -1,10 +1,15 @@
 package com.wutsi.ndopify.mandate.server.job
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.times
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.mandate.server.service.AssignmentService
+import com.wutsi.ndopify.mandate.server.service.MandateConfirmationService
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
@@ -18,8 +23,9 @@ import kotlin.test.assertTrue
 
 class MandateJobsTest {
     private val service = mock<AssignmentService>()
+    private val confirmationService = mock<MandateConfirmationService>()
     private val tenantService = mock<TenantService>()
-    private val jobs = MandateJobs(service, tenantService)
+    private val jobs = MandateJobs(service, confirmationService, tenantService)
 
     // The tenant set in TenantContext on each call
     private val tenants = mutableListOf<Long?>()
@@ -111,5 +117,35 @@ class MandateJobsTest {
         jobs.dispatch()
 
         assertEquals(emptyList<Long?>(), tenants)
+    }
+
+    @Test
+    fun `expireConfirmations - each active tenant's expired ids, with its tenant set`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            loggers.add(KVLoggerThreadLocal.get() != null)
+            listOf(10L, 11L)
+        }.whenever(confirmationService).expired()
+
+        jobs.expireConfirmations()
+
+        verify(confirmationService, times(2)).expire(10L)
+        verify(confirmationService, times(2)).expire(11L)
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        assertTrue(loggers.all { it })
+        assertNull(TenantContext.get())
+        assertNull(KVLoggerThreadLocal.get())
+    }
+
+    @Test
+    fun `expireConfirmations - one failing item skips that item, never the run`() {
+        doReturn(listOf(10L, 11L)).whenever(confirmationService).expired()
+        doThrow(IllegalStateException("boom")).whenever(confirmationService).expire(10L)
+
+        jobs.expireConfirmations()
+
+        verify(confirmationService, times(4)).expire(any())
+        assertNull(TenantContext.get())
+        assertNull(KVLoggerThreadLocal.get())
     }
 }

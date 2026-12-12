@@ -41,6 +41,8 @@ object PublicEndpoints {
         matcher.matcher(HttpMethod.POST, "/v1/api-keys/exchange"), // The tenant comes from the key's credential header
         matcher.matcher(HttpMethod.POST, "/v1/agents"), // Partner Central's registration
         matcher.matcher(HttpMethod.POST, "/v1/mandates"), // Partner Central's public wizards
+        matcher.matcher(HttpMethod.GET, "/v1/mandates/confirmation"), // The one-time link of the confirmation e-mail
+        matcher.matcher(HttpMethod.POST, "/v1/mandates/confirmation"),
         matcher.matcher(HttpMethod.GET, "/v1/listings"), // Listings are public: search and get
         matcher.matcher(HttpMethod.GET, "/v1/listings/*"),
         matcher.matcher(HttpMethod.GET, "/v1/listings/*/images"),
