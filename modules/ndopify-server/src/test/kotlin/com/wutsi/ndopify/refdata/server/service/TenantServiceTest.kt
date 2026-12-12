@@ -2,6 +2,7 @@ package com.wutsi.ndopify.refdata.server.service
 
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -125,6 +126,16 @@ class TenantServiceTest {
         service.findByIdOrNull(1L)
 
         verify(dao, times(2)).findById(1L)
+    }
+
+    @Test
+    fun `findByIdOrNull - a ttl of zero never consults the clock`() {
+        doReturn(Optional.of(tenant)).whenever(dao).findById(1L)
+        val service = service(Duration.ZERO)
+
+        service.findByIdOrNull(1L)
+
+        verify(clock, never()).instant()
     }
 
     private companion object {

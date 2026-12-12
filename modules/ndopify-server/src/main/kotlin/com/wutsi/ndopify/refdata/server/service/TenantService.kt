@@ -8,6 +8,7 @@ import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.stereotype.Service
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
@@ -35,6 +36,11 @@ class TenantService(
     }
 
     fun findByIdOrNull(id: Long): TenantEntity? {
+        // A non-positive TTL disables the cache outright (the qa profile): read the row every time, as before.
+        if (properties.ttl <= Duration.ZERO) {
+            return dao.findById(id).orElse(null)
+        }
+
         val now = clock.instant()
         tenants[id]?.let { cached ->
             if (now.isBefore(cached.expiresAt)) {
