@@ -110,6 +110,10 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
     @Test
     fun `wrong codes count down, the fifth locks`() {
+        val stored = authFactorRepository.findById(1L).get()
+        val dataBefore = stored.data
+        val expiryBefore = stored.expiresAt
+
         for (remaining in 4 downTo 1) {
             val response = loginError("ray.sponsible@gmail.com", "654321")
 
@@ -123,7 +127,12 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.CONFLICT, locked.statusCode)
         assertEquals(ErrorCode.AUTH_ACCOUNT_LOCKED, locked.body?.error?.code)
         assertNotNull(locked.body?.error?.data?.get("lockedUntil"))
-        assertNotNull(authFactorRepository.findById(1L).get().lockedUntil)
+
+        // AC1: the lock trips on the current code, which stays stored with the same expiry
+        val authFactor = authFactorRepository.findById(1L).get()
+        assertNotNull(authFactor.lockedUntil)
+        assertEquals(dataBefore, authFactor.data)
+        assertEquals(expiryBefore, authFactor.expiresAt)
     }
 
     @Test
