@@ -59,6 +59,7 @@
     <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM5 18v2m14-2v2"/></symbol>
     <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM5 11h14M7.5 13.5h.01m9 0h.01"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 6.5 8 6 8-6"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6zM9 12l2 2 4-4"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></symbol>
@@ -332,15 +333,23 @@
         <div class="modal__body interest-done" data-interest-done hidden tabindex="-1">
             <svg aria-hidden="true" class="icon icon--lg"><use href="#i-check"/></svg>
             <h3>Merci, votre demande est enregistrée</h3>
-            <p data-interest-done-text>Un e-mail de confirmation vient d'être envoyé à l'adresse saisie. Ouvrez-le
-                pour confirmer&nbsp;: votre demande part alors aux agents.</p>
+            <p>Elle part aux agents dès que vous confirmez votre adresse.</p>
+            <div class="alert alert--info">
+                <svg aria-hidden="true" class="icon"><use href="#i-mail"/></svg>
+                <div>
+                    <p class="alert__title">Vérifiez votre adresse e-mail</p>
+                    <p>Ouvrez l'e-mail envoyé à <strong data-interest-done-email>ra•••@gmail.com</strong>. Sans
+                        confirmation sous 72&nbsp;heures, votre demande expire.</p>
+                </div>
+            </div>
             <a class="btn btn-secondary" data-modal-close href="#main">Fermer</a>
         </div>
 
         <!--
-          AC7: the visitor is signed in, or their address is already confirmed — the mandate goes to the
-          agents directly. The server renders this block in place of the one above; kept here, hidden, as
-          the record of that variant.
+          AC7: the visitor is signed in, their address is already confirmed, or they just signed in by OTP
+          (a successful OTP sign-in records the address as confirmed) — the mandate goes to the agents
+          directly. The server renders this block in place of the one above; kept here, hidden, as the
+          record of that variant.
         -->
         <div class="modal__body interest-done" data-interest-done-sent hidden tabindex="-1">
             <svg aria-hidden="true" class="icon icon--lg"><use href="#i-check"/></svg>

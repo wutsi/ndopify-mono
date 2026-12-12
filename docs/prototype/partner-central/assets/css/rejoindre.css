@@ -336,6 +336,22 @@
     text-align: left;
 }
 
+/* The "open your inbox" callout stands ahead of the numbered steps: left-aligned like every alert. The steps
+   keep the section's rhythm after the paragraph or the callout (.next-steps' own margin reset would otherwise
+   close the gap). */
+.confirmation .alert {
+    text-align: left;
+}
+
+.confirmation .next-steps {
+    margin-top: var(--space-4);
+}
+
+/* A long masked address (ra•••@a-long-domain.cm) wraps inside the callout instead of widening the page. */
+.confirmation .alert strong {
+    overflow-wrap: anywhere;
+}
+
 .next-steps li {
     display: flex;
     align-items: flex-start;

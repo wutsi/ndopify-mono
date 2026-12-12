@@ -353,6 +353,31 @@
 }
 .interest-done .btn { margin-top: var(--space-xl); }
 
+/* The "open your inbox" callout of the interest result: the design system's info alert, left-aligned in the
+   centred result and no wider than the steps list it replaces. */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  padding: var(--space-lg) var(--space-xl);
+  border: 1px solid;
+}
+.alert p { margin: 0; }
+.alert > div > * + * { margin-top: var(--space-sm); }
+.alert__title { font-weight: 600; line-height: 1.3; }
+.alert--info {
+  background: var(--color-bg-info);
+  color: var(--color-text-info);
+  border-color: var(--color-border-info);
+}
+.interest-done .alert {
+  max-width: 26rem;
+  margin: var(--space-lg) auto 0;
+  text-align: left;
+}
+/* A long masked address (ra•••@a-long-domain.cm) wraps inside the callout instead of widening the page. */
+.alert strong { overflow-wrap: anywhere; }
+
 /* Photo viewer: full-screen, one photo per slide */
 .lightbox {
   position: fixed;

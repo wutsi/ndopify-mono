@@ -178,6 +178,8 @@
       }
       form.hidden = true;
       done.hidden = false;
+      var doneEmail = done.querySelector('[data-interest-done-email]');
+      if (doneEmail) doneEmail.textContent = maskEmail(email.value.trim());
       done.focus();
     });
 
@@ -199,6 +201,15 @@
     control.setAttribute('aria-invalid', String(!!message));
     if (error) error.textContent = message;
     return !message;
+  }
+
+  // The address the confirmation e-mail went to, masked as the customer typed it: ra•••@gmail.com.
+  function maskEmail(email) {
+    var parts = String(email || '').split('@');
+    if (parts.length !== 2) return email;
+    var name = parts[0];
+    var visible = name.length <= 2 ? name.charAt(0) : name.slice(0, 2);
+    return visible + '•••@' + parts[1];
   }
 
   // ---------------------------------------------------------------- Photo viewer

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport">
     <title>Confirmation de votre demande — Ndopify</title>
-    <meta content="Confirmez votre adresse e-mail pour envoyer votre demande aux agents Ndopify."
+    <meta content="Votre adresse e-mail est confirmée : votre demande part aux agents Ndopify."
           name="description">
     <!-- A personal page (the link of the confirmation e-mail): never indexed nor shared. -->
     <meta content="noindex, nofollow" name="robots">
@@ -18,23 +18,31 @@
     <link href="assets/css/partner-central.css" rel="stylesheet">
 </head>
 <!--
-  Public page opened by the confirmation e-mail (story #678). The customer's request is saved but not
-  dispatched: it reaches the agents only once this address is confirmed, and the request expires after
-  72 hours without confirmation. The customer is not asked again when already signed in or already
-  confirmed — the server renders state "success" directly.
+  Public page opened by the confirmation e-mail (story #678).
 
-  States: ready (the link is valid, nothing confirmed yet), success (confirmed, request sent to the
-  agents), expired (the 72-hour window passed, nothing was sent), already-confirmed (the link was
-  already used: the address is confirmed and the request was sent), invalid (the link is malformed or
-  incomplete, never confirmed: nothing was sent), unavailable (the read or the confirmation failed; no
-  claim about whether the request was sent).
+  Normal path: a user-initiated navigation (GET, no Purpose/Sec-Purpose: prefetch|prerender; when
+  Sec-Fetch-Mode is present it is navigate with Sec-Fetch-User: ?1) consumes the token server-side
+  with no further click, then redirects to the token-free ?done=1 URL, which renders the success
+  state. The request is saved but not dispatched until then, and an unconfirmed request expires after
+  72 hours and is never sent.
+
+  Fallback: a prefetcher, a HEAD request or a headerless client gets the ready page — the request
+  recap and the "Confirmer mon adresse e-mail" button — and does not consume the token. This frame is
+  the fallback only, never the normal path.
+
+  States: success (confirmed, request sent to the agents — the default, and what a normal navigation
+  lands on), ready (prefetch/headerless fallback: recap and confirm button, token untouched), expired
+  (the 72-hour window passed, nothing was sent), already-confirmed (the link was already used: the
+  address is confirmed and the request was sent once), invalid (the link is malformed or incomplete,
+  never confirmed: nothing was sent), unavailable (the confirmation failed; no claim about whether
+  the request was sent).
 
   PROTOTYPE: ?state=ready|success|expired|already-confirmed|invalid|unavailable shows one state;
-  without JavaScript the ready state is the one the server renders for a valid link. The demo request
-  is synthetic: a search in Bonapriso, Douala, up to 250K FCFA / mois, for ra•••@gmail.com. A
-  "Proposer un bien" request uses the same page with "Bien à louer · Appartement 3 chambres à
-  Bonapriso, Douala" and "Loyer" instead of "Demande" and "Budget"; its "Refaire ma demande" action
-  targets offer-property.html (see the expired and invalid frames).
+  without JavaScript the success state, what a normal navigation lands on, is shown. The demo request
+  is synthetic: a search in Bonapriso, Douala, up to 250K FCFA / mois. A "Proposer un bien" request
+  uses the same page with "Bien à louer · Appartement 3 chambres à Bonapriso, Douala" and "Loyer"
+  instead of "Demande" and "Budget"; its "Refaire ma demande" action targets offer-property.html (see
+  the expired and invalid frames).
 -->
 <body data-page="confirm-mandate">
 <a class="skip-link" href="#main">Aller au contenu</a>
@@ -51,8 +59,9 @@
             <h1>Confirmation de votre demande</h1>
         </div>
 
-        <!-- ===== READY: the link is valid, the address is not confirmed yet ===== -->
-        <section aria-labelledby="ready-title" class="stack" data-confirm-state="ready" tabindex="-1">
+        <!-- ===== READY: the prefetch/headerless fallback. The token is NOT consumed; the server renders
+             this recap and the confirm button for a prefetcher, a HEAD request or a headerless client. ===== -->
+        <section aria-labelledby="ready-title" class="stack" data-confirm-state="ready" hidden tabindex="-1">
             <h2 id="ready-title">Votre demande est enregistrée</h2>
             <p>Elle sera envoyée aux agents de votre secteur dès que vous aurez confirmé votre adresse e-mail.</p>
 
@@ -72,7 +81,7 @@
             </dl>
 
             <form action="confirm-mandate.html" class="form" data-confirm-form method="post" novalidate>
-                <!-- Prototype: the real page posts the link's token. This static file shows the success frame. -->
+                <!-- The real page posts the link's token; the prefetch/headerless fallback did not consume it. -->
                 <input name="token" type="hidden" value="prototype">
                 <div class="form__actions">
                     <button class="btn btn--primary" type="submit">Confirmer mon adresse e-mail</button>
@@ -89,8 +98,8 @@
             </p>
         </section>
 
-        <!-- ===== SUCCESS: the address is confirmed, the request is sent ===== -->
-        <section aria-labelledby="success-title" class="confirmation stack" data-confirm-state="success" hidden
+        <!-- ===== SUCCESS: the address is confirmed, the request is sent. Default state. ===== -->
+        <section aria-labelledby="success-title" class="confirmation stack" data-confirm-state="success"
                  tabindex="-1">
             <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
                                                   viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
@@ -132,20 +141,17 @@
             </div>
         </section>
 
-        <!-- ===== ALREADY CONFIRMED: the link was already used; the request was sent ===== -->
-        <section aria-labelledby="already-confirmed-title" class="stack" data-confirm-state="already-confirmed"
-                 hidden tabindex="-1">
-            <div class="alert alert--success">
-                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
-                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
-                    <path d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
-                          stroke-linejoin="round" stroke-width="1.5"/>
-                </svg>
-                <div>
-                    <h2 class="alert__title" id="already-confirmed-title">Cette adresse e-mail est déjà confirmée</h2>
-                    <p>Votre demande a bien été transmise aux agents.</p>
-                </div>
-            </div>
+        <!-- ===== ALREADY CONFIRMED: the link was already used; the request was sent once. Same layout as
+             success so the two read as one screen family, only the title and body differ. ===== -->
+        <section aria-labelledby="already-confirmed-title" class="confirmation stack"
+                 data-confirm-state="already-confirmed" hidden tabindex="-1">
+            <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                  viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                            stroke="currentColor" stroke-width="1.5"/><path
+                d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                stroke-width="1.5"/></svg></span>
+            <h2 id="already-confirmed-title">Adresse e-mail déjà confirmée</h2>
+            <p>Votre demande a bien été transmise aux agents de votre secteur.</p>
             <div class="cta-row">
                 <a class="btn btn--primary" href="https://www.ndopify.com/">Retour à l'accueil</a>
             </div>
@@ -202,9 +208,9 @@
 <script>
     /*
      * PROTOTYPE ONLY. The server renders the state it was asked for; this switcher only lets a reviewer
-     * open each frame with ?state=success|expired|already-confirmed|invalid|unavailable, and turns the
-     * confirm button into the success frame. The page itself needs no script: without JavaScript it
-     * shows "ready", the state of a valid link, and the form posts the token.
+     * open each frame with ?state=ready|success|expired|already-confirmed|invalid|unavailable, and turns
+     * the ready fallback's confirm button into the success frame. The page itself needs no script:
+     * without JavaScript it shows "success", what a normal navigation lands on.
      */
     (function () {
         var states = document.querySelectorAll("[data-confirm-state]");

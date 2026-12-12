@@ -692,16 +692,22 @@
                 d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                 stroke-width="1.5"/></svg></span>
             <h2 id="confirmation-title">Bien enregistré</h2>
-            <p>Félicitations&nbsp;! Votre bien est enregistré. Confirmez votre adresse e-mail pour le proposer aux
-                agents.</p>
+            <p>Félicitations&nbsp;! Votre bien est enregistré. Il est proposé aux agents dès que votre adresse est
+                confirmée.</p>
+            <div class="alert alert--info">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <rect fill="none" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5" width="15" x="2.5"
+                          y="4.5"/>
+                    <path d="m3.25 5.5 6.75 5 6.75-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-linejoin="round" stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <p class="alert__title">Vérifiez votre adresse e-mail</p>
+                    <p>Ouvrez l'e-mail envoyé à <strong data-done-email>ra•••@gmail.com</strong>. Sans confirmation
+                        sous 72&nbsp;heures, votre bien n'est pas proposé aux agents.</p>
+                </div>
+            </div>
             <ol class="next-steps">
-                <li>
-                    <div>
-                        <p class="next-steps__title">Vérifiez votre adresse e-mail</p>
-                        <p>Nous avons envoyé un lien à <strong data-done-email>votre adresse email</strong>. Sans
-                            confirmation sous 72&nbsp;heures, votre bien n'est pas proposé aux agents.</p>
-                    </div>
-                </li>
                 <li>
                     <div>
                         <p class="next-steps__title">Votre bien part chez les agents</p>
@@ -756,9 +762,10 @@
         </section>
 
         <!--
-          AC7: the customer is signed in, or their address is already confirmed — the request goes to the
-          agents right away, with no confirmation step. The server renders this block in place of the one
-          above; the static prototype keeps it here, hidden, as the record of that variant.
+          AC7: the customer is signed in, their address is already confirmed, or they just signed in by OTP
+          (a successful OTP sign-in records the address as confirmed) — the request goes to the agents right
+          away, with no confirmation step. The server renders this block in place of the one above; the
+          static prototype keeps it here, hidden, as the record of that variant.
         -->
         <section aria-labelledby="confirmation-sent-title" class="confirmation stack" data-confirmation-sent hidden
                  tabindex="-1">
