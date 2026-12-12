@@ -19,8 +19,6 @@ import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
-import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
@@ -79,9 +77,9 @@ class JoinControllerTest {
     @BeforeEach
     fun setUp() {
         doReturn(Tenant(id = 1, countryCode = "CM")).whenever(tenantContext).getTenant()
-        whenever(locationClient.search(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<SearchLocationRequest>(0)
-            SearchLocationResponse(locations = locations.filter { request.ids.contains(it.id) })
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            locations.filter { it.id in ids }.associateBy { it.id }
         }
 
         val controller = JoinController(agentClient, locationClient, tenantContext)
@@ -156,7 +154,7 @@ class JoinControllerTest {
         assertEquals("area", model(result)["step"])
         assertNull(model(result)["city"])
         assertEquals(emptyList<Location>(), model(result)["neighborhoods"])
-        verify(locationClient, never()).search(any())
+        verify(locationClient, never()).locations(any())
     }
 
     @Test
@@ -472,9 +470,9 @@ class JoinControllerTest {
 
         assertEquals(mapOf("neighborhoodIds" to "Choisissez au plus 3 quartiers."), model(result)["errors"])
         // Only the first 3 are looked up to show the step again.
-        val request = argumentCaptor<SearchLocationRequest>()
-        verify(locationClient).search(request.capture())
-        assertEquals(listOf(YAOUNDE, 1001L, 1002L, 1003L), request.firstValue.ids)
+        val ids = argumentCaptor<List<Long>>()
+        verify(locationClient).locations(ids.capture())
+        assertEquals(listOf(YAOUNDE, 1001L, 1002L, 1003L), ids.firstValue)
     }
 
     @Test

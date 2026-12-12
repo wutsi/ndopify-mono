@@ -497,7 +497,7 @@ class OfferControllerTest {
 
     @Test
     fun `form - an unreadable location list leaves the property's place out`() {
-        doThrow(ResourceAccessException("down")).whenever(locationClient).search(any())
+        doThrow(ResourceAccessException("down")).whenever(locationClient).locations(any())
 
         val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
 

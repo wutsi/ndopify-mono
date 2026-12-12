@@ -3,7 +3,6 @@ package com.wutsi.ndopify.npc.ui.location
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
 import com.wutsi.ndopify.web.core.service.TenantContext
 
 /**
@@ -33,10 +32,6 @@ class SectorValidator(
         }
     }
 
-    fun locations(ids: List<Long>): Map<Long, Location> {
-        if (ids.isEmpty()) return emptyMap()
-        return locationClient.search(SearchLocationRequest(ids = ids.distinct(), limit = ids.size))
-            .locations
-            .associateBy { location -> location.id }
-    }
+    fun locations(ids: List<Long>): Map<Long, Location> =
+        if (ids.isEmpty()) emptyMap() else locationClient.locations(ids.distinct())
 }

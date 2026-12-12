@@ -49,6 +49,15 @@ class SearchLocationEndpointTest : BaseEndpointIntegrationTest() {
     }
 
     @Test
+    fun `by keyword ignores case`() {
+        val lowercase = rest.getForEntity("/v1/locations?q=baf", SearchLocationResponse::class.java).body!!.locations
+        val uppercase = rest.getForEntity("/v1/locations?q=BAF", SearchLocationResponse::class.java).body!!.locations
+
+        assertEquals(listOf("Bafang", "Bafou", "Bafoussam"), lowercase.map { it.name })
+        assertEquals(lowercase.map { it.id }, uppercase.map { it.id })
+    }
+
+    @Test
     fun `by id`() {
         val response = rest.getForEntity("/v1/locations?id=23702&id=237", SearchLocationResponse::class.java)
 

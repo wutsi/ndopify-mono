@@ -30,8 +30,6 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
-import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
-import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -110,9 +108,9 @@ class OfferPropertyControllerTest {
     @BeforeEach
     fun setUp() {
         doReturn(TENANT).whenever(tenantContext).getTenant()
-        whenever(locationClient.search(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<SearchLocationRequest>(0)
-            SearchLocationResponse(locations = locations.filter { request.ids.contains(it.id) })
+        whenever(locationClient.locations(any())).thenAnswer { invocation ->
+            val ids = invocation.getArgument<List<Long>>(0)
+            locations.filter { it.id in ids }.associateBy { it.id }
         }
 
         val clock = Clock.fixed(Instant.parse("2026-10-21T10:00:00Z"), ZoneOffset.UTC)

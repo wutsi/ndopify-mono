@@ -421,7 +421,7 @@ class HomeControllerTest {
     fun `location names unavailable - offers still shown`() {
         doReturn(listOf(ASSIGNMENT)).whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE)
-        whenever(locationClient.search(any())).thenThrow(ResourceAccessException("timeout"))
+        whenever(locationClient.locations(any())).thenThrow(ResourceAccessException("timeout"))
 
         val result = mvc.perform(get("/")).andReturn()
 
@@ -588,7 +588,7 @@ class HomeControllerTest {
 
         val result = mvc.perform(get("/")).andReturn()
 
-        verify(locationClient).search(any())
+        verify(locationClient).locations(any())
         assertEquals("Bonapriso, Akwa", assignments(result).single().sector)
         assertEquals("Bonapriso, Akwa", mandates(result).single().facts[0].second)
     }

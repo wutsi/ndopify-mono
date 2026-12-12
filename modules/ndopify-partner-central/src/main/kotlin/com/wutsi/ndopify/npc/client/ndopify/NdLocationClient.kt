@@ -2,8 +2,10 @@ package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.common.dto.ImportResponse
 import com.wutsi.ndopify.refdata.dto.GetLocationResponse
+import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
 import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
+import com.wutsi.ndopify.web.core.service.LocationCache
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
@@ -18,6 +20,8 @@ class NdLocationClient(
     @Value("\${ndopify.server.api.base-url}") baseUrl: String,
 
     builder: RestClient.Builder,
+
+    private val cache: LocationCache,
 ) {
     private val rest: RestClient = builder
         .baseUrl(baseUrl)
@@ -47,6 +51,12 @@ class NdLocationClient(
             .retrieve()
             .body<SearchLocationResponse>()
             ?: SearchLocationResponse()
+
+    /** The locations of [ids], asking the server only for the ids the cache does not hold. */
+    fun locations(ids: List<Long>): Map<Long, Location> =
+        cache.lookup(ids) { missing ->
+            search(SearchLocationRequest(ids = missing, limit = missing.size)).locations
+        }
 
     /** Imports the GeoNames + neighbourhood reference data of [country] (ISO code). */
     fun import(country: String): ImportResponse =
