@@ -29,6 +29,12 @@ class ClientIpTest {
     }
 
     @Test
+    fun `a forwarded address without the secret header is ignored`() {
+        val request = request().apply { addHeader(HttpHeader.FORWARDED_CLIENT_IP, "203.0.113.7") }
+        assertEquals("10.0.0.1", ClientIp("s3cret").of(request))
+    }
+
+    @Test
     fun `a missing forward is the remote address`() {
         assertEquals("10.0.0.1", ClientIp("s3cret").of(request()))
     }
