@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service
  * The e-mail is also the fallback of a failed Telegram send (a blocked bot, a deleted chat, Telegram down), so that an
  * agent never keeps a slot that is already gone. The failure is logged without the bot token nor the Telegram URL.
  *
- * Only a customer-initiated cancellation reaches it, for the agent-addressed copy: the caller (`VisitService`) routes.
+ * Only a customer-initiated cancellation reaches it, for the agent-addressed copy: the caller (`VisitNotificationService`) routes.
  */
 @Service
 class VisitCancelledNotifier(
