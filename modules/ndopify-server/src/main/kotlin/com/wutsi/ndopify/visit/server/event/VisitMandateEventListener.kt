@@ -4,7 +4,7 @@ import com.wutsi.ndopify.mandate.server.event.MandateClosedEvent
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.visit.server.service.VisitService
+import com.wutsi.ndopify.visit.server.service.VisitSweepService
 import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionPhase
@@ -17,7 +17,7 @@ import org.springframework.transaction.event.TransactionalEventListener
  */
 @Component
 class VisitMandateEventListener(
-    private val service: VisitService,
+    private val service: VisitSweepService,
 ) {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

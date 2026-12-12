@@ -2,7 +2,7 @@ package com.wutsi.ndopify.visit.server.job
 
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.service.TenantService
-import com.wutsi.ndopify.visit.server.service.VisitService
+import com.wutsi.ndopify.visit.server.service.VisitSweepService
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service
  */
 @Service
 class VisitJobs(
-    private val service: VisitService,
+    private val service: VisitSweepService,
     private val tenantService: TenantService,
 ) {
     companion object {

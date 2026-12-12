@@ -3,7 +3,7 @@ package com.wutsi.ndopify.visit.server.event
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.visit.server.service.VisitService
+import com.wutsi.ndopify.visit.server.service.VisitNotificationService
 import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionPhase
@@ -17,7 +17,7 @@ import org.springframework.transaction.event.TransactionalEventListener
  */
 @Component
 class VisitEventListener(
-    private val service: VisitService,
+    private val service: VisitNotificationService,
 ) {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

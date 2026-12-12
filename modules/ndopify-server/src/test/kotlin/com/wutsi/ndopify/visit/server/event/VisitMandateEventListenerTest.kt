@@ -6,12 +6,12 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.mandate.server.event.MandateClosedEvent
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.visit.server.service.VisitService
+import com.wutsi.ndopify.visit.server.service.VisitSweepService
 import kotlin.test.Test
 import kotlin.test.assertNull
 
 class VisitMandateEventListenerTest {
-    private val service = mock<VisitService>()
+    private val service = mock<VisitSweepService>()
     private val listener = VisitMandateEventListener(service)
 
     @Test
