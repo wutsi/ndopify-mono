@@ -152,6 +152,7 @@ class ListingTemplateTest {
         done: Boolean = false,
         sent: Boolean = false,
         interestMaskedEmail: String? = null,
+        confirmationTtlHours: Int? = 72,
     ): Document {
         controller.attributes = mapOf(
             "tenant" to tenant,
@@ -161,6 +162,7 @@ class ListingTemplateTest {
             "done" to done,
             "sent" to sent,
             "interestMaskedEmail" to interestMaskedEmail,
+            "confirmationTtlHours" to confirmationTtlHours,
         )
         return Jsoup.parse(mvc.perform(get("/listing")).andReturn().response.contentAsString)
     }
@@ -529,6 +531,15 @@ class ListingTemplateTest {
         assertEquals("ra•••@gmail.com", alert.selectFirst("strong")?.text())
         assertTrue(alert.text().contains("72"))
         assertTrue(alert.text().contains("votre demande expire"))
+    }
+
+    @Test
+    fun `the confirmation takes its window from the server response`() {
+        val doc = render(done = true, interestMaskedEmail = "ra•••@gmail.com", confirmationTtlHours = 48)
+
+        val alert = assertNotNull(doc.selectFirst("[data-listing-interest-done] .alert.alert--info"))
+        assertTrue(alert.text().contains("48"))
+        assertFalse(alert.text().contains("72"))
     }
 
     @Test

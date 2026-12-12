@@ -276,6 +276,7 @@ class ListingControllerTest {
             result.response.redirectedUrl,
         )
         assertEquals("ra•••@gmail.com", result.flashMap["interestMaskedEmail"])
+        assertEquals(72, result.flashMap["interestConfirmationTtlHours"])
     }
 
     @Test

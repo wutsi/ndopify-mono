@@ -36,9 +36,10 @@ import java.util.concurrent.CompletionException
  * Its "Contacter l'agent" form posts the visitor's contact and moving period to [interest], which creates a
  * SEARCH mandate seeded from the listing (`NdMandateClient.create`, `originListingId`) — or, when the visitor's e-mail
  * already has a search of that city and type, lets ndopify-server record the interest as an accepted match — and answers
- * with the same confirmation in every case: the page itself when it has to be shown again (`?interest=done#visit`). The
+ * on the page itself: `?interest=done#visit` when the address must first be confirmed (the flash carries the masked
+ * address and the server's confirmation window), `?interest=sent#visit` when the mandate was sent directly. The
  * honeypot, the form's validation and the rate cap are the server's business too: a filled honeypot or a 409
- * `MANDATE_RATE_LIMITED` shows the confirmation, nothing created. The "Poser une question" drawer is still the
+ * `MANDATE_RATE_LIMITED` shows the waiting confirmation, nothing created. The "Poser une question" drawer is still the
  * prototype's: nothing handles it.
  *
  * The tenant is the one [com.wutsi.ndopify.web.ui.layout.TenantAdvice] put in the model, read from there rather than
@@ -90,12 +91,14 @@ class ListingController(
     /**
      * The "Contacter l'agent" form: reads the listing once, then creates the visitor's SEARCH mandate seeded from it,
      * or attaches the interest to the search it already has (ndopify-server then records an accepted match), and shows
-     * the confirmation. A filled honeypot or a rate-limited request (409 `MANDATE_RATE_LIMITED`) also shows it, without
-     * anything created: the page never says which case it was. An invalid form or a 400 shows the page again, its
-     * popup open, with the French messages and the typed values. A refused e-mail (400 `EMAIL_ADDRESS_INVALID`) reopens
-     * the popup on its e-mail field; any other 400 keeps the global message. A missing moving period is worded as a
-     * purchase horizon on a sale listing. Reading the listing before `create` means an unpublished listing is a 404,
-     * with no mandate created.
+     * the confirmation. A mandate waiting for the visitor's e-mail confirmation redirects to the waiting state
+     * (`?interest=done#visit`, whose flash carries the masked address and the server's confirmation window); one sent
+     * directly redirects to the sent state (`?interest=sent#visit`) with the same masked address. A filled honeypot or a
+     * rate-limited request (409 `MANDATE_RATE_LIMITED`) shows the waiting state too, without anything created: the page
+     * never says which case it was. An invalid form or a 400 shows the page again, its popup open, with the French
+     * messages and the typed values. A refused e-mail (400 `EMAIL_ADDRESS_INVALID`) reopens the popup on its e-mail
+     * field; any other 400 keeps the global message. A missing moving period is worded as a purchase horizon on a sale
+     * listing. Reading the listing before `create` means an unpublished listing is a 404, with no mandate created.
      */
     @PostMapping("/listings/{id}/interest")
     fun interest(
@@ -106,7 +109,7 @@ class ListingController(
     ): Any {
         val listing = listingClient.get(id)
         if (form.isHoneypotFilled()) {
-            return confirmation(listing, sent = false, maskedEmail = null, redirect)
+            return confirmation(listing, sent = false, maskedEmail = null, ttlHours = null, redirect = redirect)
         }
         val errors = ListingInterestRules.validate(form).toMutableMap()
         if (errors["movingPeriod"] != null && listing.listingType == ListingType.SALE) {
@@ -131,10 +134,12 @@ class ListingController(
                 listing,
                 sent = response.confirmationRequired != true,
                 maskedEmail = response.maskedEmail,
+                ttlHours = response.confirmationTtlHours,
                 redirect = redirect,
             )
         } catch (ex: HttpClientErrorException.Conflict) {
-            confirmation(listing, sent = false, maskedEmail = null, redirect) // Rate limited: same screen, nothing created
+            // Rate limited: same screen, nothing created
+            confirmation(listing, sent = false, maskedEmail = null, ttlHours = null, redirect = redirect)
         } catch (ex: HttpClientErrorException.BadRequest) {
             val errors = if (errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
                 mapOf("email" to INVALID_EMAIL)
@@ -178,6 +183,8 @@ class ListingController(
         model.addAttribute("errors", errors)
         model.addAttribute("done", done)
         model.addAttribute("sent", sent)
+        // The flash the confirmation redirect set; null on a page rendered directly, so the template omits the deadline.
+        model.addAttribute("confirmationTtlHours", model.getAttribute("interestConfirmationTtlHours"))
         return VIEW
     }
 
@@ -193,10 +200,14 @@ class ListingController(
         listing: Listing,
         sent: Boolean,
         maskedEmail: String?,
+        ttlHours: Int?,
         redirect: RedirectAttributes,
     ): RedirectView {
         if (!maskedEmail.isNullOrBlank()) {
             redirect.addFlashAttribute("interestMaskedEmail", maskedEmail)
+        }
+        if (ttlHours != null && ttlHours > 0) {
+            redirect.addFlashAttribute("interestConfirmationTtlHours", ttlHours)
         }
         val outcome = if (sent) "sent" else "done"
         return RedirectView("${listing.url ?: "/"}?interest=$outcome#visit").apply {
