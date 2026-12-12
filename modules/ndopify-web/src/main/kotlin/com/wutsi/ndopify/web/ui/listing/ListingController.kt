@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import org.springframework.web.servlet.view.RedirectView
 import java.time.Clock
 import java.util.concurrent.CompletableFuture
@@ -82,6 +83,7 @@ class ListingController(
             form = ListingInterestForm(),
             errors = emptyMap(),
             done = request.getParameter("interest") == "done",
+            sent = request.getParameter("interest") == "sent",
         )
     }
 
@@ -96,31 +98,59 @@ class ListingController(
      * with no mandate created.
      */
     @PostMapping("/listings/{id}/interest")
-    fun interest(@PathVariable id: Long, @ModelAttribute form: ListingInterestForm, model: Model): Any {
+    fun interest(
+        @PathVariable id: Long,
+        @ModelAttribute form: ListingInterestForm,
+        model: Model,
+        redirect: RedirectAttributes,
+    ): Any {
         val listing = listingClient.get(id)
         if (form.isHoneypotFilled()) {
-            return confirmation(listing)
+            return confirmation(listing, sent = false, maskedEmail = null, redirect)
         }
         val errors = ListingInterestRules.validate(form).toMutableMap()
         if (errors["movingPeriod"] != null && listing.listingType == ListingType.SALE) {
             errors["movingPeriod"] = ListingInterestRules.movingPeriodError(sale = true)
         }
         if (errors.isNotEmpty()) {
-            return page(id = id, listing = listing, images = null, model = model, form = form, errors = errors, done = false)
+            return page(
+                id = id,
+                listing = listing,
+                images = null,
+                model = model,
+                form = form,
+                errors = errors,
+                done = false,
+                sent = false,
+            )
         }
 
         return try {
-            mandateClient.create(form.toRequest(id))
-            confirmation(listing)
+            val response = mandateClient.create(form.toRequest(id))
+            confirmation(
+                listing,
+                sent = response.confirmationRequired != true,
+                maskedEmail = response.maskedEmail,
+                redirect = redirect,
+            )
         } catch (ex: HttpClientErrorException.Conflict) {
-            confirmation(listing) // Rate limited: the same screen, nothing created
+            confirmation(listing, sent = false, maskedEmail = null, redirect) // Rate limited: same screen, nothing created
         } catch (ex: HttpClientErrorException.BadRequest) {
             val errors = if (errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
                 mapOf("email" to INVALID_EMAIL)
             } else {
                 mapOf("global" to "Votre demande n'a pas pu être envoyée. Vérifiez vos informations.")
             }
-            page(id = id, listing = listing, images = null, model = model, form = form, errors = errors, done = false)
+            page(
+                id = id,
+                listing = listing,
+                images = null,
+                model = model,
+                form = form,
+                errors = errors,
+                done = false,
+                sent = false,
+            )
         }
     }
 
@@ -132,6 +162,7 @@ class ListingController(
         form: ListingInterestForm,
         errors: Map<String, String>,
         done: Boolean,
+        sent: Boolean,
     ): String {
         val imagesCall = images ?: parallel.async { listingClient.images(id) }
         val locationsCall = parallel.async {
@@ -146,6 +177,7 @@ class ListingController(
         model.addAttribute("interestForm", form)
         model.addAttribute("errors", errors)
         model.addAttribute("done", done)
+        model.addAttribute("sent", sent)
         return VIEW
     }
 
@@ -157,11 +189,21 @@ class ListingController(
             throw ex.cause ?: ex
         }
 
-    private fun confirmation(listing: Listing): RedirectView =
-        RedirectView("${listing.url ?: "/"}?interest=done#visit").apply {
+    private fun confirmation(
+        listing: Listing,
+        sent: Boolean,
+        maskedEmail: String?,
+        redirect: RedirectAttributes,
+    ): RedirectView {
+        if (!maskedEmail.isNullOrBlank()) {
+            redirect.addFlashAttribute("interestMaskedEmail", maskedEmail)
+        }
+        val outcome = if (sent) "sent" else "done"
+        return RedirectView("${listing.url ?: "/"}?interest=$outcome#visit").apply {
             setStatusCode(HttpStatus.FOUND)
             setExposeModelAttributes(false)
         }
+    }
 
     private fun errorCode(ex: HttpClientErrorException): String? =
         try {

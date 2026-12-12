@@ -19,6 +19,7 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
+import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.client.ndopify.NdListingClient
@@ -31,6 +32,7 @@ import com.wutsi.ndopify.web.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.web.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.web.ui.layout.TenantAdvice
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.test.web.servlet.MvcResult
@@ -76,6 +78,18 @@ class ListingControllerTest {
 
     @AfterEach
     fun closeParallel() = parallel.close()
+
+    @BeforeEach
+    fun setUpMandateResponse() {
+        doReturn(
+            CreateMandateResponse(
+                mandateId = 9,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        ).whenever(mandateClient).create(any())
+    }
 
     private fun perform(request: MockHttpServletRequestBuilder): MvcResult =
         MockMvcBuilders.standaloneSetup(ListingController(listingClient, locationClient, mandateClient, clock, parallel))
@@ -238,6 +252,60 @@ class ListingControllerTest {
     }
 
     @Test
+    fun `a confirmation-required interest redirects to the waiting state with the masked address`() {
+        doReturn(
+            CreateMandateResponse(
+                mandateId = 9,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        ).whenever(mandateClient).create(any())
+
+        val result = interest(
+            "firstName" to "Awa",
+            "lastName" to "Ndiaye",
+            "email" to "awa.ndiaye@gmail.com",
+            "whatsappNumber" to "+237650000001",
+            "movingPeriod" to "WITHIN_1_MONTH",
+        )
+
+        assertEquals(302, result.response.status)
+        assertEquals(
+            "/douala/bonapriso/listing/123/appartement?interest=done#visit",
+            result.response.redirectedUrl,
+        )
+        assertEquals("ra•••@gmail.com", result.flashMap["interestMaskedEmail"])
+    }
+
+    @Test
+    fun `an already-confirmed interest redirects to the sent state`() {
+        doReturn(
+            CreateMandateResponse(
+                mandateId = 9,
+                confirmationRequired = false,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        ).whenever(mandateClient).create(any())
+
+        val result = interest(
+            "firstName" to "Awa",
+            "lastName" to "Ndiaye",
+            "email" to "awa.ndiaye@gmail.com",
+            "whatsappNumber" to "+237650000001",
+            "movingPeriod" to "WITHIN_1_MONTH",
+        )
+
+        assertEquals(302, result.response.status)
+        assertEquals(
+            "/douala/bonapriso/listing/123/appartement?interest=sent#visit",
+            result.response.redirectedUrl,
+        )
+        assertEquals("ra•••@gmail.com", result.flashMap["interestMaskedEmail"])
+    }
+
+    @Test
     fun `the honeypot shows the confirmation without creating anything`() {
         val result = interest(
             "firstName" to "Awa",
@@ -395,9 +463,13 @@ class ListingControllerTest {
     @Test
     fun `the confirmation state of the page comes from the URL`() {
         val result = perform(get("/douala/bonapriso/listing/123/appartement").param("interest", "done"))
+        val sent = perform(get("/douala/bonapriso/listing/123/appartement").param("interest", "sent"))
 
         assertEquals(ListingController.VIEW, result.modelAndView?.viewName)
         assertEquals(true, result.modelAndView?.model?.get("done"))
+        assertEquals(false, result.modelAndView?.model?.get("sent"))
+        assertEquals(true, sent.modelAndView?.model?.get("sent"))
+        assertEquals(false, sent.modelAndView?.model?.get("done"))
     }
 
     private fun badRequest(code: String): HttpClientErrorException.BadRequest {

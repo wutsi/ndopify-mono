@@ -23,6 +23,7 @@ import tools.jackson.databind.json.JsonMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class NdMandateClientTest {
     private lateinit var server: MockRestServiceServer
@@ -73,7 +74,7 @@ class NdMandateClientTest {
                 ),
             )
 
-        val id = client.create(
+        val response = client.create(
             CreateMandateRequest(
                 mandateType = MandateType.SEARCH,
                 originListingId = 123,
@@ -82,7 +83,35 @@ class NdMandateClientTest {
             ),
         )
 
-        assertEquals(9L, id)
+        assertEquals(9L, response.mandateId)
+        server.verify()
+    }
+
+    @Test
+    fun `create parses the confirmation fields, and an older body still parses`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates"))
+            .andRespond(
+                withSuccess(
+                    """
+                    {"mandateId":12,"confirmationRequired":true,"confirmationTtlHours":72,
+                     "maskedEmail":"ra•••@gmail.com"}
+                    """.trimIndent(),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+        server.expect(requestTo("http://localhost:8080/v1/mandates"))
+            .andRespond(withSuccess("""{"mandateId":13}""", MediaType.APPLICATION_JSON))
+
+        val response = client.create(CreateMandateRequest())
+        val older = client.create(CreateMandateRequest())
+
+        assertEquals(12L, response.mandateId)
+        assertEquals(true, response.confirmationRequired)
+        assertEquals(72, response.confirmationTtlHours)
+        assertEquals("ra•••@gmail.com", response.maskedEmail)
+        assertEquals(13L, older.mandateId)
+        assertNull(older.confirmationRequired)
+        assertNull(older.maskedEmail)
         server.verify()
     }
 

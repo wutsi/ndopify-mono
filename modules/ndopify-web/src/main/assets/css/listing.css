@@ -418,6 +418,9 @@
 .interest-done h3 { font-size: var(--h4-size); }
 .interest-done p { margin-inline: auto; }
 .interest-done .btn { margin-top: var(--space-xl); }
+/* The "open your inbox" callout stands left-aligned inside the centred done state; a long masked address wraps. */
+.interest-done .alert { max-width: 26rem; margin: var(--space-lg) auto 0; text-align: left; }
+.interest-done .alert strong { overflow-wrap: anywhere; }
 
 /* "Poser une question" drawer: the conversation scrolls, the composer stays at the bottom */
 .chat__avatar {
