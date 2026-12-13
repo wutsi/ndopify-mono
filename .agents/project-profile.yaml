@@ -25,7 +25,7 @@ tracker:
     deploying: Deploying
     in_testing: In Testing
     done: Done
-  issue_labels:                # the labels `prd-to-story` files with
+  issue_labels:                # the labels `slice` files with
     epic: enhancement
     story: enhancement
   story_title:                 # `<scope>: <capability>`, the scope = components[].title_prefix of what a slice touches
@@ -48,7 +48,7 @@ design:
   branch: design
 
 plans:
-  # A story whose epic cites a PRD files its plan under that PRD: <prd.dir>/<NNN>-<slug>/<prd_subdir>/.
+  # A story whose epic cites a PRD files its plan under that PRD: docs/prd/<NNN>-<slug>/<prd_subdir>/.
   # Every other story files it under dir.
   dir: docs/superpowers/plans
   prd_subdir: plans
@@ -58,12 +58,6 @@ plans:
     max_title_length: 60
   publish: push        # push the plan to design.branch — never the default branch
 
-prd:
-  # One folder per PRD: <NNN>-<slug>/ with README.md, prototype/ and images/.
-  # A UI story with a PRD builds and approves its prototype in that folder; prototype.dir
-  # stays the standing prototype the implementation updates.
-  dir: docs/prd
-
 references:
   # The bir rule sets the agents read and enforce, by ID (~/.bir/kit/references/engineering/<id>-principles.md);
   # tenancy (TEN-*) because this repository is multi-tenant. The GitHub API budget and the harness notes are always read.
@@ -72,11 +66,6 @@ references:
   # (frontmatter, overview, index); the rules live under docs/references/design/.
   product_doc: PRODUCT.md
   design_system: DESIGN.md
-
-prototype:
-  # The standing prototype, updated when a story is implemented. A story with a PRD builds
-  # and approves its prototype in the PRD's prototype/ folder first.
-  dir: "docs/prototype/<component>"   # fixed convention (components[].prototype); the designer frontmatter is bound to it
 
 deployment:
   # Workflow paths to wait for after a merge. Empty: every run the merge commit starts.
@@ -100,7 +89,7 @@ components:
   # Every deployable or shared unit of the repository. A path outside every component (root build files, workflows)
   # touches them all. `kind`: library (no deployment of its own) | service | web | cli. `depends_on`: components it
   # builds against; a change to one is verified in its dependents too. `locks`: resources its verification holds
-  # (see `locks`). `prototype`: the standing prototype of a web component.
+  # (see `locks`).
   - name: dto
     path: modules/ndopify-dto
     kind: library
@@ -128,19 +117,16 @@ components:
     kind: web
     title_prefix: npc
     depends_on: [dto, web-core]
-    prototype: docs/prototype/partner-central
   - name: esignature
     path: modules/ndopify-esignature
     kind: web
     title_prefix: esignature
     depends_on: [dto, web-core]
-    prototype: docs/prototype/esignature
   - name: web
     path: modules/ndopify-web
     kind: web
     title_prefix: web
     depends_on: [dto, web-core]
-    prototype: docs/prototype/web
 
 locks:
   # A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
@@ -150,15 +136,3 @@ conflicts:
   # Files CI regenerates on the default branch: the deployer takes the default branch's copy in a merge conflict.
   generated:
     - ".github/badges/*.svg"
-
-agent_models:
-  # The model each workflow agent runs on, per harness that takes it from here: the story skills pass
-  # agent_models.claude.<agent> at dispatch and name it on the `Model:` line. OpenCode has no entry: its models are
-  # in opencode.jsonc.
-  claude:                      # Claude Code aliases: opus | sonnet | haiku | inherit
-    product-manager: opus
-    analyst: sonnet
-    designer: sonnet
-    developer: sonnet
-    reviewer: opus
-    deployer: haiku
