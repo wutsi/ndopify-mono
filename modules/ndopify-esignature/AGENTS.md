@@ -7,7 +7,7 @@ it depends on `ndopify-dto` and `ndopify-web-core` only, never on partner-centra
 Central's *Assets*.
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
-> enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+> enforces (`DOC-3`). Budget: 16,000 B (`DOC-7`).
 
 ## Code Organization
 

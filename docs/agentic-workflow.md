@@ -5,8 +5,7 @@ you have tested it. The agents, skills and rule sets are the [bir](https://githu
 `~/.bir` and shared by every repository — none of it is copied here; **how the workflow runs — the board, the
 commands, the review loop, attribution, what you still do yourself — is
 [bir's `WORKFLOW.md`](https://github.com/wutsi/bir/blob/main/kit/WORKFLOW.md).** This page holds only what is ndopify's: the board's labels, the
-models, and the GitHub rules. `.github/tools/check_agents.py` checks both tables against the profile and
-`opencode.jsonc`.
+models, and the GitHub rules.
 
 ## The board
 
@@ -49,5 +48,4 @@ The kit is never edited here: change it in bir and release it. Every machine pic
 ```bash
 python3 ~/.bir/tools/bir.py update                # the newest bir release, agents re-rendered
 python3 ~/.bir/tools/bir.py doctor .              # installed state, missing skills, this repository's fit
-python3 .github/tools/check_agents.py             # the kit's checks and this repository's (CI runs it too)
 ```

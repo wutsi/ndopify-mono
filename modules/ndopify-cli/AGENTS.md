@@ -5,7 +5,7 @@ executable jar and installed with one command. It has no Spring context and no d
 `ndopify-server` at build time.
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
-> enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+> enforces (`DOC-3`). Budget: 16,000 B (`DOC-7`).
 
 ## Rules
 

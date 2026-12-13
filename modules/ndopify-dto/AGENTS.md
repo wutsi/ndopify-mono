@@ -6,7 +6,7 @@ dependencies are `jakarta.validation-api` (the `@NotEmpty` / `@Size`... the serv
 (`@BindParam` on search requests) and `java-jwt`.
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
-> enforces (`DOC-3`). Budget: 4,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+> enforces (`DOC-3`). Budget: 4,000 B (`DOC-7`).
 
 ## Code Organization
 

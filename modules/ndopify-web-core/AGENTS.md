@@ -5,7 +5,7 @@ A library (jar, no `Application`, not deployed) holding the infrastructure the w
 All three use it: each declares the beans in its `config/WebCoreConfiguration`.
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
-> enforces (`DOC-3`). Budget: 4,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+> enforces (`DOC-3`). Budget: 4,000 B (`DOC-7`).
 
 ## Code Organization
 
