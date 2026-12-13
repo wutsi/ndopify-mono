@@ -1,7 +1,7 @@
 # ndopify-partner-central
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
-> enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+> enforces (`DOC-3`). Budget: 16,000 B (`DOC-7`).
 
 The agent-facing web app (port 8081, French UI): a Spring Boot + Thymeleaf BFF with no database, which talks to
 `ndopify-server` over REST (`ndopify.server.api.base-url`). It depends on `ndopify-dto` and `ndopify-web-core` only.

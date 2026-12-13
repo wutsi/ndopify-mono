@@ -5,8 +5,8 @@ Guidance for every coding agent working in this repository. Claude Code reads it
 
 **Scope and budget** (`DOC-3`, `DOC-7`): this file holds only conventions and cross-cutting rules.
 A line stays only if it is a rule an agent could break and no test or KDoc enforces; a feature's behaviour goes in its
-KDoc, its tests and its plan, never here. Budget: 12,000 B, enforced by `.github/tools/check_agents.py`; an edit that
-would exceed it replaces or prunes text in the same PR.
+KDoc, its tests and its plan, never here. Budget: 12,000 B; an edit that would
+exceed it replaces or prunes text in the same PR.
 
 ## Project Status
 
