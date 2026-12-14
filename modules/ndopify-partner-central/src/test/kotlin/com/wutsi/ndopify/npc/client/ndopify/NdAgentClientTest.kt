@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.agent.dto.AgentType
 import com.wutsi.ndopify.agent.dto.CreateAgentRequest
 import com.wutsi.ndopify.agent.dto.ExperienceLevel
@@ -188,8 +188,8 @@ class NdAgentClientTest {
     }
 
     @Test
-    fun performance() {
-        server.expect(requestTo("http://localhost:8080/v1/agents/30/performance?period=ALL_TIME"))
+    fun `AC1 - stats parses the AgentStats contract from the stats path`() {
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=ALL_TIME"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(
                 withSuccess(
@@ -200,10 +200,10 @@ class NdAgentClientTest {
                 ),
             )
 
-        val response = client.performance(30, AgentPerformancePeriod.ALL_TIME)
+        val response = client.stats(30, AgentStatsPeriod.ALL_TIME)
 
         server.verify()
-        assertEquals(AgentPerformancePeriod.ALL_TIME, response.period)
+        assertEquals(AgentStatsPeriod.ALL_TIME, response.period)
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
         assertEquals(15, response.performances[0].answeredOffers)
         assertEquals(12, response.performances[0].acceptedOffers)
@@ -213,13 +213,49 @@ class NdAgentClientTest {
     }
 
     @Test
-    fun `performance - server error`() {
+    fun `AC2 - stats falls back to the performance path when the stats path answers 404`() {
+        val body = """{"period":"LAST_12_MONTHS","performances":[""" +
+            """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11},""" +
+            """{"listingType":"SALE","answeredOffers":6,"acceptedOffers":5,"mandatesTakenOn":5,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":2,"assignedVisits":6,"completedVisits":4}]}"""
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=LAST_12_MONTHS"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.NOT_FOUND))
         server.expect(requestTo("http://localhost:8080/v1/agents/30/performance?period=LAST_12_MONTHS"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess(body, MediaType.APPLICATION_JSON))
+
+        val response = client.stats(30, AgentStatsPeriod.LAST_12_MONTHS)
+
+        server.verify()
+        assertEquals(AgentStatsPeriod.LAST_12_MONTHS, response.period)
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
+        assertEquals(9, response.performances[0].answeredOffers)
+        assertEquals(4, response.performances[0].closedMandates)
+        assertEquals(4, response.performances[1].completedVisits)
+    }
+
+    @Test
+    fun `AC2 - stats propagates a 404 when the alias also answers 404`() {
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=LAST_12_MONTHS"))
+            .andRespond(withStatus(HttpStatus.NOT_FOUND))
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/performance?period=LAST_12_MONTHS"))
+            .andRespond(withStatus(HttpStatus.NOT_FOUND))
+
+        assertFailsWith<HttpClientErrorException.NotFound> {
+            client.stats(30, AgentStatsPeriod.LAST_12_MONTHS)
+        }
+        server.verify()
+    }
+
+    @Test
+    fun `AC2 - stats propagates a non-404 error without falling back`() {
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=LAST_12_MONTHS"))
             .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))
 
         assertFailsWith<HttpServerErrorException> {
-            client.performance(30, AgentPerformancePeriod.LAST_12_MONTHS)
+            client.stats(30, AgentStatsPeriod.LAST_12_MONTHS)
         }
+        server.verify()
     }
 
     @Test

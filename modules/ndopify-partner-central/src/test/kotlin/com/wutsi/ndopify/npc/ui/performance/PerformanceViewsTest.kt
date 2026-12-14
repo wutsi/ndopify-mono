@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.performance
 
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.RENTAL_12M
@@ -20,9 +20,9 @@ class PerformanceViewsTest {
 
     @Test
     fun `AC5 - active Location and Vente cards carry the exact labels, definitions, rates and counts`() {
-        val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+        val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
 
-        assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, view.period)
+        assertEquals(AgentStatsPeriod.LAST_12_MONTHS, view.period)
         assertEquals(
             listOf(
                 PerformancePeriodLinkView("12 derniers mois", "/performance", true),
@@ -76,7 +76,7 @@ class PerformanceViewsTest {
     fun `AC6 - inactive type and empty period are marked`() {
         val partial = PerformanceViews.of(
             listOf(RENTAL_12M, ZERO_SALE),
-            AgentPerformancePeriod.LAST_12_MONTHS,
+            AgentStatsPeriod.LAST_12_MONTHS,
             formatter,
         )
         assertFalse(partial.emptyPeriod)
@@ -87,7 +87,7 @@ class PerformanceViewsTest {
 
         val empty = PerformanceViews.of(
             listOf(ZERO_RENTAL, ZERO_SALE),
-            AgentPerformancePeriod.LAST_12_MONTHS,
+            AgentStatsPeriod.LAST_12_MONTHS,
             formatter,
         )
         assertTrue(empty.emptyPeriod)
@@ -104,7 +104,7 @@ class PerformanceViewsTest {
 
     @Test
     fun `AC7 - null performances build the unavailable view with the period retry URL`() {
-        val view = PerformanceViews.of(null, AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+        val view = PerformanceViews.of(null, AgentStatsPeriod.LAST_12_MONTHS, formatter)
 
         assertTrue(view.unavailable)
         assertEquals(emptyList(), view.periods)
@@ -114,7 +114,7 @@ class PerformanceViewsTest {
 
         assertEquals(
             "/performance?period=all",
-            PerformanceViews.of(null, AgentPerformancePeriod.ALL_TIME, formatter).retryUrl,
+            PerformanceViews.of(null, AgentStatsPeriod.ALL_TIME, formatter).retryUrl,
         )
     }
 
@@ -122,7 +122,7 @@ class PerformanceViewsTest {
     fun `zero denominator - a dash with 0 sur 0`() {
         val view = PerformanceViews.of(
             listOf(VISITS_ONLY, ZERO_SALE),
-            AgentPerformancePeriod.LAST_12_MONTHS,
+            AgentStatsPeriod.LAST_12_MONTHS,
             formatter,
         )
 
@@ -140,7 +140,7 @@ class PerformanceViewsTest {
 
     @Test
     fun `fixed order and missing type filled with zeros`() {
-        val view = PerformanceViews.of(listOf(SALE_12M), AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+        val view = PerformanceViews.of(listOf(SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
 
         assertEquals(listOf("Location", "Vente"), view.types.map { it.label })
         assertFalse(view.types[0].active)
@@ -148,7 +148,7 @@ class PerformanceViewsTest {
         assertEquals(emptyList(), view.types[0].counts)
         assertTrue(view.types[1].active)
 
-        val reversed = PerformanceViews.of(listOf(SALE_12M, RENTAL_12M), AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+        val reversed = PerformanceViews.of(listOf(SALE_12M, RENTAL_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), reversed.types.map { it.listingType })
     }
 
@@ -156,11 +156,11 @@ class PerformanceViewsTest {
     fun `all time marks Tout le temps current`() {
         val view = PerformanceViews.of(
             listOf(RENTAL_ALL_TIME, SALE_ALL_TIME),
-            AgentPerformancePeriod.ALL_TIME,
+            AgentStatsPeriod.ALL_TIME,
             formatter,
         )
 
-        assertEquals(AgentPerformancePeriod.ALL_TIME, view.period)
+        assertEquals(AgentStatsPeriod.ALL_TIME, view.period)
         assertEquals(
             listOf(
                 PerformancePeriodLinkView("12 derniers mois", "/performance", false),

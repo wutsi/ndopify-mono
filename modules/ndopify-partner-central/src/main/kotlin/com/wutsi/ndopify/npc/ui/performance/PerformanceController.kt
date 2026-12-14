@@ -44,7 +44,7 @@ class PerformanceController(
         val requested = PerformanceRules.period(period)
         val formatter = TenantFormatter(tenantContext.getTenant())
         val performances = try {
-            agentClient.performance(agent.id, requested).performances
+            agentClient.stats(agent.id, requested).performances
         } catch (ex: RestClientException) {
             LOGGER.warn("Performance of agent ${agent.id} unavailable: ${ex.message}")
             null

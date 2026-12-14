@@ -11,8 +11,8 @@ import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
-import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
+import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
@@ -61,11 +61,11 @@ class AgentProfileControllerTest {
         doReturn(SearchListingResponse(listings = LISTINGS, total = 6)).whenever(listingClient).searchByAgent(any(), any(), any())
         doReturn(emptyList<ListingImage>()).whenever(listingClient).images(any())
         doReturn(
-            GetAgentPerformanceResponse(
-                period = AgentPerformancePeriod.LAST_12_MONTHS,
+            GetAgentStatsResponse(
+                period = AgentStatsPeriod.LAST_12_MONTHS,
                 performances = AgentProfileFixtures.PERFORMANCES,
             ),
-        ).whenever(agentClient).performance(any(), any())
+        ).whenever(agentClient).stats(any(), any())
         parallel = Parallel()
 
         controller = AgentProfileController(
@@ -211,22 +211,22 @@ class AgentProfileControllerTest {
     fun `AC1 - the default period reads the trailing 12 months while ?period=all reads all time`() {
         val defaultResult = mvc.perform(get("/agent?id=30")).andReturn()
 
-        verify(agentClient).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
+        verify(agentClient).stats(30L, AgentStatsPeriod.LAST_12_MONTHS)
         val defaultView = model(defaultResult)["profile"] as AgentProfileView
         assertEquals("Performance", defaultView.performance.heading)
         assertEquals("12 derniers mois", defaultView.performance.periods.single { it.current }.label)
 
         val allResult = mvc.perform(get("/agent?id=30&period=all")).andReturn()
 
-        verify(agentClient).performance(30L, AgentPerformancePeriod.ALL_TIME)
+        verify(agentClient).stats(30L, AgentStatsPeriod.ALL_TIME)
         val allView = model(allResult)["profile"] as AgentProfileView
         assertEquals("Tout le temps", allView.performance.periods.single { it.current }.label)
 
         for (value in listOf("12m", "unknown")) {
             mvc.perform(get("/agent?id=30&period=$value")).andReturn()
         }
-        verify(agentClient, times(3)).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
-        verify(agentClient, times(1)).performance(30L, AgentPerformancePeriod.ALL_TIME)
+        verify(agentClient, times(3)).stats(30L, AgentStatsPeriod.LAST_12_MONTHS)
+        verify(agentClient, times(1)).stats(30L, AgentStatsPeriod.ALL_TIME)
     }
 
     @Test
@@ -243,7 +243,7 @@ class AgentProfileControllerTest {
     @Test
     fun `AC5 - a failed performance read leaves the profile rendered`() {
         for (ex in listOf(ResourceAccessException("down"), HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))) {
-            doThrow(ex).whenever(agentClient).performance(any(), any())
+            doThrow(ex).whenever(agentClient).stats(any(), any())
 
             val result = mvc.perform(get("/agent?id=30")).andReturn()
 
@@ -269,7 +269,7 @@ class AgentProfileControllerTest {
         assertEquals(404, result.response.status)
         assertEquals(true, model(result)["missing"])
         assertNull(model(result)["profile"])
-        verify(agentClient, never()).performance(eq(99L), any())
+        verify(agentClient, never()).stats(eq(99L), any())
     }
 
     @Test
@@ -278,8 +278,8 @@ class AgentProfileControllerTest {
 
         assertEquals(30L, view.id)
         assertEquals("Performance", view.performance.heading)
-        verify(agentClient).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
-        verify(agentClient, never()).performance(eq(20L), any())
+        verify(agentClient).stats(30L, AgentStatsPeriod.LAST_12_MONTHS)
+        verify(agentClient, never()).stats(eq(20L), any())
     }
 
     @Test
@@ -288,7 +288,7 @@ class AgentProfileControllerTest {
 
         mvc.perform(get("/agent?id=30")).andExpect(redirectedUrl("/login"))
 
-        verify(agentClient, never()).performance(any(), any())
+        verify(agentClient, never()).stats(any(), any())
     }
 
     @Test

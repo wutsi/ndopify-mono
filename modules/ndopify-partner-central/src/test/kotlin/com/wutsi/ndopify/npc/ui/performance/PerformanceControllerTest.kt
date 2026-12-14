@@ -7,8 +7,8 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
-import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
+import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -46,10 +46,10 @@ class PerformanceControllerTest {
         val locationClient = mock<NdLocationClient>()
         ProfileFixtures.mockLocations(locationClient, tenantContext)
         doReturn(ProfileFixtures.AGENT).whenever(currentAgent).get()
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.LAST_12_MONTHS, listOf(RENTAL_12M, SALE_12M)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.ALL_TIME, listOf(RENTAL_ALL_TIME, SALE_ALL_TIME)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.ALL_TIME)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(RENTAL_12M, SALE_12M)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.ALL_TIME, listOf(RENTAL_ALL_TIME, SALE_ALL_TIME)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.ALL_TIME)
 
         mvc = MockMvcBuilders
             .standaloneSetup(PerformanceController(currentAgent, agentClient, tenantContext))
@@ -66,14 +66,14 @@ class PerformanceControllerTest {
 
         assertEquals("performance", result.modelAndView?.viewName)
         val view = model(result)["view"] as PerformanceView
-        assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, view.period)
+        assertEquals(AgentStatsPeriod.LAST_12_MONTHS, view.period)
         assertEquals(listOf("Location", "Vente"), view.types.map { it.label })
         assertEquals("performance", model(result)["accountCurrent"])
         assertEquals(20L, model(result)["userAgentId"])
         assertEquals("Serge Ngono", model(result)["userName"])
         assertEquals("serge@gmail.com", model(result)["userEmail"])
         assertEquals("SN", model(result)["initials"])
-        verify(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+        verify(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
     }
 
     @Test
@@ -81,8 +81,8 @@ class PerformanceControllerTest {
         val result = mvc.perform(get("/performance?period=all")).andReturn()
 
         val view = model(result)["view"] as PerformanceView
-        assertEquals(AgentPerformancePeriod.ALL_TIME, view.period)
-        verify(agentClient).performance(20L, AgentPerformancePeriod.ALL_TIME)
+        assertEquals(AgentStatsPeriod.ALL_TIME, view.period)
+        verify(agentClient).stats(20L, AgentStatsPeriod.ALL_TIME)
     }
 
     @Test
@@ -91,15 +91,15 @@ class PerformanceControllerTest {
             val result = mvc.perform(get("/performance?period=$period")).andReturn()
 
             val view = model(result)["view"] as PerformanceView
-            assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, view.period, period)
+            assertEquals(AgentStatsPeriod.LAST_12_MONTHS, view.period, period)
         }
-        verify(agentClient, org.mockito.Mockito.times(2)).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+        verify(agentClient, org.mockito.Mockito.times(2)).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
     }
 
     @Test
     fun `a failed read renders the unavailable view with status 200`() {
         for (ex in listOf(ResourceAccessException("timeout"), HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))) {
-            doThrow(ex).whenever(agentClient).performance(20L, AgentPerformancePeriod.ALL_TIME)
+            doThrow(ex).whenever(agentClient).stats(20L, AgentStatsPeriod.ALL_TIME)
 
             val result = mvc.perform(get("/performance?period=all")).andReturn()
 
@@ -120,7 +120,7 @@ class PerformanceControllerTest {
         mvc.perform(get("/performance"))
             .andExpect(redirectedUrl("/login"))
 
-        verify(agentClient, never()).performance(any(), any())
+        verify(agentClient, never()).stats(any(), any())
     }
 
     @Test
@@ -132,7 +132,7 @@ class PerformanceControllerTest {
         doReturn(ProfileFixtures.AGENT).whenever(currentAgent).get()
         mvc.perform(get("/performance?id=30&agentId=30")).andExpect(status().isOk)
 
-        verify(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
-        verify(agentClient, never()).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
+        verify(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        verify(agentClient, never()).stats(30L, AgentStatsPeriod.LAST_12_MONTHS)
     }
 }

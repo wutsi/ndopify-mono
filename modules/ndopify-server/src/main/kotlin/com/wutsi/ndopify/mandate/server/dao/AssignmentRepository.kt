@@ -20,7 +20,7 @@ interface AgentAssignmentCount {
 }
 
 /** Number of assignment offers of an agent, by listing type, assignment status and mandate status. */
-interface AgentPerformanceOfferCount {
+interface AgentStatsOfferCount {
     val listingType: ListingType
     val assignmentStatus: AssignmentStatus
     val mandateStatus: MandateStatus
@@ -68,5 +68,5 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
         agentId: Long,
         statuses: Collection<AssignmentStatus>,
         from: Date?,
-    ): List<AgentPerformanceOfferCount>
+    ): List<AgentStatsOfferCount>
 }

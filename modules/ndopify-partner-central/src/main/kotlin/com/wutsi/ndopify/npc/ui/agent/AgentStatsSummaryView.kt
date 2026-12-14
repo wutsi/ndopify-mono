@@ -4,13 +4,13 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.ui.performance.PerformancePeriodLinkView
 
 /** One compact rate row of the profile's *Performance* section: its label and formatted value. */
-data class AgentPerformanceRateView(
+data class AgentStatsRateView(
     val label: String,
     val value: String,
 )
 
 /** One compact count row of the profile's *Performance* section: its label and formatted value. */
-data class AgentPerformanceCountView(
+data class AgentStatsCountView(
     val label: String,
     val value: String,
 )
@@ -19,12 +19,12 @@ data class AgentPerformanceCountView(
  * One transaction type card of the profile's *Performance* section: Location or Vente, whether it has activity in
  * the selected period, and its three rates and two counts when active (empty lists when inactive).
  */
-data class AgentPerformanceTypeView(
+data class AgentStatsTypeView(
     val listingType: ListingType,
     val label: String,
     val active: Boolean,
-    val rates: List<AgentPerformanceRateView>,
-    val counts: List<AgentPerformanceCountView>,
+    val rates: List<AgentStatsRateView>,
+    val counts: List<AgentStatsCountView>,
 )
 
 /**
@@ -33,10 +33,10 @@ data class AgentPerformanceTypeView(
  * periods nor cards). Otherwise [periods] are the two period anchors, [types] are Location then Vente, and
  * [emptyPeriod] is true when neither type is active.
  */
-data class AgentPerformanceSummaryView(
+data class AgentStatsSummaryView(
     val heading: String,
     val unavailable: Boolean,
     val periods: List<PerformancePeriodLinkView>,
-    val types: List<AgentPerformanceTypeView>,
+    val types: List<AgentStatsTypeView>,
     val emptyPeriod: Boolean,
 )

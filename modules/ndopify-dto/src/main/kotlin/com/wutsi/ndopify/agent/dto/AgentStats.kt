@@ -3,14 +3,14 @@ package com.wutsi.ndopify.agent.dto
 import com.wutsi.ndopify.listing.dto.ListingType
 
 /**
- * An agent's aggregate performance for one transaction type and one period.
+ * An agent's aggregate stats for one transaction type and one period.
  *
  * Invariants: [acceptedOffers] <= [answeredOffers] (pending offers are excluded); [inProgressMandates] +
  * [cancelledMandates] + [closedMandates] == [mandatesTakenOn]; conversion is [closedMandates] / [mandatesTakenOn];
  * cancellation is [cancelledMandates] / [mandatesTakenOn]; [completedVisits] <= [assignedVisits] (every visit
  * assigned to the agent counts in the denominator). A type whose counts are all zero is inactive.
  */
-data class AgentPerformance(
+data class AgentStats(
     /** The transaction type this row reports: RENTAL (Location) or SALE (Vente). */
     val listingType: ListingType = ListingType.UNKNOWN,
     /** Assignment offers answered: accepted, declined or expired; pending offers are excluded. */

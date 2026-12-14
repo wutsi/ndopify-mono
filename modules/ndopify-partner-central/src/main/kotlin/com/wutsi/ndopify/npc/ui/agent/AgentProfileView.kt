@@ -20,5 +20,5 @@ data class AgentProfileView(
     val prevUrl: String?,
     val nextUrl: String?,
     val listingsUnavailable: Boolean,
-    val performance: AgentPerformanceSummaryView,
+    val performance: AgentStatsSummaryView,
 )

@@ -1,20 +1,20 @@
 package com.wutsi.ndopify.npc.ui.performance
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
  * Builds *Ma performance*'s model from the server's raw counts. Location (`RENTAL`) always comes first, Vente
  * (`SALE`) second, each filled with zeros when the response omits it. `null` performances mean the read failed: the
- * unavailable view, with the retry URL of the selected [AgentPerformancePeriod] and no period links nor cards.
+ * unavailable view, with the retry URL of the selected [AgentStatsPeriod] and no period links nor cards.
  *
  * Every French label and definition comes from [PerformanceCopy]; the template only renders the model.
  */
 object PerformanceViews {
     fun of(
-        performances: List<AgentPerformance>?,
-        period: AgentPerformancePeriod,
+        performances: List<AgentStats>?,
+        period: AgentStatsPeriod,
         formatter: TenantFormatter,
     ): PerformanceView {
         val retryUrl = PerformanceRules.url(period)
@@ -40,20 +40,20 @@ object PerformanceViews {
         )
     }
 
-    private fun periods(period: AgentPerformancePeriod) = listOf(
+    private fun periods(period: AgentStatsPeriod) = listOf(
         PerformancePeriodLinkView(
             label = PerformanceCopy.PERIOD_12_MONTHS,
-            href = PerformanceRules.url(AgentPerformancePeriod.LAST_12_MONTHS),
-            current = period != AgentPerformancePeriod.ALL_TIME,
+            href = PerformanceRules.url(AgentStatsPeriod.LAST_12_MONTHS),
+            current = period != AgentStatsPeriod.ALL_TIME,
         ),
         PerformancePeriodLinkView(
             label = PerformanceCopy.PERIOD_ALL_TIME,
-            href = PerformanceRules.url(AgentPerformancePeriod.ALL_TIME),
-            current = period == AgentPerformancePeriod.ALL_TIME,
+            href = PerformanceRules.url(AgentStatsPeriod.ALL_TIME),
+            current = period == AgentStatsPeriod.ALL_TIME,
         ),
     )
 
-    private fun typeView(performance: AgentPerformance, formatter: TenantFormatter): PerformanceTypeView {
+    private fun typeView(performance: AgentStats, formatter: TenantFormatter): PerformanceTypeView {
         val active = PerformanceRules.active(performance)
         return PerformanceTypeView(
             listingType = performance.listingType,
@@ -64,7 +64,7 @@ object PerformanceViews {
         )
     }
 
-    private fun rates(performance: AgentPerformance, formatter: TenantFormatter) = listOf(
+    private fun rates(performance: AgentStats, formatter: TenantFormatter) = listOf(
         rate(
             PerformanceCopy.RATE_ACCEPTANCE,
             PerformanceCopy.DEFINITION_ACCEPTANCE,
@@ -108,7 +108,7 @@ object PerformanceViews {
         count = PerformanceRules.fraction(numerator, denominator, formatter),
     )
 
-    private fun counts(performance: AgentPerformance, formatter: TenantFormatter) = listOf(
+    private fun counts(performance: AgentStats, formatter: TenantFormatter) = listOf(
         PerformanceCountView(PerformanceCopy.MANDATES_TAKEN_ON, formatter.count(performance.mandatesTakenOn.toLong())),
         PerformanceCountView(PerformanceCopy.IN_PROGRESS, formatter.count(performance.inProgressMandates.toLong())),
         PerformanceCountView(PerformanceCopy.CANCELLED, formatter.count(performance.cancelledMandates.toLong())),

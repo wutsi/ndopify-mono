@@ -4,8 +4,8 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
-import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
+import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -53,10 +53,10 @@ class PerformanceTemplateTest {
         val locationClient = mock<NdLocationClient>()
         ProfileFixtures.mockLocations(locationClient, tenantContext)
         doReturn(ProfileFixtures.AGENT).whenever(currentAgent).get()
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.LAST_12_MONTHS, listOf(RENTAL_12M, SALE_12M)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.ALL_TIME, listOf(RENTAL_ALL_TIME, SALE_ALL_TIME)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.ALL_TIME)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(RENTAL_12M, SALE_12M)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.ALL_TIME, listOf(RENTAL_ALL_TIME, SALE_ALL_TIME)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.ALL_TIME)
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -192,8 +192,8 @@ class PerformanceTemplateTest {
 
     @Test
     fun `AC6 - inactive type and empty period render Aucune activité`() {
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.LAST_12_MONTHS, listOf(RENTAL_12M, ZERO_SALE)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(RENTAL_12M, ZERO_SALE)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
 
         val partial = render()
         val partialCards = partial.select("div.performance-types section.performance-card")
@@ -206,8 +206,8 @@ class PerformanceTemplateTest {
         assertFalse(partialCards[1].text().contains("0\u00A0%"))
         assertNull(partial.selectFirst(".alert--info"))
 
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.LAST_12_MONTHS, listOf(ZERO_RENTAL, ZERO_SALE)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(ZERO_RENTAL, ZERO_SALE)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
 
         val empty = render()
         val alert = empty.selectFirst("div.alert.alert--info")!!
@@ -228,9 +228,9 @@ class PerformanceTemplateTest {
     @Test
     fun `AC7 - a failed read shows the unavailable state with a retry`() {
         doThrow(ResourceAccessException("timeout contacting ndopify-server"))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
         doThrow(ResourceAccessException("timeout contacting ndopify-server"))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.ALL_TIME)
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.ALL_TIME)
 
         val default = render()
         assertEquals("Ma performance", default.selectFirst("h1")?.text())
@@ -252,8 +252,8 @@ class PerformanceTemplateTest {
 
     @Test
     fun `zero denominator renders a dash with 0 sur 0`() {
-        doReturn(GetAgentPerformanceResponse(AgentPerformancePeriod.LAST_12_MONTHS, listOf(VISITS_ONLY, SALE_12M)))
-            .whenever(agentClient).performance(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(VISITS_ONLY, SALE_12M)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
 
         val rental = render().selectFirst("#performance-RENTAL-card")!!
 
@@ -263,6 +263,43 @@ class PerformanceTemplateTest {
             rental.select(".performance-count").map { it.wholeText() },
         )
         assertFalse(rental.text().contains("0\u00A0%"))
+    }
+
+    @Test
+    fun `AC3 - the renamed stats response renders the Ma performance page unchanged`() {
+        val page = render()
+
+        assertEquals("Ma performance", page.selectFirst("h1")?.text())
+        val nav = page.selectFirst("nav.period-nav")!!
+        assertEquals(listOf("/performance", "/performance?period=all"), nav.select("a").map { it.attr("href") })
+
+        val rental = page.selectFirst("#performance-RENTAL-card")!!
+        assertEquals(
+            listOf("78\u00A0%", "57\u00A0%", "14\u00A0%", "73\u00A0%"),
+            rental.select(".performance-value").map { it.wholeText() },
+        )
+        assertEquals(
+            listOf("7 sur 9", "4 sur 7", "1 sur 7", "11 sur 15"),
+            rental.select(".performance-count").map { it.wholeText() },
+        )
+        assertEquals(
+            listOf("7", "2", "1", "4", "11"),
+            rental.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.text() },
+        )
+
+        val sale = page.selectFirst("#performance-SALE-card")!!
+        assertEquals(
+            listOf("83\u00A0%", "40\u00A0%", "20\u00A0%", "67\u00A0%"),
+            sale.select(".performance-value").map { it.wholeText() },
+        )
+        assertEquals(
+            listOf("5 sur 6", "2 sur 5", "1 sur 5", "4 sur 6"),
+            sale.select(".performance-count").map { it.wholeText() },
+        )
+        assertEquals(
+            listOf("5", "2", "1", "2", "4"),
+            sale.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.text() },
+        )
     }
 
     @Test

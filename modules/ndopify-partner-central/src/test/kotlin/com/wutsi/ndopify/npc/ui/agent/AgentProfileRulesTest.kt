@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.agent
 
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LISTING_APARTMENT
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.SPARSE_LISTING
@@ -43,19 +43,19 @@ class AgentProfileRulesTest {
     fun `AC1 - periodUrl orders default 12 months without period and all time with period all, keeping page and valid back`() {
         assertEquals(
             "/agent?id=30",
-            AgentProfileRules.periodUrl(30, AgentPerformancePeriod.LAST_12_MONTHS, 1, null),
+            AgentProfileRules.periodUrl(30, AgentStatsPeriod.LAST_12_MONTHS, 1, null),
         )
         assertEquals(
             "/agent?id=30&period=all",
-            AgentProfileRules.periodUrl(30, AgentPerformancePeriod.ALL_TIME, 1, null),
+            AgentProfileRules.periodUrl(30, AgentStatsPeriod.ALL_TIME, 1, null),
         )
         assertEquals(
             "/agent?id=30&page=2&back=/listings/501&period=all",
-            AgentProfileRules.periodUrl(30, AgentPerformancePeriod.ALL_TIME, 2, "/listings/501"),
+            AgentProfileRules.periodUrl(30, AgentStatsPeriod.ALL_TIME, 2, "/listings/501"),
         )
         assertEquals(
             "/agent?id=30&period=all",
-            AgentProfileRules.periodUrl(30, AgentPerformancePeriod.ALL_TIME, 1, "javascript:alert(1)"),
+            AgentProfileRules.periodUrl(30, AgentStatsPeriod.ALL_TIME, 1, "javascript:alert(1)"),
         )
     }
 

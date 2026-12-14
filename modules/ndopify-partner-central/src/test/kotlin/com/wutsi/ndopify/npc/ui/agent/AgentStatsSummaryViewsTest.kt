@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.npc.ui.agent
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.PERFORMANCES
@@ -16,16 +16,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class AgentPerformanceSummaryViewsTest {
+class AgentStatsSummaryViewsTest {
     private val formatter = TenantFixtures.FORMATTER
 
     private fun summary(
-        period: AgentPerformancePeriod = AgentPerformancePeriod.LAST_12_MONTHS,
+        period: AgentStatsPeriod = AgentStatsPeriod.LAST_12_MONTHS,
         own: Boolean = false,
-        performances: List<AgentPerformance>? = PERFORMANCES,
+        performances: List<AgentStats>? = PERFORMANCES,
         page: Int = 1,
         back: String? = null,
-    ) = AgentPerformanceSummaryViews.of(30, page, back, period, own, performances, formatter)
+    ) = AgentStatsSummaryViews.of(30, page, back, period, own, performances, formatter)
 
     @Test
     fun `AC1 - a peer profile is headed Performance while the own profile is headed Ma performance`() {
@@ -40,7 +40,7 @@ class AgentPerformanceSummaryViewsTest {
             peer.periods,
         )
 
-        val own = summary(period = AgentPerformancePeriod.ALL_TIME, own = true, page = 2, back = "/listings/501")
+        val own = summary(period = AgentStatsPeriod.ALL_TIME, own = true, page = 2, back = "/listings/501")
         assertEquals("Ma performance", own.heading)
         assertEquals(
             listOf(
@@ -68,16 +68,16 @@ class AgentPerformanceSummaryViewsTest {
         val rental = view.types[0]
         assertEquals(
             listOf(
-                AgentPerformanceRateView("Taux d'acceptation", "85\u00A0%"),
-                AgentPerformanceRateView("Taux de conversion", "73\u00A0%"),
-                AgentPerformanceRateView("Taux de visite réalisée", "82\u00A0%"),
+                AgentStatsRateView("Taux d'acceptation", "85\u00A0%"),
+                AgentStatsRateView("Taux de conversion", "73\u00A0%"),
+                AgentStatsRateView("Taux de visite réalisée", "82\u00A0%"),
             ),
             rental.rates,
         )
         assertEquals(
             listOf(
-                AgentPerformanceCountView("Mandats clôturés", "8"),
-                AgentPerformanceCountView("Visites réalisées", "18"),
+                AgentStatsCountView("Mandats clôturés", "8"),
+                AgentStatsCountView("Visites réalisées", "18"),
             ),
             rental.counts,
         )
@@ -85,16 +85,16 @@ class AgentPerformanceSummaryViewsTest {
         val sale = view.types[1]
         assertEquals(
             listOf(
-                AgentPerformanceRateView("Taux d'acceptation", "80\u00A0%"),
-                AgentPerformanceRateView("Taux de conversion", "50\u00A0%"),
-                AgentPerformanceRateView("Taux de visite réalisée", "63\u00A0%"),
+                AgentStatsRateView("Taux d'acceptation", "80\u00A0%"),
+                AgentStatsRateView("Taux de conversion", "50\u00A0%"),
+                AgentStatsRateView("Taux de visite réalisée", "63\u00A0%"),
             ),
             sale.rates,
         )
         assertEquals(
             listOf(
-                AgentPerformanceCountView("Mandats clôturés", "2"),
-                AgentPerformanceCountView("Visites réalisées", "5"),
+                AgentStatsCountView("Mandats clôturés", "2"),
+                AgentStatsCountView("Visites réalisées", "5"),
             ),
             sale.counts,
         )
@@ -102,7 +102,7 @@ class AgentPerformanceSummaryViewsTest {
 
     @Test
     fun `AC2 - a rate with a zero denominator shows an em dash`() {
-        val visitsMissing = AgentPerformance(
+        val visitsMissing = AgentStats(
             listingType = ListingType.RENTAL,
             answeredOffers = 1,
             acceptedOffers = 1,
@@ -122,7 +122,7 @@ class AgentPerformanceSummaryViewsTest {
 
     @Test
     fun `AC3 - both types are returned Location then Vente and a missing row is zero-filled`() {
-        val view = summary(performances = listOf(AgentPerformance(listingType = ListingType.UNKNOWN), SALE_12M, RENTAL_12M))
+        val view = summary(performances = listOf(AgentStats(listingType = ListingType.UNKNOWN), SALE_12M, RENTAL_12M))
 
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), view.types.map { it.listingType })
         assertTrue(view.types.all { it.active })
@@ -139,7 +139,7 @@ class AgentPerformanceSummaryViewsTest {
 
     @Test
     fun `all time period links mark Tout le temps current`() {
-        val view = summary(period = AgentPerformancePeriod.ALL_TIME, performances = PERFORMANCES_ALL_TIME)
+        val view = summary(period = AgentStatsPeriod.ALL_TIME, performances = PERFORMANCES_ALL_TIME)
 
         assertEquals(
             listOf(
@@ -189,7 +189,7 @@ class AgentPerformanceSummaryViewsTest {
         assertFalse(peer.emptyPeriod)
 
         val own = summary(
-            period = AgentPerformancePeriod.ALL_TIME,
+            period = AgentStatsPeriod.ALL_TIME,
             own = true,
             performances = null,
         )

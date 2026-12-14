@@ -1,8 +1,8 @@
 package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.agent.dto.Agent
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.service.TenantFixtures
@@ -33,8 +33,8 @@ class AgentProfileViewsTest {
         listings: AgentListingsPage? = page,
         listingImages: Map<Long, List<ListingImage>> = images,
         locations: Map<Long, Location> = LOCATIONS,
-        performance: List<AgentPerformance>? = PERFORMANCES,
-        period: AgentPerformancePeriod = AgentPerformancePeriod.LAST_12_MONTHS,
+        performance: List<AgentStats>? = PERFORMANCES,
+        period: AgentStatsPeriod = AgentStatsPeriod.LAST_12_MONTHS,
         own: Boolean = false,
         back: String? = null,
     ): AgentProfileView = AgentProfileViews.of(
@@ -72,7 +72,7 @@ class AgentProfileViewsTest {
     fun `of - the performance summary`() {
         val view = profile(
             performance = PERFORMANCES_ALL_TIME,
-            period = AgentPerformancePeriod.ALL_TIME,
+            period = AgentStatsPeriod.ALL_TIME,
             own = true,
             back = "/listings/501",
         )
