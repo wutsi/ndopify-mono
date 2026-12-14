@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.stats.server.service
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
 import java.util.Date
 
 /**
- * The live agent-performance read model (#708, PRD-003 §5): aggregate counts per transaction type, from the existing
+ * The live agent-stats read model (#708, PRD-003 §5): aggregate counts per transaction type, from the existing
  * assignment offers and the visits assigned to the agent, in the current tenant.
  *
  * Definitions (one place for both surfaces): answered offers are `ACCEPTED`, `DECLINED` and `EXPIRED` assignment
@@ -30,7 +30,7 @@ import java.util.Date
  * always both with zeros when empty; any other listing type is ignored.
  */
 @Service
-class AgentPerformanceService(
+class AgentStatsService(
     private val assignmentDao: AssignmentRepository,
     private val visitDao: VisitRepository,
     private val clock: Clock,
@@ -39,8 +39,8 @@ class AgentPerformanceService(
      * The agent's raw counts for Location then Vente, in that fixed order. [AssignmentRepository] and
      * [VisitRepository] are tenant-filtered by Hibernate: no row of another tenant is counted.
      */
-    fun get(agentId: Long, period: AgentPerformancePeriod): List<AgentPerformance> {
-        val from = if (period == AgentPerformancePeriod.ALL_TIME) {
+    fun get(agentId: Long, period: AgentStatsPeriod): List<AgentStats> {
+        val from = if (period == AgentStatsPeriod.ALL_TIME) {
             null
         } else {
             Date.from(
@@ -78,7 +78,7 @@ class AgentPerformanceService(
             }
         }
 
-        return listOf(rental.toPerformance(ListingType.RENTAL), sale.toPerformance(ListingType.SALE))
+        return listOf(rental.toStats(ListingType.RENTAL), sale.toStats(ListingType.SALE))
     }
 
     private fun counts(type: ListingType, rental: Counts, sale: Counts): Counts? =
@@ -98,7 +98,7 @@ class AgentPerformanceService(
         var assignedVisits = 0
         var completedVisits = 0
 
-        fun toPerformance(type: ListingType) = AgentPerformance(
+        fun toStats(type: ListingType) = AgentStats(
             listingType = type,
             answeredOffers = answeredOffers,
             acceptedOffers = acceptedOffers,

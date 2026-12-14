@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.npc.ui.agent
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.npc.ui.performance.PerformanceCopy
 import com.wutsi.ndopify.npc.ui.performance.PerformancePeriodLinkView
 import com.wutsi.ndopify.npc.ui.performance.PerformanceRules
@@ -15,20 +15,20 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * links nor cards. Otherwise [AgentProfileRules.periodUrl] keeps the viewed agent's id, page (above 1) and valid
  * back link in both period anchors.
  */
-object AgentPerformanceSummaryViews {
+object AgentStatsSummaryViews {
     /** [own] is true only when the viewed agent is the signed-in agent; it selects the *Ma performance* heading. */
     fun of(
         agentId: Long,
         page: Int,
         back: String?,
-        period: AgentPerformancePeriod,
+        period: AgentStatsPeriod,
         own: Boolean,
-        performances: List<AgentPerformance>?,
+        performances: List<AgentStats>?,
         formatter: TenantFormatter,
-    ): AgentPerformanceSummaryView {
+    ): AgentStatsSummaryView {
         val heading = if (own) PerformanceCopy.OWN_HEADING else PerformanceCopy.PEER_HEADING
         if (performances == null) {
-            return AgentPerformanceSummaryView(
+            return AgentStatsSummaryView(
                 heading = heading,
                 unavailable = true,
                 periods = emptyList(),
@@ -38,19 +38,19 @@ object AgentPerformanceSummaryViews {
         }
 
         val types = PerformanceRules.byType(performances).map { typeView(it, formatter) }
-        return AgentPerformanceSummaryView(
+        return AgentStatsSummaryView(
             heading = heading,
             unavailable = false,
             periods = listOf(
                 PerformancePeriodLinkView(
                     label = PerformanceCopy.PERIOD_12_MONTHS,
-                    href = AgentProfileRules.periodUrl(agentId, AgentPerformancePeriod.LAST_12_MONTHS, page, back),
-                    current = period != AgentPerformancePeriod.ALL_TIME,
+                    href = AgentProfileRules.periodUrl(agentId, AgentStatsPeriod.LAST_12_MONTHS, page, back),
+                    current = period != AgentStatsPeriod.ALL_TIME,
                 ),
                 PerformancePeriodLinkView(
                     label = PerformanceCopy.PERIOD_ALL_TIME,
-                    href = AgentProfileRules.periodUrl(agentId, AgentPerformancePeriod.ALL_TIME, page, back),
-                    current = period == AgentPerformancePeriod.ALL_TIME,
+                    href = AgentProfileRules.periodUrl(agentId, AgentStatsPeriod.ALL_TIME, page, back),
+                    current = period == AgentStatsPeriod.ALL_TIME,
                 ),
             ),
             types = types,
@@ -58,9 +58,9 @@ object AgentPerformanceSummaryViews {
         )
     }
 
-    private fun typeView(performance: AgentPerformance, formatter: TenantFormatter): AgentPerformanceTypeView {
+    private fun typeView(performance: AgentStats, formatter: TenantFormatter): AgentStatsTypeView {
         val active = PerformanceRules.active(performance)
-        return AgentPerformanceTypeView(
+        return AgentStatsTypeView(
             listingType = performance.listingType,
             label = PerformanceCopy.listingTypeLabel(performance.listingType),
             active = active,
@@ -69,27 +69,27 @@ object AgentPerformanceSummaryViews {
         )
     }
 
-    private fun rates(performance: AgentPerformance, formatter: TenantFormatter) = listOf(
-        AgentPerformanceRateView(
+    private fun rates(performance: AgentStats, formatter: TenantFormatter) = listOf(
+        AgentStatsRateView(
             label = PerformanceCopy.RATE_ACCEPTANCE,
             value = PerformanceRules.rate(performance.acceptedOffers, performance.answeredOffers, formatter),
         ),
-        AgentPerformanceRateView(
+        AgentStatsRateView(
             label = PerformanceCopy.RATE_CONVERSION,
             value = PerformanceRules.rate(performance.closedMandates, performance.mandatesTakenOn, formatter),
         ),
-        AgentPerformanceRateView(
+        AgentStatsRateView(
             label = PerformanceCopy.RATE_VISIT,
             value = PerformanceRules.rate(performance.completedVisits, performance.assignedVisits, formatter),
         ),
     )
 
-    private fun counts(performance: AgentPerformance, formatter: TenantFormatter) = listOf(
-        AgentPerformanceCountView(
+    private fun counts(performance: AgentStats, formatter: TenantFormatter) = listOf(
+        AgentStatsCountView(
             label = PerformanceCopy.CLOSED_MANDATES,
             value = formatter.count(performance.closedMandates.toLong()),
         ),
-        AgentPerformanceCountView(
+        AgentStatsCountView(
             label = PerformanceCopy.COMPLETED_VISITS,
             value = formatter.count(performance.completedVisits.toLong()),
         ),

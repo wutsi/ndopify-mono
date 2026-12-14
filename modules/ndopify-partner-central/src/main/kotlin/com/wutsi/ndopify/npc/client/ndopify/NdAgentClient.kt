@@ -1,11 +1,11 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.agent.dto.Agent
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.agent.dto.CreateAgentRequest
 import com.wutsi.ndopify.agent.dto.CreateAgentResponse
-import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
 import com.wutsi.ndopify.agent.dto.GetAgentResponse
+import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
@@ -69,15 +69,27 @@ class NdAgentClient(
         }
 
     /**
-     * The agent's [period] performance per transaction type (`GET /v1/agents/{id}/performance`). Any error propagates
-     * to the caller's unavailable fallback.
+     * The agent's [period] stats per transaction type (`GET /v1/agents/{id}/stats`). While an older server may still
+     * be deployed, a 404 from `/stats` retries the deprecated `/performance` alias with the same period; a 404 from
+     * the alias and any other error propagate to the caller's unavailable fallback.
      */
-    fun performance(agentId: Long, period: AgentPerformancePeriod): GetAgentPerformanceResponse =
+    fun stats(agentId: Long, period: AgentStatsPeriod): GetAgentStatsResponse =
+        try {
+            getStats(agentId, period, "/v1/agents/{id}/stats")
+        } catch (ex: HttpClientErrorException) {
+            if (ex.statusCode == HttpStatus.NOT_FOUND) {
+                getStats(agentId, period, "/v1/agents/{id}/performance")
+            } else {
+                throw ex
+            }
+        }
+
+    private fun getStats(agentId: Long, period: AgentStatsPeriod, path: String): GetAgentStatsResponse =
         rest.get()
-            .uri("/v1/agents/{id}/performance?period={period}", agentId, period.name)
+            .uri("$path?period={period}", agentId, period.name)
             .retrieve()
-            .body<GetAgentPerformanceResponse>()
-            ?: GetAgentPerformanceResponse()
+            .body<GetAgentStatsResponse>()
+            ?: GetAgentStatsResponse()
 
     /** Updates the agent's profile: a null field is left unchanged, so an empty biography is sent as `""`. */
     fun update(id: Long, request: UpdateAgentRequest) {

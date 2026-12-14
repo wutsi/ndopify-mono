@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.agent.dto.Agent
-import com.wutsi.ndopify.agent.dto.AgentPerformance
+import com.wutsi.ndopify.agent.dto.AgentStats
 import com.wutsi.ndopify.agent.dto.AgentType
 import com.wutsi.ndopify.agent.dto.ExperienceLevel
 import com.wutsi.ndopify.listing.dto.FurnitureType
@@ -97,7 +97,7 @@ object AgentProfileFixtures {
     val LISTINGS = listOf(LISTING_APARTMENT, LISTING_STUDIO, LISTING_HOUSE)
 
     /** The approved synthetic peer sample (PRIV-19): Clarisse's trailing-12-month rows. */
-    val RENTAL_12M = AgentPerformance(
+    val RENTAL_12M = AgentStats(
         listingType = ListingType.RENTAL,
         answeredOffers = 13,
         acceptedOffers = 11,
@@ -108,7 +108,7 @@ object AgentProfileFixtures {
         assignedVisits = 22,
         completedVisits = 18,
     )
-    val SALE_12M = AgentPerformance(
+    val SALE_12M = AgentStats(
         listingType = ListingType.SALE,
         answeredOffers = 5,
         acceptedOffers = 4,
@@ -119,7 +119,7 @@ object AgentProfileFixtures {
         assignedVisits = 8,
         completedVisits = 5,
     )
-    val RENTAL_ALL_TIME = AgentPerformance(
+    val RENTAL_ALL_TIME = AgentStats(
         listingType = ListingType.RENTAL,
         answeredOffers = 23,
         acceptedOffers = 20,
@@ -130,7 +130,7 @@ object AgentProfileFixtures {
         assignedVisits = 30,
         completedVisits = 24,
     )
-    val SALE_ALL_TIME = AgentPerformance(
+    val SALE_ALL_TIME = AgentStats(
         listingType = ListingType.SALE,
         answeredOffers = 10,
         acceptedOffers = 8,
@@ -141,8 +141,8 @@ object AgentProfileFixtures {
         assignedVisits = 12,
         completedVisits = 9,
     )
-    val ZERO_RENTAL = AgentPerformance(listingType = ListingType.RENTAL)
-    val ZERO_SALE = AgentPerformance(listingType = ListingType.SALE)
+    val ZERO_RENTAL = AgentStats(listingType = ListingType.RENTAL)
+    val ZERO_SALE = AgentStats(listingType = ListingType.SALE)
     val PERFORMANCES = listOf(RENTAL_12M, SALE_12M)
     val PERFORMANCES_ALL_TIME = listOf(RENTAL_ALL_TIME, SALE_ALL_TIME)
 

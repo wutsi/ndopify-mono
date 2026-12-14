@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.npc.ui.performance
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import kotlin.test.Test
@@ -15,12 +15,12 @@ class PerformanceRulesTest {
 
     @Test
     fun `AC4 - ?period=all selects all time while default, 12m and unknown select 12 months`() {
-        assertEquals(AgentPerformancePeriod.ALL_TIME, PerformanceRules.period("all"))
-        assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, PerformanceRules.period(null))
-        assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, PerformanceRules.period("12m"))
-        assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, PerformanceRules.period("unknown"))
-        assertEquals("/performance", PerformanceRules.url(AgentPerformancePeriod.LAST_12_MONTHS))
-        assertEquals("/performance?period=all", PerformanceRules.url(AgentPerformancePeriod.ALL_TIME))
+        assertEquals(AgentStatsPeriod.ALL_TIME, PerformanceRules.period("all"))
+        assertEquals(AgentStatsPeriod.LAST_12_MONTHS, PerformanceRules.period(null))
+        assertEquals(AgentStatsPeriod.LAST_12_MONTHS, PerformanceRules.period("12m"))
+        assertEquals(AgentStatsPeriod.LAST_12_MONTHS, PerformanceRules.period("unknown"))
+        assertEquals("/performance", PerformanceRules.url(AgentStatsPeriod.LAST_12_MONTHS))
+        assertEquals("/performance?period=all", PerformanceRules.url(AgentStatsPeriod.ALL_TIME))
     }
 
     @Test
@@ -54,9 +54,9 @@ class PerformanceRulesTest {
 
     @Test
     fun `byType - Location then Vente, missing row zero-filled and unknown types ignored`() {
-        val rental = AgentPerformance(listingType = ListingType.RENTAL, answeredOffers = 9)
-        val sale = AgentPerformance(listingType = ListingType.SALE, answeredOffers = 6)
-        val unknown = AgentPerformance(listingType = ListingType.UNKNOWN, answeredOffers = 3)
+        val rental = AgentStats(listingType = ListingType.RENTAL, answeredOffers = 9)
+        val sale = AgentStats(listingType = ListingType.SALE, answeredOffers = 6)
+        val unknown = AgentStats(listingType = ListingType.UNKNOWN, answeredOffers = 3)
 
         assertEquals(
             listOf(ListingType.RENTAL, ListingType.SALE),
@@ -74,7 +74,7 @@ class PerformanceRulesTest {
 
     @Test
     fun `active - answered offers, mandates took on or assigned visits`() {
-        val inactive = AgentPerformance(listingType = ListingType.RENTAL)
+        val inactive = AgentStats(listingType = ListingType.RENTAL)
         assertFalse(PerformanceRules.active(inactive))
         assertTrue(PerformanceRules.active(inactive.copy(answeredOffers = 1)))
         assertTrue(PerformanceRules.active(inactive.copy(mandatesTakenOn = 1)))

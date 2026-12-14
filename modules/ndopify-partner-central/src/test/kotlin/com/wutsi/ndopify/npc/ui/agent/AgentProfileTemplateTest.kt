@@ -5,9 +5,9 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.agent.dto.AgentType
-import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
+import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
@@ -60,11 +60,11 @@ class AgentProfileTemplateTest {
         doReturn(SearchListingResponse(listings = LISTINGS, total = 6)).whenever(listingClient).searchByAgent(any(), any(), any())
         doReturn(emptyList<ListingImage>()).whenever(listingClient).images(any())
         doReturn(
-            GetAgentPerformanceResponse(
-                period = AgentPerformancePeriod.LAST_12_MONTHS,
+            GetAgentStatsResponse(
+                period = AgentStatsPeriod.LAST_12_MONTHS,
                 performances = AgentProfileFixtures.PERFORMANCES,
             ),
-        ).whenever(agentClient).performance(any(), any())
+        ).whenever(agentClient).stats(any(), any())
         parallel = Parallel()
 
         val engine = SpringTemplateEngine().apply {
@@ -300,6 +300,35 @@ class AgentProfileTemplateTest {
     }
 
     @Test
+    fun `AC3 - the renamed stats response renders the compact profile section unchanged`() {
+        val page = render()
+
+        val section = page.selectFirst("#performance")!!
+        val hero = page.selectFirst("header.agent-hero")!!
+        val listings = page.selectFirst("#listings")!!
+        assertTrue(hero.elementSiblingIndex() < section.elementSiblingIndex())
+        assertTrue(section.elementSiblingIndex() < listings.elementSiblingIndex())
+        assertEquals("Performance", section.selectFirst("h2")?.text())
+        val nav = section.selectFirst("nav.period-nav")!!
+        assertEquals(listOf("12 derniers mois", "Tout le temps"), nav.select("a").map { it.text() })
+        assertEquals(listOf("/agent?id=30", "/agent?id=30&period=all"), nav.select("a").map { it.attr("href") })
+
+        val cards = section.select(".performance-types section.card.performance-card")
+        assertEquals(2, cards.size)
+        val labels = listOf(
+            "Taux d'acceptation",
+            "Taux de conversion",
+            "Taux de visite réalisée",
+            "Mandats clôturés",
+            "Visites réalisées",
+        )
+        assertEquals(labels, terms(cards[0]))
+        assertEquals(listOf("85\u00A0%", "73\u00A0%", "82\u00A0%", "8", "18"), values(cards[0]))
+        assertEquals(labels, terms(cards[1]))
+        assertEquals(listOf("80\u00A0%", "50\u00A0%", "63\u00A0%", "2", "5"), values(cards[1]))
+    }
+
+    @Test
     fun `AC2 - active Location and Vente cards show the three rates and the two counts`() {
         val page = render()
 
@@ -335,14 +364,14 @@ class AgentProfileTemplateTest {
     @Test
     fun `AC2 - a zero-denominator rate shows an em dash`() {
         doReturn(
-            GetAgentPerformanceResponse(
-                AgentPerformancePeriod.LAST_12_MONTHS,
+            GetAgentStatsResponse(
+                AgentStatsPeriod.LAST_12_MONTHS,
                 listOf(
                     AgentProfileFixtures.RENTAL_12M.copy(assignedVisits = 0, completedVisits = 0),
                     AgentProfileFixtures.SALE_12M,
                 ),
             ),
-        ).whenever(agentClient).performance(any(), any())
+        ).whenever(agentClient).stats(any(), any())
 
         val page = render()
 
@@ -355,11 +384,11 @@ class AgentProfileTemplateTest {
     @Test
     fun `AC3 - the all-time figures render when ?period=all`() {
         doReturn(
-            GetAgentPerformanceResponse(
-                AgentPerformancePeriod.ALL_TIME,
+            GetAgentStatsResponse(
+                AgentStatsPeriod.ALL_TIME,
                 AgentProfileFixtures.PERFORMANCES_ALL_TIME,
             ),
-        ).whenever(agentClient).performance(30L, AgentPerformancePeriod.ALL_TIME)
+        ).whenever(agentClient).stats(30L, AgentStatsPeriod.ALL_TIME)
 
         val page = render(period = "all")
 
@@ -377,11 +406,11 @@ class AgentProfileTemplateTest {
     @Test
     fun `AC4 - inactive type and empty period render Aucune activité`() {
         doReturn(
-            GetAgentPerformanceResponse(
-                AgentPerformancePeriod.LAST_12_MONTHS,
+            GetAgentStatsResponse(
+                AgentStatsPeriod.LAST_12_MONTHS,
                 listOf(AgentProfileFixtures.RENTAL_12M, AgentProfileFixtures.ZERO_SALE),
             ),
-        ).whenever(agentClient).performance(any(), any())
+        ).whenever(agentClient).stats(any(), any())
 
         val partial = render()
         val partialCards = partial.select("#performance .performance-types section.card.performance-card")
@@ -392,11 +421,11 @@ class AgentProfileTemplateTest {
         assertFalse(partialCards[1].text().contains("0\u00A0%"))
 
         doReturn(
-            GetAgentPerformanceResponse(
-                AgentPerformancePeriod.LAST_12_MONTHS,
+            GetAgentStatsResponse(
+                AgentStatsPeriod.LAST_12_MONTHS,
                 listOf(AgentProfileFixtures.ZERO_RENTAL, AgentProfileFixtures.ZERO_SALE),
             ),
-        ).whenever(agentClient).performance(any(), any())
+        ).whenever(agentClient).stats(any(), any())
 
         val empty = render()
         val alert = empty.selectFirst("#performance .alert--info")!!
@@ -418,7 +447,7 @@ class AgentProfileTemplateTest {
     @Test
     fun `AC5 - an unavailable performance read keeps the rest of the profile`() {
         doThrow(ResourceAccessException("timeout contacting ndopify-server"))
-            .whenever(agentClient).performance(any(), any())
+            .whenever(agentClient).stats(any(), any())
 
         val result = mvc.perform(get("/agent?id=30")).andReturn()
         val page = Jsoup.parse(result.response.contentAsString)

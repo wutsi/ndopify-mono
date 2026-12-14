@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.npc.ui.agent
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
@@ -113,9 +113,9 @@ class AgentProfileController(
     }
 
     /** The viewed agent's performance; null when the secondary read fails, leaving the profile rendered. */
-    private fun performance(agentId: Long, period: AgentPerformancePeriod): List<AgentPerformance>? =
+    private fun performance(agentId: Long, period: AgentStatsPeriod): List<AgentStats>? =
         try {
-            agentClient.performance(agentId, period).performances
+            agentClient.stats(agentId, period).performances
         } catch (ex: RestClientException) {
             LOGGER.warn("No performance for agent $agentId: ${ex.message}")
             null

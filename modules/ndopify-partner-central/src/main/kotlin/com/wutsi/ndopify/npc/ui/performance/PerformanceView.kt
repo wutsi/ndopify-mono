@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.performance
 
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 
 /** One period anchor of *Ma performance*: its French label, its URL and whether it is the selected period. */
@@ -39,7 +39,7 @@ data class PerformanceTypeView(
  * and [emptyPeriod] is true when neither type is active.
  */
 data class PerformanceView(
-    val period: AgentPerformancePeriod,
+    val period: AgentStatsPeriod,
     val periods: List<PerformancePeriodLinkView>,
     val types: List<PerformanceTypeView>,
     val emptyPeriod: Boolean,

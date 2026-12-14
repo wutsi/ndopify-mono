@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.npc.ui.performance
 
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import java.math.BigDecimal
@@ -23,17 +23,17 @@ object PerformanceRules {
      * The performance rows of Location (`RENTAL`) then Vente (`SALE`), in that order: a missing type is zero-filled
      * and any other listing type is ignored.
      */
-    fun byType(performances: List<AgentPerformance>?): List<AgentPerformance> =
+    fun byType(performances: List<AgentStats>?): List<AgentStats> =
         TYPES.map { type ->
-            performances?.firstOrNull { it.listingType == type } ?: AgentPerformance(listingType = type)
+            performances?.firstOrNull { it.listingType == type } ?: AgentStats(listingType = type)
         }
 
-    fun period(value: String?): AgentPerformancePeriod =
-        if (value == ALL_TIME_VALUE) AgentPerformancePeriod.ALL_TIME else AgentPerformancePeriod.LAST_12_MONTHS
+    fun period(value: String?): AgentStatsPeriod =
+        if (value == ALL_TIME_VALUE) AgentStatsPeriod.ALL_TIME else AgentStatsPeriod.LAST_12_MONTHS
 
     /** The page URL of [period]: `/performance` for the default 12 months, `/performance?period=all` for all time. */
-    fun url(period: AgentPerformancePeriod): String =
-        if (period == AgentPerformancePeriod.ALL_TIME) "/performance?period=all" else "/performance"
+    fun url(period: AgentStatsPeriod): String =
+        if (period == AgentStatsPeriod.ALL_TIME) "/performance?period=all" else "/performance"
 
     /** The whole percentage of [numerator] over [denominator], rounded half-up; null at a zero denominator. */
     fun percent(numerator: Int, denominator: Int): Int? {
@@ -55,6 +55,6 @@ object PerformanceRules {
         "${formatter.count(numerator.toLong())} sur ${formatter.count(denominator.toLong())}"
 
     /** True when the type has answered offers, mandates took on or assigned visits. */
-    fun active(performance: AgentPerformance): Boolean =
+    fun active(performance: AgentStats): Boolean =
         performance.answeredOffers > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
 }

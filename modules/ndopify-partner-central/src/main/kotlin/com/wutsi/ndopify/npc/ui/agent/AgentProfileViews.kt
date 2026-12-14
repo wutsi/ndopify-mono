@@ -1,8 +1,8 @@
 package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.agent.dto.Agent
-import com.wutsi.ndopify.agent.dto.AgentPerformance
-import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.AgentStats
+import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.npc.ui.join.JoinRules
@@ -27,8 +27,8 @@ object AgentProfileViews {
         listings: AgentListingsPage?,
         images: Map<Long, List<ListingImage>>,
         locations: Map<Long, Location>,
-        performance: List<AgentPerformance>?,
-        period: AgentPerformancePeriod,
+        performance: List<AgentStats>?,
+        period: AgentStatsPeriod,
         own: Boolean,
         formatter: TenantFormatter,
         back: String?,
@@ -58,7 +58,7 @@ object AgentProfileViews {
             prevUrl = if (page > 1) AgentProfileRules.pageUrl(agent.id, page - 1, back) else null,
             nextUrl = if (page < pages) AgentProfileRules.pageUrl(agent.id, page + 1, back) else null,
             listingsUnavailable = listings == null,
-            performance = AgentPerformanceSummaryViews.of(
+            performance = AgentStatsSummaryViews.of(
                 agent.id,
                 page,
                 back,

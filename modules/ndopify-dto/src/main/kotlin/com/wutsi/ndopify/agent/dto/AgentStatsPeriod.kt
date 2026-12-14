@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.agent.dto
 
-/** The window an agent's performance is read over. */
-enum class AgentPerformancePeriod {
+/** The window an agent's stats are read over. */
+enum class AgentStatsPeriod {
     UNKNOWN,
 
     /**

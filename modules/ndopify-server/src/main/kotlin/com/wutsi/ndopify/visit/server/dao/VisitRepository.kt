@@ -27,7 +27,7 @@ interface MandateVisitCount {
 }
 
 /** Number of visits assigned to an agent, by listing type and visit status. */
-interface AgentPerformanceVisitCount {
+interface AgentStatsVisitCount {
     val listingType: ListingType
     val status: VisitStatus
     val total: Long
@@ -161,7 +161,7 @@ interface VisitRepository : CrudRepository<VisitEntity, Long>, JpaSpecificationE
             "WHERE v.agentId = :agentId AND (:from IS NULL OR v.createdAt >= :from) " +
             "GROUP BY l.listingType, v.status"
     )
-    fun countByAgentIdSince(agentId: Long, from: Date?): List<AgentPerformanceVisitCount>
+    fun countByAgentIdSince(agentId: Long, from: Date?): List<AgentStatsVisitCount>
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM VisitEntity v WHERE v.id = :id")
