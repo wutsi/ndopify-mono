@@ -45,9 +45,10 @@ and never reach production.
   `GetAgentPerformanceResponse`/`AgentPerformance`, `GET /v1/agents/{id}/performance` and `NdAgentClient.performance`
   unchanged. Rates come from the returned counts through #708's `PerformanceRules.rate` (half-up whole percentage with
   a no-break space before `%`, or `—` at a zero denominator); inactive types through `PerformanceRules.active`; type
-  rows in `RENTAL` (Location) then `SALE` (Vente) order through one shared `PerformanceRules.byType`; French labels and
-  shared status messages through one `PerformanceCopy`/fragment source used by both surfaces. Never duplicate the
-  percentage rule, metric definitions or user-visible performance copy in the profile.
+  rows in `RENTAL` (Location) then `SALE` (Vente) order through one shared `PerformanceRules.byType`; French labels
+  through one `PerformanceCopy` and the shared status messages through the one `performance-states` fragment, each
+  defined once and used by both surfaces. Never duplicate the percentage rule, metric definitions or user-visible
+  performance copy in the profile, and never mirror a fragment's status message as a Kotlin constant.
 - **Access and isolation (AUTH-1, AUTH-2, AUTH-3, AUTH-4, AUTH-7, TEN-1, TEN-2):** `/agent` stays authenticated by
   the existing `SecurityConfiguration` (no public path added); the viewed agent comes only from `id`, the viewer only
   from `CurrentAgent`; an unknown or another tenant's agent keeps the existing 404 *Agent introuvable* panel with no
@@ -86,9 +87,10 @@ and never reach production.
 
 1. **Definitions or labels drift between *Ma performance* and the profile.** The profile must not compute a rate,
    parse a period, normalise the two type rows or spell a shared French label on its own. It calls `PerformanceRules`'s
-   one rate/`byType`/`active`/`period` logic and `PerformanceCopy`/shared fragments; a zero denominator shows `—`, the
-   half-up `%` keeps its no-break space, and a type with no activity shows *Aucune activité*, never `0 %`. Pinned by
-   `AgentPerformanceSummaryViewsTest` and `AgentProfileTemplateTest` AC2/AC4.
+   one rate/`byType`/`active`/`period` logic, `PerformanceCopy` for labels and the shared `performance-states` fragments
+   for the status messages (no status-message constants in `PerformanceCopy`, DRY-1/YAGNI-2); a zero denominator shows
+   `—`, the half-up `%` keeps its no-break space, and a type with no activity shows *Aucune activité*, never `0 %`.
+   Pinned by `AgentPerformanceSummaryViewsTest` and `AgentProfileTemplateTest` AC2/AC4.
 2. **A failed performance read breaks the profile or leaks internals.** The performance read is a secondary read in the
    parallel wave after the agent is known: catch `RestClientException`, log only the agent id and status/message, keep
    the hero, account menu, listings and *À propos*, render the warning sentence with no stack trace or server body, and
@@ -134,7 +136,8 @@ rows so the profile cannot duplicate #708's labels or formulas.
   `docs/prd/003-agent-metrics/prototype/agent.html`, `agent-own.html`, `assets/css/performance.css` and
   `assets/js/prototype.js`.
 - Produces:
-  - `PerformanceCopy` object in `com.wutsi.ndopify.npc.ui.performance` holding the shared French strings:
+  - `PerformanceCopy` object in `com.wutsi.ndopify.npc.ui.performance` holding the shared French labels and
+    definitions (no status-message constants):
     `OWN_HEADING = "Ma performance"`, `PEER_HEADING = "Performance"`, `PERIOD_12_MONTHS = "12 derniers mois"`,
     `PERIOD_ALL_TIME = "Tout le temps"`, `RATE_ACCEPTANCE = "Taux d'acceptation"`,
     `RATE_CONVERSION = "Taux de conversion"`, `RATE_CANCELLATION = "Taux d'annulation"`,
@@ -143,19 +146,20 @@ rows so the profile cannot duplicate #708's labels or formulas.
     `DEFINITION_CANCELLATION = "Annulés sur mandats pris en charge"`,
     `DEFINITION_VISIT = "Visites réalisées sur visites attribuées"`, `CLOSED_MANDATES = "Mandats clôturés"`,
     `COMPLETED_VISITS = "Visites réalisées"`, `MANDATES_TAKEN_ON = "Mandats pris en charge"`,
-    `IN_PROGRESS = "En cours"`, `CANCELLED = "Annulés"`, `CLOSED = "Clôturés"`, `NO_ACTIVITY = "Aucune activité"`,
-    `EMPTY_PERIOD = "Pas encore d'activité sur cette période"`,
-    `EMPTY_PERIOD_LINE = "Les statistiques apparaissent après avoir accepté et clos des mandats et réalisé des visites."`,
-    `UNAVAILABLE = "Performance indisponible pour le moment. Réessayez plus tard."`, `RETRY = "Réessayer"`, and
+    `IN_PROGRESS = "En cours"`, `CANCELLED = "Annulés"`, `CLOSED = "Clôturés"`, and
     `fun listingTypeLabel(type: ListingType): String` returning `"Location"` for `RENTAL`, `"Vente"` for `SALE` and
     the type's name otherwise.
   - `PerformanceRules.byType(performances: List<AgentPerformance>?): List<AgentPerformance>` returning exactly the
     `RENTAL` then `SALE` rows, filling a missing row and ignoring unknown listing types.
-  - `templates/fragments/performance-states.html` with fragments `unavailable` (`.alert.alert--warning` +
-    `~{fragments/icon :: warning}` + `Performance indisponible pour le moment. Réessayez plus tard.`),
-    `emptyPeriod(line)` (`.alert.alert--info` + `~{fragments/icon :: info}` + title
+  - `templates/fragments/performance-states.html`, the single source of the status-message copy, with fragments
+    `unavailable(retryUrl)` (`.alert.alert--warning` + `~{fragments/icon :: warning}` +
+    `Performance indisponible pour le moment. Réessayez plus tard.`, plus a *Réessayer* link to `retryUrl` only when
+    `retryUrl` is non-null), `emptyPeriod(line)` (`.alert.alert--info` + `~{fragments/icon :: info}` + title
     `Pas encore d'activité sur cette période`, plus `Les statistiques apparaissent après avoir accepté et clos des
-    mandats et réalisé des visites.` only when `line` is true) and `noActivity` (`<p>Aucune activité</p>`).
+    mandats et réalisé des visites.` only when `line` is true) and `noActivity` (`<p>Aucune activité</p>`). The
+    status messages (*Aucune activité*, *Pas encore d'activité sur cette période*, its explanation line,
+    *Performance indisponible pour le moment. Réessayez plus tard.*, *Réessayer*) exist only as literals in this
+    fragment — no Kotlin constants in `PerformanceCopy` or elsewhere duplicate them.
 
 - [ ] **Step 1: Port the standing prototype screens.** Create
   `docs/prototype/partner-central/v2/agent-own.html` from the approved `agent-own.html` (own-profile heading *Ma
@@ -177,13 +181,15 @@ rows so the profile cannot duplicate #708's labels or formulas.
   `agent.html?state=no-activity`, `agent.html?state=unavailable`, `agent-own.html`, `agent-own.html?period=all` and
   `performance.html` at 390, 768 and 1440 px with JavaScript on and off. Expected: the approved design, the two cards
   side by side at every width, no horizontal scroll at 390 px, no console error, default 12 months with JavaScript off.
-- [ ] **Step 3: Centralise the shared performance copy and type rows.** Create `PerformanceCopy.kt` with the strings
-  and `listingTypeLabel` above. Refactor #708's `PerformanceViews.kt` to build its labels/definitions from
-  `PerformanceCopy` and its type rows from the new `PerformanceRules.byType`, so no French performance label still lives
-  only in `PerformanceViews` and no row-normalisation logic exists twice. Keep `PerformanceViews.of`'s signature and
-  behavior unchanged. Create `templates/fragments/performance-states.html` with the three fragments above, and replace
-  the inline unavailable alert, empty-period alert and `<p>Aucune activité</p>` in `templates/performance.html` with
-  `th:replace` calls (`unavailable`, `emptyPeriod(true)`, `noActivity`), keeping the rendered HTML identical.
+- [ ] **Step 3: Centralise the shared performance copy and type rows.** Create `PerformanceCopy.kt` with the label and
+  definition constants and `listingTypeLabel` above — no constants for the status messages, which belong only to the
+  fragment. Refactor #708's `PerformanceViews.kt` to build its labels/definitions from `PerformanceCopy` and its type
+  rows from the new `PerformanceRules.byType`, so no French performance label still lives only in `PerformanceViews` and
+  no row-normalisation logic exists twice. Keep `PerformanceViews.of`'s signature and behavior unchanged. Create
+  `templates/fragments/performance-states.html` with the three fragments above as the single source of the status
+  messages, and replace the inline unavailable alert, empty-period alert and `<p>Aucune activité</p>` in
+  `templates/performance.html` with `th:replace` calls (`unavailable(${view.retryUrl})`, `emptyPeriod(true)`,
+  `noActivity`), keeping the rendered HTML identical. Do not add Kotlin constants mirroring the fragment's strings.
 - [ ] **Step 4: Verify the #708 surface unchanged.** From `modules/ndopify-partner-central` run
   `mvn -Pfast test -Dtest='PerformanceRulesTest,PerformanceViewsTest,PerformanceControllerTest,PerformanceTemplateTest'`.
   Expected: PASS — the shared copy/fragment refactor changed no *Ma performance* behavior or rendered markup.
@@ -329,8 +335,8 @@ Build the compact profile section's model as pure functions with unit tests, reu
 
 **Interfaces:**
 - Consumes: `AgentProfileView.performance` (`AgentPerformanceSummaryView` from Task 2) and the shared fragments
-  `fragments/performance-states.html` (`unavailable`, `emptyPeriod(line)`, `noActivity`) from Task 1, plus existing
-  `fragments/head`, `fragments/site-header`, `fragments/icon`.
+  `fragments/performance-states.html` (`unavailable(retryUrl)`, `emptyPeriod(line)`, `noActivity`) from Task 1, plus
+  existing `fragments/head`, `fragments/site-header`, `fragments/icon`.
 - Produces: `templates/agent.html` with `<body data-page="agent">`, the container `<div class="column column--wide">`,
   the *Performance* section (`<section class="section" id="performance" aria-labelledby="performance-title">` with
   `<h2 id="performance-title" th:text="${profile.performance.heading}">Performance</h2>`) rendered for an existing
@@ -371,7 +377,7 @@ Build the compact profile section's model as pure functions with unit tests, reu
 - [ ] **Step 2: Port the section into the template.** Widen `<div class="column">` to
   `<div class="column column--wide">`. Insert the Performance section inside `article[data-agent]` right after the hero
   `</header>`: heading from `profile.performance.heading`; when `profile.performance.unavailable`, render
-  `<div th:replace="~{fragments/performance-states :: unavailable}"></div>`; otherwise render the period nav looping
+  `<div th:replace="~{fragments/performance-states :: unavailable(null)}"></div>`; otherwise render the period nav looping
   `profile.performance.periods` (label, href, `aria-current` when current), the empty-period info alert
   `<div th:if="${profile.performance.emptyPeriod}" th:replace="~{fragments/performance-states :: emptyPeriod(false)}"></div>`,
   and `<div class="performance-types">` over `profile.performance.types`: each `<section class="card performance-card"
@@ -404,16 +410,19 @@ Build the compact profile section's model as pure functions with unit tests, reu
   `grep -rn "prototype.js\|data-screen-state\|?state=" modules/ndopify-partner-central/src/main/resources/templates/agent.html modules/ndopify-partner-central/src/main/resources/templates/fragments/performance-states.html`
   and confirm it prints nothing. Confirm `templates/agent.html` has no `.performance-definition` or
   `.performance-count`, no `Taux d'annulation`, no rank/score, and uses only shared fragments for *Aucune activité*,
-  the empty-period alert and the unavailable alert. Confirm no CSS/JS file changed unless required to reuse an existing
-  rule, and no new hex/px/token was added.
+  the empty-period alert and the unavailable alert; confirm `PerformanceCopy` declares no constants mirroring those
+  fragment literals (`NO_ACTIVITY`, `EMPTY_PERIOD`, `EMPTY_PERIOD_LINE`, `UNAVAILABLE`, `RETRY`). Confirm no CSS/JS
+  file changed unless required to reuse an existing rule, and no new hex/px/token was added.
 - [ ] **Step 3: Audit the read path, scope and dependencies.** Run `git diff --stat origin/main` and confirm only
   `ndopify-partner-central` and `docs/prototype/partner-central/v2/` files changed: no `modules/ndopify-server`,
   `modules/ndopify-dto`, migration, `docs/prd/003-agent-metrics/README.md` or `docs/prd/README.md` change. Confirm
   `PerformanceRules.rate`, `active`, `byType`, `period` and `PerformanceCopy` are shared by
-  `PerformanceViews` and `AgentPerformanceSummaryViews` (no duplicated formula or French label), the profile read uses
-  `GET /v1/agents/{id}/performance` via `NdAgentClient.performance` only (no new endpoint or client), and
-  `AgentProfileController` catches `RestClientException` without logging a response body. Confirm #709's `blockedBy`
-  link to #708 is intact and no parent/closed story is linked.
+  `PerformanceViews` and `AgentPerformanceSummaryViews` (no duplicated formula or French label, and no status-message
+  constants duplicating the shared fragment), the profile read uses `GET /v1/agents/{id}/performance` via
+  `NdAgentClient.performance` only (no new endpoint or client), and `AgentProfileController` catches
+  `RestClientException` without logging a response body. Confirm the story links every open story-level prerequisite
+  and no parent or closed story (`#708`, the only prerequisite, is closed and merged; remove any stale `blockedBy`
+  link to it).
 
 ---
 
@@ -433,7 +442,8 @@ Build the compact profile section's model as pure functions with unit tests, reu
   `emptyPeriod`) match the template bindings; `PerformancePeriodLinkView` is reused from #708's `ui/performance` view
   model; `AgentPerformanceTypeView` (`listingType`, `label`, `active`, `rates`, `counts`) matches Task 4's loops;
   `AgentProfileViews.of`'s added parameters (`performance`, `period`, `own`) match Task 3's call;
-  `PerformanceRules.byType`/`rate`/`active`/`period` and `PerformanceCopy` names are consistent across tasks.
+  `PerformanceRules.byType`/`rate`/`active`/`period` and `PerformanceCopy` names are consistent across tasks; the
+  status messages live only as literals in `fragments/performance-states.html`, with no `PerformanceCopy` constants.
 
 ## QA
 
