@@ -195,7 +195,7 @@ without their definition on the full page; no colour-only signal.
 
 ## 11. Handoff to design
 
-- **Story:** not filed · PRD-003
+- **Story:** #707 · PRD-003
 - **Module(s):** `ndopify-server` (agent performance read model, access), `ndopify-dto` (shared metrics contract if
   needed), `ndopify-partner-central` (*Ma performance* page, *Performance* section on the agent profile)
 - **Prototype directory:** `docs/prd/003-agent-metrics/prototype/`
