@@ -1,8 +1,10 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.agent.dto.Agent
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.agent.dto.CreateAgentRequest
 import com.wutsi.ndopify.agent.dto.CreateAgentResponse
+import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
 import com.wutsi.ndopify.agent.dto.GetAgentResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
 import org.springframework.beans.factory.annotation.Value
@@ -65,6 +67,17 @@ class NdAgentClient(
         } catch (ex: HttpClientErrorException) {
             if (ex.statusCode == HttpStatus.NOT_FOUND) null else throw ex
         }
+
+    /**
+     * The agent's [period] performance per transaction type (`GET /v1/agents/{id}/performance`). Any error propagates
+     * to the caller's unavailable fallback.
+     */
+    fun performance(agentId: Long, period: AgentPerformancePeriod): GetAgentPerformanceResponse =
+        rest.get()
+            .uri("/v1/agents/{id}/performance?period={period}", agentId, period.name)
+            .retrieve()
+            .body<GetAgentPerformanceResponse>()
+            ?: GetAgentPerformanceResponse()
 
     /** Updates the agent's profile: a null field is left unchanged, so an empty biography is sent as `""`. */
     fun update(id: Long, request: UpdateAgentRequest) {

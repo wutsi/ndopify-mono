@@ -125,7 +125,6 @@ class ProfileTemplateTest {
         assertNull(page.selectFirst("[data-profile]")) // A complete profile: nothing to show
         assertFalse(page.text().contains("Démarcheur à Douala"))
         assertNull(page.selectFirst("[data-kyc-banner]"))
-        assertEquals("/profile", page.select(".user-menu__item").first()?.attr("href"))
         assertNull(page.selectFirst("[data-user-email]"))
         assertEquals(AGENT.party.photoUrl, page.selectFirst("[data-user-photo]")?.attr("src"))
         assertNull(page.selectFirst("[data-user-initials]"))

@@ -1,0 +1,174 @@
+package com.wutsi.ndopify.npc.ui.performance
+
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.RENTAL_12M
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.RENTAL_ALL_TIME
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.SALE_12M
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.SALE_ALL_TIME
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.VISITS_ONLY
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.ZERO_RENTAL
+import com.wutsi.ndopify.npc.ui.performance.PerformanceViewFixtures.ZERO_SALE
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class PerformanceViewsTest {
+    private val formatter = TenantFixtures.FORMATTER
+
+    @Test
+    fun `AC5 - active Location and Vente cards carry the exact labels, definitions, rates and counts`() {
+        val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+
+        assertEquals(AgentPerformancePeriod.LAST_12_MONTHS, view.period)
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/performance", true),
+                PerformancePeriodLinkView("Tout le temps", "/performance?period=all", false),
+            ),
+            view.periods,
+        )
+        assertFalse(view.emptyPeriod)
+        assertFalse(view.unavailable)
+        assertEquals("/performance", view.retryUrl)
+
+        assertEquals(listOf("Location", "Vente"), view.types.map { it.label })
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), view.types.map { it.listingType })
+        assertTrue(view.types.all { it.active })
+
+        val rental = view.types[0]
+        assertEquals(
+            listOf(
+                PerformanceRateView("Taux d'acceptation", "Acceptées sur offres répondues", "78\u00A0%", "7 sur 9"),
+                PerformanceRateView("Taux de conversion", "Clôturés sur mandats pris en charge", "57\u00A0%", "4 sur 7"),
+                PerformanceRateView("Taux d'annulation", "Annulés sur mandats pris en charge", "14\u00A0%", "1 sur 7"),
+                PerformanceRateView("Taux de visite réalisée", "Visites réalisées sur visites attribuées", "73\u00A0%", "11 sur 15"),
+            ),
+            rental.rates,
+        )
+        assertEquals(
+            listOf(
+                PerformanceCountView("Mandats pris en charge", "7"),
+                PerformanceCountView("En cours", "2"),
+                PerformanceCountView("Annulés", "1"),
+                PerformanceCountView("Clôturés", "4"),
+                PerformanceCountView("Visites réalisées", "11"),
+            ),
+            rental.counts,
+        )
+
+        val sale = view.types[1]
+        assertEquals(
+            listOf(
+                PerformanceRateView("Taux d'acceptation", "Acceptées sur offres répondues", "83\u00A0%", "5 sur 6"),
+                PerformanceRateView("Taux de conversion", "Clôturés sur mandats pris en charge", "40\u00A0%", "2 sur 5"),
+                PerformanceRateView("Taux d'annulation", "Annulés sur mandats pris en charge", "20\u00A0%", "1 sur 5"),
+                PerformanceRateView("Taux de visite réalisée", "Visites réalisées sur visites attribuées", "67\u00A0%", "4 sur 6"),
+            ),
+            sale.rates,
+        )
+        assertEquals(listOf("5", "2", "1", "2", "4"), sale.counts.map { it.value })
+    }
+
+    @Test
+    fun `AC6 - inactive type and empty period are marked`() {
+        val partial = PerformanceViews.of(
+            listOf(RENTAL_12M, ZERO_SALE),
+            AgentPerformancePeriod.LAST_12_MONTHS,
+            formatter,
+        )
+        assertFalse(partial.emptyPeriod)
+        assertTrue(partial.types[0].active)
+        assertFalse(partial.types[1].active)
+        assertEquals(emptyList(), partial.types[1].rates)
+        assertEquals(emptyList(), partial.types[1].counts)
+
+        val empty = PerformanceViews.of(
+            listOf(ZERO_RENTAL, ZERO_SALE),
+            AgentPerformancePeriod.LAST_12_MONTHS,
+            formatter,
+        )
+        assertTrue(empty.emptyPeriod)
+        assertFalse(empty.types.any { it.active })
+        assertEquals(listOf("Location", "Vente"), empty.types.map { it.label })
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/performance", true),
+                PerformancePeriodLinkView("Tout le temps", "/performance?period=all", false),
+            ),
+            empty.periods,
+        )
+    }
+
+    @Test
+    fun `AC7 - null performances build the unavailable view with the period retry URL`() {
+        val view = PerformanceViews.of(null, AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+
+        assertTrue(view.unavailable)
+        assertEquals(emptyList(), view.periods)
+        assertEquals(emptyList(), view.types)
+        assertFalse(view.emptyPeriod)
+        assertEquals("/performance", view.retryUrl)
+
+        assertEquals(
+            "/performance?period=all",
+            PerformanceViews.of(null, AgentPerformancePeriod.ALL_TIME, formatter).retryUrl,
+        )
+    }
+
+    @Test
+    fun `zero denominator - a dash with 0 sur 0`() {
+        val view = PerformanceViews.of(
+            listOf(VISITS_ONLY, ZERO_SALE),
+            AgentPerformancePeriod.LAST_12_MONTHS,
+            formatter,
+        )
+
+        val rental = view.types[0]
+        assertTrue(rental.active)
+        assertEquals("—", rental.rates[0].value)
+        assertEquals("0 sur 0", rental.rates[0].count)
+        assertEquals("—", rental.rates[1].value)
+        assertEquals("0 sur 0", rental.rates[1].count)
+        assertEquals("—", rental.rates[2].value)
+        assertEquals("0 sur 0", rental.rates[2].count)
+        assertEquals("50\u00A0%", rental.rates[3].value)
+        assertEquals("2 sur 4", rental.rates[3].count)
+    }
+
+    @Test
+    fun `fixed order and missing type filled with zeros`() {
+        val view = PerformanceViews.of(listOf(SALE_12M), AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+
+        assertEquals(listOf("Location", "Vente"), view.types.map { it.label })
+        assertFalse(view.types[0].active)
+        assertEquals(emptyList(), view.types[0].rates)
+        assertEquals(emptyList(), view.types[0].counts)
+        assertTrue(view.types[1].active)
+
+        val reversed = PerformanceViews.of(listOf(SALE_12M, RENTAL_12M), AgentPerformancePeriod.LAST_12_MONTHS, formatter)
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), reversed.types.map { it.listingType })
+    }
+
+    @Test
+    fun `all time marks Tout le temps current`() {
+        val view = PerformanceViews.of(
+            listOf(RENTAL_ALL_TIME, SALE_ALL_TIME),
+            AgentPerformancePeriod.ALL_TIME,
+            formatter,
+        )
+
+        assertEquals(AgentPerformancePeriod.ALL_TIME, view.period)
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/performance", false),
+                PerformancePeriodLinkView("Tout le temps", "/performance?period=all", true),
+            ),
+            view.periods,
+        )
+        assertEquals("80\u00A0%", view.types[0].rates[0].value)
+        assertEquals("12 sur 15", view.types[0].rates[0].count)
+    }
+}

@@ -175,8 +175,11 @@ class HomeTemplateTest {
         assertEquals("Serge Ngono", account.selectFirst(".user-menu__account-name")?.text())
         assertEquals("serge@gmail.com", account.selectFirst(".user-menu__account-email")?.text())
         assertEquals(AGENT.party.photoUrl, account.selectFirst(".user-menu__account-photo img")?.attr("src"))
-        assertEquals("Modifier mon profil", page.select(".user-menu__item").first()?.text())
-        assertEquals("/profile", page.select(".user-menu__item").first()?.attr("href"))
+        assertEquals(
+            listOf("Ma performance", "Modifier mon profil"),
+            page.select("a.user-menu__item").map { it.text() },
+        )
+        assertEquals(listOf("/performance", "/profile"), page.select("a.user-menu__item").map { it.attr("href") })
         assertNull(page.selectFirst(".user-menu__item[aria-current]"))
     }
 

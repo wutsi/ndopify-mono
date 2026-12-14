@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Ma performance — Ndopify Partner Central', |Votre performance par type de transaction : Location et Vente.|, false)}"></head>
+<!--/*
+  Ma performance (PerformanceController, #708): the signed-in agent's own performance per transaction type (Location
+  then Vente) and period, server-rendered without JavaScript.
+  "view" is the PerformanceView: "unavailable" with its "retryUrl" when the performance read failed (no period nav nor
+  cards); otherwise "periods" (label, href, current), "emptyPeriod" when neither type has activity in the selected
+  period, and "types" (listingType, label, active, rates with label/definition/value/count, counts with label/value).
+  An inactive type keeps its card place and reads "Aucune activité" instead of its list.
+*/-->
+<body data-page="performance">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <header class="page-intro">
+                <h1>Ma performance</h1>
+            </header>
+
+            <div class="stack" th:if="${view.unavailable}">
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <p>Performance indisponible pour le moment. Réessayez plus tard.</p>
+                        <p><a class="btn btn--primary" th:href="${view.retryUrl}">Réessayer</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stack" th:unless="${view.unavailable}">
+                <nav class="period-nav" aria-label="Période">
+                    <ul class="period-nav__list">
+                        <li th:each="p : ${view.periods}">
+                            <a th:href="${p.href}" th:text="${p.label}"
+                               th:attr="aria-current=${p.current ? 'page' : null}">12 derniers mois</a>
+                        </li>
+                    </ul>
+                </nav>
+
+                <div class="alert alert--info" th:if="${view.emptyPeriod}">
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <p class="alert__title">Pas encore d'activité sur cette période</p>
+                        <p>Les statistiques apparaissent après avoir accepté et clos des mandats et réalisé des visites.</p>
+                    </div>
+                </div>
+
+                <div class="performance-types">
+                    <section class="card performance-card" th:each="type : ${view.types}"
+                             th:id="|performance-${type.listingType}-card|"
+                             th:attr="aria-labelledby=|performance-${type.listingType}-title|">
+                        <h2 th:id="|performance-${type.listingType}-title|" th:text="${type.label}">Location</h2>
+                        <dl class="review review--reference" th:if="${type.active}">
+                            <div class="review__item" th:each="r : ${type.rates}">
+                                <dt class="review__term">
+                                    <span th:text="${r.label}">Taux d'acceptation</span>
+                                    <span class="performance-definition" th:text="${r.definition}">Acceptées sur offres répondues</span>
+                                </dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value" th:text="${r.value}">78&nbsp;%</strong>
+                                    <span class="performance-count" th:text="${r.count}">7 sur 9</span>
+                                </dd>
+                            </div>
+                            <div class="review__item" th:each="c : ${type.counts}">
+                                <dt class="review__term" th:text="${c.label}">Mandats pris en charge</dt>
+                                <dd class="review__value" th:text="${c.value}">7</dd>
+                            </div>
+                        </dl>
+                        <p th:unless="${type.active}">Aucune activité</p>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
