@@ -4,7 +4,8 @@ import com.wutsi.ndopify.listing.dto.ListingType
 
 /**
  * The French copy shared by *Ma performance* and the agent profile's compact *Performance* section: headings,
- * period labels, metric labels and definitions, type labels and the empty/unavailable messages.
+ * period labels, metric labels and definitions, and type labels. Status messages live only in
+ * `templates/fragments/performance-states.html`.
  */
 object PerformanceCopy {
     const val OWN_HEADING = "Ma performance"
@@ -25,12 +26,6 @@ object PerformanceCopy {
     const val IN_PROGRESS = "En cours"
     const val CANCELLED = "Annulés"
     const val CLOSED = "Clôturés"
-    const val NO_ACTIVITY = "Aucune activité"
-    const val EMPTY_PERIOD = "Pas encore d'activité sur cette période"
-    const val EMPTY_PERIOD_LINE =
-        "Les statistiques apparaissent après avoir accepté et clos des mandats et réalisé des visites."
-    const val UNAVAILABLE = "Performance indisponible pour le moment. Réessayez plus tard."
-    const val RETRY = "Réessayer"
 
     /** "Location" for `RENTAL`, "Vente" for `SALE`, and the type's own name for any other value. */
     fun listingTypeLabel(type: ListingType): String =
