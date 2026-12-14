@@ -30,6 +30,7 @@ class AgentStatsServiceTest {
         override val assignmentStatus: AssignmentStatus,
         override val mandateStatus: MandateStatus,
         override val total: Long,
+        override val closedDealsValue: Long = 0,
     ) : AgentStatsOfferCount
 
     private data class VisitCount(
@@ -139,6 +140,99 @@ class AgentStatsServiceTest {
         val sale = stats.last()
         assertEquals(6, sale.assignedVisits)
         assertEquals(4, sale.completedVisits)
+    }
+
+    @Test
+    fun `AC1 - closedDealsValue sums finalPrice of closed accepted mandates per type`() {
+        emptyAllTime()
+        whenever(
+            assignmentDao.countByAgentIdAndStatusInSince(
+                20L,
+                listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
+                null,
+            ),
+        ).thenReturn(
+            listOf(
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 1_200_000L),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 0L),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CANCELLED, 1, 9_000_000L),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.ASSIGNED, 1, 8_000_000L),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.CLOSED, 1, 7_000_000L),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.EXPIRED, MandateStatus.CLOSED, 1, 6_000_000L),
+                OfferCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 5_000_000L),
+                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 55_000_000L),
+                OfferCount(ListingType.SALE, AssignmentStatus.DECLINED, MandateStatus.CLOSED, 1, 4_000_000L),
+            ),
+        )
+
+        val stats = service.get(20L, AgentStatsPeriod.ALL_TIME)
+
+        val rental = stats.first()
+        assertEquals(2, rental.closedMandates)
+        assertEquals(1_200_000L, rental.closedDealsValue)
+        val sale = stats.last()
+        assertEquals(2, sale.closedMandates)
+        assertEquals(55_000_000L, sale.closedDealsValue)
+    }
+
+    @Test
+    fun `AC2 - the 12-month view sums only within the cutoff while all time sums every closed mandate`() {
+        val cutoff = Date.from(Instant.parse("2025-12-14T10:00:00Z"))
+        val statuses = listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED)
+        whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, cutoff)).thenReturn(
+            listOf(
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 4, 18_000_000L),
+                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 125_000_000L),
+            ),
+        )
+        whenever(visitDao.countByAgentIdSince(20L, cutoff)).thenReturn(emptyList())
+        whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, null)).thenReturn(
+            listOf(
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 6, 27_000_000L),
+                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 125_000_000L),
+            ),
+        )
+        whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
+
+        val recent = service.get(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        val all = service.get(20L, AgentStatsPeriod.ALL_TIME)
+
+        assertEquals(4, recent.first().closedMandates)
+        assertEquals(18_000_000L, recent.first().closedDealsValue)
+        assertEquals(125_000_000L, recent.last().closedDealsValue)
+        assertEquals(6, all.first().closedMandates)
+        assertEquals(27_000_000L, all.first().closedDealsValue)
+        assertEquals(125_000_000L, all.last().closedDealsValue)
+        verify(assignmentDao).countByAgentIdAndStatusInSince(20L, statuses, cutoff)
+        verify(assignmentDao).countByAgentIdAndStatusInSince(20L, statuses, null)
+    }
+
+    @Test
+    fun `AC3 - an active type with zero closed mandates returns 0 and a legacy null price contributes 0`() {
+        emptyAllTime()
+        whenever(visitDao.countByAgentIdSince(20L, null))
+            .thenReturn(listOf(VisitCount(ListingType.RENTAL, VisitStatus.COMPLETED, 2)))
+
+        val visitsOnly = service.get(20L, AgentStatsPeriod.ALL_TIME)
+
+        assertEquals(2, visitsOnly.first().assignedVisits)
+        assertEquals(0, visitsOnly.first().closedMandates)
+        assertEquals(0L, visitsOnly.first().closedDealsValue)
+        assertEquals(0L, visitsOnly.last().closedDealsValue)
+
+        whenever(
+            assignmentDao.countByAgentIdAndStatusInSince(
+                20L,
+                listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
+                null,
+            ),
+        ).thenReturn(listOf(OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 0L)))
+
+        val legacyNull = service.get(20L, AgentStatsPeriod.ALL_TIME)
+
+        assertEquals(1, legacyNull.first().closedMandates)
+        assertEquals(0L, legacyNull.first().closedDealsValue)
+        assertEquals(0L, legacyNull.last().closedDealsValue)
     }
 
     @Test

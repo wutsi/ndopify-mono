@@ -22,7 +22,10 @@ import java.util.Date
  * offers (`PENDING` is excluded); mandates took on are the `ACCEPTED` offers, split into mutually exclusive
  * *Clôturés* (`CLOSED`), *Annulés* (`CANCELLED`) and *En cours* (any other current mandate status). Visits: every
  * visit assigned to the agent counts in `assignedVisits`, and only `COMPLETED` in `completedVisits`; the transaction
- * type is the listing's `listingType`.
+ * type is the listing's `listingType`. The closed-deals value is the raw sum of `finalPrice` over the `ACCEPTED`
+ * offers whose mandate is `CLOSED`, grouped by transaction type: declined/expired offers, non-closed mandates and
+ * unknown listing types contribute nothing, and a legacy closed mandate with a null `finalPrice` counts as closed
+ * while contributing 0. An inactive type returns `0`, never `null`.
  *
  * Period cohort: `LAST_12_MONTHS` selects offers answered/mandates took on by `AssignmentEntity.modifiedAt` and visits
  * by `VisitEntity.createdAt` at or after the clock's instant minus 12 calendar months in UTC (inclusive), then reads
@@ -63,7 +66,10 @@ class AgentStatsService(
                 counts.acceptedOffers += total
                 counts.mandatesTakenOn += total
                 when (row.mandateStatus) {
-                    MandateStatus.CLOSED -> counts.closedMandates += total
+                    MandateStatus.CLOSED -> {
+                        counts.closedMandates += total
+                        counts.closedDealsValue += row.closedDealsValue
+                    }
                     MandateStatus.CANCELLED -> counts.cancelledMandates += total
                     else -> counts.inProgressMandates += total
                 }
@@ -97,6 +103,7 @@ class AgentStatsService(
         var closedMandates = 0
         var assignedVisits = 0
         var completedVisits = 0
+        var closedDealsValue = 0L
 
         fun toStats(type: ListingType) = AgentStats(
             listingType = type,
@@ -108,6 +115,7 @@ class AgentStatsService(
             closedMandates = closedMandates,
             assignedVisits = assignedVisits,
             completedVisits = completedVisits,
+            closedDealsValue = closedDealsValue,
         )
     }
 

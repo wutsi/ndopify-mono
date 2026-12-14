@@ -7,11 +7,13 @@ INSERT INTO T_LOCATION(id, parent_fk, type, country, name, ascii_name) VALUES
     (2370201, NULL, 'CITY', 'CM', 'Yaounde', 'Yaounde'),
     (1001, 2370201, 'NEIGHBORHOOD', 'CM', 'Bastos', 'Bastos');
 
--- 100: customer   200: agent 20 (user 11, the caller)   300: agent 30 (user 12)   900: agent 90 (other tenant)
+-- 100: customer   200: agent 20 (user 11, the caller)   300: agent 30 (user 12)
+-- 400: agent 40 (visits-only active Location)   900/901: tenant 2
 INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
     (100, 1, 'customer@example.com', 'Ray', 'Sponsible'),
     (200, 1, 'kim.possible@gmail.com', 'Kim', 'Possible'),
     (300, 1, 'john.doe@gmail.com', 'John', 'Doe'),
+    (400, 1, 'agent40@example.com', 'Agent', 'Forty'),
     (900, 2, 'other.tenant@example.com', 'Other', 'Tenant'),
     (901, 2, 'tenant.customer@example.com', 'Tenant', 'Customer');
 
@@ -30,32 +32,34 @@ INSERT INTO T_CUSTOMER(id, tenant_id, party_id) VALUES
 INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
     (20, 1, 200, 2370201),
     (30, 1, 300, 2370201),
+    (40, 1, 400, 2370201),
     (90, 2, 900, 2370201);
 
 -- Rental mandates 101..109 (109 has an UNKNOWN listing type, ignored by the read).
--- Sale mandates 201..207. Each mandate carries the current status the read buckets it in.
+-- Sale mandates 201..207. Each mandate carries the current status the read buckets it in and its final_price
+-- (108 is a legacy closed rental with a NULL final_price; 109 is ignored by listing type).
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, property_category, city_id,
-    property_type, rooms, price, price_periodicity_type, currency_code
+    property_type, rooms, price, price_periodicity_type, currency_code, final_price
 ) VALUES
-    (101, 1, 10, 20, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (102, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (103, 1, 10, 20, 'CANCELLED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (104, 1, 10, 20, 'UNDER_OFFER', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (105, 1, 10, 20, 'APPROVED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (106, 1, 10, 20, 'APPROVED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (107, 1, 10, 20, 'APPROVED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (108, 1, 10, 20, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (109, 1, 10, 20, 'CLOSED', 'SEARCH', 'UNKNOWN', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (201, 1, 10, 20, 'CLOSED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (202, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (203, 1, 10, 20, 'CANCELLED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (204, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (205, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (206, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (207, 1, 10, 20, 'CLOSED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF'),
-    (991, 2, 90, 90, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (992, 2, 90, 90, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF');
+    (101, 1, 10, 20, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 300000),
+    (102, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (103, 1, 10, 20, 'CANCELLED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (104, 1, 10, 20, 'UNDER_OFFER', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (105, 1, 10, 20, 'APPROVED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (106, 1, 10, 20, 'APPROVED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (107, 1, 10, 20, 'APPROVED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (108, 1, 10, 20, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (109, 1, 10, 20, 'CLOSED', 'SEARCH', 'UNKNOWN', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 999999),
+    (201, 1, 10, 20, 'CLOSED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 32000000),
+    (202, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL),
+    (203, 1, 10, 20, 'CANCELLED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL),
+    (204, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL),
+    (205, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL),
+    (206, 1, 10, 20, 'APPROVED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL),
+    (207, 1, 10, 20, 'CLOSED', 'SEARCH', 'SALE', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 23000000),
+    (991, 2, 90, 90, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL),
+    (992, 2, 90, 90, 'CLOSED', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NULL);
 
 -- Offers answered inside the trailing 12 months (modified_at) except 8 and 27 (13 months ago).
 -- 7 and 26 are PENDING and excluded. 31 (agent 30, same tenant), 91 (tenant 2) point at mandate 101: neither counts for agent 20.
@@ -93,10 +97,12 @@ INSERT INTO T_LISTING(
 
 -- Visits 1..7 cover every status inside the window; 8 is an old completed visit; 11 is an unknown listing type.
 -- 12 (agent 30, same tenant) and 13 (tenant 2) point at listing 101 / mandate 101 and must not count for agent 20.
+-- 16 is agent 40's completed visit on listing 101: an active Location type with zero closed mandates.
 INSERT INTO T_MATCH(id, tenant_id, mandate_id, listing_id, agent_id, status) VALUES
     (101, 1, 101, 101, 20, 'ACCEPTED'),
     (109, 1, 109, 199, 20, 'ACCEPTED'),
     (201, 1, 201, 201, 20, 'ACCEPTED'),
+    (401, 1, 102, 101, 40, 'ACCEPTED'),
     (901, 2, 101, 201, 90, 'ACCEPTED'),
     (991, 2, 991, 991, 90, 'ACCEPTED'),
     (992, 2, 992, 992, 90, 'ACCEPTED');
@@ -119,4 +125,5 @@ INSERT INTO T_VISIT(
     (12, 1, 101, 101, 101, 30, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW()),
     (13, 2, 901, 101, 101, 90, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW()),
     (14, 2, 101, 101, 101, 20, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW()),
-    (15, 1, 992, 992, 992, 20, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW());
+    (15, 1, 992, 992, 992, 20, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW()),
+    (16, 1, 401, 102, 101, 40, 10, 'COMPLETED', 'ON_SITE', NOW(), '2026-01-01 09:00:00', NOW());
