@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.agent
 
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
@@ -85,7 +86,20 @@ class AgentProfileController(
         val images = imageCalls.mapValues { (_, call) -> join(call) }
         val locations = join(locationsCall)
 
-        model.addAttribute("profile", AgentProfileViews.of(agent, listings, images, locations, formatter, backUrl))
+        model.addAttribute(
+            "profile",
+            AgentProfileViews.of(
+                agent,
+                listings,
+                images,
+                locations,
+                null,
+                AgentPerformancePeriod.LAST_12_MONTHS,
+                false,
+                formatter,
+                backUrl,
+            ),
+        )
         model.addAttribute("missing", false)
         return VIEW
     }

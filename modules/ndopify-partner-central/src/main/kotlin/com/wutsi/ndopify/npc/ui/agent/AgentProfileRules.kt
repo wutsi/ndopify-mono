@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.agent
 
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
@@ -43,6 +44,18 @@ object AgentProfileRules {
             .queryParam("page", page)
         back(back)?.let { builder.queryParam("back", it) }
         return builder.build().toUriString()
+    }
+
+    /**
+     * The profile URL of [period]: `/agent?id=<id>`, keeping [page] only above 1 and a valid [back], and adding
+     * `period=all` only for [AgentPerformancePeriod.ALL_TIME] (the default trailing 12 months omits the parameter).
+     */
+    fun periodUrl(id: Long, period: AgentPerformancePeriod, page: Int, back: String?): String {
+        val builder = UriComponentsBuilder.fromPath("/agent").queryParam("id", id)
+        if (page > 1) builder.queryParam("page", page)
+        back(back)?.let { builder.queryParam("back", it) }
+        if (period == AgentPerformancePeriod.ALL_TIME) builder.queryParam("period", "all")
+        return builder.build().encode().toUriString()
     }
 
     /** "Appartement 2 chambres", "Studio" (no rooms for a studio or a room), or "Bien" without a type. */

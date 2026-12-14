@@ -1,6 +1,8 @@
 package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.agent.dto.Agent
+import com.wutsi.ndopify.agent.dto.AgentPerformance
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.npc.ui.join.JoinRules
@@ -17,12 +19,17 @@ object AgentProfileViews {
      * [listings] null means the listing read failed: the profile is still usable, with
      * [AgentProfileView.listingsUnavailable]. [images] maps a listing id to its images; the card shows the hero one,
      * else the first. [locations] holds the agent's and the visible listings' city and neighbourhood names.
+     * [performance] null is the unavailable performance state; [own] is true only when [agent] is the signed-in
+     * viewer, selecting the *Ma performance* heading.
      */
     fun of(
         agent: Agent,
         listings: AgentListingsPage?,
         images: Map<Long, List<ListingImage>>,
         locations: Map<Long, Location>,
+        performance: List<AgentPerformance>?,
+        period: AgentPerformancePeriod,
+        own: Boolean,
         formatter: TenantFormatter,
         back: String?,
     ): AgentProfileView {
@@ -51,6 +58,15 @@ object AgentProfileViews {
             prevUrl = if (page > 1) AgentProfileRules.pageUrl(agent.id, page - 1, back) else null,
             nextUrl = if (page < pages) AgentProfileRules.pageUrl(agent.id, page + 1, back) else null,
             listingsUnavailable = listings == null,
+            performance = AgentPerformanceSummaryViews.of(
+                agent.id,
+                page,
+                back,
+                period,
+                own,
+                performance,
+                formatter,
+            ),
         )
     }
 
