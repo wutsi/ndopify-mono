@@ -124,6 +124,13 @@
     line-height: 1.4;
 }
 
+/* Total sales / rentals: key amount in the primary text colour and bold weight. */
+.performance-total {
+    color: var(--color-fg);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 .performance-card .review {
     margin-top: 0;
 }
