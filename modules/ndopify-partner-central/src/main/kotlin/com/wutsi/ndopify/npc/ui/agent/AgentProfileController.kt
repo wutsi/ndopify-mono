@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.agent
 
+import com.wutsi.ndopify.agent.dto.AgentPerformance
 import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
@@ -8,6 +9,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
+import com.wutsi.ndopify.npc.ui.performance.PerformanceRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.client.Parallel
@@ -24,9 +26,11 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 
 /**
- * Another agent's profile (`agent.html`), opened from one of its listings once co-brokerage ships. The viewed agent
- * comes only from the `id` parameter; the signed-in agent is the viewer, used for the page's header. An unknown or
- * missing id renders the *Agent introuvable* panel with a 404. A failed listing read leaves the profile usable.
+ * Another agent's profile (`agent.html`), opened from one of its listings or from the account menu for the signed-in
+ * agent's own profile. The viewed agent comes only from the `id` parameter; the viewer only from [CurrentAgent] —
+ * it marks the profile's own *Ma performance* heading and never selects the viewed agent. An unknown or missing id
+ * renders the *Agent introuvable* panel with a 404, without reading performance. A failed listing or performance read
+ * leaves the profile usable; the performance read logs only the agent id and error status/message.
  */
 @Controller
 class AgentProfileController(
@@ -52,6 +56,7 @@ class AgentProfileController(
         @RequestParam(required = false) id: String?,
         @RequestParam(required = false) page: String?,
         @RequestParam(required = false) back: String?,
+        @RequestParam(required = false) period: String?,
         model: Model,
         response: HttpServletResponse,
     ): String {
@@ -68,6 +73,7 @@ class AgentProfileController(
         val tenant = tenantContext.getTenant()
         val formatter = TenantFormatter(tenant)
         val requestedPage = page?.toIntOrNull() ?: 1
+        val requestedPeriod = PerformanceRules.period(period)
 
         // Wave 1: the independent reads.
         val agentCall = parallel.async { agentClient.get(agentId) }
@@ -76,15 +82,17 @@ class AgentProfileController(
         val listings = join(listingsCall)
         if (agent == null) return missing(model, response)
 
-        // Wave 2: the visible listings' images and every location name the page shows.
+        // Wave 2: the visible listings' images, the location names and the performance summary.
         val visible = listings?.listings.orEmpty()
         val imageCalls = visible.associate { listing -> listing.id to parallel.async { images(listing.id) } }
         val locationIds = listOfNotNull(agent.cityId) + agent.neighborhoodIds + visible.flatMap { listing ->
             listOfNotNull(listing.cityId.takeIf { it > 0 }, listing.neighborhoodId)
         }
         val locationsCall = parallel.async { locations(locationIds) }
+        val performanceCall = parallel.async { performance(agentId, requestedPeriod) }
         val images = imageCalls.mapValues { (_, call) -> join(call) }
         val locations = join(locationsCall)
+        val performance = join(performanceCall)
 
         model.addAttribute(
             "profile",
@@ -93,9 +101,9 @@ class AgentProfileController(
                 listings,
                 images,
                 locations,
-                null,
-                AgentPerformancePeriod.LAST_12_MONTHS,
-                false,
+                performance,
+                requestedPeriod,
+                viewer.id == agent.id,
                 formatter,
                 backUrl,
             ),
@@ -103,6 +111,15 @@ class AgentProfileController(
         model.addAttribute("missing", false)
         return VIEW
     }
+
+    /** The viewed agent's performance; null when the secondary read fails, leaving the profile rendered. */
+    private fun performance(agentId: Long, period: AgentPerformancePeriod): List<AgentPerformance>? =
+        try {
+            agentClient.performance(agentId, period).performances
+        } catch (ex: RestClientException) {
+            LOGGER.warn("No performance for agent $agentId: ${ex.message}")
+            null
+        }
 
     /**
      * The page of [requested] (clamped to the last one), with the whole set's page count; null when the read fails.

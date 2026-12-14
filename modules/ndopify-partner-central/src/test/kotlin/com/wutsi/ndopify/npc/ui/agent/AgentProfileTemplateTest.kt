@@ -5,7 +5,9 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.agent.dto.AgentType
+import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
@@ -54,6 +56,12 @@ class AgentProfileTemplateTest {
         doReturn(AgentProfileFixtures.AGENT).whenever(agentClient).get(30)
         doReturn(SearchListingResponse(listings = LISTINGS, total = 6)).whenever(listingClient).searchByAgent(any(), any(), any())
         doReturn(emptyList<ListingImage>()).whenever(listingClient).images(any())
+        doReturn(
+            GetAgentPerformanceResponse(
+                period = AgentPerformancePeriod.LAST_12_MONTHS,
+                performances = AgentProfileFixtures.PERFORMANCES,
+            ),
+        ).whenever(agentClient).performance(any(), any())
         parallel = Parallel()
 
         val engine = SpringTemplateEngine().apply {

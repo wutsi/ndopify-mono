@@ -7,8 +7,12 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
@@ -56,6 +60,12 @@ class AgentProfileControllerTest {
         doReturn(AgentProfileFixtures.AGENT).whenever(agentClient).get(30)
         doReturn(SearchListingResponse(listings = LISTINGS, total = 6)).whenever(listingClient).searchByAgent(any(), any(), any())
         doReturn(emptyList<ListingImage>()).whenever(listingClient).images(any())
+        doReturn(
+            GetAgentPerformanceResponse(
+                period = AgentPerformancePeriod.LAST_12_MONTHS,
+                performances = AgentProfileFixtures.PERFORMANCES,
+            ),
+        ).whenever(agentClient).performance(any(), any())
         parallel = Parallel()
 
         controller = AgentProfileController(
@@ -198,10 +208,87 @@ class AgentProfileControllerTest {
     }
 
     @Test
-    fun `not an agent - sign in`() {
+    fun `AC1 - the default period reads the trailing 12 months while ?period=all reads all time`() {
+        val defaultResult = mvc.perform(get("/agent?id=30")).andReturn()
+
+        verify(agentClient).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
+        val defaultView = model(defaultResult)["profile"] as AgentProfileView
+        assertEquals("Performance", defaultView.performance.heading)
+        assertEquals("12 derniers mois", defaultView.performance.periods.single { it.current }.label)
+
+        val allResult = mvc.perform(get("/agent?id=30&period=all")).andReturn()
+
+        verify(agentClient).performance(30L, AgentPerformancePeriod.ALL_TIME)
+        val allView = model(allResult)["profile"] as AgentProfileView
+        assertEquals("Tout le temps", allView.performance.periods.single { it.current }.label)
+
+        for (value in listOf("12m", "unknown")) {
+            mvc.perform(get("/agent?id=30&period=$value")).andReturn()
+        }
+        verify(agentClient, times(3)).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
+        verify(agentClient, times(1)).performance(30L, AgentPerformancePeriod.ALL_TIME)
+    }
+
+    @Test
+    fun `AC1 - the own profile is marked own while a peer profile is not`() {
+        doReturn(ProfileFixtures.AGENT).whenever(agentClient).get(20)
+
+        val own = model(mvc.perform(get("/agent?id=20")).andReturn())["profile"] as AgentProfileView
+        val peer = model(mvc.perform(get("/agent?id=30")).andReturn())["profile"] as AgentProfileView
+
+        assertEquals("Ma performance", own.performance.heading)
+        assertEquals("Performance", peer.performance.heading)
+    }
+
+    @Test
+    fun `AC5 - a failed performance read leaves the profile rendered`() {
+        for (ex in listOf(ResourceAccessException("down"), HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))) {
+            doThrow(ex).whenever(agentClient).performance(any(), any())
+
+            val result = mvc.perform(get("/agent?id=30")).andReturn()
+
+            assertEquals(200, result.response.status)
+            val view = model(result)["profile"] as AgentProfileView
+            assertEquals(false, model(result)["missing"])
+            assertEquals("Clarisse Mbarga", view.name)
+            assertEquals(
+                listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
+                view.listings.map { it.title },
+            )
+            assertTrue(view.performance.unavailable)
+            assertEquals("Performance", view.performance.heading)
+        }
+    }
+
+    @Test
+    fun `AC6 - an unknown agent renders the 404 panel without reading performance`() {
+        doReturn(null).whenever(agentClient).get(99)
+
+        val result = mvc.perform(get("/agent?id=99")).andReturn()
+
+        assertEquals(404, result.response.status)
+        assertEquals(true, model(result)["missing"])
+        assertNull(model(result)["profile"])
+        verify(agentClient, never()).performance(eq(99L), any())
+    }
+
+    @Test
+    fun `AC6 - another agent of the tenant is readable by the signed-in agent`() {
+        val view = model(mvc.perform(get("/agent?id=30")).andReturn())["profile"] as AgentProfileView
+
+        assertEquals(30L, view.id)
+        assertEquals("Performance", view.performance.heading)
+        verify(agentClient).performance(30L, AgentPerformancePeriod.LAST_12_MONTHS)
+        verify(agentClient, never()).performance(eq(20L), any())
+    }
+
+    @Test
+    fun `AC6 - signed-out requests redirect to sign-in`() {
         doReturn(null).whenever(currentAgent).get()
 
         mvc.perform(get("/agent?id=30")).andExpect(redirectedUrl("/login"))
+
+        verify(agentClient, never()).performance(any(), any())
     }
 
     @Test
@@ -209,7 +296,7 @@ class AgentProfileControllerTest {
         doReturn(null).whenever(currentAgent).get()
 
         val error = runCatching {
-            controller.show("30", null, null, ExtendedModelMap(), MockHttpServletResponse())
+            controller.show("30", null, null, null, ExtendedModelMap(), MockHttpServletResponse())
         }.exceptionOrNull()
 
         assertTrue(error is SignInRequiredException)
