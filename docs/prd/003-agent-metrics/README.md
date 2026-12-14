@@ -171,6 +171,7 @@ without their definition on the full page; no colour-only signal.
 | 11 | Dispatch scoring not changed in this PRD | Metrics must exist and be observed first; owner deferred it | Changing assignment scoring now |
 | 12 | Peer visibility tenant-wide, aggregate only; no staff/admin/CLI view | No admin console exists; owner asked for peer visibility | Staff view; cross-tenant |
 | 13 | No snapshot/history; the trailing 12 months is shown first and selected by default on both surfaces, all time is the second period link | Owner asked for last 12 months first, then overall; recent performance is the primary view | All time first/default |
+| Prototype delta, #713 | *Ma performance* active cards gain a `Total des locations` / `Total des ventes` row after *Clôturés* (bold `--color-fg`, no-wrap, compact money), plus the `zero-closed` active-type state showing `0 FCFA` | AC1, AC2, AC3, AC5 | - |
 
 ### Open questions
 

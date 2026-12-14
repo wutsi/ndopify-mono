@@ -21,7 +21,7 @@
 
     Periods: the trailing 12 months is shown first and selected by default (PRD-003 §5.6, §9 decision 13), all
     time is the second period link (?period=all). States: last-12-months (default, real no-JavaScript render),
-    all-time (?period=all), inactive-type, no-activity, unavailable. The other states are pre-rendered in the
+    all-time (?period=all), inactive-type, zero-closed, no-activity, unavailable. The other states are pre-rendered in the
     same page, hidden until ?state= or ?period=all picks them. Period links are real anchors; production renders
     the period named by the query on the server.
     Data: synthetic (PRIV-19). Counts and rates are consistent: accepted ÷ answered offers, closed ÷ mandates
@@ -391,6 +391,82 @@
 
                     <section class="card performance-card" aria-labelledby="inactive-sale-title">
                         <h2 id="inactive-sale-title">Vente</h2>
+                        <p>Aucune activité</p>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Active type with zero closed mandates in the selected period: Location active through visits only
+                 (zero-denominator rates keep their dash and count), Vente inactive (no total row). -->
+            <div class="stack" data-screen-state="zero-closed" hidden>
+                <nav class="period-nav" aria-label="Période">
+                    <ul class="period-nav__list">
+                        <li><a href="performance.html" aria-current="page">12 derniers mois</a></li>
+                        <li><a href="performance.html?period=all">Tout le temps</a></li>
+                    </ul>
+                </nav>
+
+                <div class="performance-types">
+                    <section class="card performance-card" aria-labelledby="zero-location-title">
+                        <h2 id="zero-location-title">Location</h2>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Taux d'acceptation<span class="performance-definition">Acceptées sur offres répondues</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">—</strong>
+                                    <span class="performance-count">0 sur 0</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux de conversion<span class="performance-definition">Clôturés sur mandats pris en charge</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">—</strong>
+                                    <span class="performance-count">0 sur 0</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux d'annulation<span class="performance-definition">Annulés sur mandats pris en charge</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">—</strong>
+                                    <span class="performance-count">0 sur 0</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Taux de visite réalisée<span class="performance-definition">Visites réalisées sur visites attribuées</span></dt>
+                                <dd class="review__value">
+                                    <strong class="performance-value">75&nbsp;%</strong>
+                                    <span class="performance-count">3 sur 4</span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Mandats pris en charge</dt>
+                                <dd class="review__value">0</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">En cours</dt>
+                                <dd class="review__value">0</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Annulés</dt>
+                                <dd class="review__value">0</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturés</dt>
+                                <dd class="review__value">0</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Total des locations</dt>
+                                <dd class="review__value performance-total">0&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Visites réalisées</dt>
+                                <dd class="review__value">3</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="card performance-card" aria-labelledby="zero-sale-title">
+                        <h2 id="zero-sale-title">Vente</h2>
                         <p>Aucune activité</p>
                     </section>
                 </div>

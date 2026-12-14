@@ -29,9 +29,14 @@ switcher reveals one:
 - `?period=all` on `performance.html`, `agent.html` and `agent-own.html` selects the all-time sample (*Tout le
   temps*, the second period link). `?period=12m` is kept as an alias for the default 12-month state, and
   `?state=last-12-months` / `?state=all-time` work on both pages.
-- `?state=inactive-type` / `?state=no-activity` / `?state=unavailable` on `performance.html`;
+- `?state=inactive-type` / `?state=zero-closed` / `?state=no-activity` / `?state=unavailable` on `performance.html`;
 - `?state=inactive-type` / `?state=no-activity` / `?state=unavailable` on `agent.html` (only the Performance section
   swaps; the hero, listings and À propos stay intact).
+
+`?state=zero-closed` covers an active transaction type with no closed mandate in the selected period: Location is
+active through visits only (zero answered offers, zero mandates took on), so its card shows the approved
+`Total des locations` row after *Clôturés* with the formatted zero total `0 FCFA`, its zero-denominator rates keep `—`
+with `0 sur 0`, and Vente stays *Aucune activité* with no total row.
 
 Period links are ordered *12 derniers mois* first, *Tout le temps* second, on every state and page; the current period
 carries `aria-current="page"`. `assets/js/prototype.js` is prototype-only: it reveals the pre-rendered state named by
@@ -49,7 +54,8 @@ prospect, sign-in and KYC flows, not the performance flow. As PRD-001 did for of
 
 - **Flows.** (1) Signed-in agent opens the account menu → *Ma performance* → sees the trailing 12 months by default,
   with all time as the second period link (`?period=all`, encoded in the URL) → reads Location and Vente side by
-  side: each rate with its counts and definition, the three mandate buckets, visits completed. (2) Any signed-in agent
+  side: each rate with its counts and definition, the three mandate buckets, the total value of closed deals
+  (`Total des locations` / `Total des ventes`) and visits completed. (2) Any signed-in agent
   opens a peer's profile from an agent card or listing → reads the compact *Performance* section per type and period,
   trailing 12 months first and default; no rank, no comparison widget.
 - **Audience.** Field agents/démarcheurs on a phone, in French, often on mobile data (Serge, active in both types;
@@ -61,6 +67,7 @@ prospect, sign-in and KYC flows, not the performance flow. As PRD-001 did for of
   | A low rate is read as a judgment, worse on a tiny sample (1 sur 1) | *Ma performance*, profile | Counts next to every rate on the full page; compact profile keeps the raw figures only; no rank, score, target or colour-only signal. |
   | Peer visibility feels like a leaderboard or a surveillance tool | Profile | One compact section inside the existing profile; Location and Vente plain cards; no comparison, ordering or badge of merit; tenant-scoped aggregate only. |
   | An inactive type looks like a zero score or a bug | Both | *Aucune activité* in the card, never `0 %`; the type keeps its place side by side. |
+  | An active type with zero closed mandates looks like a missing figure or a loading failure | *Ma performance* | The active card keeps the approved `Total des locations` / `Total des ventes` row after *Clôturés* and shows the formatted zero total `0 FCFA` (the sum of an empty set), never a dash or a missing row; zero-denominator rates keep `—` with `0 sur 0`; the inactive type keeps *Aucune activité* and no total row. |
   | A period with no activity looks broken | Both | *Pas encore d'activité sur cette période*; on *Ma performance* one short line says statistics appear after accepting, closing and visiting. |
   | A failed performance read breaks the profile or hides the way forward | Both | Inline warning in the profile section with the rest of the profile intact; on *Ma performance* the page says it is unavailable and offers `Réessayer`. |
   | A saved or shared link forgets the period | Both | The default is the trailing 12 months; all time is encoded in the link (`?period=all`); the current period is marked `aria-current="page"`. |
@@ -70,7 +77,7 @@ prospect, sign-in and KYC flows, not the performance flow. As PRD-001 did for of
 
 | Screen | Default / success (12 months) | Partial | Empty | Error | Narrow (390) | Other |
 |---|---|---|---|---|---|---|
-| *Ma performance* | `last-12-months`: trailing 12 months, both types active (no-JS default) | `inactive-type`: Vente *Aucune activité*, Location with the 12-month numbers | `no-activity`: 12 months selected, period message + both cards *Aucune activité* | `unavailable`: *Performance indisponible pour le moment. Réessayez plus tard.* + `Réessayer` | Card pair side by side, labels wrap | `all-time` via `?period=all` (second period link) |
+| *Ma performance* | `last-12-months`: trailing 12 months, both types active, total rows shown (no-JS default) | `inactive-type`: Vente *Aucune activité*, Location with the 12-month numbers; `zero-closed`: Location active through visits only, zero closed → `Total des locations` `0 FCFA`, zero-denominator rates `—` / `0 sur 0`, Vente *Aucune activité* without a total row | `no-activity`: 12 months selected, period message + both cards *Aucune activité* | `unavailable`: *Performance indisponible pour le moment. Réessayez plus tard.* + `Réessayer` | Card pair side by side, labels wrap | `all-time` via `?period=all` (second period link); `zero-closed` via `?state=zero-closed` |
 | Agent profile (`agent.html`) | `last-12-months`: trailing 12 months, both types active | `inactive-type`: Vente *Aucune activité*, 12 months selected | `no-activity`: 12 months selected, *Pas encore d'activité sur cette période* + both cards *Aucune activité* | `unavailable`: inline warning, hero/listings/À propos intact | Card pair side by side, rest of profile intact | `all-time` via `?period=all`; unknown/other-tenant agent keeps the existing *Agent introuvable* panel (unchanged, in production) |
 | Own profile (`agent-own.html`) | `last-12-months`: trailing 12 months, heading *Ma performance* | — | — | — | Same compact section | `all-time` via `?period=all`; numbers match `performance.html` for both periods |
 
@@ -101,6 +108,22 @@ their shares to 100 %. The compact profile cards show the same rates and closed/
 - `all-time` (`?period=all`) uses the all-time rows.
 - `no-activity` is a new agent with no activity in the last 12 months.
 
+### Agent actif sans mandat clôturé — `zero-closed`
+
+A synthetic new agent active on Location through visits only, with no answered offer and no mandate took on in the
+trailing 12 months; Vente inactive. The page header keeps the illustrative signed-in account (Serge Ngono), as in
+the other states.
+
+| Period · type | Answered offers (accepted / declined / expired) | Taux d'acceptation | Took on = En cours + Annulés + Clôturés | Taux de conversion / annulation | Visits completed / assigned | Taux de visite | Visites réalisées | Total |
+|---|---|---|---|---|---|---|---|---|
+| 12 derniers mois · Location | 0 (0 / 0 / 0) | — (0 sur 0) | 0 = 0 + 0 + 0 | — (0 sur 0) / — (0 sur 0) | 3 / 4 | 75 % | 3 | `Total des locations` : `0 FCFA` |
+| 12 derniers mois · Vente | — | — | — | — | — | — | — | *Aucune activité*, no total row |
+
+- Zero-denominator rates render `—` with `0 sur 0` (production `PerformanceRules.rate`); Location is active through
+  its 4 assigned visits and keeps its list.
+- Zero closed mandates read the formatted zero total `0 FCFA` (compact money, non-breaking space) in the
+  `Total des locations` row after *Clôturés* — the sum of an empty set, never a dash or a missing row.
+
 ### Clarisse Mbarga — peer agent (`agent.html`)
 
 | Period · type | Answered (accepted / declined / expired) | Taux d'acceptation | Took on = En cours + Annulés + Clôturés | Conversion / annulation | Visits / assigned | Taux de visite | Mandats clôturés · Visites réalisées |
@@ -126,6 +149,9 @@ No new component, variant or visual language; no DESIGN.md edit. Composed only f
   denser card; the two columns share a 390 px screen) and `xl` from 640 px.
 - **Info lists** — `.review.review--reference` for every label/value list (metrics, buckets, profile facts), no page
   override of `.review`.
+- **Total row** — the approved totals delta: after *Clôturés*, `Total des locations` / `Total des ventes` is a
+  `.review__item` whose value carries `.performance-total` (bold `700`, `--color-fg`, `white-space: nowrap`, compact
+  money). `zero-closed` reuses it with `0 FCFA`; no new component, variant or token.
 - **Alerts** — `.alert.alert--info` (empty period) and `.alert.alert--warning` (unavailable, matching the existing
   profile's unavailable warning), with shipped icon SVGs.
 - **Buttons** — `.btn.btn--primary` for the single retry action; `.alert .btn` full width below 640 px per DESIGN.md
@@ -196,6 +222,18 @@ re-check).
 
 No new finding from the period-order change. No new CSS token, size or colour; no `DS-2` question.
 
+**Delta re-check (`zero-closed`, 2026-12-14).** `impeccable detect` on `performance.html`, `index.html` and
+`assets/css/performance.css` returned only the standing findings above (`.review__item` `cramped-padding`, Montserrat
+`overused-font`); no new finding and no CSS change. Real renders of `?state=zero-closed` and the updated hub were
+captured with `impeccable shot` using Playwright's Chromium at **390 × 844, 768 × 1024 and 1440 × 900**, full page,
+in `/tmp/designer-713/zero/` and `/tmp/designer-713/hub-zero/`. A Playwright check at those widths confirmed: zero
+horizontal overflow, exactly one visible state, one `h1`, no duplicate id, no broken internal link; in `zero-closed`
+the Location card shows `Total des locations` `0 FCFA` with `.performance-total` computed bold `700`, `rgb(4, 4, 4)`,
+`white-space: nowrap`, on one line inside the card, three `—` rate values each with `0 sur 0`, and no total row on
+the `Aucune activité` Vente card; the default, all-time, inactive-type, no-activity and unavailable states and both
+profile pages are unchanged, and with JavaScript off the default 12-month render is the only visible state with both
+totals as text.
+
 ### 390 / 768 / 1440 critique pass
 
 Fixed during the earlier design pass (kept after the period-order change):
@@ -249,3 +287,8 @@ compact summary before the listings with no rank or comparison widget.
 7. **Static prototype state switching** is the same prototype-only mechanism as PRD-001: `?state=` / `?period=all`
    reveals a pre-rendered block via `prototype.js`; production renders the requested period server-side. With
    JavaScript off, every screen shows its complete default 12-month render.
+8. **Zero-closed sample.** A synthetic new agent active on Location through visits only (3 of 4 visits completed,
+   75 %), zero answered offer and zero mandate took on in the trailing 12 months; Vente inactive. The active Location
+   card shows `0 FCFA` in the approved total row and `—` with `0 sur 0` for its zero-denominator rates; the inactive
+   Vente card keeps *Aucune activité* and no total row. The compact *Performance* profile section shows no total
+   (PRD-003 decision 10, story scope).
