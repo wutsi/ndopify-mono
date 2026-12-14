@@ -18,13 +18,7 @@
             </header>
 
             <div class="stack" th:if="${view.unavailable}">
-                <div class="alert alert--warning">
-                    <svg th:replace="~{fragments/icon :: warning}"></svg>
-                    <div>
-                        <p>Performance indisponible pour le moment. Réessayez plus tard.</p>
-                        <p><a class="btn btn--primary" th:href="${view.retryUrl}">Réessayer</a></p>
-                    </div>
-                </div>
+                <div th:replace="~{fragments/performance-states :: unavailable(${view.retryUrl})}"></div>
             </div>
 
             <div class="stack" th:unless="${view.unavailable}">
@@ -37,13 +31,9 @@
                     </ul>
                 </nav>
 
-                <div class="alert alert--info" th:if="${view.emptyPeriod}">
-                    <svg th:replace="~{fragments/icon :: info}"></svg>
-                    <div>
-                        <p class="alert__title">Pas encore d'activité sur cette période</p>
-                        <p>Les statistiques apparaissent après avoir accepté et clos des mandats et réalisé des visites.</p>
-                    </div>
-                </div>
+                <th:block th:if="${view.emptyPeriod}">
+                    <div th:replace="~{fragments/performance-states :: emptyPeriod(true)}"></div>
+                </th:block>
 
                 <div class="performance-types">
                     <section class="card performance-card" th:each="type : ${view.types}"
@@ -66,7 +56,9 @@
                                 <dd class="review__value" th:text="${c.value}">7</dd>
                             </div>
                         </dl>
-                        <p th:unless="${type.active}">Aucune activité</p>
+                        <th:block th:unless="${type.active}">
+                            <p th:replace="~{fragments/performance-states :: noActivity}"></p>
+                        </th:block>
                     </section>
                 </div>
             </div>

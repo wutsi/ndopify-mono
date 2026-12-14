@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Serge Ngono — Ndopify Partner Central</title>
+    <meta name="description" content="Profil de Serge Ngono et sa performance par type de transaction.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/agent.css">
+    <link rel="stylesheet" href="assets/css/performance.css">
+    <script src="assets/js/performance-prototype.js" defer></script>
+</head>
+<!--
+    PRD-003 §6 — own-profile context of screen 2: the same agent profile page opened for the signed-in agent
+    (GET /agent?id=<own>, from the account menu). The compact section keeps the same rows; its heading reads
+    « Ma performance » for one's own profile (a peer profile reads « Performance »). Its numbers match
+    performance.html for the same agent and period (Serge Ngono). Server-rendered; works without JavaScript.
+    Periods: trailing 12 months first and selected by default, all time second (?period=all). States:
+    last-12-months (default, real no-JavaScript render), all-time (?period=all).
+-->
+<body data-page="agent">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>SN</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="agent-own.html" aria-current="page">
+                            <span class="user-menu__account-photo" aria-hidden="true">SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email">serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="performance.html">Ma performance</a></li>
+                    <li><a class="user-menu__item" href="profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <p class="agent-back"><a href="performance.html">← Retour à ma performance</a></p>
+
+            <article data-agent>
+                <header class="agent-hero">
+                    <div class="agent-hero__avatar" aria-hidden="true">
+                        <span class="agent-hero__initials">SN</span>
+                    </div>
+                    <div class="agent-hero__heading">
+                        <h1 class="agent-hero__name">Serge Ngono</h1>
+                        <span class="agent-badge">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            Vérifié
+                        </span>
+                    </div>
+                    <p class="agent-hero__meta">
+                        <span>Démarcheur</span>
+                        <span class="agent-hero__dot" aria-hidden="true">·&nbsp;</span>
+                        <span>Douala</span>
+                    </p>
+                    <p class="agent-hero__since">Membre depuis février 2024</p>
+                    <p class="agent-sectors agent-hero__sectors">
+                        <span class="visually-hidden">Vos secteurs&nbsp;:</span>
+                        <span class="agent-sectors__city">Douala</span>
+                        <span class="agent-sectors__chips">
+                            <span class="agent-sectors__chip">Bonapriso</span>
+                            <span class="agent-sectors__chip">Akwa</span>
+                        </span>
+                    </p>
+                </header>
+
+                <section class="section" id="performance" aria-labelledby="performance-title">
+                    <h2 id="performance-title">Ma performance</h2>
+
+                    <!-- Default: trailing 12 months, both types active. The real, no-JavaScript render. -->
+                    <div class="stack" data-screen-state="last-12-months" data-default>
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li><a href="agent-own.html" aria-current="page">12 derniers mois</a></li>
+                                <li><a href="agent-own.html?period=all">Tout le temps</a></li>
+                            </ul>
+                        </nav>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" aria-labelledby="own-recent-location-title">
+                                <h2 id="own-recent-location-title">Location</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">78&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">57&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">73&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>4</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>11</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="card performance-card" aria-labelledby="own-recent-sale-title">
+                                <h2 id="own-recent-sale-title">Vente</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">83&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">40&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">67&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>2</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>4</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- All time selected (?period=all); matches performance.html?period=all. -->
+                    <div class="stack" data-screen-state="all-time" hidden>
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li><a href="agent-own.html">12 derniers mois</a></li>
+                                <li><a href="agent-own.html?period=all" aria-current="page">Tout le temps</a></li>
+                            </ul>
+                        </nav>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" aria-labelledby="own-location-title">
+                                <h2 id="own-location-title">Location</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">80&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">50&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">75&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>6</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>18</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="card performance-card" aria-labelledby="own-sale-title">
+                                <h2 id="own-sale-title">Vente</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">63&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">40&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">60&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>2</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>6</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section" aria-labelledby="about-title">
+                    <h2 id="about-title">À propos</h2>
+                    <p>Démarcheur à Douala, j'accompagne les familles et les jeunes actifs à Bonapriso et Akwa,
+                        de la recherche à la signature du bail.</p>
+                </section>
+            </article>
+        </div>
+    </main>
+</body>
+</html>

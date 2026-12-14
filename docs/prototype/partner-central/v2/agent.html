@@ -13,7 +13,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="assets/css/partner-central.css?v=3">
     <link rel="stylesheet" href="assets/css/agent.css?v=1">
-    <script src="assets/js/partner-central.js?v=2" defer></script>
+    <link rel="stylesheet" href="assets/css/performance.css">
+    <script src="assets/js/performance-prototype.js" defer></script>
     <script src="assets/js/agent.js?v=1" defer></script>
 </head>
 <body data-page="agent">
@@ -31,7 +32,7 @@
                 </button>
                 <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
                     <li>
-                        <a class="user-menu__account" href="agent.html">
+                        <a class="user-menu__account" href="agent-own.html">
                             <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
                             <span class="user-menu__account-text">
                                 <span class="user-menu__account-name">Serge Ngono</span>
@@ -39,6 +40,7 @@
                             </span>
                         </a>
                     </li>
+                    <li><a class="user-menu__item" href="performance.html">Ma performance</a></li>
                     <li><a class="user-menu__item" href="profile/edit.html">Modifier mon profil</a></li>
                     <li><a class="user-menu__item" href="login.html" data-logout>Déconnexion</a></li>
                 </ul>
@@ -46,7 +48,7 @@
         </div>
     </header>
     <main id="main" class="page">
-        <div class="column">
+        <div class="column column--wide">
             <p class="agent-back"><a href="index.html" data-back-link>← Retour à l'espace agent</a></p>
 
             <!-- Shown by agent.js for an unknown id. -->
@@ -97,6 +99,219 @@
                         Contacter sur WhatsApp
                     </a>
                 </header>
+
+                <section class="section" id="performance" aria-labelledby="performance-title">
+                    <h2 id="performance-title">Performance</h2>
+
+                    <!-- Default: trailing 12 months, both types active. The real, no-JavaScript render. -->
+                    <div class="stack" data-screen-state="last-12-months" data-default>
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li><a href="agent.html" aria-current="page">12 derniers mois</a></li>
+                                <li><a href="agent.html?period=all">Tout le temps</a></li>
+                            </ul>
+                        </nav>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" aria-labelledby="peer-recent-location-title">
+                                <h2 id="peer-recent-location-title">Location</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">85&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">73&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">82&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>8</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>18</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="card performance-card" aria-labelledby="peer-recent-sale-title">
+                                <h2 id="peer-recent-sale-title">Vente</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">80&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">50&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">63&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>2</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>5</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- All time selected (?period=all). -->
+                    <div class="stack" data-screen-state="all-time" hidden>
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li><a href="agent.html">12 derniers mois</a></li>
+                                <li><a href="agent.html?period=all" aria-current="page">Tout le temps</a></li>
+                            </ul>
+                        </nav>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" aria-labelledby="peer-location-title">
+                                <h2 id="peer-location-title">Location</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">87&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">60&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">80&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>12</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>24</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="card performance-card" aria-labelledby="peer-sale-title">
+                                <h2 id="peer-sale-title">Vente</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">80&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">50&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">75&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>4</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>9</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- One type inactive: Vente has no activity; Location keeps the default period's numbers. -->
+                    <div class="stack" data-screen-state="inactive-type" hidden>
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li><a href="agent.html" aria-current="page">12 derniers mois</a></li>
+                                <li><a href="agent.html?period=all">Tout le temps</a></li>
+                            </ul>
+                        </nav>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" aria-labelledby="peer-inactive-location-title">
+                                <h2 id="peer-inactive-location-title">Location</h2>
+                                <dl class="review review--reference">
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value">85&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de conversion</dt>
+                                        <dd class="review__value"><strong class="performance-value">73&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Taux de visite réalisée</dt>
+                                        <dd class="review__value"><strong class="performance-value">82&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong>8</strong></dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Visites réalisées</dt>
+                                        <dd class="review__value"><strong>18</strong></dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="card performance-card" aria-labelledby="peer-inactive-sale-title">
+                                <h2 id="peer-inactive-sale-title">Vente</h2>
+                                <p>Aucune activité</p>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- No activity in the selected period (12 months). -->
+                    <div class="stack" data-screen-state="no-activity" hidden>
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li><a href="agent.html" aria-current="page">12 derniers mois</a></li>
+                                <li><a href="agent.html?period=all">Tout le temps</a></li>
+                            </ul>
+                        </nav>
+
+                        <div class="alert alert--info">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <p class="alert__title">Pas encore d'activité sur cette période</p>
+                            </div>
+                        </div>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" aria-labelledby="peer-empty-location-title">
+                                <h2 id="peer-empty-location-title">Location</h2>
+                                <p>Aucune activité</p>
+                            </section>
+                            <section class="card performance-card" aria-labelledby="peer-empty-sale-title">
+                                <h2 id="peer-empty-sale-title">Vente</h2>
+                                <p>Aucune activité</p>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- Performance read failed: inline message only; the rest of the profile stays intact. -->
+                    <div class="stack" data-screen-state="unavailable" hidden>
+                        <div class="alert alert--warning">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <p>Performance indisponible pour le moment. Réessayez plus tard.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 <!--
                     Her current published listings, newest first. The real page reads

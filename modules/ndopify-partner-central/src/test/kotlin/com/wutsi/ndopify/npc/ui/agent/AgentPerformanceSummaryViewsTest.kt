@@ -1,0 +1,202 @@
+package com.wutsi.ndopify.npc.ui.agent
+
+import com.wutsi.ndopify.agent.dto.AgentPerformance
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.PERFORMANCES
+import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.PERFORMANCES_ALL_TIME
+import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.RENTAL_12M
+import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.SALE_12M
+import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.ZERO_RENTAL
+import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.ZERO_SALE
+import com.wutsi.ndopify.npc.ui.performance.PerformancePeriodLinkView
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class AgentPerformanceSummaryViewsTest {
+    private val formatter = TenantFixtures.FORMATTER
+
+    private fun summary(
+        period: AgentPerformancePeriod = AgentPerformancePeriod.LAST_12_MONTHS,
+        own: Boolean = false,
+        performances: List<AgentPerformance>? = PERFORMANCES,
+        page: Int = 1,
+        back: String? = null,
+    ) = AgentPerformanceSummaryViews.of(30, page, back, period, own, performances, formatter)
+
+    @Test
+    fun `AC1 - a peer profile is headed Performance while the own profile is headed Ma performance`() {
+        val peer = summary()
+
+        assertEquals("Performance", peer.heading)
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/agent?id=30", true),
+                PerformancePeriodLinkView("Tout le temps", "/agent?id=30&period=all", false),
+            ),
+            peer.periods,
+        )
+
+        val own = summary(period = AgentPerformancePeriod.ALL_TIME, own = true, page = 2, back = "/listings/501")
+        assertEquals("Ma performance", own.heading)
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/agent?id=30&page=2&back=/listings/501", false),
+                PerformancePeriodLinkView(
+                    "Tout le temps",
+                    "/agent?id=30&page=2&back=/listings/501&period=all",
+                    true,
+                ),
+            ),
+            own.periods,
+        )
+    }
+
+    @Test
+    fun `AC2 - active Location and Vente cards show the three rates and two counts in order with tenant formatting`() {
+        val view = summary()
+
+        assertFalse(view.unavailable)
+        assertFalse(view.emptyPeriod)
+        assertEquals(listOf("Location", "Vente"), view.types.map { it.label })
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), view.types.map { it.listingType })
+        assertTrue(view.types.all { it.active })
+
+        val rental = view.types[0]
+        assertEquals(
+            listOf(
+                AgentPerformanceRateView("Taux d'acceptation", "85\u00A0%"),
+                AgentPerformanceRateView("Taux de conversion", "73\u00A0%"),
+                AgentPerformanceRateView("Taux de visite réalisée", "82\u00A0%"),
+            ),
+            rental.rates,
+        )
+        assertEquals(
+            listOf(
+                AgentPerformanceCountView("Mandats clôturés", "8"),
+                AgentPerformanceCountView("Visites réalisées", "18"),
+            ),
+            rental.counts,
+        )
+
+        val sale = view.types[1]
+        assertEquals(
+            listOf(
+                AgentPerformanceRateView("Taux d'acceptation", "80\u00A0%"),
+                AgentPerformanceRateView("Taux de conversion", "50\u00A0%"),
+                AgentPerformanceRateView("Taux de visite réalisée", "63\u00A0%"),
+            ),
+            sale.rates,
+        )
+        assertEquals(
+            listOf(
+                AgentPerformanceCountView("Mandats clôturés", "2"),
+                AgentPerformanceCountView("Visites réalisées", "5"),
+            ),
+            sale.counts,
+        )
+    }
+
+    @Test
+    fun `AC2 - a rate with a zero denominator shows an em dash`() {
+        val visitsMissing = AgentPerformance(
+            listingType = ListingType.RENTAL,
+            answeredOffers = 1,
+            acceptedOffers = 1,
+            mandatesTakenOn = 1,
+            closedMandates = 1,
+            assignedVisits = 0,
+            completedVisits = 0,
+        )
+
+        val rental = summary(performances = listOf(visitsMissing, SALE_12M)).types[0]
+
+        assertTrue(rental.active)
+        assertEquals("100\u00A0%", rental.rates[0].value)
+        assertEquals("100\u00A0%", rental.rates[1].value)
+        assertEquals("—", rental.rates[2].value)
+    }
+
+    @Test
+    fun `AC3 - both types are returned Location then Vente and a missing row is zero-filled`() {
+        val view = summary(performances = listOf(AgentPerformance(listingType = ListingType.UNKNOWN), SALE_12M, RENTAL_12M))
+
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), view.types.map { it.listingType })
+        assertTrue(view.types.all { it.active })
+        assertFalse(view.emptyPeriod)
+
+        val missingRental = summary(performances = listOf(SALE_12M))
+        assertEquals(listOf("Location", "Vente"), missingRental.types.map { it.label })
+        assertFalse(missingRental.types[0].active)
+        assertEquals(emptyList(), missingRental.types[0].rates)
+        assertEquals(emptyList(), missingRental.types[0].counts)
+        assertTrue(missingRental.types[1].active)
+        assertFalse(missingRental.emptyPeriod)
+    }
+
+    @Test
+    fun `all time period links mark Tout le temps current`() {
+        val view = summary(period = AgentPerformancePeriod.ALL_TIME, performances = PERFORMANCES_ALL_TIME)
+
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/agent?id=30", false),
+                PerformancePeriodLinkView("Tout le temps", "/agent?id=30&period=all", true),
+            ),
+            view.periods,
+        )
+        assertEquals("87\u00A0%", view.types[0].rates[0].value)
+        assertEquals("60\u00A0%", view.types[0].rates[1].value)
+        assertEquals("80\u00A0%", view.types[0].rates[2].value)
+        assertEquals(listOf("12", "24"), view.types[0].counts.map { it.value })
+        assertEquals(listOf("80\u00A0%", "50\u00A0%", "75\u00A0%"), view.types[1].rates.map { it.value })
+        assertEquals(listOf("4", "9"), view.types[1].counts.map { it.value })
+    }
+
+    @Test
+    fun `AC4 - an inactive type has no rates or counts and both inactive marks the period empty`() {
+        val partial = summary(performances = listOf(RENTAL_12M, ZERO_SALE))
+
+        assertFalse(partial.emptyPeriod)
+        assertTrue(partial.types[0].active)
+        assertFalse(partial.types[1].active)
+        assertEquals(emptyList(), partial.types[1].rates)
+        assertEquals(emptyList(), partial.types[1].counts)
+
+        val empty = summary(performances = listOf(ZERO_RENTAL, ZERO_SALE))
+        assertTrue(empty.emptyPeriod)
+        assertEquals(listOf("Location", "Vente"), empty.types.map { it.label })
+        assertTrue(empty.types.none { it.active })
+        assertEquals(
+            listOf(
+                PerformancePeriodLinkView("12 derniers mois", "/agent?id=30", true),
+                PerformancePeriodLinkView("Tout le temps", "/agent?id=30&period=all", false),
+            ),
+            empty.periods,
+        )
+    }
+
+    @Test
+    fun `AC5 - null performances produce the unavailable view with the heading preserved and no periods or cards`() {
+        val peer = summary(performances = null)
+        assertEquals("Performance", peer.heading)
+        assertTrue(peer.unavailable)
+        assertEquals(emptyList(), peer.periods)
+        assertEquals(emptyList(), peer.types)
+        assertFalse(peer.emptyPeriod)
+
+        val own = summary(
+            period = AgentPerformancePeriod.ALL_TIME,
+            own = true,
+            performances = null,
+        )
+        assertEquals("Ma performance", own.heading)
+        assertTrue(own.unavailable)
+        assertEquals(emptyList(), own.periods)
+        assertEquals(emptyList(), own.types)
+        assertFalse(own.emptyPeriod)
+    }
+}

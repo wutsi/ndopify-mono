@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.agent.dto.Agent
+import com.wutsi.ndopify.agent.dto.AgentPerformance
 import com.wutsi.ndopify.agent.dto.AgentType
 import com.wutsi.ndopify.agent.dto.ExperienceLevel
 import com.wutsi.ndopify.listing.dto.FurnitureType
@@ -94,6 +95,56 @@ object AgentProfileFixtures {
     val SPARSE_LISTING = ListingSummary(id = 5009L)
 
     val LISTINGS = listOf(LISTING_APARTMENT, LISTING_STUDIO, LISTING_HOUSE)
+
+    /** The approved synthetic peer sample (PRIV-19): Clarisse's trailing-12-month rows. */
+    val RENTAL_12M = AgentPerformance(
+        listingType = ListingType.RENTAL,
+        answeredOffers = 13,
+        acceptedOffers = 11,
+        mandatesTakenOn = 11,
+        inProgressMandates = 2,
+        cancelledMandates = 1,
+        closedMandates = 8,
+        assignedVisits = 22,
+        completedVisits = 18,
+    )
+    val SALE_12M = AgentPerformance(
+        listingType = ListingType.SALE,
+        answeredOffers = 5,
+        acceptedOffers = 4,
+        mandatesTakenOn = 4,
+        inProgressMandates = 1,
+        cancelledMandates = 1,
+        closedMandates = 2,
+        assignedVisits = 8,
+        completedVisits = 5,
+    )
+    val RENTAL_ALL_TIME = AgentPerformance(
+        listingType = ListingType.RENTAL,
+        answeredOffers = 23,
+        acceptedOffers = 20,
+        mandatesTakenOn = 20,
+        inProgressMandates = 5,
+        cancelledMandates = 3,
+        closedMandates = 12,
+        assignedVisits = 30,
+        completedVisits = 24,
+    )
+    val SALE_ALL_TIME = AgentPerformance(
+        listingType = ListingType.SALE,
+        answeredOffers = 10,
+        acceptedOffers = 8,
+        mandatesTakenOn = 8,
+        inProgressMandates = 2,
+        cancelledMandates = 2,
+        closedMandates = 4,
+        assignedVisits = 12,
+        completedVisits = 9,
+    )
+    val ZERO_RENTAL = AgentPerformance(listingType = ListingType.RENTAL)
+    val ZERO_SALE = AgentPerformance(listingType = ListingType.SALE)
+    val PERFORMANCES = listOf(RENTAL_12M, SALE_12M)
+    val PERFORMANCES_ALL_TIME = listOf(RENTAL_ALL_TIME, SALE_ALL_TIME)
 
     val LOCATIONS: Map<Long, Location> = ProfileFixtures.LOCATIONS.associateBy { it.id }
 }

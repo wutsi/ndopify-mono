@@ -5,7 +5,9 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.agent.dto.AgentType
+import com.wutsi.ndopify.agent.dto.GetAgentPerformanceResponse
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
@@ -21,6 +23,7 @@ import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -33,8 +36,10 @@ import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Renders `templates/agent.html` through [AgentProfileController] with a real Thymeleaf engine. */
 class AgentProfileTemplateTest {
@@ -54,6 +59,12 @@ class AgentProfileTemplateTest {
         doReturn(AgentProfileFixtures.AGENT).whenever(agentClient).get(30)
         doReturn(SearchListingResponse(listings = LISTINGS, total = 6)).whenever(listingClient).searchByAgent(any(), any(), any())
         doReturn(emptyList<ListingImage>()).whenever(listingClient).images(any())
+        doReturn(
+            GetAgentPerformanceResponse(
+                period = AgentPerformancePeriod.LAST_12_MONTHS,
+                performances = AgentProfileFixtures.PERFORMANCES,
+            ),
+        ).whenever(agentClient).performance(any(), any())
         parallel = Parallel()
 
         val engine = SpringTemplateEngine().apply {
@@ -91,11 +102,16 @@ class AgentProfileTemplateTest {
         SecurityContextHolder.clearContext()
     }
 
-    private fun render(id: String = "30", page: Int? = null): Document {
+    private fun render(id: String = "30", page: Int? = null, period: String? = null): Document {
         val request = get("/agent?id=$id")
         page?.let { request.param("page", it.toString()) }
+        period?.let { request.param("period", it) }
         return Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
     }
+
+    private fun values(card: Element): List<String> = card.select(".review__value strong").map { it.wholeText() }
+
+    private fun terms(card: Element): List<String> = card.select(".review__term").map { it.text() }
 
     @Test
     fun profile() {
@@ -177,7 +193,7 @@ class AgentProfileTemplateTest {
     }
 
     @Test
-    fun `missing - the panel, no profile`() {
+    fun `AC6 - a missing agent renders Agent introuvable with no Performance section`() {
         doReturn(null).whenever(agentClient).get(99)
 
         val page = render("99")
@@ -185,6 +201,7 @@ class AgentProfileTemplateTest {
         assertEquals("Agent introuvable — Ndopify Partner Central", page.title())
         assertEquals("Agent introuvable", page.selectFirst(".alert__title")?.text())
         assertNull(page.selectFirst("article[data-agent]"))
+        assertNull(page.selectFirst("#performance"))
         assertEquals("/", page.selectFirst(".alert a")?.attr("href"))
     }
 
@@ -236,5 +253,191 @@ class AgentProfileTemplateTest {
         assertEquals("/agent?id=30&page=1", page.selectFirst("[data-listings-prev]")?.attr("href"))
         assertNull(page.selectFirst("[data-listings-next]"))
         assertNotNull(page.selectFirst("button.agent-pagination__button[disabled]"))
+    }
+
+    @Test
+    fun `AC1 - a peer profile shows the Performance section before Ses annonces with the default period links`() {
+        val page = render()
+
+        val section = page.selectFirst("#performance")!!
+        assertEquals("Performance", section.selectFirst("h2")?.text())
+        assertEquals("performance-title", section.selectFirst("h2")?.id())
+        assertEquals("performance-title", section.attr("aria-labelledby"))
+        val nav = section.selectFirst("nav.period-nav")!!
+        assertEquals("Période", nav.attr("aria-label"))
+        assertEquals(listOf("12 derniers mois", "Tout le temps"), nav.select("a").map { it.text() })
+        assertEquals(listOf("/agent?id=30", "/agent?id=30&period=all"), nav.select("a").map { it.attr("href") })
+        assertEquals("page", nav.select("a").first()?.attr("aria-current"))
+        assertFalse(nav.select("a").last()!!.hasAttr("aria-current"))
+        assertTrue(section.elementSiblingIndex() < page.selectFirst("#listings")!!.elementSiblingIndex())
+        assertTrue(page.selectFirst("main .column")!!.hasClass("column--wide"))
+        assertNull(page.selectFirst("[data-screen-state]"))
+        assertFalse(page.html().contains("prototype.js"))
+        assertFalse(page.html().contains("?state="))
+        assertNull(page.selectFirst("#performance [hidden]"))
+    }
+
+    @Test
+    fun `AC1 - the own profile heading reads Ma performance`() {
+        doReturn(ProfileFixtures.AGENT).whenever(agentClient).get(20)
+
+        val page = render("20")
+
+        assertEquals("Ma performance", page.selectFirst("#performance h2")?.text())
+        assertEquals("Serge Ngono", page.selectFirst("h1")?.text())
+    }
+
+    @Test
+    fun `AC1 - the all-time period marks Tout le temps current`() {
+        val page = render(period = "all")
+
+        val links = page.select("#performance .period-nav a")
+        assertEquals("12 derniers mois", links[0].text())
+        assertFalse(links[0].hasAttr("aria-current"))
+        assertEquals("Tout le temps", links[1].text())
+        assertEquals("/agent?id=30&period=all", links[1].attr("href"))
+        assertEquals("page", links[1].attr("aria-current"))
+    }
+
+    @Test
+    fun `AC2 - active Location and Vente cards show the three rates and the two counts`() {
+        val page = render()
+
+        val cards = page.select("#performance .performance-types section.card.performance-card")
+        assertEquals(2, cards.size)
+        assertEquals(listOf("Location", "Vente"), cards.map { it.selectFirst("h2")!!.text() })
+        val labels = listOf(
+            "Taux d'acceptation",
+            "Taux de conversion",
+            "Taux de visite réalisée",
+            "Mandats clôturés",
+            "Visites réalisées",
+        )
+        assertEquals("performance-RENTAL-card", cards[0].id())
+        assertEquals("performance-RENTAL-title", cards[0].attr("aria-labelledby"))
+        assertEquals(labels, terms(cards[0]))
+        assertEquals(listOf("85\u00A0%", "73\u00A0%", "82\u00A0%", "8", "18"), values(cards[0]))
+        assertEquals("performance-SALE-card", cards[1].id())
+        assertEquals("performance-SALE-title", cards[1].attr("aria-labelledby"))
+        assertEquals(labels, terms(cards[1]))
+        assertEquals(listOf("80\u00A0%", "50\u00A0%", "63\u00A0%", "2", "5"), values(cards[1]))
+
+        assertTrue(page.select(".performance-definition").isEmpty())
+        assertTrue(page.select(".performance-count").isEmpty())
+        val sectionText = page.selectFirst("#performance")!!.text()
+        for (forbidden in listOf("Taux d'annulation", "Mandats pris en charge", "En cours", "Annulés", "Clôturés")) {
+            assertFalse(sectionText.contains(forbidden), forbidden)
+        }
+        assertFalse(Regex("(?i)\\b(rang|rank|score|classement)\\b").containsMatchIn(sectionText))
+        assertTrue(page.select("[data-rank], .rank, .score").isEmpty())
+    }
+
+    @Test
+    fun `AC2 - a zero-denominator rate shows an em dash`() {
+        doReturn(
+            GetAgentPerformanceResponse(
+                AgentPerformancePeriod.LAST_12_MONTHS,
+                listOf(
+                    AgentProfileFixtures.RENTAL_12M.copy(assignedVisits = 0, completedVisits = 0),
+                    AgentProfileFixtures.SALE_12M,
+                ),
+            ),
+        ).whenever(agentClient).performance(any(), any())
+
+        val page = render()
+
+        assertEquals(
+            listOf("85\u00A0%", "73\u00A0%", "—", "8", "0"),
+            values(page.selectFirst("#performance-RENTAL-card")!!),
+        )
+    }
+
+    @Test
+    fun `AC3 - the all-time figures render when ?period=all`() {
+        doReturn(
+            GetAgentPerformanceResponse(
+                AgentPerformancePeriod.ALL_TIME,
+                AgentProfileFixtures.PERFORMANCES_ALL_TIME,
+            ),
+        ).whenever(agentClient).performance(30L, AgentPerformancePeriod.ALL_TIME)
+
+        val page = render(period = "all")
+
+        val cards = page.select("#performance .performance-types section.card.performance-card")
+        assertEquals(listOf("87\u00A0%", "60\u00A0%", "80\u00A0%", "12", "24"), values(cards[0]))
+        assertEquals(listOf("80\u00A0%", "50\u00A0%", "75\u00A0%", "4", "9"), values(cards[1]))
+        assertEquals("Clarisse Mbarga", page.selectFirst("h1")?.text())
+        assertEquals(
+            listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
+            page.select(".agent-listing__title").map { it.text() },
+        )
+        assertEquals("À propos", page.selectFirst("#about-title")?.text())
+    }
+
+    @Test
+    fun `AC4 - inactive type and empty period render Aucune activité`() {
+        doReturn(
+            GetAgentPerformanceResponse(
+                AgentPerformancePeriod.LAST_12_MONTHS,
+                listOf(AgentProfileFixtures.RENTAL_12M, AgentProfileFixtures.ZERO_SALE),
+            ),
+        ).whenever(agentClient).performance(any(), any())
+
+        val partial = render()
+        val partialCards = partial.select("#performance .performance-types section.card.performance-card")
+        assertEquals(listOf("Location", "Vente"), partialCards.map { it.selectFirst("h2")!!.text() })
+        assertEquals(5, partialCards[0].select(".review__item").size)
+        assertEquals("Aucune activité", partialCards[1].selectFirst("p")?.text())
+        assertTrue(partialCards[1].select(".review__item").isEmpty())
+        assertFalse(partialCards[1].text().contains("0\u00A0%"))
+
+        doReturn(
+            GetAgentPerformanceResponse(
+                AgentPerformancePeriod.LAST_12_MONTHS,
+                listOf(AgentProfileFixtures.ZERO_RENTAL, AgentProfileFixtures.ZERO_SALE),
+            ),
+        ).whenever(agentClient).performance(any(), any())
+
+        val empty = render()
+        val alert = empty.selectFirst("#performance .alert--info")!!
+        assertEquals(
+            listOf("Pas encore d'activité sur cette période"),
+            alert.select("p").map { it.text() },
+        )
+        val emptyCards = empty.select("#performance .performance-types section.card.performance-card")
+        assertEquals(listOf("Location", "Vente"), emptyCards.map { it.selectFirst("h2")!!.text() })
+        assertEquals(listOf("Aucune activité", "Aucune activité"), emptyCards.map { it.selectFirst("p")?.text() })
+        assertTrue(emptyCards.all { it.select(".review__item").isEmpty() })
+        assertFalse(empty.selectFirst("#performance")!!.text().contains("0\u00A0%"))
+        val nav = empty.selectFirst("#performance .period-nav")!!
+        assertEquals("/agent?id=30", nav.select("a").first()?.attr("href"))
+        assertEquals("page", nav.select("a").first()?.attr("aria-current"))
+        assertFalse(nav.select("a").last()!!.hasAttr("aria-current"))
+    }
+
+    @Test
+    fun `AC5 - an unavailable performance read keeps the rest of the profile`() {
+        doThrow(ResourceAccessException("timeout contacting ndopify-server"))
+            .whenever(agentClient).performance(any(), any())
+
+        val result = mvc.perform(get("/agent?id=30")).andReturn()
+        val page = Jsoup.parse(result.response.contentAsString)
+
+        assertEquals(200, result.response.status)
+        assertEquals("Clarisse Mbarga", page.selectFirst("h1")?.text())
+        assertNotNull(page.selectFirst("nav.user-menu"))
+        assertEquals(
+            listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
+            page.select(".agent-listing__title").map { it.text() },
+        )
+        assertEquals("À propos", page.selectFirst("#about-title")?.text())
+        val alert = page.selectFirst("#performance .alert--warning")!!
+        assertEquals("Performance indisponible pour le moment. Réessayez plus tard.", alert.text())
+        assertNull(alert.selectFirst(".btn"))
+        assertNull(page.selectFirst("#performance nav.period-nav"))
+        assertNull(page.selectFirst("#performance .performance-types"))
+        assertFalse(page.html().contains("timeout contacting ndopify-server"))
+        assertFalse(page.html().contains("ResourceAccessException"))
+        assertFalse(page.text().contains("Exception"))
     }
 }

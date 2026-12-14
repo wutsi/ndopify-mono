@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.agent
 
-/** The agent profile page's model: the identity card, *Ses annonces* and its pager. */
+/** The agent profile page's model: the identity card, the compact *Performance* section, *Ses annonces* and its pager. */
 data class AgentProfileView(
     val id: Long,
     val name: String,
@@ -20,4 +20,5 @@ data class AgentProfileView(
     val prevUrl: String?,
     val nextUrl: String?,
     val listingsUnavailable: Boolean,
+    val performance: AgentPerformanceSummaryView,
 )

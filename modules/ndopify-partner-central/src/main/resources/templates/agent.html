@@ -2,15 +2,19 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${missing} ? 'Agent introuvable — Ndopify Partner Central' : ${profile.name} + ' — Ndopify Partner Central', |Profil d'un agent du réseau Ndopify.|, false)}"></head>
 <!--/*
-  Another agent's profile (AgentProfileController), opened from one of that agent's listings once co-brokerage ships.
+  Another agent's profile (AgentProfileController), opened from one of that agent's listings or from the account menu
+  for the signed-in agent's own profile.
   "profile" is the AgentProfileView (absent when "missing": an unknown or missing id, answered with a 404).
+  "profile.performance" is the compact Performance section: heading ("Performance" for a peer, "Ma performance" for
+  one's own profile), periods, type cards (rates and counts, or "Aucune activité" when a type is inactive) and
+  emptyPeriod; unavailable renders the inline warning and keeps the rest of the profile intact.
   "backUrl"/"backLabel" are the link back to the listing the agent came from, or to the Espace agent.
   The listings pager is server-rendered (no agent.js): three per page, hidden for a single page.
 */-->
 <body data-page="agent">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
-        <div class="column">
+        <div class="column column--wide">
             <p class="agent-back"><a th:href="@{${backUrl}}" th:text="${backLabel}">← Retour à l'espace agent</a></p>
 
             <!--/* Unknown or missing id: the same 404 panel. */-->
@@ -58,6 +62,48 @@
                         Contacter sur WhatsApp
                     </a>
                 </header>
+
+                <section class="section" id="performance" aria-labelledby="performance-title">
+                    <h2 id="performance-title" th:text="${profile.performance.heading}">Performance</h2>
+                    <div class="stack" th:if="${profile.performance.unavailable}">
+                        <div th:replace="~{fragments/performance-states :: unavailable(null)}"></div>
+                    </div>
+                    <div class="stack" th:unless="${profile.performance.unavailable}">
+                        <nav class="period-nav" aria-label="Période">
+                            <ul class="period-nav__list">
+                                <li th:each="p : ${profile.performance.periods}">
+                                    <a th:href="${p.href}" th:text="${p.label}"
+                                       th:attr="aria-current=${p.current ? 'page' : null}">12 derniers mois</a>
+                                </li>
+                            </ul>
+                        </nav>
+
+                        <th:block th:if="${profile.performance.emptyPeriod}">
+                            <div th:replace="~{fragments/performance-states :: emptyPeriod(false)}"></div>
+                        </th:block>
+
+                        <div class="performance-types">
+                            <section class="card performance-card" th:each="type : ${profile.performance.types}"
+                                     th:id="|performance-${type.listingType}-card|"
+                                     th:attr="aria-labelledby=|performance-${type.listingType}-title|">
+                                <h2 th:id="|performance-${type.listingType}-title|" th:text="${type.label}">Location</h2>
+                                <dl class="review review--reference" th:if="${type.active}">
+                                    <div class="review__item" th:each="row : ${type.rates}">
+                                        <dt class="review__term" th:text="${row.label}">Taux d'acceptation</dt>
+                                        <dd class="review__value"><strong class="performance-value" th:text="${row.value}">85&nbsp;%</strong></dd>
+                                    </div>
+                                    <div class="review__item" th:each="row : ${type.counts}">
+                                        <dt class="review__term" th:text="${row.label}">Mandats clôturés</dt>
+                                        <dd class="review__value"><strong th:text="${row.value}">8</strong></dd>
+                                    </div>
+                                </dl>
+                                <th:block th:unless="${type.active}">
+                                    <p th:replace="~{fragments/performance-states :: noActivity}"></p>
+                                </th:block>
+                            </section>
+                        </div>
+                    </div>
+                </section>
 
                 <section class="section" id="listings" aria-labelledby="listings-title"
                          th:if="${profile.listingsUnavailable or !profile.listings.isEmpty()}">

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/*
+  The shared performance states, used by both Ma performance and the agent profile's compact Performance section:
+  "unavailable(retryUrl)" (warning alert; the Retry button appears only when retryUrl is given),
+  "emptyPeriod(line)" (info alert; line adds the own-page explanation under the title) and "noActivity" (the
+  inactive type's sentence).
+*/-->
+<div th:fragment="unavailable(retryUrl)" class="alert alert--warning">
+    <svg th:replace="~{fragments/icon :: warning}"></svg>
+    <div>
+        <p>Performance indisponible pour le moment. Réessayez plus tard.</p>
+        <p th:if="${retryUrl != null}"><a class="btn btn--primary" th:href="${retryUrl}">Réessayer</a></p>
+    </div>
+</div>
+<div th:fragment="emptyPeriod(line)" class="alert alert--info">
+    <svg th:replace="~{fragments/icon :: info}"></svg>
+    <div>
+        <p class="alert__title">Pas encore d'activité sur cette période</p>
+        <p th:if="${line}">Les statistiques apparaissent après avoir accepté et clos des mandats et réalisé des visites.</p>
+    </div>
+</div>
+<p th:fragment="noActivity">Aucune activité</p>
+</body>
+</html>
