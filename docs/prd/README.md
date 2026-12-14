@@ -13,3 +13,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 | --- | --- | --- | --- | --- |
 | PRD-001 | offer-process | ready for design | #513 | `docs/prd/001-offer-process/prototype/` |
 | PRD-002 | operator-cli | ready | #609 | — |
+| PRD-003 | agent-metrics | ready | — | `docs/prd/003-agent-metrics/prototype/` |

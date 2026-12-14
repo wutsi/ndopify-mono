@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Performance des agents — prototype PRD-003</title>
+    <meta name="description" content="Prototype statique de PRD-003, Performance des agents : Ma performance et la section Performance du profil agent, par type de transaction et par période.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.png" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/performance.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="README.md">Note de conception</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Performance des agents</h1>
+                <p class="hub-note">Prototype statique de PRD-003 pour Partner Central. Deux surfaces : la page
+                    <strong>Ma performance</strong> de l'agent connecté et la section compacte
+                    <strong>Performance</strong> de la page de profil agent (<code>/agent?id=&lt;id&gt;</code>).
+                    Les <strong>12 derniers mois</strong> sont affichés en premier et sélectionnés par défaut ;
+                    <strong>Tout le temps</strong> est le second lien de période.</p>
+            </div>
+
+            <div class="hint">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p>Chaque écran s'ouvre sur son état par défaut, rendu côté serveur et lisible sans JavaScript.
+                        Le lien <code>?state=…</code> ou <code>?period=all</code> montre un autre état pré-rendu dans
+                        la même page ; le script ne fait que l'afficher. En production, le serveur rend la période
+                        demandée par l'URL.</p>
+                    <p>Les données sont synthétiques (PRIV-19) : aucun nom, client, document ou chiffre réel. Les taux
+                        correspondent à leurs compteurs et les trois catégories de mandats totalisent les mandats pris
+                        en charge.</p>
+                    <p>À vérifier à 390, 768 et 1440 px. Le menu du compte de chaque page signée contient l'entrée
+                        <strong>Ma performance</strong> (ouvrir le menu en haut à droite). La page de profil existante
+                        porte la section <strong>Performance</strong> ; le profil propre montre le titre
+                        <strong>Ma performance</strong>.</p>
+                </div>
+            </div>
+
+            <div class="hub-grid">
+                <article class="card hub-card">
+                    <h2>Ma performance</h2>
+                    <p class="hub-note">Page de l'agent connecté (menu du compte › <em>Ma performance</em>). Location et
+                        Vente côte à côte ; chaque taux avec ses compteurs ; mandats pris en charge, en cours, annulés,
+                        clôturés ; visites réalisées. Les 12 derniers mois sont l'état par défaut.</p>
+                    <ul class="hub-card__states">
+                        <li><a href="performance.html">Défaut : 12 derniers mois, deux types actifs</a></li>
+                        <li><a href="performance.html?period=all">Tout le temps <code>?period=all</code></a></li>
+                        <li><a href="performance.html?state=inactive-type">Type inactif (Vente sans activité) <code>?state=inactive-type</code></a></li>
+                        <li><a href="performance.html?state=no-activity">Aucune activité sur la période <code>?state=no-activity</code></a></li>
+                        <li><a href="performance.html?state=unavailable">Indisponible <code>?state=unavailable</code></a></li>
+                    </ul>
+                </article>
+
+                <article class="card hub-card">
+                    <h2>Profil agent : Performance</h2>
+                    <p class="hub-note">Page de profil existante (<code>/agent?id=&lt;id&gt;</code>, pair : Clarisse
+                        Mbarga). Résumé compact par type et période : trois taux, mandats clôturés, visites réalisées ;
+                        aucun rang, aucune comparaison. Les 12 derniers mois sont l'état par défaut.</p>
+                    <ul class="hub-card__states">
+                        <li><a href="agent.html">Activité : 12 derniers mois</a></li>
+                        <li><a href="agent.html?period=all">Tout le temps <code>?period=all</code></a></li>
+                        <li><a href="agent.html?state=inactive-type">Type inactif <code>?state=inactive-type</code></a></li>
+                        <li><a href="agent.html?state=no-activity">Aucune activité sur la période <code>?state=no-activity</code></a></li>
+                        <li><a href="agent.html?state=unavailable">Performance indisponible, profil intact <code>?state=unavailable</code></a></li>
+                    </ul>
+                </article>
+
+                <article class="card hub-card">
+                    <h2>Profil propre : contexte</h2>
+                    <p class="hub-note">La même page de profil ouverte par l'agent connecté (Serge Ngono) : même
+                        section compacte, titre <em>Ma performance</em>. Ses chiffres correspondent à la page
+                        <em>Ma performance</em> pour le même agent et la même période ; les 12 derniers mois sont
+                        l'état par défaut.</p>
+                    <ul class="hub-card__states">
+                        <li><a href="agent-own.html">Profil propre : 12 derniers mois</a></li>
+                        <li><a href="agent-own.html?period=all">Profil propre : tout le temps <code>?period=all</code></a></li>
+                    </ul>
+                </article>
+
+                <article class="card hub-card">
+                    <h2>Points d'entrée et preuves</h2>
+                    <p class="hub-note">Le menu du compte est présent sur les pages signées ; l'entrée
+                        <em>Ma performance</em> est un lien réel vers <code>performance.html</code>.</p>
+                    <ul class="hub-card__states">
+                        <li><a href="performance.html">Page Ma performance : menu du compte ouvert par le bouton en haut à droite</a></li>
+                        <li><a href="agent.html">Page de profil existante : section Performance</a></li>
+                        <li><a href="README.md">Note de conception, états, données et critique (UX-1 à UX-4)</a></li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <p>Prototype PRD-003 · Partner Central · données synthétiques</p>
+            <p><a href="README.md">Note de conception</a></p>
+        </div>
+    </footer>
+</body>
+</html>
