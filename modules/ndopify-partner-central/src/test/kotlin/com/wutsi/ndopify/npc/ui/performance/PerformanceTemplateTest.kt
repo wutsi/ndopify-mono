@@ -415,7 +415,7 @@ class PerformanceTemplateTest {
     }
 
     @Test
-    fun `AC3 - the renamed stats response renders the Ma performance page unchanged`() {
+    fun `AC3 - the renamed stats response renders the Ma performance rates, counts and total`() {
         val page = render()
 
         assertEquals("Ma performance", page.selectFirst("h1")?.text())
