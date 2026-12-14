@@ -23,6 +23,7 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -86,6 +87,18 @@ class PerformanceTemplateTest {
     private fun render(url: String = "/performance"): Document =
         Jsoup.parse(mvc.perform(get(url)).andReturn().response.contentAsString)
 
+    private fun countTerms(card: Element): List<String> =
+        card.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__term")!!.text() }
+
+    private fun countValues(card: Element): List<String> =
+        card.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.wholeText() }
+
+    private fun countValue(card: Element, label: String): String? =
+        card.select("dl.review .review__item")
+            .firstOrNull { it.selectFirst(".review__term")?.text() == label }
+            ?.selectFirst(".review__value")
+            ?.text()
+
     @Test
     fun `AC1 - the account menu opens Ma performance with the period links and default`() {
         val page = render()
@@ -142,7 +155,7 @@ class PerformanceTemplateTest {
         assertEquals("performance-RENTAL-title", rental.selectFirst("h2")?.id())
         assertEquals("performance-RENTAL-title", rental.attr("aria-labelledby"))
         val rentalRates = rental.select("dl.review.review--reference .review__item")
-        assertEquals(9, rentalRates.size)
+        assertEquals(10, rentalRates.size)
         assertEquals(
             listOf("Taux d'acceptation", "Taux de conversion", "Taux d'annulation", "Taux de visite réalisée"),
             rental.select(".review__term > span:first-child").map { it.text() },
@@ -165,12 +178,19 @@ class PerformanceTemplateTest {
             rental.select(".performance-count").map { it.wholeText() },
         )
         assertEquals(
-            listOf("Mandats pris en charge", "En cours", "Annulés", "Clôturés", "Visites réalisées"),
+            listOf(
+                "Mandats pris en charge",
+                "En cours",
+                "Annulés",
+                "Clôturés",
+                "Total des locations",
+                "Visites réalisées",
+            ),
             rentalRates.drop(4).map { it.selectFirst(".review__term")!!.text() },
         )
         assertEquals(
-            listOf("7", "2", "1", "4", "11"),
-            rentalRates.drop(4).map { it.selectFirst(".review__value")!!.text() },
+            listOf("7", "2", "1", "4", "18M\u00A0FCFA", "11"),
+            rentalRates.drop(4).map { it.selectFirst(".review__value")!!.wholeText() },
         )
 
         val sale = cards[1]
@@ -185,9 +205,138 @@ class PerformanceTemplateTest {
             sale.select(".performance-count").map { it.wholeText() },
         )
         assertEquals(
-            listOf("5", "2", "1", "2", "4"),
-            sale.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.text() },
+            listOf("Mandats pris en charge", "En cours", "Annulés", "Clôturés", "Total des ventes", "Visites réalisées"),
+            countTerms(sale),
         )
+        assertEquals(
+            listOf("5", "2", "1", "2", "125M\u00A0FCFA", "4"),
+            countValues(sale),
+        )
+    }
+
+    @Test
+    fun `AC1 - active cards show the bold tenant-formatted total after Clôturés`() {
+        val page = render()
+
+        assertEquals(2, page.select("dd.performance-total").size)
+        assertEquals(
+            listOf("18M\u00A0FCFA", "125M\u00A0FCFA"),
+            page.select("dd.performance-total").map { it.wholeText() },
+        )
+
+        val rental = page.selectFirst("#performance-RENTAL-card")!!
+        assertEquals(
+            listOf(
+                "Mandats pris en charge",
+                "En cours",
+                "Annulés",
+                "Clôturés",
+                "Total des locations",
+                "Visites réalisées",
+            ),
+            countTerms(rental),
+        )
+        val rentalTotal = rental.selectFirst("dd.performance-total")!!
+        assertEquals("Total des locations", rentalTotal.previousElementSibling()?.text())
+        assertEquals("18M\u00A0FCFA", rentalTotal.wholeText())
+
+        val sale = page.selectFirst("#performance-SALE-card")!!
+        assertEquals(
+            listOf(
+                "Mandats pris en charge",
+                "En cours",
+                "Annulés",
+                "Clôturés",
+                "Total des ventes",
+                "Visites réalisées",
+            ),
+            countTerms(sale),
+        )
+        val saleTotal = sale.selectFirst("dd.performance-total")!!
+        assertEquals("Total des ventes", saleTotal.previousElementSibling()?.text())
+        assertEquals("125M\u00A0FCFA", saleTotal.wholeText())
+    }
+
+    @Test
+    fun `AC2 - switching to all time recomputes the totals with the closed counts`() {
+        val recent = render()
+        val recentRental = recent.selectFirst("#performance-RENTAL-card")!!
+        val recentSale = recent.selectFirst("#performance-SALE-card")!!
+        assertEquals("4", countValue(recentRental, "Clôturés"))
+        assertEquals("18M\u00A0FCFA", recentRental.selectFirst("dd.performance-total")?.wholeText())
+        assertEquals("2", countValue(recentSale, "Clôturés"))
+        assertEquals("125M\u00A0FCFA", recentSale.selectFirst("dd.performance-total")?.wholeText())
+
+        val all = render("/performance?period=all")
+        val allRental = all.selectFirst("#performance-RENTAL-card")!!
+        val allSale = all.selectFirst("#performance-SALE-card")!!
+        assertEquals("6", countValue(allRental, "Clôturés"))
+        assertEquals("27M\u00A0FCFA", allRental.selectFirst("dd.performance-total")?.wholeText())
+        assertEquals("2", countValue(allSale, "Clôturés"))
+        assertEquals("125M\u00A0FCFA", allSale.selectFirst("dd.performance-total")?.wholeText())
+    }
+
+    @Test
+    fun `AC3 - zero closed shows 0 FCFA while inactive shows no total`() {
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(VISITS_ONLY, ZERO_SALE)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+
+        val page = render()
+        val rental = page.selectFirst("#performance-RENTAL-card")!!
+        assertEquals(listOf("—", "—", "—", "50\u00A0%"), rental.select(".performance-value").map { it.wholeText() })
+        assertEquals(
+            listOf("0 sur 0", "0 sur 0", "0 sur 0", "2 sur 4"),
+            rental.select(".performance-count").map { it.wholeText() },
+        )
+        val total = rental.selectFirst("dd.performance-total")!!
+        assertEquals("Total des locations", total.previousElementSibling()?.text())
+        assertEquals("0\u00A0FCFA", total.wholeText())
+
+        val sale = page.selectFirst("#performance-SALE-card")!!
+        assertEquals("Aucune activité", sale.selectFirst("p")?.text())
+        assertNull(sale.selectFirst("dd.performance-total"))
+        assertFalse(sale.text().contains("Total des"))
+    }
+
+    @Test
+    fun `AC4 - an older server omitting closedDealsValue shows no total row or false zero`() {
+        doReturn(
+            GetAgentStatsResponse(
+                AgentStatsPeriod.LAST_12_MONTHS,
+                listOf(RENTAL_12M.copy(closedDealsValue = null), SALE_12M.copy(closedDealsValue = null)),
+            ),
+        ).whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+
+        val page = render()
+
+        assertTrue(page.select("dd.performance-total").isEmpty())
+        assertFalse(page.text().contains("Total des"))
+        assertFalse(page.text().contains("0\u00A0FCFA"))
+        val rental = page.selectFirst("#performance-RENTAL-card")!!
+        assertEquals(4, rental.select(".performance-value").size)
+        assertEquals(
+            listOf("Mandats pris en charge", "En cours", "Annulés", "Clôturés", "Visites réalisées"),
+            countTerms(rental),
+        )
+        assertEquals(listOf("7", "2", "1", "4", "11"), countValues(rental))
+        val sale = page.selectFirst("#performance-SALE-card")!!
+        assertEquals(4, sale.select(".performance-value").size)
+        assertEquals(listOf("5", "2", "1", "2", "4"), countValues(sale))
+    }
+
+    @Test
+    fun `AC5 - the default render is complete without JavaScript and carries no prototype state`() {
+        val page = render()
+
+        assertFalse(page.html().contains("prototype.js"))
+        assertFalse(page.html().contains("?state="))
+        assertNull(page.selectFirst("[data-screen-state]"))
+        assertEquals(2, page.select("dd.performance-total").size)
+        assertEquals(
+            listOf("18M\u00A0FCFA", "125M\u00A0FCFA"),
+            page.select("dd.performance-total").map { it.wholeText() },
+        )
+        assertEquals(listOf("Location", "Vente"), page.select("section.performance-card > h2").map { it.text() })
     }
 
     @Test
@@ -266,7 +415,7 @@ class PerformanceTemplateTest {
     }
 
     @Test
-    fun `AC3 - the renamed stats response renders the Ma performance page unchanged`() {
+    fun `AC3 - the renamed stats response renders the Ma performance rates, counts and total`() {
         val page = render()
 
         assertEquals("Ma performance", page.selectFirst("h1")?.text())
@@ -283,8 +432,8 @@ class PerformanceTemplateTest {
             rental.select(".performance-count").map { it.wholeText() },
         )
         assertEquals(
-            listOf("7", "2", "1", "4", "11"),
-            rental.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.text() },
+            listOf("7", "2", "1", "4", "18M\u00A0FCFA", "11"),
+            rental.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.wholeText() },
         )
 
         val sale = page.selectFirst("#performance-SALE-card")!!
@@ -297,8 +446,8 @@ class PerformanceTemplateTest {
             sale.select(".performance-count").map { it.wholeText() },
         )
         assertEquals(
-            listOf("5", "2", "1", "2", "4"),
-            sale.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.text() },
+            listOf("5", "2", "1", "2", "125M\u00A0FCFA", "4"),
+            sale.select("dl.review .review__item").drop(4).map { it.selectFirst(".review__value")!!.wholeText() },
         )
     }
 

@@ -213,6 +213,35 @@ class NdAgentClientTest {
     }
 
     @Test
+    fun `AC4 - stats parses closedDealsValue and treats an omitted field as null`() {
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=LAST_12_MONTHS"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    """{"period":"LAST_12_MONTHS","performances":[""" +
+                        """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11,"closedDealsValue":55000000}]}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=LAST_12_MONTHS"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    """{"period":"LAST_12_MONTHS","performances":[""" +
+                        """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11}]}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val present = client.stats(30, AgentStatsPeriod.LAST_12_MONTHS)
+        val omitted = client.stats(30, AgentStatsPeriod.LAST_12_MONTHS)
+
+        server.verify()
+        assertEquals(55_000_000L, present.performances.single().closedDealsValue)
+        assertNull(omitted.performances.single().closedDealsValue)
+    }
+
+    @Test
     fun `AC2 - stats falls back to the performance path when the stats path answers 404`() {
         val body = """{"period":"LAST_12_MONTHS","performances":[""" +
             """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11},""" +

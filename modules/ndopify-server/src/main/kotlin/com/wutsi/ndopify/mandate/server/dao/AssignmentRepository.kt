@@ -19,12 +19,16 @@ interface AgentAssignmentCount {
     val total: Long
 }
 
-/** Number of assignment offers of an agent, by listing type, assignment status and mandate status. */
+/**
+ * Number of assignment offers of an agent, by listing type, assignment status and mandate status, and the raw sum
+ * of `MandateEntity.finalPrice` over the matching rows (a legacy null price contributes 0).
+ */
 interface AgentStatsOfferCount {
     val listingType: ListingType
     val assignmentStatus: AssignmentStatus
     val mandateStatus: MandateStatus
     val total: Long
+    val closedDealsValue: Long
 }
 
 @Repository
@@ -54,13 +58,15 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
     fun countByAgentIds(agentIds: Collection<Long>): List<AgentAssignmentCount>
 
     /**
-     * Counts the agent's offers in [statuses], grouped by listing type, assignment status and mandate status.
-     * From [from] (the answer/acceptance timestamp, [AssignmentEntity.modifiedAt]) is inclusive; null means all time.
-     * Both the assignment and its mandate are tenant-filtered by Hibernate.
+     * Counts the agent's offers in [statuses], grouped by listing type, assignment status and mandate status, and
+     * sums `m.finalPrice` per group (a legacy null price contributes 0). From [from] (the answer/acceptance
+     * timestamp, [AssignmentEntity.modifiedAt]) is inclusive; null means all time. Both the assignment and its
+     * mandate are tenant-filtered by Hibernate.
      */
     @Query(
         "SELECT m.listingType AS listingType, a.status AS assignmentStatus, m.status AS mandateStatus, " +
-            "COUNT(a) AS total FROM AssignmentEntity a JOIN a.mandate m " +
+            "COUNT(a) AS total, COALESCE(SUM(COALESCE(m.finalPrice, 0)), 0) AS closedDealsValue " +
+            "FROM AssignmentEntity a JOIN a.mandate m " +
             "WHERE a.agentId = :agentId AND a.status IN :statuses AND (:from IS NULL OR a.modifiedAt >= :from) " +
             "GROUP BY m.listingType, a.status, m.status"
     )

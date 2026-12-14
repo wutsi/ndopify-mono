@@ -26,12 +26,22 @@ object PerformanceCopy {
     const val IN_PROGRESS = "En cours"
     const val CANCELLED = "Annulés"
     const val CLOSED = "Clôturés"
+    const val TOTAL_RENTAL = "Total des locations"
+    const val TOTAL_SALE = "Total des ventes"
 
     /** "Location" for `RENTAL`, "Vente" for `SALE`, and the type's own name for any other value. */
     fun listingTypeLabel(type: ListingType): String =
         when (type) {
             ListingType.RENTAL -> "Location"
             ListingType.SALE -> "Vente"
+            else -> type.name
+        }
+
+    /** "Total des locations" for `RENTAL`, "Total des ventes" for `SALE`, and the type's own name otherwise. */
+    fun totalLabel(type: ListingType): String =
+        when (type) {
+            ListingType.RENTAL -> TOTAL_RENTAL
+            ListingType.SALE -> TOTAL_SALE
             else -> type.name
         }
 }

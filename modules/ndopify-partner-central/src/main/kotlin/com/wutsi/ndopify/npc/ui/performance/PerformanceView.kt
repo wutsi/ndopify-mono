@@ -18,10 +18,14 @@ data class PerformanceRateView(
     val count: String,
 )
 
-/** One formatted count row of a transaction type. */
+/**
+ * One formatted count row of a transaction type. [total] marks the closed-deals total value row, placed after
+ * `Clôturés`; it is false for the count rows.
+ */
 data class PerformanceCountView(
     val label: String,
     val value: String,
+    val total: Boolean = false,
 )
 
 /** One transaction type card: Location or Vente, its activity and (when active) its rates and counts. */

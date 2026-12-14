@@ -56,6 +56,32 @@ class AgentStatsSummaryViewsTest {
     }
 
     @Test
+    fun `AC5 - the compact Performance section shows no total value`() {
+        val view = summary(
+            performances = listOf(
+                RENTAL_12M.copy(closedDealsValue = 18_000_000L),
+                SALE_12M.copy(closedDealsValue = 125_000_000L),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                AgentStatsCountView("Mandats clôturés", "8"),
+                AgentStatsCountView("Visites réalisées", "18"),
+            ),
+            view.types[0].counts,
+        )
+        assertEquals(
+            listOf(
+                AgentStatsCountView("Mandats clôturés", "2"),
+                AgentStatsCountView("Visites réalisées", "5"),
+            ),
+            view.types[1].counts,
+        )
+        assertTrue(view.types.flatMap { it.counts }.none { it.label.startsWith("Total des") })
+    }
+
+    @Test
     fun `AC2 - active Location and Vente cards show the three rates and two counts in order with tenant formatting`() {
         val view = summary()
 

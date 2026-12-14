@@ -46,6 +46,14 @@ class PerformanceRulesTest {
     }
 
     @Test
+    fun `AC1 - closedDealsValue formats as short tenant money and is omitted when null`() {
+        assertEquals("18M\u00A0FCFA", PerformanceRules.total(18_000_000L, formatter))
+        assertEquals("1,2M\u00A0FCFA", PerformanceRules.total(1_200_000L, formatter))
+        assertEquals("0\u00A0FCFA", PerformanceRules.total(0L, formatter))
+        assertNull(PerformanceRules.total(null, formatter))
+    }
+
+    @Test
     fun `fraction - the count through the tenant formatter`() {
         assertEquals("7 sur 9", PerformanceRules.fraction(7, 9, formatter))
         assertEquals("0 sur 0", PerformanceRules.fraction(0, 0, formatter))

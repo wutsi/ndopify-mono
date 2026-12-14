@@ -51,27 +51,40 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `AC4 - the stats response keeps the period and performances JSON fields`() {
+    fun `AC4 - the stats response keeps existing JSON fields and adds closedDealsValue additively`() {
         val response = rest.getForEntity("/v1/agents/20/stats", String::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        val root = ObjectMapper().readTree(response.body)
+        val mapper = ObjectMapper()
+        val root = mapper.readTree(response.body)
         assertEquals(setOf("period", "performances"), root.fieldNames().asSequence().toSet())
-        val row = root.get("performances").first()
-        assertEquals(
-            setOf(
-                "listingType",
-                "answeredOffers",
-                "acceptedOffers",
-                "mandatesTakenOn",
-                "inProgressMandates",
-                "cancelledMandates",
-                "closedMandates",
-                "assignedVisits",
-                "completedVisits",
-            ),
-            row.fieldNames().asSequence().toSet(),
+        val expectedFields = setOf(
+            "listingType",
+            "answeredOffers",
+            "acceptedOffers",
+            "mandatesTakenOn",
+            "inProgressMandates",
+            "cancelledMandates",
+            "closedMandates",
+            "assignedVisits",
+            "completedVisits",
+            "closedDealsValue",
         )
+        for (row in root.get("performances")) {
+            assertEquals(expectedFields, row.fieldNames().asSequence().toSet())
+        }
+        assertEquals(300_000L, root.get("performances").first().get("closedDealsValue").asLong())
+
+        val statsAll = rest.getForEntity("/v1/agents/20/stats?period=ALL_TIME", String::class.java)
+        val aliasAll = rest.getForEntity("/v1/agents/20/performance?period=ALL_TIME", String::class.java)
+
+        assertEquals(HttpStatus.OK, statsAll.statusCode)
+        assertEquals(HttpStatus.OK, aliasAll.statusCode)
+        val statsTree = mapper.readTree(statsAll.body)
+        val aliasTree = mapper.readTree(aliasAll.body)
+        assertEquals(statsTree, aliasTree)
+        assertEquals(300_000L, statsTree.get("performances").first().get("closedDealsValue").asLong())
+        assertEquals(55_000_000L, statsTree.get("performances").last().get("closedDealsValue").asLong())
     }
 
     @Test
@@ -116,10 +129,10 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val all = stats(period = "ALL_TIME")
 
         assertEquals(AgentStatsPeriod.ALL_TIME, all.period)
-        assertEquals(expected(ListingType.RENTAL, 6, 4, 4, 2, 1, 1, 7, 1), recent.performances[0])
-        assertEquals(expected(ListingType.RENTAL, 7, 5, 5, 2, 1, 2, 8, 2), all.performances[0])
-        assertEquals(expected(ListingType.SALE, 5, 3, 3, 1, 1, 1, 2, 1), recent.performances[1])
-        assertEquals(expected(ListingType.SALE, 6, 4, 4, 1, 1, 2, 2, 1), all.performances[1])
+        assertEquals(expected(ListingType.RENTAL, 6, 4, 4, 2, 1, 1, 7, 1, 300_000L), recent.performances[0])
+        assertEquals(expected(ListingType.RENTAL, 7, 5, 5, 2, 1, 2, 8, 2, 300_000L), all.performances[0])
+        assertEquals(expected(ListingType.SALE, 5, 3, 3, 1, 1, 1, 2, 1, 32_000_000L), recent.performances[1])
+        assertEquals(expected(ListingType.SALE, 6, 4, 4, 1, 1, 2, 2, 1, 55_000_000L), all.performances[1])
     }
 
     @Test
@@ -132,7 +145,56 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(1, response.performances[0].closedMandates)
         assertEquals(1, response.performances[0].assignedVisits)
         assertEquals(1, response.performances[0].completedVisits)
-        assertEquals(AgentStats(listingType = ListingType.SALE), response.performances[1])
+        assertEquals(300_000L, response.performances[0].closedDealsValue)
+        assertEquals(AgentStats(listingType = ListingType.SALE, closedDealsValue = 0L), response.performances[1])
+    }
+
+    @Test
+    fun `AC1 - closedDealsValue sums finalPrice of closed mandates per transaction type`() {
+        val recent = stats()
+        assertEquals(300_000L, recent.performances[0].closedDealsValue)
+        assertEquals(32_000_000L, recent.performances[1].closedDealsValue)
+        assertEquals(1, recent.performances[0].closedMandates)
+        assertEquals(1, recent.performances[1].closedMandates)
+
+        val all = stats(period = "ALL_TIME")
+        assertEquals(300_000L, all.performances[0].closedDealsValue)
+        assertEquals(55_000_000L, all.performances[1].closedDealsValue)
+        assertEquals(2, all.performances[0].closedMandates)
+        assertEquals(2, all.performances[1].closedMandates)
+    }
+
+    @Test
+    fun `AC2 - closedDealsValue uses the trailing-12-month cohort and agrees with the closed count`() {
+        val recent = stats()
+        val all = stats(period = "ALL_TIME")
+
+        assertEquals(1, recent.performances[1].closedMandates)
+        assertEquals(32_000_000L, recent.performances[1].closedDealsValue)
+        assertEquals(2, all.performances[1].closedMandates)
+        assertEquals(55_000_000L, all.performances[1].closedDealsValue)
+        assertEquals(1, recent.performances[0].closedMandates)
+        assertEquals(300_000L, recent.performances[0].closedDealsValue)
+        assertEquals(2, all.performances[0].closedMandates)
+        assertEquals(300_000L, all.performances[0].closedDealsValue)
+    }
+
+    @Test
+    fun `AC3 - an active type with zero closed mandates returns 0 while inactive stays zero`() {
+        val response = stats(40L)
+        val rental = response.performances[0]
+
+        assertEquals(ListingType.RENTAL, rental.listingType)
+        assertEquals(1, rental.assignedVisits)
+        assertEquals(1, rental.completedVisits)
+        assertEquals(0, rental.closedMandates)
+        assertEquals(0L, rental.closedDealsValue)
+
+        val sale = response.performances[1]
+        assertEquals(ListingType.SALE, sale.listingType)
+        assertEquals(0, sale.answeredOffers)
+        assertEquals(0, sale.assignedVisits)
+        assertEquals(0L, sale.closedDealsValue)
     }
 
     @Test
@@ -200,6 +262,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         closed: Int,
         assigned: Int,
         completed: Int,
+        closedDealsValue: Long,
     ) = AgentStats(
         listingType = listingType,
         answeredOffers = answered,
@@ -210,6 +273,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         closedMandates = closed,
         assignedVisits = assigned,
         completedVisits = completed,
+        closedDealsValue = closedDealsValue,
     )
 
     private fun stats(agentId: Long = 20L, period: String? = null): GetAgentStatsResponse {
