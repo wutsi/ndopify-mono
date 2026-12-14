@@ -2,6 +2,7 @@ package com.wutsi.ndopify.npc.ui.performance
 
 import com.wutsi.ndopify.agent.dto.AgentPerformance
 import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -16,6 +17,16 @@ import java.math.RoundingMode
  */
 object PerformanceRules {
     private const val ALL_TIME_VALUE = "all"
+    private val TYPES = listOf(ListingType.RENTAL, ListingType.SALE)
+
+    /**
+     * The performance rows of Location (`RENTAL`) then Vente (`SALE`), in that order: a missing type is zero-filled
+     * and any other listing type is ignored.
+     */
+    fun byType(performances: List<AgentPerformance>?): List<AgentPerformance> =
+        TYPES.map { type ->
+            performances?.firstOrNull { it.listingType == type } ?: AgentPerformance(listingType = type)
+        }
 
     fun period(value: String?): AgentPerformancePeriod =
         if (value == ALL_TIME_VALUE) AgentPerformancePeriod.ALL_TIME else AgentPerformancePeriod.LAST_12_MONTHS

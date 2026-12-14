@@ -53,6 +53,26 @@ class PerformanceRulesTest {
     }
 
     @Test
+    fun `byType - Location then Vente, missing row zero-filled and unknown types ignored`() {
+        val rental = AgentPerformance(listingType = ListingType.RENTAL, answeredOffers = 9)
+        val sale = AgentPerformance(listingType = ListingType.SALE, answeredOffers = 6)
+        val unknown = AgentPerformance(listingType = ListingType.UNKNOWN, answeredOffers = 3)
+
+        assertEquals(
+            listOf(ListingType.RENTAL, ListingType.SALE),
+            PerformanceRules.byType(listOf(unknown, sale, rental)).map { it.listingType },
+        )
+        val filled = PerformanceRules.byType(listOf(sale))
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), filled.map { it.listingType })
+        assertEquals(0, filled[0].answeredOffers)
+        assertEquals(sale, filled[1])
+        assertEquals(
+            listOf(ListingType.RENTAL, ListingType.SALE),
+            PerformanceRules.byType(null).map { it.listingType },
+        )
+    }
+
+    @Test
     fun `active - answered offers, mandates took on or assigned visits`() {
         val inactive = AgentPerformance(listingType = ListingType.RENTAL)
         assertFalse(PerformanceRules.active(inactive))
