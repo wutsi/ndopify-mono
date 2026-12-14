@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.visit.server.dao
 
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.server.domain.VisitEntity
@@ -22,6 +23,13 @@ interface ListingVisitCount {
 /** Number of visits of a mandate that count, by kind. */
 interface MandateVisitCount {
     val mandateId: Long
+    val total: Long
+}
+
+/** Number of visits assigned to an agent, by listing type and visit status. */
+interface AgentPerformanceVisitCount {
+    val listingType: ListingType
+    val status: VisitStatus
     val total: Long
 }
 
@@ -141,6 +149,19 @@ interface VisitRepository : CrudRepository<VisitEntity, Long>, JpaSpecificationE
         mandateStatuses: Collection<MandateStatus>,
         page: Pageable,
     ): List<VisitEntity>
+
+    /**
+     * Counts the agent's visits grouped by their listing's transaction type and visit status. From [from] (the
+     * visit creation timestamp, [VisitEntity.createdAt]) is inclusive; null means all time. Both the visit and its
+     * listing are tenant-filtered by Hibernate.
+     */
+    @Query(
+        "SELECT l.listingType AS listingType, v.status AS status, COUNT(v) AS total FROM VisitEntity v " +
+            "JOIN ListingEntity l ON l.id = v.listingId " +
+            "WHERE v.agentId = :agentId AND (:from IS NULL OR v.createdAt >= :from) " +
+            "GROUP BY l.listingType, v.status"
+    )
+    fun countByAgentIdSince(agentId: Long, from: Date?): List<AgentPerformanceVisitCount>
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM VisitEntity v WHERE v.id = :id")

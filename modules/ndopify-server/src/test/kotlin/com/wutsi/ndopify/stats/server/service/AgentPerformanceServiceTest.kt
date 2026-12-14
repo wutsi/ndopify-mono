@@ -1,0 +1,169 @@
+package com.wutsi.ndopify.stats.server.service
+
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.AssignmentStatus
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.dao.AgentPerformanceOfferCount
+import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.visit.dto.VisitStatus
+import com.wutsi.ndopify.visit.server.dao.AgentPerformanceVisitCount
+import com.wutsi.ndopify.visit.server.dao.VisitRepository
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Date
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class AgentPerformanceServiceTest {
+    private val assignmentDao = mock<AssignmentRepository>()
+    private val visitDao = mock<VisitRepository>()
+    private val clock = Clock.fixed(Instant.parse("2026-12-14T10:00:00Z"), ZoneOffset.UTC)
+    private val service = AgentPerformanceService(assignmentDao, visitDao, clock)
+
+    private data class OfferCount(
+        override val listingType: ListingType,
+        override val assignmentStatus: AssignmentStatus,
+        override val mandateStatus: MandateStatus,
+        override val total: Long,
+    ) : AgentPerformanceOfferCount
+
+    private data class VisitCount(
+        override val listingType: ListingType,
+        override val status: VisitStatus,
+        override val total: Long,
+    ) : AgentPerformanceVisitCount
+
+    private fun emptyAllTime() {
+        whenever(
+            assignmentDao.countByAgentIdAndStatusInSince(
+                20L,
+                listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
+                null,
+            ),
+        ).thenReturn(emptyList())
+        whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
+    }
+
+    @Test
+    fun `AC4 - the 12-month cutoff is 12 calendar months before the clock and all time passes no cutoff`() {
+        val cutoff = Date.from(Instant.parse("2025-12-14T10:00:00Z"))
+        val statuses = listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED)
+        whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, cutoff)).thenReturn(emptyList())
+        whenever(visitDao.countByAgentIdSince(20L, cutoff)).thenReturn(emptyList())
+        whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, null)).thenReturn(emptyList())
+        whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
+
+        service.get(20L, AgentPerformancePeriod.LAST_12_MONTHS)
+        service.get(20L, AgentPerformancePeriod.ALL_TIME)
+
+        verify(assignmentDao).countByAgentIdAndStatusInSince(20L, statuses, cutoff)
+        verify(visitDao).countByAgentIdSince(20L, cutoff)
+        verify(assignmentDao).countByAgentIdAndStatusInSince(20L, statuses, null)
+        verify(visitDao).countByAgentIdSince(20L, null)
+    }
+
+    @Test
+    fun `AC2 - assignment and mandate rows map to accepted and answered counts and exclusive buckets`() {
+        emptyAllTime()
+        whenever(
+            assignmentDao.countByAgentIdAndStatusInSince(
+                20L,
+                listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
+                null,
+            ),
+        ).thenReturn(
+            listOf(
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 4),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.ASSIGNED, 2),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CANCELLED, 1),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.UNDER_OFFER, 1),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
+                OfferCount(ListingType.RENTAL, AssignmentStatus.EXPIRED, MandateStatus.ASSIGNED, 1),
+                OfferCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 5),
+                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2),
+                OfferCount(ListingType.SALE, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
+            ),
+        )
+
+        val performances = service.get(20L, AgentPerformancePeriod.ALL_TIME)
+
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), performances.map { it.listingType })
+        val rental = performances.first()
+        assertEquals(10, rental.answeredOffers)
+        assertEquals(8, rental.acceptedOffers)
+        assertEquals(8, rental.mandatesTakenOn)
+        assertEquals(3, rental.inProgressMandates)
+        assertEquals(1, rental.cancelledMandates)
+        assertEquals(4, rental.closedMandates)
+        assertEquals(
+            rental.mandatesTakenOn,
+            rental.inProgressMandates + rental.cancelledMandates + rental.closedMandates,
+        )
+        val sale = performances.last()
+        assertEquals(3, sale.answeredOffers)
+        assertEquals(2, sale.acceptedOffers)
+        assertEquals(2, sale.mandatesTakenOn)
+        assertEquals(0, sale.inProgressMandates)
+        assertEquals(0, sale.cancelledMandates)
+        assertEquals(2, sale.closedMandates)
+    }
+
+    @Test
+    fun `AC3 - every visit status counts in assigned visits and only COMPLETED in completed visits`() {
+        emptyAllTime()
+        whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(
+            listOf(
+                VisitCount(ListingType.RENTAL, VisitStatus.COMPLETED, 11),
+                VisitCount(ListingType.RENTAL, VisitStatus.REQUESTED, 1),
+                VisitCount(ListingType.RENTAL, VisitStatus.CONFIRMED, 1),
+                VisitCount(ListingType.RENTAL, VisitStatus.CHECKED_IN, 1),
+                VisitCount(ListingType.RENTAL, VisitStatus.CANCELLED, 1),
+                VisitCount(ListingType.RENTAL, VisitStatus.EXPIRED, 1),
+                VisitCount(ListingType.RENTAL, VisitStatus.NO_SHOW, 1),
+                VisitCount(ListingType.UNKNOWN, VisitStatus.COMPLETED, 9),
+                VisitCount(ListingType.SALE, VisitStatus.COMPLETED, 4),
+                VisitCount(ListingType.SALE, VisitStatus.CONFIRMED, 2),
+            ),
+        )
+
+        val performances = service.get(20L, AgentPerformancePeriod.ALL_TIME)
+
+        val rental = performances.first()
+        assertEquals(17, rental.assignedVisits)
+        assertEquals(11, rental.completedVisits)
+        val sale = performances.last()
+        assertEquals(6, sale.assignedVisits)
+        assertEquals(4, sale.completedVisits)
+    }
+
+    @Test
+    fun `unknown listing types are ignored and both types are returned in RENTAL then SALE order with zeros`() {
+        emptyAllTime()
+        whenever(
+            assignmentDao.countByAgentIdAndStatusInSince(
+                20L,
+                listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
+                null,
+            ),
+        ).thenReturn(listOf(OfferCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 3)))
+        whenever(visitDao.countByAgentIdSince(20L, null))
+            .thenReturn(listOf(VisitCount(ListingType.UNKNOWN, VisitStatus.COMPLETED, 4)))
+
+        val performances = service.get(20L, AgentPerformancePeriod.ALL_TIME)
+
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), performances.map { it.listingType })
+        assertEquals(listOf(0), performances.map { it.answeredOffers }.distinct())
+        assertEquals(listOf(0), performances.map { it.acceptedOffers }.distinct())
+        assertEquals(listOf(0), performances.map { it.mandatesTakenOn }.distinct())
+        assertEquals(listOf(0), performances.map { it.inProgressMandates }.distinct())
+        assertEquals(listOf(0), performances.map { it.cancelledMandates }.distinct())
+        assertEquals(listOf(0), performances.map { it.closedMandates }.distinct())
+        assertEquals(listOf(0), performances.map { it.assignedVisits }.distinct())
+        assertEquals(listOf(0), performances.map { it.completedVisits }.distinct())
+    }
+}

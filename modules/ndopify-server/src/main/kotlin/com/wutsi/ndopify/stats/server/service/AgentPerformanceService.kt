@@ -1,0 +1,118 @@
+package com.wutsi.ndopify.stats.server.service
+
+import com.wutsi.ndopify.agent.dto.AgentPerformance
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.AssignmentStatus
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.visit.dto.VisitStatus
+import com.wutsi.ndopify.visit.server.dao.VisitRepository
+import org.springframework.stereotype.Service
+import java.time.Clock
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.util.Date
+
+/**
+ * The live agent-performance read model (#708, PRD-003 §5): aggregate counts per transaction type, from the existing
+ * assignment offers and the visits assigned to the agent, in the current tenant.
+ *
+ * Definitions (one place for both surfaces): answered offers are `ACCEPTED`, `DECLINED` and `EXPIRED` assignment
+ * offers (`PENDING` is excluded); mandates took on are the `ACCEPTED` offers, split into mutually exclusive
+ * *Clôturés* (`CLOSED`), *Annulés* (`CANCELLED`) and *En cours* (any other current mandate status). Visits: every
+ * visit assigned to the agent counts in `assignedVisits`, and only `COMPLETED` in `completedVisits`; the transaction
+ * type is the listing's `listingType`.
+ *
+ * Period cohort: `LAST_12_MONTHS` selects offers answered/mandates took on by `AssignmentEntity.modifiedAt` and visits
+ * by `VisitEntity.createdAt` at or after the clock's instant minus 12 calendar months in UTC (inclusive), then reads
+ * each item's current state; `ALL_TIME` passes no cutoff. Only `RENTAL` then `SALE` are returned, in that order,
+ * always both with zeros when empty; any other listing type is ignored.
+ */
+@Service
+class AgentPerformanceService(
+    private val assignmentDao: AssignmentRepository,
+    private val visitDao: VisitRepository,
+    private val clock: Clock,
+) {
+    /**
+     * The agent's raw counts for Location then Vente, in that fixed order. [AssignmentRepository] and
+     * [VisitRepository] are tenant-filtered by Hibernate: no row of another tenant is counted.
+     */
+    fun get(agentId: Long, period: AgentPerformancePeriod): List<AgentPerformance> {
+        val from = if (period == AgentPerformancePeriod.ALL_TIME) {
+            null
+        } else {
+            Date.from(
+                ZonedDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)
+                    .minusMonths(12)
+                    .toInstant(),
+            )
+        }
+
+        val offers = assignmentDao.countByAgentIdAndStatusInSince(agentId, ANSWERED_STATUSES, from)
+        val visits = visitDao.countByAgentIdSince(agentId, from)
+        val rental = Counts()
+        val sale = Counts()
+
+        offers.forEach { row ->
+            val counts = counts(row.listingType, rental, sale) ?: return@forEach
+            val total = row.total.toInt()
+            counts.answeredOffers += total
+            if (row.assignmentStatus == AssignmentStatus.ACCEPTED) {
+                counts.acceptedOffers += total
+                counts.mandatesTakenOn += total
+                when (row.mandateStatus) {
+                    MandateStatus.CLOSED -> counts.closedMandates += total
+                    MandateStatus.CANCELLED -> counts.cancelledMandates += total
+                    else -> counts.inProgressMandates += total
+                }
+            }
+        }
+        visits.forEach { row ->
+            val counts = counts(row.listingType, rental, sale) ?: return@forEach
+            val total = row.total.toInt()
+            counts.assignedVisits += total
+            if (row.status == VisitStatus.COMPLETED) {
+                counts.completedVisits += total
+            }
+        }
+
+        return listOf(rental.toPerformance(ListingType.RENTAL), sale.toPerformance(ListingType.SALE))
+    }
+
+    private fun counts(type: ListingType, rental: Counts, sale: Counts): Counts? =
+        when (type) {
+            ListingType.RENTAL -> rental
+            ListingType.SALE -> sale
+            else -> null
+        }
+
+    private class Counts {
+        var answeredOffers = 0
+        var acceptedOffers = 0
+        var mandatesTakenOn = 0
+        var inProgressMandates = 0
+        var cancelledMandates = 0
+        var closedMandates = 0
+        var assignedVisits = 0
+        var completedVisits = 0
+
+        fun toPerformance(type: ListingType) = AgentPerformance(
+            listingType = type,
+            answeredOffers = answeredOffers,
+            acceptedOffers = acceptedOffers,
+            mandatesTakenOn = mandatesTakenOn,
+            inProgressMandates = inProgressMandates,
+            cancelledMandates = cancelledMandates,
+            closedMandates = closedMandates,
+            assignedVisits = assignedVisits,
+            completedVisits = completedVisits,
+        )
+    }
+
+    private companion object {
+        val ANSWERED_STATUSES =
+            listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED)
+    }
+}

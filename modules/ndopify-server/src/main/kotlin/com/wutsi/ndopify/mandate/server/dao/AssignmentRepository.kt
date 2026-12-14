@@ -1,6 +1,8 @@
 package com.wutsi.ndopify.mandate.server.dao
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import org.springframework.data.domain.Pageable
@@ -14,6 +16,14 @@ import java.util.Date
 interface AgentAssignmentCount {
     val agentId: Long
     val status: AssignmentStatus
+    val total: Long
+}
+
+/** Number of assignment offers of an agent, by listing type, assignment status and mandate status. */
+interface AgentPerformanceOfferCount {
+    val listingType: ListingType
+    val assignmentStatus: AssignmentStatus
+    val mandateStatus: MandateStatus
     val total: Long
 }
 
@@ -42,4 +52,21 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
             "WHERE a.agentId IN :agentIds GROUP BY a.agentId, a.status"
     )
     fun countByAgentIds(agentIds: Collection<Long>): List<AgentAssignmentCount>
+
+    /**
+     * Counts the agent's offers in [statuses], grouped by listing type, assignment status and mandate status.
+     * From [from] (the answer/acceptance timestamp, [AssignmentEntity.modifiedAt]) is inclusive; null means all time.
+     * Both the assignment and its mandate are tenant-filtered by Hibernate.
+     */
+    @Query(
+        "SELECT m.listingType AS listingType, a.status AS assignmentStatus, m.status AS mandateStatus, " +
+            "COUNT(a) AS total FROM AssignmentEntity a JOIN a.mandate m " +
+            "WHERE a.agentId = :agentId AND a.status IN :statuses AND (:from IS NULL OR a.modifiedAt >= :from) " +
+            "GROUP BY m.listingType, a.status, m.status"
+    )
+    fun countByAgentIdAndStatusInSince(
+        agentId: Long,
+        statuses: Collection<AssignmentStatus>,
+        from: Date?,
+    ): List<AgentPerformanceOfferCount>
 }

@@ -3,10 +3,10 @@
 <body>
 <!--/*
   The header's account menu, on every signed-in page: the signed-in agent's identity — photo or initials, full name,
-  e-mail — opening its own agent page (/agent?id=…), then a divider and the entries "Modifier mon profil" (/profile)
-  and "Déconnexion" (POST /logout: a form, never a link). Model attributes: "signedIn", "userAgentId", "userName",
-  "userEmail", "userPhotoUrl", "initials" (see ProfileRules.header), and optional "accountCurrent" ("profile" marks
-  the profile edit page).
+  e-mail — opening its own agent page (/agent?id=…), then a divider and the entries "Ma performance" (/performance),
+  "Modifier mon profil" (/profile) and "Déconnexion" (POST /logout: a form, never a link). Model attributes:
+  "signedIn", "userAgentId", "userName", "userEmail", "userPhotoUrl", "initials" (see ProfileRules.header), and
+  optional "accountCurrent" ("performance" marks Ma performance, "profile" marks the profile edit page).
 */-->
 <nav th:fragment="menu" class="user-menu" aria-label="Compte" th:if="${signedIn}">
     <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
@@ -28,6 +28,10 @@
                     <span class="user-menu__account-email" th:text="${userEmail}">serge@gmail.com</span>
                 </span>
             </a>
+        </li>
+        <li>
+            <a class="user-menu__item" th:href="@{/performance}"
+               th:attr="aria-current=${accountCurrent == 'performance' ? 'page' : null}">Ma performance</a>
         </li>
         <li>
             <a class="user-menu__item" th:href="@{/profile}"

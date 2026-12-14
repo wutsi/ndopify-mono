@@ -1,0 +1,49 @@
+package com.wutsi.ndopify.npc.ui.performance
+
+import com.wutsi.ndopify.agent.dto.AgentPerformance
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
+import com.wutsi.ndopify.web.core.service.TenantFormatter
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+/**
+ * Rules of *Ma performance*: the `?period=` translation, the period URLs, percentage rounding and activity.
+ *
+ * `?period=all` selects all time; `12m`, absent or any unknown value selects the trailing 12 months (the default).
+ * A rate is a whole percentage rounded half-up, formatted through the tenant formatter plus a no-break space and `%`;
+ * a zero denominator reads a dash (`—`). A type is active only when it has answered offers, mandates took on or
+ * assigned visits.
+ */
+object PerformanceRules {
+    private const val ALL_TIME_VALUE = "all"
+
+    fun period(value: String?): AgentPerformancePeriod =
+        if (value == ALL_TIME_VALUE) AgentPerformancePeriod.ALL_TIME else AgentPerformancePeriod.LAST_12_MONTHS
+
+    /** The page URL of [period]: `/performance` for the default 12 months, `/performance?period=all` for all time. */
+    fun url(period: AgentPerformancePeriod): String =
+        if (period == AgentPerformancePeriod.ALL_TIME) "/performance?period=all" else "/performance"
+
+    /** The whole percentage of [numerator] over [denominator], rounded half-up; null at a zero denominator. */
+    fun percent(numerator: Int, denominator: Int): Int? {
+        if (denominator == 0) return null
+        return BigDecimal.valueOf(numerator.toLong())
+            .multiply(BigDecimal(100))
+            .divide(BigDecimal.valueOf(denominator.toLong()), 0, RoundingMode.HALF_UP)
+            .toInt()
+    }
+
+    /** The formatted percentage (`78\u00A0%`), or `—` at a zero denominator. */
+    fun rate(numerator: Int, denominator: Int, formatter: TenantFormatter): String {
+        val value = percent(numerator, denominator) ?: return "—"
+        return formatter.count(value.toLong()) + "\u00A0%"
+    }
+
+    /** The formatted `numerator sur denominator` count, both sides through the tenant formatter. */
+    fun fraction(numerator: Int, denominator: Int, formatter: TenantFormatter): String =
+        "${formatter.count(numerator.toLong())} sur ${formatter.count(denominator.toLong())}"
+
+    /** True when the type has answered offers, mandates took on or assigned visits. */
+    fun active(performance: AgentPerformance): Boolean =
+        performance.answeredOffers > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
+}

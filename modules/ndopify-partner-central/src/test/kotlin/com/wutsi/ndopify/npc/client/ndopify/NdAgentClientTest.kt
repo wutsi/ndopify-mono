@@ -1,11 +1,13 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
+import com.wutsi.ndopify.agent.dto.AgentPerformancePeriod
 import com.wutsi.ndopify.agent.dto.AgentType
 import com.wutsi.ndopify.agent.dto.CreateAgentRequest
 import com.wutsi.ndopify.agent.dto.ExperienceLevel
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingType
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpMethod
@@ -183,6 +185,41 @@ class NdAgentClientTest {
             .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))
 
         assertFailsWith<HttpServerErrorException> { client.me() }
+    }
+
+    @Test
+    fun performance() {
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/performance?period=ALL_TIME"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    """{"period":"ALL_TIME","performances":[""" +
+                        """{"listingType":"RENTAL","answeredOffers":15,"acceptedOffers":12,"mandatesTakenOn":12,"inProgressMandates":4,"cancelledMandates":2,"closedMandates":6,"assignedVisits":24,"completedVisits":18},""" +
+                        """{"listingType":"SALE","answeredOffers":8,"acceptedOffers":5,"mandatesTakenOn":5,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":2,"assignedVisits":10,"completedVisits":6}]}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val response = client.performance(30, AgentPerformancePeriod.ALL_TIME)
+
+        server.verify()
+        assertEquals(AgentPerformancePeriod.ALL_TIME, response.period)
+        assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
+        assertEquals(15, response.performances[0].answeredOffers)
+        assertEquals(12, response.performances[0].acceptedOffers)
+        assertEquals(6, response.performances[0].closedMandates)
+        assertEquals(18, response.performances[0].completedVisits)
+        assertEquals(8, response.performances[1].answeredOffers)
+    }
+
+    @Test
+    fun `performance - server error`() {
+        server.expect(requestTo("http://localhost:8080/v1/agents/30/performance?period=LAST_12_MONTHS"))
+            .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))
+
+        assertFailsWith<HttpServerErrorException> {
+            client.performance(30, AgentPerformancePeriod.LAST_12_MONTHS)
+        }
     }
 
     @Test
