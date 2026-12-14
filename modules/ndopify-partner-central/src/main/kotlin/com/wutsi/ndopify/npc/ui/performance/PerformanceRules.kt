@@ -8,7 +8,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * Rules of *Ma performance*: the `?period=` translation, the period URLs, percentage rounding and activity.
+ * Rules of *Ma performance*: the `?period=` translation, the period URLs, percentage rounding, activity and the
+ * closed-deals total.
  *
  * `?period=all` selects all time; `12m`, absent or any unknown value selects the trailing 12 months (the default).
  * A rate is a whole percentage rounded half-up, formatted through the tenant formatter plus a no-break space and `%`;
@@ -57,4 +58,11 @@ object PerformanceRules {
     /** True when the type has answered offers, mandates took on or assigned visits. */
     fun active(performance: AgentStats): Boolean =
         performance.answeredOffers > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
+
+    /**
+     * The tenant-formatted short money of a closed-deals total: `null` when the server omitted the field (an older
+     * server), so the view omits the total row instead of showing a false zero; `0` formats as the tenant's zero.
+     */
+    fun total(value: Long?, formatter: TenantFormatter): String? =
+        value?.let { formatter.compactMoney(it) }
 }

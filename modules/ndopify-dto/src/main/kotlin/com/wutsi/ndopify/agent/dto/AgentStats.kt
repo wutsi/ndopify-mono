@@ -29,4 +29,10 @@ data class AgentStats(
     val assignedVisits: Int = 0,
     /** Visits assigned to the agent whose status is completed. */
     val completedVisits: Int = 0,
+    /**
+     * Raw sum of `finalPrice` over this type's closed mandates in the period, or `0` when the sum is zero or the
+     * type is inactive; `null` only when an older server omits the field. A closed mandate with a legacy null
+     * `finalPrice` counts as closed and contributes 0 to the sum.
+     */
+    val closedDealsValue: Long? = null,
 )

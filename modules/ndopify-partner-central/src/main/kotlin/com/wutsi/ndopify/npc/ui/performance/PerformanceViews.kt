@@ -10,6 +10,10 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * unavailable view, with the retry URL of the selected [AgentStatsPeriod] and no period links nor cards.
  *
  * Every French label and definition comes from [PerformanceCopy]; the template only renders the model.
+ *
+ * An active type's counts include the closed-deals total after `Clôturés` only when
+ * [AgentStats.closedDealsValue] is non-null: `null` means an older server omitted the field, so the row is omitted
+ * instead of showing a false zero. A non-null `0` renders the formatted zero total.
  */
 object PerformanceViews {
     fun of(
@@ -108,11 +112,28 @@ object PerformanceViews {
         count = PerformanceRules.fraction(numerator, denominator, formatter),
     )
 
-    private fun counts(performance: AgentStats, formatter: TenantFormatter) = listOf(
-        PerformanceCountView(PerformanceCopy.MANDATES_TAKEN_ON, formatter.count(performance.mandatesTakenOn.toLong())),
-        PerformanceCountView(PerformanceCopy.IN_PROGRESS, formatter.count(performance.inProgressMandates.toLong())),
-        PerformanceCountView(PerformanceCopy.CANCELLED, formatter.count(performance.cancelledMandates.toLong())),
-        PerformanceCountView(PerformanceCopy.CLOSED, formatter.count(performance.closedMandates.toLong())),
-        PerformanceCountView(PerformanceCopy.COMPLETED_VISITS, formatter.count(performance.completedVisits.toLong())),
-    )
+    private fun counts(performance: AgentStats, formatter: TenantFormatter): List<PerformanceCountView> {
+        val counts = mutableListOf(
+            PerformanceCountView(
+                PerformanceCopy.MANDATES_TAKEN_ON,
+                formatter.count(performance.mandatesTakenOn.toLong()),
+            ),
+            PerformanceCountView(PerformanceCopy.IN_PROGRESS, formatter.count(performance.inProgressMandates.toLong())),
+            PerformanceCountView(PerformanceCopy.CANCELLED, formatter.count(performance.cancelledMandates.toLong())),
+            PerformanceCountView(PerformanceCopy.CLOSED, formatter.count(performance.closedMandates.toLong())),
+        )
+        val total = PerformanceRules.total(performance.closedDealsValue, formatter)
+        if (total != null) {
+            counts += PerformanceCountView(
+                label = PerformanceCopy.totalLabel(performance.listingType),
+                value = total,
+                total = true,
+            )
+        }
+        counts += PerformanceCountView(
+            PerformanceCopy.COMPLETED_VISITS,
+            formatter.count(performance.completedVisits.toLong()),
+        )
+        return counts
+    }
 }

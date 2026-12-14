@@ -329,6 +329,36 @@ class AgentProfileTemplateTest {
     }
 
     @Test
+    fun `AC5 - the compact Performance section shows no total value`() {
+        doReturn(
+            GetAgentStatsResponse(
+                AgentStatsPeriod.LAST_12_MONTHS,
+                listOf(
+                    AgentProfileFixtures.RENTAL_12M.copy(closedDealsValue = 18_000_000L),
+                    AgentProfileFixtures.SALE_12M.copy(closedDealsValue = 125_000_000L),
+                ),
+            ),
+        ).whenever(agentClient).stats(any(), any())
+
+        val page = render()
+        val section = page.selectFirst("#performance")!!
+
+        val labels = listOf(
+            "Taux d'acceptation",
+            "Taux de conversion",
+            "Taux de visite réalisée",
+            "Mandats clôturés",
+            "Visites réalisées",
+        )
+        val cards = section.select(".performance-types section.card.performance-card")
+        assertEquals(2, cards.size)
+        assertEquals(labels, terms(cards[0]))
+        assertEquals(labels, terms(cards[1]))
+        assertTrue(section.select(".performance-total").isEmpty())
+        assertFalse(section.text().contains("Total des"))
+    }
+
+    @Test
     fun `AC2 - active Location and Vente cards show the three rates and the two counts`() {
         val page = render()
 

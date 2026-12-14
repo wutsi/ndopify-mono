@@ -6,7 +6,8 @@
   then Vente) and period, server-rendered without JavaScript.
   "view" is the PerformanceView: "unavailable" with its "retryUrl" when the performance read failed (no period nav nor
   cards); otherwise "periods" (label, href, current), "emptyPeriod" when neither type has activity in the selected
-  period, and "types" (listingType, label, active, rates with label/definition/value/count, counts with label/value).
+  period, and "types" (listingType, label, active, rates with label/definition/value/count, counts with label/value
+  and "total" marking the closed-deals total value row after "Clôturés").
   An inactive type keeps its card place and reads "Aucune activité" instead of its list.
 */-->
 <body data-page="performance">
@@ -53,7 +54,7 @@
                             </div>
                             <div class="review__item" th:each="c : ${type.counts}">
                                 <dt class="review__term" th:text="${c.label}">Mandats pris en charge</dt>
-                                <dd class="review__value" th:text="${c.value}">7</dd>
+                                <dd class="review__value" th:classappend="${c.total} ? 'performance-total' : null" th:text="${c.value}">7</dd>
                             </div>
                         </dl>
                         <th:block th:unless="${type.active}">

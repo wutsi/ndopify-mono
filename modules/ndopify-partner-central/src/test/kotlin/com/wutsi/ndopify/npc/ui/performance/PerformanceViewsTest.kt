@@ -54,6 +54,7 @@ class PerformanceViewsTest {
                 PerformanceCountView("En cours", "2"),
                 PerformanceCountView("Annulés", "1"),
                 PerformanceCountView("Clôturés", "4"),
+                PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
                 PerformanceCountView("Visites réalisées", "11"),
             ),
             rental.counts,
@@ -69,7 +70,135 @@ class PerformanceViewsTest {
             ),
             sale.rates,
         )
-        assertEquals(listOf("5", "2", "1", "2", "4"), sale.counts.map { it.value })
+        assertEquals(
+            listOf(
+                PerformanceCountView("Mandats pris en charge", "5"),
+                PerformanceCountView("En cours", "2"),
+                PerformanceCountView("Annulés", "1"),
+                PerformanceCountView("Clôturés", "2"),
+                PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
+                PerformanceCountView("Visites réalisées", "4"),
+            ),
+            sale.counts,
+        )
+    }
+
+    @Test
+    fun `AC1 - each active card carries the tenant-formatted total after Clôturés`() {
+        val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+
+        val rental = view.types[0]
+        assertEquals(
+            PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+            rental.counts.single { it.label == PerformanceCopy.TOTAL_RENTAL },
+        )
+        assertTrue(
+            rental.counts.indexOfFirst { it.label == PerformanceCopy.CLOSED } <
+                rental.counts.indexOfFirst { it.total },
+        )
+        assertTrue(
+            rental.counts.indexOfFirst { it.total } <
+                rental.counts.indexOfFirst { it.label == PerformanceCopy.COMPLETED_VISITS },
+        )
+
+        val sale = view.types[1]
+        assertEquals(
+            PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
+            sale.counts.single { it.label == PerformanceCopy.TOTAL_SALE },
+        )
+        assertTrue(
+            sale.counts.indexOfFirst { it.label == PerformanceCopy.CLOSED } <
+                sale.counts.indexOfFirst { it.total },
+        )
+        assertTrue(
+            sale.counts.indexOfFirst { it.total } <
+                sale.counts.indexOfFirst { it.label == PerformanceCopy.COMPLETED_VISITS },
+        )
+    }
+
+    @Test
+    fun `AC2 - the total changes with the selected period and follows the closed count`() {
+        val recent = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+        val all = PerformanceViews.of(listOf(RENTAL_ALL_TIME, SALE_ALL_TIME), AgentStatsPeriod.ALL_TIME, formatter)
+
+        assertEquals(
+            PerformanceCountView("Clôturés", "4"),
+            recent.types[0].counts.single { it.label == PerformanceCopy.CLOSED },
+        )
+        assertEquals(
+            PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+            recent.types[0].counts.single { it.total },
+        )
+        assertEquals(
+            PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
+            recent.types[1].counts.single { it.total },
+        )
+        assertEquals(
+            PerformanceCountView("Clôturés", "2"),
+            recent.types[1].counts.single { it.label == PerformanceCopy.CLOSED },
+        )
+
+        assertEquals(
+            PerformanceCountView("Clôturés", "6"),
+            all.types[0].counts.single { it.label == PerformanceCopy.CLOSED },
+        )
+        assertEquals(
+            PerformanceCountView("Total des locations", "27M\u00A0FCFA", true),
+            all.types[0].counts.single { it.total },
+        )
+        assertEquals(
+            PerformanceCountView("Clôturés", "2"),
+            all.types[1].counts.single { it.label == PerformanceCopy.CLOSED },
+        )
+        assertEquals(
+            PerformanceCountView("Total des ventes", "125M\u00A0FCFA", true),
+            all.types[1].counts.single { it.total },
+        )
+    }
+
+    @Test
+    fun `AC3 - zero closed shows the formatted zero total while an inactive type omits it`() {
+        val view = PerformanceViews.of(
+            listOf(VISITS_ONLY, ZERO_SALE),
+            AgentStatsPeriod.LAST_12_MONTHS,
+            formatter,
+        )
+
+        val rental = view.types[0]
+        assertTrue(rental.active)
+        assertEquals(
+            PerformanceCountView("Total des locations", "0\u00A0FCFA", true),
+            rental.counts.single { it.total },
+        )
+        assertEquals(
+            listOf("—", "—", "—"),
+            rental.rates.take(3).map { it.value },
+        )
+        assertEquals(
+            listOf("0 sur 0", "0 sur 0", "0 sur 0"),
+            rental.rates.take(3).map { it.count },
+        )
+
+        val sale = view.types[1]
+        assertFalse(sale.active)
+        assertEquals(emptyList(), sale.counts)
+        assertTrue(sale.counts.none { it.total })
+    }
+
+    @Test
+    fun `AC4 - an omitted closedDealsValue omits the total row instead of a false zero`() {
+        val view = PerformanceViews.of(
+            listOf(RENTAL_12M.copy(closedDealsValue = null)),
+            AgentStatsPeriod.LAST_12_MONTHS,
+            formatter,
+        )
+
+        val rental = view.types[0]
+        assertTrue(rental.active)
+        assertEquals(5, rental.counts.size)
+        assertTrue(rental.counts.none { it.total })
+        assertTrue(rental.counts.none { it.label.startsWith("Total des") })
+        assertTrue(rental.counts.none { it.value.contains("0\u00A0FCFA") })
     }
 
     @Test
