@@ -399,8 +399,11 @@
                 the agent's live negotiations — Reçues (another agent's buyer on its listings: WITH_AGENT to forward,
                 WITH_OWNER to follow, OWNER_APPROVED sous offre) then Envoyées (its own, from the draft to the accepted
                 deal). An ended offer stays on its mandate and never appears here. Each card opens its offer page; the
-                home takes no action. PROTOTYPE: ?offers=empty hides the section and the triage count;
-                ?offers=unavailable shows the error alert with no group and no count.
+                home takes no action. #720: each card is an Interactive card, like the visit card (mandate-card on the
+                li, mandate-card__link on the title: the title's link covers the card); the home-offers rule keeps its
+                space-3 inset. The mandate page's .offer-row stays a plain card. PROTOTYPE:
+                ?offers=empty hides the section and the triage count; ?offers=unavailable shows the error alert with
+                no group and no count.
             -->
             <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section>
                 <h2 id="home-offers-title">Offres</h2>
@@ -413,27 +416,27 @@
                 <div class="home-offers" data-home-offers-group="received">
                     <h3 class="home-offers__title">Reçues</h3>
                     <ul class="offer-list">
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/received.html?state=to-send">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=to-send">Offre n°
                                     OFF-2026-000051 · 285K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--warning">À transmettre</p>
                             </div>
                             <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
                             <p class="offer-row__context">Léa Mballa · Appartement · Bonapriso</p>
                         </li>
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/received.html?state=with-owner">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=with-owner">Offre n°
                                     OFF-2026-000048 · 300K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--info">Attente du propriétaire</p>
                             </div>
                             <p class="offer-row__facts">réponse attendue avant le 18&nbsp;déc.&nbsp;2026</p>
                             <p class="offer-row__context">Georges Nkoulou · Appartement · Bonapriso</p>
                         </li>
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/received.html?state=approved">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=approved">Offre n°
                                     OFF-2026-000046 · 245K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--success">Acceptée</p>
                             </div>
@@ -446,9 +449,9 @@
                 <div class="home-offers" data-home-offers-group="sent">
                     <h3 class="home-offers__title">Envoyées</h3>
                     <ul class="offer-list">
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/show.html?state=draft">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=draft">Offre n°
                                     OFF-2026-000042 · 235K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--info">Brouillon</p>
                             </div>
@@ -456,27 +459,27 @@
                                 9&nbsp;déc.&nbsp;2026</p>
                             <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
                         </li>
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/show.html?state=with-b-own">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=with-b-own">Offre n°
                                     OFF-2026-000045 · 225K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--warning">À transmettre</p>
                             </div>
                             <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
                             <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
                         </li>
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/show.html?state=accepted">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=accepted">Offre n°
                                     OFF-2026-000037 · 245K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--success">Acceptée</p>
                             </div>
                             <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
                             <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
                         </li>
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/show.html?state=with-owner">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=with-owner">Offre n°
                                     OFF-2026-000044 · 245K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--info">Chez le propriétaire</p>
                             </div>
@@ -484,9 +487,9 @@
                                 18&nbsp;déc.&nbsp;2026</p>
                             <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
                         </li>
-                        <li class="offer-row">
+                        <li class="offer-row mandate-card">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a href="offer/show.html?state=awaiting-buyer">Offre n°
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=awaiting-buyer">Offre n°
                                     OFF-2026-000047 · 230K&nbsp;FCFA / mois</a></h4>
                                 <p class="status-tag status-tag--info">Attente client</p>
                             </div>
