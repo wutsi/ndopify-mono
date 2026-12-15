@@ -10,7 +10,7 @@
 <article th:fragment="card(card, heading)" class="listing-card" data-listing-card>
     <div class="listing-card__media">
         <img th:if="${card.photo != null}" th:src="${card.photo.url}"
-             th:srcset="${card.photo.srcSet.ifBlank { null }}" sizes="(min-width: 640px) 14rem, 100vw"
+             th:srcset="${#strings.isEmpty(card.photo.srcSet) ? null : card.photo.srcSet}" sizes="(min-width: 640px) 14rem, 100vw"
              th:attr="width=${card.photo.width > 0 ? card.photo.width : null},height=${card.photo.height > 0 ? card.photo.height : null}"
              alt="" data-listing-hero>
         <div th:if="${card.photo == null}" class="listing-card__placeholder" data-listing-hero-placeholder>

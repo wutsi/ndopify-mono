@@ -46,6 +46,7 @@ import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.document.DocumentSectionView
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
+import com.wutsi.ndopify.npc.ui.listing.ListingCards
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
 import com.wutsi.ndopify.npc.ui.listing.MandateListingView
 import com.wutsi.ndopify.npc.ui.listing.ProposalGroup
@@ -218,7 +219,7 @@ class MandateControllerTest {
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
         assertEquals("/listings/501", view.card?.url)
-        assertEquals("Modifier l'annonce", view.card?.action)
+        assertEquals("/listings/501", view.editUrl)
     }
 
     @Test
@@ -516,9 +517,8 @@ class MandateControllerTest {
 
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
-        assertEquals("/listings/501", view.card?.url)
-        assertNull(view.card?.tag)
-        assertNull(view.card?.title)
+        assertEquals(ListingCards.unavailable(501, "/listings/501"), view.card)
+        assertNull(view.editUrl)
     }
 
     @Test

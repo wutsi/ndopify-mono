@@ -476,16 +476,20 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("[data-listing-section]")!!
         val card = section.selectFirst("[data-listing-card]")!!
-        val number = card.selectFirst("a[data-listing-number]")!!
-        assertEquals("Annonce n° 501", number.text())
-        assertEquals("/listings/501", number.attr("href"))
+        assertEquals(1, card.select("a").size)
+        val link = card.selectFirst("a[data-listing-link]")!!
+        assertEquals("/listings/501", link.attr("href"))
+        assertEquals("Appartement, Bonapriso", card.selectFirst("[data-listing-title]")?.text())
+        val number = card.selectFirst("[data-listing-number]")!!
+        assertEquals(", annonce n° 501", number.text().replace('\u00A0', ' '))
+        assertEquals("visually-hidden", number.className())
+        assertVisibleTextHasNoListingNumber(page)
         assertEquals("status-tag status-tag--info", card.selectFirst("[data-listing-status-tag]")?.className())
         assertEquals("Brouillon", card.selectFirst("[data-listing-status-tag]")?.text())
         val action = section.selectFirst("[data-listing-action]")!!
         assertEquals("Modifier l'annonce", action.text())
         assertEquals("/listings/501", action.attr("href"))
         assertEquals("btn btn--secondary btn--compact", action.className())
-        assertNull(card.selectFirst("[data-listing-title]"))
         assertEquals("Aucune photo", card.selectFirst("[data-listing-hero-placeholder-text]")?.text())
         assertNull(section.selectFirst("form[data-listing-create-form]"))
         assertNull(section.selectFirst("[data-listing-empty]"))
@@ -500,16 +504,20 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("[data-listing-section]")!!
         val card = section.selectFirst("[data-listing-card]")!!
-        assertEquals("/listings/501", card.selectFirst("a[data-listing-number]")?.attr("href"))
-        assertEquals("Annonce n° 501", card.selectFirst("a[data-listing-number]")?.text())
-        assertEquals("Publiée", card.selectFirst("[data-listing-status-tag]")?.text())
-        assertEquals("status-tag status-tag--success", card.selectFirst("[data-listing-status-tag]")?.className())
+        assertEquals(1, card.select("a").size)
+        assertEquals("/listings/501", card.selectFirst("a[data-listing-link]")?.attr("href"))
+        val number = card.selectFirst("[data-listing-number]")!!
+        assertEquals(", annonce n° 501", number.text().replace('\u00A0', ' '))
+        assertEquals("visually-hidden", number.className())
+        assertVisibleTextHasNoListingNumber(page)
+        assertNull(card.selectFirst("[data-listing-status-tag]"))
         assertEquals("Appartement, Bonapriso", card.selectFirst("[data-listing-title]")?.text())
         assertEquals("https://cdn/1.jpg", card.selectFirst("img[data-listing-hero]")?.attr("src"))
-        val action = section.selectFirst("[data-listing-action]")!!
-        assertEquals("Voir l'annonce", action.text())
-        assertEquals("/listings/501", action.attr("href"))
-        assertEquals("btn btn--secondary btn--compact", action.className())
+        assertEquals(
+            FORMATTER.compactMoney(150_000, "XAF").replace('\u00A0', ' '),
+            card.selectFirst("[data-listing-amount]")?.text()?.replace('\u00A0', ' '),
+        )
+        assertNull(section.selectFirst("[data-listing-action]"))
         assertNull(page.selectFirst("[data-listing-text]"))
         assertNull(page.selectFirst("[data-mandate-visit-stats]")) // no duplicate visits line
     }
@@ -531,15 +539,16 @@ class MandateTemplateTest {
         val card = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-card]")!!
 
         assertEquals(
-            listOf("3 chambres", "2 salles de bains", "120 m²", "Meublé"),
+            listOf("3 chambres", "2 salles de bains", "120 m²"),
             card.select("[data-listing-facts] li").map { it.text() },
         )
-        assertTrue(card.selectFirst("[data-listing-title]")!!.nextElementSibling()!!.hasAttr("data-listing-facts"))
+        assertEquals("Meublé", card.selectFirst("[data-listing-furnished]")?.text())
+        assertTrue(card.selectFirst(".listing-card__title")!!.nextElementSibling()!!.hasAttr("data-listing-facts"))
 
         // A draft states its facts too
         doReturn(stated.copy(status = ListingStatus.DRAFT, publishedAt = null)).whenever(listingClient).get(501)
         val draft = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-card]")!!
-        assertEquals(4, draft.select("[data-listing-facts] li").size)
+        assertEquals(3, draft.select("[data-listing-facts] li").size)
     }
 
     @Test
@@ -818,7 +827,7 @@ class MandateTemplateTest {
 
         assertNotNull(page.selectFirst("[data-listing-stats]"))
         assertEquals("Sous offre", page.selectFirst("[data-listing-card] [data-listing-status-tag]")?.text())
-        assertEquals("Voir l'annonce", page.selectFirst("[data-listing-action]")?.text())
+        assertNull(page.selectFirst("[data-listing-action]"))
     }
 
     @Test
@@ -838,7 +847,13 @@ class MandateTemplateTest {
         val card = section.selectFirst("[data-listing-card]")!!
         assertEquals("Photo indisponible", card.selectFirst("[data-listing-hero-placeholder-text]")?.text())
         assertNull(card.selectFirst("img[data-listing-hero]"))
-        assertEquals("Annonce n° 501", card.selectFirst("a[data-listing-number]")?.text())
+        assertEquals(", annonce n° 501", card.selectFirst("[data-listing-number]")?.text()?.replace('\u00A0', ' '))
+    }
+
+    private fun assertVisibleTextHasNoListingNumber(page: Document) {
+        val visible = page.clone()
+        visible.select(".visually-hidden").remove()
+        assertFalse(visible.text().contains("Annonce n°"), visible.text())
     }
 
     @Test

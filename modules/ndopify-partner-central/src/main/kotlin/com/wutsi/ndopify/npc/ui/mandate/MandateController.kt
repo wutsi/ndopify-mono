@@ -92,9 +92,9 @@ import java.time.ZoneOffset
  * cancels the contract of one out for signature: the customer can't sign the old version, the agent sends it again.
  *
  * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): its *L'annonce* section under the
- * terms — "Créer l'annonce", posted to `ListingController`, until one exists, then one card (its hero from a
- * secondary images read, failing to *Photo indisponible*, its linked number and status tag, its title once
- * published) with one action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise. Its published listing's
+ * terms — "Créer l'annonce", posted to `ListingController`, until one exists, then the shared Listing card (#721,
+ * its hero from a secondary images read, failing to *Photo indisponible*), with *Modifier l'annonce* in the section
+ * head on a draft only. Its published listing's
  * activity line ([ListingStatsView]: how many clients it interests — its ACCEPTED matches, a failure leaves the line
  * out —, its visits and the offers it received) sits under the steps, and its *Suivi des correspondances* leads the
  * page after them ([listingClients]): one card per client,

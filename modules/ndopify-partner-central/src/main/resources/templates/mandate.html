@@ -40,8 +40,8 @@
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
-  a listing exists, then its card — hero, linked number, status tag and, once published, its title — with its one
-  action, *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise), null for any other mandate;
+  a listing exists, then the shared Listing card (`fragments/listing-card`), with *Modifier l'annonce* in the section
+  head on a draft only), null for any other mandate;
   "listingStats" is that listing's activity line under the steps (ListingStatsView), null when it can't be had.
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
@@ -665,9 +665,9 @@
                 <!--/*
                     A signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
                     before a listing exists, one empty sentence and the creation control (POST
-                    /mandates/{id}/listing, no JavaScript needed); with one, one card — its hero photo (or its
-                    placeholder), its linked number, its status tag and, once published, its title — and one
-                    light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
+                    /mandates/{id}/listing, no JavaScript needed); with one, the shared Listing card
+                    (`fragments/listing-card`, #721) — the whole card links to the listing — and *Modifier l'annonce*
+                    in the section head on a draft only.
                 */-->
                 <section class="home-section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
                          th:with="ml=${mandateListing}" data-listing-section>
@@ -680,39 +680,14 @@
                             <button type="submit" class="btn btn--secondary btn--compact"
                                     data-listing-create>Créer l'annonce</button>
                         </form>
-                        <a th:if="${ml.card != null}" th:href="@{${ml.card.url}}"
-                           class="btn btn--secondary btn--compact" th:text="${ml.card.action}"
-                           data-listing-action>Voir l'annonce</a>
+                        <a th:if="${ml.editUrl != null}" th:href="@{${ml.editUrl}}"
+                           class="btn btn--secondary btn--compact" data-listing-action>Modifier l'annonce</a>
                     </div>
                     <p class="assignments__empty" th:if="${ml.card == null}" data-listing-empty>Aucune annonce :
                         créez-la pour proposer le bien aux clients.</p>
-                    <article class="listing-summary" th:if="${ml.card != null}" th:with="card=${ml.card}"
-                             data-listing-card>
-                        <div class="listing-summary__media">
-                            <img th:if="${card.photo != null}" th:src="${card.photo.url}"
-                                 th:srcset="${card.photo.srcSet}" th:width="${card.photo.width}"
-                                 th:height="${card.photo.height}" th:alt="${card.photo.alt}"
-                                 data-listing-hero>
-                            <div class="listing-summary__placeholder" th:if="${card.photo == null}"
-                                 data-listing-hero-placeholder>
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                <span th:text="${card.photoPlaceholder}"
-                                      data-listing-hero-placeholder-text>Aucune photo</span>
-                            </div>
-                        </div>
-                        <div class="listing-summary__body">
-                            <p class="listing-summary__number"><a th:href="@{${card.url}}"
-                                                                  th:text="${card.number}"
-                                                                  data-listing-number>Annonce n° 501</a><span
-                                    th:if="${card.tag != null}"
-                                    th:class="|status-tag status-tag--${card.tag.style}|"
-                                    th:text="${card.tag.label}" data-listing-status-tag>Brouillon</span></p>
-                            <p class="listing-summary__title" th:if="${card.title != null}" th:text="${card.title}"
-                               data-listing-title>Appartement, Bonapriso</p>
-                            <!--/* #643: the facts the listing states (rooms, bathrooms, area, furnishing), none when it states none. */-->
-                            <th:block th:replace="~{fragments/listing-facts :: facts(${card.facts})}"></th:block>
-                        </div>
-                    </article>
+                    <th:block th:if="${ml.card != null}">
+                        <th:block th:replace="~{fragments/listing-card :: card(${ml.card}, true)}"></th:block>
+                    </th:block>
                 </section>
 
                 <!--/*
