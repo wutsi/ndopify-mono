@@ -1,7 +1,5 @@
 package com.wutsi.ndopify.web.ui.listing
 
-import com.wutsi.ndopify.error.dto.ErrorCode
-import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -57,8 +55,6 @@ class ListingController(
 ) {
     companion object {
         const val VIEW = "listing"
-
-        private const val INVALID_EMAIL = "Cette adresse email n'est pas valide."
     }
 
     @GetMapping(
@@ -98,10 +94,9 @@ class ListingController(
      * directly redirects to the sent state (`?interest=sent#visit`) with the same masked address. A filled honeypot, a
      * missing or too-recent start, or a rate-limited request (409 `MANDATE_RATE_LIMITED`) shows the waiting state too,
      * without anything created: the page never says which case it was. An invalid form or a 400 shows the page again,
-     * its popup open, with the French messages and the typed values. A refused e-mail (400 `EMAIL_ADDRESS_INVALID`)
-     * reopens the popup on its e-mail field; any other 400 keeps the global message. A missing moving period is worded
-     * as a purchase horizon on a sale listing. Reading the listing before `create` means an unpublished listing is a
-     * 404, with no mandate created.
+     * its popup open, with the French messages and the typed values. A 400 keeps the global message. A missing moving
+     * period is worded as a purchase horizon on a sale listing. Reading the listing before `create` means an
+     * unpublished listing is a 404, with no mandate created.
      */
     @PostMapping("/listings/{id}/interest")
     fun interest(
@@ -148,18 +143,13 @@ class ListingController(
             // Rate limited: same screen, nothing created
             confirmation(listing, sent = false, maskedEmail = null, ttlHours = null, redirect = redirect)
         } catch (ex: HttpClientErrorException.BadRequest) {
-            val errors = if (errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
-                mapOf("email" to INVALID_EMAIL)
-            } else {
-                mapOf("global" to "Votre demande n'a pas pu être envoyée. Vérifiez vos informations.")
-            }
             page(
                 id = id,
                 listing = listing,
                 images = null,
                 model = model,
                 form = form,
-                errors = errors,
+                errors = mapOf("global" to "Votre demande n'a pas pu être envoyée. Vérifiez vos informations."),
                 done = false,
                 sent = false,
             )
@@ -224,11 +214,4 @@ class ListingController(
             setExposeModelAttributes(false)
         }
     }
-
-    private fun errorCode(ex: HttpClientErrorException): String? =
-        try {
-            ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.code
-        } catch (ignored: Exception) {
-            null
-        }
 }

@@ -761,28 +761,29 @@ phone; 8,33, 8.33 or 8 sends (the prototype stores the terms and opens the manda
 5 000 FCFA visit fee), `?id=202` a rental's terms not signed yet (10 %, no *Signé le*), and `?id=104` / `?id=201` no
 terms section at all (no contract).
 
-A contact e-mail refused by ndopify-server (#380): `POST /v1/mandates` answers `400 EMAIL_ADDRESS_INVALID` when SES
-rates the address's mailbox undeliverable. The two public wizards come back to their contact step, every answer kept,
-the e-mail flagged (`aria-invalid`, « Cette adresse email n'est pas valide. ») and *Suivant* reading *Revenir à la
-revue* — *Précédent* opens the review too, and the contact step never posts by itself. Every other refusal keeps the
-review's *Envoi impossible pour le moment.* line, which this prototype doesn't simulate (the valid submission is
-unchanged). Each `?sample=` seeds the session once, like every other one; the loading state doesn't apply (the form
-is one full-page post), and the submit stays the prototype's simulation (it never posts — production answers again
-with the same refusal while the address is unchanged):
+A contact e-mail refused by ndopify-server (#380) — historical since #717: the server no longer calls SES or answers
+`400 EMAIL_ADDRESS_INVALID` (since #717), which it once returned when Amazon SES rated the address's mailbox
+undeliverable; any 400 now keeps the review's *Envoi impossible pour le moment.* line. The two public wizards'
+removed state stays in this prototype as its record: back to the contact step, every answer kept, the e-mail flagged
+(`aria-invalid`, « Cette adresse email n'est pas valide. ») and *Suivant* reading *Revenir à la revue* — *Précédent*
+opens the review too, and the contact step never posts by itself. The review's global line isn't simulated (the valid
+submission is unchanged). Each `?sample=` seeds the session once, like every other one; the loading state doesn't
+apply (the form is one full-page post), and the submit stays the prototype's simulation (it never posts —
+production's 400 now keeps the review's error while the address is unchanged):
 
 | URL | State |
 |---|---|
-| `find-property.html?sample=email-invalid` | The buyer's contact step after the refusal: all answers kept, the e-mail flagged, *Revenir à la revue*. |
-| `find-property.html?sample=email-invalid-empty` | The same with the name, WhatsApp and contact period blank (only the e-mail typed): the sentence wraps under the field at 320 px, nothing scrolls sideways. |
-| `offer-property.html?sample=email-invalid` | The seller's contact step after the refusal, the same state. |
-| `offer-property.html?sample=email-invalid-empty` | The same with only the e-mail typed. |
+| `find-property.html?sample=email-invalid` | Historical since #717 — the buyer's contact step after the refusal: all answers kept, the e-mail flagged, *Revenir à la revue*. |
+| `find-property.html?sample=email-invalid-empty` | Historical since #717 — the same with the name, WhatsApp and contact period blank (only the e-mail typed): the sentence wraps under the field at 320 px, nothing scrolls sideways. |
+| `offer-property.html?sample=email-invalid` | Historical since #717 — the seller's contact step after the refusal, the same state. |
+| `offer-property.html?sample=email-invalid-empty` | Historical since #717 — the same with only the e-mail typed. |
 
 The customer's nationality (#448). Each `?sample=` seeds the session once; no loading state applies (server-rendered):
 
 | URL | State |
 |---|---|
 | `find-property.html?sample=contact` | The contact step blank: *Nationalité* on *Choisissez un pays*, *Cameroun* first in the list. |
-| `find-property.html?sample=email-invalid` | The same step filled (*Cameroun*), the e-mail refused: the summary lists that one error. |
+| `find-property.html?sample=email-invalid` | Historical since #717 — the same step filled (*Cameroun*), the e-mail refused: the summary lists that one error (the server no longer answers that refusal). |
 | `find-property.html?sample=nationality-missing` | The step as the server re-renders a POST without a nationality (or with a hand-edited unknown code): the summary on top, focused, *Indiquez votre nationalité.* under the field, every other answer kept. |
 | `find-property.html?sample=rental` | A review with *Nationalité : Cameroun* in *Vos coordonnées*. |
 | `find-property.html?sample=nationality-expat` | A review with *Nationalité : France*. |

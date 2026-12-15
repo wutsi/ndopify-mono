@@ -52,10 +52,6 @@ ndopify:
     database:
         pool-size: 16
 
-    mail:
-        verification:
-            provider: ses
-
     image:
         type: image-kit
         image-kit:

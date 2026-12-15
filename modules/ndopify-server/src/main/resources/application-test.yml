@@ -47,9 +47,6 @@ ndopify:
         ops: true                          # Kept on in TEST: admin-only (platform/endpoint)
     database:
         pool-size: 16
-    mail:
-        verification:
-            provider: ses
     image:
         type: image-kit
         image-kit:

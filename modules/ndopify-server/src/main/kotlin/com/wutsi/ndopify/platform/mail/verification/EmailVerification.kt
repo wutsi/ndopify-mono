@@ -4,7 +4,7 @@ package com.wutsi.ndopify.platform.mail.verification
  * The verdict on an address: [score] is 1.0 for a HIGH deliverability, 0.5 for a MEDIUM, 0.0 for a LOW, and `null`
  * when SES could not answer; [reason] is the provider-neutral reason, computed with its precedence.
  *
- * The six raw verdicts are carried so that the cache keeps them: a policy change then costs no new call.
+ * The six raw verdicts are carried so that a caller's cache can keep them: a policy change then costs no new call.
  */
 data class EmailVerification(
     val score: Double?,

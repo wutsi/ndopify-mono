@@ -5,7 +5,6 @@ import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.customer.dto.CreateCustomerRequest
 import com.wutsi.ndopify.customer.dto.UpdateCustomerRequest
 import com.wutsi.ndopify.customer.server.service.CustomerService
-import com.wutsi.ndopify.email.server.service.EmailVerificationService
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -61,7 +60,6 @@ class MandateService(
     private val em: EntityManager,
     private val clock: Clock,
     private val customerService: CustomerService,
-    private val emailVerification: EmailVerificationService,
     private val confirmedEmailService: ConfirmedEmailService,
     private val confirmationService: MandateConfirmationService,
     private val partyService: PartyService,
@@ -224,10 +222,9 @@ class MandateService(
     }
 
     /**
-     * Creates the mandate. The contact e-mail is checked first (`EMAIL_ADDRESS_INVALID` when SES rates it
-     * undeliverable), then the customer's nationality (400 `HTTP_INVALID_PARAMETER` on `nationality` when it isn't an
-     * ISO 3166-1 alpha-2 code; see [MandateNationality]), both before `LISTING_NOT_FOUND` and `MANDATE_RATE_LIMITED`,
-     * so a refused address or code writes nothing. Any new `SEARCH` mandate is capped at [MAX_NEW_SEARCHES_PER_DAY]
+     * Creates the mandate. The customer's nationality is checked first (400 `HTTP_INVALID_PARAMETER` on `nationality`
+     * when it isn't an ISO 3166-1 alpha-2 code; see [MandateNationality]), before `LISTING_NOT_FOUND` and
+     * `MANDATE_RATE_LIMITED`, so a refused code writes nothing. Any new `SEARCH` mandate is capped at [MAX_NEW_SEARCHES_PER_DAY]
      * per customer in 24 h, whichever public form created it; a `LISTING` mandate and an interest attached to an
      * existing search are not counted (they create nothing new). A missing or blank nationality stores none, and it
      * always comes from the request, never from an origin listing: it is a contact fact, not a criterion. The
@@ -243,8 +240,7 @@ class MandateService(
      * cannot accept it at approval.
      */
     @Transactional
-    fun create(request: CreateMandateRequest, clientIp: String? = null): MandateEntity {
-        emailVerification.ensureDeliverable(request.email, clientIp)
+    fun create(request: CreateMandateRequest): MandateEntity {
         val nationality = nationality(request.nationality)
         validateRentalTerms(request.securityDeposit, request.advanceRent)
         // A mandate seeded from a listing takes its criteria and budget from the listing, never from the request: the

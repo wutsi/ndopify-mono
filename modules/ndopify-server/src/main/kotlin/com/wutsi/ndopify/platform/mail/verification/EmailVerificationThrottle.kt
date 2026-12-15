@@ -10,10 +10,10 @@ import java.util.ArrayDeque
 
 /**
  * The cost guard of the paid SES calls: a per-IP window over the last hour and a daily global counter, both reset by a
- * restart. A call is a paid call — the service asks only on a cache miss.
+ * restart. A call is a paid call — a caller asks only on a cache miss.
  *
- * It is a budget guard, not a security control: when spent, the caller accepts the submission without verifying
- * (fail open), and a spoofed `X-Forwarded-For` only moves the per-IP bucket while the daily cap still holds.
+ * It is a budget guard, not a security control: when spent, the caller accepts without verifying (fail open), and a
+ * spoofed `X-Forwarded-For` only moves the per-IP bucket while the daily cap still holds.
  */
 @Component
 class EmailVerificationThrottle(

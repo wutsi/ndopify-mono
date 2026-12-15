@@ -1,7 +1,5 @@
 package com.wutsi.ndopify.npc.ui.offerproperty
 
-import com.wutsi.ndopify.error.dto.ErrorCode
-import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -32,7 +30,6 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
 import java.time.Clock
 import java.time.LocalDate
@@ -81,8 +78,6 @@ class OfferPropertyController(
 
         /** The session key of the run's first render time, the minimum fill time's start. */
         const val START_ATTRIBUTE = "npc.offer-property.started"
-
-        private const val INVALID_EMAIL = "Cette adresse email n'est pas valide."
 
         val STEPS = OfferPropertyRules.STEPS
 
@@ -368,8 +363,8 @@ class OfferPropertyController(
     /**
      * Submits the session to ndopify-server. A filled honeypot or a submission before [FormGuard.MIN_FILL_MILLIS] (a
      * suspected bot) lands on the form's usual confirmation with nothing created, and never says which check stopped
-     * it. A refused contact e-mail comes back to the contact step, the review would show a dead end; any other refusal
-     * keeps the review error. This wizard creates a LISTING, which the server's daily cap never counts.
+     * it. Any other refusal keeps the review error. This wizard creates a LISTING, which the server's daily cap never
+     * counts.
      */
     @PostMapping("/$STEP_REVIEW")
     fun submit(@ModelAttribute guard: FormGuardForm, session: HttpSession, model: Model): String {
@@ -400,10 +395,6 @@ class OfferPropertyController(
             )
             return redirect(STEP_CONFIRMATION)
         } catch (ex: RestClientException) {
-            // A refused address is the visitor's to fix: back to the contact step, with the answers kept
-            if (ex is HttpClientErrorException && errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
-                return step(STEP_CONTACT, pending, RETURN_TO_REVIEW, mapOf("email" to INVALID_EMAIL), model)
-            }
             // 4xx, 5xx or unreachable: nothing the visitor can fix, except trying again.
             LOGGER.error("Unable to create the listing", ex)
             model.addAttribute("error", "Envoi impossible pour le moment. Réessayez dans quelques instants.")
@@ -737,13 +728,6 @@ class OfferPropertyController(
 
     private fun pending(session: HttpSession): PendingListing =
         session.getAttribute(PendingListing.SESSION_ATTRIBUTE) as PendingListing? ?: PendingListing()
-
-    private fun errorCode(ex: HttpClientErrorException): String? =
-        try {
-            ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.code
-        } catch (ignored: Exception) {
-            null
-        }
 }
 
 // The category's detail text at step 1: a sale offers a plot to build on (prototype's choice__detail).

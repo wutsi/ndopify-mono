@@ -11,7 +11,7 @@ import software.amazon.awssdk.services.sesv2.model.GetEmailAddressInsightsReques
  * The score follows the deliverability only: the lowest of `HasValidSyntax`, `HasValidDnsRecords` and `MailboxExists`
  * (HIGH 1.0, MEDIUM 0.5, LOW 0.0). `IsRoleAddress`, `IsDisposable` and `IsRandomInput` never change it; they only name
  * the reason. A missing evaluation counts as HIGH, so an incomplete answer never refuses. It catches nothing: a failed
- * call is the policy's problem.
+ * call is the caller's problem.
  */
 class EmailVerifierSES(private val client: SesV2Client) : EmailVerifier {
     override fun verify(email: String): EmailVerification {

@@ -83,7 +83,6 @@ class MandateServiceTest {
         assignmentDao = assignmentDao,
         clock = clock,
         customerService = customerService,
-        emailVerification = mock(),
         confirmedEmailService = confirmedEmailService,
         confirmationService = confirmationService,
         partyService = partyService,

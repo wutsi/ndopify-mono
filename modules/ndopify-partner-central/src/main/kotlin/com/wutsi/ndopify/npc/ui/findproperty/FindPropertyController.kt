@@ -79,8 +79,6 @@ class FindPropertyController(
         /** The session key of the run's first render time, the minimum fill time's start. */
         const val START_ATTRIBUTE = "npc.find-property.started"
 
-        private const val INVALID_EMAIL = "Cette adresse email n'est pas valide."
-
         val STEPS = listOf(STEP_NEED, STEP_AREA, STEP_PROPERTY, STEP_AMENITIES, STEP_BUDGET, STEP_CONTACT, STEP_REVIEW)
 
         /**
@@ -343,8 +341,7 @@ class FindPropertyController(
      * Submits the session to ndopify-server. Three refusals land on the form's usual confirmation with nothing
      * created, and never say which check stopped them: a filled honeypot, a submission before
      * [FormGuard.MIN_FILL_MILLIS] (a suspected bot), and the server's daily cap (409 `MANDATE_RATE_LIMITED`, which a
-     * direct caller can also trigger). A refused contact e-mail comes back to the contact step, the review would show
-     * a dead end; any other refusal keeps the review error.
+     * direct caller can also trigger). Any other refusal keeps the review error.
      */
     @PostMapping("/$STEP_REVIEW")
     fun submit(@ModelAttribute guard: FormGuardForm, session: HttpSession, model: Model): String {
@@ -374,10 +371,6 @@ class FindPropertyController(
             )
             return redirect(STEP_CONFIRMATION)
         } catch (ex: RestClientException) {
-            // A refused address is the visitor's to fix: back to the contact step, with the answers kept
-            if (ex is HttpClientErrorException && errorCode(ex) == ErrorCode.EMAIL_ADDRESS_INVALID) {
-                return step(STEP_CONTACT, pending, RETURN_TO_REVIEW, mapOf("email" to INVALID_EMAIL), model)
-            }
             // The daily cap: the same silent confirmation, nothing created
             if (ex is HttpClientErrorException && errorCode(ex) == ErrorCode.MANDATE_RATE_LIMITED) {
                 return confirmation(pending, session)

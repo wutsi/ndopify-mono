@@ -1,7 +1,8 @@
 // Ndopify — listing page: the "Contacter l'agent" popup, the photo viewer and the share button; its
 // popups code is shared with proposition.html and visite.html. Everything only enhances: without JavaScript the popups
 // open with :target and their forms post, the photos are links. #380's ?state=email-invalid / -empty samples are the
-// prototype's switch, like ?sale=1 and ?state=sold; production renders the same state server-side.
+// prototype's switch, like ?sale=1 and ?state=sold; kept as the removed state's record since #717, production never
+// produces it (any 400 now keeps the popup's global message).
 (function () {
   'use strict';
 
@@ -32,10 +33,11 @@
   // the price-card badge and note and the fixed-bar badge appear, the listing stays published and visitable, and
   // the document title names the state. Every word is in the markup; this only reveals it, and never on a SOLD page.
   var isUnderOffer = listingState === 'under-offer' && !isSold;
-  // #380: the interest popup's POST was refused on the e-mail (400 EMAIL_ADDRESS_INVALID). The page comes back with
-  // #visit open, the typed values and the shared sentence under the flagged e-mail; -empty leaves the other fields
-  // blank (the visitor only typed the e-mail). The global popup message is not shown for either. Only this listing
-  // page has the state: proposition.html and visite.html share this script but their #visit is another popup.
+  // #380 (historical since #717): the interest popup's POST once came back refused on the e-mail (400
+  // EMAIL_ADDRESS_INVALID); since #717 the server never answers that code and any 400 now keeps the popup's global
+  // message. This switch keeps the removed state's record: #visit open, the typed values and the shared sentence
+  // under the flagged e-mail; -empty leaves the other fields blank (the visitor only typed the e-mail). Only this
+  // listing page has the state: proposition.html and visite.html share this script but their #visit is another popup.
   var isListingPage = !!document.querySelector('[data-listing-page]');
   var isEmailInvalid = isListingPage &&
     (listingState === 'email-invalid' || listingState === 'email-invalid-empty');
@@ -130,8 +132,9 @@
 
   // ---------------------------------------------------------------- Interest error (#380)
 
-  // The values the server renders again on 400 EMAIL_ADDRESS_INVALID: everything the visitor typed, the e-mail
-  // flagged. The sentence itself is the field's static text; this only reveals it and fills the fields.
+  // #380 (historical since #717): the removed state the server once rendered on 400 EMAIL_ADDRESS_INVALID — every
+  // typed value and the e-mail flagged; any 400 now keeps the popup's global message. The sentence itself is the
+  // field's static text; this only reveals it and fills the fields for the samples.
   var EMAIL_INVALID_EMAIL = 'audrey.kemayou@gmial.com';
 
   function initInterestError() {
@@ -237,7 +240,8 @@
     if (target && !target.hidden && target.classList.contains('modal')) {
       open(target, null);
     } else if (isEmailInvalid && !isSold) {
-      // #380: the server's re-render answers the interest POST, so the popup is already open (production's is-open).
+      // #380 (historical since #717): the removed state's server re-render answered the interest POST, so the popup
+      // opens as production's is-open once did; any 400 now keeps the popup's global message.
       var visit = document.getElementById('visit');
       if (visit && !visit.hidden) open(visit, null);
     }
@@ -302,7 +306,8 @@
     phoneInput.addEventListener('countrychange', refresh);
     refresh();
 
-    // #380: the server-rendered e-mail refusal goes away as soon as the visitor edits the address.
+    // #380 (historical since #717): the removed server-rendered e-mail refusal went away as soon as the visitor
+    // edited the address.
     var emailInput = form.querySelector('#email');
     var serverEmail = emailInput.dataset.serverValue;
     if (serverEmail !== undefined) {

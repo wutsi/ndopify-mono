@@ -302,7 +302,7 @@ ndopify:
 
     mail:
         verification:
-            provider: none                    # none | ses; ses in TEST and PROD
+            provider: none                    # none | ses; none everywhere since #717 (the mandate's confirmation e-mail proves the address)
             ses:
                 region: us-east-1                        # The storage region
                 access-key: "${AWS_ACCESS_KEY:}"         # Heroku config var (v1's name); empty = SDK default chain
@@ -310,7 +310,7 @@ ndopify:
             ttl:
                 valid-days: 30                # HIGH / MEDIUM
                 invalid-days: 7               # LOW
-            timeout-seconds: 2                # A slow SES never holds a mandate submission
+            timeout-seconds: 2                # A slow SES never holds a request
             throttle: # A budget guard: past either, accept without verifying
                 per-ip-per-hour: 20
                 daily-cap: 500

@@ -474,7 +474,7 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `a refused e-mail re-renders the popup with its field error`() {
+    fun `AC5 - a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the global message`() {
         doThrow(badRequest(ErrorCode.EMAIL_ADDRESS_INVALID)).whenever(mandateClient).create(any())
 
         val result = interest(
@@ -486,8 +486,8 @@ class ListingControllerTest {
         )
 
         val errors = result.modelAndView?.model?.get("errors") as Map<*, *>
-        assertEquals("Cette adresse email n'est pas valide.", errors["email"])
-        assertNull(errors["global"])
+        assertNotNull(errors["global"])
+        assertNull(errors["email"])
         assertNotNull(result.modelAndView?.model?.get("interestForm")) // The typed values are kept
         assertEquals(false, result.modelAndView?.model?.get("done"))
     }
