@@ -1359,7 +1359,7 @@ class FindPropertyControllerTest {
     }
 
     @Test
-    fun `a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the review error`() {
+    fun `AC5 - a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the review error`() {
         session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
         doThrow(badRequest(ErrorCode.EMAIL_ADDRESS_INVALID)).whenever(mandateClient).create(any())
 

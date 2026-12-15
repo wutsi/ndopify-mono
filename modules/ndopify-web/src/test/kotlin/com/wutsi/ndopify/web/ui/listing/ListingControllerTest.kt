@@ -474,7 +474,7 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the global message`() {
+    fun `AC5 - a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the global message`() {
         doThrow(badRequest(ErrorCode.EMAIL_ADDRESS_INVALID)).whenever(mandateClient).create(any())
 
         val result = interest(

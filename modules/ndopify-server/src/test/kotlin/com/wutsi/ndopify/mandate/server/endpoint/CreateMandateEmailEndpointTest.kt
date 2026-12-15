@@ -86,7 +86,7 @@ class CreateMandateEmailEndpointTest : TenantAwareEndpointIntegrationTest() {
     )
 
     @Test
-    fun `creating a mandate never calls the e-mail verifier`() {
+    fun `AC2 - creating a mandate never calls the e-mail verifier`() {
         val mandates = mandateDao.count()
 
         val response = rest.postForEntity("/v1/mandates", request, CreateMandateResponse::class.java)
