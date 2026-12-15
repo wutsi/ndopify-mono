@@ -1246,10 +1246,18 @@
         var visits = window.NpcVisits && window.NpcVisits.homeCounts
             ? window.NpcVisits.homeCounts() : { requested: 0, today: 0, todayOwn: 0 };
         setHomeCount("offers", offers.length, "mandat à traiter", "mandats à traiter", urgent);
-        // #555: the live offers of the home section; 0 when the section is hidden or its read failed.
+        // #555 / #724: the offers shown on the home — live and in-window ended alike —; 0 when the section is
+        // hidden or its read failed.
         var dealSection = $("[data-home-offers-section]");
-        var deals = dealSection && !dealSection.hidden
-            ? $all(".offer-row", dealSection).length : 0;
+        var deals = 0;
+        if (dealSection && !dealSection.hidden) {
+            $all("[data-home-offers-group]", dealSection).forEach(function (group) {
+                if (group.hidden) return;
+                deals += $all(".offer-row", group).filter(function (row) {
+                    return !row.hidden;
+                }).length;
+            });
+        }
         setHomeCount("deals", deals, "offre à suivre", "offres à suivre", 0);
         setHomeCount("requested", visits.requested, "visite à confirmer", "visites à confirmer", 0);
         setHomeCount("today", visits.today, "visite aujourd'hui", "visites aujourd'hui", 0);
@@ -1278,8 +1286,10 @@
 
     window.NpcHome = { updateIntro: updateHomeIntro };
 
-    // #555: ?offers=empty hides the section and its count (nothing runs); ?offers=unavailable shows the error
-    // alert with no group and no count. The default renders the full section without JavaScript.
+    // #555 / #724: ?offers=empty hides the section and its count (nothing runs); ?offers=unavailable shows the
+    // error alert with no group and no count; ?offers=ended-only leaves the in-window ended cards (the section
+    // and the count remain, and a group without a card is hidden). The default renders the full section without
+    // JavaScript.
     function initHomeOffers() {
         var section = $("[data-home-offers-section]");
         if (!section) return;
@@ -1292,6 +1302,16 @@
             });
             var error = $("[data-home-offers-error]", section);
             if (error) error.hidden = false;
+        } else if (state === "ended-only") {
+            $all(".offer-row:not([data-offer-ended])", section).forEach(function (row) {
+                row.hidden = true;
+            });
+            $all("[data-home-offers-group]", section).forEach(function (group) {
+                var shown = $all(".offer-row", group).some(function (row) {
+                    return !row.hidden;
+                });
+                group.hidden = !shown;
+            });
         }
     }
 

@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/css/listing.css?v=3">
     <link rel="stylesheet" href="assets/css/visit.css?v=3">
     <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
-    <script src="assets/js/partner-central.js?v=20261128a" defer></script>
+    <script src="assets/js/partner-central.js?v=20261215b" defer></script>
     <script src="assets/js/visit.js?v=4" defer></script>
 </head>
 <body data-page="agent-home">
@@ -61,7 +61,7 @@
                             <span class="home-intro__urgent" data-home-urgent hidden></span></a>
                     </li>
                     <li data-home-count="deals" hidden>
-                        <a href="#home-offers-title"><strong data-home-count-value>8</strong>
+                        <a href="#home-offers-title"><strong data-home-count-value>20</strong>
                             <span data-home-count-label>offres à suivre</span></a>
                     </li>
                     <li data-home-count="requested" hidden>
@@ -398,17 +398,21 @@
                 Section Offers (#555, ported from the approved docs/prd/001-offer-process/prototype/agent-home.html):
                 the agent's live negotiations — Reçues (another agent's buyer on its listings: WITH_AGENT to forward,
                 WITH_OWNER to follow, OWNER_APPROVED sous offre) then Envoyées (its own, from the draft to the accepted
-                deal). An ended offer stays on its mandate and never appears here. Each card opens its offer page; the
+                deal). #724: every ended offer (expired, buyer-refused, owner-refused, withdrawn, closed by another
+                acceptance, or an ended accepted deal — Clôturée or Annulée) stays in its group for 3 days after its
+                ending date, after every live card, with its existing pill and date wording. Buyers' refusals,
+                withdrawals and buyer-stage expiry stay in Envoyées only; own-inventory offers appear in Envoyées
+                once. An ended-only home still shows the section and its count. Each card opens its offer page; the
                 home takes no action. #720: each card is an Interactive card, like the visit card (mandate-card on the
                 li, mandate-card__link on the title: the title's link covers the card); the home-offers rule keeps its
                 space-3 inset. The mandate page's .offer-row stays a plain card. PROTOTYPE:
                 ?offers=empty hides the section and the triage count; ?offers=unavailable shows the error alert with
-                no group and no count.
+                no group and no count; ?offers=ended-only hides live cards and the groups left empty (the section
+                and the count remain).
             -->
             <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section>
                 <h2 id="home-offers-title">Offres</h2>
-                <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
-                    mandat.</p>
+                <p>Les négociations reçues et envoyées. Les offres terminées restent visibles 3 jours après leur&nbsp;fin.</p>
 
                 <p class="alert alert--error" role="alert" hidden data-home-offers-error>Les offres sont
                     indisponibles pour le moment. Rechargez la page.</p>
@@ -442,6 +446,56 @@
                             </div>
                             <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
                             <p class="offer-row__context">Béatrice Ngo · Appartement · Bonapriso</p>
+                        </li>
+                        <!-- #724: ended within the 3-day grace window, ranked after every live card of the group.
+                             Reçues carries only ended offers that reached the listing's agent: owner-stage expiry,
+                             owner refusal (neutral), competing closure, and ended accepted deals. -->
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=expired">Offre n°
+                                    OFF-2026-000049 · 285K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--warning">Expirée</p>
+                            </div>
+                            <p class="offer-row__facts">expirée le 15&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Ariane Tchouta · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=refused">Offre n°
+                                    OFF-2026-000052 · 295K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--neutral">Refusée</p>
+                            </div>
+                            <p class="offer-row__facts">refus le 14&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Georges Nkoulou · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=closed-by-acceptance">Offre n°
+                                    OFF-2026-000050 · 310K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--neutral">Refusée</p>
+                            </div>
+                            <p class="offer-row__facts">fermée par l'acceptation d'une autre offre · fermée le
+                                14&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Léa Mballa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=closed">Offre n°
+                                    OFF-2026-000041 · 260K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--success">Clôturée</p>
+                            </div>
+                            <p class="offer-row__facts">clôturée le 13&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Carine Ndongo · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/received.html?state=sans-suite">Offre n°
+                                    OFF-2026-000043 · 250K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--error">Annulée</p>
+                            </div>
+                            <p class="offer-row__facts">sans suite le 13&nbsp;déc.&nbsp;2026 · Le bien n'est
+                                plus&nbsp;disponible</p>
+                            <p class="offer-row__context">Yannick Mballa · Appartement · Bonapriso</p>
                         </li>
                     </ul>
                 </div>
@@ -495,6 +549,73 @@
                             </div>
                             <p class="offer-row__facts">envoyée au client le 9&nbsp;déc.&nbsp;2026</p>
                             <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                        </li>
+                        <!-- #724: ended within the 3-day grace window, ranked after every live card of the group.
+                             Envoyées carries A's own ended offers: buyer refusal, buyer-stage expiry, withdrawal,
+                             owner refusal (warning), competing closure, and ended accepted deals. Own inventory
+                             appears here once. -->
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?id=8003&amp;status=BUYER_REFUSED">Offre n°
+                                    OFF-2026-000054 · 235K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--warning">Refusée par votre client</p>
+                            </div>
+                            <p class="offer-row__facts">refusée le 15&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?id=8003&amp;status=EXPIRED">Offre n°
+                                    OFF-2026-000040 · 230K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--warning">Expirée</p>
+                            </div>
+                            <p class="offer-row__facts">expirée le 14&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?id=8003&amp;status=WITHDRAWN">Offre n°
+                                    OFF-2026-000053 · 240K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--neutral">Retirée</p>
+                            </div>
+                            <p class="offer-row__facts">retirée le 14&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=refused">Offre n°
+                                    OFF-2026-000055 · 225K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--warning">Refusée</p>
+                            </div>
+                            <p class="offer-row__facts">refusée le 14&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=closed-by-acceptance">Offre n°
+                                    OFF-2026-000056 · 245K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--neutral">Refusée</p>
+                            </div>
+                            <p class="offer-row__facts">fermée le 14&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=closed">Offre n°
+                                    OFF-2026-000057 · 250K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--success">Clôturée</p>
+                            </div>
+                            <p class="offer-row__facts">clôturée le 13&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row mandate-card" data-offer-ended>
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a class="mandate-card__link" href="offer/show.html?state=sans-suite">Offre n°
+                                    OFF-2026-000058 · 220K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--error">Annulée</p>
+                            </div>
+                            <p class="offer-row__facts">Sans suite le 13&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
                         </li>
                     </ul>
                 </div>
