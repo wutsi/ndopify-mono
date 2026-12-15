@@ -64,9 +64,49 @@ class BundledAssetsTest {
         )
         assertFalse(css.contains("[data-proposals-list] .assignment+.assignment"), "the cards keep the shared spacing")
         assertTrue(
-            Regex("\\.listing-summary \\.listing-facts\\{[^}]*border:0").containsMatchIn(css),
+            Regex("\\.listing-card \\.listing-facts\\{[^}]*border:0").containsMatchIn(css),
             "the listing card's facts lose the box",
         )
+    }
+
+    @Test
+    fun `the listing card is ported from the approved prototype`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val card = Regex("(?<![\\w.-])\\.listing-card\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        assertTrue(
+            card != null &&
+                card.contains("position:relative") &&
+                card.contains("display:grid") &&
+                card.contains("padding:0") &&
+                card.contains("overflow:hidden"),
+            "the listing card is a bordered grid with no inset of its own",
+        )
+        assertTrue(
+            css.contains(".listing-card__link:after{content:\"\";position:absolute;inset:0}"),
+            "the title link covers the whole card",
+        )
+        assertTrue(
+            css.contains(".listing-card:has(.listing-card__link:focus-visible){outline:2px solid"),
+            "keyboard focus draws the ring on the card",
+        )
+        val media = Regex("(?<![\\w.-])\\.listing-card__media\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        assertTrue(media != null && media.contains("aspect-ratio:3 / 2"), "the media is 3/2")
+        val img = Regex("\\.listing-card__media img\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        assertTrue(img != null && img.contains("object-fit:cover"), "the photo is cropped to its frame")
+        val price = Regex("(?<![\\w.-])\\.listing-card__price\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        assertTrue(price != null && price.contains("white-space:nowrap"), "the price never wraps")
+        val desktop = Regex(
+            "@media\\(min-width:640px\\)\\{\\.listing-card\\{([^}]*)\\}[^@]*\\.listing-card__media\\{([^}]*)\\}",
+        ).find(css)
+        assertTrue(
+            desktop != null &&
+                desktop.groupValues[1].contains("grid-template-columns:14rem minmax(0,1fr)") &&
+                desktop.groupValues[2].contains("min-height:calc(14rem * 2 / 3)"),
+            "from 640px the photo fills a 14rem column edge to edge",
+        )
+        assertFalse(css.contains(".listing-summary"), "no .listing-summary rule remains")
+        assertFalse(css.contains(".agent-listing{"), "no .agent-listing rule remains")
+        assertFalse(css.contains(".visit-listing"), "no .visit-listing rule remains")
     }
 
     @Test
