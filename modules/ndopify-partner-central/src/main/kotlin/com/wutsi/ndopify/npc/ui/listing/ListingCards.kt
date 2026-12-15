@@ -117,7 +117,7 @@ object ListingCards {
             numberSuffix = numberSuffix(id),
             photo = PublishedListingViews.hero(heroImageId, images),
             photoPlaceholder = if (images == null) PHOTO_UNAVAILABLE else NO_PHOTO,
-            facts = facts(rooms, bathrooms, area, formatter),
+            facts = PublishedListingViews.countFacts(rooms, bathrooms, area, formatter),
             amount = amount,
             period = MONTHLY_PERIOD.takeIf { amount != null && periodicity == PeriodicityType.MONTHLY },
             furnished = listingType != ListingType.SALE && furnitureType == FurnitureType.FULLY_FURNISHED,
@@ -126,12 +126,4 @@ object ListingCards {
     }
 
     private fun numberSuffix(id: Long): String = ", annonce n°\u00A0$id"
-
-    private fun facts(rooms: Int?, bathrooms: Int?, area: Int?, formatter: TenantFormatter): List<FactView> = listOfNotNull(
-        rooms?.let { FactView("bed", plural(it, "chambre", "chambres")) },
-        bathrooms?.let { FactView("bath", plural(it, "salle de bains", "salles de bains")) },
-        area?.let { FactView("area", "${formatter.count(it.toLong())} m²") },
-    )
-
-    private fun plural(n: Int, one: String, many: String): String = "$n ${if (n > 1) many else one}"
 }

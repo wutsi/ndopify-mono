@@ -48,12 +48,6 @@ object PublishedListingViews {
         )
 
     /**
-     * The listing's hero photo: [photos]' first, the mandate card's and the listing page's shared rule. Null when
-     * the listing has no photo, or [images] is null (they couldn't be loaded).
-     */
-    fun hero(listing: Listing, images: List<ListingImage>?): GalleryPhotoView? = hero(listing.heroImageId, images)
-
-    /**
      * The hero photo of a listing whose hero image is [heroImageId]: the first good image when that one isn't among
      * [images]. Null when there is none, or [images] is null (they couldn't be loaded). Shared by the listing page and
      * the Listing card (#721).
@@ -94,12 +88,25 @@ object PublishedListingViews {
      * The property's key facts, as the listing states them (a fact it doesn't carry is omitted). Shared by the
      * listing page and the offer page's *L'annonce* section (#591), so both read the facts the same way.
      */
-    internal fun facts(listing: Listing, formatter: TenantFormatter): List<FactView> = listOfNotNull(
-        listing.rooms?.let { FactView("bed", plural(it, "chambre", "chambres")) },
-        listing.bathrooms?.let { FactView("bath", plural(it, "salle de bains", "salles de bains")) },
-        listing.area?.let { FactView("area", "${formatter.count(it.toLong())} m²") },
-        if (furniture(listing) == FurnitureType.FULLY_FURNISHED) FactView("furnished", "Meublé") else null,
-        listing.parkings?.let { FactView("parking", plural(it, "parking", "parkings")) },
+    internal fun facts(listing: Listing, formatter: TenantFormatter): List<FactView> =
+        countFacts(listing.rooms, listing.bathrooms, listing.area, formatter) + listOfNotNull(
+            if (furniture(listing) == FurnitureType.FULLY_FURNISHED) FactView("furnished", "Meublé") else null,
+            listing.parkings?.let { FactView("parking", plural(it, "parking", "parkings")) },
+        )
+
+    /**
+     * Rooms, bathrooms and area, as stated: the shared wording of the listing sheet and the Listing card (#721). The
+     * card leaves furnishing and parking to its own lines.
+     */
+    internal fun countFacts(
+        rooms: Int?,
+        bathrooms: Int?,
+        area: Int?,
+        formatter: TenantFormatter,
+    ): List<FactView> = listOfNotNull(
+        rooms?.let { FactView("bed", plural(it, "chambre", "chambres")) },
+        bathrooms?.let { FactView("bath", plural(it, "salle de bains", "salles de bains")) },
+        area?.let { FactView("area", "${formatter.count(it.toLong())} m²") },
     )
 
     private fun property(listing: Listing, formatter: TenantFormatter): List<SpecView> = listOfNotNull(

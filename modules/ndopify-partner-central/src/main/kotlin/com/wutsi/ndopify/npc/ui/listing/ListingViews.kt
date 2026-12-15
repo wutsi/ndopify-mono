@@ -598,9 +598,6 @@ object ListingViews {
     private fun place(listing: Listing, locations: Map<Long, Location>): String? =
         listing.neighborhoodId?.let { locations[it]?.name } ?: locations[listing.cityId]?.name
 
-    /** The shipped listing title without its *Annonce ·* prefix: the Listing card's title. */
-    fun summaryTitle(listing: Listing, place: String?): String = ListingCards.title(listing.propertyType, place)
-
     /**
      * The *L'annonce* section of [mandate] (#632, #721); null for a mandate that has none to have: a search, or a
      * landlord's not signed yet. [listingId] is null before it's created, and the section then holds only the
