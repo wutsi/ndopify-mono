@@ -346,24 +346,7 @@ a.match-fragment__title {
     margin: 0;
 }
 
-.visit-listing {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-}
-
-.visit-listing .icon {
-    flex: none;
-    margin-top: 0.2em;
-}
-
-.visit-listing a {
-    font-weight: 600;
-}
-
-.visit-listing__meta {
-    font-size: var(--step-hint);
-}
+/* #721: the visit's listing is the shared Listing card (partner-central.css, DESIGN.md › Listing card). */
 
 .visit-panel > * + * {
     margin-top: var(--space-4);

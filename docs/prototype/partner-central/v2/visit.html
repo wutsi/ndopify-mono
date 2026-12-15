@@ -163,13 +163,45 @@
                             </li>
                         </ul>
                     </section>
-                    <div class="visit-listing">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
-                        <div>
-                            <p><a href="listing.html?id=3012" data-listing-link><span data-v="listingTitle">Appartement 3 chambres · Bonapriso</span></a></p>
-                            <p class="visit-listing__meta" data-v="listingMeta">Annonce n° 3012 · 240K&nbsp;FCFA / mois</p>
+                    <!-- #721: the visit's listing as the shared Listing card (DESIGN.md › Listing card): the whole card
+                         links to the listing (the real page keeps its ?match= target); no "Annonce n° …" line. Its photo
+                         is a secondary read (GET /v1/listings/{id}/images): unreadable, the placeholder *Photo
+                         indisponible* (?images=unavailable) and the page still renders; ?listing=unavailable is the
+                         listing that could not be read. -->
+                    <article class="listing-card" data-listing-card>
+                        <div class="listing-card__media">
+                            <img src="assets/images/listing-photo-1.svg" alt="" width="360" height="240" data-listing-hero>
+                            <div class="listing-card__placeholder" hidden data-listing-hero-placeholder>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span data-listing-hero-placeholder-text>Photo indisponible</span>
+                            </div>
                         </div>
-                    </div>
+                        <div class="listing-card__body">
+                            <p class="listing-card__title"><a class="listing-card__link" href="listing.html?id=3012" data-listing-link><span data-listing-title>Appartement, Bonapriso</span><span class="visually-hidden" data-listing-number>, annonce n°&nbsp;3012</span></a></p>
+                            <ul class="listing-facts" data-listing-facts>
+                                <li data-fact="rooms">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>3 chambres</strong>
+                                </li>
+                                <li data-fact="bathrooms">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>2 salles de bains</strong>
+                                </li>
+                                <li data-fact="area">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>110&nbsp;m²</strong>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="listing-card__aside" data-listing-aside>
+                            <p class="listing-card__price"><strong data-listing-amount>240K&nbsp;FCFA</strong> / mois</p>
+                            <p class="listing-card__furnished" data-listing-furnished>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                <span>Meublé</span>
+                            </p>
+                            <span class="status-tag" hidden data-listing-status-tag></span>
+                        </div>
+                    </article>
                     <p class="visit-type">
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-type-icon="ON_SITE"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden data-type-icon="VIDEO"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>

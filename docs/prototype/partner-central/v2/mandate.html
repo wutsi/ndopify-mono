@@ -839,37 +839,37 @@
                 </section>
 
                 <!--
-                    #632: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
-                    before a listing exists, one empty sentence and the creation control; with one, one card —
-                    its hero photo (or placeholder), its linked number, its status tag and, once published, its
-                    title — and one light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
+                    #632, #721: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
+                    before a listing exists, one empty sentence and the creation control; with one, the Listing card
+                    (DESIGN.md › Listing card) — the whole card links to the listing. The section head keeps
+                    *Modifier l'annonce* on a draft only; any other status has no head button (the card is the link).
+                    PROTOTYPE samples on mandate.html?id=203: &listing=draft | rejected | sent | verified | published |
+                    underoffer | closed | unavailable; &furnished=1 (a furnished rental); &images=unavailable; and
+                    mandate.html?id=301&listing=published for a sale. The real page renders this server-side.
                 -->
                 <section class="home-section" aria-labelledby="listing-title" hidden data-listing-section>
                     <div class="section-head">
                         <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
-                        <a class="btn btn--secondary btn--compact" hidden data-listing-action></a>
+                        <a class="btn btn--secondary btn--compact" hidden data-listing-action>Modifier l'annonce</a>
                         <form method="post" action="listing.html" hidden data-listing-create-form>
                             <button type="submit" class="btn btn--secondary btn--compact" data-listing-create>Créer l'annonce</button>
                         </form>
                     </div>
                     <p class="assignments__empty" hidden data-listing-empty>Aucune annonce : créez-la pour proposer le bien aux clients.</p>
-                    <article class="listing-summary" hidden data-listing-card>
-                        <div class="listing-summary__media">
-                            <img data-listing-hero alt="" width="320" height="213" hidden>
-                            <div class="listing-summary__placeholder" hidden data-listing-hero-placeholder>
+                    <article class="listing-card" hidden data-listing-card>
+                        <div class="listing-card__media">
+                            <img data-listing-hero src="assets/images/listing-photo-1.svg" alt="" width="360" height="240" hidden>
+                            <div class="listing-card__placeholder" hidden data-listing-hero-placeholder>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
                                 <span data-listing-hero-placeholder-text>Aucune photo</span>
                             </div>
                         </div>
-                        <div class="listing-summary__body">
-                            <p class="listing-summary__number"><a data-listing-number></a>
-                                <span class="status-tag" data-listing-status-tag></span></p>
-                            <p class="listing-summary__title" hidden data-listing-title></p>
-                            <!-- #643: the listing's stated facts through the shared `fragments/listing-facts.html :: facts(items)`
-                                 (ul.listing-facts[data-listing-facts] > li > svg.icon + strong): rooms, bathrooms, area, furnished, as the
-                                 listing page words them; no parking. Only stated facts, and no list at all when none is (the server
-                                 omits the element; the prototype hides it). Rendered here as the server would for ?id=203&listing=published. -->
-                            <ul class="listing-facts" hidden data-listing-facts>
+                        <div class="listing-card__body">
+                            <h3 class="listing-card__title"><a class="listing-card__link" href="listing.html?id=501" data-listing-link><span data-listing-title>Appartement, Bonapriso</span><span class="visually-hidden" data-listing-number>, annonce n°&nbsp;501</span></a></h3>
+                            <!-- #643, #721: the shared `fragments/listing-facts.html :: facts(items)` — rooms, bathrooms, area
+                                 only (furnishing moved to the card's own *Meublé* line). Only stated facts; none stated renders
+                                 no list (the server omits the element; the prototype hides it). -->
+                            <ul class="listing-facts" data-listing-facts>
                                 <li>
                                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
                                     <strong>3 chambres</strong>
@@ -882,11 +882,15 @@
                                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
                                     <strong>120&nbsp;m²</strong>
                                 </li>
-                                <li>
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
-                                    <strong>Meublé</strong>
-                                </li>
                             </ul>
+                        </div>
+                        <div class="listing-card__aside" data-listing-aside>
+                            <p class="listing-card__price" data-listing-price><strong data-listing-amount>300K&nbsp;FCFA</strong><span data-listing-period> / mois</span></p>
+                            <p class="listing-card__furnished" hidden data-listing-furnished>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                <span>Meublé</span>
+                            </p>
+                            <span class="status-tag status-tag--info" hidden data-listing-status-tag>Brouillon</span>
                         </div>
                     </article>
                 </section>

@@ -18,30 +18,36 @@
                 "J'accompagne les familles et les jeunes actifs de la recherche à la signature du bail, " +
                 "avec des biens vérifiés et des visites organisées.",
             // PROTOTYPE: PUBLISHED only, newest first — what GET /v1/listings?agent-id={id} returns for another agent.
+            // #721: each as its Listing card shows it — the generated title (short type, then the neighbourhood),
+            // the facts (rooms, bathrooms, area), the short price (" / mois" on a rental), furnished, under offer
+            // (ListingSummary.underOffer, the one badge a published listing can carry here) and the hero photo.
             listings: [
                 {
-                    id: 5001, title: "Appartement 2 chambres", place: "Bonapriso, Douala",
-                    facts: "80 m² · Meublé", amount: "250K\u00A0FCFA", period: "/ mois"
+                    id: 5001, title: "Appartement, Bonapriso", rooms: 2, bathrooms: 1, area: 80,
+                    amount: "250K\u00A0FCFA", rental: true, furnished: true,
+                    photo: "assets/images/listing-photo-1.svg"
                 },
                 {
-                    id: 5002, title: "Studio", place: "Akwa, Douala",
-                    facts: "30 m² · Meublé", amount: "120K\u00A0FCFA", period: "/ mois"
+                    id: 5002, title: "Maison, Bonanjo", rooms: 3, bathrooms: 2, area: 150,
+                    amount: "400K\u00A0FCFA", rental: true, underOffer: true,
+                    photo: "assets/images/listing-photo-2.svg"
                 },
                 {
-                    id: 5003, title: "Maison 3 chambres", place: "Bonanjo, Douala",
-                    facts: "150 m² · Non meublé", amount: "400K\u00A0FCFA", period: "/ mois"
+                    id: 5003, title: "Villa, Kotto", rooms: 5, bathrooms: 4, area: 450,
+                    amount: "85M\u00A0FCFA", rental: false, photo: null
                 },
                 {
-                    id: 5004, title: "Appartement 3 chambres", place: "Bonapriso, Douala",
-                    facts: "95 m² · Non meublé", amount: "300K\u00A0FCFA", period: "/ mois"
+                    id: 5004, title: "Appartement, Bonapriso", rooms: 3, bathrooms: 2, area: 95,
+                    amount: "300K\u00A0FCFA", rental: true, photo: "assets/images/listing-photo-2.svg"
                 },
                 {
-                    id: 5005, title: "Studio", place: "Akwa, Douala",
-                    facts: "28 m² · Meublé", amount: "110K\u00A0FCFA", period: "/ mois"
+                    id: 5005, title: "Studio, Akwa", rooms: 1, bathrooms: 1, area: 28,
+                    amount: "110K\u00A0FCFA", rental: true, furnished: true,
+                    photo: "assets/images/listing-photo-1.svg"
                 },
                 {
-                    id: 5006, title: "Maison 4 chambres", place: "Bonanjo, Douala",
-                    facts: "200 m² · Non meublé", amount: "450K\u00A0FCFA", period: "/ mois"
+                    id: 5006, title: "Maison, Bonanjo", rooms: 4, bathrooms: 3, area: 200,
+                    amount: "450K\u00A0FCFA", rental: true, photo: "assets/images/listing-photo-3.svg"
                 }
             ]
         },
@@ -61,7 +67,24 @@
 
     var SINCE_FORMAT = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 
-    // PROTOTYPE: no listing photos here; the real card uses the listing's hero image.
+    // The Listing card's icons (DESIGN.md › Listing card): the placeholder's house, the facts' bed, bath and area, and
+    // the *Meublé* sofa — the shared fragments/listing-facts icons.
+    function lineIcon(paths) {
+        return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+            ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
+    }
+
+    var FACT_ICONS = {
+        bed: lineIcon('<path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/>' +
+            '<path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/>'),
+        bath: lineIcon('<path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/>' +
+            '<path d="m7 20-1 2m11-2 1 2"/>'),
+        area: lineIcon('<rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/>'),
+        furnished: lineIcon('<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>' +
+            '<path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/>' +
+            '<path d="M5 16v2m14-2v2"/>')
+    };
+
     var HOUSE_ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
         ' aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>' +
         '<path d="M10 20v-6h4v6"/></svg>';
@@ -181,44 +204,80 @@
             "&back=" + encodeURIComponent(profileUrlOf());
     }
 
-    function listingLine(className, value) {
-        var line = document.createElement("span");
-        line.className = className;
-        line.textContent = value;
-        return line;
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
     }
 
+    function plural(n, one, many) {
+        return n + "\u00A0" + (n > 1 ? many : one);
+    }
+
+    // #721: one listing as the shared Listing card — the same markup agent.html renders for page 1 without JS.
     function listingItem(listing) {
         var item = document.createElement("li");
-        var link = document.createElement("a");
-        link.className = "agent-listing";
+        var card = el("article", "listing-card");
+
+        var media = el("div", "listing-card__media");
+        if (listing.photo) {
+            var img = document.createElement("img");
+            img.src = listing.photo;
+            img.alt = "";
+            img.width = 360;
+            img.height = 240;
+            img.loading = "lazy";
+            media.appendChild(img);
+        } else {
+            var placeholder = el("div", "listing-card__placeholder");
+            placeholder.innerHTML = HOUSE_ICON;
+            placeholder.appendChild(el("span", null, "Aucune photo"));
+            media.appendChild(placeholder);
+        }
+
+        var body = el("div", "listing-card__body");
+        var title = el("h3", "listing-card__title");
+        var link = el("a", "listing-card__link");
         link.href = listingUrlOf(listing);
+        link.appendChild(el("span", null, listing.title));
+        link.appendChild(el("span", "visually-hidden", ", annonce n°\u00A0" + listing.id));
+        title.appendChild(link);
+        body.appendChild(title);
 
-        var photo = document.createElement("span");
-        photo.className = "agent-listing__photo";
-        photo.setAttribute("aria-hidden", "true");
-        photo.innerHTML = HOUSE_ICON;
+        var facts = [];
+        if (listing.rooms) facts.push(["bed", plural(listing.rooms, "chambre", "chambres")]);
+        if (listing.bathrooms) facts.push(["bath", plural(listing.bathrooms, "salle de bains", "salles de bains")]);
+        if (listing.area) facts.push(["area", listing.area + "\u00A0m\u00B2"]);
+        if (facts.length) {
+            var list = el("ul", "listing-facts");
+            facts.forEach(function (fact) {
+                var li = document.createElement("li");
+                li.innerHTML = FACT_ICONS[fact[0]];
+                li.appendChild(el("strong", null, fact[1]));
+                list.appendChild(li);
+            });
+            body.appendChild(list);
+        }
 
-        var text = document.createElement("span");
-        text.className = "agent-listing__text";
-        var title = document.createElement("strong");
-        title.className = "agent-listing__title";
-        title.textContent = listing.title;
-        text.appendChild(title);
-        text.appendChild(listingLine("agent-listing__place", listing.place));
-        text.appendChild(listingLine("agent-listing__facts", listing.facts));
+        var aside = el("div", "listing-card__aside");
+        var price = el("p", "listing-card__price");
+        price.appendChild(el("strong", null, listing.amount));
+        if (listing.rental) price.appendChild(el("span", null, " / mois"));
+        aside.appendChild(price);
+        if (listing.furnished && listing.rental) {
+            var furnished = el("p", "listing-card__furnished");
+            furnished.innerHTML = FACT_ICONS.furnished;
+            furnished.appendChild(el("span", null, "Meublé"));
+            aside.appendChild(furnished);
+        }
+        // A published listing has no badge; under offer, *Sous offre* (ListingRules' success tone).
+        if (listing.underOffer) aside.appendChild(el("span", "status-tag status-tag--success", "Sous offre"));
 
-        var price = document.createElement("span");
-        price.className = "agent-listing__price";
-        var amount = document.createElement("strong");
-        amount.textContent = listing.amount;
-        price.appendChild(amount);
-        price.appendChild(document.createTextNode(" " + (listing.period || "")));
-        text.appendChild(price);
-
-        link.appendChild(photo);
-        link.appendChild(text);
-        item.appendChild(link);
+        card.appendChild(media);
+        card.appendChild(body);
+        card.appendChild(aside);
+        item.appendChild(card);
         return item;
     }
 

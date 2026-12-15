@@ -12,7 +12,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="assets/css/partner-central.css?v=3">
-    <link rel="stylesheet" href="assets/css/agent.css?v=1">
+    <!-- #721: home.css (.status-tag) and listing.css (.listing-facts) carry the Listing card's shared pieces, as the
+         production bundle does; partner-central.css holds the card itself. -->
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/agent.css?v=2">
     <link rel="stylesheet" href="assets/css/performance.css">
     <script src="assets/js/performance-prototype.js" defer></script>
     <script src="assets/js/agent.js?v=1" defer></script>
@@ -316,55 +320,105 @@
                 <!--
                     Her current published listings, newest first. The real page reads
                     GET /v1/listings?agent-id={id} (ndopify-server restricts another agent to PUBLISHED) and links
-                    each card to NPC's listing page (`/listings/{id}`). PROTOTYPE: six fixtures, three per page,
-                    a placeholder photo and listing.html?id={id}&back={this profile}; the section is hidden when the
-                    agent has none. listing.html?id=5001&back=… is the prototype's any-agent read-only view (agent
+                    each card to NPC's listing page (`/listings/{id}`). #721: each listing is the shared Listing card
+                    (DESIGN.md › Listing card): hero photo or *Aucune photo*, the generated title as the card's one
+                    link, the facts, the short price, *Meublé* when furnished and *Sous offre* when its mandate is
+                    under offer (a published listing has no other badge). PROTOTYPE: six fixtures, three per page,
+                    stand-in photos and listing.html?id={id}&back={this profile}; the section is hidden when the
+                    agent has none (agent.html?id=1002). listing.html?id=5001&back=… is the prototype's any-agent read-only view (agent
                     card instead of the customer, "← Retour" back to this profile).
                 -->
                 <section class="section" id="listings" aria-labelledby="listings-title" data-agent-listings>
                     <h2 id="listings-title">Ses annonces</h2>
                     <ul class="agent-listings" data-agent-listings-list>
                         <li>
-                            <a class="agent-listing" href="listing.html?id=5001&amp;back=agent.html%3Fid%3D1001">
-                                <span class="agent-listing__photo" aria-hidden="true">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                         stroke-width="2" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                </span>
-                                <span class="agent-listing__text">
-                                    <strong class="agent-listing__title">Appartement 2 chambres</strong>
-                                    <span class="agent-listing__place">Bonapriso, Douala</span>
-                                    <span class="agent-listing__facts">80 m² · Meublé</span>
-                                    <span class="agent-listing__price"><strong>250K&nbsp;FCFA</strong> / mois</span>
-                                </span>
-                            </a>
+                            <article class="listing-card">
+                                <div class="listing-card__media">
+                                    <img src="assets/images/listing-photo-1.svg" alt="" width="360" height="240" loading="lazy">
+                                </div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link" href="listing.html?id=5001&amp;back=agent.html%3Fid%3D1001"><span>Appartement, Bonapriso</span><span class="visually-hidden">, annonce n°&nbsp;5001</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>2&nbsp;chambres</strong>
+                                        </li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                            <strong>1&nbsp;salle de bains</strong>
+                                        </li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>80&nbsp;m²</strong>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>250K&nbsp;FCFA</strong> / mois</p>
+                                    <p class="listing-card__furnished">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                        <span>Meublé</span>
+                                    </p>
+                                </div>
+                            </article>
                         </li>
                         <li>
-                            <a class="agent-listing" href="listing.html?id=5002&amp;back=agent.html%3Fid%3D1001">
-                                <span class="agent-listing__photo" aria-hidden="true">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                         stroke-width="2" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                </span>
-                                <span class="agent-listing__text">
-                                    <strong class="agent-listing__title">Studio</strong>
-                                    <span class="agent-listing__place">Akwa, Douala</span>
-                                    <span class="agent-listing__facts">30 m² · Meublé</span>
-                                    <span class="agent-listing__price"><strong>120K&nbsp;FCFA</strong> / mois</span>
-                                </span>
-                            </a>
+                            <article class="listing-card">
+                                <div class="listing-card__media">
+                                    <img src="assets/images/listing-photo-2.svg" alt="" width="360" height="240" loading="lazy">
+                                </div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link" href="listing.html?id=5002&amp;back=agent.html%3Fid%3D1001"><span>Maison, Bonanjo</span><span class="visually-hidden">, annonce n°&nbsp;5002</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>3&nbsp;chambres</strong>
+                                        </li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                            <strong>2&nbsp;salles de bains</strong>
+                                        </li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>150&nbsp;m²</strong>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>400K&nbsp;FCFA</strong> / mois</p>
+                                    <span class="status-tag status-tag--success">Sous offre</span>
+                                </div>
+                            </article>
                         </li>
                         <li>
-                            <a class="agent-listing" href="listing.html?id=5003&amp;back=agent.html%3Fid%3D1001">
-                                <span class="agent-listing__photo" aria-hidden="true">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                         stroke-width="2" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                </span>
-                                <span class="agent-listing__text">
-                                    <strong class="agent-listing__title">Maison 3 chambres</strong>
-                                    <span class="agent-listing__place">Bonanjo, Douala</span>
-                                    <span class="agent-listing__facts">150 m² · Non meublé</span>
-                                    <span class="agent-listing__price"><strong>400K&nbsp;FCFA</strong> / mois</span>
-                                </span>
-                            </a>
+                            <article class="listing-card">
+                                <div class="listing-card__media">
+                                    <div class="listing-card__placeholder">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                        <span>Aucune photo</span>
+                                    </div>
+                                </div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link" href="listing.html?id=5003&amp;back=agent.html%3Fid%3D1001"><span>Villa, Kotto</span><span class="visually-hidden">, annonce n°&nbsp;5003</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>5&nbsp;chambres</strong>
+                                        </li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                            <strong>4&nbsp;salles de bains</strong>
+                                        </li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>450&nbsp;m²</strong>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>85M&nbsp;FCFA</strong></p>
+                                </div>
+                            </article>
                         </li>
                     </ul>
                     <p class="visually-hidden" role="status" data-listings-status></p>

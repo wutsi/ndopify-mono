@@ -159,6 +159,49 @@ panels there keep only their own dates. One block per signer, repeated from the 
   which may carry an inline link button. A card is for phones first: what doesn't fit those lines (description,
   remarks, the full address) is on the item's page, not wrapped onto the card.
 
+## Listing card
+
+One listing, shown the same way wherever a page names it (#721). Partner Central's class is `.listing-card`, one
+shared fragment. It is an [Interactive card](#cards): the whole card opens the listing.
+
+- **Where:** the mandate page's *L'annonce*, the agent profile's *Ses annonces* and the visit page. Not for a card
+  that carries actions of its own (the search mandate's match cards, which can't be one link), nor for the *Mes
+  mandats* listing line.
+- **Anatomy, in order:**
+  1. **Media:** the listing's hero photo, cropped to its frame (`object-fit: cover`, decorative `alt=""`: the title
+     names the card). Without one, the placeholder on the `background-secondary` fill: the house icon and its words, *Aucune
+     photo* (the listing has none) or *Photo indisponible* (its images, or the listing itself, could not be read).
+     Never the icon alone.
+  2. **Title:** the card's **only link**: the listing's generated title without its *Annonce ·* prefix: the short
+     type, then the neighbourhood, else the city (*Appartement, Bonapriso*). The same rule applies for every status,
+     including a draft, and the rooms stay in the facts. Weight 600, body size on a phone, `h4` size from 640 px. Its
+     element follows the page outline (a heading under a section heading, else a `<p>`).
+  3. **Facts:** the shared `.listing-facts` line without its box: rooms, bathrooms, area, each icon + value at the
+     hint size, wrapping between facts, never inside one. Only the stated facts; with none, no line. No furnishing,
+     no parking.
+  4. **Price:** short (`compactMoney`, see [*Displaying values*](values.md#displaying-values)), the amount bold
+     (600), *" / mois"* on a rental only; a sale reads *45M FCFA*. Never wraps.
+  5. ***Meublé*:** its own line (sofa icon + word, hint size) only when the listing is furnished. Never *Non meublé*,
+     never on a sale, and never repeated in the facts.
+  6. **Status badge:** the listing's [status badge](#status-badges) (`ListingRules.tag`) for every status **except
+     *Publiée***: *Brouillon* (`info`), *À corriger*, *En vérification*, *En attente* (`warning`), *Vérifiée*, *Sous
+     offre* (`success`), *Fermée* (`neutral`). A published listing whose mandate is under offer shows *Sous offre*.
+- **No visible listing number.** The link's accessible name may end with a visually hidden *, annonce n° 501*.
+- **Layout (as the #632 mandate card):** the card has no inset of its own. The photo is flush with its edges (no
+  padding or margin, the card's `overflow: hidden`), and the details carry the default `xl` inset. Below 640 px the
+  card is stacked: the photo on top, full card width at 3/2, then the details. From 640 px it has two columns: the
+  photo fills a `14rem` column edge to edge, top to bottom (at least its 3/2 height, `object-fit: cover`), and the
+  details sit in the other column. The details are the title, the facts, then one wrapping row with the price,
+  *Meublé* and the badge, at every width. Never the photo beside the text on a phone, and never a third column.
+- **Interactive behaviour:** the Interactive card's rule, unchanged. The title's link covers the card. On hover the
+  keyline turns ink and the title underlines. Keyboard focus draws the focus ring on the card (`:has()`), and the
+  link keeps its own ring where `:has()` is unsupported. No fill change and no lift. Nothing else on the card is
+  interactive, so a page action about the listing (the draft's *Modifier l'annonce*) sits in the section head, never
+  on the card.
+- **Unavailable listing:** a listing that cannot be read still renders the card as one link to it: the *Photo
+  indisponible* placeholder and the title *Annonce*, with no facts, price, *Meublé* or badge. The rest of the page
+  renders.
+
 ## Activity line
 
 One line that counts what a mandate has produced: a signed search's activity (*6 biens · 3 intéressés · 3 visites*)

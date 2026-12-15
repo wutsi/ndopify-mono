@@ -5173,8 +5173,8 @@
             $("[data-close]").hidden = closed;
         }
 
-        // #632: a signed listing mandate's *L'annonce* section: the creation control and one empty sentence
-        // before a listing exists, then its card and one light-blue action.
+        // #632, #721: a signed listing mandate's *L'annonce* section: the creation control and one empty sentence
+        // before a listing exists, then the Listing card (DESIGN.md › Listing card), the whole card one link.
         var listingSection = $("[data-listing-section]");
         var listingCreateForm = $("[data-listing-create-form]", listingSection);
         var listingCreate = $("[data-listing-create]", listingSection);
@@ -5188,21 +5188,61 @@
         }
 
         var LISTING_FACT_SAMPLES = {
-            all: { rooms: 3, bathrooms: 2, area: 120, furnitureType: "FULLY_FURNISHED" },
+            all: { rooms: 3, bathrooms: 2, area: 120 },
             some: { rooms: 2, area: 85 },
             none: {},
-            wrap: { rooms: 12, bathrooms: 10, area: 1250, furnitureType: "FULLY_FURNISHED" }
+            wrap: { rooms: 12, bathrooms: 10, area: 1250 }
         };
         var factList = $("[data-listing-facts]");
         var factIcons = {};
         $all("li", factList).forEach(function (li, index) {
-            factIcons[["bed", "bath", "area", "furnished"][index]] = $(".icon", li).cloneNode(true);
+            factIcons[["bed", "bath", "area"][index]] = $(".icon", li).cloneNode(true);
         });
+
+        // #721: the card's badge, with ListingRules' wording and tones: every status but *Publiée* (null: no badge);
+        // a closed listing (rented, sold, expired, cancelled) is *Fermée*, neutral.
+        var CARD_CLOSED_STATUSES = ["RENTED", "SOLD", "EXPIRED", "CANCELLED"];
+
+        function listingCardTag(listing, underOffer) {
+            if (CARD_CLOSED_STATUSES.indexOf(listing.status) !== -1) return ["Fermée", "neutral"];
+            var key = listingTag({ status: listing.status, rejection: listing.rejection, underOffer: underOffer });
+            return key === "PUBLISHED" ? null : LISTING_TAGS[key];
+        }
+
+        // PROTOTYPE: ?listing= on mandate 203 picks the card's sample (see mandate.html's L'annonce comment).
+        var LISTING_CARD_SAMPLES = {
+            draft: { status: "DRAFT", photos: [] },
+            rejected: { status: "DRAFT", rejection: true, photos: [] },
+            sent: { status: "PENDING" },
+            verified: { status: "VERIFIED" },
+            underoffer: { status: "PUBLISHED", underOffer: true },
+            closed: { status: "RENTED" },
+            unavailable: { unavailable: true }
+        };
+
+        function listingCardOf(mandateId) {
+            var param = new URLSearchParams(window.location.search).get("listing");
+            var sample = String(mandateId) === "203" ? LISTING_CARD_SAMPLES[param] : null;
+            if (sample) {
+                var card = { id: "501", mandateId: "203", photos: [{ src: "assets/images/listing-photo-1.svg" }] };
+                Object.keys(sample).forEach(function (key) {
+                    card[key] = sample[key];
+                });
+                return card;
+            }
+            var listing = cardListingOf(mandateId);
+            if (listing && !listing.photos) {
+                // The simulated published listings carry no photos: the prototype's stand-in hero.
+                listing.photos = [{ src: isSale(mandateId) ? "assets/images/listing-photo-3.svg"
+                    : "assets/images/listing-photo-1.svg" }];
+            }
+            return listing;
+        }
 
         function renderListing() {
             var show = canList(id);
             listingSection.hidden = !show;
-            var listing = show ? cardListingOf(id) : null;
+            var listing = show ? listingCardOf(id) : null;
             var published = !!listing && listing.status === "PUBLISHED";
             // #632: the listing's activity line sits directly under the steps; it follows its published listing,
             // Sous offre included, and renders nothing without one.
@@ -5222,56 +5262,80 @@
             card.hidden = !listing;
             empty.hidden = !!listing;
             listingCreateForm.hidden = !!listing;
-            action.hidden = !listing;
+            // #721: the head's one button, on a draft only; the card is the link to the listing otherwise.
+            action.hidden = !listing || listing.status !== "DRAFT";
             if (!listing) return;
-            action.href = "listing.html?id=" + encodeURIComponent(listing.id);
-            action.textContent = listing.status === "DRAFT" ? "Modifier l'annonce" : "Voir l'annonce";
-            // The hero: the listing's first photo, else the placeholder ("Aucune photo", or
-            // "Photo indisponible" for the ?images=unavailable sample).
+            var url = "listing.html?id=" + encodeURIComponent(listing.id);
+            action.href = url;
+            $("[data-listing-link]", card).href = url;
+            $("[data-listing-number]", card).textContent = ", annonce n° " + listing.id;
+
+            // The hero: the listing's first photo, else the placeholder — "Photo indisponible" when the images (or
+            // the listing itself) could not be read, "Aucune photo" when it has none.
             var heroImg = $("[data-listing-hero]", card);
             var heroPlaceholder = $("[data-listing-hero-placeholder]", card);
-            var imagesUnavailable = new URLSearchParams(window.location.search).get("images") === "unavailable";
+            var imagesUnavailable = listing.unavailable ||
+                new URLSearchParams(window.location.search).get("images") === "unavailable";
             var photo = !imagesUnavailable && listing.photos && listing.photos.length ? listing.photos[0] : null;
             heroImg.hidden = !photo;
             heroPlaceholder.hidden = !!photo;
             if (photo) {
                 heroImg.src = photo.src;
-                heroImg.alt = photo.alt || "";
+                heroImg.alt = "";
             }
             $("[data-listing-hero-placeholder-text]", heroPlaceholder).textContent =
                 imagesUnavailable ? "Photo indisponible" : "Aucune photo";
-            var number = $("[data-listing-number]", card);
-            number.textContent = "Annonce n° " + listing.id;
-            number.href = "listing.html?id=" + encodeURIComponent(listing.id);
-            var tagEl = $("[data-listing-status-tag]", card);
-            var tagKey = listingTag(listing);
-            tagEl.textContent = LISTING_TAGS[tagKey][0];
-            tagEl.className = "status-tag status-tag--" + LISTING_TAGS[tagKey][1];
-            // The title once published only: the shipped listing title without its "Annonce · " prefix.
-            var titleEl = $("[data-listing-title]", card);
-            titleEl.hidden = !published;
-            if (published) {
-                titleEl.textContent = listing.fields ? listingTitle(listing) : listingSummaryTitle(id);
+
+            // #721: one title rule for every status, a draft included: short type, then the neighbourhood else the
+            // city. A listing that cannot be loaded reads "Annonce", and nothing else renders.
+            $("[data-listing-title]", card).textContent = listing.unavailable ? "Annonce"
+                : listing.fields ? listingTitle(listing) : listingSummaryTitle(id);
+            var aside = $("[data-listing-aside]", card);
+            if (listing.unavailable) {
+                factList.hidden = true;
+                aside.hidden = true;
+                return;
             }
-            renderListingFacts($("[data-listing-facts]", card), listing);
+            aside.hidden = false;
+            renderListingFacts(factList, listing);
+
+            // The price, short (TenantFormatter.compactMoney): " / mois" on a rental only.
+            var sale = isSale(id);
+            var price = Number((listing.fields && listing.fields.price) || fieldsOf(id).price) || 0;
+            $("[data-listing-price]", card).hidden = !price;
+            $("[data-listing-amount]", card).textContent = formatMoney(price);
+            $("[data-listing-period]", card).hidden = sale;
+            // *Meublé* only when furnished, never *Non meublé*, never on a sale. PROTOTYPE: &furnished=1.
+            var furniture = (listing.fields || fieldsOf(id)).furnitureType;
+            var furnished = !sale && (furniture === "FULLY_FURNISHED" ||
+                new URLSearchParams(window.location.search).get("furnished") === "1");
+            $("[data-listing-furnished]", card).hidden = !furnished;
+
+            var underOffer = !!listing.underOffer || stateOf(id).status === "UNDER_OFFER";
+            var tag = listingCardTag(listing, underOffer);
+            var tagEl = $("[data-listing-status-tag]", card);
+            tagEl.hidden = !tag;
+            if (tag) {
+                tagEl.textContent = tag[0];
+                tagEl.className = "status-tag status-tag--" + tag[1];
+            }
         }
 
-        // #643: the card's facts, as PublishedListingViews.facts words them (rooms, bathrooms, area, furnished; no
+        // #643, #721: the card's facts — rooms, bathrooms, area (furnishing is the card's own *Meublé* line; no
         // parking). Only stated facts; none stated renders no list. PROTOTYPE: ?facts= picks the sample — all
         // (default), some, none, wrap (long values, to see the line break between facts); without it a saved listing
         // reads its own fields.
         function renderListingFacts(list, listing) {
             var sample = new URLSearchParams(window.location.search).get("facts");
             var f = sample ? LISTING_FACT_SAMPLES[sample] : null;
-            if (!f) f = listing.fields || LISTING_FACT_SAMPLES.all;
+            if (!f) f = listing.fields || (String(id) === "203" ? LISTING_FACT_SAMPLES.all : fieldsOf(id));
             var items = [];
             var rooms = Number(f.rooms) || 0;
             var bathrooms = Number(f.bathrooms) || 0;
             var area = Number(f.area) || 0;
             if (rooms > 0) items.push(["bed", rooms + (rooms > 1 ? " chambres" : " chambre")]);
             if (bathrooms > 0) items.push(["bath", bathrooms + (bathrooms > 1 ? " salles de bains" : " salle de bains")]);
-            if (area > 0) items.push(["area", String(area).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0m\u00b2"]);
-            if (f.furnitureType === "FULLY_FURNISHED" && !isSale(id)) items.push(["furnished", "Meublé"]);
+            if (area > 0) items.push(["area", String(area).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " m²"]);
             list.textContent = "";
             items.forEach(function (item) {
                 var li = document.createElement("li");

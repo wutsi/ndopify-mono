@@ -93,9 +93,9 @@
     }
 
 
-    // A rent, short and in the tenant's French form (#292): "240K FCFA / mois", "1,25M FCFA / mois".
+    // An amount, short and in the tenant's French form (#292): "240K FCFA", "1,25M FCFA" (TenantFormatter.compactMoney).
     // K keeps one decimal, M and G two, half-up, the unit bumped after rounding; under 1 000 stays exact.
-    function formatCompactRent(amount) {
+    function formatCompactMoney(amount) {
         var n = Math.abs(Number(amount) || 0);
         function rounded(value, decimals) {
             var factor = Math.pow(10, decimals);
@@ -116,7 +116,7 @@
                 value = m < 1000 ? text(m, 2) + "M" : text(rounded(n / 1000000000, 2), 2) + "G";
             }
         }
-        return value + "\u00A0" + currency() + " / mois";
+        return value + "\u00A0" + currency();
     }
 
     // Local day `days` from today at "HH:MM".
@@ -187,21 +187,31 @@
     // PROTOTYPE: the agent's published listings (those of MATCHES in partner-central.js), with the exact address
     // and position the agent took on site (listing/position.html).
     var LISTINGS = {
+        // #721: the card's fields too — the short type for its title, the facts (rooms, bathrooms, area), furnished,
+        // and the hero photo (GET /v1/listings/{id}/images, a secondary read: unreadable, the card shows
+        // *Photo indisponible*, ?images=unavailable).
         // The landlord's published listing of mandate 203 (mandate.html?id=203&listing=published), for its cards'
         // visits only.
         501: { title: "Appartement 3 chambres", neighbourhood: "Bonapriso", price: 245000,
+            shortType: "Appartement", rooms: 3, bathrooms: 2, area: 120, photo: "assets/images/listing-photo-1.svg",
             address: "Rue Koloko, après la pharmacie du rond-point, portail vert", lat: 4.03182, lng: 9.69671 },
         3012: { title: "Appartement 3 chambres", neighbourhood: "Bonapriso", price: 240000,
+            shortType: "Appartement", rooms: 3, bathrooms: 2, area: 110, furnished: true, photo: "assets/images/listing-photo-1.svg",
             address: "Rue Koloko, après la pharmacie du rond-point, portail vert", lat: 4.03182, lng: 9.69671 },
         2987: { title: "Appartement 3 chambres", neighbourhood: "Bonapriso", price: 245000,
+            shortType: "Appartement", rooms: 3, bathrooms: 2, area: 105, photo: "assets/images/listing-photo-2.svg",
             address: "Rue Tokoto, immeuble beige face à l'école Les Lauréats, 2e étage", lat: 4.03021, lng: 9.69312 },
         3002: { title: "Appartement 3 chambres", neighbourhood: "Bonanjo", price: 235000,
+            shortType: "Appartement", rooms: 3, bathrooms: 1, area: 95, photo: "assets/images/listing-photo-2.svg",
             address: "Rue Joss, derrière la poste centrale, portail noir", lat: 4.04468, lng: 9.68893 },
         3010: { title: "Appartement 3 chambres", neighbourhood: "Bonapriso", price: 250000,
+            shortType: "Appartement", rooms: 3, bathrooms: 2, area: 115, furnished: true, photo: "assets/images/listing-photo-1.svg",
             address: "Rue Njo-Njo, après la boulangerie, portail bleu", lat: 4.02807, lng: 9.69518 },
         3027: { title: "Appartement 2 chambres", neighbourhood: "Bonapriso", price: 200000,
+            shortType: "Appartement", rooms: 2, bathrooms: 1, area: 70, photo: null,
             address: "Rue Ivy, résidence Les Palmiers, bâtiment B", lat: 4.02955, lng: 9.69804 },
         3041: { title: "Appartement 4 chambres", neighbourhood: "Bonanjo", price: 265000,
+            shortType: "Appartement", rooms: 4, bathrooms: 3, area: 160, photo: "assets/images/listing-photo-3.svg",
             address: "Boulevard de la Liberté, au-dessus de la banque, 3e étage", lat: 4.04712, lng: 9.69155 }
     };
 
@@ -874,6 +884,47 @@
             render();
         }
 
+        /* --- #721: the visit's listing as the shared Listing card (DESIGN.md › Listing card): the whole card one link,
+           no "Annonce n° …" line. PROTOTYPE: ?images=unavailable shows the placeholder *Photo indisponible* (the
+           secondary images read failed; the page still renders); ?listing=unavailable the listing that could not be
+           read (*Annonce*, the placeholder, nothing else). The badge follows ListingRules; a visited listing is
+           published, so the prototype's samples show none. --- */
+        function renderListingCard(params) {
+            var card = $("[data-listing-card]");
+            var listing = v.listing;
+            var unavailable = params.get("listing") === "unavailable";
+            var imagesUnavailable = unavailable || params.get("images") === "unavailable";
+            $("[data-listing-link]", card).href = "listing.html?id=" + encodeURIComponent(v.listingId);
+            $("[data-listing-number]", card).textContent = ", annonce n°\u00A0" + v.listingId;
+            $("[data-listing-title]", card).textContent = unavailable ? "Annonce"
+                : listing.shortType + ", " + listing.neighbourhood;
+            var photo = imagesUnavailable ? null : listing.photo;
+            var img = $("[data-listing-hero]", card);
+            var placeholder = $("[data-listing-hero-placeholder]", card);
+            img.hidden = !photo;
+            placeholder.hidden = !!photo;
+            if (photo) img.src = photo;
+            $("[data-listing-hero-placeholder-text]", placeholder).textContent =
+                imagesUnavailable ? "Photo indisponible" : "Aucune photo";
+            var facts = $("[data-listing-facts]", card);
+            var aside = $("[data-listing-aside]", card);
+            facts.hidden = unavailable;
+            aside.hidden = unavailable;
+            if (unavailable) return;
+            var counts = { rooms: listing.rooms, bathrooms: listing.bathrooms, area: listing.area };
+            $all("[data-fact]", facts).forEach(function (li) {
+                var key = li.getAttribute("data-fact");
+                var n = counts[key] || 0;
+                li.hidden = !n;
+                var label = key === "rooms" ? (n > 1 ? " chambres" : " chambre")
+                    : key === "bathrooms" ? (n > 1 ? " salles de bains" : " salle de bains") : "\u00A0m\u00B2";
+                $("strong", li).textContent = (key === "area" ? String(n) : n + "") + label;
+            });
+            $("[data-listing-amount]", card).textContent = formatCompactMoney(listing.price);
+            $("[data-listing-furnished]", card).hidden = !listing.furnished;
+            $("[data-listing-status-tag]", card).hidden = true;
+        }
+
         /* --- Header: client, listing, mandate, status --- */
         function renderHeader(panel) {
             document.title = "Visite de " + v.client.name + " — Ndopify Partner Central";
@@ -882,11 +933,9 @@
             text("firstName", v.firstName);
             text("mandateId", v.mandateId);
             text("phone", N.displayPhone(v.client.whatsapp));
-            text("listingTitle", v.listing.title + " · " + v.listing.neighbourhood);
-            text("listingMeta", "Annonce n° " + v.listingId + " · " + formatCompactRent(v.listing.price));
+            renderListingCard(params);
             text("address", v.listing.address);
             $("[data-mandate-link]").href = "mandate.html?id=" + encodeURIComponent(v.mandateId) + "#matches-title";
-            $("[data-listing-link]").href = "listing.html?id=" + encodeURIComponent(v.listingId);
             $("[data-phone-link]").href = "tel:" + v.client.whatsapp;
             $all("[data-whatsapp-link]").forEach(function (a) {
                 a.href = "https://wa.me/" + v.client.whatsapp.replace(/\D/g, "");
