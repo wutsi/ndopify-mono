@@ -104,3 +104,31 @@ Both tests are the ones #717 named `a 400 EMAIL_ADDRESS_INVALID from a server no
 | 2 | Task 4 Step 1 grep (`email-address:invalid`) |
 | 3 | Unchanged `another 400 keeps the global message` (web) and `another refusal keeps the review error` (npc, ×2), green under Tasks 2–3 `verify` |
 | 4 | `verify` in Tasks 2, 3 and Task 4 Step 3; `test-compile` in Task 4 Step 2 |
+
+## QA
+
+The profile configures no `qa` block (`qa.ui` / `qa.api` are off), and every criterion is a repository-level check the
+deployed environment cannot change: AC1, AC2 and AC4 are proved by the plan's greps and Maven gates, AC3 by the
+existing controller tests. All four are `covered`; nothing is run on TEST.
+
+```yaml
+- ac: AC1
+  type: covered
+  title: No EMAIL_ADDRESS_INVALID reference remains under modules
+  note: source tree — Task 4 Step 1's grep proves it; TEST cannot alter a merged tree, so a check there adds nothing.
+
+- ac: AC2
+  type: covered
+  title: No "email-address:invalid" literal remains under modules
+  note: source tree — Task 4 Step 1's grep proves no string literal survives the constant; TEST cannot alter a merged tree, so a check there adds nothing.
+
+- ac: AC3
+  type: covered
+  title: The generic 400 messages of the web and npc forms are unchanged
+  note: controller logic — the existing `another 400 keeps the global message` and `another refusal keeps the review error` tests pin it; the deployed environment cannot send the old server's EMAIL_ADDRESS_INVALID answer, so a check there adds nothing.
+
+- ac: AC4
+  type: covered
+  title: mvn verify passes for dto, web and partner-central, and server and esignature compile
+  note: build gate — the three modules' mvn verify runs and the two test-compile runs decide it; a check on TEST adds nothing.
+```
