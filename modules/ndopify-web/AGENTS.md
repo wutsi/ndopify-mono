@@ -58,9 +58,8 @@ Package `com.wutsi.ndopify.web`:
   when the request carries that customer's own `public-portal` token, a PROPOSED one otherwise (the confirmation is
   the same either way). A success redirects to `{url}?interest=done#visit` while the submitted address waits for its
   e-mail confirmation and to `{url}?interest=sent#visit` when the mandate went to an agent directly; a filled honeypot
-  and a 409 `MANDATE_RATE_LIMITED` still show the waiting screen (`?interest=done#visit`); an invalid form or a 400
-  re-renders the page with the popup open, the French messages and the typed values, any 400 keeping the global error
-  line. No slot picker: the visit is organised with the agent.
+  and a 409 `MANDATE_RATE_LIMITED` still show the waiting screen (`?interest=done#visit`). No slot picker: the visit
+  is organised with the agent.
 - A match link's `?token=` always goes into the cookie, replacing a live session's (the newest link wins: a stale
   cookie from an earlier link sent customers to `not-yours`; login CSRF is the accepted risk, the link being the
   customer's credential), and is stripped from the address. Signed out or a 401 → `match-link.html` with
