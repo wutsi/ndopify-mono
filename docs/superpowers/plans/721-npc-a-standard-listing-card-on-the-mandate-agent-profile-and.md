@@ -18,7 +18,7 @@ The design docs (`components.md`, `DESIGN.md` index row) are already on `main`, 
 ## Global Constraints
 
 - **BIND-1:** follow [`AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/AGENTS.md) and the [partner-central `AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-partner-central/AGENTS.md). Fragments are included, never copied. Every page works without JavaScript. Amounts go through `TenantFormatter` (`compactMoney`), never "FCFA" hard-coded. Tests use `kotlin.test` assertions and mockito-kotlin.
-- **DRY-1 / DRY-4:** one view model, one builder, one fragment and one CSS block for the three pages. The title rule is the one `ListingViews.summaryTitle` already applies (the short type, then the neighbourhood else the city, joined by ", "). The facts are the `FactView` icons of `fragments/listing-facts`.
+- **DRY-1 / DRY-4:** one view model, one builder, one fragment and one CSS block for the three pages. The title rule lives once in `ListingCards.title` (the short type, then the neighbourhood else the city, joined by ", "); the listing page's `ListingViews.title` keeps its *Annonce ·* prefix by delegating to it. The facts are the `FactView` icons of `fragments/listing-facts`.
 - **SOC-1:** labels, tones and the badge rule live in `ListingRules` / `ListingCards`, never in a template (DESIGN.md › Status badges).
 - **API-3 / DATA-3:** `ListingSummary.underOffer: Boolean = false` is added and optional, and is wire-compatible (AGENTS.md › DTO changes). Nothing is removed from a DTO.
 - **WEB-1 / A11Y-4:** one link per card, with the visually hidden `, annonce n° <id>` suffix inside it. The photo is decorative (`alt=""`). The focus ring is on the card (`:has()`), and the link keeps its own ring without `:has()`.
@@ -35,7 +35,7 @@ The design docs (`components.md`, `DESIGN.md` index row) are already on `main`, 
 2. **A published listing whose mandate is under offer, seen through a `ListingSummary`.** Before this change the summary did not carry the flag, so the agent profile could silently show no badge. Pinned in Task 1 (mapper + endpoint) and Task 5 (template).
 3. **The visit page when the listing read succeeds but the images read fails.** The page must render the card with *Photo indisponible*, never fail it and never show a broken `<img>`. Pinned in Task 6.
 4. **CSS source order.** The card block sits in `partner-central.css`, which bundles before `listing.css`, so `.listing-card .listing-facts{…border:0…}` must out-specify `.listing-facts`. Pinned in BundledAssetsTest (Task 3), the same way as the #580 lesson.
-5. **Dead leftovers.** No `.listing-summary`, `.agent-listing` or `.visit-listing` rule, class or `data-listing-number` / `data-listing-action` "Voir l'annonce" assertion may survive, and no unused import either (MEMORY #520, #629). Task 7 greps for them.
+5. **Dead leftovers.** No `.listing-summary`, `.agent-listing` or `.visit-listing` rule, class or `data-listing-number` / `data-listing-action` "Voir l'annonce" assertion may survive, and no unused import either (MEMORY #520, #629). Task 2 replaces `PublishedListingViews.hero(listing, images)` with `hero(heroImageId, images)` instead of overloading it, and Task 4 deletes `ListingViews.summaryTitle` and `PublishedListingViews.cardFacts` once `forMandate` stops calling them (YAGNI-2). Task 7 greps for them.
 
 ---
 
@@ -64,8 +64,8 @@ The design docs (`components.md`, `DESIGN.md` index row) are already on `main`, 
 - Create: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingCardView.kt`
 - Create: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingCards.kt`
 - Modify: `.../npc/ui/listing/ListingRules.kt` (add `cardTag`)
-- Modify: `.../npc/ui/listing/PublishedListingViews.kt` (generalise `hero`; remove `cardFacts` once Task 4 stops using it)
-- Modify: `.../npc/ui/listing/ListingViews.kt` (`title`/`summaryTitle` delegate to `ListingCards.title`)
+- Modify: `.../npc/ui/listing/PublishedListingViews.kt` (replace `hero(listing, images)` with `hero(heroImageId, images)`, updating its one caller in `forMandate`; remove `cardFacts` once Task 4 stops using it)
+- Modify: `.../npc/ui/listing/ListingViews.kt` (`title` delegates to `ListingCards.title`; `summaryTitle` is left for Task 4 to delete)
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingCardsTest.kt` (create)
 
 **Interfaces:**
@@ -107,7 +107,7 @@ fun cardTag(listing: Listing): Tag?          // tag(listing, underOffer = listin
 fun cardTag(summary: ListingSummary): Tag?   // UNDER_OFFER_TAG when PUBLISHED && underOffer, else tag(status); null for PUBLISHED_TAG
 
 // PublishedListingViews
-fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  // the existing hero(listing, images) delegates to it
+fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  // replaces the listing overload; forMandate passes listing.heroImageId until Task 4
 ```
 
 - [ ] **Step 1: Write the failing tests in `ListingCardsTest`.** Use `ListingFixtures` and the formatter `ListingViewsTest` builds.
@@ -128,7 +128,8 @@ fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  //
   - Amount and period: build them from `formatter.compactMoney(price, currency)`, with `" / mois"` only for `PeriodicityType.MONTHLY`. Never split `MandateLabels.price`'s string.
   - Facts: share one private builder over `(rooms, bathrooms, area)` with the wording of `PublishedListingViews.facts` (`plural`, `formatter.count(area) + " m²"`).
   - Furnished: `furnitureType == FULLY_FURNISHED && listingType != SALE`.
-  - Make `ListingViews.title` use `TITLE_PREFIX + ListingCards.title(listing.propertyType, place)` so the listing page and the card cannot drift.
+  - Make `ListingViews.title` use `TITLE_PREFIX + ListingCards.title(listing.propertyType, place)` so the listing page and the card cannot drift. Leave `ListingViews.summaryTitle` delegating through `title` for now; its only caller is `forMandate`, which Task 4 replaces, so Task 4 deletes it.
+  - Replace `PublishedListingViews.hero(listing, images)` with `hero(heroImageId, images)` — delete the listing overload rather than keeping one — and point its only caller, `ListingViews.forMandate`, at `hero(it.heroImageId, images)` until Task 4 replaces that function.
 - [ ] **Step 4: Run the tests and see them pass.** Then run `-Dtest='ListingViewsTest,PublishedListingViewsTest'` to see no regression.
 - [ ] **Step 5: Commit** with `feat(listing): add the shared listing card view` and `Refs #721`.
 
@@ -173,9 +174,10 @@ fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  //
 
 **Files:**
 - Modify: `.../npc/ui/listing/ListingView.kt` (`MandateListingView`; delete `MandateListingCardView`)
-- Modify: `.../npc/ui/listing/ListingViews.kt` (`forMandate`)
+- Modify: `.../npc/ui/listing/ListingViews.kt` (`forMandate`; delete the now-unused `summaryTitle`)
+- Modify: `.../npc/ui/listing/PublishedListingViews.kt` (delete the now-unused `cardFacts`)
 - Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html` (the *L'annonce* section and the header comment, lines ~42–45 and ~664–715)
-- Test: `.../npc/ui/listing/ListingViewsTest.kt` (the `mandate - …` tests, ~729–840), `.../npc/ui/mandate/MandateTemplateTest.kt`
+- Test: `.../npc/ui/listing/ListingViewsTest.kt` (the `mandate - …` tests, ~729–840), `.../npc/ui/listing/PublishedListingViewsTest.kt` (drop the `cardFacts` cases), `.../npc/ui/mandate/MandateTemplateTest.kt`
 
 **Interfaces:**
 - Consumes: `ListingCards.of(listing, url, place, images, formatter)`, `ListingCards.unavailable`, and the fragment (Tasks 2–3).
@@ -199,12 +201,12 @@ fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  //
     - published: `assertNull(doc.selectFirst("[data-listing-status-tag]"))`;
     - under offer: badge "Sous offre";
     - `[data-listing-amount]` is the formatter's compact amount.
-- [ ] **Step 2: Run the tests and see them fail.** Run `mvn -Pfast test -Dtest='ListingViewsTest,MandateTemplateTest'`.
+- [ ] **Step 2: Run the tests and see them fail.** Run `mvn -Pfast test -Dtest='ListingViewsTest,MandateTemplateTest,PublishedListingViewsTest'`.
 - [ ] **Step 3: Implement.**
   - `forMandate` builds `ListingCards.of(listing, "/listings/$listingId", place(listing, locations), images, formatter)`, or `unavailable` when `listing == null`.
   - In the template, the section head keeps the create form and renders `<a … data-listing-action>Modifier l'annonce</a>` only when `ml.editUrl != null`. The card becomes `th:replace="~{fragments/listing-card :: card(${ml.card}, true)}"`.
-  - Delete `MandateListingCardView`, and `PublishedListingViews.cardFacts` if it now has no caller.
-  - Update the KDoc on `MandateListingView` and the template comments.
+  - Delete `MandateListingCardView`, `ListingViews.summaryTitle` (its only caller was `forMandate`), and `PublishedListingViews.cardFacts` (its only caller was `forMandate`), plus the `cardFacts` cases in `PublishedListingViewsTest`.
+  - Update the KDoc on `MandateListingView`, on `forMandate` (it names `summaryTitle` and `PublishedListingViews.hero`), and the template comments.
 - [ ] **Step 4: Run the tests and see them pass** (same command, then `-Dtest='Mandate*'`).
 - [ ] **Step 5: Commit** with `feat(npc): the mandate's L'annonce is the listing card` and `Refs #721`.
 
@@ -270,7 +272,7 @@ fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  //
 
 ### Task 7: Sweep and full verification
 
-- [ ] **Step 1: Grep for leftovers.** From the repository root, `grep -rn "listing-summary\|agent-listing\b\|agent-listing__\|visit-listing\|MandateListingCardView\|AgentListingCardView\|listingMeta\|Voir l'annonce" modules/ndopify-partner-central/src` must print nothing. Then check each touched Kotlin file's imports for unused ones (ktlint does not report them, MEMORY #520).
+- [ ] **Step 1: Grep for leftovers.** From the repository root, `grep -rn "listing-summary\|agent-listing\b\|agent-listing__\|visit-listing\|MandateListingCardView\|AgentListingCardView\|listingMeta\|summaryTitle\|fun hero(listing\|Voir l'annonce" modules/ndopify-partner-central/src` must print nothing. Then check each touched Kotlin file's imports for unused ones (ktlint does not report them, MEMORY #520).
 - [ ] **Step 2: Run the full verification.** Run `mvn -pl modules/ndopify-dto,modules/ndopify-server,modules/ndopify-partner-central -am verify`. Expected: BUILD SUCCESS, including ktlint, JaCoCo and `page-script-tests`. The server's endpoint tests need the local MySQL and the SMTP server on `localhost:1025`.
 - [ ] **Step 3: Check it in the browser.** Run partner-central (8081) against a local server, and open a mandate with a draft listing, an agent profile and a visit at 390 and 1440 px. Compare each with the prototype: stacked below 640 px, two columns from 640 px, the photo flush with the edges, one link, the focus ring on the card. Then turn JavaScript off and check that the three cards still render.
 - [ ] **Step 4: Commit any fix-ups** with `Refs #721`.
