@@ -10,6 +10,7 @@ import com.wutsi.ndopify.agent.dto.AgentType
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
@@ -19,6 +20,7 @@ import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LISTINGS
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
@@ -128,10 +130,13 @@ class AgentProfileTemplateTest {
         )
         assertEquals("https://wa.me/237699123456", page.selectFirst(".agent-hero__contact")?.attr("href"))
         assertEquals(
-            listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
-            page.select(".agent-listing__title").map { it.text() },
+            listOf("Appartement, Bonapriso", "Studio, Akwa", "Maison, Akwa"),
+            page.select(".agent-listings [data-listing-title]").map { it.text() },
         )
-        assertEquals("/listings/5001?back=/agent?id%3D30%26page%3D1", page.selectFirst(".agent-listing")?.attr("href"))
+        assertEquals(
+            "/listings/5001?back=/agent?id%3D30%26page%3D1",
+            page.selectFirst(".agent-listings [data-listing-link]")?.attr("href"),
+        )
         assertEquals("Page 1 sur 2", page.selectFirst(".agent-pagination__page")?.text())
         assertEquals("/agent?id=30&page=2", page.selectFirst("[data-listings-next]")?.attr("href"))
         assertNotNull(page.selectFirst("button.agent-pagination__button[disabled]"))
@@ -147,7 +152,65 @@ class AgentProfileTemplateTest {
     }
 
     @Test
-    fun `listing cards use the 240 variant`() {
+    fun `each listing is one shared card with one link`() {
+        val page = render()
+
+        val items = page.select(".agent-listings > li")
+        assertEquals(3, items.size)
+        items.forEach { item ->
+            assertEquals(1, item.select("[data-listing-card]").size)
+            assertEquals(1, item.select("a").size)
+        }
+        val first = items.first()!!
+        assertEquals("/listings/5001?back=/agent?id%3D30%26page%3D1", first.selectFirst("a")?.attr("href"))
+        assertEquals("Appartement, Bonapriso", first.selectFirst("[data-listing-title]")?.text())
+        assertEquals(1, first.select("[data-listing-card]").size)
+        assertNull(page.selectFirst(".agent-listing"))
+        assertNull(page.selectFirst("[data-listing-status-tag]"))
+        assertEquals("Aucune photo", first.selectFirst("[data-listing-hero-placeholder-text]")?.text())
+    }
+
+    @Test
+    fun `a published listing under offer shows the Sous offre badge`() {
+        doReturn(
+            SearchListingResponse(
+                listings = LISTINGS.map { if (it.id == 5001L) it.copy(underOffer = true) else it },
+                total = 3,
+            ),
+        ).whenever(listingClient).searchByAgent(any(), any(), any())
+
+        val page = render()
+
+        val cards = page.select(".agent-listings > li")
+        assertEquals("Sous offre", cards[0].selectFirst("[data-listing-status-tag]")?.text())
+        assertEquals("status-tag status-tag--success", cards[0].selectFirst("[data-listing-status-tag]")?.className())
+        assertNull(cards[1].selectFirst("[data-listing-status-tag]"))
+    }
+
+    @Test
+    fun `a furnished rental shows Meuble, an unfurnished one or a sale does not`() {
+        val cards = render().select(".agent-listings > li")
+        assertEquals("Meublé", cards[0].selectFirst("[data-listing-furnished]")?.text())
+        assertNull(cards[1].selectFirst("[data-listing-furnished]"))
+
+        doReturn(
+            SearchListingResponse(
+                listings = listOf(
+                    AgentProfileFixtures.LISTING_APARTMENT.copy(
+                        listingType = ListingType.SALE,
+                        pricePeriodicityType = PeriodicityType.NONE,
+                    ),
+                ),
+                total = 1,
+            ),
+        ).whenever(listingClient).searchByAgent(any(), any(), any())
+
+        val sale = render().selectFirst(".agent-listings li")!!
+        assertNull(sale.selectFirst("[data-listing-furnished]"))
+    }
+
+    @Test
+    fun `listing cards use the 960 variant`() {
         doReturn(
             listOf(
                 ListingImage(
@@ -164,7 +227,7 @@ class AgentProfileTemplateTest {
 
         val page = render()
 
-        assertEquals("https://ik/9001-240.jpg", page.selectFirst(".agent-listing img")?.attr("src"))
+        assertEquals("https://ik/9001-960.jpg", page.selectFirst(".listing-card img[data-listing-hero]")?.attr("src"))
     }
 
     @Test
@@ -238,6 +301,7 @@ class AgentProfileTemplateTest {
         assertNotNull(page.selectFirst("#listings"))
         assertEquals("Annonces indisponibles pour le moment. Réessayez plus tard.", page.selectFirst("#listings .alert")?.text())
         assertNull(page.selectFirst(".agent-listing"))
+        assertNull(page.selectFirst(".listing-card"))
         assertNull(page.selectFirst(".agent-pagination"))
     }
 
@@ -248,7 +312,10 @@ class AgentProfileTemplateTest {
 
         val page = render(page = 2)
 
-        assertEquals("/listings/5004?back=/agent?id%3D30%26page%3D2", page.selectFirst(".agent-listing")?.attr("href"))
+        assertEquals(
+            "/listings/5004?back=/agent?id%3D30%26page%3D2",
+            page.selectFirst(".agent-listings [data-listing-link]")?.attr("href"),
+        )
         assertEquals("Page 2 sur 2", page.selectFirst(".agent-pagination__page")?.text())
         assertEquals("/agent?id=30&page=1", page.selectFirst("[data-listings-prev]")?.attr("href"))
         assertNull(page.selectFirst("[data-listings-next]"))
@@ -427,8 +494,8 @@ class AgentProfileTemplateTest {
         assertEquals(listOf("80\u00A0%", "50\u00A0%", "75\u00A0%", "4", "9"), values(cards[1]))
         assertEquals("Clarisse Mbarga", page.selectFirst("h1")?.text())
         assertEquals(
-            listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
-            page.select(".agent-listing__title").map { it.text() },
+            listOf("Appartement, Bonapriso", "Studio, Akwa", "Maison, Akwa"),
+            page.select(".agent-listings [data-listing-title]").map { it.text() },
         )
         assertEquals("À propos", page.selectFirst("#about-title")?.text())
     }
@@ -486,8 +553,8 @@ class AgentProfileTemplateTest {
         assertEquals("Clarisse Mbarga", page.selectFirst("h1")?.text())
         assertNotNull(page.selectFirst("nav.user-menu"))
         assertEquals(
-            listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
-            page.select(".agent-listing__title").map { it.text() },
+            listOf("Appartement, Bonapriso", "Studio, Akwa", "Maison, Akwa"),
+            page.select(".agent-listings [data-listing-title]").map { it.text() },
         )
         assertEquals("À propos", page.selectFirst("#about-title")?.text())
         val alert = page.selectFirst("#performance .alert--warning")!!

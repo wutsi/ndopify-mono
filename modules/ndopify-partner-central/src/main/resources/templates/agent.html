@@ -9,7 +9,8 @@
   one's own profile), periods, type cards (rates and counts, or "Aucune activité" when a type is inactive) and
   emptyPeriod; unavailable renders the inline warning and keeps the rest of the profile intact.
   "backUrl"/"backLabel" are the link back to the listing the agent came from, or to the Espace agent.
-  The listings pager is server-rendered (no agent.js): three per page, hidden for a single page.
+  Ses annonces are the shared Listing card (`fragments/listing-card`, #721). The listings pager is server-rendered
+  (no agent.js): three per page, hidden for a single page.
 */-->
 <body data-page="agent">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -114,19 +115,7 @@
                     <th:block th:unless="${profile.listingsUnavailable}">
                         <ul class="agent-listings">
                             <li th:each="card : ${profile.listings}">
-                                <a class="agent-listing" th:href="@{${card.url}}">
-                                    <span class="agent-listing__photo" aria-hidden="true">
-                                        <img th:if="${card.photoUrl != null}" th:src="${card.photoUrl}" alt="">
-                                        <svg th:unless="${card.photoUrl != null}" class="icon" viewBox="0 0 24 24" fill="none"
-                                             stroke="currentColor" stroke-width="2" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                    </span>
-                                    <span class="agent-listing__text">
-                                        <strong class="agent-listing__title" th:text="${card.title}">Appartement 2 chambres</strong>
-                                        <span class="agent-listing__place" th:if="${card.place != null}" th:text="${card.place}">Bonapriso, Douala</span>
-                                        <span class="agent-listing__facts" th:if="${card.facts != null}" th:text="${card.facts}">80 m² · Meublé</span>
-                                        <span class="agent-listing__price" th:if="${card.price != null}" th:text="${card.price}">250K FCFA / mois</span>
-                                    </span>
-                                </a>
+                                <th:block th:replace="~{fragments/listing-card :: card(${card}, true)}"></th:block>
                             </li>
                         </ul>
                         <nav class="agent-pagination" aria-label="Pagination des annonces" th:if="${profile.pages > 1}">

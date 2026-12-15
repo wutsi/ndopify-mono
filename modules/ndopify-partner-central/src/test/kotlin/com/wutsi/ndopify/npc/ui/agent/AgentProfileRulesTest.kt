@@ -1,17 +1,12 @@
 package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
-import com.wutsi.ndopify.npc.service.TenantFixtures
-import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LISTING_APARTMENT
-import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.SPARSE_LISTING
 import org.springframework.web.util.UriComponentsBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class AgentProfileRulesTest {
-    private val formatter = TenantFixtures.FORMATTER
-
     @Test
     fun `pages - three per page, at least one`() {
         assertEquals(1, AgentProfileRules.pages(0))
@@ -69,42 +64,6 @@ class AgentProfileRulesTest {
         assertNull(AgentProfileRules.back("/listings\\501"))
         assertEquals("/listings/501", AgentProfileRules.back("/listings/501"))
         assertEquals("/", AgentProfileRules.back("/"))
-    }
-
-    @Test
-    fun `listingTitle - type and rooms`() {
-        assertEquals("Appartement 2 chambres", AgentProfileRules.listingTitle(LISTING_APARTMENT))
-        assertEquals("Studio", AgentProfileRules.listingTitle(AgentProfileFixtures.LISTING_STUDIO))
-        assertEquals("Maison 3 chambres", AgentProfileRules.listingTitle(AgentProfileFixtures.LISTING_HOUSE))
-    }
-
-    @Test
-    fun `listingTitle - sparse summary`() {
-        assertEquals("Bien", AgentProfileRules.listingTitle(SPARSE_LISTING))
-    }
-
-    @Test
-    fun `listingTitle - no room count when it is not positive`() {
-        assertEquals("Appartement", AgentProfileRules.listingTitle(LISTING_APARTMENT.copy(rooms = 0)))
-        assertEquals("Appartement", AgentProfileRules.listingTitle(LISTING_APARTMENT.copy(rooms = -1)))
-    }
-
-    @Test
-    fun `listingPlace - neighbourhood and city`() {
-        assertEquals("Bonapriso, Douala", AgentProfileRules.listingPlace(LISTING_APARTMENT, AgentProfileFixtures.LOCATIONS))
-        assertNull(AgentProfileRules.listingPlace(SPARSE_LISTING, AgentProfileFixtures.LOCATIONS))
-    }
-
-    @Test
-    fun `listingFacts - area and furniture`() {
-        assertEquals("80 m² · Meublé", AgentProfileRules.listingFacts(LISTING_APARTMENT, formatter))
-        assertNull(AgentProfileRules.listingFacts(SPARSE_LISTING, formatter))
-    }
-
-    @Test
-    fun `listingPrice - compact, monthly`() {
-        assertEquals("250K\u00a0FCFA / mois", AgentProfileRules.listingPrice(LISTING_APARTMENT, formatter))
-        assertNull(AgentProfileRules.listingPrice(SPARSE_LISTING, formatter))
     }
 
     @Test

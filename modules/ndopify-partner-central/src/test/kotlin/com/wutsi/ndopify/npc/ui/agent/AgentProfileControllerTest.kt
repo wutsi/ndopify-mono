@@ -252,7 +252,7 @@ class AgentProfileControllerTest {
             assertEquals(false, model(result)["missing"])
             assertEquals("Clarisse Mbarga", view.name)
             assertEquals(
-                listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"),
+                listOf("Appartement, Bonapriso", "Studio, Akwa", "Maison, Akwa"),
                 view.listings.map { it.title },
             )
             assertTrue(view.performance.unavailable)

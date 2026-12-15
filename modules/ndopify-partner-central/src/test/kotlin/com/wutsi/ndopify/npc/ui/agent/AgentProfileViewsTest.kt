@@ -6,6 +6,7 @@ import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.ui.listing.FactView
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LISTINGS
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LOCATIONS
@@ -99,14 +100,17 @@ class AgentProfileViewsTest {
         val view = profile()
 
         val card = view.listings.first()
-        assertEquals(5001L, card.id)
-        assertEquals("Appartement 2 chambres", card.title)
-        assertEquals("Bonapriso, Douala", card.place)
-        assertEquals("80 m² · Meublé", card.facts)
-        assertEquals("250K\u00a0FCFA / mois", card.price)
-        assertEquals("https://cdn.ndopify.com/listing/5001/9001.jpg", card.photoUrl)
         assertEquals("/listings/5001?back=/agent?id%3D30%26page%3D1", card.url)
-        assertEquals(listOf("Appartement 2 chambres", "Studio", "Maison 3 chambres"), view.listings.map { it.title })
+        assertEquals("Appartement, Bonapriso", card.title)
+        assertEquals(", annonce n°\u00a05001", card.numberSuffix)
+        assertEquals("https://cdn.ndopify.com/listing/5001/9001.jpg", card.photo?.url)
+        assertEquals("Aucune photo", card.photoPlaceholder)
+        assertEquals(listOf(FactView("bed", "2 chambres"), FactView("area", "80 m²")), card.facts)
+        assertEquals("250K\u00a0FCFA", card.amount)
+        assertEquals(" / mois", card.period)
+        assertTrue(card.furnished)
+        assertNull(card.tag)
+        assertEquals(listOf("Appartement, Bonapriso", "Studio, Akwa", "Maison, Akwa"), view.listings.map { it.title })
     }
 
     @Test
@@ -120,12 +124,13 @@ class AgentProfileViewsTest {
         )
         val view = profile(listingImages = first)
 
-        assertEquals("https://cdn.ndopify.com/listing/5003/9003.jpg", view.listings[2].photoUrl)
-        assertNull(view.listings[1].photoUrl)
+        assertEquals("https://cdn.ndopify.com/listing/5003/9003.jpg", view.listings[2].photo?.url)
+        assertNull(view.listings[1].photo)
+        assertEquals("Aucune photo", view.listings[1].photoPlaceholder)
     }
 
     @Test
-    fun `listing cards use the 240 variant`() {
+    fun `listing cards use the 960 variant`() {
         val image = ListingImage(
             id = 9001,
             url = "https://cdn.ndopify.com/listing/5001/9001.jpg",
@@ -137,7 +142,10 @@ class AgentProfileViewsTest {
 
         val view = profile(listingImages = mapOf(5001L to listOf(image)))
 
-        assertEquals("https://ik/9001-240.jpg", view.listings.first { it.id == 5001L }.photoUrl)
+        assertEquals(
+            "https://ik/9001-960.jpg",
+            view.listings.first { it.url.startsWith("/listings/5001") }.photo?.url,
+        )
     }
 
     @Test
@@ -203,10 +211,13 @@ class AgentProfileViewsTest {
 
         val card = view.listings.single()
         assertEquals("Bien", card.title)
-        assertNull(card.place)
-        assertNull(card.facts)
-        assertNull(card.price)
-        assertNull(card.photoUrl)
+        assertEquals(", annonce n°\u00a05009", card.numberSuffix)
+        assertTrue(card.facts.isEmpty())
+        assertNull(card.amount)
+        assertNull(card.period)
+        assertFalse(card.furnished)
+        assertNull(card.photo)
+        assertEquals("Photo indisponible", card.photoPlaceholder)
         assertEquals("/listings/5009?back=/agent?id%3D30%26page%3D1", card.url)
         assertNull(view.prevUrl)
         assertNull(view.nextUrl)
