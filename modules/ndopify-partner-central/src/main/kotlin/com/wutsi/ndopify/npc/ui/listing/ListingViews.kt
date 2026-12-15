@@ -598,8 +598,8 @@ object ListingViews {
     private fun place(listing: Listing, locations: Map<Long, Location>): String? =
         listing.neighborhoodId?.let { locations[it]?.name } ?: locations[listing.cityId]?.name
 
-    /** The shipped listing title without its *Annonce ·* prefix: the mandate card's title once published. */
-    fun summaryTitle(listing: Listing, place: String?): String = title(listing, place).removePrefix(TITLE_PREFIX)
+    /** The shipped listing title without its *Annonce ·* prefix: the Listing card's title. */
+    fun summaryTitle(listing: Listing, place: String?): String = ListingCards.title(listing.propertyType, place)
 
     /**
      * The *L'annonce* section of [mandate] (#632); null for a mandate that has none to have: a search, or a
@@ -677,10 +677,8 @@ object ListingViews {
         return host + (if (path.startsWith("/")) path else "/$path")
     }
 
-    private fun title(listing: Listing, place: String?): String {
-        val type = MandateLabels.shortPropertyType(listing.propertyType) ?: "Bien"
-        return "Annonce · " + listOfNotNull(type, place).joinToString(", ")
-    }
+    private fun title(listing: Listing, place: String?): String =
+        TITLE_PREFIX + ListingCards.title(listing.propertyType, place)
 
     // "Emplacement", or what the photos lack: "la photo refusée, 3 photos"
     private fun missing(listing: Listing, section: ListingSection, images: List<ListingImage>?): String {

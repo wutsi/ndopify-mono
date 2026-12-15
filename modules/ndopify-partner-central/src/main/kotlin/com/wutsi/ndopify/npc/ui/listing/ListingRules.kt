@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingSection
 import com.wutsi.ndopify.listing.dto.ListingSectionStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -214,6 +215,21 @@ object ListingRules {
         publicationHold && listing.status == ListingStatus.VERIFIED -> HOLD_TAG
         rejections(listing).isNotEmpty() -> TO_FIX_TAG
         else -> tag(listing.status)
+    }
+
+    /**
+     * The Listing card's status badge (#721): every status except *Publiée*, *Sous offre* for a published listing whose
+     * mandate is under offer, and *À corriger* for a DRAFT the verification sent back.
+     */
+    fun cardTag(listing: Listing): Tag? = tag(listing, underOffer = listing.underOffer).takeUnless { it == PUBLISHED_TAG }
+
+    /**
+     * The Listing card's status badge for a [ListingSummary]: *Sous offre* when a PUBLISHED one's mandate is under
+     * offer, its status's badge otherwise, and none when it is *Publiée*.
+     */
+    fun cardTag(summary: ListingSummary): Tag? {
+        if (summary.status == ListingStatus.PUBLISHED) return if (summary.underOffer) UNDER_OFFER_TAG else null
+        return tag(summary.status).takeUnless { it == PUBLISHED_TAG }
     }
 
     /** Being checked by Ndopify: sent, not published yet. */
