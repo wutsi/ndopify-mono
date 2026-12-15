@@ -27,10 +27,8 @@ import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.platform.endpoint.OpsEndpoint
 import com.wutsi.ndopify.platform.mail.verification.EmailAddress
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.platform.util.http.ClientIp
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
-import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
@@ -123,11 +121,8 @@ class MandateEndpoints(
     }
 
     @PostMapping
-    fun create(
-        @RequestBody @Valid request: CreateMandateRequest,
-        http: HttpServletRequest,
-    ): CreateMandateResponse {
-        val mandate = service.create(request, ClientIp.of(http))
+    fun create(@RequestBody @Valid request: CreateMandateRequest): CreateMandateResponse {
+        val mandate = service.create(request)
         return CreateMandateResponse(
             mandateId = mandate.id ?: -1,
             confirmationRequired = mandate.status == MandateStatus.PENDING_CONFIRMATION,
