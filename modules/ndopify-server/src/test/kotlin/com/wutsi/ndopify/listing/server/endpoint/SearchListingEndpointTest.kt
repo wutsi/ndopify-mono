@@ -163,6 +163,16 @@ class SearchListingEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a summary carries the mandate's under-offer state`() {
+        jdbc.update("UPDATE T_MANDATE SET status='UNDER_OFFER' WHERE id=3")
+
+        val listings = rest.getForEntity("/v1/listings?id=100&id=102", SearchListingResponse::class.java).body!!.listings
+            .associateBy { it.id }
+        assertEquals(true, listings[102L]?.underOffer)
+        assertEquals(false, listings[100L]?.underOffer)
+    }
+
+    @Test
     fun `a summary carries no ownership flag`() {
         val body = rest.getForEntity("/v1/listings?mandate-id=1", String::class.java).body!!
 
