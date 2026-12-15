@@ -196,7 +196,7 @@ class VisitControllerTest {
     }
 
     @Test
-    fun `unreadable listing images leave the placeholder and the page renders`() {
+    fun `AC12 - unreadable listing images leave the placeholder and the page renders`() {
         doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(listingClient).images(3012)
 
         val result = mvc.perform(get("/visits/7001")).andReturn()

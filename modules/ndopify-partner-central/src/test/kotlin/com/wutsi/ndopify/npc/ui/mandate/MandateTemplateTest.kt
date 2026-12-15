@@ -467,7 +467,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `approved - landlord with listing`() {
+    fun `AC2 - the mandate's listing is the shared listing card`() {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
         doReturn(emptyList<ListingImage>()).whenever(listingClient).images(501)
@@ -523,7 +523,23 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `approved - landlord with listing - the card states its facts under its title`() {
+    fun `AC6 - only a draft shows Modifier l'annonce in the section head`() {
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doReturn(emptyList<ListingImage>()).whenever(listingClient).images(501)
+
+        val draft = render(APPROVED.copy(mandateType = MandateType.LISTING))
+        assertEquals("Modifier l'annonce", draft.selectFirst("[data-listing-action]")?.text())
+        assertEquals("/listings/501", draft.selectFirst("[data-listing-action]")?.attr("href"))
+
+        publishedListing()
+        doReturn(ListingViewsTest.IMAGES).whenever(listingClient).images(501)
+        val published = render(APPROVED.copy(mandateType = MandateType.LISTING))
+        assertNull(published.selectFirst("[data-listing-action]"))
+    }
+
+    @Test
+    fun `AC15 - the card states its facts under its title and the price row in the aside`() {
         publishedListing()
         val stated = ListingViewsTest.COMPLETE.copy(
             status = ListingStatus.PUBLISHED,
@@ -544,6 +560,14 @@ class MandateTemplateTest {
         )
         assertEquals("Meublé", card.selectFirst("[data-listing-furnished]")?.text())
         assertTrue(card.selectFirst(".listing-card__title")!!.nextElementSibling()!!.hasAttr("data-listing-facts"))
+        assertEquals(
+            listOf("listing-card__media", "listing-card__body", "listing-card__aside"),
+            card.children().map { it.className() },
+        )
+        assertEquals(
+            listOf("listing-card__price", "listing-card__furnished"),
+            card.selectFirst(".listing-card__aside")!!.children().map { it.className() },
+        )
 
         // A draft states its facts too
         doReturn(stated.copy(status = ListingStatus.DRAFT, publishedAt = null)).whenever(listingClient).get(501)
@@ -813,7 +837,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `approved - landlord with listing published under offer - activity line and card tag`() {
+    fun `AC11 - a published listing under offer shows Sous offre on the mandate page`() {
         publishedListing()
         doReturn(
             ListingViewsTest.COMPLETE.copy(

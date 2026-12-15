@@ -51,13 +51,13 @@ class ListingCardsTest {
     )
 
     @Test
-    fun `title is the short type and the place`() {
+    fun `AC8 - title is the short type and the place`() {
         assertEquals("Appartement, Bonapriso", ListingCards.title(PropertyType.APARTMENT, "Bonapriso"))
         assertEquals("Bien", ListingCards.title(null, null))
     }
 
     @Test
-    fun `a draft has its generated title and the Brouillon badge`() {
+    fun `AC8 - a draft has its generated title and the Brouillon badge`() {
         val card = of(listing.copy(status = ListingStatus.DRAFT))
 
         assertEquals("Appartement, Bonapriso", card.title)
@@ -65,14 +65,14 @@ class ListingCardsTest {
     }
 
     @Test
-    fun `a published listing has no badge`() {
+    fun `AC5 - a published listing has no badge`() {
         val card = of(listing.copy(status = ListingStatus.PUBLISHED, underOffer = false))
 
         assertNull(card.tag)
     }
 
     @Test
-    fun `a published listing under offer reads Sous offre`() {
+    fun `AC11 - a published listing under offer reads Sous offre`() {
         val published = of(listing.copy(status = ListingStatus.PUBLISHED, underOffer = true))
         assertEquals("Sous offre", published.tag?.label)
         assertEquals("success", published.tag?.style)
@@ -83,7 +83,7 @@ class ListingCardsTest {
     }
 
     @Test
-    fun `every other status keeps its badge`() {
+    fun `AC5 - every other status keeps its badge`() {
         assertEquals("En vérification", of(listing.copy(status = ListingStatus.PENDING_VERIFICATION)).tag?.label)
         assertEquals("Vérifiée", of(listing.copy(status = ListingStatus.VERIFIED)).tag?.label)
         assertEquals("Fermée", of(listing.copy(status = ListingStatus.RENTED)).tag?.label)
@@ -94,7 +94,7 @@ class ListingCardsTest {
     }
 
     @Test
-    fun `rental price is compact with the period`() {
+    fun `AC4 - rental price is compact with the period`() {
         val card = of(listing.copy(price = 235_000, currencyCode = "XAF", pricePeriodicityType = PeriodicityType.MONTHLY))
 
         assertEquals(FORMATTER.compactMoney(235_000, "XAF"), card.amount)
@@ -102,21 +102,28 @@ class ListingCardsTest {
     }
 
     @Test
-    fun `sale price has no period`() {
-        val card = of(listing.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.NONE))
+    fun `AC10 - a sale listing has no period and never shows Meuble`() {
+        val card = of(
+            listing.copy(
+                listingType = ListingType.SALE,
+                furnitureType = FurnitureType.FULLY_FURNISHED,
+                pricePeriodicityType = PeriodicityType.NONE,
+            ),
+        )
 
         assertNull(card.period)
+        assertFalse(card.furnished)
     }
 
     @Test
-    fun `furnished only for a furnished rental`() {
+    fun `AC4 - furnished only for a furnished rental`() {
         assertTrue(of(listing.copy(furnitureType = FurnitureType.FULLY_FURNISHED, listingType = ListingType.RENTAL)).furnished)
         assertFalse(of(listing.copy(furnitureType = FurnitureType.UNFURNISHED, listingType = ListingType.RENTAL)).furnished)
         assertFalse(of(listing.copy(furnitureType = FurnitureType.FULLY_FURNISHED, listingType = ListingType.SALE)).furnished)
     }
 
     @Test
-    fun `facts are rooms, bathrooms and area only`() {
+    fun `AC4 - facts are rooms, bathrooms and area only`() {
         val card = of(
             listing.copy(
                 rooms = 2,
@@ -132,14 +139,14 @@ class ListingCardsTest {
     }
 
     @Test
-    fun `number suffix`() {
+    fun `AC3 - number suffix`() {
         val card = of(listing.copy(id = 501))
 
         assertEquals(", annonce n°\u00A0501", card.numberSuffix)
     }
 
     @Test
-    fun `photo placeholder`() {
+    fun `AC12 - photo placeholder is Photo indisponible for unreadable images and Aucune photo for none`() {
         val unavailable = of(images = null)
         assertNull(unavailable.photo)
         assertEquals("Photo indisponible", unavailable.photoPlaceholder)
@@ -160,7 +167,7 @@ class ListingCardsTest {
     }
 
     @Test
-    fun `unavailable`() {
+    fun `AC9 - an unreadable listing renders the fallback card`() {
         val card = ListingCards.unavailable(501, "/listings/501")
 
         assertEquals("/listings/501", card.url)

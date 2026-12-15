@@ -152,7 +152,7 @@ class AgentProfileTemplateTest {
     }
 
     @Test
-    fun `each listing is one shared card with one link`() {
+    fun `AC3 - each listing card has one link and no visible listing number`() {
         val page = render()
 
         val items = page.select(".agent-listings > li")
@@ -168,10 +168,13 @@ class AgentProfileTemplateTest {
         assertNull(page.selectFirst(".agent-listing"))
         assertNull(page.selectFirst("[data-listing-status-tag]"))
         assertEquals("Aucune photo", first.selectFirst("[data-listing-hero-placeholder-text]")?.text())
+        val visible = page.clone()
+        visible.select(".visually-hidden").remove()
+        assertFalse(visible.text().contains("Annonce n°"), visible.text())
     }
 
     @Test
-    fun `a published listing under offer shows the Sous offre badge`() {
+    fun `AC11 - a published listing under offer shows the Sous offre badge`() {
         doReturn(
             SearchListingResponse(
                 listings = LISTINGS.map { if (it.id == 5001L) it.copy(underOffer = true) else it },
@@ -188,7 +191,7 @@ class AgentProfileTemplateTest {
     }
 
     @Test
-    fun `a furnished rental shows Meuble, an unfurnished one or a sale does not`() {
+    fun `AC4 - a furnished rental shows Meuble, an unfurnished one or a sale does not`() {
         val cards = render().select(".agent-listings > li")
         assertEquals("Meublé", cards[0].selectFirst("[data-listing-furnished]")?.text())
         assertNull(cards[1].selectFirst("[data-listing-furnished]"))

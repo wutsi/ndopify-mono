@@ -678,7 +678,7 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `the visit's listing is the shared Listing card`() {
+    fun `AC2 - the visit's listing is the shared Listing card`() {
         val page = render(requested())
         val card = page.selectFirst("[data-listing-card]")!!
 
@@ -696,7 +696,7 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `a furnished rental and an under-offer listing show their lines`() {
+    fun `AC11 - a furnished rental and an under-offer listing show their lines`() {
         doReturn(LISTING.copy(furnitureType = FurnitureType.FULLY_FURNISHED, underOffer = true))
             .whenever(listingClient).get(3012)
 
@@ -707,7 +707,7 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `unreadable images show Photo indisponible and the page still renders`() {
+    fun `AC12 - unreadable images show Photo indisponible and the page still renders`() {
         doThrow(ResourceAccessException("down")).whenever(listingClient).images(3012)
 
         val page = render(requested())
