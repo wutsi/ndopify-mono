@@ -88,7 +88,8 @@
     var MAX_AVAILABILITY_DAYS = 365;
     var CURRENCY = "XAF";
     var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    // #380: the one sentence the three public forms show when ndopify-server refuses the contact e-mail.
+    // #380 (historical since #717): the sentence the form once showed when ndopify-server refused the contact
+    // e-mail; any 400 now keeps the review's *Envoi impossible pour le moment.* line.
     var EMAIL_INVALID = "Cette adresse email n'est pas valide.";
     var NAME_PATTERN = /^[\p{L}][\p{L}' .-]*$/u;
 
@@ -108,7 +109,8 @@
         answers: "npc.offer-property",
         done: "npc.offer-property.done",
         sample: "npc.offer-property.sample",
-        // #380: set while the contact step shows the server's e-mail refusal, cleared on the first edit.
+        // #380 (historical since #717): the sample switch of the removed server e-mail refusal; kept in this
+        // prototype, production never sets it (any 400 keeps the review's error).
         emailInvalid: "npc.offer-property.email-invalid"
     };
 
@@ -561,9 +563,10 @@
             step: "adresse",
             answers: {}
         },
-        // #380: the review's POST refused the contact e-mail (400 EMAIL_ADDRESS_INVALID). The visitor comes back to
-        // the contact step with every answer kept, the e-mail flagged; "Suivant" reads "Revenir à la revue"
-        // (returning) and "Précédent" opens the review, so the wizard never posts from here.
+        // #380 (historical since #717): the removed state where the review's POST refused the contact e-mail (400
+        // EMAIL_ADDRESS_INVALID, since #717 never answered; any 400 keeps the review's error). The sample keeps the
+        // contact step with every answer kept, the e-mail flagged; "Suivant" reads "Revenir à la revue" (returning)
+        // and "Précédent" opens the review, so the wizard never posts from here.
         "email-invalid": {
             step: "contact",
             returning: true,
@@ -641,8 +644,8 @@
         }, chosen.answers || {});
     }
 
-    // Seeds a ?sample= (once), and returns the step it opens plus whether it is reached from the review (#380), or
-    // null without a known sample.
+    // Seeds a ?sample= (once), and returns the step it opens plus whether it is reached from the review (#380,
+    // historical since #717), or null without a known sample.
     function applySample() {
         var name = new URLSearchParams(window.location.search).get("sample");
         var answers = sampleAnswers(name);
@@ -654,7 +657,8 @@
         }
         sampleLeaseError = !!SAMPLES[name].leaseError;
         sampleNationalityError = !!SAMPLES[name].nationalityError;
-        // #380: the refusal stays on screen until the address itself is corrected and saved.
+        // #380 (historical since #717): the removed refusal sample stays on screen until the address itself is
+        // corrected and saved; any 400 now keeps the review's error.
         if (SAMPLES[name].emailInvalid && loadAnswers().email === answers.email) {
             store.set(KEYS.emailInvalid, "1");
         } else {
@@ -1684,8 +1688,9 @@
         email.value = answers.email || "";
         setChecked("preferredContactPeriod", answers.preferredContactPeriod);
 
-        // #380: the review's POST was refused on the e-mail (400 EMAIL_ADDRESS_INVALID): the step comes back with
-        // the field flagged and the one shared sentence. The first edit hands the field back to its own check.
+        // #380 (historical since #717): the removed state where the review's POST was refused on the e-mail (400
+        // EMAIL_ADDRESS_INVALID, since #717 never answered; any 400 keeps the review's error) came back with the
+        // field flagged and the one shared sentence. The first edit hands the field back to its own check.
         function showServerEmailError() {
             if (store.get(KEYS.emailInvalid) !== "1") return;
             setFieldError(email, $("#email-error"), EMAIL_INVALID);
@@ -2161,7 +2166,8 @@
         } else {
             var target = sampleStep != null ? sampleStep : requestedStep();
             var start = allowed(target);
-            // #380: a sample may say it is reached from the review, so Back and "Revenir à la revue" lead there.
+            // #380 (historical since #717): a sample may say it is reached from the review, so Back and "Revenir à
+            // la revue" lead there.
             var returning = sample ? sample.returning : (start === requestedStep() && !!state().returning);
             window.history.replaceState({ step: start, returning: returning, depth: state().depth || 0 }, "", urlFor(start));
             show(start, false);

@@ -42,22 +42,23 @@ The DTOs already carry `listingType` (`SALE` / `RENTAL`) on `Mandate` and `Listi
 | `proposition.html`, `visite.html` (#355) | The header carries **Déconnexion** next to the nav, `li.site-nav__logout` last in `#primary-nav-list`: a `form[method=post][data-logout]` with a `button`, never a link (Partner Central's `user-menu.html`). Production posts `/logout`, which clears the cookie and the HTTP session and lands on `/` (never back on the match or visit page, which would read as an expired link); the link token itself stays valid until its 30-day `exp`. Below 768 px the control is the drawer's last item, set off by a hairline rule, and the logo and the *Menu* button keep their place; from 768 px it follows the nav links behind the same rule, and at 768–1023 px the nav links tighten (`:has(.site-nav__logout)`) so the header never overflows. The expired-link pages (`match-link.html`, `visit-link.html`) do not change. |
 | `annonce.html` | The head's share button (a published or closed listing) is a light-blue pill (`btn-secondary`) instead of an outlined one, like Partner Central's share button: on the white page the fill sets it apart. It is still shown only where the browser can share, still `hidden` without JavaScript, and still the icon alone below 640 px. |
 
-A contact e-mail refused by ndopify-server (#380): the listing interest form's `POST /v1/mandates` answers
-`400 EMAIL_ADDRESS_INVALID` when SES rates the address's mailbox undeliverable. The page is rendered again with
-`#visit` open (`is-open`), the typed values kept, the e-mail flagged (`aria-invalid`) and the same sentence
-« Cette adresse email n'est pas valide. » under it; the popup's global *Votre demande n'a pas pu être envoyée…* is
-not shown for that code (it stays for every other refusal). The sentence is static markup; the `?state=` switch is
-`annonce.js`'s, like `?sale=1` / `?state=sold`, and it works on the rental page as on the villa and the building.
+A contact e-mail refused by ndopify-server (#380) — historical since #717: the server no longer verifies the
+mandate's contact e-mail with SES nor answers `400 EMAIL_ADDRESS_INVALID` (the state is historical since #717); any
+400 on `POST /v1/mandates` now keeps the popup's global *Votre demande n'a pas pu être envoyée…* line. This
+prototype keeps the removed state as its record: `#visit` open (`is-open`), the typed values kept, the e-mail flagged
+(`aria-invalid`) and the same sentence « Cette adresse email n'est pas valide. » under it, without the global line.
+The sentence is static markup; the `?state=` switch is `annonce.js`'s, like `?sale=1` / `?state=sold`, and it works on
+the rental page as on the villa and the building.
 
 | URL | State |
 |---|---|
-| `annonce.html?state=email-invalid` | The rental listing with `#visit` open and every field filled, the e-mail flagged. Also `annonce.html?sale=1&state=email-invalid` (the villa) and `annonce.html?building=1&state=email-invalid`. |
-| `annonce.html?state=email-invalid-empty` | The same with only the e-mail typed: the sentence stays above the fold inside the sheet at 320 px and 390 px. |
+| `annonce.html?state=email-invalid` | Historical since #717 — the rental listing with `#visit` open and every field filled, the e-mail flagged. Also `annonce.html?sale=1&state=email-invalid` (the villa) and `annonce.html?building=1&state=email-invalid`. |
+| `annonce.html?state=email-invalid-empty` | Historical since #717 — the same with only the e-mail typed: the sentence stays above the fold inside the sheet at 320 px and 390 px. |
 
 The loading state doesn't apply (one full-page post, no in-page spinner); a valid submission is unchanged, and the
-prototype's submit stays simulated (it never posts — production answers again with the same refusal while the address
-is unchanged). At 320 px and 390 px the sentence wraps under the e-mail without pushing the fields; at 1024 px the
-popup is centred and the same line takes one row.
+prototype's submit stays simulated (it never posts — production's 400 now keeps the popup's global message). At
+320 px and 390 px the sentence wraps under the e-mail without pushing the fields; at 1024 px the popup is centred and
+the same line takes one row.
 
 The lease term in *Pourquoi ce logement ?* (#446): the rental list ends with *Bail de 12 mois, comme demandé*
 (check) only when the listing's term equals the searched one; a different term, a term missing on either side and a
