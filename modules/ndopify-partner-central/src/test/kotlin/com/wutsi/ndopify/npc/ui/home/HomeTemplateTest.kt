@@ -1068,6 +1068,18 @@ class HomeTemplateTest {
             .whenever(listingClient).searchByIds(any())
     }
 
+    private fun stubThreeLiveOffers() {
+        stubHomeOffers(
+            SearchAgentOffersResponse(
+                received = listOf(
+                    liveOffer(8100, OfferStatus.WITH_AGENT, 3012, "Léa Mballa"),
+                    liveOffer(8102, OfferStatus.WITH_OWNER, 3012, "Georges Nkoulou"),
+                ),
+                sent = listOf(liveOffer(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa")),
+            ),
+        )
+    }
+
     @Test
     fun `the live offers section`() {
         stubHomeOffers(
@@ -1122,6 +1134,55 @@ class HomeTemplateTest {
         val count = page.selectFirst("a[href*='home-offers-title']")!!
         assertEquals("3", count.selectFirst("strong")!!.text())
         assertEquals("offres à suivre", count.selectFirst("span")!!.text())
+    }
+
+    @Test
+    fun `AC1 - each home offer card is one interactive card opening its offer`() {
+        stubThreeLiveOffers()
+        val section = render(get("/")).selectFirst("[data-home-offers-section]")!!
+        val cards = section.select("[data-home-offers-group] .offer-row")
+
+        assertEquals(3, cards.size)
+        assertEquals(
+            listOf("received", "received", "sent"),
+            cards.map { it.closest("[data-home-offers-group]")!!.attr("data-home-offers-group") },
+        )
+        cards.forEach { card ->
+            assertTrue(card.hasClass("offer-row") && card.hasClass("mandate-card"), card.className())
+            assertTrue(card.selectFirst(".offer-row__title a")!!.hasClass("mandate-card__link"))
+        }
+        assertEquals("/mandates/301/offers-received/8100", cards[0].selectFirst("a.mandate-card__link")!!.attr("href"))
+        assertEquals("/offers/8101", cards[2].selectFirst("a.mandate-card__link")!!.attr("href"))
+    }
+
+    @Test
+    fun `AC4 - each home offer card has one link whose accessible name is the offer title`() {
+        stubThreeLiveOffers()
+        val cards = render(get("/")).select("[data-home-offers-group] .offer-row")
+
+        assertEquals(3, cards.size)
+        cards.forEach { card ->
+            val links = card.select("a")
+            assertEquals(1, links.size)
+            val link = links.first()!!
+            assertTrue(link.hasClass("mandate-card__link"))
+            assertEquals(link, card.selectFirst(".offer-row__title a"))
+            assertTrue(link.text().startsWith("Offre n° "))
+        }
+    }
+
+    @Test
+    fun `AC7 - the home offer card opens its offer without any script`() {
+        stubThreeLiveOffers()
+        val cards = render(get("/")).select("[data-home-offers-group] .offer-row")
+
+        assertEquals(3, cards.size)
+        cards.forEach { card ->
+            assertNull(card.selectFirst("script"))
+            assertNull(card.selectFirst("[onclick]"))
+            val link = assertNotNull(card.selectFirst("a.mandate-card__link"))
+            assertTrue(link.attr("href").startsWith("/"))
+        }
     }
 
     @Test
