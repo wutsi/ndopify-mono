@@ -168,5 +168,4 @@ class PublishedListingViewsTest {
         assertTrue(view.photos.isEmpty())
         assertTrue(view.facts.isNotEmpty())
     }
-
 }

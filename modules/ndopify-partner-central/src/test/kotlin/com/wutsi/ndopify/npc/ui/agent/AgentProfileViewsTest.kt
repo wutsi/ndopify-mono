@@ -6,7 +6,6 @@ import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.service.TenantFixtures
-import com.wutsi.ndopify.npc.ui.listing.FactView
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LISTINGS
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.LOCATIONS
@@ -14,6 +13,7 @@ import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.PERFORMANCES
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.PERFORMANCES_ALL_TIME
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.SPARSE_AGENT
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileFixtures.SPARSE_LISTING
+import com.wutsi.ndopify.npc.ui.listing.FactView
 import com.wutsi.ndopify.refdata.dto.Location
 import org.springframework.web.util.UriComponentsBuilder
 import kotlin.test.Test
