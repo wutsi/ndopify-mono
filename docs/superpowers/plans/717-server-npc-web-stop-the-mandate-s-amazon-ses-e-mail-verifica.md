@@ -228,13 +228,49 @@ MySQL (server).
 
 - [ ] **Step 5: Commit** `refactor(npc): drop the refused e-mail case of the mandate forms` with `Refs #717`.
 
-## Acceptance coverage
+## QA
 
-| AC | Task / test |
-|----|-------------|
-| 1 | Task 2: the profile grep, `SesEmailVerifierHealthDisabledTest`, `SesEmailVerifierHealthEndpointTest` |
-| 2 | Task 1: `CreateMandateEmailEndpointTest` — `creating a mandate never calls the e-mail verifier` |
-| 3 | Task 2 Step 3: the existing mandate-creation and confirmation tests stay green under `verify` |
-| 4 | Task 1 Step 4 grep; `platform/mail/verification` tests unchanged; no migration |
-| 5 | Task 3 and Task 4 rollout tests, existing "another 400 / refusal" tests, the Task 4 grep |
-| 6 | `verify` in Tasks 2, 3 and 4 |
+The profile configures no `qa` block (`qa.ui` / `qa.api` are off), so the criteria the deployed environment can change
+are `manual`, with the reason no runner checks them; AC2, AC4 and AC6 are `covered` by the repository's own tests and
+checks. Run the manual checks on TEST after the deployment.
+
+```yaml
+- ac: AC1
+  type: manual
+  title: The server boots with provider none and no SES health component in TEST
+  expect:
+    - GET <TEST server>/actuator/health answers HTTP 200 with status UP after the deployment.
+    - The deployed TEST configuration has no ndopify.mail.verification.provider=ses override and /actuator/health exposes no sesEmailVerifier component; the TEST profile hides health details, so the response carries only status UP.
+  note: no runner on — the project profile configures no qa.api; the TEST profile hides health details (show-details never), so the provider is checked in the deployed configuration while SesEmailVerifierHealthDisabledTest and SesEmailVerifierHealthEndpointTest pin both provider branches.
+
+- ac: AC2
+  type: covered
+  title: Mandate creation never calls the e-mail verifier, even with provider ses
+  note: the provider ses + mocked EmailVerifier setup exists only in CreateMandateEmailEndpointTest; TEST runs provider none and cannot observe a verifier call, so the endpoint test is the proof.
+
+- ac: AC3
+  type: manual
+  title: A public-form mandate waits for confirmation with its e-mail; a confirmed address is dispatched
+  expect:
+    - Submitting a public form on TEST with a fresh address answers 200 with confirmationRequired true and confirmationTtlHours 72, and the confirmation e-mail arrives in that inbox with the subject "Confirmez votre adresse e-mail — <tenant>" and a confirm-mandate?token= link; the mandate is PENDING_CONFIRMATION.
+    - Submitting with an already-confirmed address answers 200 with confirmationRequired false and no confirmation e-mail arrives; the mandate is PENDING_ASSIGNMENT.
+  note: email — the confirmation e-mail lands in a real inbox; no runner on (the profile configures no qa.api).
+
+- ac: AC4
+  type: covered
+  title: platform/mail/verification is unchanged apart from KDoc; email/server and ClientIp are gone; T_EMAIL_ADDRESS stays
+  note: source tree and migration state — the plan's git greps and mvn verify prove the deleted packages, the untouched platform code and the unchanged tables; TEST cannot alter a merged tree or the immutable migration.
+
+- ac: AC5
+  type: manual
+  title: A 400 on mandate creation shows each form's global message, and no main code but ndopify-dto reads EMAIL_ADDRESS_INVALID
+  expect:
+    - On the public listing page, when POST /v1/mandates answers 400 EMAIL_ADDRESS_INVALID (during the web-first rollout window, or with the response stubbed in DevTools), the "Contacter l'agent" popup stays open showing "Votre demande n'a pas pu être envoyée. Vérifiez vos informations." as its global line, with no e-mail field error and the typed values kept.
+    - In Partner Central, the same 400 on "Trouver un bien" and "Proposer un bien" leaves the review step open with "Envoi impossible pour le moment. Réessayez dans quelques instants.", the pending answers kept and no return to the contact step.
+  note: no runner on — the project profile configures no qa.ui; the 400 is stubbed in the web/npc controller tests, so TEST checks the deployed pages' rendering, and the EMAIL_ADDRESS_INVALID grep stays with Task 4.
+
+- ac: AC6
+  type: covered
+  title: mvn verify passes for ndopify-server, ndopify-web and ndopify-partner-central
+  note: build gate — the three modules' mvn verify runs (ktlint, tests, JaCoCo coverage gate) in CI decide it; a check on TEST adds nothing.
+```
