@@ -147,3 +147,54 @@ git commit -m "feat(npc): make the home page's offer card clickable" -m "Refs #7
 | 5 | Layout and content unchanged | existing three-card home test + bundle test (inset) |
 | 6 | Mandate page unchanged | mandate regression test |
 | 7 | Works without JavaScript | CSS-only link; no script added (review) |
+
+## QA
+
+The profile configures no `qa` block (`qa.ui` / `qa.api` are off), so the browser checks are `manual` with the reason no
+runner checks them; AC4–AC6 are pinned by the module's tests. Run these on TEST after the deployment, signed in as an
+agent who has both received and sent offers on the home page.
+
+```yaml
+- ac: AC1
+  type: manual
+  title: A click anywhere on an offer card opens its offer
+  expect:
+    - On the home page's *Offres* section, clicking the title, status tag, facts line or context line of a received offer card and of a sent offer card opens that offer's page.
+  note: no runner on — the profile configures no qa.ui; the browser confirms the whole-card link the home template and bundle tests pin.
+
+- ac: AC2
+  type: manual
+  title: Hovering an offer card turns its keyline ink and underlines its title
+  expect:
+    - Hovering any home offer card turns its keyline ink and underlines its title, with no fill change and no lift.
+  note: no runner on — the profile configures no qa.ui; hover styles are the shipped .mandate-card rules, observable only in a browser.
+
+- ac: AC3
+  type: manual
+  title: Keyboard focus draws the ring around the whole offer card
+  expect:
+    - Tabbing to an offer card's title link draws the focus ring around the whole card, not around the title text alone.
+  note: no runner on — the profile configures no qa.ui; the :has() focus ring is a browser input state.
+
+- ac: AC4
+  type: covered
+  title: Each offer card has one link named by the offer title
+  note: HomeTemplateTest pins exactly one anchor per home offer card with the offer title as its text; the rendered markup comes from one template and the deployed environment cannot change it.
+
+- ac: AC5
+  type: covered
+  title: The offer card's content and layout are unchanged
+  note: the existing home template test pins the card's lines and order and BundledAssetsTest pins its space-3 inset; the deployed environment cannot change the template or bundle.
+
+- ac: AC6
+  type: covered
+  title: The mandate page's offer rows stay plain cards
+  note: MandateTemplateTest pins that the mandate page's offer rows carry neither mandate-card nor mandate-card__link; the deployed environment cannot change the rendered markup.
+
+- ac: AC7
+  type: manual
+  title: The whole-card click works with JavaScript disabled
+  expect:
+    - With JavaScript disabled in the browser, clicking anywhere on a home offer card still opens that offer's page.
+  note: no runner on — the profile configures no qa.ui; the card is a real link stretched by CSS and no script is added.
+```
