@@ -17,6 +17,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.listing.ListingCards
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
@@ -76,6 +77,7 @@ class VisitControllerTest {
         doReturn(requested()).whenever(visitClient).get(7001)
         doReturn(LISTING).whenever(listingClient).get(3012)
         doReturn(CUSTOMER).whenever(customerClient).get(300)
+        doReturn(VisitFixtures.IMAGES).whenever(listingClient).images(3012)
 
         mvc = MockMvcBuilders
             .standaloneSetup(
@@ -118,8 +120,10 @@ class VisitControllerTest {
         val page = model(result)["page"] as VisitPage
         assertEquals(7001L, page.id)
         assertEquals("Sandrine Eboa", page.customerName)
-        assertEquals("Appartement 3 chambres · Bonapriso", page.listingTitle)
+        assertEquals("Appartement, Bonapriso", page.listing.title)
+        assertEquals("240K\u00A0FCFA", page.listing.amount)
         verify(listingClient).get(3012)
+        verify(listingClient).images(3012)
         verify(customerClient).get(300)
     }
 
@@ -184,10 +188,23 @@ class VisitControllerTest {
         val result = mvc.perform(get("/visits/7001")).andReturn()
 
         val page = model(result)["page"] as VisitPage
-        assertNull(page.listingTitle)
+        assertEquals(ListingCards.unavailable(3012, "/listings/3012?match=9001"), page.listing)
         assertNull(page.address)
         assertNull(page.mapUrl)
+        verify(listingClient, never()).images(any())
         verify(customerClient).get(300)
+    }
+
+    @Test
+    fun `unreadable listing images leave the placeholder and the page renders`() {
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(listingClient).images(3012)
+
+        val result = mvc.perform(get("/visits/7001")).andReturn()
+
+        assertEquals("visit", result.modelAndView?.viewName)
+        val page = model(result)["page"] as VisitPage
+        assertEquals("Photo indisponible", page.listing.photoPlaceholder)
+        assertNull(page.listing.photo)
     }
 
     @Test

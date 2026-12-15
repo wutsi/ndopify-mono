@@ -12,6 +12,8 @@ import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
+import com.wutsi.ndopify.listing.dto.FurnitureType
+import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures.CUSTOMER
@@ -42,6 +44,7 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.ResourceAccessException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
@@ -74,6 +77,7 @@ class VisitTemplateTest {
         doReturn(requested()).whenever(visitClient).get(7001)
         doReturn(LISTING).whenever(listingClient).get(3012)
         doReturn(CUSTOMER).whenever(customerClient).get(300)
+        doReturn(emptyList<ListingImage>()).whenever(listingClient).images(3012)
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -671,5 +675,44 @@ class VisitTemplateTest {
             page.selectFirst(".visit-when__changed")!!.text()
                 .startsWith("Créneau modifié : la demande portait sur le sam. 7 novembre 2026 à 10:30."),
         )
+    }
+
+    @Test
+    fun `the visit's listing is the shared Listing card`() {
+        val page = render(requested())
+        val card = page.selectFirst("[data-listing-card]")!!
+
+        assertEquals(1, card.select("a").size)
+        assertEquals("/listings/3012?match=9001", card.selectFirst("a[data-listing-link]")?.attr("href"))
+        assertEquals("Appartement, Bonapriso", card.selectFirst("[data-listing-title]")?.text())
+        assertEquals(", annonce n° 3012", card.selectFirst("[data-listing-number]")?.text()?.replace('\u00A0', ' '))
+        assertEquals("240K FCFA", card.selectFirst("[data-listing-amount]")?.text()?.replace('\u00A0', ' '))
+        assertEquals("/ mois", card.selectFirst("[data-listing-amount]")?.nextElementSibling()?.text())
+        assertNull(page.selectFirst(".visit-listing"))
+        assertNull(card.selectFirst("[data-listing-status-tag]"))
+        val visible = page.clone()
+        visible.select(".visually-hidden").remove()
+        assertFalse(visible.text().contains("Annonce n°"))
+    }
+
+    @Test
+    fun `a furnished rental and an under-offer listing show their lines`() {
+        doReturn(LISTING.copy(furnitureType = FurnitureType.FULLY_FURNISHED, underOffer = true))
+            .whenever(listingClient).get(3012)
+
+        val card = render(requested()).selectFirst("[data-listing-card]")!!
+
+        assertEquals("Meublé", card.selectFirst("[data-listing-furnished]")?.text())
+        assertEquals("Sous offre", card.selectFirst("[data-listing-status-tag]")?.text())
+    }
+
+    @Test
+    fun `unreadable images show Photo indisponible and the page still renders`() {
+        doThrow(ResourceAccessException("down")).whenever(listingClient).images(3012)
+
+        val page = render(requested())
+
+        assertNotNull(page.selectFirst("[data-visit]"))
+        assertEquals("Photo indisponible", page.selectFirst("[data-listing-hero-placeholder-text]")?.text())
     }
 }

@@ -129,6 +129,9 @@ class VisitController(
         }
 
         val listing = lookup("listing ${visit.listingId} of visit $visitId") { listingClient.get(visit.listingId) }
+        val images = listing?.let {
+            lookup("images of listing ${visit.listingId} of visit $visitId") { listingClient.images(visit.listingId) }
+        }
         val listingAgent = if (listing != null && listing.agentId != agent.id) {
             lookup("agent ${listing.agentId} of visit $visitId") { agentClient.get(listing.agentId) }
         } else {
@@ -141,7 +144,7 @@ class VisitController(
         val tenant = tenantContext.getTenant()
         val formatter = TenantFormatter(tenant)
 
-        val page = VisitViews.of(visit, customer, listing, locations, clock.millis(), tenant, formatter, listingAgent)
+        val page = VisitViews.of(visit, customer, listing, images, locations, clock.millis(), tenant, formatter, listingAgent)
         model.addAttribute("page", page)
         model.addAttribute(CLOSE, closeFor(page, close))
         model.addAttribute(CHECK_IN_LOCKED, session.getAttribute(SESSION_CODE_LOCKED + visitId) == true)
