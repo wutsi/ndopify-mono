@@ -57,7 +57,7 @@ class MandateConfirmationEndpointsTest : AuthorizationAwareEndpointIntegrationTe
     )
 
     @Test
-    fun `a new address waits, gets its e-mail, and the link confirms and dispatches`() {
+    fun `AC3 - a public-form mandate waits for confirmation with its e-mail, the link confirms and dispatches`() {
         val response = create(request)
 
         assertEquals(true, response.confirmationRequired)
@@ -193,7 +193,7 @@ class MandateConfirmationEndpointsTest : AuthorizationAwareEndpointIntegrationTe
     }
 
     @Test
-    fun `an OTP-confirmed address is dispatched directly, with no confirmation e-mail`() {
+    fun `AC3 - an already-confirmed address is dispatched directly, without a confirmation e-mail`() {
         confirmedEmailService.confirm("otp.confirmed@gmail.com")
 
         val response = create(request.copy(email = "otp.confirmed@gmail.com"))
