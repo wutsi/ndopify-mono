@@ -274,3 +274,150 @@ fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView?  //
 - [ ] **Step 2: Run the full verification.** Run `mvn -pl modules/ndopify-dto,modules/ndopify-server,modules/ndopify-partner-central -am verify`. Expected: BUILD SUCCESS, including ktlint, JaCoCo and `page-script-tests`. The server's endpoint tests need the local MySQL and the SMTP server on `localhost:1025`.
 - [ ] **Step 3: Check it in the browser.** Run partner-central (8081) against a local server, and open a mandate with a draft listing, an agent profile and a visit at 390 and 1440 px. Compare each with the prototype: stacked below 640 px, two columns from 640 px, the photo flush with the edges, one link, the focus ring on the card. Then turn JavaScript off and check that the three cards still render.
 - [ ] **Step 4: Commit any fix-ups** with `Refs #721`.
+
+## QA
+
+The profile configures no `qa` block (`qa.ui` / `qa.api` are off), so no runner runs on TEST: every criterion is
+manual, with the reason no runner checks it. Run these checks after deployment with an agent signed in to Partner
+Central; the approved prototype paths are given for the screen checks.
+
+```yaml
+- ac: AC1
+  type: manual
+  title: components.md documents the Listing card and DESIGN.md indexes it
+  expect:
+    - docs/references/design/components.md has the Listing card section with its anatomy and order, status-badge and Meublé rules, layout and Interactive card behaviour.
+    - DESIGN.md's component index has a Listing card row linking to docs/references/design/components.md#listing-card.
+  note: documentation — checked by reading the design docs on the default branch; no runner on.
+
+- ac: AC2
+  type: manual
+  title: The three pages render one shared listing card and clicking anywhere opens the listing
+  expect:
+    - On the mandate page, the agent profile and the visit page, the listing renders as the same card: photo or placeholder, title link, facts, price, Meublé when furnished and status badge.
+    - Clicking the photo or placeholder, title, facts and price row of each card opens the listing; the visit card keeps its ?match= link target.
+    - No old own card layout survives: no "Voir l'annonce" link in the mandate section head, and no separate agent-listing or visit-listing markup.
+  note: no runner on — the profile configures no qa.ui; needs a signed-in browser on all three pages and a click on each area of the card.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC3
+  type: manual
+  title: Each card has exactly one link and no visible Annonce n° text
+  expect:
+    - Each card on the mandate page, agent profile and visit page has exactly one link, and it is the title.
+    - No "Annonce n°" text is visible on any page, and the visit page no longer shows "Annonce n° 3012 · 240K FCFA / mois"; the listing number appears only in the link's visually hidden name.
+    - The mandate section head carries no second link to the listing ("Voir l'annonce" is gone).
+  note: no runner on — the profile configures no qa.ui; needs a signed-in browser on the three pages with a listing in each.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC4
+  type: manual
+  title: The price is tenant-formatted and Meublé shows only for a furnished listing
+  expect:
+    - Each card shows the listing's short price formatted by the tenant's TenantFormatter (for example 235K FCFA with a non-breaking space), with " / mois" only on a rental.
+    - Meublé appears only on a furnished rental; it never shows as Non meublé, never on an unfurnished or sale listing, and furnishing is not repeated in the facts.
+    - The facts line shows rooms, bathrooms and area only.
+  note: no runner on — the profile configures no qa.ui; needs furnished and unfurnished rentals and a sale listing.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC5
+  type: manual
+  title: A Publiée listing shows no badge and every other status shows its badge
+  expect:
+    - A published listing not under offer shows no status badge on any of the three pages.
+    - A draft shows Brouillon on the mandate page; each other status shows its badge (À corriger, En vérification, Vérifiée, Sous offre, Fermée, En attente), and Sous offre is shown for a published listing whose mandate is under offer.
+  note: no runner on — the profile configures no qa.ui; needs listings in each status, including an under-offer published listing, on the applicable pages.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC6
+  type: manual
+  title: The mandate page shows Modifier l'annonce on a draft only
+  expect:
+    - On the mandate page with a draft listing, the L'annonce section head shows "Modifier l'annonce".
+    - On a sent, verified, published, under-offer or closed listing, the section head shows no button; "Voir l'annonce" is gone on every status.
+  note: no runner on — the profile configures no qa.ui; needs mandate pages with a draft and a non-draft listing.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC7
+  type: manual
+  title: The card works without JavaScript and follows the Interactive card hover and focus rules
+  expect:
+    - With JavaScript disabled, the three pages render the listing card server-side with photo or placeholder, title link, facts, price, Meublé and badge, and clicking anywhere on the card opens the listing.
+    - Hovering the card turns the keyline to ink and underlines the title; keyboard Tab focuses the ring on the card (and the link keeps its own ring where :has() is unsupported); there is no fill change and no lift.
+  note: no runner on — the profile configures no qa.ui; needs a browser with JavaScript disabled plus hover and keyboard checks on the three pages.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC8
+  type: manual
+  title: A draft mandate's card title is the generated title, never Annonce n°
+  expect:
+    - On the mandate page with a draft listing (no published title), the card's title link reads the generated title (short type then neighbourhood else city, for example Appartement, Bonapriso), never Annonce n° 501.
+    - The same generated title rule applies to every status on the mandate page, agent profile and visit page; no "Annonce n°" text is visible.
+  note: no runner on — the profile configures no qa.ui; needs a draft listing on a mandate page and a listing on the other two pages.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC9
+  type: manual
+  title: An unreadable listing still renders the card with Photo indisponible and the fallback title
+  expect:
+    - When the listing cannot be loaded on the mandate page or the visit page, the card still renders as one link to the listing with the Photo indisponible placeholder and the fallback title Annonce.
+    - The card shows no facts, price, Meublé or status badge, and the rest of the page still renders.
+    - The visit card keeps its ?match= link target.
+  note: no runner on — the profile configures no qa.ui; needs the listing read forced to fail on a mandate and a visit page.
+  prototype: docs/prototype/partner-central/v2/visit.html
+
+- ac: AC10
+  type: manual
+  title: A sale listing has no " / mois" and never shows Meublé
+  expect:
+    - A sale listing's card shows the tenant-formatted sale price (for example 45M FCFA) with no " / mois".
+    - No Meublé line shows on a sale listing, even a legacy furnished one, and furnishing is not shown in the facts.
+    - The sale card keeps the same title, facts and badge rules as a rental.
+  note: no runner on — the profile configures no qa.ui; needs a sale listing on the mandate page, agent profile or visit page, including a legacy furnished sale.
+  prototype: docs/prototype/partner-central/v2/agent.html
+
+- ac: AC11
+  type: manual
+  title: An under-offer published listing shows the Sous offre badge on all three pages
+  expect:
+    - On the agent profile, a published listing whose mandate is under offer shows the Sous offre badge, while a plain published listing shows no badge.
+    - The mandate page and the visit page show the Sous offre badge on the card of a published listing whose mandate is under offer.
+  note: no runner on — the profile configures no qa.ui; needs an under-offer mandate's published listing on the agent profile, mandate page and visit page.
+  prototype: docs/prototype/partner-central/v2/agent.html
+
+- ac: AC12
+  type: manual
+  title: An unreadable visit images read shows Photo indisponible and the page still renders
+  expect:
+    - On the visit page, when the listing's images cannot be read, the card shows the Photo indisponible placeholder (house icon and words) and no broken image.
+    - The card keeps one link to the listing and the rest of the visit page (facts, price, Meublé, badge and other sections) still renders.
+  note: no runner on — the profile configures no qa.ui; needs the images read forced to fail on a visit page.
+  prototype: docs/prototype/partner-central/v2/visit.html
+
+- ac: AC13
+  type: manual
+  title: Below 640 px the card is stacked with the photo on top at full width
+  expect:
+    - At a viewport under 640 px (390 px), the photo or placeholder is on top at the full card width, 3/2, flush with the card's edges, with the details below.
+    - No details sit beside the photo and no horizontal scroll appears.
+  note: no runner on — the profile configures no qa.ui; needs the three pages at a 390 px viewport.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC14
+  type: manual
+  title: From 640 px the card has two columns with a 14rem photo column
+  expect:
+    - At 640 px and above (768 and 1440 px), the card has two columns: the photo fills a 14rem column edge to edge, top to bottom (at least its 3/2 height, cropped), and the details sit beside it.
+    - The photo is flush with the card's edges and the details carry the card inset.
+  note: no runner on — the profile configures no qa.ui; needs the three pages at 640, 768 and 1440 px.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+
+- ac: AC15
+  type: manual
+  title: The details keep title, facts, then one wrapping price, Meublé and badge row
+  expect:
+    - At every width the details are the title, then the facts (rooms, bathrooms, area), then one row holding the price with the amount bold, Meublé when furnished and the status badge.
+    - The row wraps as one row without overflow; below 640 px the photo is never beside the text, and above 640 px there is no third column.
+  note: no runner on — the profile configures no qa.ui; needs the three pages at 390, 640, 768 and 1440 px.
+  prototype: docs/prototype/partner-central/v2/mandate.html
+```
