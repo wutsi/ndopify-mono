@@ -1558,6 +1558,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `performance.html` (#713) | **Total value of closed deals on Ma performance**: each active Location/Vente card gains `Total des locations` / `Total des ventes` immediately after *Clôturés* and before *Visites réalisées*, tenant-formatted short money (bold `--color-fg`, no-wrap); the new `?state=zero-closed` state shows an active Location with a `0 FCFA` total, zero-denominator rates `—` / `0 sur 0`, and inactive Vente *Aucune activité* without a total row. |
 | `mandate.html`, `agent.html`, `visit.html`, `assets/css/partner-central.css`, `assets/css/home.css`, `assets/css/agent.css`, `assets/css/visit.css`, `assets/js/partner-central.js`, `assets/js/agent.js`, `assets/js/visit.js`, `assets/images/listing-photo-{1,2,3}.svg` (#721) | **One Listing card** (`.listing-card`, defined once in `partner-central.css`; DESIGN.md › *Listing card*) on the mandate page's *L'annonce*, the agent profile's *Ses annonces* and the visit page, replacing `.listing-summary`, `.agent-listing` and `.visit-listing` (their CSS removed). An Interactive card: the hero photo (3/2) or the *Aucune photo* / *Photo indisponible* placeholder; the title, the card's only link (the generated title, short type then neighbourhood, a draft included; *Annonce* when the listing can't be read), with a visually hidden *, annonce n° …* suffix and no visible number; the facts line (rooms, bathrooms, area, no furnishing); then the short price (*300K FCFA / mois*, a sale *250M FCFA*), *Meublé* only when furnished (never *Non meublé*, never on a sale) and the status badge for every status but *Publiée* (*Fermée* neutral for a closed listing). Laid out as the #632 mandate card: the photo flush with the card's edges (no inset, `overflow: hidden`), stacked on top at full width (3/2) below 640 px, filling a `14rem` column edge to edge from 640 px with the details in the other column; the price, *Meublé* and badge in one wrapping row under the facts at every width. The mandate head keeps *Modifier l'annonce* on a draft only; *Voir l'annonce* goes. The visit page loses its *Annonce n° … · price* meta line. agent.html now links `home.css` and `listing.css` (`.status-tag`, `.listing-facts`), as the production bundle does. Stand-in photos are SVG placeholders. Samples: `mandate.html?id=203&listing=draft|rejected|sent|verified|published|underoffer|closed|unavailable`, `&furnished=1`, `&images=unavailable`; `mandate.html?id=301&listing=published` (a sale); `agent.html?id=1001` (page 1: furnished, *Sous offre*, a sale without a photo; `&page=2`), `agent.html?id=1002` (none); `visit.html?id=7001`, `&images=unavailable`, `&listing=unavailable`, `visit.html?id=7005` (a listing without a photo). |
 | `index.html`, `assets/js/partner-central.js` (#724) | **Ended offers stay 3 days on the Espace agent home.** *Offres* keeps every ended offer within the grace window (3 days by default, configurable) after every live card of its group, with its existing pill, tone and date wording: expired (*Expirée* `warning`, `expirée le <tenant date>`), buyer-refused (*Refusée par votre client* `warning`, `refusée le …`), owner-refused (*Refusée* `warning` on *Envoyées* / `neutral` on *Reçues*, `refusée le …` / `refus le …`), withdrawn (*Retirée* `neutral`, `retirée le …`), competing closure (*Refusée* `neutral`, `fermée le …` on *Envoyées* / `fermée par l'acceptation d'une autre offre · fermée le …` on *Reçues*), closed at its price (*Clôturée* `success`, `clôturée le …`) and fallen-through (*Annulée* `error`, `Sans suite le …` on *Envoyées* / `sans suite le … · <reason>` on *Reçues*). The window is measured from the offer's ending date. *Reçues* shows only ended offers that reached the listing's agent (owner-stage expiry, owner refusal, competing closure, ended accepted deal); buyer refusal, withdrawal and buyer-stage expiry stay in *Envoyées*; own-inventory appears once in *Envoyées*. Intro copy: *Les négociations reçues et envoyées. Les offres terminées restent visibles 3 jours après leur fin.* The triage count *N offre(s) à suivre* counts every card shown (live + ended); `?offers=ended-only` leaves only the in-window ended cards (section and count remain: 12), hides live cards and any group left empty; `?offers=empty` and `?offers=unavailable` unchanged. Samples — *Reçues* ended: **OFF-2026-000049** (Expirée, 285K, 15 déc.), **OFF-2026-000052** (Refusée neutral, 295K, refus 14 déc.), **OFF-2026-000050** (Refusée neutral, 310K, fermée par acceptation 14 déc.), **OFF-2026-000041** (Clôturée, 260K, 13 déc.), **OFF-2026-000043** (Annulée, 250K, sans suite 13 déc. · Le bien n'est plus disponible); *Envoyées* ended: **OFF-2026-000054** (Refusée par votre client, 235K, 15 déc.), **OFF-2026-000040** (Expirée buyer-stage, 230K, 14 déc.), **OFF-2026-000053** (Retirée, 240K, 14 déc.), **OFF-2026-000055** (Refusée warning, 225K, 14 déc.), **OFF-2026-000056** (Refusée neutral, 245K, fermée 14 déc.), **OFF-2026-000057** (Clôturée, 250K, 13 déc.), **OFF-2026-000058** (Annulée, 220K, Sans suite 13 déc.). Each card links to its existing offer-page state. No new component, variant, token or CSS. |
+| `index.html`, `assets/js/visit.js`, `README.md` (#726) | **Recent ended visits on the Espace agent home**: the *Visites* section keeps an expired visit for 3 days after its expiry instant (`max(createdAt + 48 h, requestedAt)`, inclusive) and a completed visit for 3 days after `checkedOutAt` (inclusive), in two read-only groups after the open/upcoming visits and their fold: **Expirées** then **Terminées**, newest ended first, omitted when empty. Each card is the shipped `.visit-card` with the linked customer name (to `visit.html?id=…`), the existing status tag *Expirée* (`neutral`) / *Terminée* (`success`), its date line (expired: the requested slot; completed: the scheduled slot, relative today wording like the existing cards) and its listing line (type · title · neighbourhood) — **no countdown and no confirm/change control**. Cancelled, no-show, stale REQUESTED / CONFIRMED, expired or completed older than 72 h, and COMPLETED without `checkedOutAt` never enter either grace group; the triage counts *visites à confirmer* / *visites aujourd'hui* stay on open visits only; the empty state appears only when every group is empty; a failed listing read keeps `type · Annonce n° <id>` and a failed customer read keeps `Client`. Fixtures 7026 (expired 4 days ago) and 7027 (completed 5 days ago) prove exclusion. Review switches: `?visits=empty`, `?visits=expired-empty`, `?visits=completed-empty`, `?visits=partial` (grace cards only fall back to *Client* and *Annonce n° <id>*). No CSS, component or token added. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -1646,6 +1647,66 @@ until #495 deletes the deprecated wizard's code: it is the legacy closure 315 re
 prototype's dates are relative to the day it is opened; the copy is the analyst's and the approved design's, verbatim,
 with the no-break spaces the typography needs.
 
+To review #726 (recent expired and completed visits on the Espace agent home), open `index.html` and scroll to
+*Visites*. It shows the open groups first (*À confirmer*, *En cours*, the day-grouped upcoming visits and *Voir les 4
+autres visites*), then the two read-only grace groups: **Expirées** (Cédric Nana, *Expirée* neutral) and **Terminées**
+(Danielle Owona, Clarisse Moukouri in video, Boris Kamga; *Terminée* success), newest ended first. The static HTML
+carries the default grace cards, so the section works without JavaScript; `visit.js` re-renders it and switches the
+states. Fixtures 7026 (expired 4 days ago) and 7027 (completed 5 days ago) render nowhere, as do the existing
+cancelled (7013/7014/7016) and no-show (7017/7018/7024) visits and a stale request or confirmed visit past its window;
+the existing sample 7010 is at the 3-day boundary and shows only before 15:36 local. One URL per state:
+
+| URL | State |
+|---|---|
+| `index.html` | Default: *Expirées* (7015) and *Terminées* (7012, 7023, 7011) below the open visits, each card linking to its visit page with tag, date and listing lines, no timer and no actions; triage counts unchanged (open visits only). |
+| `index.html?visits=empty` | Every group omitted; only the existing empty sentence *Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.* |
+| `index.html?visits=expired-empty` | No *Expirées* group; *Terminées* stays. |
+| `index.html?visits=completed-empty` | No *Terminées* group; *Expirées* stays. |
+| `index.html?visits=partial` | Grace cards only degrade: *Client* as the linked name, `Sur place · Annonce n° 3012` / `Visite vidéo · Annonce n° 3012` as the listing line; open cards unchanged. |
+
+Journey (UX-1). The module's journey map (revision 2026-10-11) maps sign-up, login and KYC and fixes the audience:
+field agents on Android, short French sentences, vouvoiement, whose core fear is being bypassed. The visit queue of the
+home is not drawn on the map itself; its approved design is the existing *Visites* section, which this story extends
+for the minutes after a visit ends. The agent — Serge/Aïcha between visits — opens the home to decide what needs an
+answer now; a visit that expired or ended yesterday is no longer work, but its outcome (who came, which property, that
+the request lapsed) must stay readable for a few days instead of vanishing on the next refresh. The risk points: an
+agent who mistakes an ended card for something still to do (answered by the read-only card, its status tag in words,
+the absence of countdown and confirm/change controls, and its place after the open groups), and an agent who cannot
+retrieve the visit's page (answered by the customer name still linking to `visit.html?id=…`, as every visit card).
+The map owner should record this home visit-queue extension from this note.
+
+States (UX-2). Default: requested (*À confirmer*), ongoing (*En cours*), day-grouped upcoming and the fold, then
+*Expirées* and *Terminées* — each grace card with its linked customer, status tag (*Expirée* neutral / *Terminée*
+success), date line and listing line, no timer or actions. Empty: `?visits=empty` hides every group and shows the
+existing sentence. Each grace group omitted when empty: `?visits=expired-empty` and `?visits=completed-empty`. Older
+ended visits (7026/7027) and cancelled/no-show (7013/7014/7016/7017/7018/7024) omitted; stale REQUESTED / CONFIRMED
+past their window never enter the grace groups; COMPLETED without `checkedOutAt` is guarded out. Partial: failed
+listing read keeps the type and *Annonce n° <id>*, failed customer read keeps *Client* (`?visits=partial`); a failed
+visit read remains the existing server-rendered unavailable warning with no group, not redesigned; loading: none
+(server-rendered page); denied: an unverified agent still sees no *Visites* section. Narrow: 390 px with no
+horizontal scroll; 768 and 1440 px; the default static render works without JavaScript and every card is a real link.
+
+Critique (UX-4). `impeccable detect` on rendered `index.html` at 390×844, 768×1024 and 1440×900 returns only the
+project-wide findings recorded since #358 — white on `--primary` at 4.12:1 (DESIGN.md's own brand token) and
+Montserrat as the primary face (DESIGN.md's brand face) — plus, at 390 px only, the pre-existing straggler *fermeture.*
+in the *Mes mandats* intro, outside the *Visites* section. The static file scan returns the same 34 warnings as the
+baseline (cramped `.review__item` insets, the two `src`-less agent-photo placeholders, the brand contrast and font);
+no new finding. Render checks at all three widths: `scrollWidth == clientWidth` on the page and in the section, no
+child overflowing its box; the grace cards' tag always carries its word, their name link covers the card with the
+shipped focus ring, and their date/listing lines wrap as words at 390 px. Walked as Aïcha/Serge (one-handed phone:
+ended groups sit after the actionable ones, read without a tap), as Sam (h3 groups, real anchors in reading order,
+status in words, no hidden action controls) and as Casey (interrupted: the grace window holds the outcome for 3 days
+without a timer; the empty, single-group-empty and partial states stay legible). Left standing: the two project-wide
+findings and the pre-existing *Mes mandats* straggler above. No new CSS, component or token was added.
+
+Assumptions: the grace window is a fixed rolling 72 h, inclusive at `now − 72 h`; only `EXPIRED` (expiry instant
+`max(createdAt + 48 h, requestedAt)`) and `COMPLETED` with `checkedOutAt` earn it; read-only means no confirm/change
+control and no countdown, while the customer name still links to the visit page. Between the two grace groups
+*Expirées* precedes *Terminées* and each sorts newest ended first; the expired card's date line is the requested slot,
+the completed card's is the scheduled slot (relative *Aujourd'hui · HH:MM* like the existing cards). The prototype's
+`?visits=empty|expired-empty|completed-empty|partial` are review switches, not routes; production keeps its existing
+unavailable warning and unverified-agent gate. The fixtures are synthetic (PRIV-19): 7026 and 7027 demonstrate
+exclusion by age, and `visit.js` also guards a COMPLETED visit with no `checkedOutAt` out of the grace group.
 
 ## To review #724 — ended offers stay 3 days on the home
 

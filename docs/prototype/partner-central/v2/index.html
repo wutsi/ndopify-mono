@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="assets/css/visit.css?v=3">
     <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
     <script src="assets/js/partner-central.js?v=20261215b" defer></script>
-    <script src="assets/js/visit.js?v=4" defer></script>
+    <script src="assets/js/visit.js?v=5" defer></script>
 </head>
 <body data-page="agent-home">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -631,9 +631,13 @@
                 whole date), the next four and the rest folded behind "Voir les N autres visites". Each compact card
                 says the type before the listing ("Sur place", "Visite vidéo": a WhatsApp video call from the
                 property); the visit's page carries what to do next. A group without visits isn't shown; without any,
-                the section says so. Done, cancelled, expired and missed visits leave the list (their page stays, from
-                the mandate). PROTOTYPE: visit.js's VISITS (dates relative to the page load), as changed on visit.html;
-                ?visits=empty shows the empty state.
+                the section says so. #726: expired and completed visits stay visible for 3 days after expiry / check-out
+                in their own read-only groups ("Expirées", then "Terminées"), newest ended first: status tag, linked
+                customer, date and listing lines, no countdown and no confirm/change control. Cancelled, no-show and
+                stale visits never enter them. PROTOTYPE: visit.js's VISITS (dates relative to the page load), as changed
+                on visit.html; ?visits=empty hides every group for the empty state, ?visits=expired-empty and
+                ?visits=completed-empty omit one grace group, ?visits=partial shows the grace cards with *Client* and
+                *Annonce n° <id>* when the customer and listing reads fail.
             -->
             <section class="home-section" aria-labelledby="visits-title" data-visits-section>
                 <h2 id="visits-title">Visites</h2>
@@ -701,6 +705,80 @@
                     <summary data-visit-more-label></summary>
                     <div data-visit-more-groups></div>
                 </details>
+
+                <!-- #726: read-only ended visits, kept 3 days after expiry / check-out. Static default matches the
+                     in-window samples; visit.js re-renders both groups and hides an empty one. -->
+                <div class="visit-group" data-visit-group="expired">
+                    <h3 class="visit-group__title">Expirées</h3>
+                    <ul class="assignments visit-cards" data-visit-list>
+                        <li class="mandate-card visit-card" data-visit-card data-visit-id="7015">
+                            <article aria-labelledby="visit-7015-title">
+                                <div class="assignment__head">
+                                    <h4 id="visit-7015-title" class="assignment__type">
+                                        <a class="mandate-card__link" href="visit.html?id=7015" data-visit-link>Cédric Nana</a>
+                                    </h4>
+                                    <p class="status-tag status-tag--neutral" data-visit-tag>Expirée</p>
+                                </div>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-visit-when>lun. 14 décembre 2026 à 10h00</span>
+                                </p>
+                                <p class="visit-card__listing" data-visit-listing>Sur place · Appartement 3 chambres · Bonanjo</p>
+                            </article>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="visit-group" data-visit-group="completed">
+                    <h3 class="visit-group__title">Terminées</h3>
+                    <ul class="assignments visit-cards" data-visit-list>
+                        <li class="mandate-card visit-card" data-visit-card data-visit-id="7012">
+                            <article aria-labelledby="visit-7012-title">
+                                <div class="assignment__head">
+                                    <h4 id="visit-7012-title" class="assignment__type">
+                                        <a class="mandate-card__link" href="visit.html?id=7012" data-visit-link>Danielle Owona</a>
+                                    </h4>
+                                    <p class="status-tag status-tag--success" data-visit-tag>Terminée</p>
+                                </div>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-visit-when>lun. 14 décembre 2026 à 17h30</span>
+                                </p>
+                                <p class="visit-card__listing" data-visit-listing>Sur place · Appartement 3 chambres · Bonapriso</p>
+                            </article>
+                        </li>
+                        <li class="mandate-card visit-card" data-visit-card data-visit-id="7023">
+                            <article aria-labelledby="visit-7023-title">
+                                <div class="assignment__head">
+                                    <h4 id="visit-7023-title" class="assignment__type">
+                                        <a class="mandate-card__link" href="visit.html?id=7023" data-visit-link>Clarisse Moukouri</a>
+                                    </h4>
+                                    <p class="status-tag status-tag--success" data-visit-tag>Terminée</p>
+                                </div>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-visit-when>dim. 13 décembre 2026 à 18h00</span>
+                                </p>
+                                <p class="visit-card__listing" data-visit-listing>Visite vidéo · Appartement 3 chambres · Bonapriso</p>
+                            </article>
+                        </li>
+                        <li class="mandate-card visit-card" data-visit-card data-visit-id="7011">
+                            <article aria-labelledby="visit-7011-title">
+                                <div class="assignment__head">
+                                    <h4 id="visit-7011-title" class="assignment__type">
+                                        <a class="mandate-card__link" href="visit.html?id=7011" data-visit-link>Boris Kamga</a>
+                                    </h4>
+                                    <p class="status-tag status-tag--success" data-visit-tag>Terminée</p>
+                                </div>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-visit-when>dim. 13 décembre 2026 à 11h00</span>
+                                </p>
+                                <p class="visit-card__listing" data-visit-listing>Sur place · Appartement 4 chambres · Bonanjo</p>
+                            </article>
+                        </li>
+                    </ul>
+                </div>
 
                 <p class="assignments__empty" hidden data-visits-empty>
                     Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.
