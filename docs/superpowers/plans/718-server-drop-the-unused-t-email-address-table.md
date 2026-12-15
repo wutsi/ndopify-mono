@@ -114,12 +114,38 @@ changes, because #717 already deleted `email/server/`.
   `Refs #718`. Put three lines at the top of the PR body: "Merge only after #717 is confirmed live in PROD", "rollback
   floor: #717's release", and "DATA-7: run on an empty and a populated schema".
 
-## Acceptance coverage
+## QA
 
-| AC | Task 1 step / test |
-|----|--------------------|
-| 1 | Step 2 `the e-mail verification cache table is dropped`; Step 5 local run on the populated schema |
-| 2 | Step 4 `IF EXISTS`; Step 5 `verify` (the clean schema migrates once per run) |
-| 3 | Step 5 grep |
-| 4 | Step 5 `AGENTS.md` grep |
-| 5 | Step 5 `mvn -pl modules/ndopify-server -am verify` |
+The profile configures no `qa` block (`qa.ui` / `qa.api` are off), so the criterion the deployed environment can change
+is `manual`, with the reason no runner checks it; AC2–AC5 are `covered` by the repository's own tests and checks. Run
+the manual check on TEST after the deployment.
+
+```yaml
+- ac: AC1
+  type: manual
+  title: T_EMAIL_ADDRESS and its index are gone after Flyway migrates, and the server starts
+  expect:
+    - After the deployment, GET <TEST server>/actuator/health answers HTTP 200 with status UP.
+    - The TEST database has no T_EMAIL_ADDRESS row in information_schema.tables for DATABASE(), its index I_EMAIL_ADDRESS_expires_at is gone, and flyway_schema_history records the new drop script as applied.
+  note: no runner on — the profile configures no qa.api; the migration runs at boot on the deployed TEST database, while EmailAddressTableDropTest pins the table's absence on the test schema and Task 1 Step 5 boots the app on a populated schema.
+
+- ac: AC2
+  type: covered
+  title: The drop script succeeds when T_EMAIL_ADDRESS is already gone
+  note: the DROP TABLE IF EXISTS statement handles an absent table; only a hand-cleaned schema triggers that path and the deployed TEST cannot make the SQL behave differently, so a check there adds nothing.
+
+- ac: AC3
+  type: covered
+  title: git grep T_EMAIL_ADDRESS on the modules tree names only V21, V42 and the drop script
+  note: source tree — the plan's Task 1 Step 5 grep proves which files still name the table; the deployed environment cannot alter a merged tree or the immutable V21 and V42 scripts.
+
+- ac: AC4
+  type: covered
+  title: modules/ndopify-server/AGENTS.md no longer mentions the verification cache
+  note: documentation — the Task 1 Step 5 grep on the server AGENTS.md proves the cache is gone from the merged tree; the deployed environment cannot change a doc file.
+
+- ac: AC5
+  type: covered
+  title: mvn -pl modules/ndopify-server -am verify passes
+  note: build gate — Task 1 Step 5 and CI run ktlint, the suite on a clean-and-migrated schema and the JaCoCo coverage gate; a check on TEST adds nothing.
+```
