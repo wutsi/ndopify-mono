@@ -3384,6 +3384,32 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC6 - the mandate page offer rows stay plain cards`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+                finalPrice = 235000,
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(
+            listOf(
+                receivedSummary(OfferStatus.OWNER_APPROVED, id = 8010),
+                receivedSummary(OfferStatus.OWNER_REFUSED, id = 8011),
+            ),
+        ).whenever(offerClient).searchByListingMandate(201L)
+
+        val rows = render(get("/mandates/201")).select("[data-offers-received-list] .offer-row")
+
+        assertEquals(2, rows.size)
+        rows.forEach { row ->
+            assertFalse(row.hasClass("mandate-card"))
+            assertNull(row.selectFirst(".mandate-card__link"))
+        }
+    }
+
+    @Test
     fun `an admin reads the cards' offers without Ouvrir et transmettre`() {
         publishedListing()
         doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)

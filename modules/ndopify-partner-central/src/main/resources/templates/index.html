@@ -231,10 +231,11 @@
 
                 <div class="home-offers" data-home-offers-group="received" th:if="${!#lists.isEmpty(offers.received)}">
                     <h3 class="home-offers__title">Reçues</h3>
+                    <!--/* #720: an Interactive card like the visit card (mandate-card on the li, mandate-card__link on the title); the home-offers rule keeps its space-3 inset. */-->
                     <ul class="offer-list">
-                        <li class="offer-row" th:each="o : ${offers.received}">
+                        <li class="offer-row mandate-card" th:each="o : ${offers.received}">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a th:href="@{${o.href}}" th:text="${o.title}">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h4>
+                                <h4 class="offer-row__title"><a class="mandate-card__link" th:href="@{${o.href}}" th:text="${o.title}">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h4>
                                 <span th:class="|status-tag status-tag--${o.tag.style}|" th:text="${o.tag.label}">À transmettre</span>
                             </div>
                             <p class="offer-row__facts" th:text="${o.facts}">accord de l'acheteur le 10 déc. 2026</p>
@@ -246,9 +247,9 @@
                 <div class="home-offers" data-home-offers-group="sent" th:if="${!#lists.isEmpty(offers.sent)}">
                     <h3 class="home-offers__title">Envoyées</h3>
                     <ul class="offer-list">
-                        <li class="offer-row" th:each="o : ${offers.sent}">
+                        <li class="offer-row mandate-card" th:each="o : ${offers.sent}">
                             <div class="offer-row__head">
-                                <h4 class="offer-row__title"><a th:href="@{${o.href}}" th:text="${o.title}">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h4>
+                                <h4 class="offer-row__title"><a class="mandate-card__link" th:href="@{${o.href}}" th:text="${o.title}">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h4>
                                 <span th:class="|status-tag status-tag--${o.tag.style}|" th:text="${o.tag.label}">Brouillon</span>
                             </div>
                             <p class="offer-row__facts" th:text="${o.facts}">à envoyer à votre client · brouillon du 9 déc. 2026</p>

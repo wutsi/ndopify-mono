@@ -137,6 +137,46 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun `AC1 - the home offer card is covered by its title link`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(
+            Regex("\\.mandate-card__link::?after\\{[^}]*inset:0").containsMatchIn(css),
+            "the title link covers the card",
+        )
+    }
+
+    @Test
+    fun `AC2 - hovering a home offer card turns its keyline ink and underlines its title`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val hover = Regex("\\.mandate-card:hover\\{([^}]*)\\}").find(css)?.groupValues?.get(1) ?: ""
+        assertTrue(hover.contains("border-color:var(--color-fg)"), "the keyline turns ink")
+        assertFalse(
+            hover.contains("background") || hover.contains("transform") || hover.contains("box-shadow"),
+            "no fill change and no lift",
+        )
+        assertTrue(
+            Regex("\\.mandate-card:hover \\.mandate-card__link\\{[^}]*text-decoration:underline").containsMatchIn(css),
+            "the title underlines on card hover",
+        )
+    }
+
+    @Test
+    fun `AC3 - keyboard focus draws the focus ring on the home offer card`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(css.contains(".mandate-card:has(.mandate-card__link:focus-visible)"), "the focus ring is on the card")
+    }
+
+    @Test
+    fun `AC5 - the home offer card keeps its space-3 inset under the interactive card`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(
+            Regex("\\[data-page=\"?agent-home\"?\\] \\.home-offers \\.offer-row\\{padding:var\\(--space-3\\)\\}")
+                .containsMatchIn(css),
+            "the home offer card keeps its space-3 inset over .mandate-card's",
+        )
+    }
+
+    @Test
     fun jsBundleHasTheSharedScripts() {
         val js = resource("public/assets/dist/app.min.js")
         assertTrue(js.length > 10_000, "js bundle is ${js.length} bytes")
