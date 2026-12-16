@@ -480,6 +480,26 @@ class VisitService(
             if (request.statuses.isNotEmpty()) {
                 predicates.add(root.get<Any>("status").`in`(request.statuses))
             }
+            request.endedFrom?.let { ended ->
+                val since = Date.from(ended)
+                val expiredSince = Date(since.time - policy.expireAfter.toMillis())
+                predicates.add(
+                    cb.or(
+                        cb.and(
+                            cb.equal(root.get<VisitStatus>("status"), VisitStatus.EXPIRED),
+                            cb.or(
+                                cb.greaterThanOrEqualTo(root.get<Date>("createdAt"), expiredSince),
+                                cb.greaterThanOrEqualTo(root.get<Date>("requestedAt"), since),
+                            ),
+                        ),
+                        cb.and(
+                            cb.equal(root.get<VisitStatus>("status"), VisitStatus.COMPLETED),
+                            cb.greaterThanOrEqualTo(root.get<Date>("checkedOutAt"), since),
+                        ),
+                        cb.not(root.get<VisitStatus>("status").`in`(listOf(VisitStatus.EXPIRED, VisitStatus.COMPLETED))),
+                    ),
+                )
+            }
             request.scheduledFrom?.let { from ->
                 predicates.add(cb.greaterThanOrEqualTo(root.get("scheduledAt"), Date.from(from)))
             }
