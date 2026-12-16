@@ -217,7 +217,7 @@ class HomeControllerTest {
         assertEquals("redirect:/login", result.modelAndView?.viewName)
     }
 
-    // Offres (live offers)
+    // Offres (live and ended offers)
 
     private fun offerSummary(id: Long, status: OfferStatus, listingId: Long, buyer: String) = OfferSummary(
         id = id,
@@ -258,6 +258,26 @@ class HomeControllerTest {
         assertEquals(listOf(8101L), offers.sent.map { it.id })
         assertEquals("Léa Mballa · Appartement · Bonapriso", offers.received.single().context)
         verify(offerClient).home(AGENT.id)
+        verify(listingClient).searchByIds(listOf(3012L, 3013L))
+    }
+
+    @Test
+    fun `ended offers count toward the home count`() {
+        val ended = offerSummary(8102, OfferStatus.OWNER_REFUSED, 3012, "Léa Mballa")
+        val live = offerSummary(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa")
+        doReturn(SearchAgentOffersResponse(received = listOf(ended), sent = listOf(live)))
+            .whenever(offerClient).home(AGENT.id)
+        doReturn(listOf(listingSummary(3012, 301), listingSummary(3013, 302)))
+            .whenever(listingClient).searchByIds(any())
+
+        val result = mvc.perform(get("/")).andReturn()
+        val offers = model(result)["offers"] as HomeOffersView
+
+        assertEquals(2, offers.count)
+        assertEquals(2, model(result)["liveOfferCount"])
+        assertEquals(listOf(8102L), offers.received.map { it.id })
+        assertEquals(listOf(8101L), offers.sent.map { it.id })
+        assertEquals("Léa Mballa · Appartement · Bonapriso", offers.received.single().context)
         verify(listingClient).searchByIds(listOf(3012L, 3013L))
     }
 

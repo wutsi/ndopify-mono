@@ -5,6 +5,7 @@ import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
@@ -31,8 +32,10 @@ class HomeOfferViewsTest {
         buyerSignedAt: Date? = OfferFixtures.DECIDED,
         ownerDecidedAt: Date? = OfferFixtures.DECIDED,
         ownerDeadline: Date? = OfferFixtures.DEADLINE,
+        deadline: Date? = null,
         closedAt: Date? = null,
         closeReason: OfferCloseReason = OfferCloseReason.UNKNOWN,
+        fallThroughReason: OfferFallThroughReason = OfferFallThroughReason.UNKNOWN,
         price: Money = Money(235_000, "XAF", PeriodicityType.MONTHLY),
         listingType: ListingType = ListingType.RENTAL,
     ) = OfferSummary(
@@ -43,6 +46,7 @@ class HomeOfferViewsTest {
         status = status,
         listingType = listingType,
         price = price,
+        deadline = deadline,
         createdAt = createdAt,
         modifiedAt = modifiedAt,
         customerName = customerName,
@@ -51,6 +55,7 @@ class HomeOfferViewsTest {
         ownerDeadline = ownerDeadline,
         closedAt = closedAt,
         closeReason = closeReason,
+        fallThroughReason = fallThroughReason,
     )
 
     private fun view(
@@ -94,21 +99,325 @@ class HomeOfferViewsTest {
     }
 
     @Test
-    fun `only live rows are rendered`() {
-        val ended = listOf(
-            summary(OfferStatus.BUYER_REFUSED, id = 8020),
-            summary(OfferStatus.OWNER_REFUSED, id = 8021),
-            summary(OfferStatus.WITHDRAWN, id = 8022),
-            summary(OfferStatus.EXPIRED, id = 8023),
-            summary(OfferStatus.CLOSED_BY_ACCEPTANCE, id = 8024),
-            summary(OfferStatus.OWNER_APPROVED, id = 8025, closedAt = OfferFixtures.CLOSED),
+    fun `AC1 - ended offers follow live cards in their group`() {
+        val draft = summary(
+            OfferStatus.DRAFT,
+            id = 8100,
+            modifiedAt = days(1),
+            buyerSignedAt = null,
+            ownerDecidedAt = null,
+        )
+        val expired = summary(
+            OfferStatus.EXPIRED,
+            id = 8101,
+            modifiedAt = days(2),
+            ownerDeadline = null,
+            deadline = OfferFixtures.DEADLINE,
+        )
+        val refused = summary(OfferStatus.BUYER_REFUSED, id = 8102, modifiedAt = days(3))
+        val withdrawn = summary(OfferStatus.WITHDRAWN, id = 8103, modifiedAt = days(4))
+        val closed = summary(
+            OfferStatus.OWNER_APPROVED,
+            id = 8104,
+            modifiedAt = days(5),
+            closedAt = days(5),
+            closeReason = OfferCloseReason.DEAL_CLOSED,
         )
 
-        val result = view(received = ended, sent = ended)
+        val result = view(sent = listOf(closed, refused, draft, withdrawn, expired))
 
-        assertTrue(result.empty)
-        assertEquals(0, result.count)
-        assertFalse(result.unavailable)
+        assertEquals(listOf(8100L, 8104L, 8103L, 8102L, 8101L), result.sent.map { it.id })
+        assertEquals("/offers/8100", result.sent.first().href)
+        assertTrue(result.sent.first().title.startsWith("Offre n° OFF-2026-000042 · "))
+        assertEquals("Sandrine Eboa · Appartement · Bonapriso", result.sent.first().context)
+
+        val received = view(
+            received = listOf(
+                summary(
+                    OfferStatus.EXPIRED,
+                    id = 8110,
+                    listingId = otherListing.id,
+                    modifiedAt = days(2),
+                    ownerDeadline = days(1),
+                ),
+            ),
+        ).received.single()
+        assertEquals("/mandates/302/offers-received/8110", received.href)
+        assertEquals("Sandrine Eboa · Appartement · Bonapriso", received.context)
+
+        val missing = view(
+            received = listOf(
+                summary(
+                    OfferStatus.EXPIRED,
+                    id = 8111,
+                    listingId = 9999,
+                    modifiedAt = days(2),
+                    ownerDeadline = days(1),
+                ),
+            ),
+            listings = emptyMap(),
+        ).received.single()
+        assertEquals("/offers/8111", missing.href)
+        assertEquals("Sandrine Eboa", missing.context)
+    }
+
+    @Test
+    fun `AC2 - every ended outcome keeps its existing pill and date line on Envoyées`() {
+        val buyerRefused = summary(OfferStatus.BUYER_REFUSED, id = 8120, modifiedAt = days(1))
+        val expiredBuyer = summary(
+            OfferStatus.EXPIRED,
+            id = 8121,
+            modifiedAt = days(1),
+            ownerDeadline = null,
+            deadline = days(2),
+        )
+        val expiredOwner = summary(
+            OfferStatus.EXPIRED,
+            id = 8122,
+            modifiedAt = days(1),
+            ownerDeadline = days(2),
+            deadline = days(5),
+        )
+        val ownerRefused = summary(
+            OfferStatus.OWNER_REFUSED,
+            id = 8123,
+            ownerDecidedAt = days(3),
+            modifiedAt = days(4),
+        )
+        val withdrawn = summary(OfferStatus.WITHDRAWN, id = 8124, modifiedAt = days(2))
+        val closedByAcceptance = summary(
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+            id = 8125,
+            closedAt = days(3),
+            modifiedAt = days(4),
+        )
+        val dealClosed = summary(
+            OfferStatus.OWNER_APPROVED,
+            id = 8126,
+            closedAt = days(2),
+            modifiedAt = days(1),
+            closeReason = OfferCloseReason.DEAL_CLOSED,
+        )
+        val fallenThrough = summary(
+            OfferStatus.OWNER_APPROVED,
+            id = 8127,
+            closedAt = days(1),
+            modifiedAt = days(1),
+            closeReason = OfferCloseReason.FALL_THROUGH,
+            fallThroughReason = OfferFallThroughReason.PROPERTY_UNAVAILABLE,
+        )
+
+        val byId = view(
+            sent = listOf(
+                buyerRefused,
+                expiredBuyer,
+                expiredOwner,
+                ownerRefused,
+                withdrawn,
+                closedByAcceptance,
+                dealClosed,
+                fallenThrough,
+            ),
+        ).sent.associateBy { it.id }
+
+        assertEquals(OfferRules.tag(OfferStatus.BUYER_REFUSED), byId.getValue(8120).tag)
+        assertEquals(MandateRules.Tag("Refusée par votre client", "warning"), byId.getValue(8120).tag)
+        assertEquals("refusée le " + FORMATTER.date(days(1)), byId.getValue(8120).facts)
+
+        assertEquals(OfferRules.tag(OfferStatus.EXPIRED), byId.getValue(8121).tag)
+        assertEquals("expirée le " + FORMATTER.date(days(2)), byId.getValue(8121).facts)
+        assertEquals("expirée le " + FORMATTER.date(days(2)), byId.getValue(8122).facts)
+
+        assertEquals(MandateRules.Tag("Refusée", "warning"), byId.getValue(8123).tag)
+        assertEquals("refusée le " + FORMATTER.date(days(3)), byId.getValue(8123).facts)
+
+        assertEquals(MandateRules.Tag("Retirée", "neutral"), byId.getValue(8124).tag)
+        assertEquals("retirée le " + FORMATTER.date(days(2)), byId.getValue(8124).facts)
+
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), byId.getValue(8125).tag)
+        assertEquals("fermée le " + FORMATTER.date(days(3)), byId.getValue(8125).facts)
+
+        assertEquals(MandateRules.Tag("Clôturée", "success"), byId.getValue(8126).tag)
+        assertEquals("clôturée le " + FORMATTER.date(days(2)), byId.getValue(8126).facts)
+
+        assertEquals(MandateRules.Tag("Annulée", "error"), byId.getValue(8127).tag)
+        assertEquals("Sans suite le " + FORMATTER.date(days(1)), byId.getValue(8127).facts)
+    }
+
+    @Test
+    fun `AC2 - every ended outcome keeps its existing pill and date line on Reçues`() {
+        val expired = summary(
+            OfferStatus.EXPIRED,
+            id = 8130,
+            listingId = otherListing.id,
+            modifiedAt = days(1),
+            ownerDeadline = days(2),
+            deadline = days(5),
+        )
+        val ownerRefused = summary(
+            OfferStatus.OWNER_REFUSED,
+            id = 8131,
+            listingId = otherListing.id,
+            ownerDecidedAt = days(3),
+            modifiedAt = days(4),
+        )
+        val closedOther = summary(
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+            id = 8132,
+            listingId = otherListing.id,
+            closedAt = days(2),
+            modifiedAt = days(4),
+            closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+        )
+        val closedByBuyer = summary(
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+            id = 8133,
+            listingId = otherListing.id,
+            closedAt = days(2),
+            modifiedAt = days(4),
+            closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
+        )
+        val dealClosed = summary(
+            OfferStatus.OWNER_APPROVED,
+            id = 8134,
+            listingId = otherListing.id,
+            closedAt = days(2),
+            modifiedAt = days(1),
+            closeReason = OfferCloseReason.DEAL_CLOSED,
+        )
+        val fallenThrough = summary(
+            OfferStatus.OWNER_APPROVED,
+            id = 8135,
+            listingId = otherListing.id,
+            closedAt = days(1),
+            modifiedAt = days(1),
+            closeReason = OfferCloseReason.FALL_THROUGH,
+            fallThroughReason = OfferFallThroughReason.FINANCING_DECLINED,
+        )
+
+        val byId = view(
+            received = listOf(expired, ownerRefused, closedOther, closedByBuyer, dealClosed, fallenThrough),
+        ).received.associateBy { it.id }
+
+        assertEquals(MandateRules.Tag("Expirée", "warning"), byId.getValue(8130).tag)
+        assertEquals("expirée le " + FORMATTER.date(days(2)), byId.getValue(8130).facts)
+
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), byId.getValue(8131).tag)
+        assertEquals("refus le " + FORMATTER.date(days(3)), byId.getValue(8131).facts)
+
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), byId.getValue(8132).tag)
+        assertEquals(
+            "fermée par l'acceptation d'une autre offre · fermée le " + FORMATTER.date(days(2)),
+            byId.getValue(8132).facts,
+        )
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), byId.getValue(8133).tag)
+        assertEquals(
+            "votre client a accepté une autre offre · fermée le " + FORMATTER.date(days(2)),
+            byId.getValue(8133).facts,
+        )
+
+        assertEquals(MandateRules.Tag("Clôturée", "success"), byId.getValue(8134).tag)
+        assertEquals("clôturée le " + FORMATTER.date(days(2)), byId.getValue(8134).facts)
+
+        assertEquals(MandateRules.Tag("Annulée", "error"), byId.getValue(8135).tag)
+        assertEquals(
+            "sans suite le " + FORMATTER.date(days(1)) + " · " +
+                OfferRules.fallThroughLabel(OfferFallThroughReason.FINANCING_DECLINED),
+            byId.getValue(8135).facts,
+        )
+
+        val ignored = view(
+            received = listOf(
+                summary(OfferStatus.BUYER_REFUSED, id = 8140, listingId = otherListing.id),
+                summary(OfferStatus.WITHDRAWN, id = 8141, listingId = otherListing.id),
+                summary(
+                    OfferStatus.EXPIRED,
+                    id = 8142,
+                    listingId = otherListing.id,
+                    ownerDeadline = null,
+                    deadline = days(1),
+                ),
+            ),
+        )
+        assertTrue(ignored.empty)
+        assertEquals(0, ignored.count)
+        assertFalse(ignored.unavailable)
+    }
+
+    @Test
+    fun `AC3 - live cards keep their existing order ahead of ended cards`() {
+        val receivedLive = listOf(
+            summary(OfferStatus.WITH_AGENT, id = 8150, listingId = otherListing.id, modifiedAt = days(1)),
+            summary(OfferStatus.WITH_OWNER, id = 8151, listingId = otherListing.id, modifiedAt = days(2)),
+            summary(OfferStatus.OWNER_APPROVED, id = 8152, listingId = otherListing.id, modifiedAt = days(3)),
+        )
+        val receivedEnded = listOf(
+            summary(
+                OfferStatus.EXPIRED,
+                id = 8153,
+                listingId = otherListing.id,
+                modifiedAt = days(10),
+                ownerDeadline = days(1),
+            ),
+            summary(OfferStatus.OWNER_REFUSED, id = 8154, listingId = otherListing.id, modifiedAt = days(10)),
+        )
+        assertEquals(
+            listOf(8150L, 8151L, 8152L, 8154L, 8153L),
+            view(received = receivedEnded + receivedLive).received.map { it.id },
+        )
+
+        val sentLive = listOf(
+            summary(
+                OfferStatus.DRAFT,
+                id = 8160,
+                modifiedAt = days(1),
+                buyerSignedAt = null,
+                ownerDecidedAt = null,
+            ),
+            summary(OfferStatus.BUYER_SIGNED, id = 8161, modifiedAt = days(1)),
+            summary(OfferStatus.OWNER_APPROVED, id = 8162, modifiedAt = days(1)),
+            summary(OfferStatus.BUYER_SIGNED, id = 8163, listingId = otherListing.id, modifiedAt = days(2)),
+            summary(OfferStatus.AWAITING_BUYER, id = 8164, modifiedAt = days(5)),
+            summary(OfferStatus.WITH_AGENT, id = 8165, modifiedAt = days(4)),
+            summary(OfferStatus.WITH_OWNER, id = 8166, modifiedAt = days(3)),
+        )
+        val sentEnded = listOf(
+            summary(
+                OfferStatus.EXPIRED,
+                id = 8167,
+                modifiedAt = days(10),
+                ownerDeadline = null,
+                deadline = days(9),
+            ),
+            summary(OfferStatus.BUYER_REFUSED, id = 8168, modifiedAt = days(9)),
+        )
+        assertEquals(
+            listOf(8160L, 8161L, 8162L, 8164L, 8165L, 8166L, 8163L, 8167L, 8168L),
+            view(sent = sentEnded + sentLive).sent.map { it.id },
+        )
+    }
+
+    @Test
+    fun `AC8 - the ended date lines use the tenant formatter`() {
+        val deadline = OfferFixtures.DEADLINE
+        val card = view(
+            sent = listOf(
+                summary(
+                    OfferStatus.EXPIRED,
+                    id = 8170,
+                    modifiedAt = days(1),
+                    ownerDeadline = null,
+                    deadline = deadline,
+                ),
+            ),
+        ).sent.single()
+
+        assertEquals("expirée le " + FORMATTER.date(deadline), card.facts)
+        assertEquals(
+            "Offre n° OFF-2026-000042 · " +
+                MandateLabels.price(Money(235_000, "XAF", PeriodicityType.MONTHLY), FORMATTER),
+            card.title,
+        )
     }
 
     @Test

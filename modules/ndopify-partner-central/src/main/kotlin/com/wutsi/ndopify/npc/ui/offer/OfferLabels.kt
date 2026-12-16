@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -23,6 +24,16 @@ object OfferLabels {
 
     /** The offer's compact price ("235K FCFA / mois" on a rental, "240M FCFA" on a sale). */
     fun price(offer: OfferSummary, formatter: TenantFormatter): String = MandateLabels.price(offer.price, formatter)
+
+    /**
+     * Why another acceptance closed the offer, worded on the listing's side: the buyer accepting another of his
+     * offers, or another buyer's offer being accepted on the same listing. Shared by the received thread and the
+     * home's ended cards.
+     */
+    fun closeReasonText(reason: OfferCloseReason): String = when (reason) {
+        OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER -> "votre client a accepté une autre offre"
+        else -> "fermée par l'acceptation d'une autre offre"
+    }
 
     /** The offer's step, worded for the card's one line, at the date that step carries (see the class doc). */
     fun date(offer: OfferSummary, formatter: TenantFormatter): String {

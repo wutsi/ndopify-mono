@@ -54,8 +54,8 @@ import java.util.Date
  * The Espace agent (`index.html`), where every agent lands: an invitation to add the photo or the biography while
  * one is missing (the agent doesn't need to see its own profile on each visit), the mandates offered to it
  * ([offers], no section without any), each to accept or decline (see `AssignmentController`), and its mandates in
- * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), its live offers received and
- * sent (*Offres*, [offers]), a landlord's signed one with
+ * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), its offers received and
+ * sent, live and ended within the grace window (*Offres*, [offers]), a landlord's signed one with
  * its listing's status ([listings]) and, once published, its activity ([listingStats]), a signed search with its
  * one-line activity ([mandateStats]). An agent who isn't verified yet gets neither, but a banner leading to the KYC page,
  * worded after its case ([kyc]).
@@ -170,8 +170,8 @@ class HomeController(
             model.addAttribute("assignments", assignments ?: emptyList<AssignmentView>())
             model.addAttribute("assignmentsUnavailable", assignments == null)
 
-            // The live offers: a failed offers read is the section's error, a failed listings read only drops the
-            // property line of each card (loadOfferListings' empty map).
+            // The offers (live and ended): a failed offers read is the section's error, a failed listings read only
+            // drops the property line of each card (loadOfferListings' empty map).
             val offersView = if (homeOffers == null) {
                 HomeOffersView(received = emptyList(), sent = emptyList(), unavailable = true)
             } else {
@@ -330,7 +330,7 @@ class HomeController(
         }
     }
 
-    /** The agent's live offers, received and sent; null when they can't be had (the section then says so). */
+    /** The agent's offers (live and ended), received and sent; null when they can't be had (the section then says so). */
     private fun loadHomeOffers(agent: Agent): SearchAgentOffersResponse? =
         try {
             offerClient.home(agent.id)

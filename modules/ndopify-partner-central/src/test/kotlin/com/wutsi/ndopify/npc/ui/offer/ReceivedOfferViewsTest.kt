@@ -336,6 +336,38 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
+    fun `the closure wording is shared with the offer labels`() {
+        val section = ReceivedOfferViews.section(
+            listOf(
+                summary(
+                    OfferStatus.CLOSED_BY_ACCEPTANCE,
+                    id = 8009,
+                    closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+                ),
+                summary(
+                    OfferStatus.CLOSED_BY_ACCEPTANCE,
+                    id = 8011,
+                    closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
+                ),
+            ),
+            mandate,
+            FORMATTER,
+        )
+        val rows = section.rows.associateBy { it.id }
+
+        assertEquals("fermée par l'acceptation d'une autre offre", OfferLabels.closeReasonText(OfferCloseReason.OTHER_OFFER_ACCEPTED))
+        assertEquals("votre client a accepté une autre offre", OfferLabels.closeReasonText(OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER))
+        assertEquals(
+            "fermée par l'acceptation d'une autre offre · fermée le " + FORMATTER.date(OfferFixtures.DECIDED),
+            rows.getValue(8009).dateLine,
+        )
+        assertEquals(
+            "votre client a accepté une autre offre · fermée le " + FORMATTER.date(OfferFixtures.DECIDED),
+            rows.getValue(8011).dateLine,
+        )
+    }
+
+    @Test
     fun `the card carries the offer's number, price, date and B's badge`() {
         val card = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER).values.single()
 

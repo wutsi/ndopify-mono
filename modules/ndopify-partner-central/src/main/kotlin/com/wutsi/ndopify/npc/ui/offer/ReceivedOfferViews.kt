@@ -184,7 +184,7 @@ object ReceivedOfferViews {
             // The summary carries no reason: the row keeps the date, the reason stays on B's offer page.
             OfferStatus.OWNER_REFUSED -> "refus le " +
                 (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
-            OfferStatus.CLOSED_BY_ACCEPTANCE -> closeReasonText(offer.closeReason) + " · fermée le " +
+            OfferStatus.CLOSED_BY_ACCEPTANCE -> OfferLabels.closeReasonText(offer.closeReason) + " · fermée le " +
                 (offer.closedAt?.let { formatter.date(it) } ?: changed)
             else -> "reçue le $changed"
         }
@@ -203,11 +203,6 @@ object ReceivedOfferViews {
         fallThrough -> OfferRules.tag(status, forListing = true, fallThrough = true)
         closed -> OfferRules.tag(status, forListing = true, closed = true)
         else -> OfferRules.receivedTag(status)
-    }
-
-    private fun closeReasonText(reason: OfferCloseReason): String = when (reason) {
-        OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER -> "votre client a accepté une autre offre"
-        else -> "fermée par l'acceptation d'une autre offre"
     }
 
     private fun closeReasonLabel(reason: OfferCloseReason): String? = when (reason) {
