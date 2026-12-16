@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
@@ -1059,7 +1060,7 @@ class MandateControllerTest {
         doReturn(MANDATE).whenever(mandateClient).get(201)
         val assigned = mvc.perform(get("/mandates/201")).andReturn()
 
-        verify(visitClient, never()).search(any(), any(), any(), any())
+        verify(visitClient, never()).search(any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     // The match offers (#514, #557: on the cards of Suivi des correspondances, no separate thread)
