@@ -53,6 +53,22 @@ class SearchRecentVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest(
             listOf(21L, 25L),
             search("/v1/visits?status=CONFIRMED&status=EXPIRED&ended-from=${at("2026-11-05", 0, 0)}").map { it.id },
         )
+        assertEquals(
+            listOf(24L),
+            search("/v1/visits?status=CANCELLED&ended-from=${at("2026-11-05", 0, 0)}").map { it.id },
+        )
+        assertEquals(
+            listOf(28L),
+            search("/v1/visits?status=NO_SHOW&ended-from=${at("2026-11-05", 0, 0)}").map { it.id },
+        )
+    }
+
+    @Test
+    fun `AC6 - a status-less visit is unaffected by ended-from`() {
+        assertEquals(
+            listOf(21L, 27L, 28L, 22L, 25L, 24L),
+            search("/v1/visits?ended-from=${at("2026-11-03", 12, 0)}").map { it.id },
+        )
     }
 
     @Test
@@ -69,6 +85,10 @@ class SearchRecentVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest(
         )
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.VISIT_ACCESS_DENIED, response.body?.error?.code)
+        assertEquals(
+            listOf(20L, 21L),
+            search("/v1/visits?status=EXPIRED&ended-from=${at("2026-11-03", 0, 0)}").map { it.id },
+        )
     }
 
     private fun search(url: String) =

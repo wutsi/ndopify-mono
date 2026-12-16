@@ -496,6 +496,7 @@ class VisitService(
                             cb.equal(root.get<VisitStatus>("status"), VisitStatus.COMPLETED),
                             cb.greaterThanOrEqualTo(root.get<Date>("checkedOutAt"), since),
                         ),
+                        cb.isNull(root.get<VisitStatus>("status")),
                         cb.not(root.get<VisitStatus>("status").`in`(listOf(VisitStatus.EXPIRED, VisitStatus.COMPLETED))),
                     ),
                 )
