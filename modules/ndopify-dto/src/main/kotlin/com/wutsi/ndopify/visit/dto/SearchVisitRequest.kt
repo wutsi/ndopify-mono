@@ -16,4 +16,10 @@ data class SearchVisitRequest(
 
     val limit: Int = 20,
     val offset: Int = 0,
+
+    /**
+     * Keeps recent ended visits from this instant (inclusive). Only `EXPIRED` (expiry at or after it) and `COMPLETED`
+     * (checked out at or after it) are affected; other statuses are unaffected.
+     */
+    @param:BindParam("ended-from") val endedFrom: Instant? = null,
 )

@@ -56,8 +56,9 @@ data class VisitCardView(
 data class VisitGroupView(val label: String, val visits: List<VisitCardView>)
 
 /**
- * The *Visites* section of the Espace agent: the requests to confirm, then the visits to come. The mandate pages use
- * the same cards attached to their match or proposal card instead.
+ * The *Visites* section of the Espace agent: the requests to confirm, then the visits to come, then the ended visits
+ * still in the grace window, newest ended first. The mandate pages use the same cards attached to their match or
+ * proposal card instead.
  */
 data class VisitCardsView(
     val requested: List<VisitCardView>,
@@ -72,4 +73,8 @@ data class VisitCardsView(
     /** The rest, behind "Voir les N autres visites". */
     val upcomingMoreGroups: List<VisitGroupView> = emptyList(),
     val upcomingMoreCount: Int = 0,
+    /** The expired requests that ended within the grace window, newest ended first. */
+    val expired: List<VisitCardView> = emptyList(),
+    /** The completed visits that ended within the grace window, newest ended first. */
+    val completed: List<VisitCardView> = emptyList(),
 )

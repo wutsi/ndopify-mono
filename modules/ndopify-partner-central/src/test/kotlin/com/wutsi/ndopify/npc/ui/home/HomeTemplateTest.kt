@@ -119,7 +119,7 @@ class HomeTemplateTest {
                 ),
             ),
         ).whenever(mandateClient).active(AGENT.id)
-        doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(emptyList(), now = AssignmentViewsTest.NOW)
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
         doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
@@ -168,6 +168,16 @@ class HomeTemplateTest {
 
     private fun render(request: AbstractMockHttpServletRequestBuilder<*>): Document =
         Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
+
+    private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
+        doReturn(visits).whenever(visitClient).search(
+            AGENT.id,
+            VisitRules.HOME,
+            HomeController.VISITS_LIMIT,
+            null,
+            VisitRules.graceFrom(now),
+        )
+    }
 
     @Test
     fun `the account menu names the signed-in agent and opens its agent page`() {
@@ -723,12 +733,12 @@ class HomeTemplateTest {
     @Test
     fun visits() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(
+        stubVisits(
             listOf(
                 VisitFixtures.summary(VisitFixtures.requested()),
                 VisitFixtures.summary(VisitFixtures.confirmed()),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        )
         doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(listOf(3012L))
         doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(listOf(300L))
 
@@ -753,8 +763,7 @@ class HomeTemplateTest {
     @Test
     fun `a co-brokerage visit names the listing agent`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
         doReturn(listOf(VisitFixtures.listingSummary().copy(agentId = VisitFixtures.OTHER_AGENT_ID)))
             .whenever(listingClient).searchByIds(listOf(3012L))
         doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(listOf(300L))
@@ -774,8 +783,7 @@ class HomeTemplateTest {
     @Test
     fun `an own-inventory visit has no agent footer`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
         doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(listOf(3012L))
         doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(listOf(300L))
 
@@ -891,7 +899,8 @@ class HomeTemplateTest {
 
     @Test
     fun `visits unavailable`() {
-        doThrow(ResourceAccessException("timeout")).whenever(visitClient).search(any(), any(), any(), anyOrNull())
+        doThrow(ResourceAccessException("timeout"))
+            .whenever(visitClient).search(any(), any(), any(), anyOrNull(), anyOrNull())
 
         val page = render(get("/"))
 
@@ -906,6 +915,7 @@ class HomeTemplateTest {
         doThrow(ResourceAccessException("no case")).whenever(kycClient).current(any())
 
         assertNull(render(get("/")).selectFirst("#visits-title"))
+        verify(visitClient, never()).search(any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -913,7 +923,7 @@ class HomeTemplateTest {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
 
         fun card(visit: com.wutsi.ndopify.visit.dto.Visit): Element {
-            doReturn(listOf(VisitFixtures.summary(visit))).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+            stubVisits(listOf(VisitFixtures.summary(visit)))
             return render(get("/")).selectFirst("[data-visit-card]")!!
         }
 
@@ -934,8 +944,7 @@ class HomeTemplateTest {
     @Test
     fun `requested visit can be confirmed from the queue`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.requested())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
 
         val page = render(get("/"))
         val card = page.selectFirst("[data-visit-group=requested] [data-visit-card]")!!
@@ -964,13 +973,13 @@ class HomeTemplateTest {
     @Test
     fun `requested slot outside the window opens the picker`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(
+        stubVisits(
             listOf(
                 VisitFixtures.summary(
                     VisitFixtures.requested().copy(requestedAt = VisitFixtures.date("2026-11-20T09:30:00Z")),
                 ),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        )
 
         val card = render(get("/")).selectFirst("[data-visit-group=requested] [data-visit-card]")!!
 
@@ -991,7 +1000,7 @@ class HomeTemplateTest {
                 ),
             )
         }
-        doReturn(visits).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(visits)
 
         val page = render(get("/"))
 
@@ -1007,13 +1016,167 @@ class HomeTemplateTest {
     @Test
     fun `checked-in visits have their own group`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.checkedIn())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.checkedIn())))
 
         val page = render(get("/"))
 
         assertEquals(1, page.select("[data-visit-group=ongoing] [data-visit-card]").size)
         assertNull(page.selectFirst("[data-visit-group=upcoming]"))
+    }
+
+    @Test
+    fun `AC1 - expired visit renders read-only in Expirees`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(
+            listOf(
+                VisitFixtures.summary(VisitFixtures.requested().copy(id = 7001)),
+                VisitFixtures.summary(VisitFixtures.confirmed().copy(id = 7005)),
+                VisitFixtures.summary(VisitFixtures.expired().copy(id = 7002)),
+                VisitFixtures.summary(VisitFixtures.completed().copy(id = 7003)),
+            ),
+        )
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+
+        assertEquals(
+            listOf("requested", "upcoming", "expired", "completed"),
+            page.select("[data-visits-section] > .visit-group").map { it.attr("data-visit-group") },
+        )
+        assertEquals("Expirées", page.selectFirst("[data-visit-group=expired] .visit-group__title")?.text())
+        val card = page.selectFirst("[data-visit-group=expired] [data-visit-card]")!!
+        assertEquals("7002", card.attr("data-visit-id"))
+        assertEquals("/visits/7002", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("Sandrine Eboa", card.selectFirst("[data-visit-link]")?.text())
+        assertEquals("Expirée", card.selectFirst("[data-visit-tag]")?.text())
+        assertEquals("status-tag status-tag--neutral", card.selectFirst("[data-visit-tag]")?.className())
+        assertEquals("mar. 3 novembre 2026 à 10:30", card.selectFirst("[data-visit-when]")?.text())
+        assertEquals("Sur place · Appartement 3 chambres · Bonapriso", card.selectFirst("[data-visit-listing]")?.text())
+        assertNull(card.selectFirst("[data-visit-timer]"))
+        assertNull(card.selectFirst("[data-visit-actions]"))
+        assertNull(card.selectFirst("form"))
+    }
+
+    @Test
+    fun `AC2 - completed visit renders read-only in Terminees`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.completed().copy(id = 7003))))
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+        assertEquals("Terminées", page.selectFirst("[data-visit-group=completed] .visit-group__title")?.text())
+        val card = page.selectFirst("[data-visit-group=completed] [data-visit-card]")!!
+        assertEquals("/visits/7003", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("Terminée", card.selectFirst("[data-visit-tag]")?.text())
+        assertEquals("status-tag status-tag--success", card.selectFirst("[data-visit-tag]")?.className())
+        assertEquals("Aujourd'hui · 10:30", card.selectFirst("[data-visit-when]")?.text())
+        assertNull(card.selectFirst("[data-visit-timer]"))
+        assertNull(card.selectFirst("[data-visit-actions]"))
+        assertNull(card.selectFirst("form"))
+    }
+
+    @Test
+    fun `AC4 - grace groups follow the open visits and omit empty ones`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.expired().copy(id = 7002))))
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+        assertNotNull(page.selectFirst("[data-visit-group=expired]"))
+        assertNull(page.selectFirst("[data-visit-group=completed]"))
+        assertNull(page.selectFirst("[data-visits-empty]"))
+
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val old = VisitFixtures.expired().copy(
+            id = 7009,
+            createdAt = VisitFixtures.date("2026-10-20T10:00:00Z"),
+            requestedAt = VisitFixtures.date("2026-10-22T09:00:00Z"),
+        )
+        stubVisits(listOf(VisitFixtures.summary(old)))
+        val empty = render(get("/"))
+        assertNull(empty.selectFirst("[data-visit-group=expired]"))
+        assertNull(empty.selectFirst("[data-visit-group=completed]"))
+        assertNotNull(empty.selectFirst("[data-visits-empty]"))
+    }
+
+    @Test
+    fun `AC4 - grace groups come after the upcoming fold`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val visits = (1..6).map { day ->
+            VisitFixtures.summary(
+                VisitFixtures.confirmed().copy(
+                    id = 7000L + day,
+                    scheduledAt = VisitFixtures.date("2026-11-${(5 + day).toString().padStart(2, '0')}T12:00:00Z"),
+                ),
+            )
+        } + VisitFixtures.summary(VisitFixtures.expired().copy(id = 7009))
+        stubVisits(visits)
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+        val more = page.selectFirst("[data-visits-section] > [data-visit-more]")
+        assertNotNull(more)
+        val expired = page.selectFirst("[data-visits-section] > [data-visit-group=expired]")
+        assertNotNull(expired)
+        assertEquals("7009", expired!!.selectFirst("[data-visit-card]")?.attr("data-visit-id"))
+        val children = page.select("[data-visits-section] > *")
+        assertTrue(children.indexOf(expired) > children.indexOf(more!!))
+    }
+
+    @Test
+    fun `AC4 - triage counts stay on open visits`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
+        stubVisits(
+            listOf(
+                VisitFixtures.summary(VisitFixtures.expired().copy(id = 7002)),
+                VisitFixtures.summary(VisitFixtures.completed().copy(id = 7003)),
+            ),
+        )
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+        assertNull(page.selectFirst(".home-intro__counts"))
+        assertNotNull(page.selectFirst("[data-visit-group=expired]"))
+        assertNotNull(page.selectFirst("[data-visit-group=completed]"))
+    }
+
+    @Test
+    fun `AC5 - grace cards keep customer and listing fallbacks`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(
+            listOf(
+                VisitFixtures.summary(VisitFixtures.expired().copy(id = 7002)),
+                VisitFixtures.summary(VisitFixtures.completed().copy(id = 7003)),
+            ),
+        )
+        doReturn(emptyList<ListingSummary>()).whenever(listingClient).searchByIds(any())
+        doThrow(ResourceAccessException("timeout")).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+        val card = page.selectFirst("[data-visit-group=expired] [data-visit-card]")!!
+        assertEquals("Client", card.selectFirst("[data-visit-link]")?.text())
+        assertEquals("Sur place · Annonce n° 3012", card.selectFirst("[data-visit-listing]")?.text())
+        assertNull(page.selectFirst("[data-visits-unavailable]"))
+    }
+
+    @Test
+    fun `AC7 - grace cards are one real link with no scripted control`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.expired().copy(id = 7002))))
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val card = render(get("/")).selectFirst("[data-visit-group=expired] [data-visit-card]")!!
+        assertEquals(1, card.select("a").size)
+        assertEquals("/visits/7002", card.selectFirst("a")?.attr("href"))
+        assertTrue(card.select("button, form, details, select").isEmpty())
+        assertEquals("Expirée", card.selectFirst("[data-visit-tag]")?.text())
     }
 
     @Test
