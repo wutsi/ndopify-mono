@@ -173,6 +173,75 @@ class OfferSignViewsTest {
     }
 
     @Test
+    fun `AC7 - expired and closed links keep their states with no action`() {
+        val buyerStageExpired = OFFER.copy(status = OfferStatus.EXPIRED)
+        val ownerStageExpired = OFFER.copy(status = OfferStatus.EXPIRED, transmittedAt = OFFER.sentAt)
+        val withdrawn = OFFER.copy(status = OfferStatus.WITHDRAWN)
+
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_EXPIRED),
+            views.build(buyerStageExpired, LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_OWNER_EXPIRED),
+            views.build(ownerStageExpired, LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_OWNER_EXPIRED, owner = true),
+            views.build(ownerStageExpired.copy(callerRole = OfferSignatureRole.OWNER), LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_OWNER_EXPIRED, owner = true),
+            views.build(buyerStageExpired.copy(callerRole = OfferSignatureRole.OWNER), LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_WITHDRAWN),
+            views.build(withdrawn, LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_REFUSED),
+            views.build(REFUSED, LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView.STEP_BUYER_REFUSED_OWNER,
+            views.build(BUYER_REFUSED_OWNER, LISTING, LOCATIONS, null).step,
+        )
+        assertEquals(
+            OfferSignView.STEP_OWNER_REFUSED,
+            views.build(OWNER_REFUSED, LISTING, LOCATIONS, null).step,
+        )
+        assertEquals(
+            OfferSignView(
+                step = OfferSignView.STEP_BUYER_CLOSED,
+                closeReasonLabel = "Une autre de vos offres a été acceptée : cette offre est fermée.",
+            ),
+            views.build(BUYER_CLOSED, LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_OWNER_CLOSED, owner = true),
+            views.build(OWNER_CLOSED, LISTING, LOCATIONS, null),
+        )
+
+        listOf(
+            views.build(buyerStageExpired, LISTING, LOCATIONS, null),
+            views.build(ownerStageExpired, LISTING, LOCATIONS, null),
+            views.build(withdrawn, LISTING, LOCATIONS, null),
+            views.build(REFUSED, LISTING, LOCATIONS, null),
+            views.build(BUYER_CLOSED, LISTING, LOCATIONS, null),
+            views.build(OWNER_CLOSED, LISTING, LOCATIONS, null),
+        ).forEach { view ->
+            assertTrue(view.terms.isEmpty())
+            assertTrue(view.documents.isEmpty())
+            assertNull(view.contentHash)
+            assertNull(view.signature)
+        }
+        listOf(
+            views.build(BUYER_REFUSED_OWNER, LISTING, LOCATIONS, null),
+            views.build(OWNER_REFUSED, LISTING, LOCATIONS, null),
+        ).forEach { view -> assertNull(view.contentHash) }
+    }
+
+    @Test
     fun `a deadline already past is expired`() {
         val offer = OFFER.copy(deadline = Date.from(Instant.parse("2026-12-10T08:13:00Z")))
 

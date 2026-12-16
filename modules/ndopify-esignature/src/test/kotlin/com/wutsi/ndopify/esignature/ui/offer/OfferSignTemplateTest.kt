@@ -16,6 +16,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_APPROVED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_CLOSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_SIGNATURE_HASH
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.RELAYED_OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SALE
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNATURE_HASH
@@ -25,6 +26,8 @@ import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.jsoup.Jsoup
@@ -371,6 +374,66 @@ class OfferSignTemplateTest {
         }
         val notYours = render(views.notYours())
         assertEquals("Se déconnecter", notYours.selectFirst("form[method=post][action=$action/logout] button")?.text())
+    }
+
+    @Test
+    fun `AC7 - expired and closed pages show no action`() {
+        val buyerExpired = views.build(OFFER.copy(status = OfferStatus.EXPIRED), LISTING, LOCATIONS, null)
+        val ownerExpired = views.build(
+            OFFER.copy(
+                status = OfferStatus.EXPIRED,
+                transmittedAt = OFFER.sentAt,
+                callerRole = OfferSignatureRole.OWNER,
+            ),
+            LISTING,
+            LOCATIONS,
+            null,
+        )
+        val withdrawn = views.build(OFFER.copy(status = OfferStatus.WITHDRAWN), LISTING, LOCATIONS, null)
+        val buyerRefused = views.build(REFUSED, LISTING, LOCATIONS, null)
+        val buyerRefusedOwner = views.build(BUYER_REFUSED_OWNER, LISTING, LOCATIONS, null)
+        val ownerRefused = views.build(OWNER_REFUSED, LISTING, LOCATIONS, null)
+        val buyerClosed = views.build(BUYER_CLOSED, LISTING, LOCATIONS, null)
+        val ownerClosed = views.build(OWNER_CLOSED, LISTING, LOCATIONS, null)
+
+        listOf(
+            "Délai de signature dépassé" to render(buyerExpired),
+            "Cette offre a expiré" to render(ownerExpired),
+            "Offre retirée" to render(withdrawn),
+            "Vous avez refusé cette offre" to render(buyerRefused),
+            "Le propriétaire a refusé votre offre" to render(buyerRefusedOwner),
+            "Vous avez refusé cette offre" to render(ownerRefused),
+            "Offre fermée" to render(buyerClosed),
+            "Offre fermée" to render(ownerClosed),
+        ).forEach { (title, page) ->
+            assertEquals(title, page.selectFirst("h1.alert__title")?.text())
+            assertNull(page.selectFirst("form[data-offer-sign-form]"))
+            assertNull(page.selectFirst("[data-offer-owner-form]"))
+            assertTrue(page.select("form").isEmpty())
+            assertTrue(
+                page.select("button").none {
+                    val label = it.text().lowercase()
+                    label.contains("signer") || label.contains("refuser") || label.contains("approuver")
+                },
+            )
+        }
+        listOf(
+            render(buyerExpired),
+            render(ownerExpired),
+            render(withdrawn),
+            render(buyerRefused),
+            render(buyerClosed),
+            render(ownerClosed),
+        ).forEach { page -> assertNull(page.selectFirst("[data-offer-sheet]")) }
+        listOf(render(buyerRefusedOwner), render(ownerRefused)).forEach { page ->
+            assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        }
+
+        val expiredText = text(render(buyerExpired))
+        assertTrue(expiredText.contains("Délai de signature dépassé"))
+        assertFalse(expiredText.contains("@"))
+        assertFalse(expiredText.contains("+237"))
+        assertFalse(expiredText.lowercase().contains("whatsapp"))
     }
 
     @Test
