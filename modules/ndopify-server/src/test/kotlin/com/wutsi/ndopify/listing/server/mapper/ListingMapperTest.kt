@@ -53,6 +53,16 @@ class ListingMapperTest {
     }
 
     @Test
+    fun `toListingSummary maps the mandate's under-offer state`() {
+        val mapper = ListingMapper(ImageServiceLocal())
+
+        assertTrue(
+            mapper.toListingSummary(ListingEntity(mandate = MandateEntity(status = MandateStatus.UNDER_OFFER))).underOffer,
+        )
+        assertFalse(mapper.toListingSummary(ListingEntity()).underOffer)
+    }
+
+    @Test
     fun `toListing maps the ownership verification both ways`() {
         val mapper = ListingMapper(ImageServiceLocal())
 

@@ -149,36 +149,15 @@ data class ChecklistRow(
 )
 
 /**
- * A signed LISTING mandate's *L'annonce* section (#632): the creation control ([createUrl], a form posting to it)
- * and one empty sentence until a listing exists ([card] null), then its card.
+ * A signed LISTING mandate's *L'annonce* section (#632, #721): the creation control ([createUrl], a form posting to
+ * it) and one empty sentence until a listing exists ([card] null), then its shared Listing card ([card], or
+ * [ListingCards.unavailable] when it couldn't be read). [editUrl] is the *Modifier l'annonce* action in the section
+ * head, only on a draft ([ListingRules.editable]); null on any other status.
  */
 data class MandateListingView(
     val createUrl: String,
-    val card: MandateListingCardView? = null,
-)
-
-/**
- * The listing of a signed LISTING mandate, as one card under *Termes du contrat* (#632): its hero photo (or
- * [photoPlaceholder] when it has none or its images couldn't be read), its linked number and status tag, its title
- * once published, and its one action — *Modifier l'annonce* on a draft (the only status [ListingRules.editable]
- * edits), *Voir l'annonce* otherwise (a sent, published or under-offer listing is read-only). A listing that
- * couldn't be loaded keeps its number link, with no tag or title and *Photo indisponible*. Its [facts] are the ones
- * the listing states (#643), a draft's too; none when it states none or couldn't be loaded.
- */
-data class MandateListingCardView(
-    val url: String,
-    val number: String,
-    /** Null when the listing couldn't be loaded: only its number is shown. */
-    val tag: ListingRules.Tag?,
-    /** The shipped listing title without its *Annonce ·* prefix; null before publication. */
-    val title: String?,
-    /** The listing's hero photo; null when it has none, or the images couldn't be read. */
-    val photo: GalleryPhotoView?,
-    /** *Aucune photo* when the listing has no photo, *Photo indisponible* when it or its images couldn't be read. */
-    val photoPlaceholder: String,
-    val action: String,
-    /** Rooms, bathrooms, area and furnishing, as the listing states them; never parking. */
-    val facts: List<FactView> = emptyList(),
+    val card: ListingCardView? = null,
+    val editUrl: String? = null,
 )
 
 /**

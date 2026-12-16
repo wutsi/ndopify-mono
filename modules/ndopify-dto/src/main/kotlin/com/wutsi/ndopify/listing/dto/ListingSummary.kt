@@ -14,6 +14,9 @@ data class ListingSummary(
     val listingType: ListingType = ListingType.UNKNOWN,
     val status: ListingStatus = ListingStatus.UNKNOWN,
 
+    /** The listing's mandate is under offer (#721): a PUBLISHED listing then reads *Sous offre*. */
+    val underOffer: Boolean = false,
+
     val cityId: Long = -1,
     val neighborhoodId: Long? = null,
 

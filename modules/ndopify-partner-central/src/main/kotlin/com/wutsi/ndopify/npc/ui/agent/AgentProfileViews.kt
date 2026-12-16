@@ -7,6 +7,8 @@ import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.npc.ui.join.JoinRules
 import com.wutsi.ndopify.npc.ui.kyc.KycRules
+import com.wutsi.ndopify.npc.ui.listing.ListingCardView
+import com.wutsi.ndopify.npc.ui.listing.ListingCards
 import com.wutsi.ndopify.npc.ui.listing.ListingRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.party.dto.KycStatus
@@ -76,20 +78,16 @@ object AgentProfileViews {
         locations: Map<Long, Location>,
         formatter: TenantFormatter,
         back: String,
-    ): AgentListingCardView =
-        AgentListingCardView(
-            id = summary.id,
-            title = AgentProfileRules.listingTitle(summary),
-            place = AgentProfileRules.listingPlace(summary, locations),
-            facts = AgentProfileRules.listingFacts(summary, formatter),
-            price = AgentProfileRules.listingPrice(summary, formatter),
-            photoUrl = heroImage(summary, images),
-            url = ListingRules.url(summary.id, back),
+    ): ListingCardView =
+        ListingCards.of(
+            summary,
+            ListingRules.url(summary.id, back),
+            place(summary, locations),
+            images[summary.id],
+            formatter,
         )
 
-    private fun heroImage(summary: ListingSummary, images: Map<Long, List<ListingImage>>): String? {
-        val listingImages = images[summary.id].orEmpty()
-        val image = summary.heroImageId?.let { id -> listingImages.find { it.id == id } } ?: listingImages.firstOrNull()
-        return image?.variants?.find { it.width == 240 }?.url?.ifBlank { null } ?: image?.url?.ifBlank { null }
-    }
+    /** The card's place: its neighbourhood's name, else its city's (the mandate card's rule). */
+    private fun place(summary: ListingSummary, locations: Map<Long, Location>): String? =
+        listOfNotNull(summary.neighborhoodId, summary.cityId).firstNotNullOfOrNull { locations[it]?.name }
 }

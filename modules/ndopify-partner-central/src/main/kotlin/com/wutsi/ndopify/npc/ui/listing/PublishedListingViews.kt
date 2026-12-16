@@ -48,15 +48,19 @@ object PublishedListingViews {
         )
 
     /**
-     * The listing's hero photo: [photos]' first, the mandate card's and the listing page's shared rule. Null when
-     * the listing has no photo, or [images] is null (they couldn't be loaded).
+     * The hero photo of a listing whose hero image is [heroImageId]: the first good image when that one isn't among
+     * [images]. Null when there is none, or [images] is null (they couldn't be loaded). Shared by the listing page and
+     * the Listing card (#721).
      */
-    fun hero(listing: Listing, images: List<ListingImage>?): GalleryPhotoView? = photos(listing, images).firstOrNull()
+    fun hero(heroImageId: Long?, images: List<ListingImage>?): GalleryPhotoView? = photos(heroImageId, images).firstOrNull()
 
     // The hero first, then the others in image order; a refused or blank image never shows.
-    private fun photos(listing: Listing, images: List<ListingImage>?): List<GalleryPhotoView> {
+    private fun photos(listing: Listing, images: List<ListingImage>?): List<GalleryPhotoView> =
+        photos(listing.heroImageId, images)
+
+    private fun photos(heroImageId: Long?, images: List<ListingImage>?): List<GalleryPhotoView> {
         val good = images.orEmpty().filter { it.status != ImageStatus.REJECTED && it.url.isNotBlank() }
-        val hero = good.firstOrNull { it.id == listing.heroImageId }
+        val hero = good.firstOrNull { it.id == heroImageId }
         val ordered = listOfNotNull(hero) + good.filter { it !== hero }
         return ordered.mapIndexed { index, image ->
             val base = image.variants.find { it.width == 960 } ?: image.variants.maxByOrNull { it.width }
@@ -84,20 +88,26 @@ object PublishedListingViews {
      * The property's key facts, as the listing states them (a fact it doesn't carry is omitted). Shared by the
      * listing page and the offer page's *L'annonce* section (#591), so both read the facts the same way.
      */
-    internal fun facts(listing: Listing, formatter: TenantFormatter): List<FactView> = listOfNotNull(
-        listing.rooms?.let { FactView("bed", plural(it, "chambre", "chambres")) },
-        listing.bathrooms?.let { FactView("bath", plural(it, "salle de bains", "salles de bains")) },
-        listing.area?.let { FactView("area", "${formatter.count(it.toLong())} m²") },
-        if (furniture(listing) == FurnitureType.FULLY_FURNISHED) FactView("furnished", "Meublé") else null,
-        listing.parkings?.let { FactView("parking", plural(it, "parking", "parkings")) },
-    )
+    internal fun facts(listing: Listing, formatter: TenantFormatter): List<FactView> =
+        countFacts(listing.rooms, listing.bathrooms, listing.area, formatter) + listOfNotNull(
+            if (furniture(listing) == FurnitureType.FULLY_FURNISHED) FactView("furnished", "Meublé") else null,
+            listing.parkings?.let { FactView("parking", plural(it, "parking", "parkings")) },
+        )
 
     /**
-     * The facts of the mandate page's *L'annonce* card (#643): [facts] without the parking, in the same order and
-     * wording, so the card never states more than rooms, bathrooms, area and furnishing.
+     * Rooms, bathrooms and area, as stated: the shared wording of the listing sheet and the Listing card (#721). The
+     * card leaves furnishing and parking to its own lines.
      */
-    internal fun cardFacts(listing: Listing, formatter: TenantFormatter): List<FactView> =
-        facts(listing, formatter).filter { it.icon != "parking" }
+    internal fun countFacts(
+        rooms: Int?,
+        bathrooms: Int?,
+        area: Int?,
+        formatter: TenantFormatter,
+    ): List<FactView> = listOfNotNull(
+        rooms?.let { FactView("bed", plural(it, "chambre", "chambres")) },
+        bathrooms?.let { FactView("bath", plural(it, "salle de bains", "salles de bains")) },
+        area?.let { FactView("area", "${formatter.count(it.toLong())} m²") },
+    )
 
     private fun property(listing: Listing, formatter: TenantFormatter): List<SpecView> = listOfNotNull(
         listing.propertyType?.let { type -> MandateLabels.PROPERTY_TYPE_LABELS[type]?.let { SpecView("Type de bien", it) } },

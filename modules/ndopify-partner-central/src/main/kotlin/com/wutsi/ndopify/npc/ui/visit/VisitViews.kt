@@ -3,11 +3,10 @@ package com.wutsi.ndopify.npc.ui.visit
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
-import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
-import com.wutsi.ndopify.npc.ui.match.MatchRules
+import com.wutsi.ndopify.npc.ui.listing.ListingCards
 import com.wutsi.ndopify.refdata.dto.Location
-import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.visit.dto.Visit
 import com.wutsi.ndopify.visit.dto.VisitInterest
@@ -29,6 +28,7 @@ object VisitViews {
         visit: Visit,
         customer: Customer?,
         listing: Listing?,
+        images: List<ListingImage>?,
         locations: Map<Long, Location>,
         now: Long,
         tenant: Tenant,
@@ -92,6 +92,12 @@ object VisitViews {
         } else {
             null
         }
+        val listingUrl = "/listings/${visit.listingId}?match=${visit.matchId}"
+        val listingCard = if (listing != null) {
+            ListingCards.of(listing, listingUrl, place(listing, locations), images, formatter)
+        } else {
+            ListingCards.unavailable(visit.listingId, listingUrl)
+        }
 
         return VisitPage(
             id = visit.id,
@@ -105,9 +111,7 @@ object VisitViews {
             phoneDigits = phone?.filter { it.isDigit() },
             mandateId = visit.mandateId,
             listingId = visit.listingId,
-            listingTitle = title(listing, locations),
-            listingMeta = listing?.let { meta(it, formatter) },
-            listingUrl = "/listings/${visit.listingId}?match=${visit.matchId}",
+            listing = listingCard,
             address = address,
             mapUrl = mapUrl(listing),
             requestedAt = VisitSlots.dateTimeLabel(visit.requestedAt, tenant, formatter),
@@ -196,23 +200,9 @@ object VisitViews {
             "Date, adresse et code envoyés au client."
     }
 
-    /** The listing's "type rooms" and its neighbourhood, else its city; null without a listing. */
-    private fun title(listing: Listing?, locations: Map<Long, Location>): String? {
-        if (listing == null) return null
-        val type = MandateLabels.shortPropertyType(listing.propertyType) ?: "Bien"
-        val rooms = listing.rooms?.let { MatchRules.rooms(it) }
-        val place = listOfNotNull(listing.neighborhoodId, listing.cityId)
-            .firstNotNullOfOrNull { locations[it]?.name }
-        return listOfNotNull(type, rooms, place.takeIf { it != null }?.let { "· $it" })
-            .joinToString(" ")
-    }
-
-    private fun meta(listing: Listing, formatter: TenantFormatter): String =
-        "Annonce n° ${listing.id} · " +
-            MandateLabels.price(
-                Money(listing.price, listing.currencyCode, listing.pricePeriodicityType),
-                formatter,
-            )
+    /** The card's place: the listing's neighbourhood, else its city (the mandate card's rule). */
+    private fun place(listing: Listing, locations: Map<Long, Location>): String? =
+        listOfNotNull(listing.neighborhoodId, listing.cityId).firstNotNullOfOrNull { locations[it]?.name }
 
     private fun address(listing: Listing?): String? =
         listOfNotNull(listing?.landmark, listing?.accessDirections)

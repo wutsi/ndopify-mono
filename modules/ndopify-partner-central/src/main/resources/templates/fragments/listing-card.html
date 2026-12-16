@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/*
+  The shared Listing card (#721, DESIGN.md › Listing card), rendered from a ListingCardView: the mandate page's
+  L'annonce, the agent profile's Ses annonces and the visit page. One link (the title, stretched over the card), the
+  photo or its placeholder, the facts (rooms, bathrooms, area), then the price, *Meublé* when furnished and the
+  status badge. `heading` true renders the title as an h3 (under a section h2); false renders a p.
+*/-->
+<article th:fragment="card(card, heading)" class="listing-card" data-listing-card>
+    <div class="listing-card__media">
+        <img th:if="${card.photo != null}" th:src="${card.photo.url}"
+             th:srcset="${#strings.isEmpty(card.photo.srcSet) ? null : card.photo.srcSet}" sizes="(min-width: 640px) 14rem, 100vw"
+             th:attr="width=${card.photo.width > 0 ? card.photo.width : null},height=${card.photo.height > 0 ? card.photo.height : null}"
+             alt="" data-listing-hero>
+        <div th:if="${card.photo == null}" class="listing-card__placeholder" data-listing-hero-placeholder>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+            <span data-listing-hero-placeholder-text th:text="${card.photoPlaceholder}">Aucune photo</span>
+        </div>
+    </div>
+    <div class="listing-card__body">
+        <h3 th:if="${heading}" class="listing-card__title"><a class="listing-card__link" th:href="${card.url}" data-listing-link><span data-listing-title th:text="${card.title}">Appartement, Bonapriso</span><span class="visually-hidden" data-listing-number th:text="${card.numberSuffix}">, annonce n°&nbsp;501</span></a></h3>
+        <p th:unless="${heading}" class="listing-card__title"><a class="listing-card__link" th:href="${card.url}" data-listing-link><span data-listing-title th:text="${card.title}">Appartement, Bonapriso</span><span class="visually-hidden" data-listing-number th:text="${card.numberSuffix}">, annonce n°&nbsp;501</span></a></p>
+        <th:block th:replace="~{fragments/listing-facts :: facts(${card.facts})}"></th:block>
+    </div>
+    <div class="listing-card__aside" data-listing-aside th:if="${card.amount != null or card.furnished or card.tag != null}">
+        <p th:if="${card.amount != null}" class="listing-card__price"><strong data-listing-amount th:text="${card.amount}">235K&nbsp;FCFA</strong><span th:if="${card.period != null}" th:text="${card.period}"> / mois</span></p>
+        <p th:if="${card.furnished}" class="listing-card__furnished" data-listing-furnished>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+            <span>Meublé</span>
+        </p>
+        <span th:if="${card.tag != null}" th:class="|status-tag status-tag--${card.tag.style}|" data-listing-status-tag th:text="${card.tag.label}">Brouillon</span>
+    </div>
+</article>
+</body>
+</html>

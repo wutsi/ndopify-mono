@@ -3,6 +3,9 @@ package com.wutsi.ndopify.npc.ui.visit
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingImage
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.npc.ui.listing.ListingCards
 import com.wutsi.ndopify.visit.dto.Visit
 import com.wutsi.ndopify.visit.dto.VisitNoShowReason
 import com.wutsi.ndopify.visit.dto.VisitParty
@@ -19,12 +22,14 @@ class VisitViewsTest {
         visit: Visit = VisitFixtures.requested(),
         customer: Customer? = VisitFixtures.CUSTOMER,
         listing: Listing? = VisitFixtures.LISTING,
+        images: List<ListingImage>? = VisitFixtures.IMAGES,
         now: Long = VisitFixtures.NOW,
         agent: Agent? = null,
     ) = VisitViews.of(
         visit,
         customer,
         listing,
+        images,
         VisitFixtures.LOCATIONS,
         now,
         VisitFixtures.TENANT,
@@ -44,8 +49,12 @@ class VisitViewsTest {
         assertEquals("Sandrine", page.customerFirstName)
         assertEquals("+237 6 99 88 77 66", page.phone)
         assertEquals("237699887766", page.phoneDigits)
-        assertEquals("Appartement 3 chambres · Bonapriso", page.listingTitle)
-        assertEquals("Annonce n° 3012 · 240K\u00a0FCFA / mois", page.listingMeta)
+        assertEquals("/listings/3012?match=9001", page.listing.url)
+        assertEquals("Appartement, Bonapriso", page.listing.title)
+        assertEquals("240K\u00a0FCFA", page.listing.amount)
+        assertEquals(" / mois", page.listing.period)
+        assertEquals("https://cdn.ndopify.com/listing/3012/3001.jpg", page.listing.photo?.url)
+        assertNull(page.listing.tag)
         assertEquals("sam. 7 novembre 2026 à 10:30", page.requestedAt)
         assertEquals("Je viendrai avec mon mari.", page.note)
         assertEquals("47 h", page.expiresIn)
@@ -245,8 +254,7 @@ class VisitViewsTest {
         assertEquals("Le client", page.customerFirstName)
         assertNull(page.phone)
         assertNull(page.phoneDigits)
-        assertNull(page.listingTitle)
-        assertNull(page.listingMeta)
+        assertEquals(ListingCards.unavailable(3012, "/listings/3012?match=9001"), page.listing)
         assertNull(page.address)
         assertNull(page.mapUrl)
     }
@@ -297,13 +305,23 @@ class VisitViewsTest {
             visit = VisitFixtures.confirmed().copy(listingId = 501, matchId = 9001),
             customer = null,
             listing = null,
+            images = null,
             locations = emptyMap(),
             now = VisitFixtures.NOW,
             tenant = VisitFixtures.TENANT,
             formatter = VisitFixtures.FORMATTER,
         )
 
-        assertEquals("/listings/501?match=9001", page.listingUrl)
+        assertEquals("/listings/501?match=9001", page.listing.url)
+        assertEquals(ListingCards.unavailable(501, "/listings/501?match=9001"), page.listing)
+    }
+
+    @Test
+    fun `a published listing under offer shows Sous offre`() {
+        val page = of(listing = VisitFixtures.LISTING.copy(status = ListingStatus.PUBLISHED, underOffer = true))
+
+        assertEquals("Sous offre", page.listing.tag?.label)
+        assertEquals("success", page.listing.tag?.style)
     }
 
     @Test

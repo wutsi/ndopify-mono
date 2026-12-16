@@ -35,7 +35,9 @@ import java.time.Clock
 
 /**
  * The visit page (`templates/visit.html`): one of the agent's visits, its customer and listing, and the action of each
- * status. The listing and the customer are secondary reads: a failure leaves their lines out, never fails the page.
+ * status. The customer and the listing are secondary reads: a failed customer read leaves its section out, while a
+ * failed listing read renders the unavailable Listing card (*Annonce*, *Photo indisponible*) and a failed images read
+ * keeps the card with the *Photo indisponible* placeholder — never failing the page.
  * Only the visit itself is required; a 403 (another agent's visit), a 404 or an unreadable one is the locked page.
  *
  * Every action is a form posting here, then back to the page with the outcome ([OUTCOME] flash attribute): the page
@@ -129,6 +131,9 @@ class VisitController(
         }
 
         val listing = lookup("listing ${visit.listingId} of visit $visitId") { listingClient.get(visit.listingId) }
+        val images = listing?.let {
+            lookup("images of listing ${visit.listingId} of visit $visitId") { listingClient.images(visit.listingId) }
+        }
         val listingAgent = if (listing != null && listing.agentId != agent.id) {
             lookup("agent ${listing.agentId} of visit $visitId") { agentClient.get(listing.agentId) }
         } else {
@@ -141,7 +146,7 @@ class VisitController(
         val tenant = tenantContext.getTenant()
         val formatter = TenantFormatter(tenant)
 
-        val page = VisitViews.of(visit, customer, listing, locations, clock.millis(), tenant, formatter, listingAgent)
+        val page = VisitViews.of(visit, customer, listing, images, locations, clock.millis(), tenant, formatter, listingAgent)
         model.addAttribute("page", page)
         model.addAttribute(CLOSE, closeFor(page, close))
         model.addAttribute(CHECK_IN_LOCKED, session.getAttribute(SESSION_CODE_LOCKED + visitId) == true)
@@ -413,7 +418,10 @@ class VisitController(
         return VIEW
     }
 
-    /** Each secondary lookup that fails leaves its line out: only the visit itself is required. */
+    /**
+     * A secondary lookup that fails is logged and returns null: only the visit itself is required, and the page renders
+     * the fallback instead (the customer left out, the listing's unavailable card, the images' placeholder).
+     */
     private fun <T> lookup(what: String, call: () -> T): T? =
         try {
             call()

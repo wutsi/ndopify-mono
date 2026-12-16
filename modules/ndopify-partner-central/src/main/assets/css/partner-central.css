@@ -1340,3 +1340,192 @@ h1.mandate-title .mandate-title__icon .icon {
         padding: var(--space-4);
     }
 }
+
+/* ---------- Listing card (#721, DESIGN.md › Listing card) ----------
+   One listing as one Interactive card, the same on the mandate page (L'annonce), the agent profile (Ses annonces) and
+   the visit page: the hero photo or its placeholder, flush with the card's edges; the title, the card's only link,
+   stretched over the card; the facts line (the shared .listing-facts, rooms · bathrooms · area); then the price,
+   *Meublé* when furnished and the status badge (none when *Publiée*). Stacked on a phone (the photo on top, full
+   width); two columns from 640 px (the photo filling its column, the details beside it). The card has no inset of its
+   own: the photo is edge to edge, and the details carry the default `xl` inset. */
+.listing-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "media"
+        "body"
+        "aside";
+    align-items: start;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    transition: border-color var(--duration) var(--ease-out);
+}
+
+.listing-card:hover {
+    border-color: var(--color-fg);
+}
+
+/* Keyboard focus draws the ring on the card, never on the covered link. Without :has(), the link keeps its own ring.
+   The ring is an outline, outside the box, so the card's overflow does not clip it. */
+.listing-card:has(.listing-card__link:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+@supports selector(:has(*)) {
+    .listing-card__link:focus-visible {
+        outline: none;
+    }
+}
+
+.listing-card__media {
+    grid-area: media;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 2;
+    background: var(--color-bg-subtle);
+}
+
+.listing-card__media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* *Aucune photo* / *Photo indisponible*: the house icon and its words, never the icon alone. */
+.listing-card__placeholder {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    font-size: var(--step-hint);
+    line-height: 1.2;
+    text-align: center;
+}
+
+.listing-card__placeholder .icon {
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+}
+
+.listing-card__body {
+    grid-area: body;
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-4) var(--space-4) 0;
+}
+
+/* The last block of the details closes the inset: the body alone when the listing could not be read (the server
+   omits the price row; the prototype hides it). */
+.listing-card__body:last-child,
+.listing-card:has(.listing-card__aside[hidden]) .listing-card__body {
+    padding-bottom: var(--space-4);
+}
+
+.listing-card__title {
+    margin: 0;
+    font: 600 var(--step-body) / 1.35 var(--font-body);
+    overflow-wrap: anywhere;
+}
+
+.listing-card__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.listing-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.listing-card:hover .listing-card__link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* The facts line: the shared .listing-facts without its box, at the hint size with a compact icon. Each fact keeps
+   its value whole (listing.css's nowrap); the line wraps between facts, never inside one. */
+.listing-card .listing-facts {
+    gap: var(--space-1) var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.listing-card .listing-facts li {
+    gap: var(--space-1);
+}
+
+.listing-card .listing-facts strong {
+    font-size: var(--step-hint);
+    font-weight: 400;
+}
+
+.listing-card .listing-facts .icon,
+.listing-card__furnished .icon {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0;
+    color: var(--color-info-fg);
+}
+
+/* Price, *Meublé*, badge: one wrapping row under the facts, at every width. */
+.listing-card__aside {
+    grid-area: aside;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    min-width: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.listing-card__aside > * {
+    margin: 0;
+}
+
+.listing-card__price {
+    white-space: nowrap;
+}
+
+.listing-card__price strong {
+    font-weight: 600;
+}
+
+.listing-card__furnished {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--step-hint);
+    white-space: nowrap;
+}
+
+/* From 640 px: two columns — the photo fills its column edge to edge (top to bottom, at least its 3/2 height), the
+   details beside it. */
+@media (min-width: 640px) {
+    .listing-card {
+        grid-template-columns: 14rem minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "media body"
+            "media aside";
+    }
+
+    .listing-card__media {
+        align-self: stretch;
+        aspect-ratio: auto;
+        min-height: calc(14rem * 2 / 3);
+    }
+
+    .listing-card__title {
+        font-size: var(--step-h4);
+        line-height: 1.3;
+    }
+}

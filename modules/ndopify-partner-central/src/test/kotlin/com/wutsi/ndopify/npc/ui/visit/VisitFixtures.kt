@@ -3,7 +3,9 @@ package com.wutsi.ndopify.npc.ui.visit
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.customer.dto.CustomerSummary
+import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -57,6 +59,15 @@ object VisitFixtures {
         accessDirections = "Derrière la pharmacie",
         latitude = 4.0247,
         longitude = 9.6943,
+    )
+
+    val IMAGES = listOf(
+        ListingImage(
+            id = 3001,
+            listingId = LISTING.id,
+            url = "https://cdn.ndopify.com/listing/3012/3001.jpg",
+            status = ImageStatus.VERIFIED,
+        ),
     )
 
     fun requested() = Visit(

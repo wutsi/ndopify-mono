@@ -598,16 +598,13 @@ object ListingViews {
     private fun place(listing: Listing, locations: Map<Long, Location>): String? =
         listing.neighborhoodId?.let { locations[it]?.name } ?: locations[listing.cityId]?.name
 
-    /** The shipped listing title without its *Annonce ·* prefix: the mandate card's title once published. */
-    fun summaryTitle(listing: Listing, place: String?): String = title(listing, place).removePrefix(TITLE_PREFIX)
-
     /**
-     * The *L'annonce* section of [mandate] (#632); null for a mandate that has none to have: a search, or a
+     * The *L'annonce* section of [mandate] (#632, #721); null for a mandate that has none to have: a search, or a
      * landlord's not signed yet. [listingId] is null before it's created, and the section then holds only the
-     * creation control. [listing] is also null when it can't be loaded (the card then keeps its number link,
-     * with no tag, title or photo — *Photo indisponible*). [images] is null when they couldn't be loaded: the
-     * hero is then unavailable, never a broken image. [formatter] words the card's facts. The card is composed by [PublishedListingViews.hero] and
-     * [summaryTitle], so the mandate page and the listing page share both rules.
+     * creation control. [listing] is also null when it can't be loaded: the shared Listing card then renders
+     * [ListingCards.unavailable] (*Photo indisponible* and the fallback title). [images] is null when they couldn't be
+     * loaded: the card says *Photo indisponible*, never a broken image. [editUrl] is the section head's
+     * *Modifier l'annonce* link, only on a draft ([ListingRules.editable]).
      */
     fun forMandate(
         mandate: Mandate,
@@ -622,20 +619,14 @@ object ListingViews {
         val createUrl = "/mandates/${mandate.id}/listing"
         if (listingId == null) return MandateListingView(createUrl)
 
-        return MandateListingView(
-            createUrl,
-            MandateListingCardView(
-                url = "/listings/$listingId",
-                number = "Annonce n° $listingId",
-                tag = listing?.let { ListingRules.tag(it, underOffer = it.underOffer) },
-                title = listing?.takeIf { it.status == ListingStatus.PUBLISHED }
-                    ?.let { summaryTitle(it, place(it, locations)) },
-                photo = listing?.let { PublishedListingViews.hero(it, images) },
-                photoPlaceholder = if (listing == null || images == null) "Photo indisponible" else "Aucune photo",
-                action = if (listing != null && ListingRules.editable(listing)) "Modifier l'annonce" else "Voir l'annonce",
-                facts = listing?.let { PublishedListingViews.cardFacts(it, formatter) } ?: emptyList(),
-            ),
-        )
+        val url = "/listings/$listingId"
+        val card = if (listing != null) {
+            ListingCards.of(listing, url, place(listing, locations), images, formatter)
+        } else {
+            ListingCards.unavailable(listingId, url)
+        }
+        val editUrl = if (listing != null && ListingRules.editable(listing)) url else null
+        return MandateListingView(createUrl, card, editUrl)
     }
 
     /**
@@ -677,10 +668,8 @@ object ListingViews {
         return host + (if (path.startsWith("/")) path else "/$path")
     }
 
-    private fun title(listing: Listing, place: String?): String {
-        val type = MandateLabels.shortPropertyType(listing.propertyType) ?: "Bien"
-        return "Annonce · " + listOfNotNull(type, place).joinToString(", ")
-    }
+    private fun title(listing: Listing, place: String?): String =
+        TITLE_PREFIX + ListingCards.title(listing.propertyType, place)
 
     // "Emplacement", or what the photos lack: "la photo refusée, 3 photos"
     private fun missing(listing: Listing, section: ListingSection, images: List<ListingImage>?): String {

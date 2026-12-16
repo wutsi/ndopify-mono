@@ -1,12 +1,14 @@
 package com.wutsi.ndopify.npc.ui.visit
 
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.listing.ListingCardView
 import com.wutsi.ndopify.visit.dto.VisitInterest
 import com.wutsi.ndopify.visit.dto.VisitType
 
 /**
- * The visit page (`templates/visit.html`), as `VisitViews.of` words it: the visit, its customer and listing (both
- * optional), and every time already in the tenant's zone. It has no field for the code: the agent never gets it.
+ * The visit page (`templates/visit.html`), as `VisitViews.of` words it: the visit, its customer (optional), its
+ * listing as the shared Listing card (#721), and every time already in the tenant's zone. It has no field for the
+ * code: the agent never gets it.
  */
 data class VisitPage(
     val id: Long,
@@ -22,9 +24,8 @@ data class VisitPage(
     val phoneDigits: String?,
     val mandateId: Long,
     val listingId: Long,
-    val listingTitle: String?,
-    val listingMeta: String?,
-    val listingUrl: String,
+    /** The visit's listing as the shared Listing card, keeping the visit's `?match=` link target. */
+    val listing: ListingCardView,
     val address: String?,
     val mapUrl: String?,
     val requestedAt: String,

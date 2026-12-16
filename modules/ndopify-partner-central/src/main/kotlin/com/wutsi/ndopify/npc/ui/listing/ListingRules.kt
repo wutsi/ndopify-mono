@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingSection
 import com.wutsi.ndopify.listing.dto.ListingSectionStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -205,15 +206,31 @@ object ListingRules {
     /**
      * A DRAFT sent back by the verification ([rejections]) is "À corriger", else as its status says. [publicationHold]
      * is the listing page's own variant for a VERIFIED listing that isn't published yet; every other caller keeps the
-     * plain *Vérifiée* (the mandate line and the Espace agent's cards). [underOffer] is the listing page's own variant
-     * too, for a PUBLISHED listing whose mandate is under offer: the one caller that passes it reads *Sous offre*,
-     * while every other page keeps the status's wording (the mandate line, *Mes mandats*, *Suivi des correspondances*).
+     * plain *Vérifiée* (the mandate line and the Espace agent's cards). [underOffer] is for a PUBLISHED listing whose
+     * mandate is under offer: the listing page and [cardTag] (the Listing card on the mandate, agent profile and visit
+     * pages) pass it and read *Sous offre*, while every other caller keeps the status's wording (the mandate line,
+     * *Mes mandats*, *Suivi des correspondances*).
      */
     fun tag(listing: Listing, publicationHold: Boolean = false, underOffer: Boolean = false): Tag = when {
         underOffer && listing.status == ListingStatus.PUBLISHED -> UNDER_OFFER_TAG
         publicationHold && listing.status == ListingStatus.VERIFIED -> HOLD_TAG
         rejections(listing).isNotEmpty() -> TO_FIX_TAG
         else -> tag(listing.status)
+    }
+
+    /**
+     * The Listing card's status badge (#721): every status except *Publiée*, *Sous offre* for a published listing whose
+     * mandate is under offer, and *À corriger* for a DRAFT the verification sent back.
+     */
+    fun cardTag(listing: Listing): Tag? = tag(listing, underOffer = listing.underOffer).takeUnless { it == PUBLISHED_TAG }
+
+    /**
+     * The Listing card's status badge for a [ListingSummary]: *Sous offre* when a PUBLISHED one's mandate is under
+     * offer, its status's badge otherwise, and none when it is *Publiée*.
+     */
+    fun cardTag(summary: ListingSummary): Tag? {
+        if (summary.status == ListingStatus.PUBLISHED) return if (summary.underOffer) UNDER_OFFER_TAG else null
+        return tag(summary.status).takeUnless { it == PUBLISHED_TAG }
     }
 
     /** Being checked by Ndopify: sent, not published yet. */

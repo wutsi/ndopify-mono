@@ -97,6 +97,7 @@ class ListingMapper(private val imageService: ImageService) {
             propertyCategory = entity.propertyCategory,
             listingType = entity.listingType,
             status = entity.status,
+            underOffer = entity.mandate.status == MandateStatus.UNDER_OFFER,
             cityId = entity.cityId,
             neighborhoodId = entity.neighborhoodId,
             propertyType = entity.propertyType,
