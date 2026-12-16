@@ -44,15 +44,16 @@ object HomeOfferViews {
         .thenByDescending { it.second.modifiedAt.time }
         .thenByDescending { it.second.id }
 
+    private val ENDED = setOf(
+        OfferStatus.BUYER_REFUSED,
+        OfferStatus.OWNER_REFUSED,
+        OfferStatus.WITHDRAWN,
+        OfferStatus.EXPIRED,
+        OfferStatus.CLOSED_BY_ACCEPTANCE,
+    )
+
     private fun ended(offer: OfferSummary): Boolean =
-        OfferRules.ended(offer.status, offer.closedAt) ||
-            offer.status in setOf(
-                OfferStatus.BUYER_REFUSED,
-                OfferStatus.OWNER_REFUSED,
-                OfferStatus.WITHDRAWN,
-                OfferStatus.EXPIRED,
-                OfferStatus.CLOSED_BY_ACCEPTANCE,
-            )
+        OfferRules.ended(offer.status, offer.closedAt) || offer.status in ENDED
 
     private fun receivedRank(offer: OfferSummary): Int? = when {
         ended(offer) -> when {
