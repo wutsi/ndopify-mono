@@ -22,7 +22,10 @@ import kotlin.math.roundToInt
  * creation and its requested slot.
  */
 object VisitRules {
-    /** The visits shown on the Espace agent: every one still to confirm, to come or under way. */
+    /**
+     * The open visit statuses (still to confirm, to come or under way): the mandate and listing reads and [COUNTED]
+     * use them; the home asks for these plus the recently ended ones in [HOME].
+     */
     val OPEN: List<VisitStatus> = listOf(VisitStatus.REQUESTED, VisitStatus.CONFIRMED, VisitStatus.CHECKED_IN)
 
     /** The statuses the Espace agent asks for: the [OPEN] ones plus the recently ended ones, [EXPIRED] and [COMPLETED]. */
