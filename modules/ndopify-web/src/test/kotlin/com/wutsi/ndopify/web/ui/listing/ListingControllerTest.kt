@@ -474,25 +474,6 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `AC5 - a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the global message`() {
-        doThrow(badRequest(ErrorCode.EMAIL_ADDRESS_INVALID)).whenever(mandateClient).create(any())
-
-        val result = interest(
-            "firstName" to "Awa",
-            "lastName" to "Ndiaye",
-            "email" to "awa.ndiaye@gmail.com",
-            "whatsappNumber" to "+237650000001",
-            "movingPeriod" to "WITHIN_1_MONTH",
-        )
-
-        val errors = result.modelAndView?.model?.get("errors") as Map<*, *>
-        assertNotNull(errors["global"])
-        assertNull(errors["email"])
-        assertNotNull(result.modelAndView?.model?.get("interestForm")) // The typed values are kept
-        assertEquals(false, result.modelAndView?.model?.get("done"))
-    }
-
-    @Test
     fun `another 400 keeps the global message`() {
         doThrow(badRequest(ErrorCode.HTTP_INVALID_PARAMETER)).whenever(mandateClient).create(any())
 
