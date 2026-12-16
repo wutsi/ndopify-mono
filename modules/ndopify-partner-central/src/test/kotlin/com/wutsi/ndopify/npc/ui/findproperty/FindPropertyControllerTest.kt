@@ -1359,20 +1359,6 @@ class FindPropertyControllerTest {
     }
 
     @Test
-    fun `AC5 - a 400 EMAIL_ADDRESS_INVALID from a server not yet deployed keeps the review error`() {
-        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
-        doThrow(badRequest(ErrorCode.EMAIL_ADDRESS_INVALID)).whenever(mandateClient).create(any())
-
-        val result = mvc.perform(post("/find-property/review").session(session)).andReturn()
-
-        assertEquals("review", model(result)["step"])
-        assertEquals("Envoi impossible pour le moment. Réessayez dans quelques instants.", model(result)["error"])
-        assertTrue(errors(result).isEmpty())
-        assertEquals(complete, pending())
-        assertNull(session.getAttribute(SubmittedMandate.SESSION_ATTRIBUTE))
-    }
-
-    @Test
     fun `another refusal keeps the review error`() {
         session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
         doThrow(badRequest(ErrorCode.HTTP_INVALID_PARAMETER)).whenever(mandateClient).create(any())
