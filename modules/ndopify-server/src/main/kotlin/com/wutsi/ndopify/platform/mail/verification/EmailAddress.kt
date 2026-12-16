@@ -4,9 +4,8 @@ import java.math.BigInteger
 import java.security.MessageDigest
 
 /**
- * How the platform compares, stores and shows an e-mail address: normalized before every comparison, hashed for every
- * store (the verification cache, the confirmed-address store), and masked for every screen. The plaintext address never
- * reaches a log.
+ * How the platform compares, stores and shows an e-mail address: normalized before every comparison, hashed for the
+ * confirmed-address store, and masked for every screen. The plaintext address never reaches a log.
  */
 object EmailAddress {
     /** The comparable form: no surrounding whitespace, lowercase. */
