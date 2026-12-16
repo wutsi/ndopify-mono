@@ -155,8 +155,8 @@ Tenancy is **Hibernate's multi-tenancy**, never hand-written predicates:
   gets `@TenantId` — never a manual predicate.
 - Child entities only reached through an already-filtered parent may omit `@TenantId`; never load such a child by its
   own id.
-- Global (no `tenantId`): the refdata entities, `UserEntity`, `AuthFactorEntity`, `AgentTelegramEntity`, the e-mail
-  verification cache. A user is looked up by e-mail before its membership of the tenant is checked.
+- Global (no `tenantId`): the refdata entities, `UserEntity`, `AuthFactorEntity`, `AgentTelegramEntity`. A user is
+  looked up by e-mail before its membership of the tenant is checked.
 - `T_USER.tenant_id`, `T_USER.party_id`, `T_USER_APPLICATION.user_id` are legacy, unmapped, still to be dropped.
 
 **Authentication**: `SecurityConfiguration` denies by default — every endpoint needs a token except `PublicRoutes.open`:
