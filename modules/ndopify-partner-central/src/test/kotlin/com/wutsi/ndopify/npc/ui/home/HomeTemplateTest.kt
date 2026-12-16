@@ -1103,6 +1103,31 @@ class HomeTemplateTest {
     }
 
     @Test
+    fun `AC4 - grace groups come after the upcoming fold`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val visits = (1..6).map { day ->
+            VisitFixtures.summary(
+                VisitFixtures.confirmed().copy(
+                    id = 7000L + day,
+                    scheduledAt = VisitFixtures.date("2026-11-${(5 + day).toString().padStart(2, '0')}T12:00:00Z"),
+                ),
+            )
+        } + VisitFixtures.summary(VisitFixtures.expired().copy(id = 7009))
+        stubVisits(visits)
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(any())
+
+        val page = render(get("/"))
+        val more = page.selectFirst("[data-visits-section] > [data-visit-more]")
+        assertNotNull(more)
+        val expired = page.selectFirst("[data-visits-section] > [data-visit-group=expired]")
+        assertNotNull(expired)
+        assertEquals("7009", expired!!.selectFirst("[data-visit-card]")?.attr("data-visit-id"))
+        val children = page.select("[data-visits-section] > *")
+        assertTrue(children.indexOf(expired) > children.indexOf(more!!))
+    }
+
+    @Test
     fun `AC4 - triage counts stay on open visits`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
