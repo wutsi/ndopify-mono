@@ -85,7 +85,10 @@ class NdOfferClient(
             ?.offers
             ?: emptyList()
 
-    /** The signed-in agent's live offers, received and sent, each newest first; 403 for another agent's id. */
+    /**
+     * The signed-in agent's home offers, received and sent: live offers plus in-window ended offers, summaries only,
+     * each newest first; 403 for another agent's id.
+     */
     fun home(agentId: Long): SearchAgentOffersResponse =
         rest.get()
             .uri { uri -> uri.path("/v1/offers/home").queryParam("agent-id", agentId).build() }

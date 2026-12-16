@@ -36,12 +36,15 @@ import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest
+import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateSummariesTest
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.visit.VisitController
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
@@ -1053,6 +1056,46 @@ class HomeTemplateTest {
             ownerDeadline = Date(AssignmentViewsTest.NOW + 7 * 86_400_000L),
         )
 
+    private fun endedOffer(
+        id: Long,
+        status: OfferStatus,
+        listingId: Long,
+        buyer: String,
+        modifiedAt: Date = Date(AssignmentViewsTest.NOW),
+        ownerDecidedAt: Date? = Date(AssignmentViewsTest.NOW),
+        ownerDeadline: Date? = Date(AssignmentViewsTest.NOW + 7 * 86_400_000L),
+        deadline: Date? = null,
+        closedAt: Date? = null,
+        closeReason: OfferCloseReason = OfferCloseReason.UNKNOWN,
+        fallThroughReason: OfferFallThroughReason = OfferFallThroughReason.UNKNOWN,
+    ): OfferSummary = OfferSummary(
+        id = id,
+        number = "OFF-2026-%06d".format(id),
+        listingType = ListingType.RENTAL,
+        price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+        mandateId = 204,
+        listingId = listingId,
+        status = status,
+        customerName = buyer,
+        modifiedAt = modifiedAt,
+        buyerSignedAt = Date(AssignmentViewsTest.NOW),
+        ownerDecidedAt = ownerDecidedAt,
+        ownerDeadline = ownerDeadline,
+        deadline = deadline,
+        closedAt = closedAt,
+        closeReason = closeReason,
+        fallThroughReason = fallThroughReason,
+    )
+
+    private fun offerTitle(id: Long): String =
+        (
+            "Offre n° OFF-2026-%06d · ".format(id) +
+                MandateLabels.price(Money(235_000, "XAF", PeriodicityType.MONTHLY), TenantFixtures.FORMATTER)
+            ).replace('\u00A0', ' ').replace('\u202F', ' ')
+
+    private fun cardIn(cards: List<Element>, id: Long): Element =
+        cards.first { it.selectFirst(".offer-row__title a")!!.attr("href").endsWith("/$id") }
+
     private fun offerListing(id: Long, mandateId: Long): ListingSummary = ListingSummary(
         id = id,
         mandateId = mandateId,
@@ -1081,14 +1124,27 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `the live offers section`() {
+    fun `AC5 - the intro copy names the 3-day grace and the triage count counts live and ended cards`() {
+        val ownerDeadline = Date(AssignmentViewsTest.NOW + 2 * 86_400_000L)
+        val closedAt = Date(AssignmentViewsTest.NOW - 86_400_000L)
         stubHomeOffers(
             SearchAgentOffersResponse(
                 received = listOf(
-                    liveOffer(8100, OfferStatus.WITH_AGENT, 3012, "Léa Mballa"),
-                    liveOffer(8102, OfferStatus.WITH_OWNER, 3012, "Georges Nkoulou"),
+                    liveOffer(8200, OfferStatus.WITH_AGENT, 3012, "Léa Mballa"),
+                    endedOffer(8210, OfferStatus.EXPIRED, 3012, "Ariane Tchouta", ownerDeadline = ownerDeadline),
+                    endedOffer(8211, OfferStatus.OWNER_REFUSED, 3012, "Georges Nkoulou"),
                 ),
-                sent = listOf(liveOffer(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa")),
+                sent = listOf(
+                    liveOffer(8201, OfferStatus.DRAFT, 3013, "Sandrine Eboa"),
+                    endedOffer(
+                        8220,
+                        OfferStatus.OWNER_APPROVED,
+                        3013,
+                        "Sandrine Eboa",
+                        closedAt = closedAt,
+                        closeReason = OfferCloseReason.DEAL_CLOSED,
+                    ),
+                ),
             ),
         )
 
@@ -1100,40 +1156,330 @@ class HomeTemplateTest {
         assertTrue(html.indexOf("data-assignments-section") < html.indexOf("data-home-offers-section"))
         assertTrue(html.indexOf("data-home-offers-section") < html.indexOf("data-visits-section"))
         assertEquals("Offres", section.selectFirst("h2")!!.text())
+        val text = section.text().replace('\u00A0', ' ')
         assertTrue(
-            section.text().contains(
-                "Les négociations en cours, reçues et envoyées. " +
-                    "Les offres terminées restent sur la fiche de leur mandat.",
+            text.contains(
+                "Les négociations reçues et envoyées. " +
+                    "Les offres terminées restent visibles 3 jours après leur fin.",
             ),
         )
+        assertFalse(text.contains("Les offres terminées restent sur la fiche de leur mandat."))
         assertEquals(
             listOf("Reçues", "Envoyées"),
             section.select(".home-offers__title").map { it.text() },
         )
 
         val cards = section.select(".offer-row")
-        assertEquals(3, cards.size)
-        val first = cards[0]
+        assertEquals(5, cards.size)
+        val count = page.selectFirst("a[href*='home-offers-title']")!!
+        assertEquals("5", count.selectFirst("strong")!!.text())
+        assertEquals("offres à suivre", count.selectFirst("span")!!.text())
+    }
+
+    @Test
+    fun `AC1 - ended offer cards render after live cards with their link, pill and date`() {
+        val ownerDeadline = Date(AssignmentViewsTest.NOW + 2 * 86_400_000L)
+        val ownerDecided = Date(AssignmentViewsTest.NOW - 86_400_000L)
+        val closedAt = Date(AssignmentViewsTest.NOW - 2 * 86_400_000L)
+        val buyerDeadline = Date(AssignmentViewsTest.NOW - 86_400_000L)
+        stubHomeOffers(
+            SearchAgentOffersResponse(
+                received = listOf(
+                    liveOffer(8300, OfferStatus.WITH_AGENT, 3012, "Léa Mballa"),
+                    endedOffer(8310, OfferStatus.EXPIRED, 3012, "Ariane Tchouta", ownerDeadline = ownerDeadline),
+                    endedOffer(
+                        8311,
+                        OfferStatus.OWNER_REFUSED,
+                        3012,
+                        "Georges Nkoulou",
+                        ownerDecidedAt = ownerDecided,
+                        modifiedAt = ownerDecided,
+                    ),
+                    endedOffer(
+                        8312,
+                        OfferStatus.CLOSED_BY_ACCEPTANCE,
+                        3012,
+                        "Léa Mballa",
+                        closedAt = closedAt,
+                        closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+                    ),
+                    endedOffer(
+                        8313,
+                        OfferStatus.OWNER_APPROVED,
+                        3012,
+                        "Carine Ndongo",
+                        closedAt = closedAt,
+                        closeReason = OfferCloseReason.DEAL_CLOSED,
+                    ),
+                    endedOffer(
+                        8314,
+                        OfferStatus.OWNER_APPROVED,
+                        3012,
+                        "Yannick Mballa",
+                        closedAt = closedAt,
+                        closeReason = OfferCloseReason.FALL_THROUGH,
+                        fallThroughReason = OfferFallThroughReason.PROPERTY_UNAVAILABLE,
+                    ),
+                ),
+                sent = listOf(
+                    liveOffer(8301, OfferStatus.DRAFT, 3013, "Sandrine Eboa"),
+                    endedOffer(8320, OfferStatus.BUYER_REFUSED, 3013, "Sandrine Eboa", modifiedAt = ownerDecided),
+                    endedOffer(
+                        8321,
+                        OfferStatus.EXPIRED,
+                        3013,
+                        "Sandrine Eboa",
+                        ownerDeadline = null,
+                        deadline = buyerDeadline,
+                        modifiedAt = ownerDecided,
+                    ),
+                    endedOffer(8322, OfferStatus.WITHDRAWN, 3013, "Sandrine Eboa", modifiedAt = ownerDecided),
+                    endedOffer(
+                        8323,
+                        OfferStatus.OWNER_REFUSED,
+                        3013,
+                        "Sandrine Eboa",
+                        ownerDecidedAt = ownerDecided,
+                        modifiedAt = ownerDecided,
+                    ),
+                    endedOffer(
+                        8324,
+                        OfferStatus.CLOSED_BY_ACCEPTANCE,
+                        3013,
+                        "Sandrine Eboa",
+                        closedAt = closedAt,
+                    ),
+                    endedOffer(
+                        8325,
+                        OfferStatus.OWNER_APPROVED,
+                        3013,
+                        "Sandrine Eboa",
+                        closedAt = closedAt,
+                        closeReason = OfferCloseReason.DEAL_CLOSED,
+                    ),
+                    endedOffer(
+                        8326,
+                        OfferStatus.OWNER_APPROVED,
+                        3013,
+                        "Sandrine Eboa",
+                        closedAt = closedAt,
+                        closeReason = OfferCloseReason.FALL_THROUGH,
+                        fallThroughReason = OfferFallThroughReason.PROPERTY_UNAVAILABLE,
+                    ),
+                ),
+            ),
+        )
+
+        val section = render(get("/")).selectFirst("[data-home-offers-section]")!!
+        assertFalse(section.text().contains("Les offres terminées restent sur la fiche de leur mandat."))
+
+        val receivedCards = section.select("[data-home-offers-group=received] .offer-row")
+        val sentCards = section.select("[data-home-offers-group=sent] .offer-row")
+        assertEquals(6, receivedCards.size)
+        assertEquals(8, sentCards.size)
+
+        // Every live card precedes every ended card in its group.
+        assertEquals("/mandates/301/offers-received/8300", receivedCards.first()!!.selectFirst("a")!!.attr("href"))
+        assertEquals("/offers/8301", sentCards.first()!!.selectFirst("a")!!.attr("href"))
+        val receivedHrefs = receivedCards.map { it.selectFirst("a")!!.attr("href") }
+        assertEquals(0, receivedHrefs.indexOf("/mandates/301/offers-received/8300"))
+        val sentHrefs = sentCards.map { it.selectFirst("a")!!.attr("href") }
+        assertEquals(0, sentHrefs.indexOf("/offers/8301"))
+
+        val receivedExpired = cardIn(receivedCards, 8310)
+        assertEquals(
+            offerTitle(8310),
+            receivedExpired.selectFirst(".offer-row__title a")!!.text().replace('\u00A0', ' ').replace('\u202F', ' '),
+        )
+        assertEquals(
+            "/mandates/301/offers-received/8310",
+            receivedExpired.selectFirst(".offer-row__title a")!!.attr("href"),
+        )
+        assertEquals("Expirée", receivedExpired.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--warning", receivedExpired.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "expirée le " + TenantFixtures.FORMATTER.date(ownerDeadline),
+            receivedExpired.selectFirst(".offer-row__facts")!!.text(),
+        )
+        assertEquals(
+            "Ariane Tchouta · Appartement · Bonapriso",
+            receivedExpired.selectFirst(".offer-row__context")!!.text(),
+        )
+
+        val receivedOwnerRefused = cardIn(receivedCards, 8311)
+        assertEquals("Refusée", receivedOwnerRefused.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--neutral", receivedOwnerRefused.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "refus le " + TenantFixtures.FORMATTER.date(ownerDecided),
+            receivedOwnerRefused.selectFirst(".offer-row__facts")!!.text(),
+        )
+
+        val receivedClosed = cardIn(receivedCards, 8312)
+        assertEquals("Refusée", receivedClosed.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--neutral", receivedClosed.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "fermée par l'acceptation d'une autre offre · fermée le " +
+                TenantFixtures.FORMATTER.date(closedAt),
+            receivedClosed.selectFirst(".offer-row__facts")!!.text(),
+        )
+
+        val receivedDealClosed = cardIn(receivedCards, 8313)
+        assertEquals("Clôturée", receivedDealClosed.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--success", receivedDealClosed.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "clôturée le " + TenantFixtures.FORMATTER.date(closedAt),
+            receivedDealClosed.selectFirst(".offer-row__facts")!!.text(),
+        )
+
+        val receivedFallenThrough = cardIn(receivedCards, 8314)
+        assertEquals("Annulée", receivedFallenThrough.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--error", receivedFallenThrough.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "sans suite le " + TenantFixtures.FORMATTER.date(closedAt) + " · Le bien n'est plus disponible",
+            receivedFallenThrough.selectFirst(".offer-row__facts")!!.text(),
+        )
+
+        val sentBuyerRefused = cardIn(sentCards, 8320)
+        assertEquals(
+            offerTitle(8320),
+            sentBuyerRefused.selectFirst(".offer-row__title a")!!.text().replace('\u00A0', ' ').replace('\u202F', ' '),
+        )
+        assertEquals("/offers/8320", sentBuyerRefused.selectFirst(".offer-row__title a")!!.attr("href"))
+        assertEquals("Refusée par votre client", sentBuyerRefused.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--warning", sentBuyerRefused.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "refusée le " + TenantFixtures.FORMATTER.date(ownerDecided),
+            sentBuyerRefused.selectFirst(".offer-row__facts")!!.text(),
+        )
+        assertEquals(
+            "Sandrine Eboa · Appartement · Bonapriso",
+            sentBuyerRefused.selectFirst(".offer-row__context")!!.text(),
+        )
+
+        assertEquals(
+            "expirée le " + TenantFixtures.FORMATTER.date(buyerDeadline),
+            cardIn(sentCards, 8321).selectFirst(".offer-row__facts")!!.text(),
+        )
+        assertEquals(
+            "Retirée",
+            cardIn(sentCards, 8322).selectFirst(".status-tag")!!.text(),
+        )
+        assertEquals(
+            "retirée le " + TenantFixtures.FORMATTER.date(ownerDecided),
+            cardIn(sentCards, 8322).selectFirst(".offer-row__facts")!!.text(),
+        )
+        val sentOwnerRefused = cardIn(sentCards, 8323)
+        assertEquals("Refusée", sentOwnerRefused.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--warning", sentOwnerRefused.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "refusée le " + TenantFixtures.FORMATTER.date(ownerDecided),
+            sentOwnerRefused.selectFirst(".offer-row__facts")!!.text(),
+        )
+        val sentClosed = cardIn(sentCards, 8324)
+        assertEquals("Refusée", sentClosed.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--neutral", sentClosed.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "fermée le " + TenantFixtures.FORMATTER.date(closedAt),
+            sentClosed.selectFirst(".offer-row__facts")!!.text(),
+        )
+        val sentDealClosed = cardIn(sentCards, 8325)
+        assertEquals("Clôturée", sentDealClosed.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--success", sentDealClosed.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "clôturée le " + TenantFixtures.FORMATTER.date(closedAt),
+            sentDealClosed.selectFirst(".offer-row__facts")!!.text(),
+        )
+        val sentFallen = cardIn(sentCards, 8326)
+        assertEquals("Annulée", sentFallen.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--error", sentFallen.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "Sans suite le " + TenantFixtures.FORMATTER.date(closedAt),
+            sentFallen.selectFirst(".offer-row__facts")!!.text(),
+        )
+    }
+
+    @Test
+    fun `AC3 - live-only state keeps its existing wording and ended-only keeps the section and count`() {
+        stubThreeLiveOffers()
+        val livePage = render(get("/"))
+        val liveSection = livePage.selectFirst("[data-home-offers-section]")!!
+        assertEquals(3, liveSection.select(".offer-row").size)
+        val first = liveSection.select(".offer-row").first()!!
         assertEquals(
             "Offre n° OFF-2026-008100 · 235K FCFA / mois",
-            first.selectFirst(".offer-row__title a")!!.text().replace(' ', ' '),
+            first.selectFirst(".offer-row__title a")!!.text().replace('\u00A0', ' '),
         )
-        assertEquals("/mandates/301/offers-received/8100", first.selectFirst(".offer-row__title a")!!.attr("href"))
         assertEquals("À transmettre", first.selectFirst(".status-tag")!!.text())
-        assertEquals("status-tag status-tag--warning", first.selectFirst(".status-tag")!!.className())
         assertEquals(
             "accord de l'acheteur le " + TenantFixtures.FORMATTER.date(Date(AssignmentViewsTest.NOW)),
             first.selectFirst(".offer-row__facts")!!.text(),
         )
         assertEquals("Léa Mballa · Appartement · Bonapriso", first.selectFirst(".offer-row__context")!!.text())
+        assertEquals("3", livePage.selectFirst("a[href*='home-offers-title'] strong")!!.text())
 
-        val sent = cards[2]
-        assertEquals("/offers/8101", sent.selectFirst(".offer-row__title a")!!.attr("href"))
-        assertEquals("Sandrine Eboa · Appartement · Bonapriso", sent.selectFirst(".offer-row__context")!!.text())
+        stubHomeOffers(
+            SearchAgentOffersResponse(
+                received = listOf(
+                    endedOffer(8410, OfferStatus.EXPIRED, 3012, "Ariane Tchouta"),
+                ),
+                sent = listOf(
+                    endedOffer(8420, OfferStatus.BUYER_REFUSED, 3013, "Sandrine Eboa"),
+                ),
+            ),
+        )
+        val endedOnly = render(get("/"))
+        val endedSection = endedOnly.selectFirst("[data-home-offers-section]")!!
+        assertEquals("Offres", endedSection.selectFirst("h2")!!.text())
+        assertEquals(listOf("Reçues", "Envoyées"), endedSection.select(".home-offers__title").map { it.text() })
+        assertEquals(2, endedSection.select(".offer-row").size)
+        val endedCount = endedOnly.selectFirst("a[href*='home-offers-title']")!!
+        assertEquals("2", endedCount.selectFirst("strong")!!.text())
+        assertEquals("offres à suivre", endedCount.selectFirst("span")!!.text())
 
-        val count = page.selectFirst("a[href*='home-offers-title']")!!
-        assertEquals("3", count.selectFirst("strong")!!.text())
-        assertEquals("offres à suivre", count.selectFirst("span")!!.text())
+        stubHomeOffers(SearchAgentOffersResponse())
+        val emptyPage = render(get("/"))
+        assertNull(emptyPage.selectFirst("[data-home-offers-section]"))
+        assertNull(emptyPage.selectFirst("a[href*='home-offers-title']"))
+    }
+
+    @Test
+    fun `AC8 - ended cards are semantic, named and carrier-word statuses`() {
+        val ownerDeadline = Date(AssignmentViewsTest.NOW + 2 * 86_400_000L)
+        stubHomeOffers(
+            SearchAgentOffersResponse(
+                received = listOf(
+                    endedOffer(8510, OfferStatus.EXPIRED, 3012, "Ariane Tchouta", ownerDeadline = ownerDeadline),
+                ),
+                sent = listOf(
+                    endedOffer(8520, OfferStatus.BUYER_REFUSED, 3013, "Sandrine Eboa"),
+                ),
+            ),
+        )
+
+        val section = render(get("/")).selectFirst("[data-home-offers-section]")!!
+        assertEquals(listOf("Reçues", "Envoyées"), section.select(".home-offers__title").map { it.text() })
+        assertTrue(section.select(".home-offers__title").all { it.tagName() == "h3" })
+
+        val cards = section.select(".offer-row")
+        assertEquals(2, cards.size)
+        cards.forEach { card ->
+            val link = card.selectFirst(".offer-row__title a")
+            assertNotNull(link)
+            assertTrue(link.text().startsWith("Offre n° "))
+            val pill = card.selectFirst(".status-tag")
+            assertNotNull(pill)
+            assertTrue(pill.text().isNotBlank())
+        }
+        val expired = cardIn(cards, 8510)
+        assertEquals(
+            "expirée le " + TenantFixtures.FORMATTER.date(ownerDeadline),
+            expired.selectFirst(".offer-row__facts")!!.text(),
+        )
+        val refused = cardIn(cards, 8520)
+        assertEquals(
+            "refusée le " + TenantFixtures.FORMATTER.date(Date(AssignmentViewsTest.NOW)),
+            refused.selectFirst(".offer-row__facts")!!.text(),
+        )
     }
 
     @Test

@@ -428,6 +428,8 @@ ndopify:
             ttl-days: 7                    # The buyer has 7 days from the send to sign or refuse, then it expires
         owner:
             ttl-days: 7                    # The owner has 7 days from the transmission to answer, then it expires
+        home:
+            ended-days: 3                  # Ended offers stay on the agent home this many days after their ending date
         expire:
             cron: "0 0 * * * ?"            # Every hour: offers the buyer or the owner didn't answer by their deadline
         final-pdf:

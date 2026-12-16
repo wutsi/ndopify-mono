@@ -12,9 +12,10 @@
   "assignmentsUnavailable" when they couldn't be loaded; "declining" the id of the offer whose decline confirmation
   is open without JS (GET /?decline={id}); "assignment" the flash attribute AssignmentController leaves ("declined",
   "closed" or "error"; any other value, such as a stale "accepted", renders nothing).
-  "offers" are the agent's live offers (HomeOffersView: "received", another agent's buyer on its listings, and
-  "sent", its own), each opening its offer page; no section without any running offer, and the error alert when the
-  read failed ("offers.unavailable"). "liveOfferCount" is their number, for the triage header (0 when none or failed).
+  "offers" are the agent's offers, live and ended within the server's grace window (HomeOffersView: "received",
+  another agent's buyer on its listings, and "sent", its own), each opening its offer page; no section without any
+  card to show, and the error alert when the read failed ("offers.unavailable"). "liveOfferCount" is their number,
+  for the triage header (0 when none or failed).
   "mandates" are the agent's mandates in progress (MandateCardView: Assigné, En approbation, Actif, Sous offre), each
   opening its page (MandateController), null for an agent who isn't verified (no section); "mandatesUnavailable" when
   they couldn't be loaded. A landlord's signed mandate has its listing's line (m.listing: "Annonce" and its status, "À créer"
@@ -221,11 +222,16 @@
                     </li>
                 </ul>
             </section>
+            <!--/* #724: every ended offer (expired, buyer-refused, owner-refused, withdrawn, closed by another
+                 acceptance, or an ended accepted deal — Clôturée or Annulée) stays in its group within the server's
+                 grace window (default 3 days), after every live card, with its existing pill and date wording.
+                 Reçues carries only ended outcomes that reached the listing's agent (owner-stage expiry, owner refusal,
+                 competing closure, ended accepted deal); buyer refusal, withdrawal and buyer-stage expiry stay in
+                 Envoyées; own inventory appears once in Envoyées. "liveOfferCount" counts every card shown. */-->
             <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section
                      th:if="${offers != null and (offers.unavailable or !offers.empty)}">
                 <h2 id="home-offers-title">Offres</h2>
-                <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
-                    mandat.</p>
+                <p>Les négociations reçues et envoyées. Les offres terminées restent visibles 3 jours après leur&nbsp;fin.</p>
 
                 <p class="alert alert--error" role="alert" th:if="${offers.unavailable}" data-home-offers-unavailable>Les offres sont indisponibles pour le moment. Rechargez la page.</p>
 
