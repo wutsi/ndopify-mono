@@ -23,9 +23,13 @@
   published its activity line (m.stats: interested clients, visits and received offers). A signed search has its
   activity line (m.searchStats: its matching pool, the client's interest, its visits and its offers, kept to one line
   and cut with an ellipsis), none when the stats couldn't be loaded or nothing is left to count.
-  "visits" are the agent's open visits (VisitCardsView: the requests to confirm, then the visits to come), null for an
-  agent who isn't verified (no section); "visits.unavailable" when they couldn't be loaded, and the listings/customers
-  failing only leave their line out. Each card opens its visit page (VisitController).
+  "visits" are the agent's open visits (VisitCardsView: the requests to confirm, then the visits to come grouped by day
+  and folded behind "Voir les N autres visites"), then the expired and completed ones that ended within the 72 h grace
+  window ("visits.expired" Expirées, then "visits.completed" Terminées, newest ended first, each omitted when empty),
+  null for an agent who isn't verified (no section); "visits.unavailable" when they couldn't be loaded, and the
+  listings/customers failing only leave their line out. Every card opens its visit page (VisitController); the grace
+  cards are read-only (no countdown, no confirm/change control). The triage header's *visites à confirmer* and
+  *visites aujourd'hui* counts stay on open visits only, and the empty state shows only when every group is empty.
 */-->
 <body data-page="agent-home">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -350,8 +354,26 @@
                     </div>
                 </details>
 
+                <div class="visit-group" th:if="${!#lists.isEmpty(visits.expired)}" data-visit-group="expired">
+                    <h3 class="visit-group__title">Expirées</h3>
+                    <ul class="assignments visit-cards" data-visit-list>
+                        <th:block th:each="v : ${visits.expired}">
+                            <li th:replace="~{fragments/visit-card :: visitCard(${v})}"></li>
+                        </th:block>
+                    </ul>
+                </div>
+
+                <div class="visit-group" th:if="${!#lists.isEmpty(visits.completed)}" data-visit-group="completed">
+                    <h3 class="visit-group__title">Terminées</h3>
+                    <ul class="assignments visit-cards" data-visit-list>
+                        <th:block th:each="v : ${visits.completed}">
+                            <li th:replace="~{fragments/visit-card :: visitCard(${v})}"></li>
+                        </th:block>
+                    </ul>
+                </div>
+
                 <p class="assignments__empty" data-visits-empty
-                   th:if="${#lists.isEmpty(visits.requested) and #lists.isEmpty(visits.upcoming) and !visits.unavailable}">
+                   th:if="${#lists.isEmpty(visits.requested) and #lists.isEmpty(visits.upcoming) and #lists.isEmpty(visits.expired) and #lists.isEmpty(visits.completed) and !visits.unavailable}">
                     Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.</p>
             </section>
             <section class="home-section listing-visits" aria-labelledby="co-brokerage-visits-title"
