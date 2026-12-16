@@ -14,8 +14,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The agent home's live offers (`GET /v1/offers/home`): the caller's own sent offers and the offers another agent's
- * buyer made on its listings, newest first, summaries only. An ended offer stays on its mandate.
+ * The agent home's offers (`GET /v1/offers/home`): the caller's own sent offers and the offers another agent's buyer
+ * made on its listings, live plus ended within the default 3-day grace window, newest first, summaries only.
  */
 @Sql(
     value = [
@@ -69,8 +69,11 @@ class HomeOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `excludes an ended offer`() {
-        jdbc.update("UPDATE T_OFFER SET status = 'EXPIRED', closed_at = '2026-01-20 10:00:00' WHERE id = 7002")
+    fun `excludes an ended offer older than the grace window`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'EXPIRED', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 7002",
+        )
 
         userId = 12L
         val received = rest.getForEntity("/v1/offers/home?agent-id=30", SearchAgentOffersResponse::class.java)
@@ -82,7 +85,7 @@ class HomeOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `excludes an offer past its deadline`() {
+    fun `excludes an offer past its deadline older than the grace window`() {
         jdbc.update("UPDATE T_OFFER SET deadline = '2020-01-17 10:00:00' WHERE id = 7004")
 
         val response = rest.getForEntity("/v1/offers/home?agent-id=20", SearchAgentOffersResponse::class.java)
@@ -92,7 +95,7 @@ class HomeOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `excludes a received offer past the owner's deadline`() {
+    fun `excludes a received offer past the owner's deadline older than the grace window`() {
         jdbc.update(
             "UPDATE T_OFFER SET status = 'WITH_OWNER', owner_deadline = '2020-01-20 10:00:00' WHERE id = 7002",
         )
@@ -105,7 +108,7 @@ class HomeOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `excludes an accepted deal that has ended`() {
+    fun `excludes an accepted deal that has ended older than the grace window`() {
         jdbc.update(
             "UPDATE T_OFFER SET status = 'OWNER_APPROVED', closed_at = '2026-02-10 10:00:00' WHERE id = 7002",
         )
@@ -115,6 +118,20 @@ class HomeOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(emptyList(), response.body!!.received)
+    }
+
+    @Test
+    fun `AC4 - an ended accepted deal in the window is shown`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'OWNER_APPROVED', closed_at = UTC_TIMESTAMP() - INTERVAL 2 DAY " +
+                "WHERE id = 7002",
+        )
+
+        userId = 12L
+        val response = rest.getForEntity("/v1/offers/home?agent-id=30", SearchAgentOffersResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(listOf(7002L), response.body!!.received.map { it.id })
     }
 
     @Test

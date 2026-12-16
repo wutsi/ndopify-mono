@@ -39,20 +39,23 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
 
     /**
      * The offers another agent's buyer made on the agent's listings in [statuses], newest first: the home's received
-     * list. An own-inventory offer (the agent is both sides) is excluded: it is the agent's own, in its sent list.
+     * list. An own-inventory offer (the agent is both sides) is excluded: it is the agent's own, in its sent list. An
+     * `[expired]` offer is received only once it reached the owner (`transmittedAt`): a buyer-stage expiry is never
+     * the listing agent's to see.
      */
     @Query(
         """
         SELECT o FROM OfferEntity o
         WHERE o.listing.agent.id = :agentId
           AND o.mandate.agentId <> :agentId
-          AND o.status IN :statuses
+          AND (o.status IN :statuses OR (o.status = :expired AND o.transmittedAt IS NOT NULL))
         ORDER BY o.id DESC
         """
     )
     fun findReceivedByListingAgentId(
         agentId: Long,
         statuses: Collection<OfferStatus>,
+        expired: OfferStatus,
         page: Pageable,
     ): List<OfferEntity>
 

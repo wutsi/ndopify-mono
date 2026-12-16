@@ -42,6 +42,7 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.util.jpa.JsonHelper
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.transaction.Transactional
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.ZoneId
@@ -69,12 +70,13 @@ class OfferService(
     private val signatureDao: OfferSignatureRepository,
     private val json: JsonHelper,
     private val clock: Clock,
+    @param:Value("\${ndopify.offer.home.ended-days}") private val homeEndedDays: Long,
 ) {
     companion object {
         const val MAX_COMMENT_LENGTH = 1000
         const val MAX_DOCUMENTS = 5
 
-        /** The home read's bound per group: the negotiations still running, newest first, never a page of history. */
+        /** The home read's bound per group: live and in-grace ended offers, newest first, never a page of history. */
         const val HOME_LIMIT = 100
     }
 
@@ -354,22 +356,27 @@ class OfferService(
     }
 
     /**
-     * The agent home's live offers: 401 [ErrorCode.AUTH_UNAUTHORIZED] without a token, 403
+     * The agent home's offers: 401 [ErrorCode.AUTH_UNAUTHORIZED] without a token, 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent's id (an admin reads any, [OfferAccessService]). Summaries
      * only, never the terms nor a document: [SearchAgentOffersResponse.received] is another agent's buyer on the
-     * agent's listings, [SearchAgentOffersResponse.sent] the agent's own — an own-inventory offer is sent only. A late
-     * offer (past its buyer's or its owner's deadline) and an accepted deal that ended are left out wherever they are:
-     * an ended offer stays on its mandate.
+     * agent's listings, [SearchAgentOffersResponse.sent] the agent's own — an own-inventory offer is sent only. The
+     * live offers plus every ended outcome whose ending date is within the configured grace window (default 3 days,
+     * `ndopify.offer.home.ended-days`), newest first; an expired received offer only once it reached the owner, and
+     * never a buyer-stage refusal, withdrawal or expiry to the listing's agent.
      */
     @Transactional
     fun home(agentId: Long): SearchAgentOffersResponse {
         offerAccess.ensureIsHomeAgent(agentId)
         val now = Date(clock.millis())
         val page = OffsetLimitPageRequest(0, HOME_LIMIT)
-        val sent = dao.findByMandateAgentIdAndStatusInOrderByIdDesc(agentId, OfferStatuses.LIVE_SENT, page)
-            .filterNot { OfferStatuses.isLate(it, now) || OfferStatuses.ended(it) }
-        val received = dao.findReceivedByListingAgentId(agentId, OfferStatuses.LIVE_RECEIVED, page)
-            .filterNot { OfferStatuses.isLate(it, now) || OfferStatuses.ended(it) }
+        val sent = dao.findByMandateAgentIdAndStatusInOrderByIdDesc(agentId, OfferStatuses.HOME_SENT, page)
+            .filter { OfferStatuses.shownOnHome(it, now, homeEndedDays) }
+        val received = dao.findReceivedByListingAgentId(
+            agentId,
+            OfferStatuses.HOME_RECEIVED,
+            OfferStatus.EXPIRED,
+            page,
+        ).filter { OfferStatuses.shownOnHome(it, now, homeEndedDays) }
         return SearchAgentOffersResponse(
             received = summaries(received),
             sent = summaries(sent),

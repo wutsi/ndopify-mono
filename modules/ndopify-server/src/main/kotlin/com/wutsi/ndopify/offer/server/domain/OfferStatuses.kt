@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.offer.server.domain
 
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import java.time.Duration
 import java.util.Date
 
 /**
@@ -33,31 +34,67 @@ object OfferStatuses {
     )
 
     /**
-     * The search side's live offers on the agent home: its own, from the draft to the accepted deal. A late
-     * `AWAITING_BUYER` is left out by [isLate], an accepted deal that [ended] by the close or the fall-through.
+     * The search side's offers on the agent home: its own live offers, from the draft to the accepted deal, and
+     * every ended outcome — [shownOnHome] keeps the ended ones within the configured grace window. A late
+     * `AWAITING_BUYER` or `WITH_OWNER` reads [status]: `EXPIRED` at its passed deadline.
      */
-    val LIVE_SENT = setOf(
+    val HOME_SENT = setOf(
         OfferStatus.DRAFT,
         OfferStatus.AWAITING_BUYER,
         OfferStatus.BUYER_SIGNED,
         OfferStatus.WITH_AGENT,
         OfferStatus.WITH_OWNER,
         OfferStatus.OWNER_APPROVED,
+        OfferStatus.BUYER_REFUSED,
+        OfferStatus.WITHDRAWN,
+        OfferStatus.EXPIRED,
+        OfferStatus.OWNER_REFUSED,
+        OfferStatus.CLOSED_BY_ACCEPTANCE,
     )
 
     /**
-     * The listing side's live received offers on the agent home: another agent's buyer on the agent's listings, from
-     * the handoff to the accepted deal. [LIVE_SENT]'s late and [ended] rules apply the same way.
+     * The listing side's received offers on the agent home: another agent's buyer on the agent's listings, live and
+     * ended. An `EXPIRED` one is received only once it reached the owner (`transmittedAt`), so the repository admits
+     * it separately; a buyer-stage refusal, a withdrawal and a buyer-stage expiry never reach the listing's agent.
      */
-    val LIVE_RECEIVED = setOf(
+    val HOME_RECEIVED = setOf(
         OfferStatus.WITH_AGENT,
         OfferStatus.WITH_OWNER,
         OfferStatus.OWNER_APPROVED,
+        OfferStatus.OWNER_REFUSED,
+        OfferStatus.CLOSED_BY_ACCEPTANCE,
     )
 
     /** Whether an accepted deal has ended (closed at its price or fallen through): [OfferEntity.closedAt] says so. */
     fun ended(offer: OfferEntity): Boolean =
         offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
+
+    /**
+     * The offer's ending date for the home's grace window, or null while it is still live. It is the owner's deadline
+     * for an owner-stage expiry and the buyer's for a buyer-stage one, the refusal date for a buyer refusal, the
+     * withdrawal date for a withdrawal, the closure date for an owner refusal and a competing closure, and `closedAt`
+     * for an ended accepted deal; a late offer reads [status] first, so its passed deadline is its ending date.
+     */
+    fun endedAt(offer: OfferEntity, now: Date): Date? =
+        when (status(offer, now)) {
+            OfferStatus.EXPIRED -> offer.ownerDeadline ?: offer.deadline ?: offer.expiredAt ?: offer.modifiedAt
+            OfferStatus.BUYER_REFUSED -> offer.modifiedAt
+            OfferStatus.WITHDRAWN -> offer.withdrawnAt ?: offer.modifiedAt
+            OfferStatus.OWNER_REFUSED -> offer.closedAt ?: offer.modifiedAt
+            OfferStatus.CLOSED_BY_ACCEPTANCE -> offer.closedAt ?: offer.modifiedAt
+            OfferStatus.OWNER_APPROVED -> offer.closedAt
+            else -> null
+        }
+
+    /**
+     * Whether the agent home shows the offer: every live offer, and an ended one whose ending date ([endedAt]) is on
+     * or after `now` minus [endedDays] days — the window's boundary is inclusive.
+     */
+    fun shownOnHome(offer: OfferEntity, now: Date, endedDays: Long): Boolean {
+        val ending = endedAt(offer, now) ?: return true
+        val since = Date(now.time - Duration.ofDays(endedDays).toMillis())
+        return !ending.before(since)
+    }
 
     /** Still awaiting its buyer or its owner past the side's deadline: the expiry job has not closed it yet. */
     fun isLate(offer: OfferEntity, now: Date): Boolean =
