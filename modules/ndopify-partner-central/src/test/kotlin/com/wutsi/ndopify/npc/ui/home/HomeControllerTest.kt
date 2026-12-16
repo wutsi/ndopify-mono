@@ -97,7 +97,7 @@ class HomeControllerTest {
         doReturn(AssignmentViewsTest.NOW).whenever(clock).millis()
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(any())
         doReturn(emptyList<MandateSummary>()).whenever(mandateClient).active(any())
-        doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(any(), any(), any(), anyOrNull())
+        doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(any(), any(), any(), anyOrNull(), anyOrNull())
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
         doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
@@ -367,12 +367,12 @@ class HomeControllerTest {
             .whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE)
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(
+        stubVisits(
             listOf(
                 VisitFixtures.summary(VisitFixtures.requested()),
                 VisitFixtures.summary(VisitFixtures.window()),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        )
 
         val result = mvc.perform(get("/")).andReturn()
 
@@ -713,21 +713,57 @@ class HomeControllerTest {
 
     private fun visitCards(result: MvcResult) = model(result)["visits"] as VisitCardsView
 
+    private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
+        doReturn(visits).whenever(visitClient)
+            .search(AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(now))
+    }
+
+    @Test
+    fun `AC4 - home visits read includes the grace window`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val oldExpired = VisitFixtures.expired().copy(
+            id = 7009,
+            createdAt = VisitFixtures.date("2026-10-20T10:00:00Z"),
+            requestedAt = VisitFixtures.date("2026-10-22T09:00:00Z"),
+        )
+        stubVisits(
+            listOf(
+                VisitFixtures.summary(VisitFixtures.requested()),
+                VisitFixtures.summary(VisitFixtures.expired()),
+                VisitFixtures.summary(VisitFixtures.completed()),
+                VisitFixtures.summary(oldExpired),
+            ),
+        )
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        verify(visitClient).search(
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(VisitFixtures.NOW),
+        )
+        val visits = visitCards(result)
+        assertEquals(1, visits.requested.size)
+        assertEquals(1, visits.expired.size)
+        assertEquals(1, visits.completed.size)
+        assertEquals(false, visits.unavailable)
+    }
+
     @Test
     fun `visits`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(
+        stubVisits(
             listOf(
                 VisitFixtures.summary(VisitFixtures.requested()),
                 VisitFixtures.summary(VisitFixtures.confirmed()),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        )
         doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(listOf(3012L))
         doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(listOf(300L))
 
         val result = mvc.perform(get("/")).andReturn()
 
-        verify(visitClient).search(AGENT.id, VisitRules.OPEN)
+        verify(visitClient).search(
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(VisitFixtures.NOW),
+        )
         val visits = visitCards(result)
         assertEquals(1, visits.requested.size)
         assertEquals(1, visits.upcoming.size)
@@ -740,8 +776,7 @@ class HomeControllerTest {
     @Test
     fun `a co-brokerage visit names the listing agent`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
         doReturn(listOf(VisitFixtures.listingSummary().copy(agentId = VisitFixtures.OTHER_AGENT_ID)))
             .whenever(listingClient).searchByIds(listOf(3012L))
         doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
@@ -758,8 +793,7 @@ class HomeControllerTest {
     @Test
     fun `a co-brokerage visit keeps the card when the agent cannot be read`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))
         doReturn(listOf(VisitFixtures.listingSummary().copy(agentId = VisitFixtures.OTHER_AGENT_ID)))
             .whenever(listingClient).searchByIds(listOf(3012L))
         doThrow(ResourceAccessException("timeout")).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
@@ -809,8 +843,7 @@ class HomeControllerTest {
     @Test
     fun `an own visit today keeps the today link on the Visites section`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.window())))
-            .whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.window())))
         doReturn(listOf(hostedVisit())).whenever(visitClient).coBrokerage()
         doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(listOf(3012L))
         doReturn(listOf(VisitFixtures.listingSummary().copy(id = 501)))
@@ -877,7 +910,7 @@ class HomeControllerTest {
 
     @Test
     fun `visits unavailable`() {
-        doThrow(ResourceAccessException("timeout")).whenever(visitClient).search(any(), any(), any(), anyOrNull())
+        doThrow(ResourceAccessException("timeout")).whenever(visitClient).search(any(), any(), any(), anyOrNull(), anyOrNull())
 
         val result = mvc.perform(get("/")).andReturn()
 
@@ -891,13 +924,13 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         assertNull(model(result)["visits"])
-        verify(visitClient, never()).search(any(), any(), any(), anyOrNull())
+        verify(visitClient, never()).search(any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
     fun `no customers`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(listOf(VisitFixtures.summary(VisitFixtures.requested()))).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
         doThrow(ResourceAccessException("timeout")).whenever(customerClient).search(any())
 
         val result = mvc.perform(get("/")).andReturn()

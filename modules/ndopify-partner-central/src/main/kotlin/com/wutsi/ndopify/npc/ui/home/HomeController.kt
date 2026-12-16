@@ -57,8 +57,9 @@ import java.util.Date
  * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), its offers received and
  * sent, live and ended within the grace window (*Offres*, [offers]), a landlord's signed one with
  * its listing's status ([listings]) and, once published, its activity ([listingStats]), a signed search with its
- * one-line activity ([mandateStats]). An agent who isn't verified yet gets neither, but a banner leading to the KYC page,
- * worded after its case ([kyc]).
+ * one-line activity ([mandateStats]), and its visits still open plus the expired and completed ones that ended within
+ * the grace window (*Visites*, [visits]). An agent who isn't verified yet gets neither, but a banner leading to the KYC
+ * page, worded after its case ([kyc]).
  */
 @Controller
 class HomeController(
@@ -80,6 +81,9 @@ class HomeController(
         private val LOGGER = LoggerFactory.getLogger(HomeController::class.java)
 
         const val VIEW = "index"
+
+        /** The most visits the Espace agent reads, open and recently ended together. */
+        const val VISITS_LIMIT = 100
 
         // The KYC banner: documents to send, case under review, case rejected.
         const val KYC_TODO = "todo"
@@ -114,7 +118,7 @@ class HomeController(
             // Wave 1: the independent reads.
             val openCall = parallel.async { openAssignments(agent, now) }
             val mandatesCall = parallel.async { mandates(agent) }
-            val visitsCall = parallel.async { loadVisits(agent) }
+            val visitsCall = parallel.async { loadVisits(agent, now) }
             val coBrokerageCall = parallel.async { loadCoBrokerage() }
             val homeOffersCall = parallel.async { loadHomeOffers(agent) }
             val open = openCall.join()
@@ -351,10 +355,18 @@ class HomeController(
         }
     }
 
-    /** The visits still open, soonest first within requested and upcoming; null when they can't be had. */
-    private fun loadVisits(agent: Agent): List<VisitSummary>? =
+    /**
+     * The visits still open and the expired or completed ones that ended within the grace window
+     * ([VisitRules.HOME]), at most [VISITS_LIMIT], with the ended-from cutoff at [now]; null when they can't be had.
+     */
+    private fun loadVisits(agent: Agent, now: Long): List<VisitSummary>? =
         try {
-            visitClient.search(agent.id, VisitRules.OPEN)
+            visitClient.search(
+                agent.id,
+                VisitRules.HOME,
+                limit = VISITS_LIMIT,
+                endedFrom = VisitRules.graceFrom(now),
+            )
         } catch (ex: RestClientException) {
             LOGGER.warn("No visits for agent ${agent.id}: ${ex.message}")
             null
