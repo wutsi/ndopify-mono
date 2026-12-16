@@ -313,6 +313,34 @@ class NdVisitClientTest {
         server.verify()
     }
 
+    @Test
+    fun `AC6 - search forwards ended-from`() {
+        server.expect(
+            requestTo(
+                "http://localhost:8080/v1/visits?agent-id=20&status=EXPIRED&status=COMPLETED" +
+                    "&ended-from=2026-11-02T10:00:00Z&limit=100",
+            ),
+        )
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    json(SearchVisitResponse(listOf(VisitSummary(id = 7001, status = VisitStatus.EXPIRED)))),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        assertEquals(
+            listOf(7001L),
+            client.search(
+                20,
+                listOf(VisitStatus.EXPIRED, VisitStatus.COMPLETED),
+                limit = 100,
+                endedFrom = Instant.parse("2026-11-02T10:00:00Z"),
+            ).map { it.id },
+        )
+        server.verify()
+    }
+
     private fun json(value: Any): String = JsonMapper.builder().build().writeValueAsString(value)
 
     @Test

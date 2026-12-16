@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.body
+import java.time.Instant
 
 /**
  * Client for ndopify-server's agent-side visit endpoints (`/v1/visits`). ndopify-server answers 403 for another
@@ -44,10 +45,16 @@ class NdVisitClient(
 
     /**
      * The visits of [agentId] in [statuses], one `status` parameter each; every one of the mandate [mandateId] when
-     * given.
+     * given. With [endedFrom] given, only the visits that ended at or after it are asked for (ndopify-server filters
+     * `EXPIRED` and `COMPLETED` only); without it the query carries no `ended-from` parameter.
      */
-    fun search(agentId: Long, statuses: List<VisitStatus>, limit: Int = 20, mandateId: Long? = null): List<VisitSummary> =
-        find(agentId, statuses, limit, mandateId, emptyList(), emptyList())
+    fun search(
+        agentId: Long,
+        statuses: List<VisitStatus>,
+        limit: Int = 20,
+        mandateId: Long? = null,
+        endedFrom: Instant? = null,
+    ): List<VisitSummary> = find(agentId, statuses, limit, mandateId, emptyList(), emptyList(), endedFrom)
 
     /** The visits of [agentId] in [statuses] on the matches [matchIds], one `match-id` parameter each. */
     fun searchByMatches(
@@ -72,6 +79,7 @@ class NdVisitClient(
         mandateId: Long?,
         matchIds: List<Long>,
         listingIds: List<Long>,
+        endedFrom: Instant? = null,
     ): List<VisitSummary> =
         rest.get()
             .uri { uri ->
@@ -81,6 +89,7 @@ class NdVisitClient(
                 matchIds.forEach { uri.queryParam("match-id", it) }
                 listingIds.forEach { uri.queryParam("listing-id", it) }
                 statuses.forEach { uri.queryParam("status", it) }
+                endedFrom?.let { uri.queryParam("ended-from", it) }
                 uri.queryParam("limit", limit).build()
             }
             .retrieve()

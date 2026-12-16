@@ -7,6 +7,7 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.visit.dto.VisitType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
@@ -24,6 +25,9 @@ object VisitRules {
     /** The visits shown on the Espace agent: every one still to confirm, to come or under way. */
     val OPEN: List<VisitStatus> = listOf(VisitStatus.REQUESTED, VisitStatus.CONFIRMED, VisitStatus.CHECKED_IN)
 
+    /** The statuses the Espace agent asks for: the [OPEN] ones plus the recently ended ones, [EXPIRED] and [COMPLETED]. */
+    val HOME: List<VisitStatus> = OPEN + listOf(VisitStatus.EXPIRED, VisitStatus.COMPLETED)
+
     /** What the mandate panel's total counts: the open visits and the completed ones; cancelled, expired and no-shows are left out. */
     val COUNTED: List<VisitStatus> = OPEN + VisitStatus.COMPLETED
 
@@ -35,6 +39,10 @@ object VisitRules {
     private const val HOUR = 3_600_000L
     private const val MINUTE = 60_000L
     private const val DAY = 24 * HOUR
+
+    /** The grace window during which an ended visit stays on the Espace agent, in milliseconds: 72 h. */
+    const val GRACE: Long = 3 * DAY
+
     private const val CHECK_IN_BEFORE = HOUR
     private const val CHECK_IN_AFTER = 4 * HOUR
     private const val NO_SHOW_AFTER = 15 * MINUTE
@@ -129,6 +137,33 @@ object VisitRules {
     /** A request expires at the later of 48 h after its creation and its requested slot. */
     fun expiresAt(visit: Visit): Long =
         maxOf(visit.createdAt.time + EXPIRES_AFTER, visit.requestedAt?.time ?: Long.MIN_VALUE)
+
+    /**
+     * The `ended-from` cutoff for [now]: `now - GRACE` in milliseconds. An ended visit at exactly this instant is
+     * still in grace — [inGrace] compares `endedAt >= now - GRACE`.
+     */
+    fun graceFrom(now: Long): Instant = Instant.ofEpochMilli(now - GRACE)
+
+    /**
+     * When the visit ended, in milliseconds: an [VisitStatus.EXPIRED] request at its expiry, the later of 48 h after
+     * its creation and its requested slot (see [expiresAt]); a [VisitStatus.COMPLETED] visit at its `checkedOutAt`.
+     * Null for every other status, and for a completed visit without `checkedOutAt`.
+     */
+    fun endedAt(visit: Visit): Long? =
+        when (visit.status) {
+            VisitStatus.EXPIRED -> expiresAt(visit)
+            VisitStatus.COMPLETED -> visit.checkedOutAt?.time
+            else -> null
+        }
+
+    /**
+     * True while the visit ended at or after the inclusive `now - GRACE` cutoff ([graceFrom]); false when [endedAt] is
+     * null, so a visit still under way and a completed visit without `checkedOutAt` are never in grace.
+     */
+    fun inGrace(visit: Visit, now: Long): Boolean {
+        val ended = endedAt(visit) ?: return false
+        return ended >= now - GRACE
+    }
 
     /** The instant the visit is for: its scheduled slot, else when it was asked; null without either. */
     fun timeOf(visit: Visit): Long? = (visit.scheduledAt ?: visit.requestedAt)?.time

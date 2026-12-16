@@ -211,6 +211,34 @@ class VisitRulesTest {
     }
 
     @Test
+    fun `AC3 - home statuses and grace window`() {
+        assertEquals(
+            listOf(
+                VisitStatus.REQUESTED, VisitStatus.CONFIRMED, VisitStatus.CHECKED_IN,
+                VisitStatus.EXPIRED, VisitStatus.COMPLETED,
+            ),
+            VisitRules.HOME,
+        )
+        assertEquals(3 * 24 * hour, VisitRules.GRACE)
+        assertEquals(date("2026-11-02T10:00:00Z").toInstant(), VisitRules.graceFrom(NOW))
+    }
+
+    @Test
+    fun `AC3 - ended at and the inclusive grace boundary`() {
+        val expired = VisitFixtures.expired()
+        assertEquals(VisitRules.expiresAt(expired), VisitRules.endedAt(expired))
+        assertEquals(VisitFixtures.completed().checkedOutAt!!.time, VisitRules.endedAt(VisitFixtures.completed()))
+        assertNull(VisitRules.endedAt(VisitFixtures.requested()))
+        assertNull(VisitRules.endedAt(VisitFixtures.completed().copy(checkedOutAt = null)))
+
+        val ended = VisitFixtures.completed().checkedOutAt!!.time
+        assertTrue(VisitRules.inGrace(VisitFixtures.completed(), ended + VisitRules.GRACE))
+        assertFalse(VisitRules.inGrace(VisitFixtures.completed(), ended + VisitRules.GRACE + 1))
+        assertFalse(VisitRules.inGrace(VisitFixtures.completed().copy(checkedOutAt = null), NOW))
+        assertFalse(VisitRules.inGrace(VisitFixtures.requested().copy(status = VisitStatus.CANCELLED), NOW))
+    }
+
+    @Test
     fun `rejection labels`() {
         assertEquals("trop cher", VisitRules.REJECTION_LABELS[MatchRejectionReason.PRICE])
         assertEquals("le quartier ne convient pas", VisitRules.REJECTION_LABELS[MatchRejectionReason.LOCATION])

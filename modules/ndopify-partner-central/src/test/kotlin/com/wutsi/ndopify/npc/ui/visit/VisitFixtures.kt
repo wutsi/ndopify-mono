@@ -87,6 +87,12 @@ object VisitFixtures {
 
     fun confirmed() = requested().copy(status = VisitStatus.CONFIRMED, scheduledAt = date("2026-11-07T09:30:00Z"))
 
+    fun expired() = requested().copy(
+        status = VisitStatus.EXPIRED,
+        createdAt = date("2026-11-01T10:00:00Z"),
+        requestedAt = date("2026-11-03T09:30:00Z"),
+    )
+
     fun window() = requested().copy(status = VisitStatus.CONFIRMED, scheduledAt = date("2026-11-05T09:30:00Z"))
 
     fun checkedIn() = requested().copy(
