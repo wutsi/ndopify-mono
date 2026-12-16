@@ -338,4 +338,136 @@ class VisitCardsTest {
         assertTrue(cards.upcoming.single().coBrokerage)
         assertNull(cards.upcoming.single().agent)
     }
+
+    @Test
+    fun `AC1 - expired grace card`() {
+        val cards = of(listOf(summary(VisitFixtures.expired())))
+        val card = cards.expired.single()
+
+        assertEquals(7001L, card.id)
+        assertEquals("Sandrine Eboa", card.customerName)
+        assertEquals(VisitStatus.EXPIRED, card.status)
+        assertEquals(VisitRules.Tag("Expirée", "neutral"), card.tag)
+        assertEquals(card.tag, card.stateTag)
+        assertEquals("mar. 3 novembre 2026 à 10:30", card.whenLabel)
+        assertEquals("Sur place · Appartement 3 chambres · Bonapriso", card.listing)
+        assertNull(card.expiresAt)
+        assertNull(card.expiresIn)
+        assertFalse(card.urgent)
+        assertTrue(cards.requested.isEmpty())
+        assertTrue(cards.upcoming.isEmpty())
+        assertTrue(cards.completed.isEmpty())
+    }
+
+    @Test
+    fun `AC2 - completed grace card`() {
+        val cards = of(listOf(summary(VisitFixtures.completed())))
+        val card = cards.completed.single()
+
+        assertEquals(VisitStatus.COMPLETED, card.status)
+        assertEquals(VisitRules.Tag("Terminée", "success"), card.tag)
+        assertEquals("Aujourd'hui · 10:30", card.whenLabel)
+        assertEquals("Sur place · Appartement 3 chambres · Bonapriso", card.listing)
+        assertNull(card.expiresAt)
+        assertNull(card.expiresIn)
+        assertTrue(cards.expired.isEmpty())
+    }
+
+    @Test
+    fun `AC3 - ended grace sorts newest ended first`() {
+        val newerExpired = VisitFixtures.expired().copy(id = 7002) // expiry 2026-11-03T10:00Z
+        val olderExpired = VisitFixtures.expired().copy(
+            id = 7003,
+            createdAt = date("2026-11-01T08:00:00Z"),
+            requestedAt = date("2026-11-02T08:00:00Z"),
+        ) // expiry 2026-11-03T08:00Z
+        val newerCompleted = VisitFixtures.completed().copy(id = 7004) // checked out NOW - 25 min
+        val olderCompleted = VisitFixtures.completed().copy(
+            id = 7005,
+            checkedOutAt = date("2026-11-04T10:00:00Z"),
+        )
+
+        val cards = of(
+            listOf(summary(newerExpired), summary(olderExpired), summary(newerCompleted), summary(olderCompleted)),
+        )
+
+        assertEquals(listOf(7002L, 7003L), cards.expired.map { it.id })
+        assertEquals(listOf(7004L, 7005L), cards.completed.map { it.id })
+    }
+
+    @Test
+    fun `AC3 - grace window and statuses are exact`() {
+        val boundaryExpired = VisitFixtures.expired().copy(
+            id = 7002,
+            createdAt = date("2026-10-31T10:00:00Z"),
+            requestedAt = date("2026-11-01T09:00:00Z"),
+        ) // expiry = NOW - 72 h exactly
+        val oldExpired = VisitFixtures.expired().copy(
+            id = 7003,
+            createdAt = date("2026-10-29T10:00:00Z"),
+            requestedAt = date("2026-10-31T09:00:00Z"),
+        )
+        val boundaryCompleted = VisitFixtures.completed().copy(
+            id = 7004,
+            checkedOutAt = date("2026-11-02T10:00:00Z"),
+        )
+        val oldCompleted = VisitFixtures.completed().copy(
+            id = 7005,
+            checkedOutAt = date("2026-11-02T09:59:59.999Z"),
+        )
+        val nullCheckout = VisitFixtures.completed().copy(id = 7006, checkedOutAt = null)
+        val cancelled = VisitFixtures.confirmed().copy(
+            id = 7007,
+            status = VisitStatus.CANCELLED,
+            cancelledAt = date("2026-11-05T09:00:00Z"),
+        )
+        val noShow = VisitFixtures.confirmed().copy(
+            id = 7008,
+            status = VisitStatus.NO_SHOW,
+            scheduledAt = date("2026-11-04T09:00:00Z"),
+        )
+        val staleRequested = VisitFixtures.requested().copy(
+            id = 7009,
+            createdAt = date("2026-11-02T10:00:00Z"),
+            requestedAt = date("2026-11-03T09:00:00Z"),
+        )
+        val staleConfirmed = VisitFixtures.confirmed().copy(
+            id = 7010,
+            scheduledAt = date("2026-11-05T05:00:00Z"),
+        )
+
+        val cards = of(
+            listOf(
+                summary(boundaryExpired), summary(oldExpired), summary(boundaryCompleted),
+                summary(oldCompleted), summary(nullCheckout), summary(cancelled), summary(noShow),
+                summary(staleRequested), summary(staleConfirmed),
+            ),
+        )
+
+        assertEquals(listOf(7002L), cards.expired.map { it.id })
+        assertEquals(listOf(7004L), cards.completed.map { it.id })
+        assertTrue(cards.requested.isEmpty())
+        assertTrue(cards.upcoming.isEmpty())
+    }
+
+    @Test
+    fun `AC1 - grace cards keep the co-brokerage agent footer and fallbacks`() {
+        val card = VisitCards.of(
+            listOf(summary(VisitFixtures.expired().copy(listingId = 3012, customerId = 999))),
+            mapOf(3012L to listingSummary().copy(agentId = VisitFixtures.OTHER_AGENT_ID)),
+            emptyMap(),
+            LOCATIONS,
+            NOW,
+            TENANT,
+            VisitFixtures.FORMATTER,
+            agents = mapOf(VisitFixtures.OTHER_AGENT_ID to VisitFixtures.OTHER_AGENT),
+            back = "/#visits-title",
+        ).expired.single()
+
+        assertEquals("Client", card.customerName)
+        assertEquals("Sur place · Appartement 3 chambres · Bonapriso", card.listing)
+        assertTrue(card.coBrokerage)
+        assertEquals("Clarisse Mbarga", card.agent?.name)
+        assertEquals("/agent?id=30&back=/%23visits-title", card.agent?.profileUrl)
+    }
 }

@@ -20,9 +20,11 @@ import java.util.Date
 /**
  * Builds the visits' cards after the prototype's `renderVisits` and `fillVisit`: the Espace agent's *Visites* section,
  * and, on a mandate page, the visits attached to the cards of a signed search or of a landlord's published listing.
- * The requests still open (48 h floor and requested slot), soonest expiry first, and the visits to come. A requested
- * visit past its expiry and a confirmed one past its `+ 4 h` window are dropped even when ndopify-server's job hasn't
- * moved them yet.
+ * The requests still open (48 h floor and requested slot), soonest expiry first, and the visits to come. The ended
+ * visits still in the grace window (`VisitRules.GRACE`) form two more groups, newest ended first: the expired requests,
+ * labelled with their requested slot, and the completed visits, labelled with their scheduled slot. A requested visit
+ * past its expiry and a confirmed one past its `+ 4 h` window are dropped even when ndopify-server's job hasn't moved
+ * them yet.
  * [listings] and [customers] are secondary: null or a missing entry only leaves that line out.
  */
 object VisitCards {
@@ -116,6 +118,47 @@ object VisitCards {
                 )
             }
 
+        val expired = visits
+            .map { VisitRules.asVisit(it) }
+            .filter { it.status == VisitStatus.EXPIRED && VisitRules.inGrace(it, now) }
+            .sortedByDescending { VisitRules.endedAt(it) ?: Long.MIN_VALUE }
+            .map { visit ->
+                endedCard(
+                    visit = visit,
+                    label = VisitSlots.dateTimeLabel(visit.requestedAt, tenant, formatter),
+                    panel = VisitRules.Panel.EXPIRED,
+                    listings = listings,
+                    customers = customers,
+                    locations = locations,
+                    agents = agents,
+                    back = back,
+                    formatter = formatter,
+                )
+            }
+
+        val completed = visits
+            .map { VisitRules.asVisit(it) }
+            .filter { it.status == VisitStatus.COMPLETED && VisitRules.inGrace(it, now) }
+            .sortedByDescending { VisitRules.endedAt(it) ?: Long.MIN_VALUE }
+            .map { visit ->
+                endedCard(
+                    visit = visit,
+                    label = VisitRules.whenLabel(
+                        visit.scheduledAt ?: visit.checkedOutAt ?: visit.requestedAt,
+                        today,
+                        tenant,
+                        formatter,
+                    ),
+                    panel = VisitRules.Panel.COMPLETED,
+                    listings = listings,
+                    customers = customers,
+                    locations = locations,
+                    agents = agents,
+                    back = back,
+                    formatter = formatter,
+                )
+            }
+
         val ongoing = upcoming.filter { it.status == VisitStatus.CHECKED_IN }
         val groups = group(upcoming.filter { it.status != VisitStatus.CHECKED_IN }, today, tenant, formatter)
         val (preview, more) = split(groups, PREVIEW)
@@ -128,6 +171,44 @@ object VisitCards {
             upcomingPreviewGroups = preview,
             upcomingMoreGroups = more,
             upcomingMoreCount = more.sumOf { it.visits.size },
+            expired = expired,
+            completed = completed,
+        )
+    }
+
+    /** A card of an ended visit in the grace window: its state tag in both tag slots, with no deadline left. */
+    private fun endedCard(
+        visit: Visit,
+        label: String,
+        panel: VisitRules.Panel,
+        listings: Map<Long, ListingSummary>?,
+        customers: Map<Long, CustomerSummary>,
+        locations: Map<Long, Location>,
+        agents: Map<Long, Agent>,
+        back: String?,
+        formatter: TenantFormatter,
+    ): VisitCardView {
+        val tag = VisitRules.tag(panel)
+        val listingAgent = coBrokerage(visit, listings)
+        return VisitCardView(
+            id = visit.id,
+            matchId = visit.matchId,
+            customerName = name(customers[visit.customerId]),
+            coBrokerage = listingAgent,
+            agent = if (listingAgent) agent(visit, listings, agents, back) else null,
+            type = VisitRules.typeLabel(visit.type),
+            video = visit.type == VisitType.VIDEO,
+            status = visit.status,
+            kindLabel = visitKind(visit.status, visit.type == VisitType.VIDEO),
+            whenText = whenText(visit, label, formatter),
+            tag = tag,
+            stateTag = tag,
+            whenLabel = label,
+            at = VisitRules.timeOf(visit),
+            listing = listing(visit, listings, locations),
+            expiresAt = null,
+            expiresIn = null,
+            urgent = false,
         )
     }
 
@@ -179,10 +260,8 @@ object VisitCards {
     }
 
     /**
-     * The state itself, since a card with a visit hides its header tag (the prototype's `visitKind`).
-     *
-     * COMPLETED never reaches these cards in this pass: [of] only returns open visits, so its *Visité* wording is kept
-     * for the follow-up *Visités* group. Do not add completed visits to the cards here.
+     * The state itself, since a card with a visit hides its header tag (the prototype's `visitKind`). A COMPLETED
+     * visit reaches these cards through the ended grace group, where its *Visité* wording applies.
      */
     private fun visitKind(status: VisitStatus, video: Boolean): String =
         when (status) {
