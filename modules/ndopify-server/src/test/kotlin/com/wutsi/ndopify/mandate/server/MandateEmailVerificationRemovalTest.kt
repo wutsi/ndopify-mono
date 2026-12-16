@@ -1,23 +1,17 @@
 package com.wutsi.ndopify.mandate.server
 
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
-import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 /**
  * The mandate-only e-mail verification policy and its `ClientIp` plumbing are gone (#717); the platform verification
- * port and `T_EMAIL_ADDRESS` stay for a future use.
+ * port stays for a future use.
  */
 @SpringBootTest
 @ActiveProfiles("qa")
 class MandateEmailVerificationRemovalTest {
-    @Autowired
-    private lateinit var dataSource: DataSource
-
     @Test
     fun `AC4 - the mandate-only e-mail verification classes and ClientIp are gone`() {
         listOf(
@@ -33,7 +27,7 @@ class MandateEmailVerificationRemovalTest {
     }
 
     @Test
-    fun `AC4 - the platform verification port and its table stay`() {
+    fun `AC4 - the platform verification port stays`() {
         listOf(
             "com.wutsi.ndopify.platform.mail.verification.EmailVerifier",
             "com.wutsi.ndopify.platform.mail.verification.EmailVerifierNone",
@@ -47,14 +41,6 @@ class MandateEmailVerificationRemovalTest {
             "com.wutsi.ndopify.platform.mail.verification.EmailVerification",
         ).forEach { name ->
             Class.forName(name)
-        }
-
-        dataSource.connection.use { connection ->
-            connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT COUNT(*) FROM T_EMAIL_ADDRESS").use { result ->
-                    assertTrue(result.next())
-                }
-            }
         }
     }
 }
