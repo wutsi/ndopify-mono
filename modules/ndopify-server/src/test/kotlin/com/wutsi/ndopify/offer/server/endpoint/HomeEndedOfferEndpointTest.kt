@@ -34,12 +34,9 @@ class HomeEndedOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val sent = home(20).sent
         val sentById = sent.associateBy { it.id }
 
-        assertTrue(
-            sentById.keys.containsAll(
-                listOf(7101L, 7102L, 7103L, 7104L, 7105L, 7106L, 7107L, 7108L, 7110L)
-                    + (7201L..7208L).toList(),
-            ),
-        )
+        val expectedEnded = listOf(7101L, 7102L, 7103L, 7104L, 7105L, 7106L, 7107L, 7108L, 7110L) +
+            (7201L..7208L).toList()
+        assertTrue(sentById.keys.containsAll(expectedEnded))
         assertEquals(OfferStatus.BUYER_REFUSED, sentById[7101L]!!.status)
         assertEquals(OfferStatus.WITHDRAWN, sentById[7102L]!!.status)
         assertEquals(OfferStatus.OWNER_REFUSED, sentById[7103L]!!.status)
