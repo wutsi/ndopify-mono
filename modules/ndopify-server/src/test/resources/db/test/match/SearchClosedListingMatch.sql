@@ -138,7 +138,7 @@ INSERT INTO T_OFFER(
     (1010, 1, 1, 110, 210, 'OFF-2026-000710', 'WITH_OWNER', 150000, 'XAF', 'MONTHLY', 0,
      UTC_TIMESTAMP() - INTERVAL 2 DAY, UTC_TIMESTAMP() - INTERVAL 2 DAY,
      UTC_TIMESTAMP() - INTERVAL 1 DAY, UTC_TIMESTAMP() + INTERVAL 5 DAY, NULL, NULL),
-    -- 111: an ACTIVE match on a closed listing whose offer did not end within the window
+    -- 111: an ACTIVE match on a closed listing whose offer is recent (only ACCEPTED earns the stay)
     (1012, 1, 1, 111, 211, 'OFF-2026-000712', 'EXPIRED', 150000, 'XAF', 'MONTHLY', 0,
      UTC_TIMESTAMP() - INTERVAL 10 DAY, UTC_TIMESTAMP() - INTERVAL 10 DAY,
      UTC_TIMESTAMP() - INTERVAL 1 DAY, NULL, NULL, NULL),
