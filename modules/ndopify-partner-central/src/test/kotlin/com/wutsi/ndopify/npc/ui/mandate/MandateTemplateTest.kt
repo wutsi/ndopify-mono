@@ -10,6 +10,7 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingImage
+import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -618,11 +619,124 @@ class MandateTemplateTest {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = ListingViewsTest.SENT))
             .whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 2, upcomingVisits = 1, completedVisits = 1)))
+            .whenever(listingClient).stats(listOf(501L))
         doReturn(ListingViewsTest.PROPOSALS).whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
         doReturn(ListingViewsTest.SEARCHES).whenever(mandateClient).searchByIds(listOf(207L, 204L, 305L), AGENT.id)
         doReturn(ListingViewsTest.CUSTOMERS).whenever(customerClient).search(listOf(14L, 17L))
         doReturn(emptyList<VisitSummary>())
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+    }
+
+    @Test
+    fun `AC3 - cancelled and closed listing mandates render the listing activity line`() {
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val cancelled = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+        val stats = cancelled.selectFirst("[data-listing-stats]")!!
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
+        assertEquals("1 intéressé", cancelled.selectFirst("[data-listing-stats] > span > span:last-child")?.text())
+        assertTrue(cancelled.selectFirst("[data-step-summary]")!!.nextElementSibling() === stats)
+        assertNull(cancelled.selectFirst("[data-listing-section]"))
+        assertNull(cancelled.selectFirst("[data-listing-proposals]"))
+
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.RENTED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1, completedVisits = 1, offers = 1)))
+            .whenever(listingClient).stats(listOf(501L))
+
+        val closed = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+
+        assertEquals(
+            "1 intéressé · 1 visite · 1 offre",
+            closed.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
+        )
+    }
+
+    @Test
+    fun `AC4 - no line on an unpublished active listing, an ended mandate without a listing or all-zero stats`() {
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 2, completedVisits = 1)))
+            .whenever(listingClient).stats(listOf(501L))
+
+        val draft = render(APPROVED.copy(mandateType = MandateType.LISTING))
+        assertNull(draft.selectFirst("[data-listing-stats]"))
+        verify(listingClient, never()).stats(any())
+
+        doReturn(null).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        val noListing = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+        assertNull(noListing.selectFirst("[data-listing-stats]"))
+        verify(listingClient, never()).stats(any())
+
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501))).whenever(listingClient).stats(listOf(501L))
+
+        val zero = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+
+        assertNull(zero.selectFirst("[data-listing-stats]"))
+    }
+
+    @Test
+    fun `AC5 - a failed listing stats read leaves the mandate page intact`() {
+        publishedListing()
+        doReturn(ListingViewsTest.IMAGES).whenever(listingClient).images(501)
+        doThrow(ResourceAccessException("down")).whenever(listingClient).stats(any())
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+
+        assertNull(page.selectFirst("[data-listing-stats]"))
+        assertNotNull(page.selectFirst("[data-listing-section]"))
+        assertNotNull(page.selectFirst("[data-listing-proposals]"))
+        assertNull(page.selectFirst("[data-mandate-flash]"))
+        assertTrue(page.select("[data-listing-section] .alert, [data-listing-proposals] .alert").isEmpty())
+    }
+
+    @Test
+    fun `AC6 - stayed cards and the other mandate sections are unchanged`() {
+        withStayMatches(
+            listOf(liveMatch, stayedMatch),
+            published = listOf(MatchFixtures.LISTING_B.copy(cityId = DOUALA, neighborhoodId = BONAPRISO)),
+            closed = listOf(closedListing()),
+        )
+        doReturn(
+            listOf(offerSummary(id = 8010, number = "OFF-2026-000701", matchId = 9001, status = OfferStatus.EXPIRED)),
+        ).whenever(offerClient).search(201L)
+
+        val search = render(APPROVED)
+        val section = search.selectFirst("section[data-matches-section]")!!
+        assertEquals(listOf("Nouveaux · Retenus", "Terminés"), section.select(".matches__group-title").map { it.text() })
+        val card = section.selectFirst("[data-match-id=9001][data-match-stayed]")!!
+        assertNotNull(card.selectFirst("[data-match-offer-line]"))
+        assertEquals("Faire une offre", card.selectFirst("[data-match-offer-new]")?.text())
+
+        publishedListing()
+        doReturn(ListingViewsTest.IMAGES).whenever(listingClient).images(501)
+
+        val listing = render(APPROVED.copy(mandateType = MandateType.LISTING))
+
+        assertNotNull(listing.selectFirst("[data-listing-proposals] [data-proposal]"))
+        assertNotNull(listing.selectFirst("[data-listing-section] [data-listing-card]"))
+        assertNotNull(listing.selectFirst("[data-listing-stats]"))
+    }
+
+    @Test
+    fun `AC7 - the listing activity line keeps the shared band, prefix and no-break counts`() {
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+        val stats = page.selectFirst("[data-listing-stats]")!!
+
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
+        assertNotNull(stats.selectFirst("svg[aria-hidden=true]"))
+        assertEquals("Activité de l'annonce :", stats.selectFirst(".visually-hidden")?.text())
+        assertTrue(stats.selectFirst("span > span:last-child")!!.wholeText().contains("1\u00A0intéressé"))
     }
 
     @Test
@@ -835,6 +949,7 @@ class MandateTemplateTest {
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
         assertNull(page.selectFirst("[data-listing-stats]"))
+        verify(listingClient, never()).stats(any())
     }
 
     @Test

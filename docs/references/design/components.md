@@ -224,8 +224,7 @@ or a published listing's (*128 vues · 3 intéressés · 3 visites*). Establishe
   wording another screen gives the same figure.
 - **Wording:** *N intéressé(s)* on every page, the same word the search's line uses: the number and the word are joined
   by a no-break space, with no *personnes* and no feminine form. The zero rule above is unchanged.
-- **Where:** Mes mandats' cards (search, linked; listing), the mandate page under the steps (search and listing) and
-  the listing page; each keeps its own gate (a search's `APPROVED`, a listing's published state).
+- **Where:** Mes mandats' cards (search, linked; listing), the mandate page under the steps (search and listing) and the listing page; each keeps its own gate: a search's `APPROVED` (on its card and the mandate page), a listing's `PUBLISHED` state on its card and the listing page, and on the mandate page its `PUBLISHED` listing or a `CLOSED` / `CANCELLED` listing mandate with a listing (whatever the listing's status).
 
 ## Navigation
 

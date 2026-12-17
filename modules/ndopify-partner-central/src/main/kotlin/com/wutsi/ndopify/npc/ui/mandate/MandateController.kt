@@ -95,10 +95,11 @@ import java.time.ZoneOffset
  * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): its *L'annonce* section under the
  * terms — "Créer l'annonce", posted to `ListingController`, until one exists, then the shared Listing card (#721,
  * its hero from a secondary images read, failing to *Photo indisponible*), with *Modifier l'annonce* in the section
- * head on a draft only. Its published listing's
- * activity line ([ListingStatsView]: how many clients it interests — its ACCEPTED matches, a failure leaves the line
- * out —, its visits and the offers it received) sits under the steps, and its *Suivi des correspondances* leads the
- * page after them ([listingClients]): one card per client,
+ * head on a draft only. The listing's activity line ([ListingStatsView]) comes from the listing stats read model,
+ * like the home card and the listing page: it sits under the steps for a published listing of a signed mandate and for
+ * any listing of a CLOSED / CANCELLED listing mandate, whatever the listing's status; a failed stats read or all-zero
+ * counts leave it out. Its published listing's *Suivi des correspondances* leads the page after the steps
+ * ([listingClients], a published listing of a signed mandate only): one card per client,
  * grouped by what the agent does next, the visit they asked for inside that card and, once the listing received any,
  * the client's newest offer there too. The refused clients are only counted by the section's outcomes line. Another
  * agent's client is named only by the buyer of the offer it made, *Client d'un autre agent* without one, and is never
@@ -562,10 +563,20 @@ class MandateController(
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
-        val clients = listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
-        val listingStats = clients?.let {
-            ListingStatsView(MatchRules.interest(it.interested), it.stats, received?.size ?: 0)
-        }?.takeIf { it.label != null }
+        val clients = if (MandateRules.listed(mandate)) {
+            listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
+        } else {
+            null
+        }
+        val statsListingId = listingId?.takeIf {
+            (MandateRules.listed(mandate) && listing?.status == ListingStatus.PUBLISHED) ||
+                mandate.status in MandateRules.ENDED
+        }
+        val listingStats = statsListingId?.let { id ->
+            lookup("stats of listing $id") { listingClient.stats(listOf(id))[id] }
+                ?.let { ListingStatsView.of(it) }
+                ?.takeIf { it.label != null }
+        }
         model.addAttribute(
             "mandateListing",
             ListingViews.forMandate(mandate, listingId, listing, locations, listingImages, formatter()),
@@ -907,17 +918,15 @@ class MandateController(
     }
 
     /**
-     * A landlord's mandate: the id of its listing, null before it's created or when it can't be searched. A closed
-     * mandate's listing (RENTED / SOLD) is resolved too, so its hosted visits still show; *L'annonce* itself
-     * ([ListingViews.forMandate]) stays for the signed mandate only ([MandateRules.listed]).
+     * A landlord's mandate: the id of its listing, whatever the listing's status, for a signed mandate
+     * ([MandateRules.listed]) or an ended one ([MandateRules.ENDED]) — a closed mandate's listing still carries its
+     * hosted visits and an ended listing mandate its activity line; null before the listing is created, when the
+     * search fails, or for another status or type. *L'annonce* itself ([ListingViews.forMandate]) stays for the signed
+     * mandate only.
      */
     private fun listingId(mandate: Mandate): Long? {
-        val listed = mandate.status in setOf(
-            MandateStatus.APPROVED,
-            MandateStatus.UNDER_OFFER,
-            MandateStatus.CLOSED,
-        )
-        if (mandate.mandateType != MandateType.LISTING || !listed) return null
+        if (mandate.mandateType != MandateType.LISTING) return null
+        if (!MandateRules.listed(mandate) && mandate.status !in MandateRules.ENDED) return null
         val agentId = mandate.agentId ?: return null
         return lookup("listing of mandate ${mandate.id}") { listingClient.findIdByMandate(mandate.id, agentId) }
     }

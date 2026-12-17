@@ -44,7 +44,9 @@
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
   a listing exists, then the shared Listing card (`fragments/listing-card`), with *Modifier l'annonce* in the section
   head on a draft only), null for any other mandate;
-  "listingStats" is that listing's activity line under the steps (ListingStatsView), null when it can't be had.
+  "listingStats" is that listing's activity line under the steps (ListingStatsView), from the listing stats read
+  model: shown for a signed listing mandate's PUBLISHED listing and for a CLOSED / CANCELLED listing mandate with a
+  listing, whatever its status; null when it can't be had or has nothing to count.
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
@@ -201,8 +203,10 @@
                         <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
                     </p>
 
-                    <!--/* A published listing's activity, directly under the steps and their summary, outside
-                         any panel (Sous offre included); with no stats, nothing renders there. */-->
+                    <!--/* A listing's activity, directly under the steps and their summary, outside any panel
+                         (Sous offre included): a signed listing mandate's published listing or an ended (CLOSED /
+                         CANCELLED) listing mandate with a listing, whatever its status; with no stats, nothing
+                         renders there. */-->
                     <p class="activity-stats" th:if="${listingStats != null}" data-listing-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 intéressés · 3 visites</span></span>
