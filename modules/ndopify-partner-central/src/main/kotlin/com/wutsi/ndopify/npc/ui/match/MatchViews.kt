@@ -226,7 +226,13 @@ object MatchViews {
                 mandate.status == MandateStatus.APPROVED,
             accepted = match.status == MatchStatus.ACCEPTED,
             // The listing agent appears once: in the card's footer, not again inside its visit block.
-            visit = if (stayed) null else if (match.coBrokerage) visit?.copy(coBrokerage = false, agent = null) else visit,
+            visit = if (stayed) {
+                null
+            } else if (match.coBrokerage) {
+                visit?.copy(coBrokerage = false, agent = null)
+            } else {
+                visit
+            },
             sent = match.proposedAt?.let { "Envoyé le ${formatter.date(it)}" },
             group = group(match, visit, offer, stayed),
             stayed = stayed,
