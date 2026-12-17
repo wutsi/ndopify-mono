@@ -2430,7 +2430,7 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `a closed listing mandate keeps the slim offers list without a thread next action`() {
+    fun `a closed listing mandate shows its read-only history beside the slim offers list`() {
         doReturn(
             APPROVED.copy(
                 mandateType = MandateType.LISTING,
@@ -2438,6 +2438,16 @@ class MandateControllerTest {
                 closedAt = date("2026-12-22T10:00:00Z"),
             ),
         ).whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.RENTED)).whenever(listingClient).get(501)
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        doReturn(answered)
+            .whenever(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+        doReturn(ListingViewsTest.SEARCHES).whenever(mandateClient).searchByIds(any(), any())
+        doReturn(ListingViewsTest.CUSTOMERS).whenever(customerClient).search(any())
+        doReturn(emptyList<VisitSummary>()).whenever(visitClient).searchByListings(any(), any(), any(), any())
         doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient)
             .searchByListingMandate(201L)
 
@@ -2445,7 +2455,11 @@ class MandateControllerTest {
 
         val section = model(result)["receivedOfferSection"] as ReceivedOfferSectionView
         assertEquals(1, section.rows.size)
-        assertNull(model(result)["listingProposals"])
+        val proposals = model(result)["listingProposals"] as ProposalsView
+        assertTrue(proposals.readOnly)
+        assertEquals(answered.map { it.id }.sorted(), proposals.rows.map { it.matchId }.sorted())
+        assertEquals(listOf("Intéressés", "Sous offre", "Terminés"), proposals.groups.map { it.label })
+        assertNull(model(result)["mandateListing"])
     }
 
     @Test

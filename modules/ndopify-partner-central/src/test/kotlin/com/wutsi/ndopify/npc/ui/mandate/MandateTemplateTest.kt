@@ -3791,21 +3791,28 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `a closed listing mandate keeps the Offres recues list and no cards`() {
-        doReturn(
-            APPROVED.copy(
-                mandateType = MandateType.LISTING,
-                status = MandateStatus.CLOSED,
-                closedAt = date("2026-12-22T10:00:00Z"),
-                finalPrice = 235000,
-            ),
-        ).whenever(mandateClient).get(201)
-        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient)
-            .searchByListingMandate(201L)
+    fun `a closed listing mandate shows its read-only history beside the slim Offres recues list`() {
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(
+            MandateStatus.CLOSED,
+            ListingStatus.RENTED,
+            answered,
+            offers = listOf(receivedSummary(OfferStatus.OWNER_APPROVED)),
+        )
 
         val page = render(get("/mandates/201"))
 
-        assertNull(page.selectFirst("[data-listing-proposals]"))
+        val proposals = page.selectFirst("[data-listing-proposals]")!!
+        assertEquals(3, proposals.select("[data-proposal]").size)
+        assertEquals(
+            listOf("Intéressés", "Sous offre", "Terminés"),
+            proposals.select("h3.assignments__group-title").map { it.text() },
+        )
+        assertEquals("Acceptée", plain(page.selectFirst("#proposal-9002 [data-match-offer-tag]")))
+        assertNull(proposals.selectFirst("[data-proposal-offer-send]"))
+        assertNull(page.selectFirst("[data-listing-section]"))
         val section = page.selectFirst("[data-offers-received-section]")!!
         assertEquals("Offres reçues", section.selectFirst("h2")?.text())
         assertNotNull(section.selectFirst("[data-offers-received-list] .offer-row"))

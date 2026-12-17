@@ -373,7 +373,7 @@
                                              carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
                                              common case, but also a requested visit's card when it carries one. */-->
                                         <div th:if="${row.interested and row.offer != null and !p.offersUnavailable}"
-                                             th:with="ctaUrl=${(!p.readOnly and row.offer != null and row.offer.transmittable)} ? @{${row.offer.href}} : null"
+                                             th:with="ctaUrl=${(!p.readOnly and row.offer.transmittable)} ? @{${row.offer.href}} : null"
                                              data-proposal-offer>
                                             <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
                                         </div>
