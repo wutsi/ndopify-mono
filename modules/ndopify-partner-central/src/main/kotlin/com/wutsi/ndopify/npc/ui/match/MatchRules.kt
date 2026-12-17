@@ -19,8 +19,9 @@ import kotlin.math.roundToInt
 
 /**
  * The wording of the listings ndopify-server matched to a signed search (`Matcher`'s partial scores as "Pourquoi ce
- * bien ?", tags, the client's answer, the section's outcomes line), after the prototype's `renderMatches`. A match the client
- * refused isn't shown: only [outcomes] counts it.
+ * bien ?", tags, the client's answer, the section's outcomes line), after the prototype's `renderMatches`. On the
+ * search side, a match the client refused isn't shown: only [outcomes] counts it. On a listing's *Suivi des
+ * correspondances* it is a card, and a refused or expired one sits in *Terminés* (#738).
  *
  * Not rendered, though the prototype has them: the *Retenir* action and sending several at once, the client's
  * visit request and coded rejection reasons, the distance of a nearby neighbourhood and the names of the missing
@@ -64,6 +65,7 @@ object MatchRules {
         MatchStatus.SHORTLISTED to MandateRules.Tag("Retenu", "success"),
         MatchStatus.PROPOSED to MandateRules.Tag("En attente", "neutral"),
         MatchStatus.ACCEPTED to MandateRules.Tag("Intéressé", "success"),
+        MatchStatus.REJECTED to MandateRules.Tag("Refusé", "neutral"),
         MatchStatus.EXPIRED to MandateRules.Tag("Expirée", "warning"),
     )
 
@@ -94,14 +96,15 @@ object MatchRules {
 
     /**
      * A sent match's one line, with the date of its latest step only: "Envoyé le 28 octobre 2026", "Intéressé le 29
-     * octobre 2026" (sent, without its answer's date), "Envoyé le 28 octobre 2026, sans réponse" (expired); null before
-     * it's sent (and for a refused one, not shown).
+     * octobre 2026" (sent, without its answer's date), "Refusé le 29 octobre 2026" (from its answer date, else sent),
+     * "Envoyé le 28 octobre 2026, sans réponse" (expired); null before it's sent.
      */
     fun answer(match: Match, formatter: TenantFormatter): String? {
         val sent = "Envoyé" + (match.proposedAt?.let { " le " + formatter.date(it) } ?: "")
         return when (match.status) {
             MatchStatus.PROPOSED -> sent
             MatchStatus.ACCEPTED -> match.answeredAt?.let { "Intéressé le " + formatter.date(it) } ?: sent
+            MatchStatus.REJECTED -> match.answeredAt?.let { "Refusé le " + formatter.date(it) } ?: sent
             MatchStatus.EXPIRED -> "$sent, sans réponse"
             else -> null
         }

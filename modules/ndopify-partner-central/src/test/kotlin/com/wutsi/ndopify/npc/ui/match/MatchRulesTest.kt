@@ -397,6 +397,7 @@ class MatchRulesTest {
         assertEquals(MandateRules.Tag("Nouveau", "info"), MatchRules.tag(MATCH_A))
         assertEquals(MandateRules.Tag("En attente", "neutral"), MatchRules.tag(MATCH_A.copy(status = MatchStatus.PROPOSED)))
         assertEquals(MandateRules.Tag("Intéressé", "success"), MatchRules.tag(MATCH_A.copy(status = MatchStatus.ACCEPTED)))
+        assertEquals(MandateRules.Tag("Refusé", "neutral"), MatchRules.tag(MATCH_A.copy(status = MatchStatus.REJECTED)))
         assertEquals(MandateRules.Tag("Expirée", "warning"), MatchRules.tag(MATCH_A.copy(status = MatchStatus.EXPIRED)))
     }
 
@@ -411,7 +412,11 @@ class MatchRulesTest {
             MatchRules.answer(proposed.copy(status = MatchStatus.ACCEPTED, answeredAt = answeredAt), FORMATTER),
         )
         assertEquals("Envoyé le 28 oct. 2026", MatchRules.answer(proposed.copy(status = MatchStatus.ACCEPTED), FORMATTER))
-        assertNull(MatchRules.answer(proposed.copy(status = MatchStatus.REJECTED, answeredAt = answeredAt), FORMATTER))
+        assertEquals(
+            "Refusé le 29 oct. 2026",
+            MatchRules.answer(proposed.copy(status = MatchStatus.REJECTED, answeredAt = answeredAt), FORMATTER),
+        )
+        assertEquals("Envoyé le 28 oct. 2026", MatchRules.answer(proposed.copy(status = MatchStatus.REJECTED), FORMATTER))
         assertEquals(
             "Envoyé le 28 oct. 2026, sans réponse",
             MatchRules.answer(proposed.copy(status = MatchStatus.EXPIRED), FORMATTER),

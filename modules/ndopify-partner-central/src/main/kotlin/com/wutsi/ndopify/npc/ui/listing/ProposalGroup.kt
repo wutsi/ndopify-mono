@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.listing
 
-/** The card groups of a published listing's *Suivi des correspondances* (the prototype's groups, in their display order). */
+/** The card groups of a listing's *Suivi des correspondances* (the prototype's groups, in their display order). */
 enum class ProposalGroup(val label: String) {
     REQUESTED("À confirmer"),
     UPCOMING("Visites à venir"),
@@ -8,6 +8,9 @@ enum class ProposalGroup(val label: String) {
     INTERESTED("Intéressés"),
     WAITING("En attente"),
     UNDER_OFFER("Sous offre"),
+
+    /** Refused and expired proposals: history, after the live groups (#738). */
+    ENDED("Terminés"),
 }
 
 /**

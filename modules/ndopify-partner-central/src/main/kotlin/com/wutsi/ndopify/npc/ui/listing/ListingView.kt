@@ -74,7 +74,7 @@ data class ListingView(
 }
 
 /**
- * A published listing's clients (`ListingViews.clients`), on its mandate's page: its *Suivi des correspondances*.
+ * A listing's clients (`ListingViews.clients`), on its mandate's page: its *Suivi des correspondances*.
  */
 data class ListingClientsView(
     /** The listing's clients, the visits to confirm first; [ProposalsView.visitsUnavailable] when they can't be read. */
@@ -85,12 +85,15 @@ data class ListingClientsView(
     val interested: Int,
 )
 
-/** A published listing's *Suivi des correspondances* (`ListingViews.clients`), on its mandate's page. */
+/** A listing's *Suivi des correspondances* (`ListingViews.clients`), on its mandate's page. */
 data class ProposalsView(
-    /** One card per client who didn't refuse it, grouped by what the agent does next (the refused ones are only counted). */
+    /** One card per sent proposal given, grouped by what the agent does next (refused and expired in *Terminés*). */
     val rows: List<ProposalRow>,
-    /** "1 refusé · 1 sans réponse" (`MatchRules.outcomes`); null when there is neither. */
-    val outcomes: String? = null,
+    /**
+     * The mandate ended (`CLOSED` / `CANCELLED`): read-only history — no confirm-visit, transmit-offer or scheduling
+     * CTA is rendered, while the visit, offer and search-mandate links remain (#738).
+     */
+    val readOnly: Boolean = false,
     /** The visits couldn't be read: every card stays, without its visit block. */
     val visitsUnavailable: Boolean = false,
     /** The received offers couldn't be read: every card stays, without its offer line. */

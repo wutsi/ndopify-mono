@@ -62,8 +62,8 @@ object ListingViews {
 
     private const val OTHER_AGENT = "Client d'un autre agent"
 
-    /** The sent matches with a card in *Suivi des correspondances*: a refused one is only counted. */
-    val PROPOSAL_ROWS: Set<MatchStatus> = setOf(MatchStatus.ACCEPTED, MatchStatus.PROPOSED)
+    /** Every sent match has a card in a listing's *Suivi des correspondances* (#738). */
+    val PROPOSAL_ROWS: Set<MatchStatus> = MatchRules.SENT.toSet()
 
     private const val TITLE_PREFIX = "Annonce · "
 
@@ -428,11 +428,12 @@ object ListingViews {
     }
 
     /**
-     * A published listing's clients: its *Suivi des correspondances*, one card per client who didn't refuse it, the
-     * visit they asked for inside that card, grouped by what the agent does next. [matches] are its sent matches,
-     * [mandates] the agent's own among the matches' (`NdMandateClient.searchByIds`), and [customers] theirs: a match of
-     * any other mandate is another agent's, whose client is never linked and is named only by its received offer's
-     * buyer, *Client d'un autre agent* without one. A client whose name can't be had is its mandate's number.
+     * A listing's clients: its *Suivi des correspondances*, one card per sent match given, the visit they asked for
+     * inside that card, grouped by what the agent does next — refused and expired cards last in *Terminés* (#738).
+     * [matches] are its sent matches, [mandates] the agent's own among the matches' (`NdMandateClient.searchByIds`),
+     * and [customers] theirs: a match of any other mandate is another agent's, whose client is never linked and is
+     * named only by its received offer's buyer, *Client d'un autre agent* without one. A client whose name can't be
+     * had is its mandate's number.
      *
      * A stale visit isn't shown, and a visit of another agent's mandate is ignored. [visits] null is the visits'
      * "unavailable": every proposal still shows, without its visit block, and [ListingClientsView.stats] is null.
@@ -448,6 +449,9 @@ object ListingViews {
      * in its match's card as [ProposalRow.offer] and puts the card in the group whose turn it is. An ended offer
      * decides no group: the card falls back to its visit and its match's status. [offers] null is the offers'
      * "unavailable": every card stays, without its offer line, and [ProposalsView.offersUnavailable] says so.
+     *
+     * [readOnly] is a `CLOSED` / `CANCELLED` mandate's consult-only history: carried on [ProposalsView.readOnly] for
+     * the template to omit the confirm-visit, transmit-offer and scheduling CTAs, while the data and links stay.
      */
     fun clients(
         matches: List<Match>,
@@ -463,6 +467,7 @@ object ListingViews {
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
         coBrokerage: CoBrokerage? = null,
         offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
+        readOnly: Boolean = false,
     ): ListingClientsView {
         val hosted = hostedVisits.filter { it.matchId > 0 }.associateBy { it.matchId }
         val own = mandates.filter { it.agentId == agentId }.associateBy { it.id }
@@ -534,7 +539,7 @@ object ListingViews {
         return ListingClientsView(
             proposals = ProposalsView(
                 rows = rows,
-                outcomes = MatchRules.outcomes(matches),
+                readOnly = readOnly,
                 visitsUnavailable = cards.unavailable,
                 offersUnavailable = offers == null,
             ),
@@ -545,6 +550,7 @@ object ListingViews {
 
     private fun group(match: Match, visit: VisitCardView?, hosted: Boolean, offer: ReceivedOfferCardView?): ProposalGroup =
         when {
+            match.status == MatchStatus.REJECTED || match.status == MatchStatus.EXPIRED -> ProposalGroup.ENDED
             visit?.status == VisitStatus.REQUESTED -> ProposalGroup.REQUESTED
             offer?.status == OfferStatus.WITH_AGENT -> ProposalGroup.TO_DO
             offer?.status == OfferStatus.AWAITING_BUYER || offer?.status == OfferStatus.WITH_OWNER -> ProposalGroup.WAITING
