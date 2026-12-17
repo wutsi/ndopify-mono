@@ -56,12 +56,13 @@ import java.util.Date
  * The Espace agent (`index.html`), where every agent lands: an invitation to add the photo or the biography while
  * one is missing (the agent doesn't need to see its own profile on each visit), the mandates offered to it
  * ([offers], no section without any), each to accept or decline (see `AssignmentController`), and its mandates in
- * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), its offers received and
- * sent, live and ended within the grace window (*Offres*, [offers]), a landlord's signed one with
- * its listing's status ([listings]) and, once published, its activity ([listingStats]), a signed search with its
- * one-line activity ([mandateStats]), and its visits still open plus the expired and completed ones that ended within
- * the grace window (*Visites*, [visits]). An agent who isn't verified yet gets neither, but a banner leading to the KYC
- * page, worded after its case ([kyc]).
+ * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), and its mandates ended
+ * within the grace window, read-only in *Terminés* ([endedMandates]), its offers received and sent, live and ended
+ * within the grace window (*Offres*, [offers]), a landlord's signed one with its listing's status ([listings]) and,
+ * once published, its activity ([listingStats]), a signed search with its one-line activity ([mandateStats]), and its
+ * visits still open plus the expired and completed ones that ended within the grace window (*Visites*, [visits], the
+ * window sized by [endedDays]). An agent who isn't verified yet gets neither, but a banner leading to the KYC page,
+ * worded after its case ([kyc]).
  */
 @Controller
 class HomeController(
@@ -122,11 +123,13 @@ class HomeController(
             // Wave 1: the independent reads.
             val openCall = parallel.async { openAssignments(agent, now) }
             val mandatesCall = parallel.async { mandates(agent) }
+            val endedMandatesCall = parallel.async { endedMandates(agent, endedFrom) }
             val visitsCall = parallel.async { loadVisits(agent, endedFrom) }
             val coBrokerageCall = parallel.async { loadCoBrokerage() }
             val homeOffersCall = parallel.async { loadHomeOffers(agent) }
             val open = openCall.join()
             val mandates = mandatesCall.join()
+            val ended = endedMandatesCall.join()
             val visits = visitsCall.join()
             val coBrokerage = coBrokerageCall.join()
             val homeOffers = homeOffersCall.join()
@@ -135,7 +138,7 @@ class HomeController(
             val offersCall = parallel.async { offers(agent, open) }
             val mandateStatsCall = parallel.async { mandates?.let { mandateStats(it) } }
             val listingsCall = parallel.async { mandates?.let { listings(agent, it) } }
-            val mandateCustomersCall = parallel.async { mandates?.let { loadMandateCustomers(it) } ?: emptyMap() }
+            val mandateCustomersCall = parallel.async { loadMandateCustomers(mandates.orEmpty() + ended) }
             val visitListingsCall = parallel.async { visits?.let { loadVisitListings(it) } }
             val visitCustomersCall = parallel.async { visits?.let { loadVisitCustomers(it) } ?: emptyMap() }
             val coBrokerageListingsCall = parallel.async { coBrokerage?.let { loadCoBrokerageListings(agent, it) } }
@@ -152,7 +155,7 @@ class HomeController(
             // Wave 3: the two reads that join the rest.
             val namesCall = parallel.async {
                 names(
-                    (offers.orEmpty().map { (_, mandate) -> mandate } + mandates.orEmpty())
+                    (offers.orEmpty().map { (_, mandate) -> mandate } + mandates.orEmpty() + ended)
                         .flatMap { mandate -> listOf(mandate.cityId) + mandate.neighborhoodIds } +
                         visitListings.orEmpty().values.flatMap { list -> listOfNotNull(list.cityId, list.neighborhoodId) } +
                         coBrokerageListings.orEmpty().values.flatMap { list ->
@@ -205,6 +208,8 @@ class HomeController(
                 if (folded.size == 1) "Voir l'autre mandat" else "Voir les ${folded.size} autres mandats",
             )
             model.addAttribute("mandatesUnavailable", mandates == null)
+            model.addAttribute("endedMandates", ended.map(card))
+            model.addAttribute("endedDays", endedDays)
             val visitsView = VisitCards.of(
                 visits,
                 visitListings,
@@ -295,6 +300,19 @@ class HomeController(
         } catch (ex: RestClientException) {
             LOGGER.warn("No mandates for agent ${agent.id}: ${ex.message}")
             null
+        }
+
+    /**
+     * The agent's mandates that ended ([MandateRules.ENDED]) at or after [endedFrom], newest closed first; empty
+     * when they can't be had (a secondary read: *Terminés* is simply left out).
+     */
+    private fun endedMandates(agent: Agent, endedFrom: Instant): List<Mandate> =
+        try {
+            val ended = mandateClient.ended(agent.id, endedFrom).map { summary -> MandateSummaries.toMandate(summary) }
+            MandateCards.ended(ended, endedFrom)
+        } catch (ex: RestClientException) {
+            LOGGER.warn("No ended mandates for agent ${agent.id}: ${ex.message}")
+            emptyList()
         }
 
     /**
