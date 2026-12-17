@@ -164,6 +164,27 @@ class MatchOfferViewsTest {
     }
 
     @Test
+    fun `AC1 - a stayed offer carries its ended date and closed-listing CTA flag`() {
+        listOf(OfferStatus.BUYER_REFUSED, OfferStatus.OWNER_REFUSED, OfferStatus.EXPIRED).forEach { status ->
+            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
+            assertTrue(card.endedAt != null, status.name)
+            assertTrue(card.reofferableOnClosedListing, status.name)
+        }
+        listOf(OfferStatus.WITHDRAWN, OfferStatus.CLOSED_BY_ACCEPTANCE, OfferStatus.OWNER_APPROVED).forEach { status ->
+            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
+            assertFalse(card.reofferableOnClosedListing, status.name)
+        }
+        listOf(OfferStatus.BUYER_REFUSED, OfferStatus.OWNER_REFUSED, OfferStatus.EXPIRED).forEach { status ->
+            val card = MatchOfferViews.byMatch(
+                listOf(RENTAL_SUMMARY.copy(status = status)),
+                FORMATTER,
+                reoffer = false,
+            )[9008L]!!
+            assertFalse(card.reofferableOnClosedListing, status.name)
+        }
+    }
+
+    @Test
     fun `a sale's price has no monthly suffix`() {
         assertEquals(
             "240M\u00A0FCFA",

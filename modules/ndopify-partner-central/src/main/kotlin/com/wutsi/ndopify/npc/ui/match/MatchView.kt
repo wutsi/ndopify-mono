@@ -21,8 +21,12 @@ data class MatchView(
     val agent: AgentCardView? = null,
     val title: String,
     val tag: MandateRules.Tag,
-    val listingUrl: String,
-    /** One line: the score, neighbourhood, rent ("245K FCFA / mois") and availability; the terms are for screen readers. */
+    /** The listing page; null when the listing can't be read (another agent's cancelled listing, #731). */
+    val listingUrl: String?,
+    /**
+     * The card's facts, label to value: score, neighbourhood, rent ("245K FCFA / mois") and availability; the terms
+     * are for screen readers. A stayed card (#731) omits availability, and an unreadable listing has none at all.
+     */
     val facts: List<Pair<String, String>>,
     val answer: String?,
     val fit: List<FitLine>,
@@ -45,6 +49,12 @@ data class MatchView(
     /** "Envoyé le 28 oct. 2026"; the only meta line a visit card shows. */
     val sent: String? = null,
     val group: MatchGroup,
+
+    /** A read-only stayed card: an ACCEPTED match whose listing left the market, within the grace window (#731). */
+    val stayed: Boolean = false,
+
+    /** The stayed card's listing couldn't be read: the plain *Annonce n° &lt;id&gt;* fallback, no facts nor fit. */
+    val listingUnreadable: Boolean = false,
 )
 
 /**

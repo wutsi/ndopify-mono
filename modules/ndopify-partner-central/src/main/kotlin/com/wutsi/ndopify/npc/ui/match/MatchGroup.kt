@@ -7,6 +7,9 @@ enum class MatchGroup(val label: String) {
     TO_DO("À faire"),
     WAITING("En attente"),
     UNDER_OFFER("Sous offre"),
+
+    /** Read-only cards kept after the live groups: an ended offer on a listing that left the market (#731). */
+    ENDED("Terminés"),
 }
 
 /**

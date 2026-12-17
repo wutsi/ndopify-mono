@@ -22,4 +22,10 @@ data class MatchOfferCardView(
     val date: String,
     val open: Boolean = true,
     val reofferable: Boolean = false,
+
+    /** The ended offer's ending date in millis (#731): orders the stayed cards newest ending first; null while live. */
+    val endedAt: Long? = null,
+
+    /** A refused (buyer or owner) or expired offer keeps its *Faire une offre* CTA on a stayed card (#731). */
+    val reofferableOnClosedListing: Boolean = false,
 )

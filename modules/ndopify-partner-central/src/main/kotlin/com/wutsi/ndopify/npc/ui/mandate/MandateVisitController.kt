@@ -164,9 +164,12 @@ class MandateVisitController(
     }
 
     /**
-     * The mandate's ACCEPTED matches without an open visit: the ones the agent may book. The matches' search already
-     * leaves out an ended mandate or a listing off the market; a failed visit read leaves them all, and ndopify-server
-     * refuses the one that has a visit (409 `VISIT_ALREADY_EXISTS`, shown as `changed`).
+     * The mandate's ACCEPTED matches without an open visit, on listings still published: the ones the agent may book.
+     * The widened match read now returns a stayed ACCEPTED match (its listing left the market, #731) too, so the
+     * published-listings filter below keeps only the matches whose listing the public search still returns. The
+     * matches' search leaves out an ended mandate; a failed visit read leaves them all, and ndopify-server refuses the
+     * one that has a visit (409 `VISIT_ALREADY_EXISTS`, shown as `changed`). A failed published-listings read falls
+     * back to today's behaviour (the matches are kept).
      */
     private fun schedulable(agent: Agent, mandate: Mandate): List<Match> {
         val matches = lookup("matches of mandate ${mandate.id}") {
@@ -178,7 +181,14 @@ class MandateVisitController(
         val visited = lookup("open visits of the matches of mandate ${mandate.id}") {
             visitClient.searchByMatches(agent.id, VisitRules.OPEN, matches.map { it.id }).map { it.matchId }.toSet()
         }.orEmpty()
-        return matches.filter { it.id !in visited }
+        val open = matches.filter { it.id !in visited }
+        if (open.isEmpty()) {
+            return open
+        }
+        val published = lookup("published listings of the accepted matches of mandate ${mandate.id}") {
+            listingClient.searchByIds(open.map { it.listingId }.distinct()).map { it.id }.toSet()
+        }
+        return if (published != null) open.filter { it.listingId in published } else open
     }
 
     /** The mandate, null when it can't be had (unknown, another agent's, or ndopify-server down). */

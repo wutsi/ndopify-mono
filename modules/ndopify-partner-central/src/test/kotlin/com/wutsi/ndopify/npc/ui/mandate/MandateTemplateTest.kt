@@ -1544,6 +1544,210 @@ class MandateTemplateTest {
         ).whenever(listingClient).searchByIds(any())
     }
 
+    private fun withStayMatches(
+        matches: List<com.wutsi.ndopify.match.dto.Match>,
+        published: List<ListingSummary> = emptyList(),
+        closed: List<ListingSummary> = emptyList(),
+    ) {
+        doReturn(matches).whenever(matchClient).search(any(), any(), any())
+        doReturn(published).whenever(listingClient).searchByIds(any())
+        doReturn(closed).whenever(listingClient).searchOwnByIds(any(), any())
+    }
+
+    private fun closedListing() =
+        MatchFixtures.LISTING_A.copy(status = ListingStatus.CANCELLED, cityId = DOUALA, neighborhoodId = BONAPRISO)
+
+    private val stayedMatch: com.wutsi.ndopify.match.dto.Match =
+        MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED)
+
+    private val liveMatch: com.wutsi.ndopify.match.dto.Match =
+        MatchFixtures.MATCH_B.copy(id = 9003, mandateId = 201, status = MatchStatus.ACTIVE)
+
+    @Test
+    fun `AC1 - a stayed match renders in Terminés after the live groups with its offer line and CTA`() {
+        withStayMatches(
+            listOf(liveMatch, stayedMatch),
+            published = listOf(MatchFixtures.LISTING_B.copy(cityId = DOUALA, neighborhoodId = BONAPRISO)),
+            closed = listOf(closedListing()),
+        )
+        doReturn(
+            listOf(
+                offerSummary(
+                    id = 8010,
+                    number = "OFF-2026-000701",
+                    matchId = 9001,
+                    status = OfferStatus.EXPIRED,
+                ),
+            ),
+        ).whenever(offerClient).search(201L)
+
+        val page = render(APPROVED)
+
+        val section = page.selectFirst("section[data-matches-section]")!!
+        assertEquals(
+            listOf("Nouveaux · Retenus", "Terminés"),
+            section.select(".matches__group-title").map { it.text() },
+        )
+        val card = section.selectFirst("[data-match-id=9001][data-match-stayed]")!!
+        val line = card.selectFirst("[data-match-offer-line]")!!
+        assertNotNull(line)
+        assertEquals("Offre n° OFF-2026-000701", plain(line.selectFirst("[data-match-offer-link]")))
+        assertEquals("Expirée", plain(line.selectFirst("[data-match-offer-tag]")))
+        assertTrue(line.selectFirst("[data-match-offer-tag]")!!.hasClass("status-tag--warning"))
+        assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
+        assertEquals("· non signée avant le 16 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
+        assertEquals(
+            listOf("Correspondance", "Quartier", "Loyer"),
+            card.select("[data-match-facts] dt").map { it.text() },
+        )
+        assertNull(card.selectFirst("[data-match-schedule-link]"))
+        assertNull(card.selectFirst("[data-match-resend]"))
+        assertNull(card.selectFirst("[data-match-send]"))
+        assertNull(card.selectFirst("[data-match-dismiss]"))
+        val cta = card.selectFirst("[data-match-offer-new]")!!
+        assertEquals("Faire une offre", cta.text())
+        assertEquals("/mandates/201/offers/new?match=9001", cta.attr("href"))
+        assertNull(page.selectFirst("[data-match-id=9003][data-match-stayed]"))
+    }
+
+    @Test
+    fun `AC1 - refused stayed offers keep Faire une offre`() {
+        listOf(OfferStatus.BUYER_REFUSED, OfferStatus.OWNER_REFUSED).forEach { status ->
+            withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+            doReturn(listOf(offerSummary(matchId = 9001, status = status))).whenever(offerClient).search(201L)
+
+            val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+            val cta = card.selectFirst("[data-match-offer-new]")
+
+            assertNotNull(cta, status.name)
+            assertEquals("/mandates/201/offers/new?match=9001", cta.attr("href"), status.name)
+            assertEquals("Faire une offre", cta.text(), status.name)
+        }
+    }
+
+    @Test
+    fun `AC1 - withdrawn and closed-by-acceptance stayed offers keep no CTA`() {
+        listOf(OfferStatus.WITHDRAWN, OfferStatus.CLOSED_BY_ACCEPTANCE).forEach { status ->
+            withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+            doReturn(listOf(offerSummary(matchId = 9001, status = status))).whenever(offerClient).search(201L)
+
+            val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+            assertNull(card.selectFirst("[data-match-offer-new]"), status.name)
+            assertNull(card.selectFirst("[data-match-schedule-link]"), status.name)
+            assertNull(card.selectFirst("[data-match-resend]"), status.name)
+            assertNull(card.selectFirst("[data-match-send]"), status.name)
+            assertNull(card.selectFirst("[data-match-dismiss]"), status.name)
+        }
+    }
+
+    @Test
+    fun `AC2 - stayed cards render each outcome's existing badge and date wording`() {
+        val outcomes = listOf(
+            offerSummary(
+                matchId = 9001,
+                status = OfferStatus.EXPIRED,
+            ) to ("Expirée" to "status-tag--warning" to "· non signée avant le 16 déc. 2026"),
+            offerSummary(
+                matchId = 9001,
+                status = OfferStatus.EXPIRED,
+                ownerDeadline = date("2026-12-16T09:00:00Z"),
+            ) to ("Expirée" to "status-tag--warning" to "· modifiée le 09 déc. 2026"),
+            offerSummary(
+                matchId = 9001,
+                status = OfferStatus.BUYER_REFUSED,
+            ) to ("Refusée par votre client" to "status-tag--warning" to "· refusée le 09 déc. 2026"),
+            offerSummary(
+                matchId = 9001,
+                status = OfferStatus.OWNER_REFUSED,
+                ownerDecidedAt = date("2026-12-10T08:14:00Z"),
+            ) to ("Refusée" to "status-tag--warning" to "· refusée le 10 déc. 2026"),
+            offerSummary(
+                matchId = 9001,
+                status = OfferStatus.WITHDRAWN,
+            ) to ("Retirée" to "status-tag--neutral" to "· retirée le 09 déc. 2026"),
+            offerSummary(
+                matchId = 9001,
+                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                closedAt = date("2026-12-10T08:14:00Z"),
+            ) to ("Refusée" to "status-tag--neutral" to "· fermée le 10 déc. 2026"),
+        )
+        outcomes.forEach { (offer, expected) ->
+            withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+            doReturn(listOf(offer)).whenever(offerClient).search(201L)
+
+            val line = render(APPROVED).selectFirst("[data-match-id=9001] [data-match-offer-line]")!!
+            val tag = line.selectFirst("[data-match-offer-tag]")!!
+
+            assertEquals(expected.first.first, plain(tag), offer.status.name)
+            assertTrue(tag.hasClass(expected.first.second), offer.status.name)
+            assertEquals(expected.second, plain(line.selectFirst("[data-match-offer-date]")), offer.status.name)
+        }
+    }
+
+    @Test
+    fun `AC7 - an unreadable listing renders the fallback identity and keeps the offer CTA`() {
+        withStayMatches(listOf(stayedMatch.copy(coBrokerage = true)))
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(listingClient).get(3012L)
+        doReturn(listOf(offerSummary(matchId = 9001, status = OfferStatus.EXPIRED)))
+            .whenever(offerClient).search(201L)
+
+        val page = render(APPROVED)
+        val card = page.selectFirst("[data-match-id=9001][data-match-stayed][data-listing-unreadable]")!!
+
+        assertEquals("Annonce n° 3012", plain(card.selectFirst("[data-match-title]")))
+        assertNull(card.selectFirst("a[data-match-link]"))
+        assertNull(card.selectFirst("[data-match-facts]"))
+        assertNull(card.selectFirst("[data-match-fit]"))
+        assertNull(card.selectFirst(".assignment__details"))
+        assertNotNull(card.selectFirst("[data-match-offer-line]"))
+        val cta = card.selectFirst("[data-match-offer-new]")!!
+        assertEquals("/mandates/201/offers/new?match=9001", cta.attr("href"))
+        assertNull(card.selectFirst("[data-match-schedule-link]"))
+        assertNull(card.selectFirst("[data-match-resend]"))
+        assertNull(card.selectFirst("[data-match-send]"))
+        assertNull(card.selectFirst("[data-match-dismiss]"))
+        assertEquals("un autre agent", card.selectFirst("[data-agent-card] .agent-card__name")?.text())
+    }
+
+    @Test
+    fun `AC6 - offers unavailable keeps the stayed card without its offer line`() {
+        withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+
+        val page = render(APPROVED)
+        val card = page.selectFirst("[data-match-id=9001][data-match-stayed]")!!
+
+        assertNotNull(card)
+        assertNotNull(page.selectFirst("[data-matches-section] [data-offers-unavailable]"))
+        assertNull(card.selectFirst("[data-match-offer]"))
+        assertNull(card.selectFirst("[data-match-offer-line]"))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
+    }
+
+    @Test
+    fun `AC8 - stayed card badges carry words and tenant formatting`() {
+        withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+        doReturn(listOf(offerSummary(matchId = 9001, status = OfferStatus.EXPIRED)))
+            .whenever(offerClient).search(201L)
+
+        val page = render(APPROVED)
+        val card = page.selectFirst("[data-match-id=9001]")!!
+        val matchTag = card.selectFirst("[data-match-tag]")!!
+        val offerTag = card.selectFirst("[data-match-offer-tag]")!!
+
+        assertEquals("Intéressé", matchTag.text())
+        assertEquals("Expirée", offerTag.text())
+        assertTrue(matchTag.text().isNotBlank())
+        assertTrue(offerTag.text().isNotBlank())
+        assertEquals(
+            "· non signée avant le " + FORMATTER.date(date("2026-12-16T09:00:00Z")),
+            plain(card.selectFirst("[data-match-offer-date]")),
+        )
+        assertEquals("235K FCFA / mois", plain(card.selectFirst("[data-match-offer-price]")))
+        assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(card.text()))
+    }
+
     /**
      * A signed search with a requested visit on its ACCEPTED match (9001), a proposal awaiting an answer (9003), and
      * one refused and one unanswered match (to fill the outcomes line).
@@ -2253,6 +2457,11 @@ class MandateTemplateTest {
         listingId: Long = 3012,
         createdAt: Date = date("2026-12-09T09:00:00Z"),
         status: OfferStatus = OfferStatus.DRAFT,
+        modifiedAt: Date = createdAt,
+        deadline: Date? = date("2026-12-16T09:00:00Z"),
+        ownerDeadline: Date? = null,
+        ownerDecidedAt: Date? = null,
+        closedAt: Date? = null,
     ) = OfferSummary(
         id = id,
         number = number,
@@ -2262,9 +2471,12 @@ class MandateTemplateTest {
         status = status,
         listingType = ListingType.RENTAL,
         price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
-        deadline = date("2026-12-16T09:00:00Z"),
+        deadline = deadline,
+        ownerDeadline = ownerDeadline,
+        ownerDecidedAt = ownerDecidedAt,
+        closedAt = closedAt,
         createdAt = createdAt,
-        modifiedAt = createdAt,
+        modifiedAt = modifiedAt,
     )
 
     private fun plain(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')

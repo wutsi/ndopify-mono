@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.match
 
 import com.wutsi.ndopify.listing.dto.FurnitureType
+import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -36,6 +37,9 @@ object MatchRules {
     /** What can be sent to the client or set aside: never sent (new or kept), or sent and not answered in time. */
     val ACTIONABLE: Set<MatchStatus> = setOf(MatchStatus.ACTIVE, MatchStatus.SHORTLISTED, MatchStatus.EXPIRED)
 
+    /** The listing statuses off the market: an ACCEPTED match there stays only within the closed-listing grace. */
+    val CLOSED_LISTING: Set<ListingStatus> = setOf(ListingStatus.CANCELLED, ListingStatus.SOLD, ListingStatus.RENTED)
+
     /** A sent match the customer may still be brought back to: pending, or interested without a visit yet. */
     val RESENDABLE: Set<MatchStatus> = setOf(MatchStatus.PROPOSED, MatchStatus.ACCEPTED)
 
@@ -65,6 +69,13 @@ object MatchRules {
 
     // A partial score this close to 1 is full
     private const val FULL = 0.999
+
+    /**
+     * A stayed card: its ACCEPTED match's listing left the market (or could not be read, [listing] null), kept only
+     * for the server's closed-listing grace (#731). Read-only, after the live groups.
+     */
+    fun stayed(match: Match, listing: ListingSummary?): Boolean =
+        match.status == MatchStatus.ACCEPTED && (listing == null || listing.status in CLOSED_LISTING)
 
     /** Only a signed search has matches: the matcher runs once the customer signs. */
     fun matched(mandate: Mandate): Boolean =
