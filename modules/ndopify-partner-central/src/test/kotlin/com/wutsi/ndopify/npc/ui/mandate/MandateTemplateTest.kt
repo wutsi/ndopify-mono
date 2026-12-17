@@ -3773,18 +3773,15 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `an interested listing client without an offer shows no offer fragment`() {
+    fun `an interested listing client without an offer reads Aucune offre and has no CTA`() {
         publishedListing()
         doReturn(emptyList<OfferSummary>()).whenever(offerClient).searchByListingMandate(201L)
 
-        val page = render(listingMandate())
-        val card = page.selectFirst("#proposal-9002")!!
+        val card = render(listingMandate()).selectFirst("#proposal-9002")!!
 
-        assertNull(card.selectFirst("[data-proposal-offer]"))
-        assertNull(card.selectFirst("[data-match-offer-line]"))
-        assertNull(card.selectFirst(".match-fragment"))
-        assertNull(card.selectFirst("[data-match-offer-none]"))
-        assertFalse(page.text().contains("Aucune offre"))
+        assertNotNull(card.selectFirst("[data-proposal-offer]"))
+        assertEquals("Aucune offre", plain(card.selectFirst("[data-match-offer-none]")))
+        assertTrue(card.selectFirst("[data-match-offer-line]")!!.hasClass("match-fragment--empty"))
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
         assertNull(card.selectFirst("[data-match-offer-new]"))
     }
@@ -3943,7 +3940,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `an under-offer search's accepted match with no offer shows no offer fragment and no Faire une offre`() {
+    fun `an under-offer search's accepted match with no offer shows no Faire une offre`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
         doReturn(emptyList<OfferSummary>()).whenever(offerClient).search(201L)
@@ -3951,9 +3948,7 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-matches-section]")!!
-        assertFalse(section.text().contains("Aucune offre"))
-        assertNull(section.selectFirst("[data-match-offer]"))
-        assertNull(section.selectFirst("[data-match-offer-line]"))
+        assertTrue(section.text().contains("Aucune offre"))
         assertNull(section.selectFirst("[data-match-offer-new]"))
     }
 
@@ -4046,9 +4041,6 @@ class MandateTemplateTest {
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
-        val other = section.selectFirst("#proposal-9003")!!
-        assertNull(other.selectFirst("[data-proposal-offer]"))
-        assertNull(other.selectFirst(".match-fragment"))
         verify(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
 
         endedListing(MandateStatus.CLOSED, ListingStatus.RENTED, emptyList())

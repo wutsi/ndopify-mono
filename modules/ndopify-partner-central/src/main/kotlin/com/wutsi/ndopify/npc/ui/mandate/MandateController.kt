@@ -464,7 +464,7 @@ class MandateController(
             null
         }
         // #738: an ended listing mandate's proposal history is consult-only: no transmit-offer action.
-        val listingReadOnly = mandate.status in setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+        val listingReadOnly = mandate.status in MandateRules.ENDED
         // #596: the received offers by match id, each on its client's card; null on a failed read, so that the section
         // flags them unavailable instead of showing an empty list.
         val listingOffers = received?.let {
@@ -576,7 +576,7 @@ class MandateController(
         model.addAttribute("currency", formatter().currency())
         // #738: active mandates show every sent proposal; ended ones only their answered history. The section is for
         // a LISTING mandate approved at least once that has a listing, whatever the mandate's later status.
-        val clients = if (mandate.approvedAt != null) {
+        val clients = if (mandate.mandateType == MandateType.LISTING && mandate.approvedAt != null) {
             listing?.let {
                 listingClients(
                     agent,
@@ -949,6 +949,8 @@ class MandateController(
     private fun listingId(mandate: Mandate): Long? {
         if (mandate.mandateType != MandateType.LISTING) return null
         if (!MandateRules.listed(mandate) && mandate.status !in MandateRules.ENDED) return null
+        // A mandate cancelled before approval never had a listing to have (#738)
+        if (mandate.status in MandateRules.ENDED && mandate.approvedAt == null) return null
         val agentId = mandate.agentId ?: return null
         return lookup("listing of mandate ${mandate.id}") { listingClient.findIdByMandate(mandate.id, agentId) }
     }

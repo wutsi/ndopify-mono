@@ -34,12 +34,14 @@
   the section says the offers are unavailable when they can't be read (the cards then render without offer lines);
   "offerOutcomeText" / "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted") is
   shown in this section.
-  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search,
-  a CANCELLED mandate or before the listing is published: one card per client, grouped the same way, the visit they
-  asked for inside the card and the client's newest received offer in its offer box (the search card's line, #596),
-  another agent's client
-  named only by that offer's buyer, the refused clients only counted by its outcomes line. Failing, the offers' read
-  leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
+  "listingProposals" is a LISTING mandate's Suivi des correspondances (ProposalsView), null for a search, a mandate
+  cancelled before approval or one with no listing yet: an approved mandate shows every sent proposal as a card
+  whatever its later status and its listing's status (refused and expired cards last in *Terminés*; the outcomes line
+  is gone), while an ended one (CLOSED, CANCELLED) reads read-only ACCEPTED / REJECTED history with the
+  history-neutral empty sentence. One card per client, grouped the same way, the visit they asked for inside the card
+  and the client's newest received offer in its offer box (the search card's line, #596); another agent's client is
+  named only by that offer's buyer and never linked. Failing, the offers' read leaves the cards without offer lines
+  and the section says they are unavailable, never "Aucune offre".
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
@@ -364,14 +366,12 @@
                                         <!--/* The client's newest received offer as the one shared
                                              `.match-fragment` (fragments/match-offer-line, the search card's too):
                                              an interested client only, never while the offers can't be read, so an
-                                             error is not "Aucune offre". An offerless client shows no fragment at
-                                             all — the listing agent never makes an offer on the listing's mandate,
-                                             so an empty fragment would only waste space. A transmittable
-                                             (WITH_AGENT) offer carries *Ouvrir et transmettre*, the fragment's
-                                             CTA — *À faire* in the common case, but also a requested visit's card
-                                             when it carries one. */-->
-                                        <div th:if="${row.interested and row.offer != null and !p.offersUnavailable}"
-                                             th:with="ctaUrl=${(!p.readOnly and row.offer.transmittable)} ? @{${row.offer.href}} : null"
+                                             error is not "Aucune offre". No offer reads "Aucune offre" with no CTA
+                                             (B never gets a *Faire une offre*); a transmittable (WITH_AGENT) one
+                                             carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
+                                             common case, but also a requested visit's card when it carries one. */-->
+                                        <div th:if="${row.interested and !p.offersUnavailable}"
+                                             th:with="ctaUrl=${(!p.readOnly and row.offer != null and row.offer.transmittable)} ? @{${row.offer.href}} : null"
                                              data-proposal-offer>
                                             <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
                                         </div>
@@ -527,20 +527,18 @@
                                                 The offer of an accepted match, as the one shared
                                                 `.match-fragment` (fragments/match-offer-line, the listing card's
                                                 too): its newest offer's linked number and badge, then its price and
-                                                date; with none, the empty "Aucune offre" fragment only when the
-                                                mandate allows a new offer (*Faire une offre*). An open offer
-                                                (draft, awaiting the client, signed) holds the property, no action;
-                                                a closed one (refused, expired, withdrawn) keeps its number and
-                                                badge and offers "Faire une offre" again — so offerUrl is the
+                                                date; with none, the empty "Aucune offre" fragment. An open
+                                                offer (draft, awaiting the client, signed) holds the property, no
+                                                action; a closed one (refused, expired, withdrawn) keeps its number
+                                                and badge and offers "Faire une offre" again — so offerUrl is the
                                                 new-offer link only for a reofferable offer, or for no offer on an
                                                 APPROVED mandate. A non-accepted match has no fragment, and none
                                                 shows while the offers can't be read: an error is not "Aucune
-                                                offre". With no offer and no new offer allowed (an under-offer or
-                                                ended mandate), the card shows no fragment at all. The empty
-                                                fragment leads with the same decorative offer icon as the filled
-                                                one.
+                                                offre". Under offer, no card offers it: an offerless accepted match
+                                                keeps "Aucune offre" alone. The empty fragment leads with the
+                                                same decorative offer icon as the filled one.
                                             */-->
-                                            <div th:if="${match.accepted and !ms.offersUnavailable and (matchOffers[match.id] != null or (!match.stayed and m.status.name() == 'APPROVED'))}"
+                                            <div th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
                                                 <!--/* #731: on a stayed card the existing CTA returns only for a refused
                                                      (buyer or owner) or expired ended offer; withdrawn and

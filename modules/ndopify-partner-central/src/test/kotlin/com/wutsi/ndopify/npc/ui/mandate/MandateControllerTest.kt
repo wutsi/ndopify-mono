@@ -670,6 +670,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertNull(model(result)["listingProposals"])
+        verify(listingClient, never()).findIdByMandate(any(), any())
         verify(matchClient, never()).searchByListings(any(), any(), any())
         verify(listingClient, never()).images(any())
     }
