@@ -3724,17 +3724,21 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `an interested listing client without an offer reads Aucune offre and has no CTA`() {
+    fun `AC1 - an interested listing client without an offer renders no offer fragment`() {
         publishedListing()
         doReturn(emptyList<OfferSummary>()).whenever(offerClient).searchByListingMandate(201L)
 
         val card = render(listingMandate()).selectFirst("#proposal-9002")!!
 
-        assertNotNull(card.selectFirst("[data-proposal-offer]"))
-        assertEquals("Aucune offre", plain(card.selectFirst("[data-match-offer-none]")))
-        assertTrue(card.selectFirst("[data-match-offer-line]")!!.hasClass("match-fragment--empty"))
+        assertNull(card.selectFirst("[data-proposal-offer]"))
+        assertNull(card.selectFirst("[data-match-offer-line]"))
+        assertNull(card.selectFirst("[data-match-offer-none]"))
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
         assertNull(card.selectFirst("[data-match-offer-new]"))
+        assertFalse(card.text().contains("Aucune offre"))
+        assertEquals("Sandrine Eboa", plain(card.selectFirst("[data-proposal-client]")))
+        assertNotNull(card.selectFirst("[data-proposal-summary]"))
+        assertNotNull(card.selectFirst("[data-proposal-link]"))
     }
 
     @Test

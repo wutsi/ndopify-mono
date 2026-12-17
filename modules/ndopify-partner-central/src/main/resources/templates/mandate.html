@@ -285,7 +285,9 @@
                     interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
                     its own client both sit inside that card, and so does the client's newest received offer,
                     with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
-                    common case, yet also on a requested visit's card that carries such an offer. The outcomes line
+                    common case, yet also on a requested visit's card that carries such an offer. The listing's agent
+                    never makes an offer, so a client with no received offer renders no offer fragment at all (#741).
+                    The outcomes line
                     only counts the refused ones. Each card opens its search's mandate page; a co-brokered client is
                     named only by its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate
                     is protected). A hosted visit with no proposal row is not shown here; the Espace agent still lists
@@ -362,12 +364,13 @@
                                         </div>
                                         <!--/* The client's newest received offer as the one shared
                                              `.match-fragment` (fragments/match-offer-line, the search card's too):
-                                             an interested client only, never while the offers can't be read, so an
-                                             error is not "Aucune offre". No offer reads "Aucune offre" with no CTA
-                                             (B never gets a *Faire une offre*); a transmittable (WITH_AGENT) one
+                                             an interested client with a received offer only, never while the offers
+                                             can't be read, so an error is not "Aucune offre". The listing's agent
+                                             never makes an offer, so a client with no received offer renders no
+                                             offer fragment at all (#741); a transmittable (WITH_AGENT) one
                                              carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
                                              common case, but also a requested visit's card when it carries one. */-->
-                                        <div th:if="${row.interested and !p.offersUnavailable}"
+                                        <div th:if="${row.interested and row.offer != null and !p.offersUnavailable}"
                                              th:with="ctaUrl=${row.offer?.transmittable} ? @{${row.offer.href}} : null"
                                              data-proposal-offer>
                                             <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
