@@ -98,8 +98,8 @@ import java.time.ZoneOffset
  * head on a draft only. The listing's activity line ([ListingStatsView]) comes from the listing stats read model,
  * like the home card and the listing page: it sits under the steps for a published listing of a signed mandate and for
  * any listing of a CLOSED / CANCELLED listing mandate, whatever the listing's status; a failed stats read or all-zero
- * counts leave it out. Its published listing's *Suivi des correspondances* leads the page after the steps
- * ([listingClients], a published listing of a signed mandate only): one card per client,
+ * counts leave it out. Its *Suivi des correspondances* leads the page after the steps ([listingClients], a published
+ * listing of a signed mandate or a CLOSED mandate, never a CANCELLED one): one card per client,
  * grouped by what the agent does next, the visit they asked for inside that card and, once the listing received any,
  * the client's newest offer there too. The refused clients are only counted by the section's outcomes line. Another
  * agent's client is named only by the buyer of the offer it made, *Client d'un autre agent* without one, and is never
@@ -563,7 +563,8 @@ class MandateController(
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
-        val clients = if (MandateRules.listed(mandate)) {
+        val proposalsShown = MandateRules.listed(mandate) || mandate.status == MandateStatus.CLOSED
+        val clients = if (proposalsShown) {
             listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
         } else {
             null

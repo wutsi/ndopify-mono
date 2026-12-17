@@ -653,6 +653,21 @@ class MandateTemplateTest {
             "1 intéressé · 1 visite · 1 offre",
             closed.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
+
+        // A CANCELLED listing mandate whose listing is still published shows its line and still no proposals
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = ListingViewsTest.SENT))
+            .whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val cancelledPublished =
+            render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+
+        assertEquals(
+            "1 intéressé",
+            cancelledPublished.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
+        )
+        assertNull(cancelledPublished.selectFirst("[data-listing-proposals]"))
+        assertNull(cancelledPublished.selectFirst("[data-listing-section]"))
     }
 
     @Test
@@ -721,6 +736,18 @@ class MandateTemplateTest {
         assertNotNull(listing.selectFirst("[data-listing-proposals] [data-proposal]"))
         assertNotNull(listing.selectFirst("[data-listing-section] [data-listing-card]"))
         assertNotNull(listing.selectFirst("[data-listing-stats]"))
+
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val closed = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+
+        assertNotNull(closed.selectFirst("[data-listing-proposals] [data-proposal]"))
+        assertEquals(
+            "1 intéressé",
+            closed.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
+        )
+        assertNull(closed.selectFirst("[data-listing-section]"))
+        assertTrue(closed.select("[data-listing-section] img, [data-listing-card] img").isEmpty())
     }
 
     @Test

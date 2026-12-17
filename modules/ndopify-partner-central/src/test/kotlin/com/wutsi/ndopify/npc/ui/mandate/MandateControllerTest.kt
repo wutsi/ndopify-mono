@@ -388,6 +388,16 @@ class MandateControllerTest {
         verify(listingClient, never()).images(any())
         verify(visitClient, never()).searchByListings(any(), any(), any(), any())
         verify(offerClient, never()).searchByListingMandate(any())
+
+        // Even a still-published listing gets no proposals on a CANCELLED mandate
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val published = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals("1\u00A0intéressé", (model(published)["listingStats"] as ListingStatsView).label)
+        assertNull(model(published)["listingProposals"])
+        verify(matchClient, never()).searchByListings(any(), any(), any())
     }
 
     @Test
@@ -425,6 +435,23 @@ class MandateControllerTest {
             (model(result)["listingStats"] as ListingStatsView).label,
         )
         assertNull(model(result)["mandateListing"])
+    }
+
+    @Test
+    fun `AC6 - a closed listing mandate whose listing is still published keeps its proposals`() {
+        publishedListing()
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+            .whenever(mandateClient).get(201)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+        val proposals = assertNotNull(model(result)["listingProposals"] as ProposalsView?)
+
+        assertEquals("1 refusé", proposals.outcomes)
+        assertEquals(3, proposals.rows.size)
+        assertEquals("1\u00A0intéressé", (model(result)["listingStats"] as ListingStatsView).label)
+        assertNull(model(result)["mandateListing"])
+        verify(listingClient, never()).images(any())
     }
 
     @Test
