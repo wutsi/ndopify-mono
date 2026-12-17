@@ -9,12 +9,13 @@
   is "Confirmer la visite" while the visit waits; a confirmed, started or completed one has none — its title
   opens it. Without a visit but with a schedule URL, the same box is the scheduling state ("Aucune visite",
   unlinked, no badge) with "Planifier une visite"; with neither it renders nothing. Another agent's listing
-  agent card follows, in the fragment's footer.
+  agent card follows, in the fragment's footer. #738: readOnly (an ended listing mandate's history) keeps the
+  title link, the tag and the medium but omits the countdown, "Confirmer la visite" and "Planifier une visite".
   v: VisitCardView or null; label: the card's name, for the links' screen-reader wording; scheduleUrl: the
   booking link of the scheduling state, or null when the visit is shown (and on the listing card, which never
-  books) — then a null v renders nothing.
+  books) — then a null v renders nothing; readOnly: omit every CTA and the countdown.
 */-->
-<div th:fragment="detail(v, label, scheduleUrl)" class="visit-detail visit-detail--match match-fragment"
+<div th:fragment="detail(v, label, scheduleUrl, readOnly)" class="visit-detail visit-detail--match match-fragment"
      th:classappend="${v == null} ? 'match-fragment--empty' : null"
      th:if="${v != null or scheduleUrl != null}"
      th:attr="data-match-schedule=${v == null} ? 'true' : null,
@@ -41,14 +42,14 @@
             <span class="match-fragment__icon" aria-hidden="true" th:if="${v.video}">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
             </span>
-            <span data-visit-medium th:text="${v.type}">Sur place</span><th:block th:if="${v.expiresIn != null}"> · <span
+            <span data-visit-medium th:text="${v.type}">Sur place</span><th:block th:if="${v.expiresIn != null and !readOnly}"> · <span
                 data-visit-timer>Il reste <strong th:text="${v.expiresIn}">47 h</strong> pour confirmer</span></th:block>
         </p>
     </div>
-    <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v != null and v.status.name() == 'REQUESTED'}"
+    <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v != null and v.status.name() == 'REQUESTED' and !readOnly}"
        th:href="@{/visits/{id}(id=${v.id})}"
        th:attr="aria-label=|Confirmer la visite — ${label} — ${v.whenLabel}|" data-visit-link>Confirmer la visite</a>
-    <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v == null}"
+    <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v == null and !readOnly}"
        th:href="${scheduleUrl}" data-match-schedule-link
        th:attr="aria-label=|Planifier une visite pour ${label}|">Planifier une visite</a>
     <div class="match-fragment__footer" th:if="${v != null and v.coBrokerage}">

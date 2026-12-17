@@ -29,6 +29,7 @@ import com.wutsi.ndopify.mandate.dto.OwnershipLocationStatus
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
+import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdAssignmentClient
@@ -658,7 +659,7 @@ class MandateTemplateTest {
         assertEquals("Suivi des correspondances", section.selectFirst("h2")?.text())
         assertEquals("Les visites à confirmer d'abord.", section.selectFirst("p")?.text())
         assertEquals(
-            listOf("Client d'un autre agent", "Sandrine Eboa", "Carine Ndongo"),
+            listOf("Client d'un autre agent", "Sandrine Eboa", "Carine Ndongo", "Sandrine Eboa"),
             section.select("[data-proposal-client]").map { it.text() },
         )
         // Another agent's client: not a link
@@ -666,12 +667,19 @@ class MandateTemplateTest {
         // ...and its agent unknown here: the footer's generic wording
         assertEquals("un autre agent", section.selectFirst("[data-proposal] [data-agent-card] .agent-card__name")?.text())
         assertEquals(
-            listOf("/mandates/204#matches-title", "/mandates/207#matches-title"),
+            listOf(
+                "/mandates/204#matches-title",
+                "/mandates/207#matches-title",
+                "/mandates/204#matches-title",
+            ),
             section.select("a[data-proposal-link]").map { it.attr("href") },
         )
         assertEquals("status-tag status-tag--success", section.selectFirst("[data-proposal-tag]")?.className())
         assertEquals("Intéressé le 29 oct. 2026", section.select("[data-proposal-summary]")[1].text())
-        assertEquals(listOf("Intéressés (2)", "En attente"), section.select("h3.assignments__group-title").map { it.text() })
+        assertEquals(
+            listOf("Intéressés (2)", "En attente", "Terminés"),
+            section.select("h3.assignments__group-title").map { it.text() },
+        )
         assertNull(section.selectFirst("[data-proposals-empty]"))
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
@@ -713,7 +721,7 @@ class MandateTemplateTest {
             card.selectFirst("[data-visit-link]")?.className(),
         )
         assertEquals("Envoyé le 28 oct. 2026", card.selectFirst("[data-proposal-summary]")?.text())
-        assertEquals("1 refusé", page.selectFirst("[data-proposal-outcomes]")?.text())
+        assertNull(page.selectFirst("[data-proposal-outcomes]"))
         assertNull(page.selectFirst("section[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
     }
@@ -773,7 +781,7 @@ class MandateTemplateTest {
         doReturn(
             listOf(
                 CoBrokerageVisitSummary(
-                    id = 8001, listingId = 501, matchId = 9004, agentId = VisitFixtures.OTHER_AGENT_ID,
+                    id = 8001, listingId = 501, matchId = 9999, agentId = VisitFixtures.OTHER_AGENT_ID,
                     status = VisitStatus.CONFIRMED, type = VisitType.ON_SITE, scheduledAt = Date(VisitFixtures.NOW),
                 ),
             ),
@@ -798,7 +806,7 @@ class MandateTemplateTest {
             "Les visites de ce bien ne peuvent pas être affichées pour le moment.",
             section.selectFirst("[data-visits-unavailable]")?.text(),
         )
-        assertEquals(3, page.select("[data-proposals-list] li").size)
+        assertEquals(4, page.select("[data-proposals-list] li").size)
     }
 
     @Test
@@ -819,11 +827,20 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `approved - landlord with listing not published - no proposals`() {
+    fun `approved - landlord with listing not published - active empty proposals`() {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doReturn(emptyList<com.wutsi.ndopify.match.dto.Match>())
+            .whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
 
-        assertNull(render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-proposals]"))
+        val section = render(APPROVED.copy(mandateType = MandateType.LISTING))
+            .selectFirst("[data-listing-proposals]")!!
+
+        assertEquals(
+            "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.",
+            plain(section.selectFirst("[data-proposals-empty]")),
+        )
+        assertNull(section.selectFirst("[data-proposals-list]"))
     }
 
     @Test
@@ -3238,7 +3255,7 @@ class MandateTemplateTest {
 
     @Test
     fun `a published listing's co-brokerage has no modifier`() {
-        doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING, listingType = ListingType.SALE))
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE))
             .whenever(mandateClient).get(201)
         publishedListing()
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
@@ -3430,6 +3447,30 @@ class MandateTemplateTest {
 
     private fun listingMandate() = APPROVED.copy(mandateType = MandateType.LISTING)
 
+    private fun endedListing(
+        mandateStatus: MandateStatus,
+        listingStatus: ListingStatus,
+        matches: List<Match>,
+        offers: List<OfferSummary> = emptyList(),
+        visits: List<VisitSummary> = emptyList(),
+    ) {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                status = mandateStatus,
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = listingStatus)).whenever(listingClient).get(501)
+        doReturn(matches).whenever(matchClient)
+            .searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+        doReturn(ListingViewsTest.SEARCHES).whenever(mandateClient).searchByIds(any(), any())
+        doReturn(ListingViewsTest.CUSTOMERS).whenever(customerClient).search(any())
+        doReturn(visits).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        doReturn(offers).whenever(offerClient).searchByListingMandate(201L)
+    }
+
     @Test
     fun `a published listing's card carries its client's offer line, not a thread`() {
         publishedListing()
@@ -3501,7 +3542,8 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
 
         assertEquals("Acceptée", plain(page.selectFirst("#proposal-9002 [data-match-offer-tag]")))
-        assertEquals("Sous offre", page.select(".assignments__group-title").last()?.text())
+        assertTrue(page.select(".assignments__group-title").any { it.text() == "Sous offre" })
+        assertEquals("Terminés", page.select(".assignments__group-title").last()?.text())
         assertEquals("Refusée", plain(page.selectFirst("#proposal-9003 [data-match-offer-tag]")))
     }
 
@@ -3512,7 +3554,7 @@ class MandateTemplateTest {
 
         val page = render(listingMandate())
 
-        assertEquals(3, page.select("[data-proposal]").size)
+        assertEquals(4, page.select("[data-proposal]").size)
         assertNull(page.selectFirst("[data-proposal-offer]"))
         assertNull(page.selectFirst("[data-match-offer-line]"))
         assertTrue(
@@ -3538,7 +3580,7 @@ class MandateTemplateTest {
         val card = page.selectFirst("#proposal-9001")!!
 
         assertEquals(
-            listOf("À confirmer", "Intéressés (2)"),
+            listOf("À confirmer", "Intéressés (2)", "Terminés"),
             page.select("[data-listing-proposals] .assignments__group-title").map { it.text() },
         )
         assertNull(card.selectFirst("[data-proposal-offer]"))
@@ -3747,5 +3789,205 @@ class MandateTemplateTest {
         assertFalse(page.selectFirst(".mandate-intro__tags")!!.text().contains("Sous offre"))
         assertNotNull(page.selectFirst("[data-matches-section]"))
         assertTrue(page.text().contains("Faire une offre"))
+    }
+
+    // #738: a listing mandate's proposal history after approval.
+
+    @Test
+    fun `AC4 - an active listing mandate renders refused and expired cards in Terminés`() {
+        publishedListing()
+        val expired = Match(
+            id = 9005,
+            mandateId = 204,
+            listingId = 501,
+            agentId = AGENT.id,
+            status = MatchStatus.EXPIRED,
+            proposedAt = date("2026-10-24T10:00:00Z"),
+        )
+        doReturn(ListingViewsTest.PROPOSALS + expired)
+            .whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
+
+        val page = render(listingMandate())
+        val section = page.selectFirst("[data-listing-proposals]")!!
+
+        assertEquals(5, section.select("[data-proposal]").size)
+        val refused = section.selectFirst("#proposal-9004")!!
+        assertEquals("Refusé", refused.selectFirst("[data-proposal-tag]")?.text())
+        assertEquals("status-tag status-tag--neutral", refused.selectFirst("[data-proposal-tag]")?.className())
+        assertEquals("Refusé le 26 oct. 2026", refused.selectFirst("[data-proposal-summary]")?.text())
+        val expiredCard = section.selectFirst("#proposal-9005")!!
+        assertEquals("Expirée", expiredCard.selectFirst("[data-proposal-tag]")?.text())
+        assertEquals("status-tag status-tag--warning", expiredCard.selectFirst("[data-proposal-tag]")?.className())
+        assertEquals("Envoyé le 24 oct. 2026, sans réponse", expiredCard.selectFirst("[data-proposal-summary]")?.text())
+        assertEquals(
+            listOf("Intéressés (2)", "En attente", "Terminés (2)"),
+            section.select("h3.assignments__group-title").map { it.text() },
+        )
+        assertNull(page.selectFirst("[data-proposal-outcomes]"))
+        assertNotNull(section.selectFirst("#proposal-9003 [data-agent-card]"))
+        verify(matchClient).searchByListings(listOf(501), MatchRules.SENT)
+    }
+
+    @Test
+    fun `AC5 - an ended listing mandate renders only answered proposals with history-neutral empty copy`() {
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(
+            MandateStatus.CANCELLED,
+            ListingStatus.CANCELLED,
+            answered,
+            offers = listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)),
+        )
+
+        val page = render(get("/mandates/201"))
+        val section = page.selectFirst("[data-listing-proposals]")!!
+
+        assertEquals(
+            listOf("À faire", "Intéressés", "Terminés"),
+            section.select("h3.assignments__group-title").map { it.text() },
+        )
+        assertEquals(3, section.select("[data-proposal]").size)
+        assertFalse(section.text().contains("En attente"))
+        assertFalse(section.text().contains("Expirée"))
+        assertNull(page.selectFirst("[data-proposal-outcomes]"))
+        val card = section.selectFirst("#proposal-9002")!!
+        assertEquals(
+            "/mandates/201/offers-received/8010",
+            card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
+        )
+        assertNull(card.selectFirst("[data-proposal-offer-send]"))
+        verify(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+
+        endedListing(MandateStatus.CLOSED, ListingStatus.RENTED, emptyList())
+        val empty = render(get("/mandates/201")).selectFirst("[data-listing-proposals]")!!
+        assertEquals(
+            "Ce mandat s'est terminé sans proposition acceptée ou refusée.",
+            plain(empty.selectFirst("[data-proposals-empty]")),
+        )
+        assertNull(empty.selectFirst("[data-proposals-list]"))
+
+        endedListing(
+            MandateStatus.CLOSED,
+            ListingStatus.RENTED,
+            answered,
+            offers = listOf(receivedSummary(OfferStatus.OWNER_APPROVED)),
+        )
+        val closed = render(get("/mandates/201"))
+        assertNotNull(closed.selectFirst("[data-listing-proposals]"))
+        assertEquals(1, closed.select("[data-offers-received-list] .offer-row").size)
+
+        doReturn(PENDING.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+            .whenever(mandateClient).get(201)
+        assertNull(render(get("/mandates/201")).selectFirst("[data-listing-proposals]"))
+    }
+
+    @Test
+    fun `AC6 - an ended mandate hides CTAs and keeps links, an active one keeps actions`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(
+            MandateStatus.CANCELLED,
+            ListingStatus.CANCELLED,
+            answered,
+            offers = listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)),
+            visits = listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        )
+
+        val page = render(get("/mandates/201"))
+        val card = page.selectFirst("#proposal-9002")!!
+
+        assertEquals("/visits/7001", card.selectFirst("[data-proposal-visit] a.match-fragment__title")?.attr("href"))
+        assertEquals("À confirmer", card.selectFirst("[data-proposal-visit] [data-visit-tag]")?.text())
+        assertNull(card.selectFirst("[data-visit-link]"))
+        assertNull(card.selectFirst("[data-visit-timer]"))
+        assertEquals(
+            "/mandates/201/offers-received/8010",
+            card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
+        )
+        assertNull(card.selectFirst("[data-proposal-offer-send]"))
+        assertEquals("/mandates/204#matches-title", card.selectFirst("a[data-proposal-link]")?.attr("href"))
+        assertNotNull(page.selectFirst("#proposal-9003 .agent-card"))
+        assertNull(page.selectFirst("[data-listing-proposals] [data-match-schedule-link]"))
+
+        publishedListing()
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val active = render(listingMandate()).selectFirst("#proposal-9002")!!
+        assertEquals("Confirmer la visite", active.selectFirst("[data-visit-link]")?.text())
+        assertEquals("Il reste 47 h pour confirmer", active.selectFirst("[data-visit-timer]")?.text())
+        assertEquals("Ouvrir et transmettre", active.selectFirst("[data-proposal-offer-send]")?.text())
+    }
+
+    @Test
+    fun `AC7 - the search side and other listing sections are unchanged`() {
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(
+            MandateStatus.CLOSED,
+            ListingStatus.RENTED,
+            answered,
+            offers = listOf(receivedSummary(OfferStatus.OWNER_APPROVED)),
+        )
+
+        val page = render(get("/mandates/201"))
+
+        assertNotNull(page.selectFirst("[data-listing-proposals]"))
+        assertNull(page.selectFirst("[data-listing-section]"))
+        assertNull(page.selectFirst("[data-listing-stats]"))
+        assertNull(page.selectFirst("[data-ownership-verified]"))
+        assertNull(page.selectFirst("[data-ownership-pending]"))
+        assertNull(page.selectFirst("[data-ownership-missing]"))
+        assertNull(page.selectFirst("[data-ownership-failed]"))
+        assertNull(page.selectFirst("[data-ownership-unavailable]"))
+        verify(listingClient, never()).images(any())
+        assertNotNull(page.selectFirst("[data-offers-received-section]"))
+        assertEquals(1, page.select("[data-offers-received-list] .offer-row").size)
+    }
+
+    @Test
+    fun `AC8 - the listing proposal history is French, formatted and labelled`() {
+        publishedListing()
+        val expired = Match(
+            id = 9005,
+            mandateId = 204,
+            listingId = 501,
+            agentId = AGENT.id,
+            status = MatchStatus.EXPIRED,
+            proposedAt = date("2026-10-24T10:00:00Z"),
+        )
+        doReturn(ListingViewsTest.PROPOSALS + expired)
+            .whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
+
+        val page = render(listingMandate())
+        val section = page.selectFirst("[data-listing-proposals]")!!
+
+        assertEquals("h2", section.selectFirst("#proposals-title")?.tagName())
+        assertEquals("Suivi des correspondances", section.selectFirst("#proposals-title")?.text())
+        assertTrue(section.select("h3.assignments__group-title").all { it.text().isNotBlank() })
+        assertTrue(section.select("[data-proposal-tag]").all { it.text().isNotBlank() })
+        assertTrue(section.select("a[data-proposal-link]").all { it.text().isNotBlank() })
+        assertEquals("Refusé le 26 oct. 2026", section.selectFirst("#proposal-9004 [data-proposal-summary]")?.text())
+        assertEquals(
+            "Envoyé le 24 oct. 2026, sans réponse",
+            section.selectFirst("#proposal-9005 [data-proposal-summary]")?.text(),
+        )
+        assertFalse(section.text().contains("FCFA"))
+        assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(section.text()))
     }
 }
