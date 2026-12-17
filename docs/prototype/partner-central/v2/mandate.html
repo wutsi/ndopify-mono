@@ -97,6 +97,19 @@
     directly under the card title, before the co-brokerage block, the facts and the fragments. A group heading
     carries its count only when the group holds more than one card (#557's summary line is gone). The hosted visit
     keeps its `visit-detail--hosted` block, unchanged.
+    #731 (prototype delta; production renders the cards server-side): an ACCEPTED search match whose listing left
+    PUBLISHED (CANCELLED, SOLD, RENTED) and whose newest offer ended within the 3-day grace window (inclusive;
+    configurable) stays in *Suivi des correspondances* in a read-only **Terminés** group after the live groups,
+    newest ending first, with the shipped `.assignment.match` card and the shared `.match__offer.match-fragment`:
+    linked offer number, existing badge/tone/date wording, compact price; no *Planifier une visite*, no *Renvoyer le
+    lien*, no *Envoyer*/*Écarter*. The existing *Faire une offre* CTA stays for a refused (buyer or owner) or expired
+    (buyer- or owner-stage) newest offer and is absent for withdrawn and closed-by-acceptance; it opens the existing
+    new-offer page, which locks a no-longer-published listing ("Ce bien n'est plus publié") — no new flow nor offer
+    lifecycle change. A readable closed listing keeps its link, facts (without the *Disponibilité* fact) and
+    *Pourquoi ce bien ?*; an unreadable listing keeps the plain fallback identity "Annonce n° <id>", no facts nor
+    fit, and the existing "un autre agent" footer. Prototype switches: ?matches=stayed-only, ?matches=stayed-empty,
+    ?matches=empty, ?matches=partial (unreadable fallback for every stayed card). No new component, variant, token or
+    CSS.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"

@@ -2867,6 +2867,118 @@
                     [true, "3 chambres, comme demandé"], [false, "2 équipements sur 3. Manque : Citerne"],
                     [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
                     [true, "Bail de 12 mois, comme demandé"]]
+            },
+            // #731: accepted matches whose listing left the published market (CANCELLED, RENTED, SOLD) and whose
+            // newest offer ended within the 3-day grace window stay in *Suivi des correspondances*. 9012..9017 are
+            // readable closed listings (the own inventory, or a publicly readable closed listing): the card keeps its
+            // identity, facts, fit and link. 9018 is another agent's cancelled listing that can't be read: the card
+            // keeps the fallback identity "Annonce n° 5002", plain text, with no facts nor fit. The offers are
+            // 8031..8037 (see OFFERS). 9019, 9021, 9022 and 9023 are excluded by the read — no offer, still-open
+            // newest offer, ending older than the window, not accepted — and render nowhere.
+            {
+                // Buyer refused, ended yesterday; listing 3061 cancelled (readable).
+                id: "9012", listingId: "3061", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 245000, availableIn: 0, score: 0.86, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -7, answer: "ACCEPTED", answeredAt: -6 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            {
+                // Owner refused, ended 2 days ago; listing 3062 rented (closed, readable).
+                id: "9013", listingId: "3062", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 250000, availableIn: 0, score: 0.83, listingStatus: "RENTED",
+                initial: { status: "PROPOSED", sentAt: -8, answer: "ACCEPTED", answeredAt: -7 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            {
+                // Withdrawn by the agent, ended 2 days ago; listing 3063 cancelled (readable).
+                id: "9014", listingId: "3063", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 240000, availableIn: 0, score: 0.8, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -6, answer: "ACCEPTED", answeredAt: -5 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [false, "2 équipements sur 3. Manque : Citerne"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            {
+                // Expired at the owner's deadline, ended 2 days ago; listing 3064 cancelled (readable).
+                id: "9015", listingId: "3064", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 255000, availableIn: 0, score: 0.78, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -9, answer: "ACCEPTED", answeredAt: -8 },
+                fit: [[true, "Dans le secteur recherché"], [false, "2 % au-dessus du budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            {
+                // Expired at the buyer's deadline, ended yesterday; listing 3065 rented (closed, readable).
+                id: "9016", listingId: "3065", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 235000, availableIn: 0, score: 0.76, listingStatus: "RENTED",
+                initial: { status: "PROPOSED", sentAt: -6, answer: "ACCEPTED", answeredAt: -5 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [false, "1 équipement sur 3 : Clôturé et sécurisé"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            {
+                // Closed by another acceptance, ended 2 days ago; listing 3066 rented (closed, readable).
+                id: "9017", listingId: "3066", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 260000, availableIn: 0, score: 0.74, listingStatus: "RENTED",
+                initial: { status: "PROPOSED", sentAt: -10, answer: "ACCEPTED", answeredAt: -9 },
+                fit: [[true, "Dans le secteur recherché"], [false, "4 % au-dessus du budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            {
+                // Another agent's cancelled listing, unreadable: the fallback identity "Annonce n° 5002", the
+                // existing co-brokerage footer's "un autre agent", the stayed offer line, no link nor action.
+                id: "9018", listingId: "5002", propertyType: "APARTMENT", rooms: 2, neighbourhood: "Bonapriso",
+                price: 240000, availableIn: 0, score: 0.72, listingStatus: "CANCELLED",
+                listingUnreadable: true, coBrokerage: true,
+                initial: { status: "PROPOSED", sentAt: -8, answer: "ACCEPTED", answeredAt: -7 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [false, "2 chambres, une de moins que demandé"], [true, "Les 3 équipements demandés"],
+                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            // #731 excluded fixtures — the server read leaves these out, so they never render on the page.
+            {
+                // Accepted, listing cancelled, no offer at all.
+                id: "9019", listingId: "3067", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 250000, availableIn: 0, score: 0.7, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -6, answer: "ACCEPTED", answeredAt: -5 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"]]
+            },
+            {
+                // Accepted, listing cancelled, newest offer (8038) still open with the owner.
+                id: "9021", listingId: "3068", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 250000, availableIn: 0, score: 0.69, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -6, answer: "ACCEPTED", answeredAt: -5 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"]]
+            },
+            {
+                // Accepted, listing cancelled, ended offer (8039) older than the 3-day window (4 days ago).
+                id: "9022", listingId: "3069", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 245000, availableIn: 0, score: 0.68, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -10, answer: "ACCEPTED", answeredAt: -9 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"]]
+            },
+            {
+                // Not accepted (sent, unanswered), listing cancelled: no other match status is kept.
+                id: "9023", listingId: "3070", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 245000, availableIn: 0, score: 0.66, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -4 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"]]
             }
         ],
         201: [
@@ -3132,6 +3244,10 @@
             var visit = window.NpcVisits && window.NpcVisits.forMatch(match.id);
             if (visit !== undefined && copy.status === "PROPOSED") copy.visit = visit;
             return copy;
+        }).filter(function (m) {
+            // #731: on a listing no longer published the read returns only its in-window accepted match with an
+            // ended offer; its other matches (no offer, open offer, older ending, another status) are left out.
+            return !matchListingClosed(m) || !!stayedOfferOfMatch(m);
         });
     }
 
@@ -3376,6 +3492,98 @@
             initial: { status: "REJECTED", createdAt: -6, submittedAt: -5, buyerApprovedAt: -5, forwardedAt: -4,
                 answeredAt: -2, answeredBy: "OWNER", rejectionReason: "PRICE",
                 rejectionComment: "Le vendeur refuse sous 245M FCFA." }
+        },
+        // #731: the ended offers of the stayed matches 9012..9018 (search 204), each ending within the 3-day grace
+        // window; the card keeps the outcome's existing badge, tone and date wording. 8038 (open) and 8039 (ended
+        // 4 days ago) belong to the excluded matches 9021 and 9022.
+        8031: {
+            matchId: "9012", searchMandateId: "204", listingMandateId: null, listingId: "3061",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Solange Tchoumi",
+            price: 235000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 235 000 FCFA par mois.", documents: [],
+            initial: { status: "BUYER_REFUSED", createdAt: -4, sentAt: -3, deadline: 4, decidedAt: -1,
+                refusalComment: "Le loyer dépasse mon budget." }
+        },
+        8032: {
+            matchId: "9013", searchMandateId: "204", listingMandateId: null, listingId: "3062",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Bertrand Nkomo",
+            price: 240000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "OWNER_REFUSED", createdAt: -8, sentAt: -7, submittedAt: -7, buyerApprovedAt: -6,
+                forwardedAt: -6, transmittedAt: -5, deadline: 3, answeredAt: -2, answeredBy: "OWNER",
+                rejectionReason: "PRICE", rejectionComment: "Le propriétaire ne descend pas sous 250 000 FCFA." }
+        },
+        8033: {
+            matchId: "9014", searchMandateId: "204", listingMandateId: null, listingId: "3063",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Odile Manga",
+            price: 230000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 230 000 FCFA.", documents: [],
+            initial: { status: "WITHDRAWN", createdAt: -5, sentAt: -4, submittedAt: -4, buyerApprovedAt: -3,
+                deadline: 3, withdrawnAt: -2 }
+        },
+        8034: {
+            matchId: "9015", searchMandateId: "204", listingMandateId: null, listingId: "3064",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Serge Etoundi",
+            price: 245000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé, bail de 12 mois.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -9, sentAt: -8, submittedAt: -8, buyerApprovedAt: -7,
+                forwardedAt: -7, transmittedAt: -6, expiresAt: -2, ownerDeadline: -2, expiredAt: -2 }
+        },
+        8035: {
+            matchId: "9016", searchMandateId: "204", listingMandateId: null, listingId: "3065",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Léonie Abena",
+            price: 230000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client demande un bail de 12 mois.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -6, sentAt: -5, deadline: -1, expiredAt: -1 }
+        },
+        8036: {
+            matchId: "9017", searchMandateId: "204", listingMandateId: null, listingId: "3066",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Gaston Njoya",
+            price: 250000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "CLOSED_BY_ACCEPTANCE", createdAt: -9, sentAt: -8, submittedAt: -8,
+                buyerApprovedAt: -7, forwardedAt: -7, transmittedAt: -6, deadline: 1, acceptedOfferId: "8050",
+                closeReason: "OTHER_OFFER_ACCEPTED", closedAt: -2, answeredAt: -6, answeredBy: "OWNER" }
+        },
+        8037: {
+            matchId: "9018", searchMandateId: "204", listingMandateId: null, listingId: "5002",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Paul Etame",
+            price: 240000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 240 000 FCFA par mois.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -6, sentAt: -5, deadline: -1, expiredAt: -1 }
+        },
+        8038: {
+            matchId: "9021", searchMandateId: "204", listingMandateId: null, listingId: "3068",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Bertrand Nkomo",
+            price: 250000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "WITH_OWNER", createdAt: -5, sentAt: -4, submittedAt: -4, buyerApprovedAt: -3,
+                forwardedAt: -3, transmittedAt: -2, ownerDeadline: 4, expiresAt: 4 }
+        },
+        8039: {
+            matchId: "9022", searchMandateId: "204", listingMandateId: null, listingId: "3069",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Odile Manga",
+            price: 235000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 235 000 FCFA.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -9, sentAt: -8, deadline: -4, expiredAt: -4 }
         }
     };
 
@@ -3683,6 +3891,61 @@
         }
     }
 
+    // #731: a search mandate keeps an ACCEPTED match whose listing left the published market (CANCELLED, SOLD,
+    // RENTED) while its newest offer ended within the grace window — default 3 days, inclusive from the offer's
+    // ending date, the same ending-date rules as #724 (production's OfferStatuses.endedAt). The prototype's constant
+    // stands for the server's configurable window. Every other match on such a listing is not part of the read.
+    var MATCH_ENDED_DAYS = 3;
+    var CLOSED_LISTING_STATUSES = ["CANCELLED", "SOLD", "RENTED"];
+
+    function matchListingClosed(match) {
+        return !!match && CLOSED_LISTING_STATUSES.indexOf(match.listingStatus) !== -1;
+    }
+
+    // The offer's ending date, as production's OfferStatuses.endedAt reads it; null while the offer is still live.
+    function offerEndedAt(offer) {
+        if (!offer) return null;
+        switch (offer.status) {
+            case "EXPIRED":
+                return offer.ownerDeadline || offer.deadline || offer.expiredAt || offer.modifiedAt ||
+                    offerLastAt(offer);
+            case "BUYER_REFUSED":
+            case "REJECTED_BY_BUYER":
+                return offer.decidedAt || offer.answeredAt || offerLastAt(offer);
+            case "WITHDRAWN":
+                return offer.withdrawnAt || offerLastAt(offer);
+            case "OWNER_REFUSED":
+            case "REJECTED":
+                return offer.closedAt || offer.answeredAt || offerLastAt(offer);
+            case "CLOSED_BY_ACCEPTANCE":
+            case "CLOSED":
+                return offer.closedAt || offerLastAt(offer);
+            case "OWNER_APPROVED":
+                return offer.closedAt || null;
+            default:
+                return null;
+        }
+    }
+
+    function newestOfferOfMatch(matchId) {
+        return offersOfMatch(matchId)[0] || null;
+    }
+
+    // The ended offer that earns an accepted match its stay on the mandate page, or null.
+    function stayedOfferOfMatch(match) {
+        if (!match || !matchListingClosed(match)) return null;
+        var answer = answerOf(match);
+        if (answer !== "ACCEPTED" && answer !== "VISIT") return null;
+        var newest = newestOfferOfMatch(match.id);
+        var endedAt = offerEndedAt(newest);
+        if (endedAt == null) return null;
+        return endedAt >= Date.now() - MATCH_ENDED_DAYS * DAY_MS ? newest : null;
+    }
+
+    function isStayedMatch(match) {
+        return !!stayedOfferOfMatch(match);
+    }
+
     // #596: B's badge on a listing's client card, as production's OfferRules.receivedTag: a forwarded offer is B's
     // next move (*À transmettre*), one with the owner is his answer to wait for; every other status keeps the shared
     // label read for the listing side.
@@ -3862,17 +4125,27 @@
 
     function searchStatsOf(mandateId, withOffers) {
         var matches = matchesOf(mandateId);
-        var properties = matches.filter(function (m) {
+        // #731: a stayed card is an outcome, not a property in play — the activity line keeps counting live matches
+        // and their offers only, so the 3-day cards do not inflate "biens", "intéressés" or "offres".
+        var liveMatches = matches.filter(function (m) {
+            return !matchListingClosed(m);
+        });
+        var liveMatchIds = liveMatches.map(function (m) {
+            return String(m.id);
+        });
+        var properties = liveMatches.filter(function (m) {
             return ["ACTIVE", "PROPOSED", "ACCEPTED", "EXPIRED"].indexOf(m.status) !== -1 &&
                 answerOf(m) !== "REJECTED";
         }).length;
-        var interested = matches.filter(function (m) {
+        var interested = liveMatches.filter(function (m) {
             return m.status === "ACCEPTED" || answerOf(m) === "ACCEPTED" || answerOf(m) === "VISIT";
         }).length;
         var visits = window.NpcVisits ? window.NpcVisits.countForMandate(mandateId) : 0;
         // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
         // or withdrawn one).
-        var offers = offersOfSearch(mandateId).filter(offerShownInSection).length;
+        var offers = offersOfSearch(mandateId).filter(function (offer) {
+            return offerShownInSection(offer) && liveMatchIds.indexOf(String(offer.matchId)) !== -1;
+        }).length;
         var mock = activityMock();
         if (mock) {
             properties = mock.properties;
@@ -4805,7 +5078,8 @@
             // Approved only, as production (MatchRules.matched): ?offers=under-offer parks the sample under offer
             // on the local state copy, which hasMatches (the saved state) cannot see.
             var underOffer = new URLSearchParams(window.location.search).get("offers") === "under-offer";
-            line.hidden = underOffer || !hasMatches(id) || !stats.label;
+            line.hidden = underOffer || !hasMatches(id) || !stats.label ||
+                new URLSearchParams(window.location.search).get("matches") === "empty";
             $("[data-mandate-search-stats-text]", line).textContent = stats.label;
         }
 
@@ -4974,15 +5248,20 @@
             again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
             // #557: under offer, no card offers a new one (production's `matched` is APPROVED only).
             var underOffer = stateOf(id).status === "UNDER_OFFER";
+            // #731: a stayed card shows its ended offer line; the existing CTA returns only for a refused or expired
+            // offer (withdrawn and closed-by-acceptance keep none), as the user asked at prototype review.
+            var stayed = isStayedMatch(match);
             // #519: the fall-through's ended offer takes the box; the match can take a new offer again.
             var fellThrough = !!fallThroughOffer && String(match.id) === String(fallThroughOffer.matchId);
-            var shown = fellThrough ? fallThroughOffer : open || history[0] || null;
+            var shown = fellThrough ? fallThroughOffer
+                : stayed ? stayedOfferOfMatch(match) : open || history[0] || null;
             if (shown) {
                 fillOfferLink(link, shown);
                 // #557: the offer's compact price, then its relevant date, before the badge.
                 $("[data-match-offer-price]", item).textContent = offerAmount(shown, true);
                 dateEl.hidden = false;
-                dateEl.textContent = " · " + matchOfferDateText(shown);
+                // A date never breaks inside itself ("2026" alone on a line), as the other cards' dates.
+                dateEl.textContent = " · " + tightDate(matchOfferDateText(shown));
                 if (fellThrough) link.href += "&state=sans-suite";
                 var shownTag = matchOfferTag(shown);
                 tag.hidden = false;
@@ -4993,7 +5272,13 @@
                 head.hidden = false;
                 facts.hidden = false;
                 none.hidden = true;
-                again.hidden = underOffer || (!!open && !fellThrough);
+                // #731 review: on a stayed card the existing CTA returns for a refused (buyer or owner) or expired
+                // (buyer- or owner-stage) newest offer; withdrawn and closed-by-acceptance keep none. Its destination
+                // is the existing new-offer page, which locks a no-longer-published listing ("Ce bien n'est plus
+                // publié") — no new flow nor offer lifecycle change.
+                var stayedReofferable = ["BUYER_REFUSED", "REJECTED_BY_BUYER", "OWNER_REFUSED", "REJECTED",
+                    "EXPIRED"].indexOf(shown.status) !== -1;
+                again.hidden = underOffer || (stayed ? !stayedReofferable : (!!open && !fellThrough));
             } else {
                 // #630: the empty « Aucune offre » fragment, same breakpoint as a filled one.
                 box.classList.add("match-fragment--empty");
@@ -5001,7 +5286,7 @@
                 facts.hidden = true;
                 tag.hidden = true;
                 none.hidden = false;
-                again.hidden = underOffer;
+                again.hidden = stayed || underOffer;
             }
             if (!shown) dateEl.hidden = true;
         }
@@ -5536,9 +5821,27 @@
             item.id = "match-" + match.id;
             item.setAttribute("data-match-id", match.id);
             $("article", item).setAttribute("aria-labelledby", titleId);
-            var title = $("[data-match-title]", item);
-            title.id = titleId;
-            title.textContent = matchTitle(match);
+            // #731: a stayed card (listing off the market, newest offer ended within the grace window) is read-only.
+            // A readable closed listing keeps its identity and link; an unreadable listing (another agent's
+            // cancelled) keeps the fallback identity "Annonce n° <id>", plain text, without a dead link, facts or fit.
+            var stayed = isStayedMatch(match);
+            var unreadable = stayed && (params.get("matches") === "partial" || !!match.listingUnreadable);
+            if (stayed) item.setAttribute("data-match-stayed", "");
+            if (unreadable) item.setAttribute("data-listing-unreadable", "");
+            var listingLink = $("[data-match-link]", item);
+            if (unreadable) {
+                var plainTitle = document.createElement("span");
+                plainTitle.id = titleId;
+                plainTitle.setAttribute("data-match-title", "");
+                plainTitle.textContent = "Annonce n\u00B0 " + match.listingId;
+                listingLink.replaceWith(plainTitle);
+            } else {
+                var title = $("[data-match-title]", item);
+                title.id = titleId;
+                title.textContent = matchTitle(match);
+                $("[data-match-ref]", item).textContent = match.listingId;
+                listingLink.href = "listing.html?id=" + encodeURIComponent(match.listingId);
+            }
             var tag = $("[data-match-tag]", item);
             var answer = answerOf(match);
             if (answer === "VISIT") {
@@ -5576,10 +5879,11 @@
             );
             // #630: an accepted property with no visit yet books it from this card, with its property
             // preselected — the empty « Aucune visite » fragment, only while the mandate can book (APPROVED,
-            // never under offer, as production's schedulable gate).
+            // never under offer, as production's schedulable gate). #731: never on a stayed card — its listing is
+            // gone, so there is no visit to schedule.
             var schedule = $("[data-match-schedule]", item);
             if (schedule) {
-                schedule.hidden = answer !== "ACCEPTED" || stateOf(id).status === "UNDER_OFFER";
+                schedule.hidden = stayed || answer !== "ACCEPTED" || stateOf(id).status === "UNDER_OFFER";
                 if (!schedule.hidden) {
                     var scheduleLink = $("[data-match-schedule-link]", schedule);
                     scheduleLink.href = "mandate/visit.html?id=" + encodeURIComponent(id) +
@@ -5589,13 +5893,16 @@
                 }
             }
             fillMatchOffer(item, match);
-            $("[data-match-ref]", item).textContent = match.listingId;
-            $("[data-match-link]", item).href = "listing.html?id=" + encodeURIComponent(match.listingId);
             // One line: the terms are for screen readers only, the values say it all.
             var facts = $("[data-match-facts]", item);
-            fact(facts, "Correspondance", Math.round(match.score * 100) + " %");
-            fact(facts, "Quartier", match.neighbourhood + (match.distanceKm
-                ? " (à " + String(match.distanceKm).replace(".", ",") + " km)" : ""));
+            if (unreadable) {
+                // Unreadable listing: no facts, no fit — the fallback identity, the offer line and the interest line.
+                facts.hidden = true;
+            } else {
+                fact(facts, "Correspondance", Math.round(match.score * 100) + " %");
+                fact(facts, "Quartier", match.neighbourhood + (match.distanceKm
+                    ? " (à " + String(match.distanceKm).replace(".", ",") + " km)" : ""));
+            }
             // Co-brokerage: the listing agent sits in the standard footer, at the bottom of the card, named once
             // even when the client's visit is on that same listing. #427: their mandate's share and estimate sit in a
             // highlighted block under the title, above the facts and the visit, the rate the leading figure; an
@@ -5613,20 +5920,26 @@
                 fillAgentCard(agentCard, match.agent,
                     "mandate.html?id=" + encodeURIComponent(id) + "#matches-title");
             }
-            // In bold: what the agent looks at first. A sale's card reads "Prix", without " / mois".
-            fact(facts, isSale(id) ? "Prix" : "Loyer", formatPriceOf(id, match.price), "match__rent");
-            fact(facts, "Disponibilité", matchAvailability(match));
-            var fit = $("[data-match-fit]", item);
-            match.fit.forEach(function (row) {
-                var li = document.createElement("li");
-                li.className = "match__fit-item" + (row[0] ? " match__fit-item--full" : "");
-                li.innerHTML = row[0] ? CHECK_MARK : '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 10h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-                var span = document.createElement("span");
-                span.innerHTML = '<span class="visually-hidden">' + (row[0] ? "Oui : " : "En partie : ") + "</span>";
-                span.appendChild(document.createTextNode(row[1]));
-                li.appendChild(span);
-                fit.appendChild(li);
-            });
+            var fitBox = $(".assignment__details", item);
+            if (unreadable) {
+                fitBox.hidden = true;
+            } else {
+                // In bold: what the agent looks at first. A sale's card reads "Prix", without " / mois".
+                fact(facts, isSale(id) ? "Prix" : "Loyer", formatPriceOf(id, match.price), "match__rent");
+                // #731: a closed listing has no availability to claim ("Libre maintenant" would be untrue).
+                if (!stayed) fact(facts, "Disponibilité", matchAvailability(match));
+                var fit = $("[data-match-fit]", item);
+                match.fit.forEach(function (row) {
+                    var li = document.createElement("li");
+                    li.className = "match__fit-item" + (row[0] ? " match__fit-item--full" : "");
+                    li.innerHTML = row[0] ? CHECK_MARK : '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 10h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+                    var span = document.createElement("span");
+                    span.innerHTML = '<span class="visually-hidden">' + (row[0] ? "Oui : " : "En partie : ") + "</span>";
+                    span.appendChild(document.createTextNode(row[1]));
+                    li.appendChild(span);
+                    fit.appendChild(li);
+                });
+            }
 
             var actions = $("[data-match-actions]", item);
             var confirm = $("[data-match-confirm]", item);
@@ -5662,9 +5975,10 @@
                 showMatchFlash("Annonce n° " + match.listingId + " écartée : elle ne vous sera plus proposée pour ce mandat.");
             });
             // Sent and unanswered, or answered with interest: the client may have lost the link, or needs a fresh one
-            // to book a visit. A match whose visit is open has nothing left to resend.
+            // to book a visit. A match whose visit is open has nothing left to resend. #731: a stayed card's listing
+            // is gone — the link is not resent, and the card keeps only its interest line.
             var resendActions = $("[data-match-resend-actions]", item);
-            var resend = match.status === "PROPOSED" && !match.visit;
+            var resend = match.status === "PROPOSED" && !match.visit && !stayed;
             resendActions.hidden = !resend;
             statusLine.hidden = !answerShown && !resend;
             if (resend) {
@@ -5681,6 +5995,21 @@
             matchBox.hidden = !show;
             if (!show) return;
             var matches = matchesOf(id);
+            // #731 review switches (prototype only, not routes): ?matches=stayed-only shows the stayed cards alone;
+            // ?matches=stayed-empty omits them (live groups only); ?matches=empty shows the existing empty state;
+            // ?matches=partial renders every stayed card with the unreadable-listing fallback (see matchItem).
+            var matchesState = params.get("matches");
+            if (matchesState === "empty") {
+                matches = [];
+            } else if (matchesState === "stayed-empty") {
+                matches = matches.filter(function (m) {
+                    return !isStayedMatch(m);
+                });
+            } else if (matchesState === "stayed-only") {
+                matches = matches.filter(function (m) {
+                    return isStayedMatch(m);
+                });
+            }
             // #557: ?offers=unavailable leaves the cards without their offer lines, and the section says so.
             var offersUnavailable = params.get("offers") === "unavailable";
             $("[data-offers-unavailable]", matchBox).hidden = !offersUnavailable;
@@ -5691,7 +6020,9 @@
 
             // #557: whose turn it is, first match wins (production's MatchViews.group): new or kept matches first,
             // then a visit the client asked for (ahead of a waiting offer), then the agent's own actions on a live
-            // deal, then what waits on someone else, an accepted offer last.
+            // deal, then what waits on someone else, an accepted offer last. #731: a stayed card (listing off the
+            // market, ended offer in the grace window) is read-only, so it sits after every live group in its own
+            // group — never in *À faire* or *En attente*, where the agent would look for an action that isn't there.
             function visitOf(m) {
                 return answerOf(m) === "VISIT" ? (m.visit || {}) : null;
             }
@@ -5702,6 +6033,7 @@
             }
 
             function groupOf(m) {
+                if (isStayedMatch(m)) return "ended";
                 var visit = visitOf(m);
                 var visitStatus = visit ? (visit.status || "REQUESTED") : null;
                 var offer = offerOf(m);
@@ -5720,13 +6052,14 @@
                 return "waiting";
             }
 
-            var GROUP_ORDER = ["new", "requested", "todo", "waiting", "under-offer"];
+            var GROUP_ORDER = ["new", "requested", "todo", "waiting", "under-offer", "ended"];
             var GROUP_LABELS = {
                 new: "Nouveaux · Retenus",
                 requested: "À confirmer",
                 todo: "À faire",
                 waiting: "En attente",
-                "under-offer": "Sous offre"
+                "under-offer": "Sous offre",
+                ended: "Terminés"
             };
 
             function isUpcoming(m) {
@@ -5739,6 +6072,13 @@
                 var byGroup = GROUP_ORDER.indexOf(groupOf(a)) - GROUP_ORDER.indexOf(groupOf(b));
                 if (byGroup) return byGroup;
                 var group = groupOf(a);
+                // #731: the newest ending first in *Terminés*, as the home's ended outcomes (#724, #726, #732).
+                if (group === "ended") {
+                    var endedA = offerEndedAt(stayedOfferOfMatch(a)) || 0;
+                    var endedB = offerEndedAt(stayedOfferOfMatch(b)) || 0;
+                    if (endedA !== endedB) return endedB - endedA;
+                    return b.score - a.score;
+                }
                 if (group === "requested") {
                     return ((visitOf(a) || {}).expiresAt || 0) - ((visitOf(b) || {}).expiresAt || 0);
                 }
@@ -7548,8 +7888,10 @@
     /* ---------- offer/new.html — write and save a draft (#514) ---------- */
 
     // PROTOTYPE: the accepted match's listing may have left the market; ?listing=unpublished opens the locked view.
+    // #731: a match whose listing is closed (or unreadable) never takes a new offer.
     function listingUnpublished(match) {
         if (new URLSearchParams(window.location.search).get("listing") === "unpublished") return true;
+        if (matchListingClosed(match)) return true;
         var listingMandate = match ? listingMandateOf(match.listingId) : null;
         var listing = listingMandate ? listingOf(listingMandate) : null;
         return !!listing && listing.status !== "PUBLISHED";
@@ -7994,8 +8336,9 @@
             return;
         }
         var state = stateOf(id);
+        // #731: a closed listing can't be booked — only matches still on a published listing are candidates.
         var candidates = hasMatches(id) ? matchesOf(id).filter(function (m) {
-            return answerOf(m) === "ACCEPTED";
+            return answerOf(m) === "ACCEPTED" && !matchListingClosed(m);
         }) : [];
         if (state.status !== "APPROVED" || !candidates.length) {
             $("[data-visit-locked-title]").textContent = "Aucune visite à planifier";
@@ -10028,7 +10371,10 @@
     // The listings a search may have ended on: the interested matches only.
     function closeListings(mandateId) {
         if (MANDATES[mandateId].party === "bailleur") return [];
-        return matchesOf(mandateId).filter(interestedMatch);
+        // #731: a stayed match's listing is off the market, never a candidate to close on.
+        return matchesOf(mandateId).filter(function (m) {
+            return interestedMatch(m) && !matchListingClosed(m);
+        });
     }
 
     // The client's interest, as the closing lists word it: "Intéressé le 29 oct. · visite le 5 nov.".

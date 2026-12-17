@@ -1560,6 +1560,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `index.html`, `assets/js/partner-central.js` (#724) | **Ended offers stay 3 days on the Espace agent home.** *Offres* keeps every ended offer within the grace window (3 days by default, configurable) after every live card of its group, with its existing pill, tone and date wording: expired (*Expirée* `warning`, `expirée le <tenant date>`), buyer-refused (*Refusée par votre client* `warning`, `refusée le …`), owner-refused (*Refusée* `warning` on *Envoyées* / `neutral` on *Reçues*, `refusée le …` / `refus le …`), withdrawn (*Retirée* `neutral`, `retirée le …`), competing closure (*Refusée* `neutral`, `fermée le …` on *Envoyées* / `fermée par l'acceptation d'une autre offre · fermée le …` on *Reçues*), closed at its price (*Clôturée* `success`, `clôturée le …`) and fallen-through (*Annulée* `error`, `Sans suite le …` on *Envoyées* / `sans suite le … · <reason>` on *Reçues*). The window is measured from the offer's ending date. *Reçues* shows only ended offers that reached the listing's agent (owner-stage expiry, owner refusal, competing closure, ended accepted deal); buyer refusal, withdrawal and buyer-stage expiry stay in *Envoyées*; own-inventory appears once in *Envoyées*. Intro copy: *Les négociations reçues et envoyées. Les offres terminées restent visibles 3 jours après leur fin.* The triage count *N offre(s) à suivre* counts every card shown (live + ended); `?offers=ended-only` leaves only the in-window ended cards (section and count remain: 12), hides live cards and any group left empty; `?offers=empty` and `?offers=unavailable` unchanged. Samples — *Reçues* ended: **OFF-2026-000049** (Expirée, 285K, 15 déc.), **OFF-2026-000052** (Refusée neutral, 295K, refus 14 déc.), **OFF-2026-000050** (Refusée neutral, 310K, fermée par acceptation 14 déc.), **OFF-2026-000041** (Clôturée, 260K, 13 déc.), **OFF-2026-000043** (Annulée, 250K, sans suite 13 déc. · Le bien n'est plus disponible); *Envoyées* ended: **OFF-2026-000054** (Refusée par votre client, 235K, 15 déc.), **OFF-2026-000040** (Expirée buyer-stage, 230K, 14 déc.), **OFF-2026-000053** (Retirée, 240K, 14 déc.), **OFF-2026-000055** (Refusée warning, 225K, 14 déc.), **OFF-2026-000056** (Refusée neutral, 245K, fermée 14 déc.), **OFF-2026-000057** (Clôturée, 250K, 13 déc.), **OFF-2026-000058** (Annulée, 220K, Sans suite 13 déc.). Each card links to its existing offer-page state. No new component, variant, token or CSS. |
 | `index.html`, `assets/js/visit.js`, `README.md` (#726) | **Recent ended visits on the Espace agent home**: the *Visites* section keeps an expired visit for 3 days after its expiry instant (`max(createdAt + 48 h, requestedAt)`, inclusive) and a completed visit for 3 days after `checkedOutAt` (inclusive), in two read-only groups after the open/upcoming visits and their fold: **Expirées** then **Terminées**, newest ended first, omitted when empty. Each card is the shipped `.visit-card` with the linked customer name (to `visit.html?id=…`), the existing status tag *Expirée* (`neutral`) / *Terminée* (`success`), its date line (expired: the requested slot; completed: the scheduled slot, relative today wording like the existing cards) and its listing line (type · title · neighbourhood) — **no countdown and no confirm/change control**. Cancelled, no-show, stale REQUESTED / CONFIRMED, expired or completed older than 72 h, and COMPLETED without `checkedOutAt` never enter either grace group; the triage counts *visites à confirmer* / *visites aujourd'hui* stay on open visits only; the empty state appears only when every group is empty; a failed listing read keeps `type · Annonce n° <id>` and a failed customer read keeps `Client`. Fixtures 7026 (expired 4 days ago) and 7027 (completed 5 days ago) prove exclusion. Review switches: `?visits=empty`, `?visits=expired-empty`, `?visits=completed-empty`, `?visits=partial` (grace cards only fall back to *Client* and *Annonce n° <id>*). No CSS, component or token added. |
 | `index.html`, `assets/js/partner-central.js`, `assets/js/visit.js`, `README.md` (#732) | **Ended mandates stay 7 days on the Espace agent home, and the home's grace window becomes 7 days.** *Mes mandats* gains one read-only group **Terminés** (the `.visit-group` / `.visit-group__title` of #726) after the active cards and their *Voir les N autres mandats* fold: the `CLOSED` and `CANCELLED` mandates whose `closedAt` is on or after now − 7 days (inclusive), newest closed first, not folded. Each card is the shipped Mes mandats card — client name linked to `mandate.html?id=…`, party · type, *Vente* / *Location* tag, the first three criteria facts — with the neutral tag *Clôturé* / *Annulé* (production's `MandateRules` words; the prototype's mandate-page tag map still says *Fermé*) and a calendar line *Clôturé le <tenant date>* / *Annulé le <tenant date>* (`.visit-card__when`, the date never broken); no listing line, no activity line, no button or form. The group is omitted when empty; the fold label counts active mandates only (no home triage count counts mandates); the empty state *Aucun mandat en cours : acceptez-en un pour le retrouver ici.* shows only when neither group has a card. The active read's failure now has the production warning *Vos mandats en cours ne peuvent pas être affichés pour le moment. Réessayez dans quelques instants.*, with *Terminés* still shown (a separate read); a failed ended read only drops *Terminés*, no banner. Samples: **313** Béatrice Ngo and **314** Rose Mbappe (the two sides of deal 8007, *Clôturé le 14 déc. 2026*), **311** Blaise Nkoulou (*Annulé le 13 déc. 2026*); new fixture **316** Hervé Ekambi (landlord, studio, cancelled 8 days ago) and 315 (closed 20 days ago) prove exclusion. Review switches: `?mandates=ended-only`, `?mandates=ended-empty`, `?mandates=ended-unavailable`, `?mandates=unavailable`; `?mandates=empty` now empties both groups. Window: the *Offres* intro reads *Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur fin.*; `visit.js`'s `GRACE` is 7 days, its exclusion fixtures 7026 (expired 8 days ago) and 7027 (checked out 9 days ago) moved past it, and 7010 (checked out 3 days ago, Estelle Manga) now always shows in *Terminées* (static default updated). The prototype's offers have no grace constant (the ended cards are static, all within 3 days). `partner-central.js`'s `HOME_ENDED_DAYS = 7` stands for `ndopify.partner-central.home.ended-days`. No CSS, component or token added. |
+| `mandate.html`, `assets/js/partner-central.js`, `README.md` (#731) | **A closed listing's accepted match with an ended offer stays 3 days on the search mandate's *Suivi des correspondances*.** The server match read (production, planned in the server story) keeps an ACCEPTED match whose listing left `PUBLISHED` (`CANCELLED`, `SOLD`, `RENTED`) while its newest offer ended within the grace window (default 3 days, inclusive, configurable; the same ending-date rules as #724 — expiry deadline, refusal, withdrawal, closure or the `closedAt` of an ended accepted deal). Partner Central renders it in a read-only **Terminés** group after the live groups, newest ending first, as the shipped `.assignment.match` card: a readable closed listing keeps its title link, its facts (score · quartier · prix — no *Disponibilité*: the listing is off the market) and *Pourquoi ce bien ?*; an unreadable listing (another agent's cancelled) keeps the fallback identity *Annonce n° <id>* as plain text, with no facts nor fit, and the existing *un autre agent* footer. Every stayed card keeps its interest line (no *Renvoyer le lien*), the existing `.match__offer.match-fragment` with its newest ended offer (linked number, existing status badge, compact price, date — buyer-refused *Refusée par votre client* warning, owner-refused *Refusée* warning, withdrawn *Retirée* neutral, buyer-stage *Expirée* warning « non signée avant le … », owner-stage *Expirée* warning « modifiée le … », competing closure *Refusée* neutral « fermée le … »). The fragment's existing *Faire une offre* CTA shows for a refused (buyer or owner) or expired (buyer- or owner-stage) newest offer and is absent for withdrawn and closed-by-acceptance; it opens the existing new-offer page, which on a no-longer-published listing renders the existing locked *Ce bien n'est plus publié* view — no new flow nor server/offer lifecycle change. No *Planifier une visite*, no *Envoyer*/*Écarter*. Excluded: accepted with no offer, accepted whose newest offer is still open, ending older than the window, every non-ACCEPTED status; live cards, groups, activity line and empty/unavailable states unchanged. Review switches: `?matches=stayed-only`, `?matches=stayed-empty`, `?matches=empty`, `?matches=partial` (every stayed card with the unreadable fallback); `?offers=unavailable` keeps the cards without offer lines. Fixtures 9012–9018 (kept), 9019/9021/9022/9023 (excluded), offers 8031–8039. No new component, variant, token or CSS. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -1757,6 +1758,91 @@ card's date words follow the mandate page (*Clôturé le …* / *Annulé le …*
 (`formatShortDate`, production's `TenantFormatter`). The tag words are production's (*Clôturé*, *Annulé*); the
 prototype's `STATUS_TAGS.CLOSED` (*Fermé*, used by its other pages) is left as it is. A failed active read keeps
 *Terminés* because the two reads are separate. The fixtures are synthetic (PRIV-19).
+
+## To review #731 — a closed listing's offered match stays 3 days on the mandate
+
+Open `mandate.html?id=204` (Sandrine Eboa's signed rental search) and scroll to *Suivi des correspondances*: the
+existing live groups are unchanged, then the read-only **Terminés (7)** group holds the stayed cards, newest ending
+first. The mandate page is the prototype's existing script-rendered page (production renders the cards server-side,
+without JavaScript; this prototype has no static card markup, as for its other states). One URL per state:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=204` | Default: the 4 live groups unchanged (11 cards), then **Terminés (7)** — 9012 buyer-refused (listing 3061 cancelled, readable, *Faire une offre* CTA), 9016 buyer-stage expired (3065 rented, CTA), 9018 another agent's cancelled listing 5002 (unreadable fallback *Annonce n° 5002* + *un autre agent*, expired offer, CTA), 9013 owner-refused (3062 rented, CTA), 9014 withdrawn (3063 cancelled, no CTA), 9015 owner-stage expired (3064 cancelled, CTA), 9017 closed by another acceptance (3066 rented, no CTA). Each card shows the existing offer line with its badge, compact price and date; no *Planifier une visite*, no *Renvoyer le lien*, no *Envoyer*/*Écarter*. Activity line unchanged (*11 biens · 7 intéressés · 3 visites · 4 offres*). |
+| `mandate.html?id=204&matches=stayed-only` | Only the **Terminés (7)** group; live groups hidden; section kept. |
+| `mandate.html?id=204&matches=stayed-empty` | Live groups only; **Terminés** omitted; the excluded fixtures 9019 (no offer), 9021 (newest offer 8038 still open), 9022 (offer 8039 ended 4 days ago), 9023 (not accepted) render nowhere. |
+| `mandate.html?id=204&matches=empty` | Existing empty state: *Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail.*; no card, no group. |
+| `mandate.html?id=204&matches=partial` | Every stayed card renders with the unreadable-listing fallback: plain *Annonce n° <id>*, no facts, no fit, no listing link, offer line kept, the same *Faire une offre* CTA for refused/expired outcomes (absent on withdrawn/closed-by-acceptance); live cards unchanged. |
+| `mandate.html?id=204&offers=unavailable` | Existing failed-offers state: *Offres indisponibles*, cards without offer lines (stayed cards still shown without their offer line), never an empty list. |
+| `mandate.html?id=203&listing=published&visits=unavailable` | Existing listing-side visits-unavailable state, untouched. |
+| `mandate.html?id=999` | Existing locked/denied view, untouched. |
+| `offer/show.html?id=8031` … `8037` | Each stayed card's offer line opens its ended offer page in the same outcome (*Refusée par votre client*, *Refusée*, *Retirée*, *Expirée*, *Offre fermée*). |
+| `mandate/visit.html?id=204` | Visit booking keeps only the live accepted matches (listings 501, 3050, 2975); no stayed closed listing is offered. |
+| `offer/new.html?mandate=204&match=9012` | The stayed cards' *Faire une offre* destination (9012, 9013, 9015, 9016, 9018): the existing new-offer page, which on a no-longer-published listing renders the existing locked *Ce bien n'est plus publié* view — no new flow nor offer lifecycle change. |
+
+Journey (UX-1). The module's journey map (revision 2026-10-11) maps onboarding only and fixes the audience: field
+agents on Android phones, short French sentences in the vouvoiement, whose core fear is being bypassed. The flow:
+the agent made an offer for a client on a match the client accepted; the listing was then cancelled or closed and the
+offer ended (expired, refused, withdrawn, closed by another acceptance). The agent reopens the search mandate's
+*Suivi des correspondances* to see where that property went. The risk points this story removes: the outcome vanishing
+the day the listing leaves the market, so the agent cannot explain to the client what happened or which offer ended
+when; mistaking the stayed card for live work (answered by the read-only *Terminés* group after the live groups, the
+newest ending first, status badges in words, and no *Planifier une visite*, *Renvoyer le lien* or *Envoyer*/*Écarter*);
+tapping *Faire une offre* on a refused or expired offer (answered by the existing CTA, whose destination is the
+existing new-offer page — the locked *Ce bien n'est plus publié* view explains why no offer can be made on a listing
+off the market, rather than a dead link or a silent refusal); and an unreadable listing dropping the card or leaving a
+dead link (answered by the plain fallback identity *Annonce n° <id>*, no facts or fit, and the offer line kept). The
+map owner should record this mandate-follow-up extension from this note.
+
+States (UX-2). Default (live groups + *Terminés* with every ended outcome: expired buyer/owner stage, buyer-refused,
+owner-refused, withdrawn, closed by another acceptance; readable and unreadable listings; the *Faire une offre* CTA
+on refused and expired outcomes, absent on withdrawn and closed-by-acceptance), stayed-only, stayed-empty, empty,
+partial/unreadable-listing fallback, existing offers-unavailable and visits-unavailable, existing locked/denied;
+loading: none (server-rendered page); no-JS: the prototype's existing script-rendered baseline (production renders the
+cards server-side, as above). Narrow: 390 px, then 768 and 1440 px. The read scoping is data: only an ACCEPTED match
+whose listing left `PUBLISHED` and whose newest offer ended within the window stays; accepted with no offer, with a
+still-open newest offer, with an ending older than the window, and every other match status are left out.
+
+Critique (UX-4). Rendered at 390, 768 and 1440 px: no console error (only the prototype's favicon 404), no horizontal
+scroll on any state (`scrollWidth == clientWidth` on the page and the section). `impeccable detect` returns only the
+project-wide `overused-font` Montserrat finding (DESIGN.md's brand face) at every width, plus the pre-existing
+`straggler` *e-mail.* in the unchanged empty-state sentence at 390 px. Fixed during the critique: the offer line's
+date could break inside itself (`2026` alone on a line at 390 px, on 9015 and the pre-existing 9004/9008) — the
+match card's offer date now binds its spaces (`tightDate`), as the #516/#724 dates did. Checked for the changed
+CTAs: the shipped `.btn--secondary.btn--compact.match-fragment__cta` sits under the offer fragment below 640 px and in
+the fragment's right-hand column from 640 px (no new CSS, component, variant or token); at 390/768/1440 px no
+horizontal scroll with the CTA shown (9012, 9013, 9015, 9016, the unreadable 9018) and none on 9014/9017; keyboard
+Tab order reaches it after the offer link, focus draws the shipped 2 px focus ring, Enter opens
+`offer/new.html?mandate=204&match=9012` and the locked *Ce bien n'est plus publié* view; the CTA's existing secondary
+tokens keep AA contrast, and its word *Faire une offre* is its label. Checked: every badge carries its word and its
+existing tone; a stayed card's visible controls are the readable listing title link, the offer link, the CTA on
+refused/expired outcomes and the *Pourquoi ce bien ?* disclosure — the unreadable card keeps the offer link and, on
+its expired offer, the CTA (no dead listing link); the stay group keeps the shipped `.matches__group-title` /
+`.assignments` markup; the document order is the reading order. Walked as Serge (one-handed phone: outcomes sit after
+the live groups, the CTA on its own right-aligned row under the offer at 390 px), as Sam (heading *Terminés (7)*, real anchors, no
+hidden action focusable) and as Casey (interrupted: the window holds the outcome for 3 days with no countdown; a
+tap on *Faire une offre* lands on the existing explanation). Left standing: the brand findings above, the unchanged
+empty-state straggler, and the *un autre agent* footer on the unreadable card, which is the existing co-brokerage
+agent-card fallback. No new CSS, component, variant or token was added.
+
+Assumptions. The window is `MATCH_ENDED_DAYS = 3` days, inclusive (`endedAt >= now − 3 days`), standing for the
+server's configurable setting; `offerEndedAt` mirrors #724's `OfferStatuses.endedAt`: owner deadline for an
+owner-stage expiry (else buyer deadline, `expiredAt`), decision date for a buyer refusal, `withdrawnAt` for a
+withdrawal, owner answer or closure for an owner refusal, `closedAt` for a competing closure or an ended accepted
+deal. A listing off the market is `CANCELLED`, `SOLD` or `RENTED`; `listingUnreadable` marks the another-agent
+cancelled listing whose fallback identity is *Annonce n° 5002*, plain text, per the existing OfferViews/VisitCards
+fallback wording. The read-only group label *Terminés* (like the home's ended mandates) and its place after the live
+groups are proposed so a stayed card never sits in *À faire* or *En attente* where an action would be expected; the
+*Disponibilité* fact is omitted on a stayed card because a closed listing is not *Libre maintenant*. The activity
+line counts live matches and their offers only, so stayed cards do not inflate *biens*, *intéressés* or *offres*
+(production's `SearchStatsView` should apply the same exclusion). On a stayed card the existing *Faire une offre* CTA
+shows only for a newest offer that was refused (buyer or owner) or expired (buyer- or owner-stage), and stays absent
+for withdrawn and closed-by-acceptance; its destination is the existing new-offer page (`offer/new.html?mandate=…&match=…`),
+which on a no-longer-published listing renders the existing locked *Ce bien n'est plus publié* view — existing
+behaviour, no new flow and no server/offer lifecycle change. A real re-offer on a closed listing would be a separate
+story. The prototype's listing links for match listings open `listing.html`'s locked view unless the listing is a
+sample in the session (existing prototype baseline); production opens the readable closed listing. `?matches=`
+switches are review switches, not routes. Fixtures are synthetic (PRIV-19).
 
 ## To review #724 — ended offers stay 3 days on the home
 
