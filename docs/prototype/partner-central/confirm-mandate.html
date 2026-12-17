@@ -20,15 +20,15 @@
 <!--
   Public page opened by the confirmation e-mail (story #678).
 
-  Normal path: a user-initiated navigation (GET, no Purpose/Sec-Purpose: prefetch|prerender; when
-  Sec-Fetch-Mode is present it is navigate with Sec-Fetch-User: ?1) consumes the token server-side
-  with no further click, then redirects to the token-free ?done=1 URL, which renders the success
-  state. The request is saved but not dispatched until then, and an unconfirmed request expires after
-  72 hours and is never sent.
+  Normal path: a browser navigation (GET, no Purpose/Sec-Purpose: prefetch|prerender, and
+  Sec-Fetch-Mode: navigate — case-insensitive; Sec-Fetch-User is NOT required, Safari/WebKit never
+  sends it) consumes the token server-side with no further click, then redirects to the token-free
+  ?done=1 URL, which renders the success state. The request is saved but not dispatched until then,
+  and an unconfirmed request expires after 72 hours and is never sent.
 
-  Fallback: a prefetcher, a HEAD request or a headerless client gets the ready page — the request
-  recap and the "Confirmer mon adresse e-mail" button — and does not consume the token. This frame is
-  the fallback only, never the normal path.
+  Fallback: a HEAD request, a headerless client (no Sec-Fetch-Mode: navigate) or a prefetch/prerender
+  gets the ready page — the request recap and the "Confirmer mon adresse e-mail" button — and does not
+  consume the token. This frame is the fallback only, never the normal path.
 
   States: success (confirmed, request sent to the agents — the default, and what a normal navigation
   lands on), ready (prefetch/headerless fallback: recap and confirm button, token untouched), expired
