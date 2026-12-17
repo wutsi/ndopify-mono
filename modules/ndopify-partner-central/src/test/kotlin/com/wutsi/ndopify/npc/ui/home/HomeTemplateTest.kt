@@ -15,6 +15,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
+import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateSummary
@@ -119,10 +120,32 @@ class HomeTemplateTest {
                 ),
             ),
         ).whenever(mandateClient).active(AGENT.id)
+        doReturn(emptyList<MandateSummary>()).whenever(mandateClient).ended(any(), any())
         stubVisits(emptyList(), now = AssignmentViewsTest.NOW)
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
         doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
+        mvc = newMvc(newController())
+    }
+
+    private fun newController(endedDays: Long = 7L): HomeController = HomeController(
+        currentAgent,
+        kycClient,
+        assignmentClient,
+        mandateClient,
+        listingClient,
+        visitClient,
+        customerClient,
+        agentClient,
+        offerClient,
+        locationClient,
+        tenantContext,
+        clock,
+        parallel,
+        endedDays,
+    )
+
+    private fun newMvc(controller: HomeController): MockMvc {
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
                 ClassLoaderTemplateResolver().apply {
@@ -136,26 +159,8 @@ class HomeTemplateTest {
             templateEngine = engine
             characterEncoding = "UTF-8"
         }
-        mvc = MockMvcBuilders
-            .standaloneSetup(
-                HomeController(
-                    currentAgent,
-                    kycClient,
-                    assignmentClient,
-                    mandateClient,
-                    listingClient,
-                    visitClient,
-                    customerClient,
-                    agentClient,
-                    offerClient,
-                    locationClient,
-                    tenantContext,
-                    clock,
-                    parallel,
-                    7L,
-                ),
-                AssignmentController(assignmentClient),
-            )
+        return MockMvcBuilders
+            .standaloneSetup(controller, AssignmentController(assignmentClient))
             .setControllerAdvice(SignedInAdvice())
             .setViewResolvers(viewResolver)
             .build()
@@ -167,8 +172,10 @@ class HomeTemplateTest {
         SecurityContextHolder.clearContext()
     }
 
-    private fun render(request: AbstractMockHttpServletRequestBuilder<*>): Document =
-        Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
+    private fun render(request: AbstractMockHttpServletRequestBuilder<*>): Document = render(mvc, request)
+
+    private fun render(mockMvc: MockMvc, request: AbstractMockHttpServletRequestBuilder<*>): Document =
+        Jsoup.parse(mockMvc.perform(request).andReturn().response.contentAsString)
 
     private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
         doReturn(visits).whenever(visitClient).search(
@@ -693,6 +700,173 @@ class HomeTemplateTest {
     @Test
     fun `search - no listing line`() {
         assertNull(render(get("/")).selectFirst("[data-listing-line]"))
+    }
+
+    // Terminés (#732)
+
+    private val endedClosedAt = Date(AssignmentViewsTest.NOW - 86_400_000L)
+
+    private fun closedMandate(
+        id: Long,
+        status: MandateStatus = MandateStatus.CLOSED,
+        closedAt: Date? = endedClosedAt,
+    ): Mandate = MandateCardsTest.MANDATE.copy(id = id, status = status, closedAt = closedAt)
+
+    private fun ended(vararg mandates: Mandate) {
+        doReturn(mandates.map { MandateSummariesTest.summary(it) })
+            .whenever(mandateClient).ended(AGENT.id, HomeGrace.from(AssignmentViewsTest.NOW, 7))
+    }
+
+    @Test
+    fun `AC1 - closed mandate renders read-only in Termines`() {
+        ended(closedMandate(313))
+        doReturn(listOf(CustomerSummary(id = 555, party = Party(firstName = "Béatrice", lastName = "Ngo"))))
+            .whenever(customerClient).search(listOf(555L))
+
+        val page = render(get("/"))
+        val group = page.selectFirst("[data-mandate-group=ended]")!!
+        assertEquals("Terminés", group.selectFirst("h3.visit-group__title")?.text())
+        val card = group.selectFirst("[data-mandate-card]")!!
+        assertEquals("313", card.attr("data-mandate-id"))
+        assertEquals("h4", card.selectFirst(".mandate-title")?.tagName())
+        assertEquals("mandate-313-title", card.selectFirst("h4")?.id())
+        assertEquals("mandate-313-title", card.selectFirst("article")?.attr("aria-labelledby"))
+        val links = card.select("a")
+        assertEquals(1, links.size)
+        assertEquals("/mandates/313", links.single().attr("href"))
+        assertEquals("Béatrice Ngo", links.single().text())
+        assertEquals("Locataire · Maison", card.selectFirst(".mandate-card__kind")?.text())
+        assertEquals("Location", card.selectFirst("[data-deal-tag]")?.text())
+        val tag = card.selectFirst(".status-tag:not(.status-tag--type)")!!
+        assertEquals("Clôturé", tag.text())
+        assertEquals("status-tag status-tag--neutral", tag.className())
+        val closedOn = card.selectFirst("[data-mandate-closed-on]")!!
+        assertEquals("Clôturé le " + TenantFixtures.FORMATTER.date(endedClosedAt), closedOn.text())
+        assertEquals("visit-card__when", closedOn.parent()?.className())
+        assertTrue(card.select("form, button, [data-listing-line], [data-listing-stats], [data-search-stats]").isEmpty())
+    }
+
+    @Test
+    fun `AC2 - cancelled mandate renders read-only in Termines`() {
+        val closedAt = Date(AssignmentViewsTest.NOW - 2 * 86_400_000L)
+        ended(closedMandate(311, MandateStatus.CANCELLED, closedAt))
+
+        val page = render(get("/"))
+        val card = page.selectFirst("[data-mandate-group=ended] [data-mandate-card]")!!
+
+        assertEquals("311", card.attr("data-mandate-id"))
+        val tag = card.selectFirst(".status-tag:not(.status-tag--type)")!!
+        assertEquals("Annulé", tag.text())
+        assertEquals("status-tag status-tag--neutral", tag.className())
+        assertEquals(
+            "Annulé le " + TenantFixtures.FORMATTER.date(closedAt),
+            card.selectFirst("[data-mandate-closed-on]")?.text(),
+        )
+        assertEquals(1, card.select("a").size)
+        assertEquals("/mandates/311", card.selectFirst("a")?.attr("href"))
+        assertTrue(card.select("form, button, [data-listing-line], [data-listing-stats], [data-search-stats]").isEmpty())
+    }
+
+    @Test
+    fun `AC4 - Termines follows the active mandates and their fold`() {
+        doReturn((201L..207L).map { MandateSummariesTest.summary(MandateCardsTest.MANDATE.copy(id = it)) })
+            .whenever(mandateClient).active(AGENT.id)
+        ended(closedMandate(313))
+
+        val page = render(get("/"))
+        val children = page.select("[data-mandates-section] > *")
+        val more = page.selectFirst("[data-mandate-more]")!!
+        val group = page.selectFirst("[data-mandate-group=ended]")!!
+        assertTrue(children.indexOf(group) > children.indexOf(more))
+
+        doReturn(listOf(MandateSummariesTest.summary(MandateCardsTest.MANDATE))).whenever(mandateClient).active(AGENT.id)
+        val flat = render(get("/"))
+        val flatChildren = flat.select("[data-mandates-section] > *")
+        val flatGroup = flat.selectFirst("[data-mandate-group=ended]")!!
+        val list = flat.selectFirst("[data-mandates]")!!
+        assertTrue(flatChildren.indexOf(flatGroup) > flatChildren.indexOf(list))
+    }
+
+    @Test
+    fun `AC4 - Termines omitted when empty`() {
+        val page = render(get("/"))
+
+        assertNull(page.selectFirst("[data-mandate-group=ended]"))
+        assertEquals(listOf("201", "202"), page.select("[data-mandates] [data-mandate-card]").map { it.attr("data-mandate-id") })
+    }
+
+    @Test
+    fun `AC4 - empty state only without any card`() {
+        doReturn(emptyList<MandateSummary>()).whenever(mandateClient).active(AGENT.id)
+        ended(closedMandate(313))
+
+        val endedOnly = render(get("/"))
+        assertNull(endedOnly.selectFirst("[data-mandates]"))
+        assertNotNull(endedOnly.selectFirst("[data-mandate-group=ended]"))
+        assertTrue(endedOnly.selectFirst("[data-mandates-empty]")!!.hasAttr("hidden"))
+
+        doReturn(emptyList<MandateSummary>()).whenever(mandateClient).ended(any(), any())
+        val empty = render(get("/"))
+        val emptyState = empty.selectFirst("[data-mandates-empty]")!!
+        assertFalse(emptyState.hasAttr("hidden"))
+        assertEquals("Aucun mandat en cours : acceptez-en un pour le retrouver ici.", emptyState.text())
+    }
+
+    @Test
+    fun `AC5 - triage counts ignore ended mandates`() {
+        val counts = render(get("/")).selectFirst(".home-intro__counts")?.text()
+        assertTrue(counts!!.contains("1 mandat à traiter"))
+
+        ended(closedMandate(313), closedMandate(311, MandateStatus.CANCELLED, Date(AssignmentViewsTest.NOW - 2 * 86_400_000L)))
+        val page = render(get("/"))
+
+        assertEquals(counts, page.selectFirst(".home-intro__counts")?.text())
+        assertNotNull(page.selectFirst("[data-mandate-group=ended]"))
+        assertNull(page.selectFirst("[data-mandate-more]"))
+    }
+
+    @Test
+    fun `AC9 - Offres intro follows the configured days`() {
+        stubHomeOffers(SearchAgentOffersResponse(sent = listOf(liveOffer(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa"))))
+
+        val defaultPage = render(get("/")).selectFirst("[data-home-offers-section]")!!
+        assertTrue(
+            defaultPage.text().replace('\u00A0', ' ').contains(
+                "Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur fin.",
+            ),
+        )
+
+        val fiveDayPage = render(newMvc(newController(5L)), get("/")).selectFirst("[data-home-offers-section]")!!
+        assertTrue(
+            fiveDayPage.text().replace('\u00A0', ' ').contains(
+                "Les négociations reçues et envoyées. Les offres terminées restent visibles 5 jours après leur fin.",
+            ),
+        )
+    }
+
+    @Test
+    fun `AC10 - no banner without ended mandates`() {
+        doThrow(ResourceAccessException("timeout")).whenever(mandateClient).ended(any(), any())
+
+        val page = render(get("/"))
+
+        assertNull(page.selectFirst("[data-mandates-unavailable]"))
+        assertNull(page.selectFirst("[data-mandate-group=ended]"))
+        assertEquals(listOf("201", "202"), page.select("[data-mandates] [data-mandate-card]").map { it.attr("data-mandate-id") })
+    }
+
+    @Test
+    fun `AC10 - failed active read keeps Termines under the warning`() {
+        doThrow(ResourceAccessException("timeout")).whenever(mandateClient).active(any())
+        ended(closedMandate(313))
+
+        val page = render(get("/"))
+
+        assertNotNull(page.selectFirst("[data-mandates-unavailable]"))
+        val group = page.selectFirst("[data-mandate-group=ended]")!!
+        assertEquals("313", group.selectFirst("[data-mandate-card]")?.attr("data-mandate-id"))
+        assertNull(page.selectFirst("[data-mandates]"))
+        assertTrue(page.selectFirst("[data-mandates-empty]")!!.hasAttr("hidden"))
     }
 
     @Test
@@ -1288,7 +1462,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `AC5 - the intro copy names the 3-day grace and the triage count counts live and ended cards`() {
+    fun `AC5 - the intro copy names the 7-day grace and the triage count counts live and ended cards`() {
         val ownerDeadline = Date(AssignmentViewsTest.NOW + 2 * 86_400_000L)
         val closedAt = Date(AssignmentViewsTest.NOW - 86_400_000L)
         stubHomeOffers(
@@ -1324,7 +1498,7 @@ class HomeTemplateTest {
         assertTrue(
             text.contains(
                 "Les négociations reçues et envoyées. " +
-                    "Les offres terminées restent visibles 3 jours après leur fin.",
+                    "Les offres terminées restent visibles 7 jours après leur fin.",
             ),
         )
         assertFalse(text.contains("Les offres terminées restent sur la fiche de leur mandat."))

@@ -7,23 +7,11 @@
         <article th:attr="aria-labelledby=|mandate-${m.id}-title|">
             <div class="assignment__head">
                 <h3 th:id="|mandate-${m.id}-title|" class="assignment__type mandate-title">
-                    <span th:replace="~{fragments/mandate-kind :: icon(${m.owner})}"></span>
-                    <span class="mandate-title__text">
-                        <a class="mandate-card__link" th:href="@{/mandates/{id}(id=${m.id})}"
-                           th:text="${m.clientName ?: m.title}">Locataire · Maison</a>
-                        <span class="mandate-card__kind" th:if="${m.clientName != null}" th:text="${m.title}">Locataire · Maison</span>
-                        <span class="status-tag status-tag--type" data-deal-tag
-                              th:text="${m.sale} ? 'Vente' : 'Location'">Vente</span>
-                    </span>
+                    <th:block th:replace="~{fragments/mandate-card :: mandateTitle(${m})}"></th:block>
                 </h3>
                 <p th:class="|status-tag status-tag--${m.tag.style}|" th:text="${m.tag.label}">Assigné</p>
             </div>
-            <dl class="assignment__facts">
-                <div th:each="fact : ${m.facts}">
-                    <dt th:text="${fact.first}">Secteurs</dt>
-                    <dd th:text="${fact.second}">Kotto, Logpom</dd>
-                </div>
-            </dl>
+            <th:block th:replace="~{fragments/mandate-card :: mandateFacts(${m})}"></th:block>
             <!--/* A landlord's signed mandate only: its listing (the link: the listing, or the mandate to create it) and status. */-->
             <p class="mandate-card__listing" th:if="${m.listing}" th:with="l=${m.listing}" data-listing-line>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
@@ -44,6 +32,49 @@
             </p>
         </article>
     </li>
+</th:block>
+
+<!--/* #732: an ended mandate in *Terminés*, read-only: the same title and facts with its neutral tag and close date; no
+     listing line, no activity line, no control. Its title is an h4 under the group's h3. */-->
+<th:block th:fragment="endedMandateCard(m)">
+    <li class="mandate-card" data-mandate-card data-mandate-ended th:attr="data-mandate-id=${m.id}">
+        <article th:attr="aria-labelledby=|mandate-${m.id}-title|">
+            <div class="assignment__head">
+                <h4 th:id="|mandate-${m.id}-title|" class="assignment__type mandate-title">
+                    <th:block th:replace="~{fragments/mandate-card :: mandateTitle(${m})}"></th:block>
+                </h4>
+                <p th:class="|status-tag status-tag--${m.tag.style}|" th:text="${m.tag.label}">Clôturé</p>
+            </div>
+            <th:block th:replace="~{fragments/mandate-card :: mandateFacts(${m})}"></th:block>
+            <p class="visit-card__when" th:if="${m.closedOn}">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                <span data-mandate-closed-on th:text="${m.closedOn}">Clôturé le 14 déc. 2026</span>
+            </p>
+        </article>
+    </li>
+</th:block>
+
+<!--/* The card's title: the party icon, the client's name (else the party and type) linked to the mandate page, the
+     party and type, and the Vente / Location type tag. Shared by the active and ended cards. */-->
+<th:block th:fragment="mandateTitle(m)">
+    <span th:replace="~{fragments/mandate-kind :: icon(${m.owner})}"></span>
+    <span class="mandate-title__text">
+        <a class="mandate-card__link" th:href="@{/mandates/{id}(id=${m.id})}"
+           th:text="${m.clientName ?: m.title}">Locataire · Maison</a>
+        <span class="mandate-card__kind" th:if="${m.clientName != null}" th:text="${m.title}">Locataire · Maison</span>
+        <span class="status-tag status-tag--type" data-deal-tag
+              th:text="${m.sale} ? 'Vente' : 'Location'">Vente</span>
+    </span>
+</th:block>
+
+<!--/* The card's criteria facts (the first three): term and value, shared by the active and ended cards. */-->
+<th:block th:fragment="mandateFacts(m)">
+    <dl class="assignment__facts">
+        <div th:each="fact : ${m.facts}">
+            <dt th:text="${fact.first}">Secteurs</dt>
+            <dd th:text="${fact.second}">Kotto, Logpom</dd>
+        </div>
+    </dl>
 </th:block>
 </body>
 </html>
