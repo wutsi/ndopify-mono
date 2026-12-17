@@ -4,7 +4,7 @@ import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
 
-/** A published listing's activity: who it interested, its visits and the offers it received. */
+/** A listing's activity: who it interested, its visits and the offers it received. */
 data class ListingStatsView(val interest: String?, val visits: VisitStats?, val offers: Int) {
     /**
      * "2 intéressés · 3 visites · 3 offres"; the visits are left out when they can't be read, a zero segment is left
