@@ -22,6 +22,7 @@ import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.mandate.dto.MandateDocumentPage
+import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.OwnershipLocation
@@ -2208,6 +2209,7 @@ class MandateTemplateTest {
             MatchFixtures.MATCH_A.copy(mandateId = 201),
             MatchFixtures.MATCH_C.copy(mandateId = 201, status = MatchStatus.DISMISSED),
         )
+        doReturn(mapOf(201L to MandateStats(201, properties = 2))).whenever(mandateClient).stats(listOf(201))
         val search = APPROVED.copy(
             generatorSet = true,
             securedFenced = true,
@@ -2280,17 +2282,15 @@ class MandateTemplateTest {
 
     @Test
     fun `matches - activity line with completed visits`() {
-        doReturn(VisitFixtures.NOW).whenever(clock).millis()
         withMatches(
             MatchFixtures.MATCH_B.copy(mandateId = 201, status = MatchStatus.PROPOSED, proposedAt = proposedAt),
             MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED),
         )
         doReturn(
-            listOf(
-                VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)),
-                VisitFixtures.summary(VisitFixtures.completed().copy(id = 7002, mandateId = 201, matchId = 9003)),
+            mapOf(
+                201L to MandateStats(201, properties = 2, interested = 1, upcomingVisits = 1, completedVisits = 1),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+        ).whenever(mandateClient).stats(listOf(201))
 
         val page = render(APPROVED)
 
@@ -2301,8 +2301,8 @@ class MandateTemplateTest {
     @Test
     fun `matches - activity line with offers`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
-        doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
-            .whenever(offerClient).search(201L)
+        doReturn(mapOf(201L to MandateStats(201, properties = 1, interested = 1, offers = 2)))
+            .whenever(mandateClient).stats(listOf(201))
 
         val page = render(APPROVED)
         val label = page.selectFirst("[data-search-stats] > span > span:last-child")!!
@@ -2312,17 +2312,49 @@ class MandateTemplateTest {
 
     @Test
     fun `matches - activity line with visits but no pool`() {
-        doReturn(VisitFixtures.NOW).whenever(clock).millis()
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.REJECTED))
-        doReturn(
-            listOf(VisitFixtures.summary(VisitFixtures.completed().copy(id = 7002, mandateId = 201, matchId = 9003))),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+        doReturn(mapOf(201L to MandateStats(201, upcomingVisits = 1))).whenever(mandateClient).stats(listOf(201))
 
         val page = render(APPROVED)
         val section = page.selectFirst("section[data-matches-section]")!!
 
         assertEquals("1 visite", searchStatsLabel(section))
         assertSearchStatsUnderSteps(page)
+    }
+
+    @Test
+    fun `AC1 - an approved search with a stayed match and an ended offer renders the home card's activity line`() {
+        withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+        doReturn(listOf(offerSummary(matchId = 9001, status = OfferStatus.EXPIRED)))
+            .whenever(offerClient).search(201L)
+        doReturn(mapOf(201L to MandateStats(201, properties = 1, interested = 1, offers = 1)))
+            .whenever(mandateClient).stats(listOf(201))
+
+        val page = render(APPROVED)
+
+        assertEquals(
+            "1\u00A0bien · 1\u00A0intéressé · 1\u00A0offre",
+            page.selectFirst("[data-search-stats] > span > span:last-child")!!.wholeText(),
+        )
+        assertSearchStatsUnderSteps(page)
+        val card = page.selectFirst("[data-match-id=9001][data-match-stayed]")!!
+        assertNotNull(card.selectFirst("[data-match-offer-line]"))
+    }
+
+    @Test
+    fun `AC7 - the search activity line keeps the shared band, prefix and no-break counts`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
+        doReturn(mapOf(201L to MandateStats(201, properties = 1, interested = 1)))
+            .whenever(mandateClient).stats(listOf(201))
+
+        val page = render(APPROVED)
+        val stats = page.selectFirst("[data-search-stats]")!!
+
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
+        assertNotNull(stats.selectFirst("svg[aria-hidden=true]"))
+        assertEquals("Activité de la recherche :", stats.selectFirst(".visually-hidden")?.text())
+        assertTrue(stats.selectFirst("span > span:last-child")!!.wholeText().contains('\u00A0'))
     }
 
     @Test
@@ -2387,6 +2419,7 @@ class MandateTemplateTest {
     @Test
     fun `matches - only refused ones`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.REJECTED))
+        doReturn(mapOf(201L to MandateStats(201))).whenever(mandateClient).stats(listOf(201))
 
         val page = render(APPROVED)
         val section = page.selectFirst("[data-matches-section]")!!
@@ -2400,6 +2433,7 @@ class MandateTemplateTest {
     @Test
     fun `matches - empty`() {
         withMatches()
+        doReturn(mapOf(201L to MandateStats(201))).whenever(mandateClient).stats(listOf(201))
 
         val page = render(APPROVED)
         val section = page.selectFirst("[data-matches-section]")!!
@@ -2415,6 +2449,7 @@ class MandateTemplateTest {
 
     @Test
     fun `matches - unavailable`() {
+        doReturn(mapOf(201L to MandateStats(201))).whenever(mandateClient).stats(listOf(201))
         doThrow(ResourceAccessException("down")).whenever(matchClient).search(any(), any(), any())
 
         val page = render(APPROVED)

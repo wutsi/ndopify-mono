@@ -40,7 +40,6 @@ import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.match.MatchController
-import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
@@ -51,7 +50,6 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
-import com.wutsi.ndopify.npc.ui.visit.VisitStats
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
@@ -110,8 +108,10 @@ import java.time.ZoneOffset
  * matches and their listings in one lookup — own and published ones in a search each, a stayed ACCEPTED match's
  * missing closed listing then read by id, that read's failure leaving only its card to the plain fallback (#731) —
  * both secondary (a search failure is the section's "unavailable"), and its activity line ([SearchStatsView], approved
- * only) under the steps, which counts live matches and their offers only (a stayed card does not inflate it). Their
- * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
+ * only) under the steps, read from the mandate stats read model like the home card: its pool, the client's interest,
+ * its visits and its offers, a stayed match and its ended offer included; a failed stats read or all-zero counts
+ * leave the line out. Their actions are `MatchController`'s; the dismiss confirmation opens without JS through
+ * `GET /mandates/{id}?dismiss=`.
  * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed, and orders
  * the groups. The visits are another secondary read: failing, they leave the section's "visits unavailable" and
  * hide no match. Past visits aren't shown.
@@ -428,7 +428,15 @@ class MandateController(
             ?.filter { VisitRules.isOpen(VisitRules.asVisit(it), now) }
             ?.let { loadVisitListings(mandate, it) }
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
-        val visitStats = if (tracked) VisitStats.of(visits, now) else null
+        // The search's activity line comes from the mandate stats read model, like the home card; a failed read or
+        // all-zero counts leave it out.
+        val searchStats = if (matched) {
+            lookup("stats of mandate ${mandate.id}") { mandateClient.stats(listOf(mandate.id))[mandate.id] }
+                ?.let { SearchStatsView.of(mandate, it) }
+                ?.takeIf { it.shown }
+        } else {
+            null
+        }
         val listings = matches?.let { listings(agent, mandate, it) }
         // The search's offers, in one secondary read: each accepted match's card carries its newest. Failing, the
         // cards render without their offer lines and the section says the offers are unavailable: an error is not
@@ -518,7 +526,6 @@ class MandateController(
             reoffer = mandate.status == MandateStatus.APPROVED,
         )
         model.addAttribute("matchOffers", matchOffers)
-        var searchStats: SearchStatsView? = null
         if (tracked) {
             val formatter = formatter()
             val cards = VisitCards.of(
@@ -549,21 +556,6 @@ class MandateController(
             ).copy(visitsUnavailable = cards.unavailable, offersUnavailable = offers == null)
             model.addAttribute("matchSection", section)
             model.addAttribute("dismissing", dismissing(section, dismiss))
-            // #731: stayed cards are outcomes, not properties in play: the activity line counts live matches and
-            // their offers only.
-            val stayed = section.matches.filter { it.group == MatchGroup.ENDED }.map { it.id }.toSet()
-            searchStats = if (matched) {
-                matches?.let { list ->
-                    SearchStatsView.of(
-                        mandate,
-                        list.filter { it.id !in stayed },
-                        visitStats,
-                        offers?.count { it.matchId !in stayed },
-                    )
-                }
-            } else {
-                null
-            }
         }
         model.addAttribute("searchStats", searchStats)
         model.addAttribute("end", end?.takeIf { it == END_CANCEL && view.cancellable })
@@ -572,7 +564,7 @@ class MandateController(
         model.addAttribute("currency", formatter().currency())
         val clients = listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
         val listingStats = clients?.let {
-            ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats, received?.size ?: 0)
+            ListingStatsView(MatchRules.interest(it.interested), it.stats, received?.size ?: 0)
         }?.takeIf { it.label != null }
         model.addAttribute(
             "mandateListing",

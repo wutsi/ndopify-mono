@@ -23,6 +23,7 @@ import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
@@ -811,6 +812,7 @@ class MandateControllerTest {
     @Test
     fun `approved search - matches`() {
         withMatches()
+        doReturn(mapOf(201L to MandateStats(201, properties = 2))).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -910,42 +912,81 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `AC6 - the search activity line counts live matches and their offers only`() {
+    fun `AC1 - the search activity line shows the home card's figures, stayed match and ended offer included`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
-        val live = matchB.copy(id = 9003, listingId = 3041, status = MatchStatus.ACTIVE)
-        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), live))
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED)))
             .whenever(matchClient).search(any(), any(), any())
-        doReturn(listOf(listingB)).whenever(listingClient).searchByIds(any())
         doReturn(listOf(listingA.copy(status = ListingStatus.CANCELLED)))
             .whenever(listingClient).searchOwnByIds(any(), any())
+        doReturn(listOf(offerSummary(status = OfferStatus.EXPIRED))).whenever(offerClient).search(201L)
         doReturn(
-            listOf(
-                offerSummary(matchId = 9001, status = OfferStatus.EXPIRED),
-                offerSummary(id = 8003, number = "OFF-2026-000043", matchId = 9003, status = OfferStatus.AWAITING_BUYER),
+            mapOf(
+                201L to MandateStats(
+                    201,
+                    properties = 1,
+                    interested = 1,
+                    upcomingVisits = 0,
+                    completedVisits = 0,
+                    offers = 1,
+                ),
             ),
-        ).whenever(offerClient).search(201L)
+        ).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        val stats = model(result)["searchStats"] as SearchStatsView
-        assertEquals(1, stats.properties)
-        assertEquals(0, stats.interested)
-        assertEquals(1, stats.offers)
+        assertEquals(
+            "1\u00A0bien · 1\u00A0intéressé · 1\u00A0offre",
+            (model(result)["searchStats"] as SearchStatsView).label,
+        )
+        verify(mandateClient).stats(listOf(201))
+    }
+
+    @Test
+    fun `AC2 - the search activity line shows the stats model's counts like the home card`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(emptyList<Match>()).whenever(matchClient).search(any(), any(), any())
+        val sameStats = MandateStats(201, properties = 2, interested = 1, upcomingVisits = 2, completedVisits = 1, offers = 2)
+        doReturn(mapOf(201L to sameStats)).whenever(mandateClient).stats(listOf(201))
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+        val label = (model(result)["searchStats"] as SearchStatsView).label
+
+        assertEquals("2\u00A0biens · 1\u00A0intéressé · 3\u00A0visites · 2\u00A0offres", label)
+        assertEquals(SearchStatsView.of(APPROVED, sameStats)!!.label, label)
+    }
+
+    @Test
+    fun `AC4 - a non-approved search has no search activity line and asks for no stats`() {
+        listOf(
+            MandateStatus.ASSIGNED,
+            MandateStatus.PENDING_APPROVAL,
+            MandateStatus.UNDER_OFFER,
+            MandateStatus.CLOSED,
+            MandateStatus.CANCELLED,
+        ).forEach { status ->
+            doReturn(APPROVED.copy(status = status)).whenever(mandateClient).get(201)
+            doReturn(emptyList<Match>()).whenever(matchClient).search(any(), any(), any())
+            doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+
+            val result = mvc.perform(get("/mandates/201")).andReturn()
+
+            assertNull(model(result)["searchStats"], status.name)
+            verify(mandateClient, never()).stats(any())
+        }
     }
 
     @Test
     fun `approved search - no match`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(emptyList<Any>()).whenever(matchClient).search(any(), any(), any())
+        doReturn(mapOf(201L to MandateStats(201))).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
         val section = section(result)
 
         assertTrue(section.matches.isEmpty())
         assertEquals(false, section.unavailable)
-        val stats = model(result)["searchStats"] as SearchStatsView
-        assertNull(stats.label)
-        assertFalse(stats.shown)
+        assertNull(model(result)["searchStats"])
     }
 
     @Test
@@ -955,11 +996,10 @@ class MandateControllerTest {
             .whenever(matchClient).search(any(), any(), any())
         doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
         doReturn(
-            listOf(
-                VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)),
-                VisitFixtures.summary(VisitFixtures.completed().copy(id = 7002, mandateId = 201, matchId = 9003)),
+            mapOf(
+                201L to MandateStats(201, properties = 2, interested = 1, upcomingVisits = 1, completedVisits = 1),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+        ).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -967,13 +1007,16 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `approved search - the search stats count the offers thread`() {
+    fun `approved search - the search stats count the offers`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
             .whenever(matchClient).search(any(), any(), any())
         doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
-        doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
-            .whenever(offerClient).search(201L)
+        doReturn(
+            mapOf(
+                201L to MandateStats(201, properties = 2, interested = 1, upcomingVisits = 0, completedVisits = 0, offers = 2),
+            ),
+        ).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -984,31 +1027,29 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `approved search - the offers can't be read - no offer segment`() {
-        doReturn(APPROVED).whenever(mandateClient).get(201)
-        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
-            .whenever(matchClient).search(any(), any(), any())
-        doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
-        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+    fun `AC5 - a failed search stats read leaves the page and the matches section intact`() {
+        withMatches()
+        doThrow(ResourceAccessException("down")).whenever(mandateClient).stats(any())
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        val stats = model(result)["searchStats"] as SearchStatsView
-        assertEquals("2\u00A0biens · 1\u00A0intéressé", stats.label)
-        assertTrue(stats.shown)
+        assertNull(model(result)["searchStats"])
+        assertEquals(201L, mandate(result).id)
+        assertFalse(section(result).unavailable)
     }
 
     @Test
     fun `approved search - matches unavailable`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doThrow(ResourceAccessException("down")).whenever(matchClient).search(any(), any(), any())
+        doReturn(mapOf(201L to MandateStats(201, properties = 2))).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertEquals("mandate", result.modelAndView?.viewName)
         assertTrue(section(result).unavailable)
         assertEquals(201L, mandate(result).id)
-        assertNull(model(result)["searchStats"])
+        assertEquals("2\u00A0biens", (model(result)["searchStats"] as SearchStatsView).label)
         verify(listingClient, never()).searchByIds(any())
     }
 

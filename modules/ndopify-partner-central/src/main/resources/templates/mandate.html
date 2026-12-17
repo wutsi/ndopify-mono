@@ -48,8 +48,9 @@
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
-  "searchStats" is a signed search's one-line activity under the steps (#632, SearchStatsView: its pool, the
-  client's interest, its visits and its offers), null for any other mandate or when the matches can't be read.
+  "searchStats" is a signed APPROVED search's one-line activity under the steps (#632, SearchStatsView: its pool, the
+  client's interest, its visits and its offers, a stayed match and its ended offer included), from the mandate stats
+  read model like the home card; null for any other mandate, when the stats can't be read or when all counts are zero.
   A visit read is secondary: failing, the cards still render without their visit block and the section says the
   visits are unavailable. Past visits are never shown.
 */-->
@@ -193,7 +194,8 @@
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary th:text="${m.stepSummary}"></p>
 
                     <!--/* A signed search's activity (APPROVED only, absent Sous offre), directly under the
-                         steps and their summary, outside any panel; with no numbers, nothing renders there. */-->
+                         steps and their summary, outside any panel, from the same stats model as the home card; with
+                         no numbers, nothing renders there. */-->
                     <p class="activity-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
