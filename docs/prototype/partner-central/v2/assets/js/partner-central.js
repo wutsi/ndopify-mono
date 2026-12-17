@@ -2202,6 +2202,147 @@
                 movingPeriod: "WITHIN_1_MONTH",
                 leaseTerm: 12
             }
+        },
+        // #738: a landlord's LISTING mandate cancelled after approval, with its listing 14 CANCELLED too (the
+        // observed case of mandate #35 / listing #14, synthetic fixtures). Its *Suivi des correspondances* keeps
+        // the history read-only; no listing card. No card on index.html: cancelled 12 days ago, past the home's
+        // 7-day window. Kept at 319 to avoid #737's own fixtures.
+        319: {
+            party: "bailleur",
+            createdAt: -45,
+            initial: { status: "CANCELLED", acceptedAt: -43, requestedAt: -41, approvedAt: -39, closedAt: -12,
+                cancellationCode: "CHANGE_OF_PLANS", closedListingId: "14" },
+            contact: {
+                firstName: "Denise",
+                lastName: "Nkolo",
+                whatsapp: "+237699550014",
+                email: "d.nkolo@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                area: 110,
+                amenities: ["dedicatedWaterMeter", "dedicatedElectricityMeter", "securedFenced"],
+                price: 280000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 3,
+                leaseTerm: 12
+            }
+        },
+        // #738: a landlord's LISTING mandate cancelled before the customer ever approved it (no approvedAt, no
+        // listing): its page renders no *Suivi des correspondances* section. No card on index.html: cancelled
+        // 10 days ago, past the home's 7-day window.
+        320: {
+            party: "bailleur",
+            createdAt: -22,
+            initial: { status: "CANCELLED", acceptedAt: -21, closedAt: -10, cancellationCode: "OTHER" },
+            contact: {
+                firstName: "Marthe",
+                lastName: "Tchoumi",
+                whatsapp: "+237677550019",
+                email: "m.tchoumi@example.com",
+                period: "Après-midi"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Akwa"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "STUDIO",
+                furnitureType: "FURNISHED",
+                rooms: "1",
+                parkings: "0",
+                area: 32,
+                amenities: ["waterMeter", "electricityMeter"],
+                price: 130000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12
+            }
+        },
+        // #738: the search mandates of the new proposal-card samples on mandates 203 / 314 / 319 (the agent's own
+        // clients: their cards link to their search mandate page). No card on index.html: opened by URL only.
+        231: {
+            party: "client",
+            createdAt: -18,
+            initial: { status: "APPROVED", acceptedAt: -18, requestedAt: -16, approvedAt: -14 },
+            contact: {
+                firstName: "Yolande",
+                lastName: "Tchana",
+                whatsapp: "+237699550231",
+                email: "y.tchana@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"],
+                price: 300000,
+                movingPeriod: "WITHIN_1_MONTH",
+                leaseTerm: 12
+            }
+        },
+        232: {
+            party: "client",
+            createdAt: -16,
+            initial: { status: "APPROVED", acceptedAt: -16, requestedAt: -14, approvedAt: -12 },
+            contact: {
+                firstName: "Éric",
+                lastName: "Foning",
+                whatsapp: "+237699550232",
+                email: "e.foning@example.com",
+                period: "Soirée"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"],
+                price: 280000,
+                movingPeriod: "WITHIN_1_MONTH",
+                leaseTerm: 12
+            }
+        },
+        233: {
+            party: "client",
+            createdAt: -20,
+            initial: { status: "APPROVED", acceptedAt: -20, requestedAt: -18, approvedAt: -16 },
+            contact: {
+                firstName: "Pascale",
+                lastName: "Meno",
+                whatsapp: "+237699550233",
+                email: "p.meno@example.com",
+                period: "Après-midi"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"],
+                price: 310000,
+                movingPeriod: "WITHIN_1_MONTH",
+                leaseTerm: 12
+            }
         }
     };
 
@@ -3135,8 +3276,9 @@
     // Visites section. Line 1: the calendar icon, the linked date-and-hour title and the state badge. Line 2:
     // the medium with its type icon, then the countdown while the visit is requested. The title opens the
     // visit; the one CTA is "Confirmer la visite" while requested — a confirmed visit has none. The block
-    // carries the state itself, since the card's header tag is hidden when a visit renders.
-    function fillVisit(box, visit, label, cardAgent, cardHasAgent) {
+    // carries the state itself, since the card's header tag is hidden when a visit renders. #738: `readOnly`
+    // (an ended listing mandate's history) keeps the title link and badge but omits that CTA and its countdown.
+    function fillVisit(box, visit, label, cardAgent, cardHasAgent, readOnly) {
         if (!box) return;
         if (!visit) {
             box.hidden = true;
@@ -3171,7 +3313,7 @@
             }
         }
         var timer = $("[data-visit-timer]", box);
-        if (status === "REQUESTED" && visit.expiresAt) {
+        if (status === "REQUESTED" && visit.expiresAt && !readOnly) {
             var left = Math.max(0, visit.expiresAt - Date.now());
             timer.hidden = false;
             $("[data-visit-left]", box).textContent = window.NpcVisits.formatLeft(left);
@@ -3195,9 +3337,9 @@
             }
         }
         // #630: the requested visit's one CTA; a confirmed, started or completed visit has none — its title
-        // is the way in.
+        // is the way in. #738: read-only history omits the confirm CTA too; the visit's title link stays.
         var link = $("[data-visit-link]", box);
-        if (visit.id && status === "REQUESTED") {
+        if (visit.id && status === "REQUESTED" && !readOnly) {
             link.hidden = false;
             link.href = "visit.html?id=" + encodeURIComponent(visit.id);
             link.textContent = "Confirmer la visite";
@@ -3638,6 +3780,30 @@
             price: 175000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
             comment: "Le client propose 175 000 FCFA par mois.", documents: [],
             initial: { status: "EXPIRED", createdAt: -5, sentAt: -4, deadline: -1, expiredAt: -1 }
+        },
+        // #738: listing 14 (mandate 319, CANCELLED): the expired offer of accepted match 19 and the
+        // still-with-agent offer of accepted match 20 — their history cards keep the offer box read-only, with no
+        // *Ouvrir et transmettre*. Read from the listing side only (selfA false) so #737's search-mandate activity
+        // fixtures (204's 18 offres; 231–233) stay unchanged; the card carries each offer through its received box.
+        8050: {
+            matchId: "19", searchMandateId: "204", listingMandateId: "319", listingId: "14",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Denise Nkolo",
+            price: 275000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 275 000 FCFA par mois, bail de 12 mois.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -31, submittedAt: -30, buyerApprovedAt: -30, forwardedAt: -29,
+                transmittedAt: -29, ownerDeadline: -22, expiresAt: -22 }
+        },
+        8051: {
+            matchId: "20", searchMandateId: "231", listingMandateId: "319", listingId: "14",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Yolande Tchana", ownerName: "Denise Nkolo",
+            price: 280000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "WITH_AGENT", createdAt: -20, submittedAt: -19, buyerApprovedAt: -18, forwardedAt: -18,
+                transmittedAt: -18, deadline: 3 }
         }
     };
 
@@ -4013,6 +4179,8 @@
     var RECEIVED_OFFER_STATES = {
         WITH_AGENT: "to-send",
         WITH_OWNER: "with-owner",
+        // #738: the closed mandate's history card reads its accepted offer with the approved state.
+        ACCEPTED: "approved",
         OWNER_APPROVED: "approved",
         OWNER_REFUSED: "refused",
         CLOSED_BY_ACCEPTANCE: "closed-by-acceptance",
@@ -4277,7 +4445,19 @@
             { id: "2081", mandateId: "208", client: "Carine Ndongo", sentAt: -1, answer: "ACCEPTED", answeredAt: -1,
                 offer: { id: "8012", status: "OWNER_REFUSED" } },
             { id: "2091", mandateId: "209", client: "Rodrigue Essomba", sentAt: -6, answer: "REJECTED", answeredAt: -5,
-                reason: "PRICE" }
+                reason: "PRICE" },
+            // #738: an active listing mandate shows every sent proposal. A waiting one (own and another agent's),
+            // a refused one with no answer date (Envoyé le …), an expired one (Envoyé le …, sans réponse) and
+            // another agent's refused and expired clients keep their agent card.
+            { id: "2101", mandateId: "231", client: "Yolande Tchana", sentAt: -2 },
+            { id: "2102", otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
+                sentAt: -2 },
+            { id: "2103", otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
+                sentAt: -5, answer: "REJECTED", answeredAt: -4 },
+            { id: "2104", otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
+                sentAt: -8, status: "EXPIRED" },
+            { id: "2111", mandateId: "232", client: "Éric Foning", sentAt: -9, status: "EXPIRED" },
+            { id: "2121", mandateId: "233", client: "Pascale Meno", sentAt: -4, answer: "REJECTED" }
         ],
         // v2 (#258): the sale of the seller's villa (mandate 301, its listing published by ?listing=published): the
         // two buyers whose search closes with it are the closing wizard's candidates; another agent's buyer is only
@@ -4287,6 +4467,35 @@
             { id: "3041", mandateId: "304", client: "Patrice Owona", sentAt: -3, answer: "ACCEPTED", answeredAt: -1 },
             { id: "3022", otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
                 sentAt: -5, answer: "ACCEPTED", answeredAt: -2 }
+        ],
+        // #738: the CLOSED listing mandate 314 (listing 4025, closed on offer 8007): read-only history. Only the
+        // accepted client (Béatrice Ngo, the deal's offer 8007) and the refused one are shown; the proposed and
+        // expired fixtures below are omitted and not counted. Its slim *Offres reçues* list stays unchanged.
+        314: [
+            { id: "9020", mandateId: "313", client: "Béatrice Ngo", sentAt: -51, answer: "ACCEPTED", answeredAt: -49,
+                offer: { id: "8007", status: "ACCEPTED" } },
+            { id: "4026", mandateId: "232", client: "Éric Foning", sentAt: -36, answer: "REJECTED", answeredAt: -34 },
+            { id: "4027", mandateId: "231", client: "Yolande Tchana", sentAt: -20 },
+            { id: "4028", mandateId: "233", client: "Pascale Meno", sentAt: -38, status: "EXPIRED" }
+        ],
+        // #738: the CANCELLED listing mandate 319 with its CANCELLED listing 14 (the observed case: three accepted
+        // matches, an expired offer on match 19). Matches 19 and 20 carry a requested visit and a WITH_AGENT offer —
+        // the fixtures that would show *Confirmer la visite* and *Ouvrir et transmettre* on an active mandate; on
+        // this read-only history neither CTA renders and their visit/offer links stay. Match 21 is another agent's
+        // client; match 22 is refused; the proposed (23) and expired (24) fixtures are omitted and not counted.
+        // Kept at 319 (away from #737's own fixtures); its offers are 8050/8051.
+        319: [
+            { id: "19", mandateId: "204", client: "Sandrine Eboa", sentAt: -32, answer: "ACCEPTED", answeredAt: -30,
+                visit: { id: "7301", in: 2, time: "10h00", type: "IN_PERSON", status: "REQUESTED" },
+                offer: { id: "8050", status: "EXPIRED" } },
+            { id: "20", mandateId: "231", client: "Yolande Tchana", sentAt: -28, answer: "ACCEPTED", answeredAt: -27,
+                offer: { id: "8051", status: "WITH_AGENT" } },
+            { id: "21", otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
+                sentAt: -25, answer: "ACCEPTED", answeredAt: -24 },
+            { id: "22", mandateId: "232", client: "Éric Foning", sentAt: -21, answer: "REJECTED", answeredAt: -19 },
+            { id: "23", mandateId: "233", client: "Pascale Meno", sentAt: -10 },
+            { id: "24", otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
+                sentAt: -15, status: "EXPIRED" }
         ]
     };
 
@@ -4329,15 +4538,19 @@
         return offer;
     }
 
-    // The listing's proposals, as PROPOSED matches with their dates (see initialMatchState), each carrying the
-    // hosted visit attached to it by match id and its newest received offer. PROTOTYPE: ?proposals=none shows the
-    // section's empty state.
+    // The listing's proposals, as PROPOSED / EXPIRED matches with their dates (see initialMatchState), each carrying
+    // the hosted visit attached to it by match id and its newest received offer. PROTOTYPE: ?proposals=none empties
+    // the section; ?proposals=unanswered keeps only the proposed and expired fixtures (to check the ended mandate's
+    // history-neutral empty sentence — they are omitted there and never counted).
     function listingProposalsOf(mandateId) {
-        if (new URLSearchParams(window.location.search).get("proposals") === "none") return [];
-        return (LISTING_PROPOSALS[mandateId] || []).map(function (p) {
+        var params = new URLSearchParams(window.location.search);
+        var proposalsState = params.get("proposals");
+        if (proposalsState === "none") return [];
+        var list = (LISTING_PROPOSALS[mandateId] || []).map(function (p) {
             var match = initialMatchState({ initial: p });
             match.id = p.id;
-            match.status = "PROPOSED";
+            // #738: EXPIRED is a sent status of its own; accepted and refused keep the prototype's PROPOSED + answer.
+            match.status = p.status || "PROPOSED";
             match.otherAgent = !!p.otherAgent;
             match.agent = p.agent || null;
             match.mandateId = p.mandateId;
@@ -4355,27 +4568,42 @@
             }
             return match;
         });
+        if (proposalsState === "unanswered") {
+            list = list.filter(function (m) {
+                return (m.status === "PROPOSED" && !answerOf(m)) || m.status === "EXPIRED";
+            });
+        }
+        return list;
     }
 
-    // #596: the six groups of a listing's client cards, in whose turn it is — production's ProposalGroup order: a
+    function isEndedMandateStatus(status) {
+        return status === "CLOSED" || status === "CANCELLED";
+    }
+
+    // #596 / #738: the groups of a listing's client cards, in whose turn it is — production's ProposalGroup order: a
     // requested visit leads, then an offer waiting for the listing's agent (*À faire*), an offer with the buyer or the
     // owner (*En attente*), a running accepted offer (*Sous offre*), an upcoming or hosted visit, the interested
-    // clients, and the rest (*En attente*).
-    var PROPOSAL_GROUPS = ["requested", "upcoming", "to-do", "interested", "waiting", "under-offer"];
+    // clients, and the rest (*En attente*); #738 adds the read-only *Terminés* group after them, for refused and
+    // expired proposals.
+    var PROPOSAL_GROUPS = ["requested", "upcoming", "to-do", "interested", "waiting", "under-offer", "ended"];
     var PROPOSAL_GROUP_LABELS = {
         requested: "À confirmer",
         upcoming: "Visites à venir",
         "to-do": "À faire",
         interested: "Intéressés",
         waiting: "En attente",
-        "under-offer": "Sous offre"
+        "under-offer": "Sous offre",
+        ended: "Terminés"
     };
 
-    // The card's group, by the first matching rule (production's ListingViews.group): a requested visit leads even
-    // with an offer; then an offer waiting for B, one with the buyer or the owner, a running accepted offer; then the
-    // upcoming or hosted visit, the accepted client, and the rest. An ended offer falls through to the card's visit or
-    // answer, so its line keeps its badge and no action.
+    // The card's group, by the first matching rule (production's ListingViews.group): #738 puts refused and expired
+    // proposals in the final *Terminés* group; then a requested visit leads even with an offer; then an offer waiting
+    // for B, one with the buyer or the owner, a running accepted offer; then the upcoming or hosted visit, the
+    // accepted client, and the rest. An ended offer falls through to the card's visit or answer, so its line keeps
+    // its badge and no action.
     function proposalGroupOf(m, offer) {
+        // #738: refused and expired proposals are history, after the live groups.
+        if (answerOf(m) === "REJECTED" || m.status === "EXPIRED") return "ended";
         var visit = m.visit;
         var visitStatus = visit ? (visit.status || "REQUESTED") : null;
         if (visitStatus === "REQUESTED") return "requested";
@@ -4389,31 +4617,46 @@
     }
 
     // A group's own order, as production's compare: the soonest visit first while one must come or be confirmed; the
-    // latest answer first elsewhere.
+    // latest answer first elsewhere (the refused answer's date, else the sent date; an expired proposal's sent date).
     function proposalGroupKey(m, group) {
         if (group === "requested") return m.visit.expiresAt || m.visit.at;
         if (group === "upcoming") return m.hostedVisit ? m.hostedVisit.at : (m.visit ? m.visit.at : 0);
         return -(m.answeredAt || m.sentAt || 0);
     }
 
-    // A landlord's mandate page, its listing published: who the listing was sent to (its Propositions), grouped by
-    // whose turn it is. A refused one is only counted, in the line.
+    // A landlord's mandate page, once approved: who the listing was sent to (its proposals), grouped by whose turn it
+    // is. #738: on an active mandate every sent proposal is a card; an ended one shows only accepted and refused cards.
     var PROPOSAL_TAGS = {
         VISIT: ANSWER_TAGS.VISIT,
         ACCEPTED: ANSWER_TAGS.ACCEPTED,
+        REJECTED: ANSWER_TAGS.REJECTED,
+        EXPIRED: ["Expirée", "warning"],
         NONE: ["En attente", "neutral"]
     };
 
-    function renderListingProposals(box, mandateId, published, endedOffer) {
+    // #738: `hasListing` is the mandate's listing existence whatever its status; the section needs an approved
+    // listing mandate with a listing, and only the ended one is read-only.
+    function renderListingProposals(box, mandateId, hasListing, endedOffer) {
         if (!box) return;
-        box.hidden = !published;
+        var state = stateOf(mandateId);
+        var listed = hasListing && state.approvedAt != null;
+        box.hidden = !listed;
         if (box.hidden) return;
+        var readOnly = isEndedMandateStatus(state.status);
         var params = new URLSearchParams(window.location.search);
         // #596: the approved offers- and visits-unavailable states. A failed read leaves the cards without that
         // information — no offer lines, or no visits — and the section says so; it never reads as an empty list.
         var offersUnavailable = params.get("offers") === "unavailable";
         var visitsUnavailable = params.get("visits") === "unavailable";
         var matches = listingProposalsOf(mandateId);
+        // #738: on an ended mandate only answered proposals are history: proposed and expired are omitted and not
+        // counted anywhere in the section.
+        if (readOnly) {
+            matches = matches.filter(function (m) {
+                var answer = answerOf(m);
+                return answer === "ACCEPTED" || answer === "VISIT" || answer === "REJECTED";
+            });
+        }
         // #519 / #596: the ended offer of a fallen-through deal stays on its client's card — badge Sans suite and
         // declaration date — matched by its search mandate, as the search page matches it by its match id.
         if (endedOffer) {
@@ -4430,18 +4673,25 @@
                 m.hostedVisit = null;
             }
         });
-        $("[data-proposals-empty]", box).hidden = matches.length > 0;
+        var empty = $("[data-proposals-empty]", box);
+        empty.hidden = matches.length > 0;
+        // #738: an ended mandate's empty sentence is history-neutral — it makes no promise that the listing will
+        // appear for matching searches; an active listing keeps the existing wording until a proposal is sent.
+        empty.textContent = readOnly
+            ? "Ce mandat s'est terminé sans proposition acceptée ou refusée."
+            : "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.";
         var offersAlert = $("[data-proposals-offers-unavailable]", box);
         offersAlert.hidden = !offersUnavailable;
         if (offersUnavailable) {
-            $("[data-proposals-offers-reload]", offersAlert).href = "mandate.html?id=" + encodeURIComponent(mandateId) +
-                "&listing=published";
+            var reload = "mandate.html?id=" + encodeURIComponent(mandateId);
+            if (params.get("listing")) reload += "&listing=" + encodeURIComponent(params.get("listing"));
+            $("[data-proposals-offers-reload]", offersAlert).href = reload;
         }
         $("[data-proposals-visits-unavailable]", box).hidden = !visitsUnavailable;
 
-        var shown = matches.filter(function (m) {
-            return answerOf(m) !== "REJECTED";
-        }).sort(function (a, b) {
+        // #738: no refused/expired filter and no outcomes line any more — every sent proposal is a card (or was
+        // omitted above on an ended mandate).
+        var shown = matches.slice().sort(function (a, b) {
             var groupA = proposalGroupOf(a, a.offer);
             var groupB = proposalGroupOf(b, b.offer);
             return PROPOSAL_GROUPS.indexOf(groupA) - PROPOSAL_GROUPS.indexOf(groupB) ||
@@ -4458,6 +4708,7 @@
             var offer = m.offer || null;
             var fallThrough = !!offer && offer.closeReason === "FALL_THROUGH";
             var answer = answerOf(m) || "NONE";
+            var expired = m.status === "EXPIRED";
             var visit = answer === "VISIT" ? m.visit : null;
             var hosted = m.hostedVisit;
             var key = m.id || (visit && visit.id) || m.mandateId || "other-" + index;
@@ -4469,7 +4720,7 @@
             var row = $("[data-proposal-link]", item);
             if (m.otherAgent) {
                 // Another agent's client: no link to a mandate the agent can't open. Only his received offer may name
-                // him; without one he stays anonymous.
+                // him; without one he stays anonymous. #738: the same for every shown sent status.
                 var plain = document.createElement("span");
                 plain.setAttribute("data-proposal-client", "");
                 plain.textContent = (offer && offer.buyerName) || "Client d'un autre agent";
@@ -4484,27 +4735,39 @@
                 tag.hidden = true;
             } else {
                 tag.hidden = false;
-                var t = PROPOSAL_TAGS[answer] || PROPOSAL_TAGS.NONE;
+                var t = expired ? PROPOSAL_TAGS.EXPIRED : (PROPOSAL_TAGS[answer] || PROPOSAL_TAGS.NONE);
                 tag.textContent = t[0];
                 tag.className = "status-tag status-tag--" + t[1];
             }
-            var summary = "Envoyé le " + formatShortDate(m.sentAt);
-            if (m.answeredAt && !visit && !hosted) {
-                summary += " · intéressé le " + formatShortDate(m.answeredAt);
+            // #738: a refused card reads "Refusé le <date>" from its answer date, else "Envoyé le <date>"; an expired
+            // one keeps "Envoyé le <date>, sans réponse". The date never breaks inside itself at 390 px.
+            var sentText = "Envoyé le " + tightDate(formatShortDate(m.sentAt));
+            var summary;
+            if (answer === "REJECTED") {
+                summary = m.answeredAt ? "Refusé le " + tightDate(formatShortDate(m.answeredAt)) : sentText;
+            } else if (expired) {
+                summary = sentText + ", sans réponse";
+            } else {
+                summary = sentText;
+                if (m.answeredAt && !visit && !hosted) {
+                    summary += " · intéressé le " + tightDate(formatShortDate(m.answeredAt));
+                }
             }
             $("[data-proposal-summary]", item).textContent = summary;
             // #596: only another agent's client may be named by his received offer; an own client's visit keeps the
-            // card's own name (his offer's buyer is always him, but never assume it).
+            // card's own name (his offer's buyer is always him, but never assume it). #738: on an ended mandate the
+            // visit stays readable (title link) but shows no *Confirmer la visite* CTA nor its countdown.
             fillVisit($("[data-proposal-visit]", item), visit,
                 (m.otherAgent && offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client),
-                m.agent);
+                m.agent, false, readOnly);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
             // #630: the client's newest received offer as a `.match-fragment`, the search card's layout, gated on
             // the client being interested (ACCEPTED — answerOf's ACCEPTED, a visit asked included): a sent,
             // unanswered client shows neither fragment. With no offer the empty « Aucune offre » fragment shows
             // (message only on B's side, never a CTA); a failed offers read shows no fragment at all — an error is
             // never "Aucune offre". Row 1 the linked number and B's badge, row 2 the compact price and the date;
-            // *Ouvrir et transmettre* once, only while the offer waits for the listing's agent (À faire).
+            // *Ouvrir et transmettre* once, only while the offer waits for the listing's agent (À faire) on an active
+            // mandate — #738 keeps the offer box and its link on an ended mandate too, without the CTA.
             var interested = answer === "ACCEPTED" || answer === "VISIT";
             var offerBox = $("[data-proposal-offer]", item);
             var offerHead = $("[data-match-offer-head]", offerBox);
@@ -4530,9 +4793,9 @@
                 offerPill.className = "status-tag status-tag--" + offerTagText[1];
                 $("[data-match-offer-price]", offerBox).textContent = offerAmount(offer, true);
                 $("[data-match-offer-date]", offerBox).textContent = " · " + (fallThrough
-                    ? "sans suite le " + formatShortDate(offer.closedAt)
-                    : matchOfferDateText(offer));
-                send.hidden = offer.status !== "WITH_AGENT";
+                    ? "sans suite le " + tightDate(formatShortDate(offer.closedAt))
+                    : tightDate(matchOfferDateText(offer)));
+                send.hidden = readOnly || offer.status !== "WITH_AGENT";
                 if (!send.hidden) {
                     send.href = offerLink.href;
                     send.setAttribute("aria-label", "Ouvrir et transmettre l'offre n° " + offerNumber(offer.id));
@@ -4545,7 +4808,8 @@
                 var ownInfo = m.otherAgent && m.agent ? coBrokerageOf(mandateId) : null;
                 fillCoBrokerageHighlight(ownCoBrokerage, ownInfo, "Votre co-courtage");
             }
-            // Another agent's client: their agent sits in the standard footer, at the bottom of the card.
+            // Another agent's client: their agent sits in the standard footer, at the bottom of the card, for every
+            // shown sent status (#738).
             var agentCard = $("[data-agent-card]", item);
             agentCard.hidden = !(m.otherAgent && m.agent);
             if (m.otherAgent && m.agent) {
@@ -4554,18 +4818,6 @@
             }
             return item;
         }, "matches__group-title");
-
-        // The outcomes line keeps only what the cards hide: refused and expired.
-        var refused = matches.filter(function (m) {
-            return answerOf(m) === "REJECTED";
-        }).length;
-        var expired = countMatches(matches, "EXPIRED");
-        var outcomes = [];
-        if (refused) outcomes.push(refused + (refused > 1 ? " refusés" : " refusé"));
-        if (expired) outcomes.push(expired + " sans réponse");
-        var line = $("[data-proposal-outcomes]", box);
-        line.hidden = outcomes.length === 0;
-        line.textContent = outcomes.join(" · ");
     }
 
     // PROTOTYPE: a published listing's audience, by mandate id — the page views of its public page
@@ -4579,18 +4831,21 @@
     // samples, whatever the listing's status: the clients it interested, its visits and the offers it received
     // (ListingStats: interested, upcomingVisits + completedVisits, offers). 4025 is 314's rented listing (the deal
     // closed on offer 8007), 4026 is 316's cancelled listing (#35 / listing #14: one interested client, no visit,
-    // no received offer).
+    // no received offer); #738's 319 / listing 14 keeps its three accepted clients and its one offer to follow.
     var LISTING_STATS_SAMPLES = {
         "4025": { interested: 1, visits: 1, offers: 1 },
-        "4026": { interested: 1, visits: 0, offers: 0 }
+        "4026": { interested: 1, visits: 0, offers: 0 },
+        "14": { interested: 3, visits: 0, offers: 1 }
     };
 
     // #737: the listing of a CLOSED or CANCELLED listing mandate sample. Production reads the mandate's listing
     // whatever its status (no longer only PUBLISHED): 314's deal took its listing 4025 off the market (RENTED);
-    // 316's landlord cancelled its listing 4026. ?listing=none hides it (an ended mandate with no listing).
+    // 316's landlord cancelled its listing 4026; #738's 319 has its cancelled listing 14.
+    // ?listing=none hides it (an ended mandate with no listing).
     var ENDED_LISTING_SAMPLES = {
         "314": { id: "4025", mandateId: "314", status: "RENTED" },
-        "316": { id: "4026", mandateId: "316", status: "CANCELLED" }
+        "316": { id: "4026", mandateId: "316", status: "CANCELLED" },
+        "319": { id: "14", mandateId: "319", status: "CANCELLED" }
     };
 
     // A listing's line: "128 vues · 2 intéressés · 3 visites · 2 offres" — one stats read model for the mandate
@@ -5780,6 +6035,8 @@
 
         function renderListing(state) {
             var show = canList(id);
+            // #632: *L'annonce* stays a signed active listing mandate's (APPROVED, UNDER_OFFER); an ended mandate
+            // gains no card, image, ownership or action.
             listingSection.hidden = !show;
             var listing = show ? listingCardOf(id) : null;
             var published = !!listing && listing.status === "PUBLISHED";
@@ -5788,12 +6045,15 @@
             var statsText = listingStatsText(state);
             statsLine.hidden = !statsText;
             $("[data-listing-stats-text]", statsLine).textContent = statsText;
-            if (!show) {
-                // Closed or cancelled: its Propositions go with the listing
-                $("[data-listing-proposals]").hidden = true;
-                return;
-            }
-            renderListingProposals($("[data-listing-proposals]"), id, published, fallThroughOffer);
+
+            // #738: a LISTING mandate approved at least once keeps its *Suivi des correspondances* whatever its
+            // later status and its listing's status, whenever it has a listing. An ended mandate (CLOSED, CANCELLED)
+            // renders it read-only, with no *L'annonce* card; without a listing or cancelled before approval it is
+            // left out. (#737 passes the rendered state in; use it rather than re-reading the fixture.)
+            var hasListing = show ? !!listing
+                : state.approvedAt != null && !!(listingOf(id) || state.closedListingId);
+            renderListingProposals($("[data-listing-proposals]"), id, hasListing, fallThroughOffer);
+            if (!show) return;
             var action = $("[data-listing-action]", listingSection);
             var empty = $("[data-listing-empty]", listingSection);
             var card = $("[data-listing-card]", listingSection);

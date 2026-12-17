@@ -110,6 +110,18 @@
     fit, and the existing "un autre agent" footer. Prototype switches: ?matches=stayed-only, ?matches=stayed-empty,
     ?matches=empty, ?matches=partial (unreadable fallback for every stayed card). No new component, variant, token or
     CSS.
+    #738 (prototype delta; production renders the cards server-side): a LISTING mandate approved at least once keeps
+    its *Suivi des correspondances* whatever its later status (APPROVED, UNDER_OFFER, CLOSED, CANCELLED) and its
+    listing's status (published, draft, rented, sold, cancelled, expired), whenever it has a listing. On an active
+    mandate (APPROVED, UNDER_OFFER) every sent proposal is a card — PROPOSED (En attente), ACCEPTED (Intéressé),
+    REJECTED (Refusé, neutral) and EXPIRED (Expirée, warning) — and REJECTED and EXPIRED sit in a final *Terminés*
+    group after the live groups, newest answer first; a refused card reads "Refusé le <date>" (else "Envoyé le
+    <date>"), an expired one "Envoyé le <date>, sans réponse". The listing section's outcomes line is gone. On a
+    CLOSED or CANCELLED mandate the section is read-only history: only ACCEPTED and REJECTED cards, PROPOSED and
+    EXPIRED omitted and not counted, no *Confirmer la visite*, *Ouvrir et transmettre* or scheduling CTA, while the
+    visit, offer and own search-mandate links remain; an ended mandate with nothing shown reads the history-neutral
+    empty sentence. The cancelled and closed samples are 319 (listing 14 cancelled) and 314 (listing 4025); 320 is
+    cancelled before approval (no section). Prototype switches: ?proposals=none, ?proposals=unanswered.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -199,14 +211,17 @@
         back to the first accepted property.
         PROTOTYPE: visit.js's visits 7001 (match 9001), 7004 (match 9004) and 7019 (match 9006, in video), as changed
         on visit.html.
-      - A landlord's published listing (Actif, LISTING) says how many clients it interested, like the Espace
-        agent's card ("2 intéressés", #659); ?id=203&listing=published shows it. Its Propositions are one card
-        per client, grouped by whose turn it is: À confirmer, Visites à venir, À faire, Intéressés, En attente,
-        Sous offre (#596), the visit they asked for inside it and the client's newest received offer on its card —
-        linked number and B's badge above, compact price and date below, Ouvrir et transmettre in À faire. The
-        separate Offres reçues thread and its panels are gone from a published or under-offer listing; a CLOSED
-        listing mandate keeps the closed panel and a slim Offres reçues list (?id=314). The small outcomes line
-        counts the refused clients, so the page has no separate Visites section.
+      - A landlord's listing mandate approved at least once (LISTING) says how many clients it interested while its
+        listing is published, like the Espace agent's card ("2 intéressés", #659); ?id=203&listing=published shows
+        it. Its Suivi des correspondances follows the mandate whatever its later status and its listing's status,
+        whenever it has a listing (#738): an active mandate shows every sent proposal as one card, grouped by whose
+        turn it is: À confirmer, Visites à venir, À faire, Intéressés, En attente, Sous offre (#596), then Terminés
+        for refused and expired ones (#738), the visit they asked for inside it and the client's newest received
+        offer on its card — linked number and B's badge above, compact price and date below, Ouvrir et transmettre
+        in À faire on an active mandate. A CLOSED or CANCELLED mandate shows read-only history: accepted and refused
+        cards only, no CTAs. The separate Offres reçues thread and its panels are gone from a published or
+        under-offer listing; a CLOSED listing mandate keeps the closed panel and a slim Offres reçues list (?id=314).
+        The page has no separate Visites section.
     PROTOTYPE: ?id=201, 202, 203 or 204 (an active search with matches; 201 gets its own once signed), or 101, 102 and 103 once accepted on index.html; any other mandate shows the
     locked view. The statuses are kept in the session (KEYS.mandates), and "Simuler la signature" stands for the
     client signing the contract. The closing wizard has its own page: mandate/close.html?id=203&amp;listing=published
@@ -631,23 +646,25 @@
                     mandate's only: a SEARCH mandate's page hides it (and its Modifier link).
                 -->
                 <!--
-                    A landlord's mandate, its listing published: the clients the listing was sent to
-                    (GET /v1/matches?listing-id=), where a search has its Suivi des correspondances. One card per
-                    client who didn't refuse it, opening the search's mandate page where the match is handled. #596:
-                    the cards are grouped by whose turn it is — À confirmer · Visites à venir · À faire · Intéressés ·
-                    En attente · Sous offre — and each carries its client's newest received offer in the shipped
-                    .match__offer box: the linked number and B's badge above, the compact price and the date below, and
-                    *Ouvrir et transmettre* while the offer waits for the listing's agent (À faire). A client who
-                    asked for a visit has its details and action in the same card. A refused one isn't listed. A
-                    client of another agent's search is not a link: that agent's mandate is protected, neither its
-                    client nor its mandate shown; only its received offer may name him, otherwise it reads "Client
-                    d'un autre agent". #427: that card also carries the listing agent's own highlighted co-brokerage
-                    block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the
-                    visit info, the rate as the leading figure; an own client's card shows none. The visit another
-                    agent hosts on the listing sits inside its own match's card: its slot, its type and "En cours" once
-                    checked in, never A's customer, note, code, address, report or feedback, and no visit-page link. A
-                    hosted visit with no proposal card (a listing no longer published, a lingering check-in) isn't
-                    shown here; the Espace agent still lists it.
+                    #738: a landlord's mandate approved at least once keeps its *Suivi des correspondances*
+                    (GET /v1/matches?listing-id=) whatever its later status and its listing's status, whenever it has
+                    a listing. An active mandate shows every sent proposal as a card; an ended one (CLOSED, CANCELLED)
+                    shows read-only history — only ACCEPTED and REJECTED cards, no CTAs, their visit, offer and own
+                    search-mandate links kept. The cards are grouped by whose turn it is — À confirmer · Visites à
+                    venir · À faire · Intéressés · En attente · Sous offre · Terminés — and each carries its client's
+                    newest received offer in the shipped .match__offer box: the linked number and B's badge above, the
+                    compact price and the date below, and *Ouvrir et transmettre* while the offer waits for the
+                    listing's agent (À faire), on an active mandate only. A client of another agent's search is not a
+                    link: that agent's mandate is protected, neither its client nor its mandate shown; only its
+                    received offer may name him, otherwise it reads "Client d'un autre agent", and the agent's card
+                    stays for every shown status. #427: that card also carries the listing agent's own highlighted
+                    co-brokerage block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title,
+                    above the visit info, the rate as the leading figure; an own client's card shows none. The visit
+                    another agent hosts on the listing sits inside its own match's card: its slot, its type and "En
+                    cours" once checked in, never A's customer, note, code, address, report or feedback, and no
+                    visit-page link. A hosted visit with no proposal card isn't shown here; the Espace agent still
+                    lists it. The refused/unanswered outcomes line is gone (#738): each proposal is either a card or
+                    deliberately left out on an ended mandate.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
@@ -667,7 +684,6 @@
                         <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
                     </div>
                     <ul class="assignments" data-proposals-list></ul>
-                    <p class="match__outcomes" hidden data-proposal-outcomes></p>
                     <p class="assignments__empty" hidden data-proposals-empty>
                         Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
                         recherche correspond.
