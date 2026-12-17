@@ -118,6 +118,7 @@ class MandateMapper {
             availableFrom = entity.availableFrom,
             expat = MandateNationality.isExpat(entity.nationality, tenantCountry),
             contractId = entity.contractId,
+            closedAt = entity.closedAt,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
         )

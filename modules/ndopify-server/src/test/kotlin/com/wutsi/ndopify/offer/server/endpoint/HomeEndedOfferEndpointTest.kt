@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 /**
  * The agent home's ended offers (`GET /v1/offers/home`): every ended outcome whose ending date is within the
- * configured default 3-day grace window, beside the live offers, summaries only. Buyer-side endings stay the search
+ * configured default 7-day grace window, beside the live offers, summaries only. Buyer-side endings stay the search
  * agent's alone; own-inventory offers appear in sent only.
  */
 @Sql(
@@ -34,8 +34,8 @@ class HomeEndedOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val sent = home(20).sent
         val sentById = sent.associateBy { it.id }
 
-        val expectedEnded = listOf(7101L, 7102L, 7103L, 7104L, 7105L, 7106L, 7107L, 7108L, 7110L) +
-            (7201L..7208L).toList()
+        val expectedEnded = listOf(7101L, 7102L, 7103L, 7104L, 7105L, 7106L, 7107L, 7108L, 7110L, 7111L, 7112L) +
+            (7201L..7208L).toList() + 7210L
         assertTrue(sentById.keys.containsAll(expectedEnded))
         assertEquals(OfferStatus.BUYER_REFUSED, sentById[7101L]!!.status)
         assertEquals(OfferStatus.WITHDRAWN, sentById[7102L]!!.status)
@@ -46,6 +46,9 @@ class HomeEndedOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(OfferStatus.EXPIRED, sentById[7107L]!!.status)
         assertEquals(OfferStatus.EXPIRED, sentById[7108L]!!.status)
         assertEquals(OfferStatus.EXPIRED, sentById[7110L]!!.status)
+        assertEquals(OfferStatus.BUYER_REFUSED, sentById[7111L]!!.status)
+        assertEquals(OfferStatus.BUYER_REFUSED, sentById[7112L]!!.status)
+        assertEquals(OfferStatus.OWNER_REFUSED, sentById[7210L]!!.status)
         // Live sent offers stay beside the ended ones
         assertEquals(
             listOf(7004L, 7003L, 7002L, 7001L, 5002L, 5001L),
@@ -55,14 +58,16 @@ class HomeEndedOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         userId = 12L // Agent 30, the listing's agent
         val received = home(30).received
         assertEquals(
-            listOf(7205L, 7204L, 7203L, 7202L, 7201L, 7108L, 7106L, 7105L, 7104L, 7103L, 7002L),
+            listOf(7210L, 7205L, 7204L, 7203L, 7202L, 7201L, 7108L, 7106L, 7105L, 7104L, 7103L, 7002L),
             received.map { it.id },
         )
         assertTrue(
-            received.none { it.id in listOf(7206L, 7207L, 7208L, 7209L, 7101L, 7102L, 7107L, 7109L, 7110L) },
+            received.none {
+                it.id in listOf(7206L, 7207L, 7208L, 7209L, 7101L, 7102L, 7107L, 7109L, 7110L, 7111L, 7112L)
+            },
         )
         assertTrue(home(20).received.none { it.id == 7110L })
-        // 7109 is 4 days old and 7209 is 4 days old: outside the default 3-day window
+        // 7109 and 7209 are 8 days old: outside the default 7-day window
         assertFalse(home(20).sent.any { it.id == 7109L || it.id == 7209L })
         assertFalse(home(30).received.any { it.id == 7209L })
     }
@@ -81,15 +86,27 @@ class HomeEndedOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `AC4 - the default 3-day window includes recent endings and excludes older ones`() {
+    fun `AC4 - the default 7-day window includes recent endings and excludes older ones`() {
         val sent = home(20).sent.map { it.id }
-        assertTrue(sent.containsAll(listOf(7101L, 7102L, 7107L, 7108L, 7201L, 7203L)))
+        assertTrue(sent.containsAll(listOf(7101L, 7102L, 7107L, 7108L, 7111L, 7112L, 7201L, 7203L)))
         assertFalse(sent.any { it == 7109L || it == 7209L })
 
         userId = 12L
         val received = home(30).received.map { it.id }
-        assertTrue(received.containsAll(listOf(7103L, 7108L, 7201L, 7202L, 7204L)))
+        assertTrue(received.containsAll(listOf(7103L, 7108L, 7201L, 7202L, 7204L, 7210L)))
         assertFalse(received.any { it == 7209L })
+    }
+
+    @Test
+    fun `AC7 - default window keeps an offer ended 5 days ago, drops 8`() {
+        val sent = home(20).sent.map { it.id }
+        assertTrue(sent.contains(7111L))
+        assertFalse(sent.contains(7109L))
+        assertFalse(sent.contains(7209L))
+
+        userId = 12L
+        val received = home(30).received.map { it.id }
+        assertFalse(received.contains(7209L))
     }
 
     @Test

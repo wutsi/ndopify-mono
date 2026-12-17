@@ -36,6 +36,13 @@ class MandateRulesTest {
         )
         assertEquals(setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL), MandateRules.EDITABLE)
         assertEquals(MandateRules.ACTIVE + MandateStatus.CLOSED + MandateStatus.CANCELLED, MandateRules.SHOWN)
+        assertEquals(setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED), MandateRules.ENDED)
+    }
+
+    @Test
+    fun `closed words`() {
+        assertEquals("Clôturé le", MandateRules.closedWord(MandateStatus.CLOSED))
+        assertEquals("Annulé le", MandateRules.closedWord(MandateStatus.CANCELLED))
     }
 
     @Test

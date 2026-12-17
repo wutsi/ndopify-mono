@@ -59,6 +59,8 @@ data class MandateSummary(
     val expat: Boolean = false,
 
     val contractId: String? = null,
+    /** When the mandate closed or was cancelled; null while it is active. */
+    val closedAt: Date? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
 )

@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.body
+import java.time.Instant
 
 /**
  * Client for the ndopify-server mandate endpoints (`/v1/mandates`).
@@ -38,6 +39,9 @@ class NdMandateClient(
     companion object {
         /** ndopify-server's maximum page size: the home page folds what it doesn't show, so load as many as allowed. */
         const val ACTIVE_LIMIT = 100
+
+        /** The most ended mandates the home reads: ndopify-server's maximum page size. */
+        const val ENDED_LIMIT = 100
     }
 
     private val rest: RestClient = builder
@@ -101,6 +105,20 @@ class NdMandateClient(
                 uri.path("/v1/mandates").queryParam("agent-id", agentId)
                 MandateRules.ACTIVE.forEach { uri.queryParam("status", it) }
                 uri.queryParam("limit", ACTIVE_LIMIT).build()
+            }
+            .retrieve()
+            .body<SearchMandateResponse>()
+            ?.mandates
+            ?: emptyList()
+
+    /** The agent's mandates that ended ([MandateRules.ENDED]) at or after [closedFrom], at most [ENDED_LIMIT]. */
+    fun ended(agentId: Long, closedFrom: Instant): List<MandateSummary> =
+        rest.get()
+            .uri { uri ->
+                uri.path("/v1/mandates").queryParam("agent-id", agentId)
+                MandateRules.ENDED.forEach { uri.queryParam("status", it) }
+                uri.queryParam("closed-from", closedFrom)
+                uri.queryParam("limit", ENDED_LIMIT).build()
             }
             .retrieve()
             .body<SearchMandateResponse>()

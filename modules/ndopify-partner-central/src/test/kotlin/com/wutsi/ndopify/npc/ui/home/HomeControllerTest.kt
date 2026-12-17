@@ -28,6 +28,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.ASSIGNMENT
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.MANDATE
@@ -97,30 +98,36 @@ class HomeControllerTest {
         doReturn(AssignmentViewsTest.NOW).whenever(clock).millis()
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(any())
         doReturn(emptyList<MandateSummary>()).whenever(mandateClient).active(any())
+        doReturn(emptyList<MandateSummary>()).whenever(mandateClient).ended(any(), any())
         doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(any(), any(), any(), anyOrNull(), anyOrNull())
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
         doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
-        controller = HomeController(
-            currentAgent,
-            kycClient,
-            assignmentClient,
-            mandateClient,
-            listingClient,
-            visitClient,
-            customerClient,
-            agentClient,
-            offerClient,
-            locationClient,
-            tenantContext,
-            clock,
-            parallel,
-        )
-        mvc = MockMvcBuilders.standaloneSetup(controller)
-            .setControllerAdvice(HttpClientErrorHandler(mock()))
-            .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
-            .build()
+        controller = buildController()
+        mvc = buildMvc(controller)
     }
+
+    private fun buildController(endedDays: Long = 7L): HomeController = HomeController(
+        currentAgent,
+        kycClient,
+        assignmentClient,
+        mandateClient,
+        listingClient,
+        visitClient,
+        customerClient,
+        agentClient,
+        offerClient,
+        locationClient,
+        tenantContext,
+        clock,
+        parallel,
+        endedDays,
+    )
+
+    private fun buildMvc(controller: HomeController): MockMvc = MockMvcBuilders.standaloneSetup(controller)
+        .setControllerAdvice(HttpClientErrorHandler(mock()))
+        .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+        .build()
 
     @AfterEach
     fun closeParallel() = parallel.close()
@@ -709,13 +716,124 @@ class HomeControllerTest {
         verify(mandateClient, never()).active(any())
     }
 
+    // Terminés (#732)
+
+    private fun closedMandate(id: Long, status: MandateStatus = MandateStatus.CLOSED, closedAt: Date? = Date(AssignmentViewsTest.NOW - 86_400_000L)) =
+        assigned.copy(id = id, status = status, closedAt = closedAt)
+
+    private fun ended(vararg mandates: Mandate) {
+        doReturn(mandates.map { MandateSummariesTest.summary(it) })
+            .whenever(mandateClient).ended(AGENT.id, HomeGrace.from(AssignmentViewsTest.NOW, 7))
+    }
+
+    @Test
+    fun `AC5 - fold label and preview count active mandates only`() {
+        active(*(201L..206L).map { assigned.copy(id = it) }.toTypedArray())
+        ended(closedMandate(301), closedMandate(302, MandateStatus.CANCELLED, Date(AssignmentViewsTest.NOW - 2 * 86_400_000L)))
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        assertEquals(5, mandates(result).size)
+        assertEquals(1, foldedMandates(result).size)
+        assertEquals("Voir l'autre mandat", model(result)["foldedMandatesLabel"])
+        assertEquals(listOf(301L, 302L), endedMandates(result).map { it.id })
+        assertEquals(7L, model(result)["endedDays"])
+    }
+
+    @Test
+    fun `AC9 - configured days drive every cutoff and the copy`() {
+        val fiveDayMvc = buildMvc(buildController(5L))
+
+        val result = fiveDayMvc.perform(get("/")).andReturn()
+
+        assertEquals(5L, model(result)["endedDays"])
+        verify(visitClient).search(
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(AssignmentViewsTest.NOW, 5),
+        )
+        verify(mandateClient).ended(AGENT.id, HomeGrace.from(AssignmentViewsTest.NOW, 5))
+    }
+
+    @Test
+    fun `AC8 - visits read uses the configured cutoff`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val fiveDaysAgo = VisitFixtures.expired().copy(
+            id = 7010,
+            createdAt = VisitFixtures.date("2026-10-25T10:00:00Z"),
+            requestedAt = VisitFixtures.date("2026-10-31T10:00:00Z"),
+        )
+        val eightDaysAgo = VisitFixtures.expired().copy(
+            id = 7011,
+            createdAt = VisitFixtures.date("2026-10-22T10:00:00Z"),
+            requestedAt = VisitFixtures.date("2026-10-28T10:00:00Z"),
+        )
+        stubVisits(listOf(VisitFixtures.summary(fiveDaysAgo), VisitFixtures.summary(eightDaysAgo)))
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        verify(visitClient).search(
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(VisitFixtures.NOW, 7),
+        )
+        assertEquals(listOf(7010L), visitCards(result).expired.map { it.id })
+    }
+
+    @Test
+    fun `AC10 - failed ended read leaves Termines out`() {
+        active(assigned)
+        doThrow(ResourceAccessException("timeout")).whenever(mandateClient).ended(any(), any())
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        assertTrue(endedMandates(result).isEmpty())
+        assertEquals(false, model(result)["mandatesUnavailable"])
+        assertEquals(listOf(201L), mandates(result).map { it.id })
+    }
+
+    @Test
+    fun `AC10 - failed active read keeps Termines`() {
+        doThrow(ResourceAccessException("timeout")).whenever(mandateClient).active(any())
+        ended(closedMandate(301))
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        assertTrue(mandates(result).isEmpty())
+        assertEquals(true, model(result)["mandatesUnavailable"])
+        assertEquals(listOf(301L), endedMandates(result).map { it.id })
+    }
+
+    @Test
+    fun `ended mandates customers and locations join the existing reads`() {
+        active(assigned)
+        ended(closedMandate(301).copy(customerId = 777))
+        doReturn(
+            listOf(
+                CustomerSummary(id = 555, party = Party(firstName = "Sandrine", lastName = "Eboa")),
+                CustomerSummary(id = 777, party = Party(firstName = "Blaise", lastName = "Nkoulou")),
+            ),
+        ).whenever(customerClient).search(listOf(555L, 777L))
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        verify(customerClient).search(listOf(555L, 777L))
+        verify(locationClient).locations(
+            listOf(ProfileFixtures.DOUALA, ProfileFixtures.BONAPRISO, ProfileFixtures.AKWA),
+        )
+        assertEquals("Sandrine Eboa", mandates(result).single().clientName)
+        val endedCard = endedMandates(result).single()
+        assertEquals("Blaise Nkoulou", endedCard.clientName)
+        assertEquals("Secteurs" to "Bonapriso, Akwa", endedCard.facts[0])
+        assertEquals(
+            "Clôturé le " + TenantFixtures.FORMATTER.date(Date(AssignmentViewsTest.NOW - 86_400_000L)),
+            endedCard.closedOn,
+        )
+    }
+
     // Visites
 
     private fun visitCards(result: MvcResult) = model(result)["visits"] as VisitCardsView
 
     private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
         doReturn(visits).whenever(visitClient)
-            .search(AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(now))
+            .search(AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(now, 7))
     }
 
     @Test
@@ -738,7 +856,7 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         verify(visitClient).search(
-            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(VisitFixtures.NOW),
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(VisitFixtures.NOW, 7),
         )
         val visits = visitCards(result)
         assertEquals(1, visits.requested.size)
@@ -762,7 +880,7 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         verify(visitClient).search(
-            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(VisitFixtures.NOW),
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(VisitFixtures.NOW, 7),
         )
         val visits = visitCards(result)
         assertEquals(1, visits.requested.size)
@@ -943,6 +1061,9 @@ class HomeControllerTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun foldedMandates(result: MvcResult) = model(result)["foldedMandates"] as List<MandateCardView>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun endedMandates(result: MvcResult) = model(result)["endedMandates"] as List<MandateCardView>
 
     @Suppress("UNCHECKED_CAST")
     private fun assignments(result: MvcResult) = model(result)["assignments"] as List<AssignmentView>

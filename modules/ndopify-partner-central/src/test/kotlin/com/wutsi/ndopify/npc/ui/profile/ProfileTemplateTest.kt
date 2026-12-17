@@ -99,6 +99,7 @@ class ProfileTemplateTest {
                     tenantContext,
                     clock,
                     parallel,
+                    7L,
                 ),
                 ProfileController(currentAgent, mock<NdAgentClient>(), mock<NdPartyClient>(), locationClient, tenantContext),
             )

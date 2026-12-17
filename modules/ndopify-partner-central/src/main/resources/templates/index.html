@@ -23,10 +23,14 @@
   published its activity line (m.stats: interested clients, visits and received offers). A signed search has its
   activity line (m.searchStats: its matching pool, the client's interest, its visits and its offers, kept to one line
   and cut with an ellipsis), none when the stats couldn't be loaded or nothing is left to count.
+  "endedMandates" are the mandates that ended within the configured grace window ("endedDays", the configured days):
+  read-only in one *Terminés* group after the active mandates and their fold, newest closed first, with the neutral
+  status tag and the close date; omitted when empty, and a failed read leaves the group out without a banner. The fold
+  label and the triage counts stay on active mandates only; the empty state shows only when neither group has a card.
   "visits" are the agent's open visits (VisitCardsView: the requests to confirm, then the visits to come grouped by day
-  and folded behind "Voir les N autres visites"), then the expired and completed ones that ended within the 72 h grace
-  window ("visits.expired" Expirées, then "visits.completed" Terminées, newest ended first, each omitted when empty),
-  null for an agent who isn't verified (no section); "visits.unavailable" when they couldn't be loaded, and the
+  and folded behind "Voir les N autres visites"), then the expired and completed ones that ended within the configured
+  grace window ("visits.expired" Expirées, then "visits.completed" Terminées, newest ended first, each omitted when
+  empty), null for an agent who isn't verified (no section); "visits.unavailable" when they couldn't be loaded, and the
   listings/customers failing only leave their line out. Every card opens its visit page (VisitController); the grace
   cards are read-only (no countdown, no confirm/change control). The triage header's *visites à confirmer* and
   *visites aujourd'hui* counts stay on open visits only, and the empty state shows only when every group is empty.
@@ -228,14 +232,15 @@
             </section>
             <!--/* #724: every ended offer (expired, buyer-refused, owner-refused, withdrawn, closed by another
                  acceptance, or an ended accepted deal — Clôturée or Annulée) stays in its group within the server's
-                 grace window (default 3 days), after every live card, with its existing pill and date wording.
+                 configured grace window, after every live card, with its existing pill and date wording.
                  Reçues carries only ended outcomes that reached the listing's agent (owner-stage expiry, owner refusal,
                  competing closure, ended accepted deal); buyer refusal, withdrawal and buyer-stage expiry stay in
-                 Envoyées; own inventory appears once in Envoyées. "liveOfferCount" counts every card shown. */-->
+                 Envoyées; own inventory appears once in Envoyées. "liveOfferCount" counts every card shown.
+                 #732: the intro copy follows "endedDays" (the configured days, mirroring the server's window). */-->
             <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section
                      th:if="${offers != null and (offers.unavailable or !offers.empty)}">
                 <h2 id="home-offers-title">Offres</h2>
-                <p>Les négociations reçues et envoyées. Les offres terminées restent visibles 3 jours après leur&nbsp;fin.</p>
+                <p th:text="|Les négociations reçues et envoyées. Les offres terminées restent visibles ${endedDays} jours après leur fin.|">Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur fin.</p>
 
                 <p class="alert alert--error" role="alert" th:if="${offers.unavailable}" data-home-offers-unavailable>Les offres sont indisponibles pour le moment. Rechargez la page.</p>
 
@@ -412,8 +417,19 @@
                     </ul>
                 </details>
 
+                <!--/* #732: the read-only ended mandates, after the active cards and their fold, newest closed first, not
+                     folded; omitted when empty (or when the ended read failed); no banner. */-->
+                <div class="visit-group" th:if="${!#lists.isEmpty(endedMandates)}" data-mandate-group="ended">
+                    <h3 class="visit-group__title">Terminés</h3>
+                    <ul class="assignments" data-mandate-ended-list>
+                        <th:block th:each="m : ${endedMandates}">
+                            <li th:replace="~{fragments/mandate-card :: endedMandateCard(${m})}"></li>
+                        </th:block>
+                    </ul>
+                </div>
+
                 <p class="assignments__empty" data-mandates-empty
-                   th:attr="hidden=${#lists.isEmpty(mandates) and !mandatesUnavailable} ? null : 'hidden'">
+                   th:attr="hidden=${#lists.isEmpty(mandates) and #lists.isEmpty(endedMandates) and !mandatesUnavailable} ? null : 'hidden'">
                     Aucun mandat en cours : acceptez-en un pour le retrouver ici.
                 </p>
             </section>

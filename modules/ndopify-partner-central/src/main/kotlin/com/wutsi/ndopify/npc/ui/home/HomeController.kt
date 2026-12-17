@@ -42,24 +42,27 @@ import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.client.RestClientException
 import java.time.Clock
+import java.time.Instant
 import java.util.Date
 
 /**
  * The Espace agent (`index.html`), where every agent lands: an invitation to add the photo or the biography while
  * one is missing (the agent doesn't need to see its own profile on each visit), the mandates offered to it
  * ([offers], no section without any), each to accept or decline (see `AssignmentController`), and its mandates in
- * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), its offers received and
- * sent, live and ended within the grace window (*Offres*, [offers]), a landlord's signed one with
- * its listing's status ([listings]) and, once published, its activity ([listingStats]), a signed search with its
- * one-line activity ([mandateStats]), and its visits still open plus the expired and completed ones that ended within
- * the grace window (*Visites*, [visits]). An agent who isn't verified yet gets neither, but a banner leading to the KYC
- * page, worded after its case ([kyc]).
+ * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), and its mandates ended
+ * within the grace window, read-only in *Terminés* ([endedMandates]), its offers received and sent, live and ended
+ * within the grace window (*Offres*, [offers]), a landlord's signed one with its listing's status ([listings]) and,
+ * once published, its activity ([listingStats]), a signed search with its one-line activity ([mandateStats]), and its
+ * visits still open plus the expired and completed ones that ended within the grace window (*Visites*, [visits], the
+ * window sized by [endedDays]). An agent who isn't verified yet gets neither, but a banner leading to the KYC page,
+ * worded after its case ([kyc]).
  */
 @Controller
 class HomeController(
@@ -76,6 +79,7 @@ class HomeController(
     private val tenantContext: TenantContext,
     private val clock: Clock,
     private val parallel: Parallel,
+    @param:Value("\${ndopify.partner-central.home.ended-days}") private val endedDays: Long,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(HomeController::class.java)
@@ -110,6 +114,7 @@ class HomeController(
         model.addAttribute("todayCount", 0)
         if (agent.party.kycStatus == KycStatus.VERIFIED) {
             val now = clock.millis()
+            val endedFrom = HomeGrace.from(now, endedDays)
 
             // On the request thread, before any task: this initialises TenantContext's cache and the formatter.
             val tenant = tenantContext.getTenant()
@@ -118,11 +123,13 @@ class HomeController(
             // Wave 1: the independent reads.
             val openCall = parallel.async { openAssignments(agent, now) }
             val mandatesCall = parallel.async { mandates(agent) }
-            val visitsCall = parallel.async { loadVisits(agent, now) }
+            val endedMandatesCall = parallel.async { endedMandates(agent, endedFrom) }
+            val visitsCall = parallel.async { loadVisits(agent, endedFrom) }
             val coBrokerageCall = parallel.async { loadCoBrokerage() }
             val homeOffersCall = parallel.async { loadHomeOffers(agent) }
             val open = openCall.join()
             val mandates = mandatesCall.join()
+            val ended = endedMandatesCall.join()
             val visits = visitsCall.join()
             val coBrokerage = coBrokerageCall.join()
             val homeOffers = homeOffersCall.join()
@@ -131,7 +138,7 @@ class HomeController(
             val offersCall = parallel.async { offers(agent, open) }
             val mandateStatsCall = parallel.async { mandates?.let { mandateStats(it) } }
             val listingsCall = parallel.async { mandates?.let { listings(agent, it) } }
-            val mandateCustomersCall = parallel.async { mandates?.let { loadMandateCustomers(it) } ?: emptyMap() }
+            val mandateCustomersCall = parallel.async { loadMandateCustomers(mandates.orEmpty() + ended) }
             val visitListingsCall = parallel.async { visits?.let { loadVisitListings(it) } }
             val visitCustomersCall = parallel.async { visits?.let { loadVisitCustomers(it) } ?: emptyMap() }
             val coBrokerageListingsCall = parallel.async { coBrokerage?.let { loadCoBrokerageListings(agent, it) } }
@@ -148,7 +155,7 @@ class HomeController(
             // Wave 3: the two reads that join the rest.
             val namesCall = parallel.async {
                 names(
-                    (offers.orEmpty().map { (_, mandate) -> mandate } + mandates.orEmpty())
+                    (offers.orEmpty().map { (_, mandate) -> mandate } + mandates.orEmpty() + ended)
                         .flatMap { mandate -> listOf(mandate.cityId) + mandate.neighborhoodIds } +
                         visitListings.orEmpty().values.flatMap { list -> listOfNotNull(list.cityId, list.neighborhoodId) } +
                         coBrokerageListings.orEmpty().values.flatMap { list ->
@@ -201,6 +208,8 @@ class HomeController(
                 if (folded.size == 1) "Voir l'autre mandat" else "Voir les ${folded.size} autres mandats",
             )
             model.addAttribute("mandatesUnavailable", mandates == null)
+            model.addAttribute("endedMandates", ended.map(card))
+            model.addAttribute("endedDays", endedDays)
             val visitsView = VisitCards.of(
                 visits,
                 visitListings,
@@ -211,6 +220,7 @@ class HomeController(
                 formatter,
                 agents = visitAgents,
                 back = "/#visits-title",
+                endedFrom = endedFrom,
             )
             model.addAttribute("visits", visitsView)
 
@@ -293,6 +303,19 @@ class HomeController(
         }
 
     /**
+     * The agent's mandates that ended ([MandateRules.ENDED]) at or after [endedFrom], newest closed first; empty
+     * when they can't be had (a secondary read: *Terminés* is simply left out).
+     */
+    private fun endedMandates(agent: Agent, endedFrom: Instant): List<Mandate> =
+        try {
+            val ended = mandateClient.ended(agent.id, endedFrom).map { summary -> MandateSummaries.toMandate(summary) }
+            MandateCards.ended(ended, endedFrom)
+        } catch (ex: RestClientException) {
+            LOGGER.warn("No ended mandates for agent ${agent.id}: ${ex.message}")
+            emptyList()
+        }
+
+    /**
      * The listings of the landlords' signed mandates by mandate id, in one search (none without such a mandate); null
      * when they can't be had: the cards then show no listing line.
      */
@@ -357,15 +380,16 @@ class HomeController(
 
     /**
      * The visits still open and the expired or completed ones that ended within the grace window
-     * ([VisitRules.HOME]), at most [VISITS_LIMIT], with the ended-from cutoff at [now]; null when they can't be had.
+     * ([VisitRules.HOME]), at most [VISITS_LIMIT], with the ended-from cutoff at [endedFrom]; null when they can't be
+     * had.
      */
-    private fun loadVisits(agent: Agent, now: Long): List<VisitSummary>? =
+    private fun loadVisits(agent: Agent, endedFrom: Instant): List<VisitSummary>? =
         try {
             visitClient.search(
                 agent.id,
                 VisitRules.HOME,
                 limit = VISITS_LIMIT,
-                endedFrom = VisitRules.graceFrom(now),
+                endedFrom = endedFrom,
             )
         } catch (ex: RestClientException) {
             LOGGER.warn("No visits for agent ${agent.id}: ${ex.message}")

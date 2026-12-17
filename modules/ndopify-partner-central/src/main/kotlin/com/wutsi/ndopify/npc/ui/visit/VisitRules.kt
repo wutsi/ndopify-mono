@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.visit
 
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
+import com.wutsi.ndopify.npc.ui.home.HomeGrace
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.visit.dto.Visit
 import com.wutsi.ndopify.visit.dto.VisitStatus
@@ -42,9 +43,6 @@ object VisitRules {
     private const val HOUR = 3_600_000L
     private const val MINUTE = 60_000L
     private const val DAY = 24 * HOUR
-
-    /** The grace window during which an ended visit stays on the Espace agent, in milliseconds: 72 h. */
-    const val GRACE: Long = 3 * DAY
 
     private const val CHECK_IN_BEFORE = HOUR
     private const val CHECK_IN_AFTER = 4 * HOUR
@@ -142,12 +140,6 @@ object VisitRules {
         maxOf(visit.createdAt.time + EXPIRES_AFTER, visit.requestedAt?.time ?: Long.MIN_VALUE)
 
     /**
-     * The `ended-from` cutoff for [now]: `now - GRACE` in milliseconds. An ended visit at exactly this instant is
-     * still in grace — [inGrace] compares `endedAt >= now - GRACE`.
-     */
-    fun graceFrom(now: Long): Instant = Instant.ofEpochMilli(now - GRACE)
-
-    /**
      * When the visit ended, in milliseconds: an [VisitStatus.EXPIRED] request at its expiry, the later of 48 h after
      * its creation and its requested slot (see [expiresAt]); a [VisitStatus.COMPLETED] visit at its `checkedOutAt`.
      * Null for every other status, and for a completed visit without `checkedOutAt`.
@@ -160,13 +152,10 @@ object VisitRules {
         }
 
     /**
-     * True while the visit ended at or after the inclusive `now - GRACE` cutoff ([graceFrom]); false when [endedAt] is
-     * null, so a visit still under way and a completed visit without `checkedOutAt` are never in grace.
+     * True while the visit ended at or after the home's inclusive cutoff [from] ([HomeGrace.within]); false when
+     * [endedAt] is null, so a visit still under way and a completed visit without `checkedOutAt` are never in grace.
      */
-    fun inGrace(visit: Visit, now: Long): Boolean {
-        val ended = endedAt(visit) ?: return false
-        return ended >= now - GRACE
-    }
+    fun inGrace(visit: Visit, from: Instant): Boolean = HomeGrace.within(endedAt(visit), from)
 
     /** The instant the visit is for: its scheduled slot, else when it was asked; null without either. */
     fun timeOf(visit: Visit): Long? = (visit.scheduledAt ?: visit.requestedAt)?.time

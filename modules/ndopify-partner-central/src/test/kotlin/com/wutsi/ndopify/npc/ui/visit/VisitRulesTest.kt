@@ -13,6 +13,7 @@ import com.wutsi.ndopify.npc.ui.visit.VisitFixtures.window
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitType
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
@@ -211,7 +212,7 @@ class VisitRulesTest {
     }
 
     @Test
-    fun `AC3 - home statuses and grace window`() {
+    fun `AC3 - home statuses`() {
         assertEquals(
             listOf(
                 VisitStatus.REQUESTED, VisitStatus.CONFIRMED, VisitStatus.CHECKED_IN,
@@ -219,8 +220,6 @@ class VisitRulesTest {
             ),
             VisitRules.HOME,
         )
-        assertEquals(3 * 24 * hour, VisitRules.GRACE)
-        assertEquals(date("2026-11-02T10:00:00Z").toInstant(), VisitRules.graceFrom(NOW))
     }
 
     @Test
@@ -232,10 +231,15 @@ class VisitRulesTest {
         assertNull(VisitRules.endedAt(VisitFixtures.completed().copy(checkedOutAt = null)))
 
         val ended = VisitFixtures.completed().checkedOutAt!!.time
-        assertTrue(VisitRules.inGrace(VisitFixtures.completed(), ended + VisitRules.GRACE))
-        assertFalse(VisitRules.inGrace(VisitFixtures.completed(), ended + VisitRules.GRACE + 1))
-        assertFalse(VisitRules.inGrace(VisitFixtures.completed().copy(checkedOutAt = null), NOW))
-        assertFalse(VisitRules.inGrace(VisitFixtures.requested().copy(status = VisitStatus.CANCELLED), NOW))
+        assertTrue(VisitRules.inGrace(VisitFixtures.completed(), Instant.ofEpochMilli(ended)))
+        assertFalse(VisitRules.inGrace(VisitFixtures.completed(), Instant.ofEpochMilli(ended + 1)))
+        assertFalse(VisitRules.inGrace(VisitFixtures.completed().copy(checkedOutAt = null), Instant.ofEpochMilli(ended)))
+        assertFalse(
+            VisitRules.inGrace(
+                VisitFixtures.requested().copy(status = VisitStatus.CANCELLED),
+                Instant.ofEpochMilli(ended),
+            ),
+        )
     }
 
     @Test

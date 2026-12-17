@@ -56,6 +56,7 @@ class MandateSummariesTest {
                 movingPeriod = mandate.movingPeriod,
                 availableFrom = mandate.availableFrom,
                 contractId = mandate.contractId,
+                closedAt = mandate.closedAt,
                 createdAt = mandate.createdAt,
                 modifiedAt = mandate.modifiedAt,
                 expat = mandate.expat,
@@ -97,6 +98,7 @@ class MandateSummariesTest {
             availableFrom = LocalDate.of(2026, 11, 3),
             createdAt = Date(1000),
             modifiedAt = Date(2000),
+            closedAt = Date(3000),
         )
     }
 
@@ -109,6 +111,12 @@ class MandateSummariesTest {
     fun `keeps expat`() {
         assertTrue(MandateSummaries.toMandate(summary(MANDATE.copy(expat = true))).expat)
         assertFalse(MandateSummaries.toMandate(summary(MANDATE.copy(expat = false))).expat)
+    }
+
+    @Test
+    fun `keeps closedAt`() {
+        assertEquals(Date(3000), MandateSummaries.toMandate(summary(MANDATE.copy(closedAt = Date(3000)))).closedAt)
+        assertNull(MandateSummaries.toMandate(summary(MANDATE.copy(closedAt = null))).closedAt)
     }
 
     @Test

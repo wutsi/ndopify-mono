@@ -115,6 +115,16 @@ class MandateService(
             if (request.statuses.isNotEmpty()) {
                 predicates.add(root.get<Any>("status").`in`(request.statuses))
             }
+            request.closedFrom?.let { from ->
+                val ended = listOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+                predicates.add(
+                    cb.or(
+                        cb.isNull(root.get<MandateStatus>("status")),
+                        cb.not(root.get<MandateStatus>("status").`in`(ended)),
+                        cb.greaterThanOrEqualTo(root.get<Date>("closedAt"), Date.from(from)),
+                    ),
+                )
+            }
             request.offeredTo?.let { agentId ->
                 // A subquery rather than a join: the mandates offered to the agent, whatever its other offers
                 val sub = query.subquery(Long::class.java)

@@ -26,6 +26,9 @@ object MandateRules {
     /** The criteria can still change: the customer hasn't signed. */
     val EDITABLE: Set<MandateStatus> = setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL)
 
+    /** Ended, shown read-only in *Terminés* while in the home's grace window. */
+    val ENDED: Set<MandateStatus> = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+
     /**
      * A landlord's signed mandate: the only one with a listing. It keeps it under offer: the listing stays published
      * and visitable, without accepting other offers.
@@ -83,6 +86,14 @@ object MandateRules {
 
     /** An unknown status reads as the neutral "Fermé" tag: the page never shows one anyway (see [SHOWN]). */
     fun tag(status: MandateStatus): Tag = TAGS[status] ?: TAGS.getValue(MandateStatus.CLOSED)
+
+    private val CLOSED_WORDS = mapOf(
+        MandateStatus.CLOSED to "Clôturé le",
+        MandateStatus.CANCELLED to "Annulé le",
+    )
+
+    /** The ended card's date words: "Clôturé le" for a closed mandate, "Annulé le" for a cancelled one. */
+    fun closedWord(status: MandateStatus): String = CLOSED_WORDS[status] ?: CLOSED_WORDS.getValue(MandateStatus.CLOSED)
 
     /** Who the customer is in words: a sale's seller or buyer, else today's landlord or client. */
     fun words(type: MandateType, listingType: ListingType? = null): PartyWords = when {

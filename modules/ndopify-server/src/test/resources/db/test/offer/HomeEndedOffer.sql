@@ -1,9 +1,11 @@
 -- On top of OfferEndpoint.sql and OfferReceivedEndpoint.sql: ended offers of agent 20 (its sent list) and of
--- agent 30's listing 130 (its received list), dated relative to the test's UTC now so the 3-day grace window decides.
--- 7101..7108: agent 20's ended offers within the default 3-day window (on listing 130; the received ones also reach
--- agent 30); 7109: 4 days ago (outside); 7110: own-inventory on listing 108 (sent only).
+-- agent 30's listing 130 (its received list), dated relative to the test's UTC now so the 7-day grace window decides.
+-- 7101..7108: agent 20's ended offers within the default 7-day window (on listing 130; the received ones also reach
+-- agent 30); 7109: 8 days ago (outside); 7110: own-inventory on listing 108 (sent only); 7111: buyer refused 5 days
+-- ago (inside); 7112: buyer refused 6 days ago (inside the default 7-day window, outside a 5-day one).
 -- 7201..7205: agent 30's received ended offers within the window; 7206..7208: buyer-side endings (never received);
--- 7209: an owner refusal 4 days ago (outside the default window, inside a 5-day one).
+-- 7209: an owner refusal 8 days ago (outside); 7210: an owner refusal 6 days ago (inside the default window, outside
+-- a 5-day one).
 INSERT INTO T_OFFER(
     id, tenant_id, mandate_id, match_id, listing_id, number, status, price, currency_code, price_periodicity_type,
     deadline, owner_deadline, withdrawn_at, expired_at, forwarded_at, transmitted_at, closed_at, close_reason,
@@ -47,13 +49,19 @@ INSERT INTO T_OFFER(
      DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)),
     (7109, 1, 6, 30, 130, 'OFF-2026-0007109', 'BUYER_REFUSED', 150000, 'XAF', 'MONTHLY',
      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0,
-     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 4 DAY)),
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 8 DAY)),
     -- 7110: own-inventory (search mandate 1 and listing 108 both belong to agent 20), sent only
     (7110, 1, 1, 10, 108, 'OFF-2026-0007110', 'EXPIRED', 150000, 'XAF', 'MONTHLY',
      DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY), NULL,
      DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY), NULL, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 3 DAY),
      NULL, NULL, NULL, 0,
      DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)),
+    (7111, 1, 6, 30, 130, 'OFF-2026-0007111', 'BUYER_REFUSED', 150000, 'XAF', 'MONTHLY',
+     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 DAY)),
+    (7112, 1, 6, 30, 130, 'OFF-2026-0007112', 'BUYER_REFUSED', 150000, 'XAF', 'MONTHLY',
+     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY)),
 
     -- Agent 30's received ended offers (mandate 7, match 31, listing 130)
     (7201, 1, 7, 31, 130, 'OFF-2026-0007201', 'EXPIRED', 150000, 'XAF', 'MONTHLY',
@@ -92,7 +100,12 @@ INSERT INTO T_OFFER(
      NULL, NULL, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 0,
      DATE_SUB(UTC_TIMESTAMP(), INTERVAL 3 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)),
     (7209, 1, 7, 31, 130, 'OFF-2026-0007209', 'OWNER_REFUSED', 150000, 'XAF', 'MONTHLY',
-     NULL, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 DAY), NULL, NULL,
-     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY),
-     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 4 DAY), 'UNKNOWN', NULL, 0,
-     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 4 DAY));
+     NULL, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 DAY), NULL, NULL,
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 9 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 9 DAY),
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 8 DAY), 'UNKNOWN', NULL, 0,
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 11 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 8 DAY)),
+    (7210, 1, 7, 31, 130, 'OFF-2026-0007210', 'OWNER_REFUSED', 150000, 'XAF', 'MONTHLY',
+     NULL, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), NULL, NULL,
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY),
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY), 'UNKNOWN', NULL, 0,
+     DATE_SUB(UTC_TIMESTAMP(), INTERVAL 8 DAY), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 DAY));

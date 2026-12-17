@@ -90,6 +90,8 @@ ndopify:
         slim-select:
             # Operations lever: off, every page loads no slim-select and the city/neighbourhood fields stay native.
             enabled: ${SLIM_SELECT_ENABLED:true}
+        home:
+            ended-days: 7   # Mirrors ndopify.offer.home.ended-days on ndopify-server: the mandates' and visits' home window and the Offres intro copy
     telegram:
         token-ttl-minutes: 15   # Mirrors ndopify.agent.telegram.token-ttl-minutes on ndopify-server
     offer:

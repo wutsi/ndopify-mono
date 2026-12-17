@@ -14,6 +14,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
+import com.wutsi.ndopify.npc.ui.home.HomeGrace
 import com.wutsi.ndopify.npc.ui.listing.ListingLineView
 import com.wutsi.ndopify.npc.ui.listing.ListingRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AKWA
@@ -364,5 +365,100 @@ class MandateCardsTest {
         )
 
         assertNull(card.searchStats)
+    }
+
+    // Terminés (#732)
+
+    @Test
+    fun `AC1 - closed mandate ended card`() {
+        val closedAt = Date.from(Instant.parse("2026-12-14T09:30:00Z"))
+        val closed = MANDATE.copy(
+            id = 313,
+            status = MandateStatus.CLOSED,
+            mandateType = MandateType.LISTING,
+            closedAt = closedAt,
+        )
+        val customer = CustomerSummary(id = 555, party = Party(firstName = "Sandrine", lastName = "Eboa"))
+        val card = card(
+            mandate = closed,
+            listings = mapOf(313L to ListingSummary(id = 501, mandateId = 313, status = ListingStatus.PUBLISHED)),
+            mandateStats = mapOf(313L to MandateStats(313, 3, 1, 1, 2)),
+            stats = mapOf(501L to ListingStats(501, 2, 1, 2)),
+            customers = mapOf(555L to customer),
+        )
+
+        assertEquals(MandateRules.Tag("Clôturé", "neutral"), card.tag)
+        assertEquals("Clôturé le " + FORMATTER.date(closedAt), card.closedOn)
+        assertNull(card.listing)
+        assertNull(card.stats)
+        assertNull(card.searchStats)
+        assertEquals("Sandrine Eboa", card.clientName)
+        assertEquals("Propriétaire · Maison", card.title)
+        assertEquals(
+            listOf(
+                "Secteurs" to "Bonapriso, Akwa",
+                "Loyer" to "250K\u00A0FCFA / mois",
+                "Disponibilité" to "Dans 1 à 3\u00A0mois",
+            ),
+            card.facts,
+        )
+    }
+
+    @Test
+    fun `AC2 - cancelled mandate ended card`() {
+        val closedAt = Date.from(Instant.parse("2026-12-13T08:15:00Z"))
+        val cancelled = MANDATE.copy(id = 311, status = MandateStatus.CANCELLED, closedAt = closedAt)
+
+        val card = card(mandate = cancelled)
+
+        assertEquals(MandateRules.Tag("Annulé", "neutral"), card.tag)
+        assertEquals("Annulé le " + FORMATTER.date(closedAt), card.closedOn)
+        assertNull(card.listing)
+        assertNull(card.stats)
+        assertNull(card.searchStats)
+    }
+
+    @Test
+    fun `AC3 - ended window, statuses and order are exact`() {
+        val from = HomeGrace.from(NOW, 7)
+        val at = from.toEpochMilli()
+        val older = MANDATE.copy(id = 703, status = MandateStatus.CLOSED, closedAt = Date(at))
+        val boundary = MANDATE.copy(id = 704, status = MandateStatus.CLOSED, closedAt = Date(at))
+        val cancelledLater = MANDATE.copy(
+            id = 702,
+            status = MandateStatus.CANCELLED,
+            closedAt = Date(at + 86_400_000L),
+        )
+        val closedLater = MANDATE.copy(
+            id = 701,
+            status = MandateStatus.CLOSED,
+            closedAt = Date(at + 86_400_000L),
+        )
+        val justBefore = MANDATE.copy(id = 705, status = MandateStatus.CLOSED, closedAt = Date(at - 1))
+        val withoutClosedAt = MANDATE.copy(id = 706, status = MandateStatus.CANCELLED, closedAt = null)
+        val assignedWithClosedAt = MANDATE.copy(id = 707, status = MandateStatus.ASSIGNED, closedAt = Date(at + 1))
+        val approvedWithClosedAt = MANDATE.copy(id = 708, status = MandateStatus.APPROVED, closedAt = Date(at + 1))
+
+        val ended = MandateCards.ended(
+            listOf(
+                older,
+                cancelledLater,
+                boundary,
+                justBefore,
+                closedLater,
+                withoutClosedAt,
+                assignedWithClosedAt,
+                approvedWithClosedAt,
+            ),
+            from,
+        )
+
+        assertEquals(listOf(702L, 701L, 704L, 703L), ended.map { it.id })
+    }
+
+    @Test
+    fun `an active card keeps closedOn null`() {
+        assertNull(card().closedOn)
+        assertNull(card(mandate = MANDATE.copy(status = MandateStatus.APPROVED)).closedOn)
     }
 }

@@ -2,6 +2,7 @@ package com.wutsi.ndopify.npc.ui.visit
 
 import com.wutsi.ndopify.customer.dto.CustomerSummary
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.npc.ui.home.HomeGrace
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures.LOCATIONS
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures.NOW
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures.TENANT
@@ -17,6 +18,7 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.visit.dto.VisitType
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -28,7 +30,8 @@ class VisitCardsTest {
         listings: Map<Long, ListingSummary>? = mapOf(3012L to listingSummary()),
         customers: Map<Long, CustomerSummary> = mapOf(300L to customerSummary()),
         now: Long = NOW,
-    ) = VisitCards.of(visits, listings, customers, LOCATIONS, now, TENANT, VisitFixtures.FORMATTER)
+        endedFrom: Instant? = HomeGrace.from(now, 7),
+    ) = VisitCards.of(visits, listings, customers, LOCATIONS, now, TENANT, VisitFixtures.FORMATTER, endedFrom = endedFrom)
 
     @Test
     fun `requested card`() {
@@ -399,21 +402,21 @@ class VisitCardsTest {
     fun `AC3 - grace window and statuses are exact`() {
         val boundaryExpired = VisitFixtures.expired().copy(
             id = 7002,
-            createdAt = date("2026-10-31T10:00:00Z"),
-            requestedAt = date("2026-11-01T09:00:00Z"),
-        ) // expiry = NOW - 72 h exactly
+            createdAt = date("2026-10-20T10:00:00Z"),
+            requestedAt = date("2026-10-29T10:00:00Z"),
+        ) // expiry = NOW - 7 days exactly
         val oldExpired = VisitFixtures.expired().copy(
             id = 7003,
-            createdAt = date("2026-10-29T10:00:00Z"),
-            requestedAt = date("2026-10-31T09:00:00Z"),
+            createdAt = date("2026-10-20T10:00:00Z"),
+            requestedAt = date("2026-10-29T09:59:59Z"),
         )
         val boundaryCompleted = VisitFixtures.completed().copy(
             id = 7004,
-            checkedOutAt = date("2026-11-02T10:00:00Z"),
+            checkedOutAt = date("2026-10-29T10:00:00Z"),
         )
         val oldCompleted = VisitFixtures.completed().copy(
             id = 7005,
-            checkedOutAt = date("2026-11-02T09:59:59.999Z"),
+            checkedOutAt = date("2026-10-29T09:59:59.999Z"),
         )
         val nullCheckout = VisitFixtures.completed().copy(id = 7006, checkedOutAt = null)
         val cancelled = VisitFixtures.confirmed().copy(
@@ -451,6 +454,44 @@ class VisitCardsTest {
     }
 
     @Test
+    fun `AC8 - visits ended 5 days ago stay, 8 days ago go`() {
+        val expired5d = VisitFixtures.expired().copy(
+            id = 7010,
+            createdAt = date("2026-10-25T10:00:00Z"),
+            requestedAt = date("2026-10-31T10:00:00Z"),
+        ) // expiry = NOW - 5 days
+        val expired8d = VisitFixtures.expired().copy(
+            id = 7011,
+            createdAt = date("2026-10-22T10:00:00Z"),
+            requestedAt = date("2026-10-28T10:00:00Z"),
+        ) // expiry = NOW - 8 days
+        val completed5d = VisitFixtures.completed().copy(
+            id = 7012,
+            checkedOutAt = date("2026-10-31T10:00:00Z"),
+        )
+        val completed8d = VisitFixtures.completed().copy(
+            id = 7013,
+            checkedOutAt = date("2026-10-28T10:00:00Z"),
+        )
+
+        val cards = of(listOf(summary(expired5d), summary(expired8d), summary(completed5d), summary(completed8d)))
+
+        assertEquals(listOf(7010L), cards.expired.map { it.id })
+        assertEquals(listOf(7012L), cards.completed.map { it.id })
+    }
+
+    @Test
+    fun `no grace groups without endedFrom`() {
+        val cards = of(
+            listOf(summary(VisitFixtures.expired()), summary(VisitFixtures.completed())),
+            endedFrom = null,
+        )
+
+        assertTrue(cards.expired.isEmpty())
+        assertTrue(cards.completed.isEmpty())
+    }
+
+    @Test
     fun `AC1 - grace cards keep the co-brokerage agent footer and fallbacks`() {
         val card = VisitCards.of(
             listOf(summary(VisitFixtures.expired().copy(listingId = 3012, customerId = 999))),
@@ -462,6 +503,7 @@ class VisitCardsTest {
             VisitFixtures.FORMATTER,
             agents = mapOf(VisitFixtures.OTHER_AGENT_ID to VisitFixtures.OTHER_AGENT),
             back = "/#visits-title",
+            endedFrom = HomeGrace.from(NOW, 7),
         ).expired.single()
 
         assertEquals("Client", card.customerName)

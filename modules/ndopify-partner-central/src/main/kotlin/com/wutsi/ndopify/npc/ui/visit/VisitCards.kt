@@ -14,6 +14,7 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.visit.dto.VisitType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
 
@@ -21,10 +22,10 @@ import java.util.Date
  * Builds the visits' cards after the prototype's `renderVisits` and `fillVisit`: the Espace agent's *Visites* section,
  * and, on a mandate page, the visits attached to the cards of a signed search or of a landlord's published listing.
  * The requests still open (48 h floor and requested slot), soonest expiry first, and the visits to come. The ended
- * visits still in the grace window (`VisitRules.GRACE`) form two more groups, newest ended first: the expired requests,
- * labelled with their requested slot, and the completed visits, labelled with their scheduled slot. A requested visit
- * past its expiry and a confirmed one past its `+ 4 h` window are dropped even when ndopify-server's job hasn't moved
- * them yet.
+ * visits at or after [endedFrom] form two more groups, newest ended first: the expired requests, labelled with their
+ * requested slot, and the completed visits, labelled with their scheduled slot; a null [endedFrom] builds no grace
+ * group (the mandate and listing pages). A requested visit past its expiry and a confirmed one past its `+ 4 h`
+ * window are dropped even when ndopify-server's job hasn't moved them yet.
  * [listings] and [customers] are secondary: null or a missing entry only leaves that line out.
  */
 object VisitCards {
@@ -41,6 +42,7 @@ object VisitCards {
         formatter: TenantFormatter,
         agents: Map<Long, Agent> = emptyMap(),
         back: String? = null,
+        endedFrom: Instant? = null,
     ): VisitCardsView {
         if (visits == null) {
             return VisitCardsView(emptyList(), emptyList(), unavailable = true)
@@ -118,46 +120,54 @@ object VisitCards {
                 )
             }
 
-        val expired = visits
-            .map { VisitRules.asVisit(it) }
-            .filter { it.status == VisitStatus.EXPIRED && VisitRules.inGrace(it, now) }
-            .sortedByDescending { VisitRules.endedAt(it) ?: Long.MIN_VALUE }
-            .map { visit ->
-                endedCard(
-                    visit = visit,
-                    label = VisitSlots.dateTimeLabel(visit.requestedAt, tenant, formatter),
-                    panel = VisitRules.Panel.EXPIRED,
-                    listings = listings,
-                    customers = customers,
-                    locations = locations,
-                    agents = agents,
-                    back = back,
-                    formatter = formatter,
-                )
-            }
+        val expired = if (endedFrom == null) {
+            emptyList()
+        } else {
+            visits
+                .map { VisitRules.asVisit(it) }
+                .filter { it.status == VisitStatus.EXPIRED && VisitRules.inGrace(it, endedFrom) }
+                .sortedByDescending { VisitRules.endedAt(it) ?: Long.MIN_VALUE }
+                .map { visit ->
+                    endedCard(
+                        visit = visit,
+                        label = VisitSlots.dateTimeLabel(visit.requestedAt, tenant, formatter),
+                        panel = VisitRules.Panel.EXPIRED,
+                        listings = listings,
+                        customers = customers,
+                        locations = locations,
+                        agents = agents,
+                        back = back,
+                        formatter = formatter,
+                    )
+                }
+        }
 
-        val completed = visits
-            .map { VisitRules.asVisit(it) }
-            .filter { it.status == VisitStatus.COMPLETED && VisitRules.inGrace(it, now) }
-            .sortedByDescending { VisitRules.endedAt(it) ?: Long.MIN_VALUE }
-            .map { visit ->
-                endedCard(
-                    visit = visit,
-                    label = VisitRules.whenLabel(
-                        visit.scheduledAt ?: visit.checkedOutAt ?: visit.requestedAt,
-                        today,
-                        tenant,
-                        formatter,
-                    ),
-                    panel = VisitRules.Panel.COMPLETED,
-                    listings = listings,
-                    customers = customers,
-                    locations = locations,
-                    agents = agents,
-                    back = back,
-                    formatter = formatter,
-                )
-            }
+        val completed = if (endedFrom == null) {
+            emptyList()
+        } else {
+            visits
+                .map { VisitRules.asVisit(it) }
+                .filter { it.status == VisitStatus.COMPLETED && VisitRules.inGrace(it, endedFrom) }
+                .sortedByDescending { VisitRules.endedAt(it) ?: Long.MIN_VALUE }
+                .map { visit ->
+                    endedCard(
+                        visit = visit,
+                        label = VisitRules.whenLabel(
+                            visit.scheduledAt ?: visit.checkedOutAt ?: visit.requestedAt,
+                            today,
+                            tenant,
+                            formatter,
+                        ),
+                        panel = VisitRules.Panel.COMPLETED,
+                        listings = listings,
+                        customers = customers,
+                        locations = locations,
+                        agents = agents,
+                        back = back,
+                        formatter = formatter,
+                    )
+                }
+        }
 
         val ongoing = upcoming.filter { it.status == VisitStatus.CHECKED_IN }
         val groups = group(upcoming.filter { it.status != VisitStatus.CHECKED_IN }, today, tenant, formatter)
