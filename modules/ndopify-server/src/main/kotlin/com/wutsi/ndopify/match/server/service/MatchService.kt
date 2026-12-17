@@ -92,44 +92,53 @@ class MatchService(
      * The matches of the mandates [SearchMatchRequest.mandateIds] and / or of the listings
      * [SearchMatchRequest.listingIds] (both when both are given), in [SearchMatchRequest.statuses] (default: ACTIVE),
      * best rank first (`rankingScore`, the score plus the verified-owner bonus when the listing's owner was verified at
-     * publication, capped at 1.0; ties by score then id), all mandates together. Only while the search mandate is
-     * APPROVED or UNDER_OFFER: a closed search keeps its rows but isn't listed. Besides the matches of PUBLISHED
-     * listings, an ACCEPTED match whose listing is CANCELLED, SOLD or RENTED is listed while its newest offer ended
-     * within `ndopify.match.closed-listing.days` (inclusive, #724's ending-date rules, #731); no other status or
-     * listing is widened. An accepted offer parks the search mandate and the listing's own mandate UNDER_OFFER, so the
-     * search's Suivi des biens and the listing's Propositions et visites keep their accepted client; the matcher still
-     * runs for APPROVED searches only.
+     * publication, capped at 1.0; ties by score then id), all mandates together.
+     *
+     * A `listing-id` read is the listing's full proposal history (#738): the requested statuses are returned
+     * whatever the search mandate's status and whatever the listing's status. A `mandate-id`-only read stays live-only:
+     * only while the search mandate is APPROVED or UNDER_OFFER, and besides the matches of PUBLISHED listings, an
+     * ACCEPTED match whose listing is CANCELLED, SOLD or RENTED is listed while its newest offer ended within
+     * `ndopify.match.closed-listing.days` (inclusive, #724's ending-date rules, #731); no other status or listing is
+     * widened. An accepted offer parks the search mandate and the listing's own mandate UNDER_OFFER, so the search's
+     * Suivi des biens and the listing's Propositions et visites keep their accepted client; the matcher still runs
+     * for APPROVED searches only.
      */
     fun search(request: SearchMatchRequest): List<MatchEntity> {
         val statuses = request.statuses.ifEmpty { listOf(MatchStatus.ACTIVE) }
-        val kept = if (MatchStatus.ACCEPTED in statuses) {
-            val candidates = Specification<MatchEntity> { root, _, cb ->
-                val predicates = basePredicates(root, cb, request, statuses)
+        val spec = if (request.listingIds.isNotEmpty()) {
+            Specification<MatchEntity> { root, _, cb ->
+                cb.and(*basePredicates(root, cb, request, statuses, liveSearch = false).toTypedArray())
+            }
+        } else {
+            val kept = if (MatchStatus.ACCEPTED in statuses) {
+                val candidates = Specification<MatchEntity> { root, _, cb ->
+                    val predicates = basePredicates(root, cb, request, statuses, liveSearch = true)
+                    val listing = root.get<ListingEntity>("listing")
+                    predicates.add(cb.equal(root.get<Any>("status"), MatchStatus.ACCEPTED))
+                    predicates.add(listing.get<ListingStatus>("status").`in`(CLOSED_LISTING_STATUSES))
+                    cb.and(*predicates.toTypedArray())
+                }
+                val ids = dao.findAll(candidates).mapNotNull { it.id }
+                if (ids.isEmpty()) emptySet() else closedListingOfferGrace.keptMatchIds(ids, Date(clock.millis()))
+            } else {
+                emptySet()
+            }
+            Specification<MatchEntity> { root, _, cb ->
+                val predicates = basePredicates(root, cb, request, statuses, liveSearch = true)
                 val listing = root.get<ListingEntity>("listing")
-                predicates.add(cb.equal(root.get<Any>("status"), MatchStatus.ACCEPTED))
-                predicates.add(listing.get<ListingStatus>("status").`in`(CLOSED_LISTING_STATUSES))
+                val published = cb.equal(listing.get<ListingStatus>("status"), ListingStatus.PUBLISHED)
+                if (kept.isEmpty()) {
+                    predicates.add(published)
+                } else {
+                    val stayed = cb.and(
+                        listing.get<ListingStatus>("status").`in`(CLOSED_LISTING_STATUSES),
+                        cb.equal(root.get<Any>("status"), MatchStatus.ACCEPTED),
+                        root.get<Long>("id").`in`(kept),
+                    )
+                    predicates.add(cb.or(published, stayed))
+                }
                 cb.and(*predicates.toTypedArray())
             }
-            val ids = dao.findAll(candidates).mapNotNull { it.id }
-            if (ids.isEmpty()) emptySet() else closedListingOfferGrace.keptMatchIds(ids, Date(clock.millis()))
-        } else {
-            emptySet()
-        }
-        val spec = Specification<MatchEntity> { root, _, cb ->
-            val predicates = basePredicates(root, cb, request, statuses)
-            val listing = root.get<ListingEntity>("listing")
-            val published = cb.equal(listing.get<ListingStatus>("status"), ListingStatus.PUBLISHED)
-            if (kept.isEmpty()) {
-                predicates.add(published)
-            } else {
-                val stayed = cb.and(
-                    listing.get<ListingStatus>("status").`in`(CLOSED_LISTING_STATUSES),
-                    cb.equal(root.get<Any>("status"), MatchStatus.ACCEPTED),
-                    root.get<Long>("id").`in`(kept),
-                )
-                predicates.add(cb.or(published, stayed))
-            }
-            cb.and(*predicates.toTypedArray())
         }
 
         val sort = Sort.by(
@@ -146,13 +155,15 @@ class MatchService(
         cb: CriteriaBuilder,
         request: SearchMatchRequest,
         statuses: List<MatchStatus>,
+        liveSearch: Boolean,
     ): MutableList<Predicate> {
         val mandate = root.get<MandateEntity>("mandate")
         val listing = root.get<ListingEntity>("listing")
-        val predicates = mutableListOf<Predicate>(
-            mandate.get<MandateStatus>("status").`in`(LIVE_SEARCH_STATUSES),
-            root.get<Any>("status").`in`(statuses),
-        )
+        val predicates = mutableListOf<Predicate>()
+        if (liveSearch) {
+            predicates.add(mandate.get<MandateStatus>("status").`in`(LIVE_SEARCH_STATUSES))
+        }
+        predicates.add(root.get<Any>("status").`in`(statuses))
         if (request.mandateIds.isNotEmpty()) {
             predicates.add(mandate.get<Long>("id").`in`(request.mandateIds))
         }
