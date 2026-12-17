@@ -66,7 +66,7 @@ class ConfirmMandateControllerTest {
     }
 
     @Test
-    fun `a lookup without navigation headers renders ready and does not consume the token`() {
+    fun `AC2 - a lookup without navigation headers renders ready and does not consume the token`() {
         doReturn(ready()).whenever(client).confirmation("t")
 
         val result = mvc.perform(get("/confirm-mandate?token=t")).andReturn()
@@ -79,14 +79,29 @@ class ConfirmMandateControllerTest {
     }
 
     @Test
-    fun `prefetch and prerender hints keep the ready fallback`() {
+    fun `AC2 - a non-navigate Sec-Fetch-Mode renders ready and does not consume the token`() {
+        doReturn(ready()).whenever(client).confirmation("t")
+
+        val result = mvc.perform(get("/confirm-mandate?token=t").header("Sec-Fetch-Mode", "cors")).andReturn()
+
+        assertEquals(ConfirmMandateController.STATE_READY, model(result)["state"])
+        verify(client).confirmation("t")
+        verify(client, never()).confirm(any())
+    }
+
+    @Test
+    fun `AC2 - prefetch and prerender hints keep the ready fallback`() {
         doReturn(ready()).whenever(client).confirmation("t")
 
         val prefetch = mvc.perform(
-            get("/confirm-mandate?token=t").header("Purpose", "prefetch"),
+            get("/confirm-mandate?token=t")
+                .header("Sec-Fetch-Mode", "navigate")
+                .header("Purpose", "prefetch"),
         ).andReturn()
         val prerender = mvc.perform(
-            get("/confirm-mandate?token=t").header("Sec-Purpose", "prefetch;prerender"),
+            get("/confirm-mandate?token=t")
+                .header("Sec-Fetch-Mode", "navigate")
+                .header("Sec-Purpose", "prefetch;prerender"),
         ).andReturn()
 
         assertEquals(ConfirmMandateController.STATE_READY, model(prefetch)["state"])
@@ -96,13 +111,11 @@ class ConfirmMandateControllerTest {
     }
 
     @Test
-    fun `a HEAD request never consumes the token`() {
+    fun `AC2 - a HEAD request never consumes the token`() {
         doReturn(ready()).whenever(client).confirmation("t")
 
         val result = mvc.perform(
-            head("/confirm-mandate?token=t")
-                .header("Sec-Fetch-Mode", "navigate")
-                .header("Sec-Fetch-User", "?1"),
+            head("/confirm-mandate?token=t").header("Sec-Fetch-Mode", "navigate"),
         ).andReturn()
 
         assertEquals(ConfirmMandateController.STATE_READY, model(result)["state"])
@@ -111,7 +124,19 @@ class ConfirmMandateControllerTest {
     }
 
     @Test
-    fun `a user navigation confirms and redirects to the token-free success URL`() {
+    fun `AC1 - a navigation without Sec-Fetch-User confirms and redirects to the token-free success URL`() {
+        val result = mvc.perform(
+            get("/confirm-mandate?token=t").header("Sec-Fetch-Mode", "navigate"),
+        ).andReturn()
+
+        verify(client).confirm("t")
+        verify(client, never()).confirmation(any())
+        assertEquals(303, result.response.status)
+        assertEquals("/confirm-mandate?done=1", result.response.getHeader("Location"))
+    }
+
+    @Test
+    fun `AC1 - a navigation with Sec-Fetch-User still confirms and redirects`() {
         val result = mvc.perform(
             get("/confirm-mandate?token=t")
                 .header("Sec-Fetch-Mode", "navigate")
@@ -149,7 +174,7 @@ class ConfirmMandateControllerTest {
     }
 
     @Test
-    fun `the POST confirms and redirects 303`() {
+    fun `AC2 - the POST confirms and redirects 303`() {
         val result = mvc.perform(post("/confirm-mandate").param("token", "t")).andReturn()
 
         verify(client).confirm("t")
