@@ -285,7 +285,9 @@
                     interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
                     its own client both sit inside that card, and so does the client's newest received offer,
                     with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
-                    common case, yet also on a requested visit's card that carries such an offer. The outcomes line
+                    common case, yet also on a requested visit's card that carries such an offer. The listing's agent
+                    never makes an offer, so a client with no received offer renders no offer fragment at all (#741).
+                    The outcomes line
                     only counts the refused ones. Each card opens its search's mandate page; a co-brokered client is
                     named only by its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate
                     is protected). A hosted visit with no proposal row is not shown here; the Espace agent still lists
@@ -362,12 +364,13 @@
                                         </div>
                                         <!--/* The client's newest received offer as the one shared
                                              `.match-fragment` (fragments/match-offer-line, the search card's too):
-                                             an interested client only, never while the offers can't be read, so an
-                                             error is not "Aucune offre". No offer reads "Aucune offre" with no CTA
-                                             (B never gets a *Faire une offre*); a transmittable (WITH_AGENT) one
+                                             an interested client with a received offer only, never while the offers
+                                             can't be read, so an error is not "Aucune offre". The listing's agent
+                                             never makes an offer, so a client with no received offer renders no
+                                             offer fragment at all (#741); a transmittable (WITH_AGENT) one
                                              carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
                                              common case, but also a requested visit's card when it carries one. */-->
-                                        <div th:if="${row.interested and !p.offersUnavailable}"
+                                        <div th:if="${row.interested and row.offer != null and !p.offersUnavailable}"
                                              th:with="ctaUrl=${row.offer?.transmittable} ? @{${row.offer.href}} : null"
                                              data-proposal-offer>
                                             <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
@@ -528,22 +531,28 @@
                                                 action; a closed one (refused, expired, withdrawn) keeps its number
                                                 and badge and offers "Faire une offre" again — so offerUrl is the
                                                 new-offer link only for a reofferable offer, or for no offer on an
-                                                APPROVED mandate. A non-accepted match has no fragment, and none
-                                                shows while the offers can't be read: an error is not "Aucune
-                                                offre". Under offer, no card offers it: an offerless accepted match
-                                                keeps "Aucune offre" alone. The empty fragment leads with the
+                                                APPROVED mandate. The fragment renders only when there is an offer
+                                                or a new-offer link (#741): an approved, non-stayed search with no
+                                                offer keeps the empty "Aucune offre" fragment and *Faire une
+                                                offre*; an under-offer search or a stayed card with no offer
+                                                renders no offer fragment at all; a card with an offer keeps its
+                                                filled fragment and the CTA rules above. A non-accepted match has
+                                                no fragment, and none shows while the offers can't be read: an
+                                                error is not "Aucune offre". The empty fragment leads with the
                                                 same decorative offer icon as the filled one.
                                             */-->
-                                            <div th:if="${match.accepted and !ms.offersUnavailable}"
-                                                 th:with="offer=${matchOffers[match.id]}" data-match-offer>
+                                            <th:block th:if="${match.accepted and !ms.offersUnavailable}"
+                                                      th:with="offer=${matchOffers[match.id]}">
                                                 <!--/* #731: on a stayed card the existing CTA returns only for a refused
                                                      (buyer or owner) or expired ended offer; withdrawn and
                                                      closed-by-acceptance keep none. Its link is the existing new-offer
                                                      page, which locks a no-longer-published listing. */-->
                                                 <th:block th:with="offerUrl=${((offer != null and (match.stayed ? offer.reofferableOnClosedListing : offer.reofferable)) or (offer == null and !match.stayed and m.status.name() == 'APPROVED'))} ? @{/mandates/{id}/offers/new(id=${m.id},match=${match.id})} : null">
-                                                    <div th:replace="~{fragments/match-offer-line :: line(${offer}, ${offerUrl}, 'Faire une offre', 'offer-new')}"></div>
+                                                    <div th:if="${offer != null or offerUrl != null}" data-match-offer>
+                                                        <div th:replace="~{fragments/match-offer-line :: line(${offer}, ${offerUrl}, 'Faire une offre', 'offer-new')}"></div>
+                                                    </div>
                                                 </th:block>
-                                            </div>
+                                            </th:block>
                                             <details class="assignment__details" th:if="${!#lists.isEmpty(match.fit)}">
                                                 <summary>Pourquoi ce bien&nbsp;?</summary>
                                                 <div class="assignment__details-body">
