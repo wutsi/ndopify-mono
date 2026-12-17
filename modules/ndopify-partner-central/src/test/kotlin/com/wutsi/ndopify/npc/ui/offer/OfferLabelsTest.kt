@@ -56,6 +56,45 @@ class OfferLabelsTest {
     }
 
     @Test
+    fun `AC2 - endedAt returns each ended outcome's ending date`() {
+        val base = OfferFixtures.RENTAL_SUMMARY
+        assertEquals(1_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.EXPIRED, ownerDeadline = java.util.Date(1_000L), deadline = java.util.Date(500L))))
+        assertEquals(2_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.EXPIRED, ownerDeadline = null, deadline = java.util.Date(2_000L))))
+        assertEquals(3_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.BUYER_REFUSED, modifiedAt = java.util.Date(3_000L))))
+        assertEquals(4_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.WITHDRAWN, modifiedAt = java.util.Date(4_000L))))
+        assertEquals(5_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.OWNER_REFUSED, closedAt = java.util.Date(5_000L))))
+        assertEquals(6_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.CLOSED_BY_ACCEPTANCE, closedAt = java.util.Date(6_000L))))
+        assertEquals(7_000L, OfferLabels.endedAt(base.copy(status = OfferStatus.OWNER_APPROVED, closedAt = java.util.Date(7_000L))))
+        assertEquals(null, OfferLabels.endedAt(base.copy(status = OfferStatus.OWNER_APPROVED, closedAt = null)))
+        listOf(
+            OfferStatus.DRAFT,
+            OfferStatus.AWAITING_BUYER,
+            OfferStatus.BUYER_SIGNED,
+            OfferStatus.WITH_AGENT,
+            OfferStatus.WITH_OWNER,
+        ).forEach { status ->
+            assertEquals(null, OfferLabels.endedAt(base.copy(status = status)), status.name)
+        }
+    }
+
+    @Test
+    fun `AC1 - reofferableOnClosedListing is refused or expired only`() {
+        listOf(OfferStatus.BUYER_REFUSED, OfferStatus.OWNER_REFUSED, OfferStatus.EXPIRED).forEach { status ->
+            assertEquals(true, OfferLabels.reofferableOnClosedListing(status), status.name)
+        }
+        listOf(
+            OfferStatus.WITHDRAWN,
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+            OfferStatus.OWNER_APPROVED,
+            OfferStatus.AWAITING_BUYER,
+            OfferStatus.WITH_OWNER,
+            OfferStatus.DRAFT,
+        ).forEach { status ->
+            assertEquals(false, OfferLabels.reofferableOnClosedListing(status), status.name)
+        }
+    }
+
+    @Test
     fun `the price is the offer's compact amount, monthly on a rental`() {
         assertEquals("235K\u00A0FCFA / mois", OfferLabels.price(OfferFixtures.RENTAL_SUMMARY, FORMATTER))
         assertEquals("240M\u00A0FCFA", OfferLabels.price(OfferFixtures.SALE_SUMMARY, FORMATTER))

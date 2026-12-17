@@ -1,6 +1,8 @@
 package com.wutsi.ndopify.npc.ui.match
 
 import com.wutsi.ndopify.agent.dto.Agent
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -46,7 +48,8 @@ class MatchViewsTest {
         agents: Map<Long, Agent> = emptyMap(),
         coBrokerage: Map<Long, CoBrokerage> = emptyMap(),
         offers: Map<Long, MatchOfferCardView> = emptyMap(),
-    ) = MatchViews.section(mandate, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage, offers)
+        listings: Map<Long, ListingSummary>? = LISTINGS,
+    ) = MatchViews.section(mandate, matches, listings, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage, offers)
 
     private fun offerCard(status: OfferStatus) =
         MatchOfferViews.byMatch(listOf(OfferFixtures.RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
@@ -89,6 +92,108 @@ class MatchViewsTest {
         coBrokerage = coBrokerage,
         agent = agent,
     )
+
+    private val closedListings = listOf(
+        LISTING_A.copy(status = ListingStatus.CANCELLED),
+        MatchFixtures.LISTING_C.copy(status = ListingStatus.RENTED),
+        MatchFixtures.LISTING_B.copy(status = ListingStatus.SOLD),
+    ).associateBy { it.id }
+
+    @Test
+    fun `AC1 - an accepted match on a closed listing is in Terminés after live groups`() {
+        val section = section(
+            matches = listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED), MATCH_B),
+            offers = mapOf(9001L to offerCard(OfferStatus.EXPIRED)),
+            listings = closedListings,
+        )
+
+        assertEquals(listOf("Nouveaux · Retenus", "Terminés"), section.groups.map { it.label })
+        val view = section.matches.first { it.id == 9001L }
+        assertEquals(MatchGroup.ENDED, view.group)
+        assertTrue(view.stayed)
+        assertFalse(view.listingUnreadable)
+        assertEquals("Appartement · 3 chambres", view.title)
+        assertEquals(listOf("Correspondance", "Quartier", "Loyer"), view.facts.map { it.first })
+        assertEquals("/listings/3012", view.listingUrl)
+        assertTrue(view.fit.isNotEmpty())
+        assertFalse(view.resendable)
+        assertFalse(view.schedulable)
+        assertFalse(view.actionable)
+        assertTrue(offerCard(OfferStatus.EXPIRED).reofferableOnClosedListing)
+    }
+
+    @Test
+    fun `AC2 - stayed cards order newest ending first`() {
+        fun ended(matchId: Long, status: OfferStatus, at: Long) =
+            MatchOfferViews.byMatch(
+                listOf(
+                    OfferFixtures.RENTAL_SUMMARY.copy(
+                        matchId = matchId,
+                        status = status,
+                        modifiedAt = java.util.Date(at),
+                        closedAt = null,
+                        ownerDeadline = null,
+                        deadline = null,
+                    ),
+                ),
+                FORMATTER,
+            )[matchId]!!
+
+        val section = section(
+            matches = listOf(
+                MATCH_A.copy(status = MatchStatus.ACCEPTED),
+                MATCH_C.copy(status = MatchStatus.ACCEPTED),
+                MATCH_B.copy(status = MatchStatus.ACCEPTED),
+            ),
+            offers = mapOf(
+                9001L to ended(9001L, OfferStatus.WITHDRAWN, 1_000L),
+                9002L to ended(9002L, OfferStatus.BUYER_REFUSED, 2_000L),
+                9003L to ended(9003L, OfferStatus.BUYER_REFUSED, 2_000L),
+            ),
+            listings = closedListings,
+        )
+
+        assertEquals(listOf(9002L, 9003L, 9001L), section.matches.map { it.id })
+        assertEquals(listOf(MatchGroup.ENDED), section.matches.map { it.group }.distinct())
+    }
+
+    @Test
+    fun `AC7 - an unreadable listing keeps the fallback card`() {
+        val section = section(
+            matches = listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED, coBrokerage = true)),
+            listings = emptyMap(),
+        )
+
+        val view = section.matches.single()
+        assertEquals("Annonce n° 3012", view.title)
+        assertNull(view.listingUrl)
+        assertTrue(view.facts.isEmpty())
+        assertTrue(view.fit.isEmpty())
+        assertTrue(view.listingUnreadable)
+        assertTrue(view.stayed)
+        assertTrue(view.coBrokerageMatch)
+        assertNull(view.agent)
+        assertNull(view.coBrokerage)
+        assertEquals(MatchGroup.ENDED, view.group)
+        assertFalse(view.schedulable)
+        assertFalse(view.resendable)
+        assertFalse(view.actionable)
+        assertTrue(view.accepted)
+    }
+
+    @Test
+    fun `AC3 - accepted matches on a published listing keep their existing groups`() {
+        val section = section(
+            matches = listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED)),
+            offers = mapOf(9001L to offerCard(OfferStatus.EXPIRED)),
+        )
+
+        val view = section.matches.single()
+        assertEquals(MatchGroup.TO_DO, view.group)
+        assertFalse(view.stayed)
+        assertFalse(view.listingUnreadable)
+        assertEquals("Disponibilité", view.facts.last().first)
+    }
 
     @Test
     fun `every card is grouped`() {

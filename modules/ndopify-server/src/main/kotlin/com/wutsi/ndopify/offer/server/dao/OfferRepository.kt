@@ -59,6 +59,9 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
         page: Pageable,
     ): List<OfferEntity>
 
+    /** The offers of [matchIds], any status: the closed-listing grace reads each match's newest offer. */
+    fun findByMatchIdIn(matchIds: Collection<Long>): List<OfferEntity>
+
     /** The offers of each mandate, whatever their state: the search mandates' activity line. */
     @Query(
         "SELECT o.mandate.id AS mandateId, COUNT(o) AS total FROM OfferEntity o " +

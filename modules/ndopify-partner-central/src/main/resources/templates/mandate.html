@@ -23,7 +23,9 @@
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
   "outcome", worded by MandateController).
   "matchSection" is a tracked signed search's Suivi des correspondances (MatchSectionView), null for any other mandate; its
-  cards are grouped by whose turn it is (each group heading carries its card count when more than one),
+  cards are grouped by whose turn it is (each group heading carries its card count when more than one), a stayed
+  read-only card (an ACCEPTED match whose listing left the market, #731) sits last in *Terminés* with its ended offer
+  line and none of the live actions; an unreadable listing renders the plain *Annonce n° <id>* fallback,
   the visit the client asked for sits inside its match's card, the section's outcomes line counts the refused
   and unanswered ones; "dismissing" the id of the match whose dismiss confirmation is open without JS;
   "matchOutcomeText" / "matchOutcomeStyle" the outcome of MatchController's last action (flash attribute "match").
@@ -385,7 +387,11 @@
                     Suivi des correspondances: a tracked signed search's matches (MatchSectionView), APPROVED or
                     UNDER_OFFER. The cards are grouped by whose turn it is, each group heading carrying its card count when more than one;
                     the visit the client asked for sits in its match's card, each accepted match carries its offer
-                    line, and the outcomes line counts the refused and unanswered ones. Each ACTIVE, SHORTLISTED or
+                    line, and the outcomes line counts the refused and unanswered ones. A stayed card (#731, an
+                    ACCEPTED match whose listing left the market within the grace window) sits last in *Terminés*:
+                    read-only (no visit booking, resend, send or dismiss), its title a link when the listing is
+                    readable and the plain *Annonce n° <id>* otherwise, no facts nor fit when unreadable, and its
+                    ended offer line's *Faire une offre* only for a refused or expired offer. Each ACTIVE, SHORTLISTED or
                     EXPIRED one can be sent to the client (POST …/matches/{id}/propose) or set aside, after a
                     confirmation opened without JS by GET /mandates/{id}?dismiss={matchId} ("dismissing"). Envoyer is
                     secondary while a visit waits for an answer. The prototype's Retenir action and "Envoyer les N
@@ -445,14 +451,18 @@
                                 <ul class="assignments">
                                     <li class="assignment match" th:each="match : ${group.matches}"
                                         th:id="|match-${match.id}|" data-match
-                                        th:attr="data-match-id=${match.id}" th:with="confirming=${dismissing == match.id}">
+                                        th:attr="data-match-id=${match.id},data-match-stayed=${match.stayed ? 'true' : null},data-listing-unreadable=${match.listingUnreadable ? 'true' : null}"
+                                        th:with="confirming=${dismissing == match.id}">
                                         <article th:attr="aria-labelledby=|match-${match.id}-title|">
                                             <div class="assignment__head">
                                                 <h3 class="assignment__type match__title" th:id="|match-${match.id}-title|"><a
+                                                        th:if="${match.listingUrl != null}"
                                                         target="_blank" rel="noopener" th:href="${match.listingUrl}" data-match-link><span
                                                         th:text="${match.title}" data-match-title>Appartement · 3 chambres</span><span
                                                         class="visually-hidden">, annonce n°&nbsp;<span th:text="${match.listingId}"
-                                                        data-match-ref>3012</span> (s'ouvre dans un nouvel onglet)</span></a></h3>
+                                                        data-match-ref>3012</span> (s'ouvre dans un nouvel onglet)</span></a><span
+                                                        th:if="${match.listingUrl == null}" th:text="${match.title}"
+                                                        data-match-title>Annonce n° 3012</span></h3>
                                                 <p th:if="${match.visit == null}"
                                                    th:class="|status-tag status-tag--${match.tag.style}|"
                                                    th:text="${match.tag.label}" data-match-tag>Nouveau</p>
@@ -483,7 +493,7 @@
                                                 <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
                                                         data-co-brokerage-figure>50 % - 150K FCFA</strong>
                                             </div>
-                                            <dl class="match__facts" data-match-facts>
+                                            <dl class="match__facts" data-match-facts th:if="${!#lists.isEmpty(match.facts)}">
                                                 <div th:each="fact : ${match.facts}">
                                                     <dt class="visually-hidden" th:text="${fact.first}">Quartier</dt>
                                                     <dd th:text="${fact.second}" th:classappend="${fact.first == 'Loyer' or fact.first == 'Prix'} ? 'match__rent'">Bonapriso</dd>
@@ -498,7 +508,7 @@
                                                 with neither a visit nor a booking link, and nothing at all here
                                                 while the visits couldn't be read.
                                             */-->
-                                            <th:block th:if="${match.accepted and !ms.visitsUnavailable}"
+                                            <th:block th:if="${match.accepted and !match.stayed and !ms.visitsUnavailable}"
                                                       th:with="scheduleUrl=${match.schedulable} ? @{/mandates/{id}/visits(id=${m.id},match=${match.id})} : null">
                                                 <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl})}"></div>
                                             </th:block>
@@ -519,11 +529,15 @@
                                             */-->
                                             <div th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
-                                                <th:block th:with="offerUrl=${(offer != null and offer.reofferable) or (offer == null and m.status.name() == 'APPROVED')} ? @{/mandates/{id}/offers/new(id=${m.id},match=${match.id})} : null">
+                                                <!--/* #731: on a stayed card the existing CTA returns only for a refused
+                                                     (buyer or owner) or expired ended offer; withdrawn and
+                                                     closed-by-acceptance keep none. Its link is the existing new-offer
+                                                     page, which locks a no-longer-published listing. */-->
+                                                <th:block th:with="offerUrl=${((offer != null and (match.stayed ? offer.reofferableOnClosedListing : offer.reofferable)) or (offer == null and !match.stayed and m.status.name() == 'APPROVED'))} ? @{/mandates/{id}/offers/new(id=${m.id},match=${match.id})} : null">
                                                     <div th:replace="~{fragments/match-offer-line :: line(${offer}, ${offerUrl}, 'Faire une offre', 'offer-new')}"></div>
                                                 </th:block>
                                             </div>
-                                            <details class="assignment__details">
+                                            <details class="assignment__details" th:if="${!#lists.isEmpty(match.fit)}">
                                                 <summary>Pourquoi ce bien&nbsp;?</summary>
                                                 <div class="assignment__details-body">
                                                     <ul class="match__fit" data-match-fit>

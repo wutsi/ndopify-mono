@@ -24,7 +24,9 @@ import com.wutsi.ndopify.refdata.dto.SearchNearestLocationRequest
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.Predicate
+import jakarta.persistence.criteria.Root
 import jakarta.transaction.Transactional
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -58,6 +60,7 @@ class MatchService(
     private val tenantService: TenantService,
     private val clock: Clock,
     private val mandateService: MandateService,
+    private val closedListingOfferGrace: ClosedListingOfferGrace,
 
     @param:Value("\${ndopify.match.min-score}") private val minScore: Double,
     @param:Value("\${ndopify.match.nearby-radius-km}") private val nearbyRadiusKm: Double,
@@ -75,6 +78,9 @@ class MatchService(
 
         // A search whose matches stay readable: active, or parked under offer while its accepted offer is settled
         val LIVE_SEARCH_STATUSES = setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER)
+
+        // A listing that left the market: its ACCEPTED match with a recently ended offer stays for the grace window
+        val CLOSED_LISTING_STATUSES = setOf(ListingStatus.CANCELLED, ListingStatus.SOLD, ListingStatus.RENTED)
     }
 
     fun findById(id: Long): MatchEntity {
@@ -87,26 +93,41 @@ class MatchService(
      * [SearchMatchRequest.listingIds] (both when both are given), in [SearchMatchRequest.statuses] (default: ACTIVE),
      * best rank first (`rankingScore`, the score plus the verified-owner bonus when the listing's owner was verified at
      * publication, capped at 1.0; ties by score then id), all mandates together. Only while the search mandate is
-     * APPROVED or UNDER_OFFER and the listing PUBLISHED: a closed search, or a listing off the market, keeps its rows
-     * but isn't listed. An accepted offer parks the search mandate and the listing's own mandate UNDER_OFFER, so the
+     * APPROVED or UNDER_OFFER: a closed search keeps its rows but isn't listed. Besides the matches of PUBLISHED
+     * listings, an ACCEPTED match whose listing is CANCELLED, SOLD or RENTED is listed while its newest offer ended
+     * within `ndopify.match.closed-listing.days` (inclusive, #724's ending-date rules, #731); no other status or
+     * listing is widened. An accepted offer parks the search mandate and the listing's own mandate UNDER_OFFER, so the
      * search's Suivi des biens and the listing's Propositions et visites keep their accepted client; the matcher still
      * runs for APPROVED searches only.
      */
     fun search(request: SearchMatchRequest): List<MatchEntity> {
         val statuses = request.statuses.ifEmpty { listOf(MatchStatus.ACTIVE) }
-        val spec = Specification<MatchEntity> { root, _, cb ->
-            val mandate = root.get<MandateEntity>("mandate")
-            val listing = root.get<ListingEntity>("listing")
-            val predicates = mutableListOf<Predicate>(
-                mandate.get<MandateStatus>("status").`in`(LIVE_SEARCH_STATUSES),
-                cb.equal(listing.get<ListingStatus>("status"), ListingStatus.PUBLISHED),
-                root.get<Any>("status").`in`(statuses),
-            )
-            if (request.mandateIds.isNotEmpty()) {
-                predicates.add(mandate.get<Long>("id").`in`(request.mandateIds))
+        val kept = if (MatchStatus.ACCEPTED in statuses) {
+            val candidates = Specification<MatchEntity> { root, _, cb ->
+                val predicates = basePredicates(root, cb, request, statuses)
+                val listing = root.get<ListingEntity>("listing")
+                predicates.add(cb.equal(root.get<Any>("status"), MatchStatus.ACCEPTED))
+                predicates.add(listing.get<ListingStatus>("status").`in`(CLOSED_LISTING_STATUSES))
+                cb.and(*predicates.toTypedArray())
             }
-            if (request.listingIds.isNotEmpty()) {
-                predicates.add(listing.get<Long>("id").`in`(request.listingIds))
+            val ids = dao.findAll(candidates).mapNotNull { it.id }
+            if (ids.isEmpty()) emptySet() else closedListingOfferGrace.keptMatchIds(ids, Date(clock.millis()))
+        } else {
+            emptySet()
+        }
+        val spec = Specification<MatchEntity> { root, _, cb ->
+            val predicates = basePredicates(root, cb, request, statuses)
+            val listing = root.get<ListingEntity>("listing")
+            val published = cb.equal(listing.get<ListingStatus>("status"), ListingStatus.PUBLISHED)
+            if (kept.isEmpty()) {
+                predicates.add(published)
+            } else {
+                val stayed = cb.and(
+                    listing.get<ListingStatus>("status").`in`(CLOSED_LISTING_STATUSES),
+                    cb.equal(root.get<Any>("status"), MatchStatus.ACCEPTED),
+                    root.get<Long>("id").`in`(kept),
+                )
+                predicates.add(cb.or(published, stayed))
             }
             cb.and(*predicates.toTypedArray())
         }
@@ -118,6 +139,27 @@ class MatchService(
             Sort.Order.asc("id"),
         )
         return dao.findAll(spec, OffsetLimitPageRequest(request.offset, request.limit, sort)).content
+    }
+
+    private fun basePredicates(
+        root: Root<MatchEntity>,
+        cb: CriteriaBuilder,
+        request: SearchMatchRequest,
+        statuses: List<MatchStatus>,
+    ): MutableList<Predicate> {
+        val mandate = root.get<MandateEntity>("mandate")
+        val listing = root.get<ListingEntity>("listing")
+        val predicates = mutableListOf<Predicate>(
+            mandate.get<MandateStatus>("status").`in`(LIVE_SEARCH_STATUSES),
+            root.get<Any>("status").`in`(statuses),
+        )
+        if (request.mandateIds.isNotEmpty()) {
+            predicates.add(mandate.get<Long>("id").`in`(request.mandateIds))
+        }
+        if (request.listingIds.isNotEmpty()) {
+            predicates.add(listing.get<Long>("id").`in`(request.listingIds))
+        }
+        return predicates
     }
 
     /**

@@ -32,6 +32,8 @@ object MatchOfferViews {
                     date = OfferLabels.date(offer, formatter),
                     open = OfferRules.open(offer.status),
                     reofferable = reoffer && (offer.status in OfferLabels.REOPENING || fellThrough),
+                    endedAt = OfferLabels.endedAt(offer),
+                    reofferableOnClosedListing = reoffer && OfferLabels.reofferableOnClosedListing(offer.status),
                 )
             }
 }

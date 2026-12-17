@@ -413,6 +413,8 @@ ndopify:
             delay-hours: 48                 # An ACCEPTED match with no visit nudges its agent after this delay
             batch-size: 100                 # Matches examined per run
             cron: "0 30 9 * * ?"            # Every day at 09:30, after the customer reminder (09:00)
+        closed-listing:
+            days: 3                         # An ACCEPTED match's ended offer stays on the mandate page this many days after its ending date (#731)
 
     mobile-money:
         mtn:
