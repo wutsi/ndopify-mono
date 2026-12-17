@@ -2818,7 +2818,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `no offer shows Aucune offre and Faire une offre`() {
+    fun `AC4 - an approved search's accepted match without an offer keeps the empty fragment and Faire une offre`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
 
         val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
@@ -3773,17 +3773,21 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `an interested listing client without an offer reads Aucune offre and has no CTA`() {
+    fun `AC1 - an interested listing client without an offer renders no offer fragment`() {
         publishedListing()
         doReturn(emptyList<OfferSummary>()).whenever(offerClient).searchByListingMandate(201L)
 
         val card = render(listingMandate()).selectFirst("#proposal-9002")!!
 
-        assertNotNull(card.selectFirst("[data-proposal-offer]"))
-        assertEquals("Aucune offre", plain(card.selectFirst("[data-match-offer-none]")))
-        assertTrue(card.selectFirst("[data-match-offer-line]")!!.hasClass("match-fragment--empty"))
+        assertNull(card.selectFirst("[data-proposal-offer]"))
+        assertNull(card.selectFirst("[data-match-offer-line]"))
+        assertNull(card.selectFirst("[data-match-offer-none]"))
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
         assertNull(card.selectFirst("[data-match-offer-new]"))
+        assertFalse(card.text().contains("Aucune offre"))
+        assertEquals("Sandrine Eboa", plain(card.selectFirst("[data-proposal-client]")))
+        assertNotNull(card.selectFirst("[data-proposal-summary]"))
+        assertNotNull(card.selectFirst("[data-proposal-link]"))
     }
 
     @Test
@@ -3940,16 +3944,56 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `an under-offer search's accepted match with no offer shows no Faire une offre`() {
+    fun `AC2 - an under-offer search's accepted match without an offer renders no offer fragment`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
         doReturn(emptyList<OfferSummary>()).whenever(offerClient).search(201L)
 
         val page = render(get("/mandates/201"))
-
         val section = page.selectFirst("[data-matches-section]")!!
-        assertTrue(section.text().contains("Aucune offre"))
-        assertNull(section.selectFirst("[data-match-offer-new]"))
+        val card = section.selectFirst("#match-9001")!!
+
+        assertNull(card.selectFirst("[data-match-offer]"))
+        assertNull(card.selectFirst("[data-match-offer-line]"))
+        assertNull(card.selectFirst("[data-match-offer-none]"))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
+        assertFalse(card.text().contains("Aucune offre"))
+        assertFalse(section.text().contains("Faire une offre"))
+        assertNotNull(card.selectFirst("[data-match-title]"))
+    }
+
+    @Test
+    fun `AC2 - a stayed card without an offer renders no offer fragment`() {
+        withStayMatches(listOf(stayedMatch), closed = listOf(closedListing()))
+
+        val card = render(APPROVED).selectFirst("[data-match-id=9001][data-match-stayed]")!!
+
+        assertNull(card.selectFirst("[data-match-offer]"))
+        assertNull(card.selectFirst("[data-match-offer-line]"))
+        assertNull(card.selectFirst("[data-match-offer-none]"))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
+        assertFalse(card.text().contains("Aucune offre"))
+    }
+
+    @Test
+    fun `AC3 - a card with an offer keeps its filled fragment and its CTA`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary(status = OfferStatus.BUYER_REFUSED))).whenever(offerClient).search(201L)
+
+        val searchCard = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+        assertEquals("Offre n° OFF-2026-000042", plain(searchCard.selectFirst("[data-match-offer-link]")))
+        assertEquals("Refusée par votre client", plain(searchCard.selectFirst("[data-match-offer-tag]")))
+        assertEquals("235K FCFA / mois", plain(searchCard.selectFirst("[data-match-offer-price]")))
+        assertEquals("Faire une offre", searchCard.selectFirst("[data-match-offer-new]")?.text())
+
+        publishedListing()
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val listingCard = render(listingMandate()).selectFirst("#proposal-9002")!!
+        assertEquals("Offre n° OFF-2026-000042", plain(listingCard.selectFirst("[data-match-offer-link]")))
+        assertEquals("À transmettre", plain(listingCard.selectFirst("[data-match-offer-tag]")))
+        assertEquals("Ouvrir et transmettre", listingCard.selectFirst("[data-proposal-offer-send]")?.text())
     }
 
     // #519: a fall-through returns both mandates to approved, so the search is active again.

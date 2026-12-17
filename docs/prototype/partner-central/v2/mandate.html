@@ -92,8 +92,8 @@
     message is body size at weight 400). The title is the link: a confirmed visit has no CTA. An accepted search
     match with no visit shows the empty « Aucune visite » fragment with *Planifier une visite* only on a bookable
     mandate (APPROVED, never under offer); a listing card with no visit has no visit fragment (B cannot book); an
-    interested listing client with no offer shows the empty offer fragment, message only. The fragments render
-    only for an interested (ACCEPTED) match — a sent, unanswered one shows neither. The sent/interest line sits
+    interested listing client with no offer showed the empty offer fragment, message only (#741 now hides it). The
+    fragments render only for an interested (ACCEPTED) match — a sent, unanswered one shows neither. The sent/interest line sits
     directly under the card title, before the co-brokerage block, the facts and the fragments. A group heading
     carries its count only when the group holds more than one card (#557's summary line is gone). The hosted visit
     keeps its `visit-detail--hosted` block, unchanged.
@@ -122,6 +122,16 @@
     visit, offer and own search-mandate links remain; an ended mandate with nothing shown reads the history-neutral
     empty sentence. The cancelled and closed samples are 319 (listing 14 cancelled) and 314 (listing 4025); 320 is
     cancelled before approval (no section). Prototype switches: ?proposals=none, ?proposals=unanswered.
+    #741: the offer fragment renders only when it carries an offer or a new-offer action. On a listing proposal
+    card B never makes an offer, so an interested client with no received offer has no offer fragment at all (no
+    empty « Aucune offre », no box); a card with an offer keeps its filled fragment and its CTA (*Ouvrir et
+    transmettre* on WITH_AGENT only). On a search match card, an accepted match with no offer keeps the empty
+    « Aucune offre » fragment with *Faire une offre* only on an approved search; under offer (?offers=under-offer)
+    or on a stayed card (#731) no new offer can be made, so the fragment is hidden (no « Aucune offre », no box),
+    while cards with an offer keep the filled fragment without a new-offer CTA. A stayed card keeps its filled
+    fragment and the #731 CTA rule (refused/expired re-offerable, withdrawn/closed-by-acceptance none). A failed
+    offers read still leaves the cards without offer fragments and shows the section's warning, never « Aucune
+    offre ». No new component, variant, token or CSS.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -573,7 +583,9 @@
                                 -->
                                 <!-- #630: the offer as a `.match-fragment` — linked number and badge, then the
                                      compact price and the date; the empty « Aucune offre » fragment with
-                                     "Faire une offre" when the match can take one. -->
+                                     "Faire une offre" when the match can take one (#741: only an approved search
+                                     with no offer; under offer or on a stayed card with no offer the whole fragment
+                                     stays hidden — no « Aucune offre », no box, no CTA). -->
                                 <div class="match__offer match-fragment" data-match-offer hidden>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-head hidden>
@@ -651,20 +663,21 @@
                     a listing. An active mandate shows every sent proposal as a card; an ended one (CLOSED, CANCELLED)
                     shows read-only history — only ACCEPTED and REJECTED cards, no CTAs, their visit, offer and own
                     search-mandate links kept. The cards are grouped by whose turn it is — À confirmer · Visites à
-                    venir · À faire · Intéressés · En attente · Sous offre · Terminés — and each carries its client's
-                    newest received offer in the shipped .match__offer box: the linked number and B's badge above, the
+                    venir · À faire · Intéressés · En attente · Sous offre · Terminés — and a card with a received
+                    offer carries it in the shipped .match__offer box: the linked number and B's badge above, the
                     compact price and the date below, and *Ouvrir et transmettre* while the offer waits for the
-                    listing's agent (À faire), on an active mandate only. A client of another agent's search is not a
-                    link: that agent's mandate is protected, neither its client nor its mandate shown; only its
-                    received offer may name him, otherwise it reads "Client d'un autre agent", and the agent's card
-                    stays for every shown status. #427: that card also carries the listing agent's own highlighted
-                    co-brokerage block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title,
-                    above the visit info, the rate as the leading figure; an own client's card shows none. The visit
-                    another agent hosts on the listing sits inside its own match's card: its slot, its type and "En
-                    cours" once checked in, never A's customer, note, code, address, report or feedback, and no
-                    visit-page link. A hosted visit with no proposal card isn't shown here; the Espace agent still
-                    lists it. The refused/unanswered outcomes line is gone (#738): each proposal is either a card or
-                    deliberately left out on an ended mandate.
+                    listing's agent (À faire), on an active mandate only. #741: a card without a received offer has
+                    no offer fragment at all — B never makes an offer, so no empty « Aucune offre » box. A client of
+                    another agent's search is not a link: that agent's mandate is protected, neither its client nor
+                    its mandate shown; only its received offer may name him, otherwise it reads "Client d'un autre
+                    agent", and the agent's card stays for every shown status. #427: that card also carries the
+                    listing agent's own highlighted co-brokerage block ("Votre co-courtage : 50 % — 6,25M FCFA", or
+                    the share alone) under its title, above the visit info, the rate as the leading figure; an own
+                    client's card shows none. The visit another agent hosts on the listing sits inside its own
+                    match's card: its slot, its type and "En cours" once checked in, never A's customer, note, code,
+                    address, report or feedback, and no visit-page link. A hosted visit with no proposal card isn't
+                    shown here; the Espace agent still lists it. The refused/unanswered outcomes line is gone (#738):
+                    each proposal is either a card or deliberately left out on an ended mandate.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
@@ -760,12 +773,13 @@
                                         <span class="status-tag status-tag--info" data-hosted-visit-progress hidden>En cours</span>
                                     </p>
                                 </div>
-                                <!-- #630: the client's newest received offer as a `.match-fragment`, or the empty
-                                     « Aucune offre » fragment (message only on B's side) when he has none:
-                                     row 1 the decorative icon, the linked number and B's badge;
-                                     row 2 the compact price and the date, never dropped. *Ouvrir et transmettre*,
-                                     in the light blue secondary style, sits at the right of the box while the offer
-                                     waits for the listing's agent (À faire) — the same action as on B's own page. -->
+                                <!-- #630 / #741: the client's newest received offer as a `.match-fragment` — row 1
+                                     the decorative icon, the linked number and B's badge; row 2 the compact price and
+                                     the date, never dropped. Without a received offer no offer fragment renders at
+                                     all (B never makes an offer: no empty « Aucune offre » box). *Ouvrir et
+                                     transmettre*, in the light blue secondary style, sits at the right of the box
+                                     while the offer waits for the listing's agent (À faire) — the same action as on
+                                     B's own page. -->
                                 <div class="match__offer match-fragment" data-proposal-offer hidden>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-head>
