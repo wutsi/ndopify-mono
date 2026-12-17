@@ -4761,24 +4761,23 @@
                 (m.otherAgent && offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client),
                 m.agent, false, readOnly);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
-            // #630: the client's newest received offer as a `.match-fragment`, the search card's layout, gated on
-            // the client being interested (ACCEPTED — answerOf's ACCEPTED, a visit asked included): a sent,
-            // unanswered client shows neither fragment. With no offer the empty « Aucune offre » fragment shows
-            // (message only on B's side, never a CTA); a failed offers read shows no fragment at all — an error is
-            // never "Aucune offre". Row 1 the linked number and B's badge, row 2 the compact price and the date;
-            // *Ouvrir et transmettre* once, only while the offer waits for the listing's agent (À faire) on an active
-            // mandate — #738 keeps the offer box and its link on an ended mandate too, without the CTA.
-            var interested = answer === "ACCEPTED" || answer === "VISIT";
+            // #630 / #741: the client's newest received offer as a `.match-fragment`, the search card's layout. The
+            // listing's agent never makes an offer, so the fragment renders only when the client has a received
+            // offer — without one there is no fragment at all (never the empty « Aucune offre », no box, no CTA),
+            // and a failed offers read already cleared the offer, leaving the warning instead. Row 1 the linked
+            // number and B's badge, row 2 the compact price and the date; *Ouvrir et transmettre* once, only while
+            // the offer waits for the listing's agent (À faire) on an active mandate — #738 keeps the offer box and
+            // its link on an ended mandate too, without the CTA.
             var offerBox = $("[data-proposal-offer]", item);
             var offerHead = $("[data-match-offer-head]", offerBox);
             var offerFacts = $("[data-match-offer-facts]", offerBox);
             var offerNone = $("[data-match-offer-none]", offerBox);
             var send = $("[data-proposal-offer-send]", offerBox);
-            offerBox.hidden = !offer && !(interested && !offersUnavailable);
-            offerBox.classList.toggle("match-fragment--empty", !offer);
+            offerBox.hidden = !offer;
+            offerBox.classList.remove("match-fragment--empty");
             offerHead.hidden = !offer;
             offerFacts.hidden = !offer;
-            offerNone.hidden = !!offer;
+            offerNone.hidden = true;
             send.hidden = true;
             if (offer) {
                 var offerLink = $("[data-match-offer-link]", offerBox);
@@ -5551,9 +5550,11 @@
 
         // #514: the offer of an accepted match, in a grey box like the visit detail: its linked number ("Offre n°
         // OFF-2026-000042", AC-3 asks for the linked number, not a hidden one) and its status badge, or "Aucune offre"
-        // when the match has none. "Faire une offre" (a secondary button, shown by fillMatchOffer when the match can
-        // take one) sits at the right of that line, inside the box. The price is on the card's facts line and the
-        // offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists every offer.
+        // on an approved search that can still take one (fillMatchOffer hides the whole fragment when neither an
+        // offer nor a new-offer action applies). "Faire une offre" (a secondary button, shown by fillMatchOffer when
+        // the match can take one) sits at the right of that line, inside the box. The price is on the card's facts
+        // line and the offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists every
+        // offer.
         function fillOfferLink(link, offer) {
             link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
             link.textContent = "Offre n\u00B0 " + formatOfferNumber(offer.id);
@@ -5597,10 +5598,10 @@
             var none = $("[data-match-offer-none]", item);
             var again = $("[data-match-offer-new]", item);
             var dateEl = $("[data-match-offer-date]", item);
-            box.hidden = false;
             again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
-            // #557: under offer, no card offers a new one (production's `matched` is APPROVED only).
-            var underOffer = stateOf(id).status === "UNDER_OFFER";
+            // #557: under offer, no card offers a new one (production's `matched` is APPROVED only). ?offers=under-offer
+            // is the prototype's review state and is never saved, so read the switch here too.
+            var underOffer = stateOf(id).status === "UNDER_OFFER" || params.get("offers") === "under-offer";
             // #731: a stayed card shows its ended offer line; the existing CTA returns only for a refused or expired
             // offer (withdrawn and closed-by-acceptance keep none), as the user asked at prototype review.
             var stayed = isStayedMatch(match);
@@ -5609,6 +5610,7 @@
             var shown = fellThrough ? fallThroughOffer
                 : stayed ? stayedOfferOfMatch(match) : open || history[0] || null;
             if (shown) {
+                box.hidden = false;
                 fillOfferLink(link, shown);
                 // #557: the offer's compact price, then its relevant date, before the badge.
                 $("[data-match-offer-price]", item).textContent = offerAmount(shown, true);
@@ -5633,13 +5635,28 @@
                     "EXPIRED"].indexOf(shown.status) !== -1;
                 again.hidden = underOffer || (stayed ? !stayedReofferable : (!!open && !fellThrough));
             } else {
-                // #630: the empty « Aucune offre » fragment, same breakpoint as a filled one.
+                // #741: without an offer the fragment renders only when a new offer can be made — an approved
+                // search with no open offer. Under offer, or a stayed card, no action applies: no offer fragment at
+                // all (no empty « Aucune offre », no box), as on the listing side. Otherwise the empty « Aucune
+                // offre » fragment, same breakpoint as a filled one.
+                var canOffer = !stayed && !underOffer;
+                again.hidden = !canOffer;
+                if (!canOffer) {
+                    box.hidden = true;
+                    box.classList.remove("match-fragment--empty");
+                    head.hidden = true;
+                    facts.hidden = true;
+                    tag.hidden = true;
+                    none.hidden = true;
+                    dateEl.hidden = true;
+                    return;
+                }
+                box.hidden = false;
                 box.classList.add("match-fragment--empty");
                 head.hidden = true;
                 facts.hidden = true;
                 tag.hidden = true;
                 none.hidden = false;
-                again.hidden = stayed || underOffer;
             }
             if (!shown) dateEl.hidden = true;
         }
