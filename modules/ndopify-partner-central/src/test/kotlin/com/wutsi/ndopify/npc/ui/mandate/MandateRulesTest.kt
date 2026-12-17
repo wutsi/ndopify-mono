@@ -36,6 +36,7 @@ class MandateRulesTest {
         )
         assertEquals(setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL), MandateRules.EDITABLE)
         assertEquals(MandateRules.ACTIVE + MandateStatus.CLOSED + MandateStatus.CANCELLED, MandateRules.SHOWN)
+        assertEquals(setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED), MandateRules.ENDED)
     }
 
     @Test

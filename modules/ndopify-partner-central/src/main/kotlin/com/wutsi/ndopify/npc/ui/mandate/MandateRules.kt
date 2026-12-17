@@ -26,6 +26,9 @@ object MandateRules {
     /** The criteria can still change: the customer hasn't signed. */
     val EDITABLE: Set<MandateStatus> = setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL)
 
+    /** Ended, shown read-only in *Terminés* while in the home's grace window. */
+    val ENDED: Set<MandateStatus> = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+
     /**
      * A landlord's signed mandate: the only one with a listing. It keeps it under offer: the listing stays published
      * and visitable, without accepting other offers.

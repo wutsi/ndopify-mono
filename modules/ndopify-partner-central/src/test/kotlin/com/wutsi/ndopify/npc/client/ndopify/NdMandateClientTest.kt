@@ -38,6 +38,8 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.json.JsonMapper
+import java.time.Instant
+import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -237,6 +239,38 @@ class NdMandateClientTest {
         server.verify()
         assertEquals(listOf(101L, 102L, 103L), mandates.map { it.id })
         assertEquals(MandateStatus.UNDER_OFFER, mandates[2].status)
+    }
+
+    @Test
+    fun `AC6 - ended sends statuses, closed-from and limit`() {
+        val closedFrom = Instant.parse("2026-12-10T00:00:00Z")
+        val closedAt = Date.from(Instant.parse("2026-12-14T09:30:00Z"))
+        server.expect(
+            requestTo(
+                "http://localhost:8080/v1/mandates?agent-id=7&status=CLOSED&status=CANCELLED&closed-from=2026-12-10T00:00:00Z&limit=100",
+            ),
+        )
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    json(
+                        SearchMandateResponse(
+                            listOf(
+                                MandateSummary(id = 301, status = MandateStatus.CLOSED, closedAt = closedAt),
+                                MandateSummary(id = 302, status = MandateStatus.CANCELLED, closedAt = closedAt),
+                            ),
+                        ),
+                    ),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val mandates = client.ended(7, closedFrom)
+
+        server.verify()
+        assertEquals(listOf(301L, 302L), mandates.map { it.id })
+        assertEquals(listOf(MandateStatus.CLOSED, MandateStatus.CANCELLED), mandates.map { it.status })
+        assertEquals(listOf(closedAt, closedAt), mandates.map { it.closedAt })
     }
 
     @Test
