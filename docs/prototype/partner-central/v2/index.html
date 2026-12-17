@@ -17,8 +17,8 @@
     <link rel="stylesheet" href="assets/css/listing.css?v=3">
     <link rel="stylesheet" href="assets/css/visit.css?v=3">
     <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
-    <script src="assets/js/partner-central.js?v=20261215b" defer></script>
-    <script src="assets/js/visit.js?v=5" defer></script>
+    <script src="assets/js/partner-central.js?v=20261216a" defer></script>
+    <script src="assets/js/visit.js?v=6" defer></script>
 </head>
 <body data-page="agent-home">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -399,7 +399,7 @@
                 the agent's live negotiations — Reçues (another agent's buyer on its listings: WITH_AGENT to forward,
                 WITH_OWNER to follow, OWNER_APPROVED sous offre) then Envoyées (its own, from the draft to the accepted
                 deal). #724: every ended offer (expired, buyer-refused, owner-refused, withdrawn, closed by another
-                acceptance, or an ended accepted deal — Clôturée or Annulée) stays in its group for 3 days after its
+                acceptance, or an ended accepted deal — Clôturée or Annulée) stays in its group for 7 days (#732; 3 before) after its
                 ending date, after every live card, with its existing pill and date wording. Buyers' refusals,
                 withdrawals and buyer-stage expiry stay in Envoyées only; own-inventory offers appear in Envoyées
                 once. An ended-only home still shows the section and its count. Each card opens its offer page; the
@@ -412,7 +412,7 @@
             -->
             <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section>
                 <h2 id="home-offers-title">Offres</h2>
-                <p>Les négociations reçues et envoyées. Les offres terminées restent visibles 3 jours après leur&nbsp;fin.</p>
+                <p>Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur&nbsp;fin.</p>
 
                 <p class="alert alert--error" role="alert" hidden data-home-offers-error>Les offres sont
                     indisponibles pour le moment. Rechargez la page.</p>
@@ -631,7 +631,7 @@
                 whole date), the next four and the rest folded behind "Voir les N autres visites". Each compact card
                 says the type before the listing ("Sur place", "Visite vidéo": a WhatsApp video call from the
                 property); the visit's page carries what to do next. A group without visits isn't shown; without any,
-                the section says so. #726: expired and completed visits stay visible for 3 days after expiry / check-out
+                the section says so. #726: expired and completed visits stay visible for 7 days (#732; 3 before) after expiry / check-out
                 in their own read-only groups ("Expirées", then "Terminées"), newest ended first: status tag, linked
                 customer, date and listing lines, no countdown and no confirm/change control. Cancelled, no-show and
                 stale visits never enter them. PROTOTYPE: visit.js's VISITS (dates relative to the page load), as changed
@@ -706,7 +706,7 @@
                     <div data-visit-more-groups></div>
                 </details>
 
-                <!-- #726: read-only ended visits, kept 3 days after expiry / check-out. Static default matches the
+                <!-- #726, #732: read-only ended visits, kept 7 days after expiry / check-out. Static default matches the
                      in-window samples; visit.js re-renders both groups and hides an empty one. -->
                 <div class="visit-group" data-visit-group="expired">
                     <h3 class="visit-group__title">Expirées</h3>
@@ -775,6 +775,21 @@
                                     <span data-visit-when>dim. 13 décembre 2026 à 11h00</span>
                                 </p>
                                 <p class="visit-card__listing" data-visit-listing>Sur place · Appartement 4 chambres · Bonanjo</p>
+                            </article>
+                        </li>
+                        <li class="mandate-card visit-card" data-visit-card data-visit-id="7010">
+                            <article aria-labelledby="visit-7010-title">
+                                <div class="assignment__head">
+                                    <h4 id="visit-7010-title" class="assignment__type">
+                                        <a class="mandate-card__link" href="visit.html?id=7010" data-visit-link>Estelle Manga</a>
+                                    </h4>
+                                    <p class="status-tag status-tag--success" data-visit-tag>Terminée</p>
+                                </div>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-visit-when>sam. 12 décembre 2026 à 15h00</span>
+                                </p>
+                                <p class="visit-card__listing" data-visit-listing>Sur place · Appartement 3 chambres · Bonapriso</p>
                             </article>
                         </li>
                     </ul>
@@ -903,6 +918,17 @@
                 with a published listing. ?mandates=empty shows the empty state; ?mandates=under-offer&listing=published
                 parks 203 and 204 under offer (Sous offre), after the Actif cards: the search keeps no activity line, the
                 listing keeps its published line and activity.
+                #732: the mandates that ended (CLOSED "Clôturé", CANCELLED "Annulé", both neutral) within the home's
+                grace window (7 days, ndopify.partner-central.home.ended-days; closedAt on or after now − 7 days) stay
+                in one read-only group "Terminés", after the active cards and their fold, newest closed first, not
+                folded: the Mes mandats card with its neutral tag and "Clôturé le / Annulé le <tenant date>", linked to
+                its page, no listing line, no activity line, no control. Omitted when empty; the fold label counts
+                active mandates only; the empty state shows only when neither group has a card. PROTOTYPE: 313 and
+                314 (the two sides of deal 8007, closed 2 days ago) and 311 (cancelled 3 days ago) are in the window;
+                316 (cancelled 8 days ago) and 315 (closed 20 days ago) never show. ?mandates=ended-only (no active
+                card), ?mandates=ended-empty, ?mandates=ended-unavailable (the ended read failed: Terminés left out,
+                no banner), ?mandates=unavailable (the active read failed: the warning, Terminés still shown),
+                ?mandates=empty (neither: the empty state).
                 v2: every card has its "Vente" / "Location" type badge (setDealTag), a status-tag of the type variant,
                 under the party and type and hugging its own word (not the client's name width). 301 is a seller's
                 villa (Vendeur, Vente), signed, its listing still "À créer"; its facts read "Prix" (250M FCFA, no
@@ -911,6 +937,12 @@
             <section class="home-section" aria-labelledby="mandates-title">
                 <h2 id="mandates-title">Mes mandats</h2>
                 <p>Les mandats que vous suivez, de leur approbation par le client jusqu'à leur fermeture.</p>
+
+                <!-- #732: the active read failed (production's mandatesUnavailable). -->
+                <div class="alert alert--warning" hidden data-mandates-unavailable>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <p>Vos mandats en cours ne peuvent pas être affichés pour le moment. Réessayez dans quelques instants.</p>
+                </div>
 
                 <ul class="assignments" data-mandates>
                     <li class="mandate-card" data-mandate-card data-mandate-id="201">
@@ -1160,6 +1192,53 @@
                     <ul class="assignments" data-mandate-more-list></ul>
                 </details>
 
+                <!-- #732: read-only ended mandates, kept 7 days after closedAt. Static default matches the in-window
+                     samples; initMandates re-renders the group and hides it when empty. -->
+                <div class="visit-group" data-mandate-group="ended">
+                    <h3 class="visit-group__title">Terminés</h3>
+                    <ul class="assignments" data-mandate-ended-list>
+                        <li class="mandate-card" data-mandate-card data-mandate-ended data-mandate-id="313">
+                            <article aria-labelledby="mandate-313-title">
+                                <div class="assignment__head">
+                                    <h4 class="assignment__type mandate-title" id="mandate-313-title"><span class="mandate-title__icon" data-mandate-kind><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mandate-title__text"><a class="mandate-card__link" data-mandate-link href="mandate.html?id=313">Béatrice Ngo</a><span class="mandate-card__kind" data-mandate-kind-label>Locataire · Appartement</span><span class="status-tag status-tag--type" data-deal-tag>Location</span></span></h4>
+                                    <p class="status-tag status-tag--neutral" data-status-tag>Clôturé</p>
+                                </div>
+                                <dl class="assignment__facts"><div><dt>Secteur</dt><dd>Bonapriso</dd></div><div><dt>Budget</dt><dd>250K&nbsp;FCFA / mois</dd></div><div><dt>Emménagement</dt><dd>Dans moins de 1 mois</dd></div></dl>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-mandate-closed-on>Clôturé le 14&nbsp;déc.&nbsp;2026</span>
+                                </p>
+                            </article>
+                        </li>
+                        <li class="mandate-card" data-mandate-card data-mandate-ended data-mandate-id="314">
+                            <article aria-labelledby="mandate-314-title">
+                                <div class="assignment__head">
+                                    <h4 class="assignment__type mandate-title" id="mandate-314-title"><span class="mandate-title__icon" data-mandate-kind><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span><span class="mandate-title__text"><a class="mandate-card__link" data-mandate-link href="mandate.html?id=314">Rose Mbappe</a><span class="mandate-card__kind" data-mandate-kind-label>Propriétaire · Appartement</span><span class="status-tag status-tag--type" data-deal-tag>Location</span></span></h4>
+                                    <p class="status-tag status-tag--neutral" data-status-tag>Clôturé</p>
+                                </div>
+                                <dl class="assignment__facts"><div><dt>Secteur</dt><dd>Bonapriso</dd></div><div><dt>Loyer</dt><dd>245K&nbsp;FCFA / mois</dd></div><div><dt>Disponibilité</dt><dd>Dans moins de 1 mois</dd></div></dl>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-mandate-closed-on>Clôturé le 14&nbsp;déc.&nbsp;2026</span>
+                                </p>
+                            </article>
+                        </li>
+                        <li class="mandate-card" data-mandate-card data-mandate-ended data-mandate-id="311">
+                            <article aria-labelledby="mandate-311-title">
+                                <div class="assignment__head">
+                                    <h4 class="assignment__type mandate-title" id="mandate-311-title"><span class="mandate-title__icon" data-mandate-kind><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="mandate-title__text"><a class="mandate-card__link" data-mandate-link href="mandate.html?id=311">Blaise Nkoulou</a><span class="mandate-card__kind" data-mandate-kind-label>Acheteur · Villa</span><span class="status-tag status-tag--type" data-deal-tag>Vente</span></span></h4>
+                                    <p class="status-tag status-tag--neutral" data-status-tag>Annulé</p>
+                                </div>
+                                <dl class="assignment__facts"><div><dt>Secteurs</dt><dd>Makepe, Kotto</dd></div><div><dt>Budget</dt><dd>60M&nbsp;FCFA</dd></div><div><dt>Achat prévu</dt><dd>Dans 1 à 3 mois</dd></div></dl>
+                                <p class="visit-card__when">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    <span data-mandate-closed-on>Annulé le 13&nbsp;déc.&nbsp;2026</span>
+                                </p>
+                            </article>
+                        </li>
+                    </ul>
+                </div>
+
                 <p class="assignments__empty" hidden data-mandates-empty>
                     Aucun mandat en cours : acceptez-en un pour le retrouver ici.
                 </p>
@@ -1188,6 +1267,23 @@
                             <p class="activity-stats" hidden data-listing-stats>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                                 <span><span class="visually-hidden">Activité de l'annonce : </span><span data-listing-stats-text></span></span>
+                            </p>
+                        </article>
+                    </li>
+                </template>
+
+                <!-- #732: an ended mandate's card, filled by initMandates: no listing line, no activity line. -->
+                <template data-mandate-ended-template>
+                    <li class="mandate-card" data-mandate-card data-mandate-ended>
+                        <article>
+                            <div class="assignment__head">
+                                <h4 class="assignment__type mandate-title"><span class="mandate-title__icon" data-mandate-kind></span><span class="mandate-title__text"><a class="mandate-card__link" data-mandate-link></a><span class="mandate-card__kind" data-mandate-kind-label></span><span class="status-tag status-tag--type" data-deal-tag></span></span></h4>
+                                <p class="status-tag status-tag--neutral" data-status-tag></p>
+                            </div>
+                            <dl class="assignment__facts"></dl>
+                            <p class="visit-card__when">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                <span data-mandate-closed-on></span>
                             </p>
                         </article>
                     </li>

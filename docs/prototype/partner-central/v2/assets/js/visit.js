@@ -18,7 +18,7 @@
     var CHECK_IN_TO = 4 * HOUR; // …to scheduledAt + 4 h
     var NO_SHOW_FROM = 15 * MIN; // customer no-show from scheduledAt + 15 min
     var MIN_DURATION = 10 * MIN; // check-out at least 10 min after check-in
-    var GRACE = 3 * DAY; // #726: expired / completed visits stay on the home for 72 h after they ended
+    var GRACE = 7 * DAY; // #726, #732: expired / completed visits stay on the home 7 days after they ended (ndopify.partner-central.home.ended-days)
     var MAX_ATTEMPTS = 5;
     var FLAG_METERS = 300;
     var WEAK_METERS = 50; // like listing/position.html: a weaker position asks to take it again
@@ -183,7 +183,7 @@
         227: { name: "Thierry Onana", whatsapp: "+237694157308" },
         // The co-brokerage visit: another agent's client, on another agent's listing
         228: { name: "Sandrine Eboa", whatsapp: "+237699887766" },
-        // #726: the ended visits outside the 72 h grace window (never shown on the home)
+        // #726, #732: the ended visits outside the 7-day grace window (never shown on the home)
         229: { name: "Léonie Tchoumi", whatsapp: "+237699214608" },
         230: { name: "Blaise Minkoe", whatsapp: "+237677830514" }
     };
@@ -319,12 +319,12 @@
             scheduledAt: at(-1, "11:00"), noShowParty: "CUSTOMER", noShowReason: "CUSTOMER_ABSENT",
             noShowAt: at(-1, "11:20"), noShowDistanceMeters: 18 },
 
-        // #726: ended samples for the home's 72 h grace window. 7026 and 7027 ended more than 72 h ago and never
-        // render.
-        7026: { mandateId: "229", listingId: "3012", status: "EXPIRED", createdAt: NOW - 6 * DAY,
-            requestedAt: at(-5, "10:00"), expiredAt: at(-4, "10:00") },
-        7027: { mandateId: "230", listingId: "3002", status: "COMPLETED", createdAt: NOW - 7 * DAY,
-            scheduledAt: at(-5, "11:00"), checkedInAt: at(-5, "11:02"), checkedOutAt: at(-5, "11:30"),
+        // #726, #732: ended samples for the home's 7-day grace window. 7026 expired 8 days ago and 7027 was
+        // checked out 9 days ago: they never render.
+        7026: { mandateId: "229", listingId: "3012", status: "EXPIRED", createdAt: NOW - 10 * DAY,
+            requestedAt: at(-9, "10:00"), expiredAt: NOW - 8 * DAY },
+        7027: { mandateId: "230", listingId: "3002", status: "COMPLETED", createdAt: NOW - 11 * DAY,
+            scheduledAt: at(-9, "11:00"), checkedInAt: at(-9, "11:02"), checkedOutAt: at(-9, "11:30"),
             checkInDistanceMeters: 35 },
 
         // Co-brokerage: the listing is published by another agent (Clarisse Mbarga, agent.html?id=1001), who hosts the
@@ -616,7 +616,7 @@
     }
 
     // À confirmer (the soonest to expire first), then the visits to come (soonest first, so today's lead), then the
-    // recently ended ones: expired (expiry on or after now − 72 h) and completed (check-out on or after now − 72 h),
+    // recently ended ones: expired (expiry on or after now − 7 days) and completed (check-out on or after now − 7 days),
     // newest ended first. Each card opens visit.html?id=; a requested one confirms inline.
     // PROTOTYPE: ?visits=empty shows an agent without visits; ?visits=expired-empty / completed-empty drops one grace
     // group; ?visits=partial simulates failed customer and listing reads on the grace cards only.

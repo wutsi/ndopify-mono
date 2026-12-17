@@ -2141,6 +2141,37 @@
                 movingPeriod: "WITHIN_3_MONTHS",
                 leaseTerm: 12
             }
+        },
+        // #732: a landlord's mandate cancelled 8 days ago, one day past the home's 7-day grace window: it never
+        // enters Mes mandats › Terminés (315, closed 20 days ago, neither). No card on index.html: opened by URL.
+        316: {
+            party: "bailleur",
+            createdAt: -30,
+            initial: { status: "CANCELLED", acceptedAt: -28, requestedAt: -26, approvedAt: -24, closedAt: -8,
+                cancellationCode: "CHANGE_OF_PLANS" },
+            contact: {
+                firstName: "Hervé",
+                lastName: "Ekambi",
+                whatsapp: "+237699440312",
+                email: "h.ekambi@example.com",
+                period: "Soirée"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Akwa"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "STUDIO",
+                furnitureType: "FURNISHED",
+                rooms: "1",
+                parkings: "0",
+                area: 35,
+                amenities: ["dedicatedElectricityMeter"],
+                price: 150000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 2,
+                leaseTerm: 12
+            }
         }
     };
 
@@ -2413,6 +2444,13 @@
     var ACTIVE_STATUSES = ["ASSIGNED", "PENDING_APPROVAL", "APPROVED", "UNDER_OFFER"];
     // A triage page: five mandates on the home page, the rest folded ("Voir les N autres mandats").
     var MANDATE_PAGE_SIZE = 5;
+    // #732: ndopify.partner-central.home.ended-days, the home's grace window — an ended mandate (CLOSED, CANCELLED)
+    // stays in Mes mandats › Terminés this many days after its closedAt (inclusive), as the ended visits do
+    // (visit.js's GRACE) and the Offres intro copy says. Mirrors ndopify-server's ndopify.offer.home.ended-days.
+    var HOME_ENDED_DAYS = 7;
+    var ENDED_STATUSES = ["CLOSED", "CANCELLED"];
+    // The ended card's tag and date wording: production's MandateRules tags (Clôturé / Annulé, neutral).
+    var ENDED_TAGS = { CLOSED: ["Clôturé", "Clôturé le "], CANCELLED: ["Annulé", "Annulé le "] };
     // ndopify.contract.signature.ttl-days and ndopify.mandate.contract.duration-months.
     var SIGNATURE_TTL_DAYS = 7;
     var CONTRACT_MONTHS = 6;
@@ -4286,15 +4324,30 @@
         var more = $("[data-mandate-more]");
         var moreList = $("[data-mandate-more-list]");
         var moreLabel = $("[data-mandate-more-label]");
+        // #732: the read-only Terminés group and the active read's warning.
+        var endedGroup = $("[data-mandate-group=\"ended\"]");
+        var endedList = endedGroup ? $("[data-mandate-ended-list]", endedGroup) : null;
+        var endedTemplate = $("[data-mandate-ended-template]");
+        var unavailableAlert = $("[data-mandates-unavailable]");
+        // PROTOTYPE: ?mandates=empty (no mandate at all), ended-only (no active one), ended-empty (none ended within
+        // the window), ended-unavailable (the ended read failed: Terminés is left out, no banner), unavailable (the
+        // active read failed: the warning, Terminés still shown).
+        var mandatesState = new URLSearchParams(window.location.search).get("mandates");
+        var activeUnavailable = mandatesState === "unavailable";
 
         function cards() {
             return $all("[data-mandate-card]", list).concat($all("[data-mandate-card]", moreList));
         }
 
+        function endedCount() {
+            return endedList && !endedGroup.hidden ? $all("[data-mandate-card]", endedList).length : 0;
+        }
+
+        // The empty state only when there is neither an active nor an ended card (and the active read succeeded).
         function syncEmpty() {
             var none = cards().length === 0;
             list.hidden = none;
-            empty.hidden = !none;
+            empty.hidden = !none || endedCount() > 0 || activeUnavailable;
         }
 
         // The triage order: what the agent must act on first (Assigné), then what waits for the client's signature,
@@ -4400,8 +4453,73 @@
             layout();
         }
 
-        // PROTOTYPE: ?mandates=empty shows an agent without mandates.
-        if (new URLSearchParams(window.location.search).get("mandates") === "empty") {
+        // #732: CLOSED and CANCELLED mandates whose closedAt is on or after now − HOME_ENDED_DAYS, newest closed
+        // first (to the minute, then by id). Each card is the Mes mandats card, read-only: its neutral tag, the close
+        // date in the tenant's date format, no listing line, no activity line, no control.
+        function renderEnded() {
+            if (!endedGroup) return;
+            var now = Date.now();
+            var from = now - HOME_ENDED_DAYS * DAY_MS;
+            var failed = mandatesState === "ended-unavailable";
+            var ids = (failed || mandatesState === "ended-empty" || mandatesState === "empty") ? []
+                : Object.keys(MANDATES).filter(function (id) {
+                    if (!ownsMandate(id)) return false;
+                    var state = stateOf(id);
+                    return ENDED_STATUSES.indexOf(state.status) !== -1 && state.closedAt != null &&
+                        state.closedAt >= from;
+                });
+            var closedAt = {};
+            ids.forEach(function (id) {
+                closedAt[id] = Math.floor(stateOf(id).closedAt / 60000);
+            });
+            ids.sort(function (a, b) {
+                return (closedAt[b] - closedAt[a]) || (Number(a) - Number(b));
+            });
+            endedList.textContent = "";
+            ids.forEach(function (id) {
+                endedList.appendChild(endedCard(id));
+            });
+            endedGroup.hidden = ids.length === 0;
+        }
+
+        function endedCard(id) {
+            var item = endedTemplate.content.firstElementChild.cloneNode(true);
+            var state = stateOf(id);
+            var titleId = "mandate-" + id + "-title";
+            var name = clientNameOf(id);
+            var words = ENDED_TAGS[state.status];
+            item.setAttribute("data-mandate-id", id);
+            $("article", item).setAttribute("aria-labelledby", titleId);
+            $("h4", item).id = titleId;
+            var link = $("[data-mandate-link]", item);
+            link.href = "mandate.html?id=" + encodeURIComponent(id);
+            link.textContent = name || titleOf(id);
+            var kind = $("[data-mandate-kind-label]", item);
+            kind.textContent = name ? titleOf(id) : "";
+            kind.hidden = !name;
+            setKindIcon($("[data-mandate-kind]", item), id);
+            setDealTag($("[data-deal-tag]", item), id);
+            var tag = $("[data-status-tag]", item);
+            tag.className = "status-tag status-tag--neutral";
+            tag.textContent = words[0];
+            var facts = $(".assignment__facts", item);
+            criteriaOf(id).slice(0, 3).forEach(function (row, i) {
+                var div = document.createElement("div");
+                var dt = document.createElement("dt");
+                var dd = document.createElement("dd");
+                dt.textContent = row[0];
+                dd.textContent = i === 0 ? row[1].split(" — ")[0] : row[1];
+                div.appendChild(dt);
+                div.appendChild(dd);
+                facts.appendChild(div);
+            });
+            $("[data-mandate-closed-on]", item).textContent = words[1] + tightDate(formatShortDate(state.closedAt));
+            return item;
+        }
+
+        if (unavailableAlert) unavailableAlert.hidden = !activeUnavailable;
+
+        if (mandatesState === "empty" || mandatesState === "ended-only" || activeUnavailable) {
             $all("[data-mandate-card]", list).forEach(function (item) {
                 item.remove();
             });
@@ -4421,6 +4539,7 @@
             if (ACTIVE_STATUSES.indexOf(stateOf(id).status) === -1) item.remove();
             else render(item, id);
         });
+        renderEnded();
         layout();
         return { add: add };
     }
