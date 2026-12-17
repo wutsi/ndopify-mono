@@ -16,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.Match
+import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdAssignmentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
@@ -34,10 +35,12 @@ import com.wutsi.ndopify.npc.ui.document.MandateDocumentViews
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingClientsView
 import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
+import com.wutsi.ndopify.npc.ui.listing.ListingSummaries
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.match.MatchController
+import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
@@ -424,7 +427,7 @@ class MandateController(
             ?.let { loadVisitListings(mandate, it) }
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
         val visitStats = if (tracked) VisitStats.of(visits, now) else null
-        val listings = matches?.let { listings(mandate, it) }
+        val listings = matches?.let { listings(agent, mandate, it) }
         // The search's offers, in one secondary read: each accepted match's card carries its newest. Failing, the
         // cards render without their offer lines and the section says the offers are unavailable: an error is not
         // "Aucune offre". A listing mandate reads the offers it received instead.
@@ -453,13 +456,17 @@ class MandateController(
         val acceptedOffer = (offers ?: received)?.firstOrNull { it.status == OfferStatus.OWNER_APPROVED }
         // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
         // failed read leaves the cards without their block.
-        val coBrokerageOffers = matches
-            ?.filter { it.coBrokerage && it.status in MatchRules.ORDER }
-            ?.map { it.listingId }
-            ?.distinct()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { ids -> lookup("co-brokerage of listings ${ids.size}") { listingClient.coBrokerage(ids) } }
-            .orEmpty()
+        val coBrokerageOffers = if (matches != null && listings != null) {
+            matches
+                .filter { it.coBrokerage && it.status in MatchRules.ORDER && listings.containsKey(it.listingId) }
+                .map { it.listingId }
+                .distinct()
+                .takeIf { it.isNotEmpty() }
+                ?.let { ids -> lookup("co-brokerage of listings ${ids.size}") { listingClient.coBrokerage(ids) } }
+                .orEmpty()
+        } else {
+            emptyMap()
+        }
         val matchAgents = if (matches != null && listings != null) {
             listingAgents(agent, matches, listings, visitAgents)
         } else {
@@ -509,10 +516,7 @@ class MandateController(
             reoffer = mandate.status == MandateStatus.APPROVED,
         )
         model.addAttribute("matchOffers", matchOffers)
-        model.addAttribute(
-            "searchStats",
-            if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats, offers?.size) } else null,
-        )
+        var searchStats: SearchStatsView? = null
         if (tracked) {
             val formatter = formatter()
             val cards = VisitCards.of(
@@ -543,7 +547,23 @@ class MandateController(
             ).copy(visitsUnavailable = cards.unavailable, offersUnavailable = offers == null)
             model.addAttribute("matchSection", section)
             model.addAttribute("dismissing", dismissing(section, dismiss))
+            // #731: stayed cards are outcomes, not properties in play: the activity line counts live matches and
+            // their offers only.
+            val stayed = section.matches.filter { it.group == MatchGroup.ENDED }.map { it.id }.toSet()
+            searchStats = if (matched) {
+                matches?.let { list ->
+                    SearchStatsView.of(
+                        mandate,
+                        list.filter { it.id !in stayed },
+                        visitStats,
+                        offers?.count { it.matchId !in stayed },
+                    )
+                }
+            } else {
+                null
+            }
         }
+        model.addAttribute("searchStats", searchStats)
         model.addAttribute("end", end?.takeIf { it == END_CANCEL && view.cancellable })
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
@@ -635,12 +655,28 @@ class MandateController(
     private fun matches(mandate: Mandate): List<Match>? =
         lookup("matches of mandate ${mandate.id}") { matchClient.search(listOf(mandate.id), MatchRules.SEARCHED) }
 
-    /** The listings of the matches shown, by id; null when they can't be searched. */
-    private fun listings(mandate: Mandate, matches: List<Match>): Map<Long, ListingSummary>? {
+    /**
+     * The listings of the matches shown, by id; null when they can't be searched. The own listings and the published
+     * ones are read in one lookup (a failure leaves the section unavailable); a stayed accepted match's listing that
+     * neither returned (a closed listing the agent may still read) is then read by id, one by one: an unreadable one
+     * (another agent's cancelled listing) is left out, and its card renders the plain fallback (#731).
+     */
+    private fun listings(agent: Agent, mandate: Mandate, matches: List<Match>): Map<Long, ListingSummary>? {
         val ids = matches.filter { it.status in MatchRules.ORDER }.map { it.listingId }.distinct()
-        return lookup("listings of the matches of mandate ${mandate.id}") {
-            listingClient.searchByIds(ids).associateBy { it.id }
-        }
+        val found = lookup("listings of the matches of mandate ${mandate.id}") {
+            (listingClient.searchOwnByIds(ids, agent.id) + listingClient.searchByIds(ids)).associateBy { it.id }
+        } ?: return null
+        val prefix = "listing %d of a stayed match of mandate ${mandate.id}"
+        val closed = matches
+            .filter { it.status == MatchStatus.ACCEPTED && !found.containsKey(it.listingId) }
+            .map { it.listingId }
+            .distinct()
+            .mapNotNull { id ->
+                lookup(prefix.format(id)) { listingClient.get(id) }
+                    ?.let { listing -> listing.id to ListingSummaries.of(listing) }
+            }
+            .toMap()
+        return found + closed
     }
 
     /**

@@ -838,6 +838,102 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `AC1 - a closed listing's accepted match stays with its ended offer`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED)))
+            .whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(listingA.copy(status = ListingStatus.CANCELLED)))
+            .whenever(listingClient).searchOwnByIds(any(), any())
+        doReturn(listOf(offerSummary(status = OfferStatus.EXPIRED))).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val view = section(result).matches.single()
+        assertEquals(MatchGroup.ENDED, view.group)
+        assertTrue(view.stayed)
+        assertFalse(view.listingUnreadable)
+        assertEquals("/listings/3012", view.listingUrl)
+        assertTrue((model(result)["matchOffers"] as Map<*, *>).values.single().let { (it as MatchOfferCardView).reofferableOnClosedListing })
+        verify(listingClient).searchOwnByIds(listOf(3012L), AGENT.id)
+    }
+
+    @Test
+    fun `AC7 - an unreadable listing falls back instead of dropping the card`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED)))
+            .whenever(matchClient).search(any(), any(), any())
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(listingClient).get(3012L)
+        doReturn(listOf(offerSummary(status = OfferStatus.EXPIRED))).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val view = section(result).matches.single()
+        assertTrue(view.listingUnreadable)
+        assertTrue(view.stayed)
+        assertEquals("Annonce n° 3012", view.title)
+        assertNull(view.listingUrl)
+        assertTrue(view.facts.isEmpty())
+        assertTrue(view.fit.isEmpty())
+        assertTrue((model(result)["matchOffers"] as Map<*, *>).containsKey(9001L))
+    }
+
+    @Test
+    fun `AC7 - a publicly readable closed listing is read by id`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED)))
+            .whenever(matchClient).search(any(), any(), any())
+        doReturn(
+            ListingViewsTest.LISTING.copy(
+                id = 3012,
+                agentId = 30,
+                status = ListingStatus.RENTED,
+                listingType = ListingType.RENTAL,
+                cityId = DOUALA,
+                neighborhoodId = BONAPRISO,
+                propertyType = PropertyType.APARTMENT,
+                rooms = 3,
+                price = 240000,
+                currencyCode = "XAF",
+                pricePeriodicityType = PeriodicityType.MONTHLY,
+            ),
+        ).whenever(listingClient).get(3012L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val view = section(result).matches.single()
+        assertTrue(view.stayed)
+        assertFalse(view.listingUnreadable)
+        assertTrue(view.title.isNotBlank())
+        assertTrue(view.facts.isNotEmpty())
+        assertEquals("/listings/3012", view.listingUrl)
+        verify(listingClient).get(3012L)
+    }
+
+    @Test
+    fun `AC6 - the search activity line counts live matches and their offers only`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        val live = matchB.copy(id = 9003, listingId = 3041, status = MatchStatus.ACTIVE)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), live))
+            .whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(listingB)).whenever(listingClient).searchByIds(any())
+        doReturn(listOf(listingA.copy(status = ListingStatus.CANCELLED)))
+            .whenever(listingClient).searchOwnByIds(any(), any())
+        doReturn(
+            listOf(
+                offerSummary(matchId = 9001, status = OfferStatus.EXPIRED),
+                offerSummary(id = 8003, number = "OFF-2026-000043", matchId = 9003, status = OfferStatus.AWAITING_BUYER),
+            ),
+        ).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val stats = model(result)["searchStats"] as SearchStatsView
+        assertEquals(1, stats.properties)
+        assertEquals(0, stats.interested)
+        assertEquals(1, stats.offers)
+    }
+
+    @Test
     fun `approved search - no match`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(emptyList<Any>()).whenever(matchClient).search(any(), any(), any())
@@ -875,6 +971,7 @@ class MandateControllerTest {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
             .whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
         doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
             .whenever(offerClient).search(201L)
 
@@ -891,6 +988,7 @@ class MandateControllerTest {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
             .whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
         doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
