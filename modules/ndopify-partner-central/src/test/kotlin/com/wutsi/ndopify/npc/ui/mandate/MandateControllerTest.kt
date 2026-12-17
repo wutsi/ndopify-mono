@@ -13,6 +13,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.MovingPeriod
@@ -23,6 +24,7 @@ import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
@@ -233,6 +235,7 @@ class MandateControllerTest {
 
         assertEquals("2\u00A0intéressés · 2\u00A0visites", (model(result)["listingStats"] as ListingStatsView).label)
         assertTrue(model(result)["listingProposals"] is ProposalsView)
+        verify(listingClient).stats(listOf(501L))
         verify(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         // The agent is resolved once for the whole page, not again for the listing's clients.
         verify(currentAgent, times(1)).get()
@@ -241,6 +244,7 @@ class MandateControllerTest {
     @Test
     fun `approved landlord - published listing - nothing to count - no activity line`() {
         publishedListing()
+        doReturn(mapOf(501L to ListingStats(501))).whenever(listingClient).stats(listOf(501L))
         doReturn(emptyList<Match>()).whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
@@ -251,6 +255,8 @@ class MandateControllerTest {
     @Test
     fun `approved landlord - published listing - the activity line counts the received offers`() {
         publishedListing()
+        doReturn(mapOf(501L to ListingStats(501, interested = 2, upcomingVisits = 0, completedVisits = 2, offers = 2)))
+            .whenever(listingClient).stats(listOf(501L))
         doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed()), VisitFixtures.summary(VisitFixtures.completed())))
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT), receivedSummary(OfferStatus.WITH_OWNER, id = 8011)))
@@ -259,11 +265,13 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertEquals("2\u00A0intéressés · 2\u00A0visites · 2\u00A0offres", (model(result)["listingStats"] as ListingStatsView).label)
+        verify(listingClient).stats(listOf(501L))
     }
 
     @Test
     fun `approved landlord - published listing - visits unavailable, interest still shown`() {
         publishedListing()
+        doReturn(mapOf(501L to ListingStats(501, interested = 2))).whenever(listingClient).stats(listOf(501L))
         doThrow(ResourceAccessException("down"))
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
 
@@ -358,11 +366,154 @@ class MandateControllerTest {
         doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 2, upcomingVisits = 0, completedVisits = 2, offers = 0)))
+            .whenever(listingClient).stats(listOf(501L))
         doReturn(ListingViewsTest.PROPOSALS).whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
         doReturn(ListingViewsTest.SEARCHES).whenever(mandateClient).searchByIds(listOf(207L, 204L, 305L), AGENT.id)
         doReturn(ListingViewsTest.CUSTOMERS).whenever(customerClient).search(listOf(14L, 17L))
         doReturn(emptyList<VisitSummary>())
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+    }
+
+    @Test
+    fun `AC3 - a cancelled listing mandate shows its listing's activity line and read-only history`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+        doReturn(emptyList<Match>())
+            .whenever(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals("1\u00A0intéressé", (model(result)["listingStats"] as ListingStatsView).label)
+        assertNull(model(result)["mandateListing"])
+        val proposals = model(result)["listingProposals"] as ProposalsView
+        assertTrue(proposals.readOnly)
+        assertTrue(proposals.rows.isEmpty())
+        verify(listingClient).stats(listOf(501L))
+        verify(listingClient, never()).images(any())
+        verify(offerClient).searchByListingMandate(201L)
+        verify(visitClient, never()).searchByListings(any(), any(), any(), any())
+
+        // A still-published listing of a cancelled mandate keeps its read-only history too
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+
+        val published = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals("1\u00A0intéressé", (model(published)["listingStats"] as ListingStatsView).label)
+        assertTrue((model(published)["listingProposals"] as ProposalsView).readOnly)
+        val statuses = argumentCaptor<List<MatchStatus>>()
+        verify(matchClient, times(2)).searchByListings(any(), statuses.capture(), any())
+        assertTrue(statuses.allValues.all { it == listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED) })
+    }
+
+    @Test
+    fun `AC3 - a closed listing mandate shows its listing's activity line`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.RENTED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1, upcomingVisits = 0, completedVisits = 1, offers = 1)))
+            .whenever(listingClient).stats(listOf(501L))
+        doReturn(emptyList<Match>())
+            .whenever(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals(
+            "1\u00A0intéressé · 1\u00A0visite · 1\u00A0offre",
+            (model(result)["listingStats"] as ListingStatsView).label,
+        )
+        assertNull(model(result)["mandateListing"])
+        assertTrue((model(result)["listingProposals"] as ProposalsView).readOnly)
+    }
+
+    @Test
+    fun `AC3 - a closed listing mandate shows its line when the listing cannot be read`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doThrow(ResourceAccessException("down")).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1, upcomingVisits = 0, completedVisits = 1, offers = 1)))
+            .whenever(listingClient).stats(listOf(501L))
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals(
+            "1\u00A0intéressé · 1\u00A0visite · 1\u00A0offre",
+            (model(result)["listingStats"] as ListingStatsView).label,
+        )
+        assertNull(model(result)["mandateListing"])
+    }
+
+    @Test
+    fun `AC6 - a closed listing mandate whose listing is still published keeps its proposals`() {
+        publishedListing()
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+            .whenever(mandateClient).get(201)
+        doReturn(mapOf(501L to ListingStats(501, interested = 1))).whenever(listingClient).stats(listOf(501L))
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        doReturn(answered)
+            .whenever(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+        doReturn(ListingViewsTest.SEARCHES).whenever(mandateClient).searchByIds(any(), any())
+        doReturn(ListingViewsTest.CUSTOMERS).whenever(customerClient).search(any())
+        doReturn(emptyList<VisitSummary>()).whenever(visitClient).searchByListings(any(), any(), any(), any())
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+        val proposals = assertNotNull(model(result)["listingProposals"] as ProposalsView?)
+
+        assertTrue(proposals.readOnly)
+        assertEquals(3, proposals.rows.size)
+        assertEquals(listOf("Intéressés", "Terminés"), proposals.groups.map { it.label })
+        assertEquals("1\u00A0intéressé", (model(result)["listingStats"] as ListingStatsView).label)
+        assertNull(model(result)["mandateListing"])
+        verify(listingClient, never()).images(any())
+    }
+
+    @Test
+    fun `AC4 - an ended listing mandate with no listing or all-zero stats shows no line`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+            .whenever(mandateClient).get(201)
+
+        val noListing = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(noListing)["listingStats"])
+        verify(listingClient, never()).stats(any())
+
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501))).whenever(listingClient).stats(listOf(501L))
+
+        val zero = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(zero)["listingStats"])
+    }
+
+    @Test
+    fun `AC5 - a failed listing stats read leaves the page and its sections intact`() {
+        publishedListing()
+        doThrow(ResourceAccessException("down")).whenever(listingClient).stats(any())
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(result)["listingStats"])
+        assertEquals("mandate", result.modelAndView?.viewName)
+        assertNotNull(model(result)["listingProposals"])
+        assertNotNull((model(result)["mandateListing"] as MandateListingView).card)
+
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+            .whenever(mandateClient).get(201)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+
+        val ended = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(ended)["listingStats"])
+        assertEquals("mandate", ended.modelAndView?.viewName)
     }
 
     private fun proposals(): ProposalsView? =
@@ -519,8 +670,8 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertNull(model(result)["listingProposals"])
-        verify(listingClient, never()).findIdByMandate(any(), any())
         verify(matchClient, never()).searchByListings(any(), any(), any())
+        verify(listingClient, never()).images(any())
     }
 
     @Test
@@ -571,13 +722,15 @@ class MandateControllerTest {
         doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED)).whenever(listingClient).get(501)
+        doReturn(mapOf(501L to ListingStats(501, interested = 2))).whenever(listingClient).stats(listOf(501L))
         doThrow(ResourceAccessException("down")).whenever(matchClient).searchByListings(any(), any(), any())
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
         val view = model(result)["mandateListing"] as MandateListingView
 
         assertEquals("/listings/501", view.card?.url)
-        assertNull(model(result)["listingStats"])
+        assertNull(model(result)["listingProposals"])
+        assertEquals("2\u00A0intéressés", (model(result)["listingStats"] as ListingStatsView).label)
     }
 
     @Test
@@ -665,7 +818,7 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `AC7 - an ended listing mandate gains no listing card or activity line`() {
+    fun `AC7 - an ended listing mandate gains no listing card or image`() {
         doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
             .whenever(mandateClient).get(201)
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
@@ -676,7 +829,6 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertNull(model(result)["mandateListing"])
-        assertNull(model(result)["listingStats"])
         verify(listingClient, never()).images(any())
     }
 
@@ -982,6 +1134,7 @@ class MandateControllerTest {
     @Test
     fun `approved search - matches`() {
         withMatches()
+        doReturn(mapOf(201L to MandateStats(201, properties = 2))).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -1081,42 +1234,81 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `AC6 - the search activity line counts live matches and their offers only`() {
+    fun `AC1 - the search activity line shows the home card's figures, stayed match and ended offer included`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
-        val live = matchB.copy(id = 9003, listingId = 3041, status = MatchStatus.ACTIVE)
-        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), live))
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED)))
             .whenever(matchClient).search(any(), any(), any())
-        doReturn(listOf(listingB)).whenever(listingClient).searchByIds(any())
         doReturn(listOf(listingA.copy(status = ListingStatus.CANCELLED)))
             .whenever(listingClient).searchOwnByIds(any(), any())
+        doReturn(listOf(offerSummary(status = OfferStatus.EXPIRED))).whenever(offerClient).search(201L)
         doReturn(
-            listOf(
-                offerSummary(matchId = 9001, status = OfferStatus.EXPIRED),
-                offerSummary(id = 8003, number = "OFF-2026-000043", matchId = 9003, status = OfferStatus.AWAITING_BUYER),
+            mapOf(
+                201L to MandateStats(
+                    201,
+                    properties = 1,
+                    interested = 1,
+                    upcomingVisits = 0,
+                    completedVisits = 0,
+                    offers = 1,
+                ),
             ),
-        ).whenever(offerClient).search(201L)
+        ).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        val stats = model(result)["searchStats"] as SearchStatsView
-        assertEquals(1, stats.properties)
-        assertEquals(0, stats.interested)
-        assertEquals(1, stats.offers)
+        assertEquals(
+            "1\u00A0bien · 1\u00A0intéressé · 1\u00A0offre",
+            (model(result)["searchStats"] as SearchStatsView).label,
+        )
+        verify(mandateClient).stats(listOf(201))
+    }
+
+    @Test
+    fun `AC2 - the search activity line shows the stats model's counts like the home card`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(emptyList<Match>()).whenever(matchClient).search(any(), any(), any())
+        val sameStats = MandateStats(201, properties = 2, interested = 1, upcomingVisits = 2, completedVisits = 1, offers = 2)
+        doReturn(mapOf(201L to sameStats)).whenever(mandateClient).stats(listOf(201))
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+        val label = (model(result)["searchStats"] as SearchStatsView).label
+
+        assertEquals("2\u00A0biens · 1\u00A0intéressé · 3\u00A0visites · 2\u00A0offres", label)
+        assertEquals(SearchStatsView.of(APPROVED, sameStats)!!.label, label)
+    }
+
+    @Test
+    fun `AC4 - a non-approved search has no search activity line and asks for no stats`() {
+        listOf(
+            MandateStatus.ASSIGNED,
+            MandateStatus.PENDING_APPROVAL,
+            MandateStatus.UNDER_OFFER,
+            MandateStatus.CLOSED,
+            MandateStatus.CANCELLED,
+        ).forEach { status ->
+            doReturn(APPROVED.copy(status = status)).whenever(mandateClient).get(201)
+            doReturn(emptyList<Match>()).whenever(matchClient).search(any(), any(), any())
+            doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+
+            val result = mvc.perform(get("/mandates/201")).andReturn()
+
+            assertNull(model(result)["searchStats"], status.name)
+            verify(mandateClient, never()).stats(any())
+        }
     }
 
     @Test
     fun `approved search - no match`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(emptyList<Any>()).whenever(matchClient).search(any(), any(), any())
+        doReturn(mapOf(201L to MandateStats(201))).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
         val section = section(result)
 
         assertTrue(section.matches.isEmpty())
         assertEquals(false, section.unavailable)
-        val stats = model(result)["searchStats"] as SearchStatsView
-        assertNull(stats.label)
-        assertFalse(stats.shown)
+        assertNull(model(result)["searchStats"])
     }
 
     @Test
@@ -1126,11 +1318,10 @@ class MandateControllerTest {
             .whenever(matchClient).search(any(), any(), any())
         doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
         doReturn(
-            listOf(
-                VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)),
-                VisitFixtures.summary(VisitFixtures.completed().copy(id = 7002, mandateId = 201, matchId = 9003)),
+            mapOf(
+                201L to MandateStats(201, properties = 2, interested = 1, upcomingVisits = 1, completedVisits = 1),
             ),
-        ).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+        ).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -1138,13 +1329,16 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `approved search - the search stats count the offers thread`() {
+    fun `approved search - the search stats count the offers`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
             .whenever(matchClient).search(any(), any(), any())
         doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
-        doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
-            .whenever(offerClient).search(201L)
+        doReturn(
+            mapOf(
+                201L to MandateStats(201, properties = 2, interested = 1, upcomingVisits = 0, completedVisits = 0, offers = 2),
+            ),
+        ).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -1155,31 +1349,29 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `approved search - the offers can't be read - no offer segment`() {
-        doReturn(APPROVED).whenever(mandateClient).get(201)
-        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
-            .whenever(matchClient).search(any(), any(), any())
-        doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
-        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+    fun `AC5 - a failed search stats read leaves the page and the matches section intact`() {
+        withMatches()
+        doThrow(ResourceAccessException("down")).whenever(mandateClient).stats(any())
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        val stats = model(result)["searchStats"] as SearchStatsView
-        assertEquals("2\u00A0biens · 1\u00A0intéressé", stats.label)
-        assertTrue(stats.shown)
+        assertNull(model(result)["searchStats"])
+        assertEquals(201L, mandate(result).id)
+        assertFalse(section(result).unavailable)
     }
 
     @Test
     fun `approved search - matches unavailable`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doThrow(ResourceAccessException("down")).whenever(matchClient).search(any(), any(), any())
+        doReturn(mapOf(201L to MandateStats(201, properties = 2))).whenever(mandateClient).stats(listOf(201))
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertEquals("mandate", result.modelAndView?.viewName)
         assertTrue(section(result).unavailable)
         assertEquals(201L, mandate(result).id)
-        assertNull(model(result)["searchStats"])
+        assertEquals("2\u00A0biens", (model(result)["searchStats"] as SearchStatsView).label)
         verify(listingClient, never()).searchByIds(any())
     }
 

@@ -92,11 +92,14 @@ class SearchStatsViewTest {
     }
 
     @Test
-    fun `mandate page - visits unavailable`() {
-        val stats = SearchStatsView.of(mandate, emptyList(), null, null)
+    fun `AC1 - an approved search's stayed match and ended offer count`() {
+        val stats = SearchStatsView.of(
+            mandate,
+            MandateStats(201, properties = 1, interested = 1, upcomingVisits = 0, completedVisits = 0, offers = 1),
+        )!!
 
-        assertNull(stats.label)
-        assertNull(stats.visits)
+        assertEquals("1\u00A0bien · 1\u00A0intéressé · 1\u00A0offre", stats.label)
+        assertTrue(stats.shown)
     }
 
     @Test
@@ -121,14 +124,6 @@ class SearchStatsViewTest {
             "12\u00A0biens · 1\u00A0intéressé · 3\u00A0visites",
             SearchStatsView(1, 12, 1, 3, 0).label,
         )
-    }
-
-    @Test
-    fun `the offers can't be read - no offer segment`() {
-        val stats = SearchStatsView(1, 12, 1, 3, null)
-
-        assertEquals("12\u00A0biens · 1\u00A0intéressé · 3\u00A0visites", stats.label)
-        assertTrue(stats.shown)
     }
 
     @Test

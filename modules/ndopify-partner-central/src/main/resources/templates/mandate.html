@@ -34,9 +34,10 @@
   the section says the offers are unavailable when they can't be read (the cards then render without offer lines);
   "offerOutcomeText" / "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted") is
   shown in this section.
-  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search
-  or before the listing is published: one card per client, grouped the same way, the visit they asked for inside the
-  card and the client's newest received offer in its offer box (the search card's line, #596), another agent's client
+  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search,
+  a CANCELLED mandate or before the listing is published: one card per client, grouped the same way, the visit they
+  asked for inside the card and the client's newest received offer in its offer box (the search card's line, #596),
+  another agent's client
   named only by that offer's buyer, the refused clients only counted by its outcomes line. Failing, the offers' read
   leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
@@ -44,12 +45,15 @@
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
   a listing exists, then the shared Listing card (`fragments/listing-card`), with *Modifier l'annonce* in the section
   head on a draft only), null for any other mandate;
-  "listingStats" is that listing's activity line under the steps (ListingStatsView), null when it can't be had.
+  "listingStats" is that listing's activity line under the steps (ListingStatsView), from the listing stats read
+  model: shown for a signed listing mandate's PUBLISHED listing and for a CLOSED / CANCELLED listing mandate with a
+  listing, whatever its status; null when it can't be had or has nothing to count.
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
-  "searchStats" is a signed search's one-line activity under the steps (#632, SearchStatsView: its pool, the
-  client's interest, its visits and its offers), null for any other mandate or when the matches can't be read.
+  "searchStats" is a signed APPROVED search's one-line activity under the steps (#632, SearchStatsView: its pool, the
+  client's interest, its visits and its offers, a stayed match and its ended offer included), from the mandate stats
+  read model like the home card; null for any other mandate, when the stats can't be read or when all counts are zero.
   A visit read is secondary: failing, the cards still render without their visit block and the section says the
   visits are unavailable. Past visits are never shown.
 */-->
@@ -193,14 +197,17 @@
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary th:text="${m.stepSummary}"></p>
 
                     <!--/* A signed search's activity (APPROVED only, absent Sous offre), directly under the
-                         steps and their summary, outside any panel; with no numbers, nothing renders there. */-->
+                         steps and their summary, outside any panel, from the same stats model as the home card; with
+                         no numbers, nothing renders there. */-->
                     <p class="activity-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
                     </p>
 
-                    <!--/* A published listing's activity, directly under the steps and their summary, outside
-                         any panel (Sous offre included); with no stats, nothing renders there. */-->
+                    <!--/* A listing's activity, directly under the steps and their summary, outside any panel
+                         (Sous offre included): a signed listing mandate's published listing or an ended (CLOSED /
+                         CANCELLED) listing mandate with a listing, whatever its status; with no stats, nothing
+                         renders there. */-->
                     <p class="activity-stats" th:if="${listingStats != null}" data-listing-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 intéressés · 3 visites</span></span>

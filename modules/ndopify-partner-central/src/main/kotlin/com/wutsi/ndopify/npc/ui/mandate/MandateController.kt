@@ -40,7 +40,6 @@ import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.match.MatchController
-import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
@@ -51,7 +50,6 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
-import com.wutsi.ndopify.npc.ui.visit.VisitStats
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
@@ -97,26 +95,29 @@ import java.time.ZoneOffset
  * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): its *L'annonce* section under the
  * terms — "Créer l'annonce", posted to `ListingController`, until one exists, then the shared Listing card (#721,
  * its hero from a secondary images read, failing to *Photo indisponible*), with *Modifier l'annonce* in the section
- * head on a draft only. Its published listing's
- * activity line ([ListingStatsView]: how many clients it interests — its ACCEPTED matches, a failure leaves the line
- * out —, its visits and the offers it received) sits under the steps.
+ * head on a draft only. The listing's activity line ([ListingStatsView]) comes from the listing stats read model,
+ * like the home card and the listing page: it sits under the steps for a published listing of a signed mandate and for
+ * any listing of a CLOSED / CANCELLED listing mandate, whatever the listing's status; a failed stats read or all-zero
+ * counts leave it out.
  *
  * A landlord's LISTING mandate approved at least once (approvedAt set, `CANCELLED` included) shows its *Suivi des
- * correspondances* whenever it has a listing, whatever its later status and its listing's status (#738): one card per
- * sent proposal given, grouped by what the agent does next, the visit they asked for inside that card and, once the
- * listing received any, the client's newest offer there too. An active mandate (APPROVED, UNDER_OFFER) requests every
- * sent status and shows refused and expired cards in *Terminés*; an ended one (CLOSED, CANCELLED) requests only
- * ACCEPTED and REJECTED and renders read-only history — no confirm-visit, transmit-offer or scheduling CTA, while the
- * visit, offer and own search-mandate links remain. A mandate with no listing yet or cancelled before approval shows no
- * section. Another agent's client is named only by the buyer of the offer it made, *Client d'un autre agent* without
- * one, and is never linked.
+ * correspondances* (#738) whenever it has a listing, whatever its listing's status: one card per sent proposal given,
+ * grouped by what the agent does next, the visit they asked for inside that card and, once the listing received any,
+ * the client's newest offer there too. An active mandate (APPROVED, UNDER_OFFER) requests every sent status and shows
+ * refused and expired cards in *Terminés*; an ended one (CLOSED, CANCELLED) requests only ACCEPTED and REJECTED and
+ * renders read-only history — no confirm-visit, transmit-offer or scheduling CTA, while the visit, offer and own
+ * search-mandate links remain. A mandate with no listing yet or cancelled before approval shows no section. Another
+ * agent's client is named only by the buyer of the offer it made, *Client d'un autre agent* without one, and is
+ * never linked.
  *
  * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des correspondances* ([MatchViews]): its
  * matches and their listings in one lookup — own and published ones in a search each, a stayed ACCEPTED match's
  * missing closed listing then read by id, that read's failure leaving only its card to the plain fallback (#731) —
  * both secondary (a search failure is the section's "unavailable"), and its activity line ([SearchStatsView], approved
- * only) under the steps, which counts live matches and their offers only (a stayed card does not inflate it). Their
- * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
+ * only) under the steps, read from the mandate stats read model like the home card: its pool, the client's interest,
+ * its visits and its offers, a stayed match and its ended offer included; a failed stats read or all-zero counts
+ * leave the line out. Their actions are `MatchController`'s; the dismiss confirmation opens without JS through
+ * `GET /mandates/{id}?dismiss=`.
  * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed, and orders
  * the groups. The visits are another secondary read: failing, they leave the section's "visits unavailable" and
  * hide no match. Past visits aren't shown.
@@ -433,7 +434,15 @@ class MandateController(
             ?.filter { VisitRules.isOpen(VisitRules.asVisit(it), now) }
             ?.let { loadVisitListings(mandate, it) }
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
-        val visitStats = if (tracked) VisitStats.of(visits, now) else null
+        // The search's activity line comes from the mandate stats read model, like the home card; a failed read or
+        // all-zero counts leave it out.
+        val searchStats = if (matched) {
+            lookup("stats of mandate ${mandate.id}") { mandateClient.stats(listOf(mandate.id))[mandate.id] }
+                ?.let { SearchStatsView.of(mandate, it) }
+                ?.takeIf { it.shown }
+        } else {
+            null
+        }
         val listings = matches?.let { listings(agent, mandate, it) }
         // The search's offers, in one secondary read: each accepted match's card carries its newest. Failing, the
         // cards render without their offer lines and the section says the offers are unavailable: an error is not
@@ -529,7 +538,6 @@ class MandateController(
             reoffer = mandate.status == MandateStatus.APPROVED,
         )
         model.addAttribute("matchOffers", matchOffers)
-        var searchStats: SearchStatsView? = null
         if (tracked) {
             val formatter = formatter()
             val cards = VisitCards.of(
@@ -560,45 +568,36 @@ class MandateController(
             ).copy(visitsUnavailable = cards.unavailable, offersUnavailable = offers == null)
             model.addAttribute("matchSection", section)
             model.addAttribute("dismissing", dismissing(section, dismiss))
-            // #731: stayed cards are outcomes, not properties in play: the activity line counts live matches and
-            // their offers only.
-            val stayed = section.matches.filter { it.group == MatchGroup.ENDED }.map { it.id }.toSet()
-            searchStats = if (matched) {
-                matches?.let { list ->
-                    SearchStatsView.of(
-                        mandate,
-                        list.filter { it.id !in stayed },
-                        visitStats,
-                        offers?.count { it.matchId !in stayed },
-                    )
-                }
-            } else {
-                null
-            }
         }
         model.addAttribute("searchStats", searchStats)
         model.addAttribute("end", end?.takeIf { it == END_CANCEL && view.cancellable })
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
-        // #738: active mandates show every sent proposal; ended ones only their answered history.
-        val clients = listing?.let {
-            listingClients(
-                agent,
-                it,
-                listingOffers,
-                coBrokerage,
-                if (listingReadOnly) listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED) else MatchRules.SENT,
-                listingReadOnly,
-            )
-        }
-        // The activity line keeps its published-listing gate (#737 owns changes there).
-        val listingStats = if (listing?.status == ListingStatus.PUBLISHED) {
-            clients?.let {
-                ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats, received?.size ?: 0)
-            }?.takeIf { it.label != null }
+        // #738: active mandates show every sent proposal; ended ones only their answered history. The section is for
+        // a LISTING mandate approved at least once that has a listing, whatever the mandate's later status.
+        val clients = if (mandate.approvedAt != null) {
+            listing?.let {
+                listingClients(
+                    agent,
+                    it,
+                    listingOffers,
+                    coBrokerage,
+                    if (listingReadOnly) listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED) else MatchRules.SENT,
+                    listingReadOnly,
+                )
+            }
         } else {
             null
+        }
+        val statsListingId = listingId?.takeIf {
+            (MandateRules.listed(mandate) && listing?.status == ListingStatus.PUBLISHED) ||
+                mandate.status in MandateRules.ENDED
+        }
+        val listingStats = statsListingId?.let { id ->
+            lookup("stats of listing $id") { listingClient.stats(listOf(id))[id] }
+                ?.let { ListingStatsView.of(it) }
+                ?.takeIf { it.label != null }
         }
         model.addAttribute(
             "mandateListing",
@@ -941,13 +940,15 @@ class MandateController(
     }
 
     /**
-     * A landlord's mandate: the id of its listing, null before it's approved (cancelled before approval included),
-     * when it doesn't exist yet or when it can't be searched. Its listing is resolved whatever its status so its
-     * *Suivi des correspondances* (#738) and hosted visits still show; *L'annonce* itself ([ListingViews.forMandate])
-     * stays for the signed active mandate only ([MandateRules.listed]).
+     * A landlord's mandate: the id of its listing, whatever the listing's status, for a signed mandate
+     * ([MandateRules.listed]) or an ended one ([MandateRules.ENDED]) — a closed or cancelled mandate's listing still
+     * carries its hosted visits and activity line, and an approved mandate's its *Suivi des correspondances* (#738);
+     * null before the listing is created, when the search fails, or for another status or type. *L'annonce* itself
+     * ([ListingViews.forMandate]) stays for the signed mandate only.
      */
     private fun listingId(mandate: Mandate): Long? {
-        if (mandate.mandateType != MandateType.LISTING || mandate.approvedAt == null) return null
+        if (mandate.mandateType != MandateType.LISTING) return null
+        if (!MandateRules.listed(mandate) && mandate.status !in MandateRules.ENDED) return null
         val agentId = mandate.agentId ?: return null
         return lookup("listing of mandate ${mandate.id}") { listingClient.findIdByMandate(mandate.id, agentId) }
     }
