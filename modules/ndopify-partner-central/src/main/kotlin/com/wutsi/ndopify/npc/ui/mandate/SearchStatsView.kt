@@ -20,7 +20,10 @@ data class SearchStatsView(
     val interested: Int,
     /** Upcoming + completed visits; null when they can't be read. */
     val visits: Int?,
-    /** Every offer of the mandate, whatever its state; null when they can't be read. */
+    /**
+     * Every offer of the mandate's live matches, whatever its state (a stayed match's ended offer is excluded on the
+     * mandate page, #731); null when they can't be read.
+     */
     val offers: Int?,
 ) {
     /** Whether the line shows: exactly when [label] has a segment (a pool, a visit, an offer or an interest). */
@@ -49,7 +52,10 @@ data class SearchStatsView(
             )
         }
 
-        /** The mandate page, from the matches, visits and offers it already loaded; [offers] null when unreadable. */
+        /**
+         * The mandate page, from the live matches, visits and offers (the caller filters out a stayed match and its
+         * offer, #731); [offers] null when unreadable.
+         */
         fun of(mandate: Mandate, matches: List<Match>, visits: VisitStats?, offers: Int?): SearchStatsView =
             SearchStatsView(
                 mandateId = mandate.id,

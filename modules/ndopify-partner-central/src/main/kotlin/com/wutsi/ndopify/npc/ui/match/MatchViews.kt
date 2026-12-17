@@ -24,17 +24,19 @@ import java.time.LocalDate
 /**
  * Builds the mandate page's *Suivi des correspondances* from the matches, their listings, the open visits and each match's
  * newest offer. Each open visit sits in the card of the match that led to it, and the cards are grouped by whose
- * turn it is ([group]).
+ * turn it is ([group]); a stayed ACCEPTED match whose listing left the market sits in *Terminés* after the live groups,
+ * newest ending first (#731).
  */
 object MatchViews {
     /**
      * [matches] or [listings] null (their search failed) is [MatchSectionView.unavailable]. A match whose listing isn't
-     * in [listings] (unpublished meanwhile) is left out; REJECTED and DISMISSED ones are only counted. [visits] maps a
-     * match id to its open visit: a requested one leads *À confirmer* ahead of a waiting offer, a confirmed or started
-     * one waits in *En attente* ahead of the other waiting cards. [offers] maps a match id to its newest offer, the
-     * group rule's other input. [agents] holds the co-brokerage cards' listing agents by id: an unreadable one leaves
-     * a null card, which the footer renders as "un autre agent". [coBrokerage] holds the listings' offers by listing
-     * id, read by the caller for the co-brokerage matches only: a missing one leaves the card without its block.
+     * in [listings] (unpublished meanwhile) is left out unless it is ACCEPTED: an ACCEPTED one renders the plain
+     * unreadable fallback card instead of being dropped (#731); REJECTED and DISMISSED ones are only counted. [visits]
+     * maps a match id to its open visit: a requested one leads *À confirmer* ahead of a waiting offer, a confirmed or
+     * started one waits in *En attente* ahead of the other waiting cards. [offers] maps a match id to its newest offer,
+     * the group rule's other input. [agents] holds the co-brokerage cards' listing agents by id: an unreadable one
+     * leaves a null card, which the footer renders as "un autre agent". [coBrokerage] holds the listings' offers by
+     * listing id, read by the caller for the co-brokerage matches only: a missing one leaves the card without its block.
      */
     fun section(
         mandate: Mandate,

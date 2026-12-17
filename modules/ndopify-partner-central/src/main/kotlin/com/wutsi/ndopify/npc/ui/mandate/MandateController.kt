@@ -107,8 +107,10 @@ import java.time.ZoneOffset
  * linked.
  *
  * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des correspondances* ([MatchViews]): its
- * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"), and its
- * activity line ([SearchStatsView], approved only) under the steps. Their
+ * matches and their listings in one lookup — own and published ones in a search each, a stayed ACCEPTED match's
+ * missing closed listing then read by id, that read's failure leaving only its card to the plain fallback (#731) —
+ * both secondary (a search failure is the section's "unavailable"), and its activity line ([SearchStatsView], approved
+ * only) under the steps, which counts live matches and their offers only (a stayed card does not inflate it). Their
  * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
  * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed, and orders
  * the groups. The visits are another secondary read: failing, they leave the section's "visits unavailable" and

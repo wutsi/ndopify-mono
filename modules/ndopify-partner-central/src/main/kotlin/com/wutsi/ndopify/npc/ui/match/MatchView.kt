@@ -23,7 +23,10 @@ data class MatchView(
     val tag: MandateRules.Tag,
     /** The listing page; null when the listing can't be read (another agent's cancelled listing, #731). */
     val listingUrl: String?,
-    /** One line: the score, neighbourhood, rent ("245K FCFA / mois") and availability; the terms are for screen readers. */
+    /**
+     * The card's facts, label to value: score, neighbourhood, rent ("245K FCFA / mois") and availability; the terms
+     * are for screen readers. A stayed card (#731) omits availability, and an unreadable listing has none at all.
+     */
     val facts: List<Pair<String, String>>,
     val answer: String?,
     val fit: List<FitLine>,
