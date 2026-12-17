@@ -27,6 +27,7 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferRules
 import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
@@ -900,11 +901,14 @@ class ListingViewsTest {
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
         coBrokerage: CoBrokerage? = null,
         offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
+        matches: List<Match> = PROPOSALS,
+        readOnly: Boolean = false,
     ) = ListingViews.clients(
-        PROPOSALS, SEARCHES, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
+        matches, SEARCHES, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
         hostedVisits = hostedVisits,
         coBrokerage = coBrokerage,
         offers = offers,
+        readOnly = readOnly,
     )
 
     /**
@@ -935,19 +939,84 @@ class ListingViewsTest {
         val view = clients.proposals
 
         assertEquals(2, clients.interested)
-        assertEquals("1 refusé", view.outcomes)
+        assertFalse(view.readOnly)
         assertFalse(view.visitsUnavailable)
-        // Interested first, the latest answer first; the refused one only counted
-        assertEquals(listOf("Client d'un autre agent", "Sandrine Eboa", "Carine Ndongo"), view.rows.map { it.client })
-        assertEquals(listOf(null, "/mandates/204#matches-title", "/mandates/207#matches-title"), view.rows.map { it.url })
-        assertEquals(listOf(9003L, 9002L, 9001L), view.rows.map { it.matchId })
-        assertEquals(listOf("Intéressé", "Intéressé", "En attente"), view.rows.map { it.tag.label })
+        // Interested first, the latest answer first; the refused one last in Terminés
         assertEquals(
-            listOf("Intéressé le 30 oct. 2026", "Intéressé le 29 oct. 2026", "Envoyé le 31 oct. 2026"),
+            listOf("Client d'un autre agent", "Sandrine Eboa", "Carine Ndongo", "Sandrine Eboa"),
+            view.rows.map { it.client },
+        )
+        assertEquals(
+            listOf(null, "/mandates/204#matches-title", "/mandates/207#matches-title", "/mandates/204#matches-title"),
+            view.rows.map { it.url },
+        )
+        assertEquals(listOf(9003L, 9002L, 9001L, 9004L), view.rows.map { it.matchId })
+        assertEquals(listOf("Intéressé", "Intéressé", "En attente", "Refusé"), view.rows.map { it.tag.label })
+        assertEquals(
+            listOf(
+                "Intéressé le 30 oct. 2026",
+                "Intéressé le 29 oct. 2026",
+                "Envoyé le 31 oct. 2026",
+                "Refusé le 26 oct. 2026",
+            ),
             view.rows.map { it.sent },
         )
         assertTrue(view.rows.all { it.visit == null })
-        assertEquals(listOf("Intéressés", "En attente"), view.groups.map { it.label })
+        assertEquals(listOf("Intéressés", "En attente", "Terminés"), view.groups.map { it.label })
+    }
+
+    @Test
+    fun `AC4 - every sent status is a card, refused and expired in Terminés`() {
+        val expired = Match(
+            id = 9005,
+            mandateId = 204,
+            listingId = 501,
+            agentId = ProfileFixtures.AGENT.id,
+            status = MatchStatus.EXPIRED,
+            proposedAt = day(24),
+        )
+        val view = clients(matches = PROPOSALS + expired).proposals
+
+        assertEquals(5, view.rows.size)
+        val row = view.rows.first { it.matchId == 9005L }
+        assertEquals(MandateRules.Tag("Expirée", "warning"), row.tag)
+        assertEquals("Envoyé le 24 oct. 2026, sans réponse", row.sent)
+        assertEquals(ProposalGroup.ENDED, row.group)
+        assertEquals("Terminés", view.groups.last().label)
+        assertEquals(listOf(9004L, 9005L), view.groups.last().rows.map { it.matchId }) // newest answer first
+        assertEquals(
+            listOf("Intéressés", "En attente", "Terminés"),
+            view.groups.map { it.label },
+        )
+        val other = view.rows.first { it.matchId == 9003L }
+        assertTrue(other.otherAgent)
+        assertEquals("Client d'un autre agent", other.client)
+        assertNull(other.url)
+    }
+
+    @Test
+    fun `AC5 - only the matches given are shown and readOnly is carried`() {
+        val answered = PROPOSALS.filter { it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED }
+        val view = clients(matches = answered, readOnly = true).proposals
+
+        assertEquals(answered.map { it.id }.sorted(), view.rows.map { it.matchId }.sorted())
+        assertTrue(view.readOnly)
+        assertFalse(clients(matches = answered).proposals.readOnly)
+    }
+
+    @Test
+    fun `AC6 - read-only keeps the visit and offer data on the row`() {
+        val view = clients(
+            visits = listOf(visit()),
+            offers = mapOf(9002L to offer(OfferStatus.WITH_AGENT)),
+            readOnly = true,
+        ).proposals
+
+        val row = view.rows.first { it.matchId == 9002L }
+        assertEquals(VisitStatus.REQUESTED, row.visit?.status)
+        assertEquals(OfferStatus.WITH_AGENT, row.offer?.status)
+        assertTrue(row.offer!!.transmittable)
+        assertTrue(view.readOnly)
     }
 
     @Test
@@ -970,7 +1039,7 @@ class ListingViewsTest {
         assertEquals("Sur place", row.hostedVisit?.typeLabel)
         assertFalse(row.hostedVisit!!.inProgress)
         assertEquals("Envoyé le 28 oct. 2026", row.sent)
-        assertEquals(listOf("Visites à venir", "Intéressés", "En attente"), view.groups.map { it.label })
+        assertEquals(listOf("Visites à venir", "Intéressés", "En attente", "Terminés"), view.groups.map { it.label })
     }
 
     @Test
@@ -995,10 +1064,10 @@ class ListingViewsTest {
 
     @Test
     fun `a hosted visit without a proposal row is ignored`() {
-        val result = clients(hostedVisits = listOf(hosted(matchId = -1), hosted(matchId = 9004)))
+        val result = clients(hostedVisits = listOf(hosted(matchId = -1), hosted(matchId = 9999)))
 
         assertTrue(result.proposals.rows.all { it.hostedVisit == null })
-        assertEquals(3, result.proposals.rows.size)
+        assertEquals(4, result.proposals.rows.size)
         assertEquals(2, result.interested)
     }
 
@@ -1012,15 +1081,7 @@ class ListingViewsTest {
         assertEquals(ProposalGroup.REQUESTED, row.group)
         assertEquals("Envoyé le 28 oct. 2026", row.sent)
         assertEquals(VisitStatus.REQUESTED, row.visit?.status)
-        assertEquals(listOf("À confirmer", "Intéressés", "En attente"), view.groups.map { it.label })
-    }
-
-    @Test
-    fun `the refused client is counted, not listed`() {
-        val view = clients().proposals
-
-        assertEquals("1 refusé", view.outcomes)
-        assertTrue(view.rows.none { it.matchId == 9004L })
+        assertEquals(listOf("À confirmer", "Intéressés", "En attente", "Terminés"), view.groups.map { it.label })
     }
 
     @Test
@@ -1028,7 +1089,7 @@ class ListingViewsTest {
         val view = clients(null).proposals
 
         assertTrue(view.visitsUnavailable)
-        assertEquals(3, view.rows.size)
+        assertEquals(4, view.rows.size)
         assertTrue(view.rows.all { it.visit == null })
     }
 
@@ -1059,8 +1120,7 @@ class ListingViewsTest {
         val view = clients(listOf(visit(), visit(id = 7002, matchId = 9001, mandateId = 207))).proposals
 
         assertEquals(2, view.rows.count { it.visit != null })
-        assertEquals(listOf("À confirmer", "Intéressés"), view.groups.map { it.label })
-        assertEquals("1 refusé", view.outcomes)
+        assertEquals(listOf("À confirmer", "Intéressés", "Terminés"), view.groups.map { it.label })
     }
 
     @Test
@@ -1073,7 +1133,7 @@ class ListingViewsTest {
         ).proposals
 
         assertTrue(view.rows.all { it.visit == null })
-        assertEquals(3, view.rows.size)
+        assertEquals(4, view.rows.size)
         assertEquals("/mandates/204#matches-title", view.rows[1].url)
     }
 
@@ -1082,7 +1142,7 @@ class ListingViewsTest {
         val view = clients(listOf(visit(matchId = 9003, mandateId = 305))).proposals
 
         assertTrue(view.rows.all { it.visit == null })
-        assertEquals(3, view.rows.size)
+        assertEquals(4, view.rows.size)
         assertNull(view.rows[0].url)
     }
 
@@ -1101,10 +1161,10 @@ class ListingViewsTest {
             "/mandates/203#proposals-title",
         ).proposals
 
-        assertEquals(listOf(true, false, false), view.rows.map { it.otherAgent })
+        assertEquals(listOf(true, false, false, false), view.rows.map { it.otherAgent })
         assertEquals("Clarisse Mbarga", view.rows[0].agent?.name)
         assertEquals("/agent?id=30&back=/mandates/203%23proposals-title", view.rows[0].agent?.profileUrl)
-        assertEquals(listOf(null, null), view.rows.drop(1).map { it.agent })
+        assertEquals(listOf(null, null, null), view.rows.drop(1).map { it.agent })
         // Still protected: no client, no mandate
         assertEquals("Client d'un autre agent", view.rows[0].client)
         assertNull(view.rows[0].url)
@@ -1131,14 +1191,16 @@ class ListingViewsTest {
     fun `proposals - without the customer's name, its mandate's number`() {
         val view = ListingViews.clients(PROPOSALS, SEARCHES, emptyList(), emptyList(), ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter).proposals
 
-        assertEquals(listOf("Client d'un autre agent", "Mandat n° 204", "Mandat n° 207"), view.rows.map { it.client })
+        assertEquals(
+            listOf("Client d'un autre agent", "Mandat n° 204", "Mandat n° 207", "Mandat n° 204"),
+            view.rows.map { it.client },
+        )
     }
 
     @Test
     fun `proposals - none sent`() {
         val view = ListingViews.clients(emptyList(), emptyList(), emptyList(), emptyList(), ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter).proposals
 
-        assertNull(view.outcomes)
         assertTrue(view.rows.isEmpty())
         assertTrue(view.groups.isEmpty())
     }
@@ -1427,7 +1489,7 @@ class ListingViewsTest {
         val row = view.rows.first { it.matchId == 9002L }
         assertEquals(ProposalGroup.TO_DO, row.group)
         assertTrue(row.offer!!.transmittable)
-        assertEquals(listOf("À faire", "Intéressés", "En attente"), view.groups.map { it.label })
+        assertEquals(listOf("À faire", "Intéressés", "En attente", "Terminés"), view.groups.map { it.label })
     }
 
     @Test
@@ -1438,7 +1500,7 @@ class ListingViewsTest {
         ).proposals
 
         assertEquals(ProposalGroup.WAITING, view.rows.first { it.matchId == 9002L }.group)
-        assertEquals(listOf("Intéressés", "En attente"), view.groups.map { it.label })
+        assertEquals(listOf("Intéressés", "En attente", "Terminés"), view.groups.map { it.label })
     }
 
     @Test
@@ -1458,9 +1520,9 @@ class ListingViewsTest {
         val closed = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_APPROVED, ended = true))).proposals
 
         assertEquals(ProposalGroup.UNDER_OFFER, accepted.rows.first { it.matchId == 9002L }.group)
-        assertEquals(listOf("Intéressés", "En attente", "Sous offre"), accepted.groups.map { it.label })
+        assertEquals(listOf("Intéressés", "En attente", "Sous offre", "Terminés"), accepted.groups.map { it.label })
         assertEquals(ProposalGroup.INTERESTED, closed.rows.first { it.matchId == 9002L }.group)
-        assertEquals(listOf("Intéressés", "En attente"), closed.groups.map { it.label })
+        assertEquals(listOf("Intéressés", "En attente", "Terminés"), closed.groups.map { it.label })
     }
 
     @Test
@@ -1496,7 +1558,7 @@ class ListingViewsTest {
         val view = clients(offers = null).proposals
 
         assertTrue(view.offersUnavailable)
-        assertEquals(3, view.rows.size)
+        assertEquals(4, view.rows.size)
         assertTrue(view.rows.all { it.offer == null })
     }
 }

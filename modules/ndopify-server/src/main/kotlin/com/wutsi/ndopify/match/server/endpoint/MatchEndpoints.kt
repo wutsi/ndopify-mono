@@ -39,7 +39,9 @@ import org.springframework.web.bind.annotation.RestController
  * looked up first: 404, then 403. A search needs at least one `mandate-id` or `listing-id` (400
  * `HTTP_MISSING_PARAMETER`, named `mandate-id`), and each of them must be found and readable: a mandate as above, a
  * listing by its agent or an admin only ([ListingAccessService]: 404 `LISTING_NOT_FOUND` for a listing the caller
- * can't read, then 403 `HTTP_ACCESS_DENIED`), since an agent's listings are only matched to its own searches. `GET /{id}` is also open to the mandate's
+ * can't read, then 403 `HTTP_ACCESS_DENIED`), since an agent's listings are only matched to its own searches. A
+ * `listing-id` search is the listing's full proposal history — the requested statuses whatever the search mandate's
+ * or the listing's status (#738); a `mandate-id`-only search stays live-only. `GET /{id}` is also open to the mandate's
  * customer, for a match proposed to it, answered or expired (PROPOSED, ACCEPTED, REJECTED, EXPIRED), else 403 `MANDATE_ACCESS_DENIED`.
  */
 @RestController
@@ -55,6 +57,7 @@ class MatchEndpoints(
 ) {
     // Ex: the listings to propose for 2 searches: GET /v1/matches?mandate-id=12&mandate-id=15
     // Ex: the customers a listing interests: GET /v1/matches?listing-id=101&status=ACCEPTED
+    // A listing-id search is the listing's full proposal history (#738); a mandate-id-only search stays live-only.
     @GetMapping
     fun search(@ModelAttribute request: SearchMatchRequest): SearchMatchResponse {
         if (request.mandateIds.isEmpty() && request.listingIds.isEmpty()) {

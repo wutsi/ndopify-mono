@@ -125,7 +125,9 @@ class SearchMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     fun `by listing`() {
         val matches = rest.getForEntity("/v1/matches?listing-id=101", SearchMatchResponse::class.java).body!!.matches
 
-        assertEquals(listOf(1L), matches.map { it.id }) // 6: closed search   10: accepted
+        // #738: the listing's full proposal read drops the live-search filter — 1 (APPROVED search) and 6 (CLOSED search)
+        // are both ACTIVE on the listing; 10 is ACCEPTED so out of the default status
+        assertEquals(listOf(1L, 6L), matches.map { it.id })
     }
 
     @Test

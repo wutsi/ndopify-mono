@@ -34,12 +34,14 @@
   the section says the offers are unavailable when they can't be read (the cards then render without offer lines);
   "offerOutcomeText" / "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted") is
   shown in this section.
-  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search,
-  a CANCELLED mandate or before the listing is published: one card per client, grouped the same way, the visit they
-  asked for inside the card and the client's newest received offer in its offer box (the search card's line, #596),
-  another agent's client
-  named only by that offer's buyer, the refused clients only counted by its outcomes line. Failing, the offers' read
-  leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
+  "listingProposals" is a LISTING mandate's Suivi des correspondances (ProposalsView), null for a search, a mandate
+  cancelled before approval or one with no listing yet: an approved mandate shows every sent proposal as a card
+  whatever its later status and its listing's status (refused and expired cards last in *Terminés*; the outcomes line
+  is gone), while an ended one (CLOSED, CANCELLED) reads read-only ACCEPTED / REJECTED history with the
+  history-neutral empty sentence. One card per client, grouped the same way, the visit they asked for inside the card
+  and the client's newest received offer in its offer box (the search card's line, #596); another agent's client is
+  named only by that offer's buyer and never linked. Failing, the offers' read leaves the cards without offer lines
+  and the section says they are unavailable, never "Aucune offre".
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
@@ -279,19 +281,19 @@
                 </section>
 
                 <!--/*
-                    A landlord's mandate with its listing published: the clients the listing was sent to, where a
-                    search has its Suivi des correspondances. One card per client who didn't refuse it, grouped by what
-                    the agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
-                    interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
-                    its own client both sit inside that card, and so does the client's newest received offer,
-                    with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
-                    common case, yet also on a requested visit's card that carries such an offer. The listing's agent
-                    never makes an offer, so a client with no received offer renders no offer fragment at all (#741).
-                    The outcomes line
-                    only counts the refused ones. Each card opens its search's mandate page; a co-brokered client is
-                    named only by its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate
-                    is protected). A hosted visit with no proposal row is not shown here; the Espace agent still lists
-                    it.
+                    #738: a landlord's mandate approved at least once keeps its *Suivi des correspondances*
+                    (GET /v1/matches?listing-id=) whatever its later status and its listing's status, whenever it has
+                    a listing. An active mandate shows every sent proposal as a card; an ended one (CLOSED, CANCELLED)
+                    shows read-only history — only ACCEPTED and REJECTED cards, no CTAs, their visit, offer and own
+                    search-mandate links kept. The cards are grouped by whose turn it is — À confirmer · Visites à
+                    venir · À faire · Intéressés · En attente · Sous offre · Terminés — and each carries its client's
+                    newest received offer, with *Ouvrir et transmettre* once on a transmittable (WITH_AGENT) offer's
+                    card on an active mandate only (#738). The listing's agent never makes an offer, so a client with
+                    no received offer renders no offer fragment at all (#741). A co-brokered client is named only by
+                    its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate is protected);
+                    its agent card stays for every shown status. A hosted visit with no proposal row is not shown
+                    here; the Espace agent still lists it. The refused/unanswered outcomes line is gone: each proposal
+                    is either a card or deliberately left out on an ended mandate.
                 */-->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
@@ -345,7 +347,7 @@
                                                     data-co-brokerage-figure>50 % - 6,25M FCFA</strong>
                                         </div>
                                         <div th:if="${row.interested and row.visit != null}" data-proposal-visit>
-                                            <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${null})}"></div>
+                                            <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${null}, ${p.readOnly})}"></div>
                                         </div>
                                         <div class="visit-detail visit-detail--hosted" th:if="${row.hostedVisit}" th:with="v=${row.hostedVisit}"
                                              data-proposal-hosted-visit>
@@ -371,7 +373,7 @@
                                              carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
                                              common case, but also a requested visit's card when it carries one. */-->
                                         <div th:if="${row.interested and row.offer != null and !p.offersUnavailable}"
-                                             th:with="ctaUrl=${row.offer?.transmittable} ? @{${row.offer.href}} : null"
+                                             th:with="ctaUrl=${(!p.readOnly and row.offer.transmittable)} ? @{${row.offer.href}} : null"
                                              data-proposal-offer>
                                             <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
                                         </div>
@@ -384,10 +386,11 @@
                         </th:block>
                     </div>
 
-                    <p class="match__outcomes" th:if="${p.outcomes}" th:text="${p.outcomes}"
-                       data-proposal-outcomes>1 refusé · 1 sans réponse</p>
-
-                    <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) && p.outcomes == null}"
+                    <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) and p.readOnly}"
+                       data-proposals-empty>
+                        Ce mandat s'est terminé sans proposition acceptée ou refusée.
+                    </p>
+                    <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) and !p.readOnly}"
                        data-proposals-empty>
                         Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.
                     </p>
@@ -520,7 +523,7 @@
                                             */-->
                                             <th:block th:if="${match.accepted and !match.stayed and !ms.visitsUnavailable}"
                                                       th:with="scheduleUrl=${match.schedulable} ? @{/mandates/{id}/visits(id=${m.id},match=${match.id})} : null">
-                                                <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl})}"></div>
+                                                <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl}, ${false})}"></div>
                                             </th:block>
                                             <!--/*
                                                 The offer of an accepted match, as the one shared
