@@ -360,7 +360,7 @@ class OfferService(
      * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent's id (an admin reads any, [OfferAccessService]). Summaries
      * only, never the terms nor a document: [SearchAgentOffersResponse.received] is another agent's buyer on the
      * agent's listings, [SearchAgentOffersResponse.sent] the agent's own — an own-inventory offer is sent only. The
-     * live offers plus every ended outcome whose ending date is within the configured grace window (default 3 days,
+     * live offers plus every ended outcome whose ending date is within the configured grace window (default 7 days,
      * `ndopify.offer.home.ended-days`), newest first; an expired received offer only once it reached the owner, and
      * never a buyer-stage refusal, withdrawal or expiry to the listing's agent.
      */

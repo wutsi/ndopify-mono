@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 /**
  * The agent home's offers (`GET /v1/offers/home`): the caller's own sent offers and the offers another agent's buyer
- * made on its listings, live plus ended within the default 3-day grace window, newest first, summaries only.
+ * made on its listings, live plus ended within the default 7-day grace window, newest first, summaries only.
  */
 @Sql(
     value = [

@@ -429,7 +429,7 @@ ndopify:
         owner:
             ttl-days: 7                    # The owner has 7 days from the transmission to answer, then it expires
         home:
-            ended-days: 3                  # Ended offers stay on the agent home this many days after their ending date
+            ended-days: 7                  # Ended offers stay on the agent home this many days after their ending date; mirrored by ndopify.partner-central.home.ended-days (the Offres intro copy)
         expire:
             cron: "0 0 * * * ?"            # Every hour: offers the buyer or the owner didn't answer by their deadline
         final-pdf:

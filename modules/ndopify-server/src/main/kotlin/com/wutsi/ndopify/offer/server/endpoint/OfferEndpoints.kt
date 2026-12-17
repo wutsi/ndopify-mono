@@ -101,7 +101,7 @@ class OfferEndpoints(
 
     /**
      * The signed-in agent's offers, received and sent: live offers plus every ended offer within the configured
-     * grace window (default 3 days), the offers another agent's buyer made on its listings
+     * grace window (default 7 days), the offers another agent's buyer made on its listings
      * ([SearchAgentOffersResponse.received]) and its own ([SearchAgentOffersResponse.sent]), each newest first. 400
      * [ErrorCode.HTTP_MISSING_PARAMETER] on `agent-id`; 401 [ErrorCode.AUTH_UNAUTHORIZED]; 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent's id. An admin reads any; the read carries no terms,
