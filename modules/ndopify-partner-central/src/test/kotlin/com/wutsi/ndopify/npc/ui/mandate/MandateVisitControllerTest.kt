@@ -153,6 +153,31 @@ class MandateVisitControllerTest {
     }
 
     @Test
+    fun `AC6 - a closed listing's accepted match is not offered for a visit`() {
+        doReturn(listOf(match, second)).whenever(matchClient).search(listOf(201), listOf(MatchStatus.ACCEPTED))
+        doReturn(emptyList<VisitSummary>())
+            .whenever(visitClient).searchByMatches(AGENT.id, VisitRules.OPEN, listOf(9001L, 9002L))
+        doReturn(listOf(MatchFixtures.LISTING_A.copy(title = "Nice apartment")))
+            .whenever(listingClient).searchByIds(any())
+
+        val result = mvc.perform(get("/mandates/201/visits")).andReturn()
+
+        assertEquals("mandate/visit", result.modelAndView?.viewName)
+        assertEquals(listOf(MandateVisitProperty(9001, "Nice apartment — annonce n° 3012")), model(result)["properties"])
+        assertEquals(MandateVisitForm(matchId = "9001"), model(result)["form"])
+        verify(listingClient).searchByIds(listOf(3012L, 3027L))
+
+        // Only the closed-listing match is left: nothing to book, back to the mandate.
+        doReturn(listOf(second)).whenever(matchClient).search(listOf(201), listOf(MatchStatus.ACCEPTED))
+        doReturn(emptyList<VisitSummary>())
+            .whenever(visitClient).searchByMatches(AGENT.id, VisitRules.OPEN, listOf(9002L))
+        assertEquals(
+            "redirect:/mandates/201",
+            mvc.perform(get("/mandates/201/visits")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
     fun `show - an unknown match falls back to the first accepted property`() {
         val result = mvc.perform(get("/mandates/201/visits?match=9999")).andReturn()
 
