@@ -2,7 +2,10 @@ package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.npc.ui.listing.ListingLineView
 
-/** A mandate in progress, as its card in the Espace agent's *Mes mandats* shows it. */
+/**
+ * A mandate, as its card in the Espace agent's *Mes mandats* shows it: in progress, or ended read-only in *Terminés*
+ * ([closedOn] set).
+ */
 data class MandateCardView(
     val id: Long,
     val title: String,
