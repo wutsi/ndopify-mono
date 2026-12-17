@@ -115,6 +115,7 @@ class HomeControllerTest {
             tenantContext,
             clock,
             parallel,
+            7L,
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(HttpClientErrorHandler(mock()))
@@ -715,7 +716,7 @@ class HomeControllerTest {
 
     private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
         doReturn(visits).whenever(visitClient)
-            .search(AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(now))
+            .search(AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(now, 7))
     }
 
     @Test
@@ -738,7 +739,7 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         verify(visitClient).search(
-            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(VisitFixtures.NOW),
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(VisitFixtures.NOW, 7),
         )
         val visits = visitCards(result)
         assertEquals(1, visits.requested.size)
@@ -762,7 +763,7 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         verify(visitClient).search(
-            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, VisitRules.graceFrom(VisitFixtures.NOW),
+            AGENT.id, VisitRules.HOME, HomeController.VISITS_LIMIT, null, HomeGrace.from(VisitFixtures.NOW, 7),
         )
         val visits = visitCards(result)
         assertEquals(1, visits.requested.size)

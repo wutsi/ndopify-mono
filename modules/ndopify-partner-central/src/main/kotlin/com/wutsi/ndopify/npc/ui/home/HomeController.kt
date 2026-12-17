@@ -42,12 +42,14 @@ import com.wutsi.ndopify.web.core.client.Parallel
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.client.RestClientException
 import java.time.Clock
+import java.time.Instant
 import java.util.Date
 
 /**
@@ -76,6 +78,7 @@ class HomeController(
     private val tenantContext: TenantContext,
     private val clock: Clock,
     private val parallel: Parallel,
+    @param:Value("\${ndopify.partner-central.home.ended-days}") private val endedDays: Long,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(HomeController::class.java)
@@ -110,6 +113,7 @@ class HomeController(
         model.addAttribute("todayCount", 0)
         if (agent.party.kycStatus == KycStatus.VERIFIED) {
             val now = clock.millis()
+            val endedFrom = HomeGrace.from(now, endedDays)
 
             // On the request thread, before any task: this initialises TenantContext's cache and the formatter.
             val tenant = tenantContext.getTenant()
@@ -118,7 +122,7 @@ class HomeController(
             // Wave 1: the independent reads.
             val openCall = parallel.async { openAssignments(agent, now) }
             val mandatesCall = parallel.async { mandates(agent) }
-            val visitsCall = parallel.async { loadVisits(agent, now) }
+            val visitsCall = parallel.async { loadVisits(agent, endedFrom) }
             val coBrokerageCall = parallel.async { loadCoBrokerage() }
             val homeOffersCall = parallel.async { loadHomeOffers(agent) }
             val open = openCall.join()
@@ -211,6 +215,7 @@ class HomeController(
                 formatter,
                 agents = visitAgents,
                 back = "/#visits-title",
+                endedFrom = endedFrom,
             )
             model.addAttribute("visits", visitsView)
 
@@ -357,15 +362,16 @@ class HomeController(
 
     /**
      * The visits still open and the expired or completed ones that ended within the grace window
-     * ([VisitRules.HOME]), at most [VISITS_LIMIT], with the ended-from cutoff at [now]; null when they can't be had.
+     * ([VisitRules.HOME]), at most [VISITS_LIMIT], with the ended-from cutoff at [endedFrom]; null when they can't be
+     * had.
      */
-    private fun loadVisits(agent: Agent, now: Long): List<VisitSummary>? =
+    private fun loadVisits(agent: Agent, endedFrom: Instant): List<VisitSummary>? =
         try {
             visitClient.search(
                 agent.id,
                 VisitRules.HOME,
                 limit = VISITS_LIMIT,
-                endedFrom = VisitRules.graceFrom(now),
+                endedFrom = endedFrom,
             )
         } catch (ex: RestClientException) {
             LOGGER.warn("No visits for agent ${agent.id}: ${ex.message}")

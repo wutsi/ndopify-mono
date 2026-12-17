@@ -152,6 +152,7 @@ class HomeTemplateTest {
                     tenantContext,
                     clock,
                     parallel,
+                    7L,
                 ),
                 AssignmentController(assignmentClient),
             )
@@ -175,7 +176,7 @@ class HomeTemplateTest {
             VisitRules.HOME,
             HomeController.VISITS_LIMIT,
             null,
-            VisitRules.graceFrom(now),
+            HomeGrace.from(now, 7),
         )
     }
 
