@@ -40,6 +40,12 @@ class MandateRulesTest {
     }
 
     @Test
+    fun `closed words`() {
+        assertEquals("Clôturé le", MandateRules.closedWord(MandateStatus.CLOSED))
+        assertEquals("Annulé le", MandateRules.closedWord(MandateStatus.CANCELLED))
+    }
+
+    @Test
     fun `a listing mandate stays listed under offer`() {
         val mandate = com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
         val listing = mandate.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER)

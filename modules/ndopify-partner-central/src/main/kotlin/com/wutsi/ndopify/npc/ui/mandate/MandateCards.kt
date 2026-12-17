@@ -9,11 +9,14 @@ import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
+import com.wutsi.ndopify.npc.ui.home.HomeGrace
 import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantFormatter
+import java.time.Instant
+import java.util.Date
 
 /** Builds the cards of the Espace agent's *Mes mandats* (see [MandateCardView]), worded as the prototype's index.html. */
 object MandateCards {
@@ -40,6 +43,15 @@ object MandateCards {
         )
 
     /**
+     * The ended mandates shown in *Terminés*: [MandateRules.ENDED] ones whose `closedAt` is at or after the inclusive
+     * [from] cutoff (one without `closedAt` is left out), newest closed first then id descending.
+     */
+    fun ended(mandates: List<Mandate>, from: Instant): List<Mandate> =
+        mandates
+            .filter { it.status in MandateRules.ENDED && HomeGrace.within(it.closedAt?.time, from) }
+            .sortedWith(compareByDescending<Mandate> { it.closedAt!!.time }.thenByDescending { it.id })
+
+    /**
      * [listings] are the agent's by mandate id, null when they can't be loaded: a landlord's signed mandate then has
      * no listing line. [mandateStats] are the approved searches' by mandate id, null when they can't be loaded: no
      * activity line. [stats] are, by listing id, a published listing's activity, null when they can't be loaded: no
@@ -55,14 +67,26 @@ object MandateCards {
         stats: Map<Long, ListingStats>? = null,
         customers: Map<Long, CustomerSummary>? = null,
     ): MandateCardView {
+        val ended = mandate.status in MandateRules.ENDED
         val facts = MandateLabels.criteria(mandate, locations, formatter).take(FACTS)
         val city = locations[mandate.cityId]?.name
-        val listing = listings?.get(mandate.id)
-        val listingStats = listing?.takeIf { it.status == ListingStatus.PUBLISHED && MandateRules.listed(mandate) }
-            ?.let { stats?.get(it.id) }
-            ?.let { ListingStatsView.of(it) }
-        val searchStats = if (MatchRules.matched(mandate)) {
+        val listing = if (ended) null else listings?.get(mandate.id)
+        val listingStats = if (ended) {
+            null
+        } else {
+            listing?.takeIf { it.status == ListingStatus.PUBLISHED && MandateRules.listed(mandate) }
+                ?.let { stats?.get(it.id) }
+                ?.let { ListingStatsView.of(it) }
+        }
+        val searchStats = if (ended) {
+            null
+        } else if (MatchRules.matched(mandate)) {
             SearchStatsView.of(mandate, mandateStats?.get(mandate.id))?.takeIf { it.shown }
+        } else {
+            null
+        }
+        val closedOn = if (ended) {
+            mandate.closedAt?.let { "${MandateRules.closedWord(mandate.status)} ${formatter.date(Date(it.time))}" }
         } else {
             null
         }
@@ -80,9 +104,10 @@ object MandateCards {
                     else -> term to value
                 }
             },
-            listing = listings?.let { ListingViews.line(mandate, listing, formatter) },
+            listing = if (ended) null else listings?.let { ListingViews.line(mandate, listing, formatter) },
             stats = listingStats?.label,
             searchStats = searchStats,
+            closedOn = closedOn,
         )
     }
 

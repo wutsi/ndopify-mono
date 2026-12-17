@@ -87,6 +87,14 @@ object MandateRules {
     /** An unknown status reads as the neutral "Fermé" tag: the page never shows one anyway (see [SHOWN]). */
     fun tag(status: MandateStatus): Tag = TAGS[status] ?: TAGS.getValue(MandateStatus.CLOSED)
 
+    private val CLOSED_WORDS = mapOf(
+        MandateStatus.CLOSED to "Clôturé le",
+        MandateStatus.CANCELLED to "Annulé le",
+    )
+
+    /** The ended card's date words: "Clôturé le" for a closed mandate, "Annulé le" for a cancelled one. */
+    fun closedWord(status: MandateStatus): String = CLOSED_WORDS[status] ?: CLOSED_WORDS.getValue(MandateStatus.CLOSED)
+
     /** Who the customer is in words: a sale's seller or buyer, else today's landlord or client. */
     fun words(type: MandateType, listingType: ListingType? = null): PartyWords = when {
         !FindPropertyRules.isSale(listingType) -> if (type == MandateType.LISTING) OWNER else CLIENT

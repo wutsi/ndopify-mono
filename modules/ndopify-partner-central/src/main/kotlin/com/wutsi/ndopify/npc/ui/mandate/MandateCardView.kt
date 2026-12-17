@@ -21,4 +21,6 @@ data class MandateCardView(
     val stats: String? = null,
     /** A signed search only: "12 biens · 1 intéressé · 3 visites"; null before or when its stats can't be had. */
     val searchStats: SearchStatsView? = null,
+    /** An ended mandate only: "Clôturé le …" / "Annulé le …". */
+    val closedOn: String? = null,
 )
