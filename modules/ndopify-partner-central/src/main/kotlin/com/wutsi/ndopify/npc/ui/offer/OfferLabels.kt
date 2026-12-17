@@ -22,6 +22,26 @@ object OfferLabels {
         OfferStatus.OWNER_REFUSED,
     )
 
+    /**
+     * The offer's ending date (#731), mirroring ndopify-server's `OfferStatuses.endedAt` for a summary: the owner's
+     * deadline (else the buyer's) for an expiry, the last change for a buyer refusal or withdrawal, the closure for
+     * an owner refusal or a competing closure, and `closedAt` for an ended accepted deal; null while it is live.
+     */
+    fun endedAt(offer: OfferSummary): Long? =
+        when (offer.status) {
+            OfferStatus.EXPIRED -> (offer.ownerDeadline ?: offer.deadline ?: offer.modifiedAt).time
+            OfferStatus.BUYER_REFUSED -> offer.modifiedAt.time
+            OfferStatus.WITHDRAWN -> offer.modifiedAt.time
+            OfferStatus.OWNER_REFUSED -> (offer.closedAt ?: offer.modifiedAt).time
+            OfferStatus.CLOSED_BY_ACCEPTANCE -> (offer.closedAt ?: offer.modifiedAt).time
+            OfferStatus.OWNER_APPROVED -> offer.closedAt?.time
+            else -> null
+        }
+
+    /** On a stayed card, *Faire une offre* returns only for a refused (buyer or owner) or expired ended offer. */
+    fun reofferableOnClosedListing(status: OfferStatus): Boolean =
+        status in setOf(OfferStatus.BUYER_REFUSED, OfferStatus.OWNER_REFUSED, OfferStatus.EXPIRED)
+
     /** The offer's compact price ("235K FCFA / mois" on a rental, "240M FCFA" on a sale). */
     fun price(offer: OfferSummary, formatter: TenantFormatter): String = MandateLabels.price(offer.price, formatter)
 
