@@ -2172,6 +2172,36 @@
                 advanceRent: 2,
                 leaseTerm: 12
             }
+        },
+        // #737: an approved search with a single match in the pool — the #43 case on TEST: its only match is a
+        // stayed ACCEPTED match (its listing cancelled) whose only offer ended, with no visit. Its activity line
+        // reads « 1 bien · 1 intéressé · 1 offre », the same figures as its home card. No card on index.html:
+        // opened by URL, like 315 and 316.
+        317: {
+            party: "client",
+            createdAt: -9,
+            initial: { status: "APPROVED", acceptedAt: -9, requestedAt: -7, approvedAt: -5 },
+            contact: {
+                firstName: "Nadia",
+                lastName: "Talla",
+                whatsapp: "+237699112233",
+                email: "n.talla@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "2",
+                parkings: "1",
+                area: 65,
+                amenities: ["waterTank", "securedFenced"],
+                price: 180000,
+                movingPeriod: "WITHIN_1_MONTH",
+                leaseTerm: 12
+            }
         }
     };
 
@@ -3056,6 +3086,19 @@
                     [false, "Nombre d'unités non précisé"], [true, "3 étages, comme demandé"],
                     [false, "Pas disponible avant votre achat"]]
             }
+        ],
+        // #737: the #43 case — a single ACCEPTED match whose listing 4017 left the market (CANCELLED) and whose
+        // only offer (8040) ended: it stays as a stayed card (#731) and counts in the search's activity line.
+        317: [
+            {
+                id: "9317", listingId: "4017", propertyType: "APARTMENT", rooms: 2, neighbourhood: "Bonapriso",
+                price: 175000, availableIn: 0, score: 0.88, listingStatus: "CANCELLED",
+                initial: { status: "PROPOSED", sentAt: -6, answer: "ACCEPTED", answeredAt: -5 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "2 chambres, comme demandé"], [false, "1 équipement sur 2 : Clôturé et sécurisé"],
+                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            }
         ]
     };
 
@@ -3584,6 +3627,17 @@
             price: 235000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
             comment: "Le client propose 235 000 FCFA.", documents: [],
             initial: { status: "EXPIRED", createdAt: -9, sentAt: -8, deadline: -4, expiredAt: -4 }
+        },
+        // #737: the single ended offer of search 317's stayed match 9317 (#43's expired offer); ended yesterday,
+        // within #731's grace window, so the stayed card and the search's activity line both count it.
+        8040: {
+            matchId: "9317", searchMandateId: "317", listingMandateId: null, listingId: "4017",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Nadia Talla", ownerName: "Solange Tchoumi",
+            price: 175000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 175 000 FCFA par mois.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -5, sentAt: -4, deadline: -1, expiredAt: -1 }
         }
     };
 
@@ -4084,10 +4138,16 @@
         });
     }
 
-    // PROTOTYPE: GET /v1/mandates/stats?mandate-id= for an approved search: its pool, interested clients and visits.
-    // The pool is the matches in play (ACTIVE, PROPOSED, ACCEPTED, EXPIRED; a refused proposal is left out), the
-    // interested are the client's ACCEPTED answers (including a visit asked), and the visits are visit.js's open
-    // and completed ones for the mandate.
+    // PROTOTYPE: GET /v1/mandates/stats?mandate-id= for an approved search: its pool, interested clients, visits
+    // and offers — the stats read model the home card shows (#737). The pool is the matches in play (ACTIVE,
+    // PROPOSED, ACCEPTED, EXPIRED; a refused proposal is left out), the interested are the client's ACCEPTED
+    // answers (including a visit asked), the visits are visit.js's open and completed ones for the mandate, and
+    // the offers are every offer of the mandate whatever its state (#737: an ended offer counts, as the home card
+    // counts it).
+    //
+    // #737: a stayed card (an ACCEPTED match whose listing left the market, #731) is in the pool and its ended
+    // offer counts: the mandate page shows the home card's figures — for #43, « 1 bien · 1 intéressé · 1 offre » —
+    // instead of filtering the stayed match out.
     //
     // #645: the activity line is one component (.activity-stats) with one zero rule: a count of 0 is left out, and a
     // line with nothing left is "" (the caller hides the line; no "Aucun bien correspondant" any more). A segment
@@ -4095,6 +4155,8 @@
     //
     // PROTOTYPE (#645): ?activity=all|one|partial|none|long forces every line's counts, to see each state without
     // seeding data (add ?listing=published to Mes mandats and the mandate page for 203's listing line).
+    // PROTOTYPE (#737): ?stats=unavailable simulates a failed stats read (5xx or network): every activity line is
+    // left out, the rest of the page intact — no alert, no empty band, no fallback figure.
     var ACTIVITY_MOCKS = {
         all: { properties: 6, interested: 3, visits: 3, views: 128, offers: 1 },
         // #659: every count at 1, to read the singular wording ("1 bien · 1 intéressé · 1 visite"), which no sample
@@ -4107,6 +4169,11 @@
 
     function activityMock() {
         return ACTIVITY_MOCKS[new URLSearchParams(window.location.search).get("activity")] || null;
+    }
+
+    // #737: PROTOTYPE ?stats=unavailable — the stats read failed (5xx or network): the line is left out.
+    function statsUnavailable() {
+        return new URLSearchParams(window.location.search).get("stats") === "unavailable";
     }
 
     function activityLine(parts) {
@@ -4123,29 +4190,22 @@
         return plural(n, "intéressé", "intéressés");
     }
 
-    function searchStatsOf(mandateId, withOffers) {
+    function searchStatsOf(mandateId) {
+        if (statsUnavailable()) {
+            return { properties: 0, visits: 0, offers: 0, label: "" };
+        }
         var matches = matchesOf(mandateId);
-        // #731: a stayed card is an outcome, not a property in play — the activity line keeps counting live matches
-        // and their offers only, so the 3-day cards do not inflate "biens", "intéressés" or "offres".
-        var liveMatches = matches.filter(function (m) {
-            return !matchListingClosed(m);
-        });
-        var liveMatchIds = liveMatches.map(function (m) {
-            return String(m.id);
-        });
-        var properties = liveMatches.filter(function (m) {
+        // #737: every match in the stats read model counts, stayed cards included, and every offer of the
+        // mandate whatever its state (#486's offers-to-follow filter is the Offres section's rule, not this one).
+        var properties = matches.filter(function (m) {
             return ["ACTIVE", "PROPOSED", "ACCEPTED", "EXPIRED"].indexOf(m.status) !== -1 &&
                 answerOf(m) !== "REJECTED";
         }).length;
-        var interested = liveMatches.filter(function (m) {
+        var interested = matches.filter(function (m) {
             return m.status === "ACCEPTED" || answerOf(m) === "ACCEPTED" || answerOf(m) === "VISIT";
         }).length;
         var visits = window.NpcVisits ? window.NpcVisits.countForMandate(mandateId) : 0;
-        // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
-        // or withdrawn one).
-        var offers = offersOfSearch(mandateId).filter(function (offer) {
-            return offerShownInSection(offer) && liveMatchIds.indexOf(String(offer.matchId)) !== -1;
-        }).length;
+        var offers = offersOfSearch(mandateId).length;
         var mock = activityMock();
         if (mock) {
             properties = mock.properties;
@@ -4157,7 +4217,7 @@
         if (properties) parts.push(properties + (properties > 1 ? " biens" : " bien"));
         if (interested) parts.push(interestedLabel(interested));
         if (visits) parts.push(visits + (visits > 1 ? " visites" : " visite"));
-        if (withOffers && offers) parts.push(offers + (offers > 1 ? " offres" : " offre"));
+        if (offers) parts.push(offers + (offers > 1 ? " offres" : " offre"));
         return {
             properties: properties,
             visits: visits,
@@ -4515,27 +4575,57 @@
         203: { views: 128, visits: 3 }
     };
 
-    // A published listing's line: "128 vues · 2 intéressés · 3 visites". The interested are its ACCEPTED matches (the
-    // clients it interested, with or without a visit); the visits are all those of the property.
-    // #659: the count reads "N intéressé(s)" on every page — this one, Mes mandats and the listing page — like the
-    // search's line, through interestedLabel; #643's mandate-page "2 intéressées" and the "personnes" noun are gone.
-    function statsSummary(mandateId, withOffers) {
+    // #737: the listing stats read model (GET /v1/listings/stats?listing-ids=) for an ended listing mandate's
+    // samples, whatever the listing's status: the clients it interested, its visits and the offers it received
+    // (ListingStats: interested, upcomingVisits + completedVisits, offers). 4025 is 314's rented listing (the deal
+    // closed on offer 8007), 4026 is 316's cancelled listing (#35 / listing #14: one interested client, no visit,
+    // no received offer).
+    var LISTING_STATS_SAMPLES = {
+        "4025": { interested: 1, visits: 1, offers: 1 },
+        "4026": { interested: 1, visits: 0, offers: 0 }
+    };
+
+    // #737: the listing of a CLOSED or CANCELLED listing mandate sample. Production reads the mandate's listing
+    // whatever its status (no longer only PUBLISHED): 314's deal took its listing 4025 off the market (RENTED);
+    // 316's landlord cancelled its listing 4026. ?listing=none hides it (an ended mandate with no listing).
+    var ENDED_LISTING_SAMPLES = {
+        "314": { id: "4025", mandateId: "314", status: "RENTED" },
+        "316": { id: "4026", mandateId: "316", status: "CANCELLED" }
+    };
+
+    // A listing's line: "128 vues · 2 intéressés · 3 visites · 2 offres" — one stats read model for the mandate
+    // page, the home card and the listing page (#737): the interested are its ACCEPTED matches (the clients it
+    // interested, with or without a visit), the visits are all those of the property, and the offers are the ones
+    // it received; an ended listing mandate's sample reads LISTING_STATS_SAMPLES. #659: the count reads
+    // "N intéressé(s)" on every page — this one, Mes mandats and the listing page — like the search's line, through
+    // interestedLabel; #643's mandate-page "2 intéressées" and the "personnes" noun are gone. #645: a zero count is
+    // left out; "" when all are (the caller hides the line). #737: a failed stats read (?stats=unavailable) leaves
+    // the line out.
+    function statsSummary(mandateId, listingId) {
+        if (statsUnavailable()) return "";
+        var listing = cardListingOf(mandateId);
+        var id = listingId != null ? listingId : (listing ? listing.id : null);
+        var fixture = id != null ? LISTING_STATS_SAMPLES[String(id)] : null;
         var activity = LISTING_ACTIVITY[String(mandateId)] || { views: 0, visits: 0 };
-        var interested = listingProposalsOf(mandateId).filter(function (m) {
-            return m.answer === "ACCEPTED";
-        }).length;
-        // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
-        // or withdrawn one); the mandate page counts it with the others, left out at 0 (#645).
-        var offers = null;
-        if (withOffers) {
-            var listing = cardListingOf(mandateId);
-            offers = listing ? offersOfListing(listing.id).filter(offerShownInSection).length : 0;
+        var interested;
+        var offers;
+        if (fixture) {
+            activity = { views: 0, visits: fixture.visits };
+            interested = fixture.interested;
+            offers = fixture.offers;
+        } else {
+            interested = listingProposalsOf(mandateId).filter(function (m) {
+                return m.answer === "ACCEPTED";
+            }).length;
+            // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected,
+            // expired or withdrawn one), left out at 0 (#645).
+            offers = id != null ? offersOfListing(id).filter(offerShownInSection).length : 0;
         }
         var mock = activityMock();
         if (mock) {
             activity = { views: mock.views, visits: mock.visits };
             interested = mock.interested;
-            offers = withOffers ? mock.offers : null;
+            offers = mock.offers;
         }
         // #645: a zero count is left out; "" when all are (the caller hides the line).
         return activityLine([
@@ -4558,9 +4648,14 @@
     }
 
     function cardListingOf(mandateId) {
+        var listingParam = new URLSearchParams(window.location.search).get("listing");
+        // #737: ?listing=none hides the listing (an ended listing mandate with no listing: no line).
+        if (listingParam === "none") return null;
         var listing = listingOf(mandateId);
         if (listing) return listing;
-        var listingParam = new URLSearchParams(window.location.search).get("listing");
+        // #737: a CLOSED or CANCELLED listing mandate's sample keeps its listing whatever its status.
+        var ended = ENDED_LISTING_SAMPLES[String(mandateId)];
+        if (ended) return Object.assign({}, ended);
         // #632: ?listing=draft shows 203 with a draft listing (no photo yet), like ?listing=published below.
         if (listingParam === "draft" && String(mandateId) === "203") {
             return { id: "501", mandateId: "203", status: "DRAFT", photos: [] };
@@ -4684,14 +4779,16 @@
                 var listing = cardListingOf(id);
                 listingLine.hidden = !canList(id);
                 if (canList(id)) fillListingLine(listingLine, id, listing, false);
-                // Published: its activity (views, interested clients, visits)
+                // Published: its activity (views, interested clients, visits, offers) — the same stats read model
+                // as the mandate page (#737).
                 var stats = $("[data-listing-stats]", item);
-                var statsText = statsSummary(id);
+                var statsText = statsSummary(id, listing && listing.id);
                 stats.hidden = !canList(id) || !listing || listing.status !== "PUBLISHED" || !statsText;
                 $("[data-listing-stats-text]", stats).textContent = statsText;
             }
-            // A signed search: its pool, the client's interest and its visits, linking to Suivi des correspondances.
-            // A search parked under offer keeps no activity line (MatchRules.matched is APPROVED only, #550).
+            // A signed search: its pool, the client's interest, its visits and its offers, linking to Suivi des
+            // correspondances — the same stats read model as the mandate page (#737). A search parked under offer
+            // keeps no activity line (MatchRules.matched is APPROVED only, #550).
             var searchStatsBox = $("[data-search-stats]", item);
             if (searchStatsBox) {
                 var search = hasMatches(id) && state.status !== "UNDER_OFFER";
@@ -5071,16 +5168,17 @@
             });
         }
 
-        // #632: the search's activity line under the steps: the signed search's pool, interest and visits.
-        function renderMandateStats() {
-            var stats = searchStatsOf(id, true);
+        // #632, #737: the search's activity line under the steps — the signed search's stats read model, the same
+        // figures as the home card, a stayed match and its ended offer included. APPROVED only (MatchRules.matched):
+        // a search parked under offer (?offers=under-offer), or any other status, renders none; all-zero stats
+        // render no line; a failed stats read (?stats=unavailable) leaves the line out and the rest intact.
+        function renderMandateStats(state) {
             var line = $("[data-mandate-search-stats]");
-            // Approved only, as production (MatchRules.matched): ?offers=under-offer parks the sample under offer
-            // on the local state copy, which hasMatches (the saved state) cannot see.
-            var underOffer = new URLSearchParams(window.location.search).get("offers") === "under-offer";
-            line.hidden = underOffer || !hasMatches(id) || !stats.label ||
-                new URLSearchParams(window.location.search).get("matches") === "empty";
-            $("[data-mandate-search-stats-text]", line).textContent = stats.label;
+            var search = MANDATES[id].party !== "bailleur" && state.status === "APPROVED" &&
+                params.get("matches") !== "empty";
+            var stats = search ? searchStatsOf(id) : null;
+            line.hidden = !search || !stats.label;
+            if (!line.hidden) $("[data-mandate-search-stats-text]", line).textContent = stats.label;
         }
 
         // The contract's terms (#257, #424), the section above the Documents one: always shown. Before the contract on
@@ -5587,9 +5685,9 @@
                 reason.hidden = !state.cancellationReason;
             }
 
-            renderListing();
+            renderListing(state);
             renderMatches();
-            renderMandateStats();
+            renderMandateStats(state);
             renderTerms(state);
             renderCoBrokerage(state);
             renderOffers();
@@ -5663,15 +5761,31 @@
             return listing;
         }
 
-        function renderListing() {
+        // #632, #737: the listing's activity line under the steps. A LISTING mandate shows it while its listing is
+        // PUBLISHED (APPROVED, UNDER_OFFER — ?listing=underoffer included, published too), and since #737 on a
+        // CLOSED or CANCELLED mandate too, whatever the listing's status (CANCELLED, RENTED, SOLD, PUBLISHED), as
+        // long as the mandate has a listing. No listing, a not-yet-published listing on an active mandate, or a
+        // failed/empty stats read renders no line. The line adds no section, proposal, image, action nor link.
+        function listingStatsText(state) {
+            if (statsUnavailable() || MANDATES[id].party !== "bailleur") return "";
+            var active = state.status === "APPROVED" || state.status === "UNDER_OFFER";
+            var ended = state.status === "CLOSED" || state.status === "CANCELLED";
+            if (!active && !ended) return "";
+            // An active mandate keeps the listing card's own samples (?listing=draft|…|underoffer|closed|…); an
+            // ended one reads the mandate's listing whatever its status (its sample fixture, or the session's).
+            var listing = active ? listingCardOf(id) : cardListingOf(id);
+            if (!listing || (active && listing.status !== "PUBLISHED")) return "";
+            return statsSummary(id, listing.id);
+        }
+
+        function renderListing(state) {
             var show = canList(id);
             listingSection.hidden = !show;
             var listing = show ? listingCardOf(id) : null;
             var published = !!listing && listing.status === "PUBLISHED";
-            // #632: the listing's activity line sits directly under the steps; it follows its published listing,
-            // Sous offre included, and renders nothing without one.
+            // #737: the listing's activity line sits directly under the steps; see listingStatsText for its gates.
             var statsLine = $("[data-listing-stats]");
-            var statsText = published ? statsSummary(id, true) : "";
+            var statsText = listingStatsText(state);
             statsLine.hidden = !statsText;
             $("[data-listing-stats-text]", statsLine).textContent = statsText;
             if (!show) {
@@ -9640,9 +9754,11 @@
             } else {
                 share.hidden = true;
             }
-            // Published: its activity (views, interested clients, visits). Never another agent's.
+            // Published: its activity (views, interested clients, visits, offers) — the same stats read model as
+            // the mandate page (#737). Never another agent's.
             var stats = $("[data-listing-stats]");
-            var statsText = readOnly || listing.status !== "PUBLISHED" ? "" : statsSummary(listing.mandateId);
+            var statsText = readOnly || listing.status !== "PUBLISHED" ? ""
+                : statsSummary(listing.mandateId, listing.id);
             stats.hidden = !statsText;
             $("[data-listing-stats-text]", stats).textContent = statsText;
 

@@ -367,9 +367,11 @@
                     </ol>
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary></p>
 
-                    <!-- #632: the two activity lines sit directly under the steps (and their summary), outside any
-                         panel: a search's line keeps its APPROVED gate, a listing's follows its published listing
-                         (Sous offre included); a line with no numbers renders nothing. -->
+                    <!-- #632, #737: the two activity lines sit directly under the steps (and their summary), outside
+                         any panel: a search's line keeps its APPROVED gate and shows the home card's figures (a
+                         stayed match and its ended offer included); a listing's line follows its published listing
+                         (Sous offre included) and, on a CLOSED or CANCELLED listing mandate, the listing's stats
+                         whatever the listing's status; a line with no numbers renders nothing. -->
                     <p class="activity-stats" hidden data-mandate-search-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span data-mandate-search-stats-text></span></span>

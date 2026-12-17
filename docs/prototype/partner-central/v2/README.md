@@ -1561,6 +1561,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `index.html`, `assets/js/visit.js`, `README.md` (#726) | **Recent ended visits on the Espace agent home**: the *Visites* section keeps an expired visit for 3 days after its expiry instant (`max(createdAt + 48 h, requestedAt)`, inclusive) and a completed visit for 3 days after `checkedOutAt` (inclusive), in two read-only groups after the open/upcoming visits and their fold: **Expirées** then **Terminées**, newest ended first, omitted when empty. Each card is the shipped `.visit-card` with the linked customer name (to `visit.html?id=…`), the existing status tag *Expirée* (`neutral`) / *Terminée* (`success`), its date line (expired: the requested slot; completed: the scheduled slot, relative today wording like the existing cards) and its listing line (type · title · neighbourhood) — **no countdown and no confirm/change control**. Cancelled, no-show, stale REQUESTED / CONFIRMED, expired or completed older than 72 h, and COMPLETED without `checkedOutAt` never enter either grace group; the triage counts *visites à confirmer* / *visites aujourd'hui* stay on open visits only; the empty state appears only when every group is empty; a failed listing read keeps `type · Annonce n° <id>` and a failed customer read keeps `Client`. Fixtures 7026 (expired 4 days ago) and 7027 (completed 5 days ago) prove exclusion. Review switches: `?visits=empty`, `?visits=expired-empty`, `?visits=completed-empty`, `?visits=partial` (grace cards only fall back to *Client* and *Annonce n° <id>*). No CSS, component or token added. |
 | `index.html`, `assets/js/partner-central.js`, `assets/js/visit.js`, `README.md` (#732) | **Ended mandates stay 7 days on the Espace agent home, and the home's grace window becomes 7 days.** *Mes mandats* gains one read-only group **Terminés** (the `.visit-group` / `.visit-group__title` of #726) after the active cards and their *Voir les N autres mandats* fold: the `CLOSED` and `CANCELLED` mandates whose `closedAt` is on or after now − 7 days (inclusive), newest closed first, not folded. Each card is the shipped Mes mandats card — client name linked to `mandate.html?id=…`, party · type, *Vente* / *Location* tag, the first three criteria facts — with the neutral tag *Clôturé* / *Annulé* (production's `MandateRules` words; the prototype's mandate-page tag map still says *Fermé*) and a calendar line *Clôturé le <tenant date>* / *Annulé le <tenant date>* (`.visit-card__when`, the date never broken); no listing line, no activity line, no button or form. The group is omitted when empty; the fold label counts active mandates only (no home triage count counts mandates); the empty state *Aucun mandat en cours : acceptez-en un pour le retrouver ici.* shows only when neither group has a card. The active read's failure now has the production warning *Vos mandats en cours ne peuvent pas être affichés pour le moment. Réessayez dans quelques instants.*, with *Terminés* still shown (a separate read); a failed ended read only drops *Terminés*, no banner. Samples: **313** Béatrice Ngo and **314** Rose Mbappe (the two sides of deal 8007, *Clôturé le 14 déc. 2026*), **311** Blaise Nkoulou (*Annulé le 13 déc. 2026*); new fixture **316** Hervé Ekambi (landlord, studio, cancelled 8 days ago) and 315 (closed 20 days ago) prove exclusion. Review switches: `?mandates=ended-only`, `?mandates=ended-empty`, `?mandates=ended-unavailable`, `?mandates=unavailable`; `?mandates=empty` now empties both groups. Window: the *Offres* intro reads *Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur fin.*; `visit.js`'s `GRACE` is 7 days, its exclusion fixtures 7026 (expired 8 days ago) and 7027 (checked out 9 days ago) moved past it, and 7010 (checked out 3 days ago, Estelle Manga) now always shows in *Terminées* (static default updated). The prototype's offers have no grace constant (the ended cards are static, all within 3 days). `partner-central.js`'s `HOME_ENDED_DAYS = 7` stands for `ndopify.partner-central.home.ended-days`. No CSS, component or token added. |
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#731) | **A closed listing's accepted match with an ended offer stays 3 days on the search mandate's *Suivi des correspondances*.** The server match read (production, planned in the server story) keeps an ACCEPTED match whose listing left `PUBLISHED` (`CANCELLED`, `SOLD`, `RENTED`) while its newest offer ended within the grace window (default 3 days, inclusive, configurable; the same ending-date rules as #724 — expiry deadline, refusal, withdrawal, closure or the `closedAt` of an ended accepted deal). Partner Central renders it in a read-only **Terminés** group after the live groups, newest ending first, as the shipped `.assignment.match` card: a readable closed listing keeps its title link, its facts (score · quartier · prix — no *Disponibilité*: the listing is off the market) and *Pourquoi ce bien ?*; an unreadable listing (another agent's cancelled) keeps the fallback identity *Annonce n° <id>* as plain text, with no facts nor fit, and the existing *un autre agent* footer. Every stayed card keeps its interest line (no *Renvoyer le lien*), the existing `.match__offer.match-fragment` with its newest ended offer (linked number, existing status badge, compact price, date — buyer-refused *Refusée par votre client* warning, owner-refused *Refusée* warning, withdrawn *Retirée* neutral, buyer-stage *Expirée* warning « non signée avant le … », owner-stage *Expirée* warning « modifiée le … », competing closure *Refusée* neutral « fermée le … »). The fragment's existing *Faire une offre* CTA shows for a refused (buyer or owner) or expired (buyer- or owner-stage) newest offer and is absent for withdrawn and closed-by-acceptance; it opens the existing new-offer page, which on a no-longer-published listing renders the existing locked *Ce bien n'est plus publié* view — no new flow nor server/offer lifecycle change. No *Planifier une visite*, no *Envoyer*/*Écarter*. Excluded: accepted with no offer, accepted whose newest offer is still open, ending older than the window, every non-ACCEPTED status; live cards, groups, activity line and empty/unavailable states unchanged. Review switches: `?matches=stayed-only`, `?matches=stayed-empty`, `?matches=empty`, `?matches=partial` (every stayed card with the unreadable fallback); `?offers=unavailable` keeps the cards without offer lines. Fixtures 9012–9018 (kept), 9019/9021/9022/9023 (excluded), offers 8031–8039. No new component, variant, token or CSS. |
+| `mandate.html`, `assets/js/partner-central.js`, `README.md` (#737) | **The mandate page's activity lines show the home card's figures and survive a closed listing.** The search line under the steps (APPROVED only, unchanged gate) reads the same stats read model as the Espace agent home card (`/v1/mandates/stats`): matches in the pool, interested, visits and offers — every offer of the search whatever its state, and #731's stayed ACCEPTED match (its listing off the market) and its ended offer count, so #43's page shows « 1 bien · 1 intéressé · 1 offre » instead of disappearing. The listing line reads the listing's stats model and is now also shown on a CLOSED or CANCELLED listing mandate that has a listing, whatever the listing's status (CANCELLED, RENTED, SOLD or still PUBLISHED): #35 / listing #14 shows « 1 intéressé »; an ended mandate with no listing, an active mandate whose listing is not yet PUBLISHED (no listing, draft, being verified, sent back), and all-zero stats render no line (no empty band), and no L'annonce section, proposal, image, action or link is added on an ended mandate. The existing `.activity-stats` band, wording, plural, visually-hidden prefixes, `aria-hidden` chart icon, hint size, no-break spaces, wrap between counts and zero rule are reused: no new component, variant, token or CSS, and no markup change in `mandate.html` beyond its comment. A failed stats read (5xx/network) leaves the line out and the rest of the page intact (`?stats=unavailable`). The prototype's one stats simulation now serves the home card, the listing page and the mandate page alike, so a sample gives the same figures everywhere (the home card and listing page now show the offers segment of that model, as production's views do; no home or listing markup changed). Samples: **317** (#43 case: approved search, one stayed ACCEPTED match 9317 on cancelled listing 4017, one expired offer 8040, no visit → « 1 bien · 1 intéressé · 1 offre »), **316**'s cancelled listing 4026 (one interested, no visit, no offer → « 1 intéressé »), **314**'s rented listing 4025 (one interested, one visit, one offer → « 1 intéressé · 1 visite · 1 offre »); `?listing=none` hides an ended sample's listing; `?activity=all|one|partial|none|long` and `?stats=unavailable` are review switches. Home cards, Terminés, the listing page's gate, #731's stayed cards, the public pages and the match/proposal sections are unchanged. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -1709,6 +1710,90 @@ the completed card's is the scheduled slot (relative *Aujourd'hui · HH:MM* like
 `?visits=empty|expired-empty|completed-empty|partial` are review switches, not routes; production keeps its existing
 unavailable warning and unverified-agent gate. The fixtures are synthetic (PRIV-19): 7026 and 7027 demonstrate
 exclusion by age, and `visit.js` also guards a COMPLETED visit with no `checkedOutAt` out of the grace group.
+
+## To review #737 — the mandate page's activity lines match the home card and survive a closed listing
+
+Open `mandate.html?id=317` (the #43 case on TEST: an approved search whose only match is a stayed ACCEPTED match on a
+cancelled listing, with one ended offer and no visit) and read the band directly under the steps: *1 bien · 1 intéressé
+· 1 offre*. Open `mandate.html?id=316` (a cancelled listing mandate, its cancelled listing #35-like) and
+`mandate.html?id=314` (a closed listing mandate, its rented listing) for the listing line; compare `index.html`'s
+**204** and **203** cards (`index.html?listing=published`) for the home card's figures. One URL per state:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=317` | #43 case: approved search, its only match 9317 is stayed (listing 4017 cancelled) and its only offer 8040 expired, no visit: search line « 1 bien · 1 intéressé · 1 offre », rendered under the steps, *Terminés* stayed card with its ended offer line; rest of the page unchanged. |
+| `mandate.html?id=204` | Approved search with live and stayed matches: search line reads the same figures as `index.html`'s **204** card — « 18 biens · 14 intéressés · 3 visites · 18 offres » (stayed matches and every offer of the search included; the home card now shows the offers segment too). |
+| `mandate.html?id=316` | #35 case: cancelled listing mandate with its cancelled listing 4026 (1 interested, no visit, no received offer): listing line « 1 intéressé »; no *L'annonce* section, no proposals, image, action or link added. |
+| `mandate.html?id=314` | Closed listing mandate with its rented listing 4025 (1 interested, 1 visit, 1 offer): listing line « 1 intéressé · 1 visite · 1 offre »; closed panel and *Offres reçues* unchanged, no *L'annonce* section. |
+| `mandate.html?id=203&listing=published` | Active published listing line unchanged: « 128 vues · 6 intéressés · 3 visites · 2 offres », identical to `index.html?listing=published`'s **203** card and the listing page. |
+| `mandate.html?id=203&listing=published&offers=under-offer` | Sous offre with a published listing: listing line still shown. |
+| `mandate.html?id=203&listing=draft` (`rejected`, `sent`, `verified`, `closed`, `unavailable`; no `?listing=`) | Active listing not published: no listing line, no empty band. |
+| `mandate.html?id=316&listing=none` (`id=314&listing=none`) | Ended listing mandate with no listing: no listing line. |
+| `mandate.html?id=316&activity=none` (`id=204&activity=none`) | Every count zero: no line rendered, no empty band. |
+| `mandate.html?id=317&stats=unavailable` | Failed search stats read: search line absent, the stayed card and the rest of the page intact; no alert, no fallback figure. |
+| `mandate.html?id=203&listing=published&stats=unavailable` | Failed listing stats read: listing line absent, *L'annonce* and *Suivi des correspondances* still rendered. |
+| `mandate.html?id=201`, `id=202`, `id=204&offers=under-offer`, `id=311`, `id=313`, `id=315` | Search mandates not APPROVED (Assigné, En approbation, Sous offre, Annulé, Clôturé): no search line. |
+| `mandate.html?id=204&activity=one` (`?activity=all|partial|none|long`) | Forced counts: singular wording (« 1 bien · 1 intéressé · 1 visite · 1 offre »), partial (zero segments left out), empty (no line), long line wrapping between counts at 390 px. |
+| `mandate.html?id=316&activity=long` | A long listing line on an ended listing mandate at 390 px: wraps between counts, icon stays with the first line, no horizontal scroll. |
+| `mandate.html?id=999` | Existing locked/denied view, unchanged (no line). |
+| `offer/show.html?id=8040` | 317's stayed card's ended offer page (*Expirée*), the existing offer page. |
+
+Journey (UX-1). The module's journey map (revision 2026-10-11) maps onboarding only and fixes the audience: field
+agents on Android phones, short French sentences in the vouvoiement, whose core fear is being bypassed. The flow: the
+agent opens one of their mandates (a search or a listing) and reads the one-line activity band under the steps first,
+as the summary of what the mandate has produced. The risk points this story removes: the same mandate telling two
+stories — the home card says « 1 bien · 1 intéressé · 1 offre » while the mandate page shows no line at all, which reads
+as lost activity and undermines trust in every figure; and a cancelled or closed listing mandate hiding the listing's
+figures, so the agent cannot tell the owner what the listing produced before it left the market. Answers: one stats
+read model shared with the home card (stayed matches and ended offers included); the listing's stats shown on a CLOSED
+or CANCELLED listing mandate whatever the listing's status; the zero rule keeping empty bands out; a failed stats read
+leaving the rest of the page intact with no broken alert or disagreeing fallback. The map owner should record this
+mandate activity-line extension from this note.
+
+States (UX-2). Default: the #43-like search line (317, « 1 bien · 1 intéressé · 1 offre »), the search matching its
+home card (204), the cancelled listing mandate (316, « 1 intéressé »), the closed listing mandate (314, « 1 intéressé ·
+1 visite · 1 offre »), the active published listing line unchanged (203). Empty: all counts zero (`?activity=none`) →
+no line, no empty band; an ended listing mandate with no listing (`?listing=none`) → no line; active listing not yet
+published (`draft`, `rejected`, `sent`, `verified`, `closed`, `unavailable`, none) → no line; non-APPROVED search
+mandates → no search line. Error/unavailable: failed stats read (`?stats=unavailable`) → the affected line is absent,
+no error alert, no empty band, no fallback figure; the rest of the page and its other sections (the stayed card on
+317; *L'annonce* and *Suivi des correspondances* on a published listing) still render. Loading: none — the pages are
+server-rendered and the line is secondary; no skeleton, spinner or placeholder is added (the prototype's mandate page
+is its existing script-rendered baseline, production renders server-side). Denied: the existing locked view
+(`?id=999`) unchanged, no line. Narrow: 390 px, then 768 and 1440 px, no horizontal scroll; a long line wraps only
+between counts (no-break spaces inside a count) and the icon stays with the first line.
+
+Critique (UX-4). Rendered at 390×844, 768×1024 and 1440×900 (Playwright Chromium) with no console error and no
+horizontal scroll (`scrollWidth == clientWidth` on 317, 204, 203 published, 314, 316, the long lines and the
+unavailable state); the activity band is measured inside its column (no element overflowing the viewport), the long
+lines wrap to two lines at 390 px with the icon aligned on the first line, and the counts never break inside
+themselves. `impeccable detect` on the rendered states returns only the project-wide findings recorded since #358 —
+Montserrat as the primary face (DESIGN.md's brand face) at every width and the brand's white on `--primary` at 4.1:1
+on the home — plus pre-existing advisories outside the change (*marché* on 314's closed panel, dates *2026* and
+*autre).* in 203's listing copy, *fermeture.* on `index.html`); no new finding. Checked: the existing `.activity-stats`
+band, `aria-hidden` chart icon, visually-hidden prefixes (*Activité de la recherche :* / *Activité de l'annonce :*),
+hint size and no-break spaces are kept; no new component, variant, token or CSS; the lines are non-interactive text,
+so the keyboard order and focus rings are unchanged, and 317's stayed card keeps its existing links, offer line and
+*Faire une offre* CTA. Walked as Serge (one-handed phone: the summary sits immediately under the steps, readable
+without a tap, the stayed outcome after the live groups), as Sam (the band's hidden prefix says what the figures
+count, the zero rule leaves no empty band, the all-zero and failed states read as absent without a misleading
+"0"), and as Casey (interrupted: the same figures on the home card and the mandate page; a failed read leaves the
+mandate readable). Left standing: the project-wide brand findings above.
+
+Assumptions. One stats read model per mandate type serves the home card, the listing page and the mandate page
+(production: `/v1/mandates/stats` for a search, the listing's stats read model for a listing), which is why the
+prototype's home card and listing page now show the offers segment they previously lacked — aligning the simulation
+with production's `SearchStatsView` / `ListingStatsView`, with no markup or CSS change. A search's offers count is
+every offer of the mandate whatever its state (`MandateStats.offers`); its pool and interested count include #731's
+stayed ACCEPTED matches. The active published sample 203 keeps its existing figures and offers-to-follow count; the
+ended listing samples read explicit listing-stats fixtures: 4025 (314, RENTED) → 1 interested, 1 visit, 1 offer, and
+4026 (316, CANCELLED) → 1 interested, 0 visits, 0 offers. A CLOSED or CANCELLED listing mandate shows the line
+whenever it has a listing (whatever its status) with at least one non-zero figure; an ended mandate with no listing
+shows none; a SEARCH mandate shows its line only in APPROVED. `?stats=unavailable`, `?listing=none` and the existing
+`?activity=` / `?listing=` switches are review switches, not routes. The fixtures are synthetic (PRIV-19): mandate
+317, match 9317, listing 4017 (cancelled) and offer 8040 (expired), listings 4025/4026 and their stats. In
+production the change is the mandate page only (`templates/mandate.html` and its controller read); the Espace agent
+home, the listing page, #731's stayed cards, the public pages and the match/proposal sections are unchanged.
 
 ## To review #732 — ended mandates stay 7 days on the home; the home's window becomes 7 days
 
