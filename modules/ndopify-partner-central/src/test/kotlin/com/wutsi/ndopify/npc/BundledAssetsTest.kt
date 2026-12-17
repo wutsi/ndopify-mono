@@ -238,6 +238,31 @@ class BundledAssetsTest {
         assertTrue(resource("public/assets/dist/app.min.js").contains("serviceWorker"))
     }
 
+    @Test
+    fun `AC3 - the confirm-mandate heading treatment is page-scoped and keeps the shared tokens`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(
+            Regex("body\\[data-page=[\"']?confirm-mandate[\"']?\\] \\.column\\{max-width:42rem\\}").containsMatchIn(css),
+            "the confirmation page widens its column to 42rem so the H1 stays on one line",
+        )
+        assertTrue(
+            Regex(
+                "body\\[data-page=[\"']?confirm-mandate[\"']?\\] \\.page-intro h1\\{[^}]*font-size:max\\(var\\(--step-h1\\),var\\(--step-h3\\)\\)",
+            ).containsMatchIn(css),
+            "the confirmation H1 keeps at least the h3 step",
+        )
+        assertTrue(
+            Regex(
+                "body\\[data-page=[\"']?confirm-mandate[\"']?\\] \\[data-confirm-state\\]>h2\\{[^}]*font-size:clamp\\(var\\(--step-h4\\),0?\\.95rem \\+ 1vw,var\\(--step-h3\\)\\)",
+            ).containsMatchIn(css),
+            "the state H2 takes the fluid h3-h4 scale",
+        )
+        assertTrue(css.contains("--column: 34rem"), "the shared column token is unchanged")
+        assertTrue(css.contains("--step-h1: clamp(1.25rem, 7.5vw - .25rem, 2.5rem)"), "the shared H1 token is unchanged")
+        assertTrue(css.contains("--step-h2: clamp(var(--h3-size), 1.2rem + 1.5vw, var(--h2-size))"), "the shared H2 token is unchanged")
+        assertFalse(css.contains("}.column{max-width:42rem}") || css.startsWith(".column{max-width:42rem}"), "no unscoped column override")
+    }
+
     private fun resource(path: String): String =
         javaClass.classLoader.getResourceAsStream(path)?.use { it.readBytes().decodeToString() }
             ?: fail("missing classpath resource $path")

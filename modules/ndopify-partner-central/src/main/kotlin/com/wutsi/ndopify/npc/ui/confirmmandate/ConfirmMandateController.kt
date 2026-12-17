@@ -27,7 +27,7 @@ import org.springframework.web.servlet.view.RedirectView
 /**
  * The public page a mandate's confirmation e-mail opens. A user-initiated navigation of the link confirms the address
  * with no further click and redirects to the token-free `/confirm-mandate?done=1`; every other client (a prefetcher,
- * a HEAD, one without `Sec-Fetch-*` headers) gets the recap and a real form POST ([ConfirmMandateRules]). The six states
+ * a HEAD, one without `Sec-Fetch-Mode: navigate`) gets the recap and a real form POST ([ConfirmMandateRules]). The six states
  * are the prototype's, and the page works without JavaScript; the redirect is 303 so a reload cannot replay the token.
  */
 @Controller
@@ -78,7 +78,6 @@ class ConfirmMandateController(
                 purpose = request.getHeader("Purpose"),
                 secPurpose = request.getHeader("Sec-Purpose"),
                 secFetchMode = request.getHeader("Sec-Fetch-Mode"),
-                secFetchUser = request.getHeader("Sec-Fetch-User"),
             )
         ) {
             return confirmLink(token, model)

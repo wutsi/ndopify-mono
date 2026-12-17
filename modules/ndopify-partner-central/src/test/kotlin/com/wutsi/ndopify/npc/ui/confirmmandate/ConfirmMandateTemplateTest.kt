@@ -153,6 +153,37 @@ class ConfirmMandateTemplateTest {
         assertNotNull(page.selectFirst("a[href*='confirm-mandate']"))
     }
 
+    @Test
+    fun `AC3 - the confirmation page exposes the heading hooks for the page-scoped treatment`() {
+        doReturn(ready()).whenever(client).confirmation("t")
+        doReturn(ready().copy(state = MandateConfirmationState.ALREADY_CONFIRMED)).whenever(client).confirmation("used")
+        doReturn(ready().copy(state = MandateConfirmationState.EXPIRED)).whenever(client).confirmation("expired")
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(client).confirmation("down")
+
+        val readyPage = render(get("/confirm-mandate?token=t"))
+        assertEquals("confirm-mandate", readyPage.body().attr("data-page"))
+        assertEquals("Confirmation de votre demande", readyPage.selectFirst(".column .page-intro > h1")?.text())
+        assertEquals(listOf("ready-title"), readyPage.select("[data-confirm-state] > h2").map { it.id() })
+
+        val successPage = render(get("/confirm-mandate?done=1"))
+        assertEquals(listOf("success-title"), successPage.select("[data-confirm-state] > h2").map { it.id() })
+
+        val usedPage = render(get("/confirm-mandate?token=used"))
+        assertEquals(listOf("already-confirmed-title"), usedPage.select("[data-confirm-state] > h2").map { it.id() })
+
+        val expiredPage = render(get("/confirm-mandate?token=expired"))
+        assertEquals(0, expiredPage.select("[data-confirm-state] > h2").size)
+        assertNotNull(expiredPage.selectFirst("h2.alert__title#expired-title"))
+
+        val invalidPage = render(get("/confirm-mandate"))
+        assertEquals(0, invalidPage.select("[data-confirm-state] > h2").size)
+        assertNotNull(invalidPage.selectFirst("h2.alert__title#invalid-title"))
+
+        val unavailablePage = render(get("/confirm-mandate?token=down"))
+        assertEquals(0, unavailablePage.select("[data-confirm-state] > h2").size)
+        assertNotNull(unavailablePage.selectFirst("h2.alert__title#unavailable-title"))
+    }
+
     private fun render(request: MockHttpServletRequestBuilder): Document {
         val response = mvc.perform(request.session(session)).andReturn().response
         assertEquals(200, response.status)

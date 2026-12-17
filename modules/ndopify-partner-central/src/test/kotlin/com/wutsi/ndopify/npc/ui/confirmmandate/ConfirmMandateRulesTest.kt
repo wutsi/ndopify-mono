@@ -6,40 +6,27 @@ import kotlin.test.assertTrue
 
 class ConfirmMandateRulesTest {
     @Test
-    fun `a GET without Sec-Fetch headers is not a navigation`() {
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, null, null, null))
+    fun `AC1 - a GET navigating without Sec-Fetch-User is a user navigation`() {
+        assertTrue(ConfirmMandateRules.isUserNavigation("GET", null, null, "navigate"))
+        assertTrue(ConfirmMandateRules.isUserNavigation("GET", null, null, "NAVIGATE"))
     }
 
     @Test
-    fun `a HEAD is never a navigation, even with the navigation headers`() {
-        assertFalse(ConfirmMandateRules.isUserNavigation("HEAD", null, null, "navigate", "?1"))
+    fun `AC2 - a GET without Sec-Fetch-Mode navigate is not a navigation`() {
+        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, null, null))
+        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, null, "cors"))
     }
 
     @Test
-    fun `a prefetch or prerender purpose wins`() {
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", "prefetch", null, "navigate", "?1"))
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", "prefetch;prerender", null, "navigate", "?1"))
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, "prefetch", "navigate", "?1"))
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, "prerender", "navigate", "?1"))
+    fun `AC2 - a HEAD is never a navigation, even with Sec-Fetch-Mode navigate`() {
+        assertFalse(ConfirmMandateRules.isUserNavigation("HEAD", null, null, "navigate"))
     }
 
     @Test
-    fun `a navigate GET with Sec-Fetch-User is a navigation`() {
-        assertTrue(ConfirmMandateRules.isUserNavigation("GET", null, null, "navigate", "?1"))
-    }
-
-    @Test
-    fun `navigate without Sec-Fetch-User is not a navigation`() {
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, null, "navigate", null))
-    }
-
-    @Test
-    fun `a non-navigate Sec-Fetch-Mode is not a navigation`() {
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, null, "cors", "?1"))
-    }
-
-    @Test
-    fun `Sec-Fetch-User other than ?1 is not a navigation`() {
-        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, null, "navigate", "?0"))
+    fun `AC2 - a prefetch or prerender purpose wins`() {
+        assertFalse(ConfirmMandateRules.isUserNavigation("GET", "prefetch", null, "navigate"))
+        assertFalse(ConfirmMandateRules.isUserNavigation("GET", "prefetch;prerender", null, "navigate"))
+        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, "prefetch", "navigate"))
+        assertFalse(ConfirmMandateRules.isUserNavigation("GET", null, "prerender", "navigate"))
     }
 }
