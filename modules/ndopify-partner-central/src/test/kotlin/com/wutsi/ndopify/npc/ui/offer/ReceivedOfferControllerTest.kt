@@ -296,6 +296,83 @@ class ReceivedOfferControllerTest {
         assertEquals("redirect:/mandates/203/offers-received/8002?outcome=changed", result.modelAndView?.viewName)
     }
 
+    // #765: the received-offer page returns to its origin and keeps it while transmitting
+
+    @Test
+    fun `AC3 - the received-offer page opened from its listing mandate returns to that mandate`() {
+        val mandate = mvc.perform(
+            get("/mandates/203/offers-received/8002").param("back", "/mandates/203#proposals-title"),
+        ).andReturn()
+        assertEquals("/mandates/203#proposals-title", model(mandate)["back"])
+        assertEquals("← Offres reçues", model(mandate)["backLabel"])
+        assertEquals("?back=/mandates/203%23proposals-title", model(mandate)["pageQuery"])
+        assertEquals("&back=/mandates/203%23proposals-title", model(mandate)["backQuery"])
+
+        val absent = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
+        assertEquals("/mandates/203#offers-title", model(absent)["back"])
+        assertEquals("← Offres reçues", model(absent)["backLabel"])
+    }
+
+    @Test
+    fun `AC3 - the received-offer page opened from the home returns to the home Offres section`() {
+        val result = mvc.perform(
+            get("/mandates/203/offers-received/8002").param("back", "/#home-offers-title"),
+        ).andReturn()
+
+        assertEquals("/#home-offers-title", model(result)["back"])
+        assertEquals("← Accueil", model(result)["backLabel"])
+        assertEquals("?back=/%23home-offers-title", model(result)["pageQuery"])
+        assertEquals("&back=/%23home-offers-title", model(result)["backQuery"])
+    }
+
+    @Test
+    fun `AC7 - an invalid received-offer origin falls back to the listing mandate`() {
+        listOf(
+            "https://evil.example/x",
+            "javascript:alert(1)",
+            "//evil",
+            "/listings/501",
+            "/mandates/abc",
+        ).forEach { back ->
+            val result = mvc.perform(get("/mandates/203/offers-received/8002").param("back", back)).andReturn()
+
+            assertEquals("/mandates/203#offers-title", model(result)["back"], back)
+            assertEquals("← Offres reçues", model(result)["backLabel"], back)
+        }
+    }
+
+    @Test
+    fun `AC6 - transmitting the offer keeps the origin it was opened from`() {
+        val home = "/#home-offers-title"
+        val homeBack = "&back=/%23home-offers-title"
+
+        var result = mvc.perform(
+            post("/mandates/203/offers-received/8002/transmit").param("version", "4").param("back", home),
+        ).andReturn()
+        assertEquals(
+            "/mandates/203/offers-received/8002?outcome=transmitted$homeBack",
+            result.response.redirectedUrl,
+        )
+
+        doThrow(conflict(ErrorCode.OFFER_NOT_WITH_AGENT)).whenever(offerClient).transmit(any(), any())
+        result = mvc.perform(
+            post("/mandates/203/offers-received/8002/transmit").param("version", "4").param("back", home),
+        ).andReturn()
+        assertEquals("/mandates/203/offers-received/8002?outcome=changed$homeBack", result.response.redirectedUrl)
+
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).transmit(any(), any())
+        result = mvc.perform(
+            post("/mandates/203/offers-received/8002/transmit").param("version", "4").param("back", home),
+        ).andReturn()
+        assertEquals("/mandates/203/offers-received/8002?back=/%23home-offers-title", result.response.redirectedUrl)
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).transmit(any(), any())
+        result = mvc.perform(
+            post("/mandates/203/offers-received/8002/transmit").param("version", "4").param("back", home),
+        ).andReturn()
+        assertEquals("/mandates/203/offers-received/8002?outcome=error$homeBack", result.response.redirectedUrl)
+    }
+
     @Test
     fun `not signed in`() {
         doReturn(null).whenever(currentAgent).get()

@@ -809,7 +809,7 @@ class MandateControllerTest {
         val row = proposals()!!.rows.first { it.matchId == 9002L }
 
         assertFalse(row.offer!!.transmittable)
-        assertEquals("/mandates/201/offers-received/8010", row.offer?.href)
+        assertEquals("/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title", row.offer?.href)
         verify(offerClient).searchByListingMandate(201L)
 
         publishedListing()
@@ -1613,7 +1613,7 @@ class MandateControllerTest {
         assertEquals(setOf(9001L), offers.keys)
         assertEquals(8002L, offers.getValue(9001L).offerId)
         assertEquals("OFF-2026-000042", offers.getValue(9001L).number)
-        assertEquals("/offers/8002", offers.getValue(9001L).href)
+        assertEquals("/offers/8002?back=/mandates/201%23matches-title", offers.getValue(9001L).href)
         assertEquals(MandateRules.Tag("Brouillon", "neutral"), offers.getValue(9001L).tag)
         assertFalse(section(result).offersUnavailable)
     }
@@ -2424,7 +2424,10 @@ class MandateControllerTest {
 
         assertNull(model(result)["receivedOfferSection"])
         val proposals = model(result)["listingProposals"] as ProposalsView
-        assertEquals("/mandates/201/offers-received/8010", proposals.rows.first { it.matchId == 9001L }.offer?.href)
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            proposals.rows.first { it.matchId == 9001L }.offer?.href,
+        )
         verify(offerClient).searchByListingMandate(201L)
         verify(offerClient, never()).search(anyLong())
     }
@@ -2490,7 +2493,7 @@ class MandateControllerTest {
         assertEquals(MandateStatus.UNDER_OFFER, view.status)
         assertEquals(MandateRules.Tag("Sous offre", "success"), view.tag)
         assertEquals("OFF-2026-000042", view.underOffer?.number)
-        assertEquals("/offers/8010", view.underOffer?.href)
+        assertEquals("/offers/8010?back=/mandates/201%23matches-title", view.underOffer?.href)
         assertEquals("10 déc. 2026", view.underOffer?.buyerSignedAt)
         assertEquals("11 déc. 2026", view.underOffer?.ownerDecidedAt)
         // #557: the under-offer search keeps its Suivi des correspondances, the accepted offer's card under Sous offre.
@@ -2509,7 +2512,10 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         assertEquals("OFF-2026-000042", mandate(result).underOffer?.number)
-        assertEquals("/mandates/201/offers-received/8010", mandate(result).underOffer?.href)
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            mandate(result).underOffer?.href,
+        )
     }
 
     @Test

@@ -321,7 +321,7 @@ class ReceivedOfferViewsTest {
         assertFalse(section.unavailable)
         assertEquals(listOf(8009L, 8010L), section.rows.map { it.id })
         val closed = section.rows.first()
-        assertEquals("/mandates/203/offers-received/8009", closed.href)
+        assertEquals("/mandates/203/offers-received/8009?back=/mandates/203%23offers-title", closed.href)
         assertEquals(MandateRules.Tag("Refusée", "neutral"), closed.tag)
         assertEquals("Ariane Tchouta", closed.customerName)
         assertEquals(MandateLabels.price(RENTAL_SUMMARY.price, FORMATTER), closed.price)
@@ -373,7 +373,7 @@ class ReceivedOfferViewsTest {
 
         assertEquals(8010L, card.offerId)
         assertEquals("OFF-2026-000042", card.number)
-        assertEquals("/mandates/203/offers-received/8010", card.href)
+        assertEquals("/mandates/203/offers-received/8010?back=/mandates/203%23proposals-title", card.href)
         assertEquals(MandateLabels.price(RENTAL_SUMMARY.price, FORMATTER), card.price)
         assertEquals("envoyée à l'agent du bien le ${FORMATTER.date(OfferFixtures.DECIDED)}", card.date)
         assertEquals(MandateRules.Tag("À transmettre", "warning"), card.tag)
@@ -387,6 +387,30 @@ class ReceivedOfferViewsTest {
             .values.single()
 
         assertFalse(card.transmittable)
+    }
+
+    @Test
+    fun `AC3 - a received-offer card returns to its listing mandate`() {
+        val card = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER).values.single()
+
+        assertEquals("/mandates/203/offers-received/8010?back=/mandates/203%23proposals-title", card.href)
+    }
+
+    @Test
+    fun `AC3 - a closed listing's received-offer row returns to its offers list`() {
+        val closed = ReceivedOfferViews.section(
+            listOf(
+                summary(
+                    OfferStatus.CLOSED_BY_ACCEPTANCE,
+                    id = 8009,
+                    closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+                ),
+            ),
+            mandate,
+            FORMATTER,
+        ).rows.single()
+
+        assertEquals("/mandates/203/offers-received/8009?back=/mandates/203%23offers-title", closed.href)
     }
 
     @Test

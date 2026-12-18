@@ -11,7 +11,12 @@
     date, shown while it is his to answer. The dates list keeps only the offer's own dates. A closure by another
     offer hides the sheet, which belongs to the accepted offer, but keeps its parties between the panel and
     L'annonce.
-    "received" is the ReceivedOfferView (null on denied / unknown / unavailable), "listingMandateId" the listing
+    The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the listing
+    mandate's Offres reçues thread; anything else falls back to the mandate's received offers), and the transmit form
+    keeps that origin.
+
+    "received" is the ReceivedOfferView (null on denied / unknown / unavailable), "back" the origin URL, "backLabel"
+    its label, "pageQuery" / "backQuery" keep it on the page's own links, "listingMandateId" the listing
     mandate the transmit form posts to, "offerVersion" the version it posts,
     "outcomeTitle" / "outcomeText" / "outcomeStyle" the last action's flash.
 */-->
@@ -20,7 +25,7 @@
     <main id="main" class="page">
         <div class="column">
             <p class="back-link" th:if="${received != null}">
-                <a th:href="${back}" data-back-link>← Offres reçues</a>
+                <a th:href="${back}" data-back-link th:text="${backLabel}">← Offres reçues</a>
             </p>
 
             <div th:if="${denied}" data-received-denied>
@@ -94,7 +99,7 @@
                         transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
                     <div class="mandate-panel__actions" th:if="${received.transmittable}">
                         <form method="post" th:if="${received.transmittable}"
-                              th:action="@{/mandates/{id}/offers-received/{offerId}/transmit(id=${listingMandateId}, offerId=${received.id})}"
+                              th:action="@{|/mandates/${listingMandateId}/offers-received/${received.id}/transmit${pageQuery}|}"
                               data-received-transmit>
                             <input type="hidden" name="version" th:value="${offerVersion}">
                             <button type="submit" class="btn btn--primary">Transmettre au propriétaire</button>

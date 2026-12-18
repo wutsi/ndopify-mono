@@ -1328,4 +1328,172 @@ class OfferControllerTest {
         )
         verify(offerClient, never()).fallThrough(any(), any(), any(), any())
     }
+
+    // #765: the offer page returns to its origin and keeps it while acting
+
+    @Test
+    fun `AC2 - the offer page opened from its mandate returns to that mandate`() {
+        val expanded = mvc.perform(get("/offers/8002").param("back", "/mandates/204#matches-title")).andReturn()
+        assertEquals("/mandates/204#matches-title", model(expanded)["back"])
+        assertEquals("← Mandat", model(expanded)["backLabel"])
+        assertEquals("?back=/mandates/204%23matches-title", model(expanded)["pageQuery"])
+        assertEquals("&back=/mandates/204%23matches-title", model(expanded)["backQuery"])
+
+        val absent = mvc.perform(get("/offers/8002")).andReturn()
+        assertEquals("/mandates/204#matches-title", model(absent)["back"])
+        assertEquals("← Mandat", model(absent)["backLabel"])
+    }
+
+    @Test
+    fun `AC2 - the offer page opened from the home returns to the home Offres section`() {
+        val result = mvc.perform(get("/offers/8002").param("back", "/#home-offers-title")).andReturn()
+
+        assertEquals("/#home-offers-title", model(result)["back"])
+        assertEquals("← Accueil", model(result)["backLabel"])
+        assertEquals("?back=/%23home-offers-title", model(result)["pageQuery"])
+        assertEquals("&back=/%23home-offers-title", model(result)["backQuery"])
+    }
+
+    @Test
+    fun `AC7 - an invalid offer origin falls back to the mandate page`() {
+        listOf(
+            "https://evil.example/x",
+            "javascript:alert(1)",
+            "//evil",
+            "/listings/501",
+            "/mandates/abc",
+        ).forEach { back ->
+            val result = mvc.perform(get("/offers/8002").param("back", back)).andReturn()
+
+            assertEquals("/mandates/204#matches-title", model(result)["back"], back)
+            assertEquals("← Mandat", model(result)["backLabel"], back)
+        }
+    }
+
+    @Test
+    fun `AC7 - unknown and denied offers have no top back link`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
+        val unknown = mvc.perform(get("/offers/999").param("back", "/#home-offers-title")).andReturn()
+        assertEquals(true, model(unknown)["unknown"])
+        assertNull(model(unknown)["back"])
+
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).get(8002)
+        val denied = mvc.perform(get("/offers/8002").param("back", "/#home-offers-title")).andReturn()
+        assertEquals(true, model(denied)["denied"])
+        assertNull(model(denied)["back"])
+    }
+
+    @Test
+    fun `AC5 - the offer actions keep the origin they were opened from`() {
+        val home = "/#home-offers-title"
+        val homeBack = "&back=/%23home-offers-title"
+        val homeQuery = "back=/%23home-offers-title"
+        val mandate = "/mandates/204#matches-title"
+
+        var result = mvc.perform(post("/offers/8002/send").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=sent$homeBack", result.response.redirectedUrl)
+
+        doThrow(conflict(ErrorCode.OFFER_VERSION_CONFLICT)).whenever(offerClient).send(any(), any())
+        result = mvc.perform(post("/offers/8002/send").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=send-changed$homeBack", result.response.redirectedUrl)
+
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).send(any(), any())
+        result = mvc.perform(post("/offers/8002/send").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?$homeQuery", result.response.redirectedUrl)
+
+        result = mvc.perform(post("/offers/8002/forward").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=forwarded$homeBack", result.response.redirectedUrl)
+
+        doThrow(conflict(ErrorCode.OFFER_NOT_BUYER_SIGNED)).whenever(offerClient).forward(any(), any())
+        result = mvc.perform(post("/offers/8002/forward").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=already-sent$homeBack", result.response.redirectedUrl)
+
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).forward(any(), any())
+        result = mvc.perform(post("/offers/8002/forward").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?$homeQuery", result.response.redirectedUrl)
+
+        result = mvc.perform(post("/offers/8002/withdraw").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=withdrawn$homeBack", result.response.redirectedUrl)
+
+        result = mvc.perform(post("/offers/8002/withdraw").param("back", mandate)).andReturn()
+        assertEquals("/offers/8002?outcome=withdrawn&back=/mandates/204%23matches-title", result.response.redirectedUrl)
+
+        doThrow(conflict(ErrorCode.OFFER_NOT_WITHDRAWABLE)).whenever(offerClient).withdraw(any())
+        result = mvc.perform(post("/offers/8002/withdraw").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=changed$homeBack", result.response.redirectedUrl)
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).withdraw(any())
+        result = mvc.perform(post("/offers/8002/withdraw").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=error$homeBack", result.response.redirectedUrl)
+
+        result = mvc.perform(post("/offers/8002/close").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=closed$homeBack", result.response.redirectedUrl)
+
+        doThrow(conflict(ErrorCode.MANDATE_NOT_UNDER_OFFER)).whenever(offerClient).close(any(), any())
+        result = mvc.perform(post("/offers/8002/close").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?outcome=close-not-under-offer$homeBack", result.response.redirectedUrl)
+
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).close(any(), any())
+        result = mvc.perform(post("/offers/8002/close").param("version", "4").param("back", home)).andReturn()
+        assertEquals("/offers/8002?$homeQuery", result.response.redirectedUrl)
+
+        result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4").param("reason", "BUYER_WITHDRAWS").param("back", home),
+        ).andReturn()
+        assertEquals("/offers/8002?outcome=sans-suite$homeBack", result.response.redirectedUrl)
+
+        doThrow(conflict(ErrorCode.OFFER_VERSION_CONFLICT))
+            .whenever(offerClient).fallThrough(8002L, 4L, OfferFallThroughReason.BUYER_WITHDRAWS, null)
+        result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4").param("reason", "BUYER_WITHDRAWS").param("back", home),
+        ).andReturn()
+        assertEquals("/offers/8002?outcome=changed$homeBack", result.response.redirectedUrl)
+
+        result = mvc.perform(post("/offers/8002/delete").param("back", home)).andReturn()
+        assertEquals("/mandates/204#offers-title", result.response.redirectedUrl)
+    }
+
+    @Test
+    fun `AC5 - a fall-through validation re-render keeps the origin`() {
+        withAcceptedAsSearchAgent()
+
+        val result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4")
+                .param("reason", "")
+                .param("comment", "Le client hésite.")
+                .param("back", "/#home-offers-title"),
+        ).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(
+            mapOf("reason" to OfferController.FALL_THROUGH_REASON_REQUIRED),
+            model(result)["fallThroughErrors"],
+        )
+        assertEquals("/#home-offers-title", model(result)["back"])
+        assertEquals("← Accueil", model(result)["backLabel"])
+        assertEquals("?back=/%23home-offers-title", model(result)["pageQuery"])
+        assertEquals("&back=/%23home-offers-title", model(result)["backQuery"])
+    }
+
+    @Test
+    fun `AC5 - a fall-through server 400 re-render keeps the origin`() {
+        withAcceptedAsSearchAgent()
+        doThrow(badRequest("comment"))
+            .whenever(offerClient).fallThrough(8002L, 4L, OfferFallThroughReason.OTHER, null)
+
+        val result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4").param("reason", "OTHER").param("back", "/#home-offers-title"),
+        ).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(mapOf("comment" to OfferController.COMMENT_TOO_LONG), model(result)["fallThroughErrors"])
+        assertEquals("/#home-offers-title", model(result)["back"])
+        assertEquals("← Accueil", model(result)["backLabel"])
+        assertEquals("?back=/%23home-offers-title", model(result)["pageQuery"])
+        assertEquals("&back=/%23home-offers-title", model(result)["backQuery"])
+    }
 }

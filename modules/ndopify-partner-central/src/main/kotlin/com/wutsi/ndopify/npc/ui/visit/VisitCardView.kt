@@ -13,6 +13,8 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
  */
 data class VisitCardView(
     val id: Long,
+    /** `/visits/{id}` with the encoded origin the agent came from (`?back=...`), or `/visits/{id}` without one. */
+    val visitUrl: String = "/visits/$id",
     /** The match the visit belongs to; null when the visit came without one. */
     val matchId: Long?,
     val customerName: String,

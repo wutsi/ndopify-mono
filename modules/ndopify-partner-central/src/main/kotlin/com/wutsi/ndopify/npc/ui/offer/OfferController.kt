@@ -21,6 +21,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.mandate.MandateController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
@@ -96,6 +97,11 @@ import java.util.Date
  * /offers/{id}?fall-through=1` opens its server-rendered confirmation: four reasons, optional *Précisions*, the
  * version); `POST /offers/{id}/fall-through` comes back with `sans-suite`, or `changed` on any 409. The result reads
  * *Sans suite* with its declaration date, reason and précisions, both mandates active again.
+ *
+ * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the offer's
+ * mandate; anything else falls back to the mandate's match cards, `← Mandat`), and every action returning to the page
+ * keeps that origin in its redirect. Unknown / denied views have no top back link, and deleting a draft still returns
+ * to `/mandates/{mandateId}#offers-title` unchanged.
  *
  * Every page works without JavaScript; the scripts only count the comment and prevent a double submit.
  */
@@ -268,9 +274,10 @@ class OfferController(
         @RequestParam(required = false) close: String?,
         @RequestParam(name = "fall-through", required = false) fallThrough: String?,
         @RequestParam(required = false) outcome: String?,
+        @RequestParam(required = false) back: String?,
         model: Model,
     ): String = showPage(
-        id, delete, send, withdraw, forward, outcome, model, close, fallThrough,
+        id, delete, send, withdraw, forward, outcome, model, close, fallThrough, back = back,
     )
 
     private fun showPage(
@@ -285,6 +292,7 @@ class OfferController(
         fallThrough: String? = null,
         fallThroughForm: FallThroughForm = FallThroughForm(),
         fallThroughErrors: Map<String, String> = emptyMap(),
+        back: String? = null,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
@@ -354,9 +362,15 @@ class OfferController(
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
+        val origin = OriginRules.of(back)
+        val backUrl = origin?.url ?: BACK.format(offer.mandateId)
+        val backLabel = if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else OriginRules.MANDAT
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
-        model.addAttribute("back", BACK.format(offer.mandateId))
+        model.addAttribute("back", backUrl)
+        model.addAttribute("backLabel", backLabel)
+        model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
+        model.addAttribute("backQuery", OriginRules.suffix(origin?.url, '&'))
         model.addAttribute("deleting", delete == "1" && view.deletable)
         model.addAttribute("sending", sending)
         model.addAttribute("withdrawing", withdraw == "1" && view.withdrawable)
@@ -392,68 +406,79 @@ class OfferController(
     fun forward(
         @PathVariable id: String,
         @RequestParam(required = false) version: String?,
+        @RequestParam(required = false) back: String?,
     ): String {
         currentAgent.get() ?: throw SignInRequiredException()
         val offerId = id.toLongOrNull() ?: return "redirect:/"
-        return handoff(offerId, version, { offerClient.forward(offerId, it) }, OfferOutcomes.FORWARDED)
+        return handoff(offerId, version, back, OfferOutcomes.FORWARDED) { offerClient.forward(offerId, it) }
     }
 
-    private fun handoff(offerId: Long, version: String?, call: (Long) -> Unit, success: String): String =
+    private fun handoff(
+        offerId: Long,
+        version: String?,
+        back: String?,
+        success: String,
+        call: (Long) -> Unit,
+    ): String =
         try {
             call(version?.trim()?.toLongOrNull() ?: -1)
-            "redirect:/offers/$offerId?outcome=$success"
+            offerUrl(offerId, success, back)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offerId not handed off: ${ex.statusCode} ${errorCode(ex)}")
             when {
-                ex.statusCode.value() in setOf(403, 404) -> "redirect:/offers/$offerId"
+                ex.statusCode.value() in setOf(403, 404) -> offerUrl(offerId, null, back)
                 ex.statusCode.value() == 409 ->
-                    "redirect:/offers/$offerId?outcome=" + (HANDOFF_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.ERROR)
-                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+                    offerUrl(offerId, HANDOFF_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.ERROR, back)
+                else -> offerUrl(offerId, OfferOutcomes.ERROR, back)
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not handed off", ex)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            offerUrl(offerId, OfferOutcomes.ERROR, back)
         }
 
     @PostMapping("/offers/{id}/send")
     fun send(
         @PathVariable id: String,
         @RequestParam(required = false) version: String?,
+        @RequestParam(required = false) back: String?,
     ): String {
         currentAgent.get() ?: throw SignInRequiredException()
         val offerId = id.toLongOrNull() ?: return "redirect:/"
         return try {
             offerClient.send(offerId, version?.trim()?.toLongOrNull() ?: -1)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.SENT}"
+            offerUrl(offerId, OfferOutcomes.SENT, back)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offerId not sent: ${ex.statusCode} ${errorCode(ex)}")
             when {
-                ex.statusCode.value() in setOf(403, 404) -> "redirect:/offers/$offerId"
-                else -> "redirect:/offers/$offerId?outcome=" + (SEND_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.ERROR)
+                ex.statusCode.value() in setOf(403, 404) -> offerUrl(offerId, null, back)
+                else -> offerUrl(offerId, SEND_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.ERROR, back)
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not sent", ex)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            offerUrl(offerId, OfferOutcomes.ERROR, back)
         }
     }
 
     @PostMapping("/offers/{id}/withdraw")
-    fun withdraw(@PathVariable id: String): String {
+    fun withdraw(
+        @PathVariable id: String,
+        @RequestParam(required = false) back: String?,
+    ): String {
         currentAgent.get() ?: throw SignInRequiredException()
         val offerId = id.toLongOrNull() ?: return "redirect:/"
         return try {
             offerClient.withdraw(offerId)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.WITHDRAWN}"
+            offerUrl(offerId, OfferOutcomes.WITHDRAWN, back)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offerId not withdrawn: ${ex.statusCode} ${errorCode(ex)}")
             when (ex.statusCode.value()) {
-                403, 404 -> "redirect:/offers/$offerId"
-                409 -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.CHANGED}"
-                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+                403, 404 -> offerUrl(offerId, null, back)
+                409 -> offerUrl(offerId, OfferOutcomes.CHANGED, back)
+                else -> offerUrl(offerId, OfferOutcomes.ERROR, back)
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not withdrawn", ex)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            offerUrl(offerId, OfferOutcomes.ERROR, back)
         }
     }
 
@@ -465,23 +490,23 @@ class OfferController(
     fun close(
         @PathVariable id: String,
         @RequestParam(required = false) version: String?,
+        @RequestParam(required = false) back: String?,
     ): String {
         currentAgent.get() ?: throw SignInRequiredException()
         val offerId = id.toLongOrNull() ?: return "redirect:/"
         return try {
             offerClient.close(offerId, version?.trim()?.toLongOrNull() ?: -1)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.CLOSED}"
+            offerUrl(offerId, OfferOutcomes.CLOSED, back)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offerId not closed: ${ex.statusCode} ${errorCode(ex)}")
             when (ex.statusCode.value()) {
-                403, 404 -> "redirect:/offers/$offerId"
-                409 -> "redirect:/offers/$offerId?outcome=" +
-                    (CLOSE_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.CLOSE_CHANGED)
-                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+                403, 404 -> offerUrl(offerId, null, back)
+                409 -> offerUrl(offerId, CLOSE_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.CLOSE_CHANGED, back)
+                else -> offerUrl(offerId, OfferOutcomes.ERROR, back)
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not closed", ex)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            offerUrl(offerId, OfferOutcomes.ERROR, back)
         }
     }
 
@@ -495,6 +520,7 @@ class OfferController(
     fun fallThrough(
         @PathVariable id: String,
         @ModelAttribute form: FallThroughForm,
+        @RequestParam(required = false) back: String?,
         model: Model,
     ): String {
         currentAgent.get() ?: throw SignInRequiredException()
@@ -508,12 +534,12 @@ class OfferController(
         if (errors.isNotEmpty()) {
             return showPage(
                 id, null, null, null, null, null, model,
-                fallThrough = "1", fallThroughForm = form, fallThroughErrors = errors,
+                fallThrough = "1", fallThroughForm = form, fallThroughErrors = errors, back = back,
             )
         }
         return try {
             offerClient.fallThrough(offerId, form.version, reason!!, form.comment.trim().ifEmpty { null })
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.FALLEN_THROUGH}"
+            offerUrl(offerId, OfferOutcomes.FALLEN_THROUGH, back)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offerId not declared sans suite: ${ex.statusCode} ${errorCode(ex)}")
             when (ex.statusCode.value()) {
@@ -525,16 +551,16 @@ class OfferController(
                     }
                     showPage(
                         id, null, null, null, null, null, model,
-                        fallThrough = "1", fallThroughForm = form, fallThroughErrors = fieldErrors,
+                        fallThrough = "1", fallThroughForm = form, fallThroughErrors = fieldErrors, back = back,
                     )
                 }
-                403, 404 -> "redirect:/offers/$offerId"
-                409 -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.CHANGED}"
-                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+                403, 404 -> offerUrl(offerId, null, back)
+                409 -> offerUrl(offerId, OfferOutcomes.CHANGED, back)
+                else -> offerUrl(offerId, OfferOutcomes.ERROR, back)
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not declared sans suite", ex)
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            offerUrl(offerId, OfferOutcomes.ERROR, back)
         }
     }
 
@@ -856,6 +882,12 @@ class OfferController(
     private fun loadOffer(id: Long): Offer? = lookup("offer $id") { offerClient.get(id) }
 
     private fun back(id: Long): String = "redirect:" + BACK.format(id)
+
+    /** The offer page after an action, keeping the validated [back] origin in its query string. */
+    private fun offerUrl(offerId: Long, outcome: String?, back: String?): String {
+        val url = if (outcome == null) "/offers/$offerId" else "/offers/$offerId?outcome=$outcome"
+        return "redirect:" + OriginRules.withBack(url, OriginRules.of(back)?.url)
+    }
 
     private fun options(base: List<Int>, value: String): List<Int> {
         val typed = value.trim().toIntOrNull() ?: return base
