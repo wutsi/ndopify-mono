@@ -4,8 +4,8 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.platform.telegram.TelegramButtons
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
-import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.visit.dto.VisitParty
@@ -87,12 +87,12 @@ class VisitTelegramLabels(private val labels: ListingTelegramLabels) {
         listing: ListingEntity,
         customer: CustomerEntity,
         tenant: TenantEntity,
-    ): List<TelegramButton> = listOfNotNull(
-        tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }?.let { url ->
-            TelegramButton("Voir la visite", url = "$url/visits/${visit.id}")
-        },
-        whatsappNumber(visit, listing, customer)?.let { number ->
-            TelegramButton("Contacter sur WhatsApp", url = PhoneNumberUtils.toWhatsappUrl(number))
-        },
+    ): List<TelegramButton> = TelegramButtons.keyboard(
+        listOfNotNull(
+            tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }?.let { url ->
+                TelegramButton("Voir la visite", url = "$url/visits/${visit.id}")
+            },
+            TelegramButtons.whatsapp(whatsappNumber(visit, listing, customer)),
+        ),
     )
 }
