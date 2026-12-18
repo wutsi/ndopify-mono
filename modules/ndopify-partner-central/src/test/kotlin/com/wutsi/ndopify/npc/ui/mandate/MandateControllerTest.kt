@@ -819,6 +819,27 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `AC1 - a cancelled listing mandate keeps its proposal-history offer link without a CTA`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CANCELLED))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.CANCELLED)).whenever(listingClient).get(501)
+        doReturn(ListingViewsTest.PROPOSALS.filter { it.status == MatchStatus.ACCEPTED })
+            .whenever(matchClient).searchByListings(listOf(501), listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED))
+        doReturn(ListingViewsTest.SEARCHES).whenever(mandateClient).searchByIds(any(), any())
+        doReturn(ListingViewsTest.CUSTOMERS).whenever(customerClient).search(any())
+        doReturn(emptyList<VisitSummary>()).whenever(visitClient).searchByListings(any(), any(), any(), any())
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val row = proposals()!!.rows.first { it.matchId == 9002L }
+
+        verify(offerClient).searchByListingMandate(201L)
+        assertEquals("/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title", row.offer?.href)
+        assertFalse(row.offer!!.transmittable)
+    }
+
+    @Test
     fun `AC7 - an ended listing mandate gains no listing card or image`() {
         doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
             .whenever(mandateClient).get(201)

@@ -3,8 +3,6 @@ package com.wutsi.ndopify.npc.ui.offer
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.mandate.dto.Mandate
-import com.wutsi.ndopify.mandate.dto.MandateStatus
-import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
@@ -36,16 +34,20 @@ import org.springframework.web.client.RestClientException
  * *Offres reçues* thread and from the handoff notification.
  *
  * `GET /mandates/{id}/offers-received/{offerId}` reads the LISTING mandate and the offer: another mandate's offer
- * is the denied view, an unknown one its own, an unreadable one *unavailable*. The offer read is the only
- * received gate — ndopify-server answers 403 until the signature transmitted it to the owner, or until A forwarded
- * it after a failed automatic hand-off. The listing is a secondary read (#629): when it can't be read the page
+ * is the denied view, an unknown one its own, an unreadable one *unavailable*. A listing mandate's received offers
+ * are read under [MandateRules.receivedOffersShown] — the same rule as the mandate page's proposal history (#779):
+ * an APPROVED, UNDER_OFFER or CLOSED one, or a CANCELLED one approved before cancellation; a mandate cancelled
+ * before approval or a search mandate stays denied before the offer read. The offer read is the only received gate —
+ * ndopify-server answers 403 until the signature transmitted it to the owner, or until A forwarded it after a failed
+ * automatic hand-off. The listing is a secondary read (#629): when it can't be read the page
  * still renders, its *L'annonce* section saying it is unavailable, while a listing of another mandate is denied.
  * B follows the owner's answer and transmits a fallback offer to the owner (`POST .../transmit`, the version it was
  * read at; a 409 is `changed`, a 403 / 404 goes back to the page). #629: B no longer relays the owner's refusal
  * (`?relay=1` is ignored, the relay route is gone) — the owner decides from his e-mail; a refusal relayed before
  * still reads as relayed. B never accepts for the owner and never edits the terms; an admin reads, and the page
  * offers him no action. An ended listing mandate (`CLOSED` or `CANCELLED`) reads the page consult-only (#779): no
- * *Transmettre au propriétaire* and the past/neutral ended wording.
+ * *Transmettre au propriétaire*, the past/neutral ended wording; a hand-crafted `POST .../transmit` still lets
+ * ndopify-server refuse an ended mandate (`MANDATE_NOT_APPROVED` → `changed`).
  *
  * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the listing
  * mandate's Offres reçues thread; anything else falls back to `/mandates/{id}#offers-title`, `← Offres reçues`), and
@@ -74,9 +76,6 @@ class ReceivedOfferController(
         private const val TRANSMITTED_TEXT = "Offre transmise à votre propriétaire."
         private const val CHANGED_TEXT = "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."
         private const val ERROR_TEXT = "Action impossible pour le moment. Réessayez dans quelques instants."
-
-        /** A listing mandate whose listing exists and may have received offers. */
-        private val LISTING = setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER, MandateStatus.CLOSED)
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -101,7 +100,7 @@ class ReceivedOfferController(
         ProfileRules.header(agent, model)
         val mandateId = id.toLongOrNull() ?: return "redirect:/"
         val mandate = loadMandate(mandateId) ?: return denied(model)
-        if (mandate.mandateType != MandateType.LISTING || mandate.status !in LISTING) return denied(model)
+        if (!MandateRules.receivedOffersShown(mandate)) return denied(model)
         val offer = when (val read = readOffer(offerId.toLongOrNull() ?: -1)) {
             is OfferRead.Found -> read.offer
             OfferRead.Denied -> return denied(model)

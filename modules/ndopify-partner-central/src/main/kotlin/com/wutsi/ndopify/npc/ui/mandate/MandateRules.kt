@@ -29,6 +29,23 @@ object MandateRules {
     /** Ended, shown read-only in *Terminés* while in the home's grace window. */
     val ENDED: Set<MandateStatus> = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
 
+    /** The statuses of a listing mandate whose listing may show received offers (#516, #738). */
+    val RECEIVED_SHOWN: Set<MandateStatus> = setOf(
+        MandateStatus.APPROVED,
+        MandateStatus.UNDER_OFFER,
+        MandateStatus.CLOSED,
+    )
+
+    /**
+     * A listing mandate's received offers are shown — the mandate page's proposal-history offer boxes and the
+     * received-offer page (#516): an APPROVED, UNDER_OFFER or CLOSED one, or a CANCELLED one whose customer signed
+     * before cancellation (#738, #779). A mandate cancelled before approval, or a search mandate, reads none.
+     */
+    fun receivedOffersShown(mandate: Mandate): Boolean =
+        mandate.mandateType == MandateType.LISTING &&
+            (mandate.status in RECEIVED_SHOWN ||
+                (mandate.status == MandateStatus.CANCELLED && mandate.approvedAt != null))
+
     /**
      * A landlord's signed mandate: the only one with a listing. It keeps it under offer: the listing stays published
      * and visitable, without accepting other offers.

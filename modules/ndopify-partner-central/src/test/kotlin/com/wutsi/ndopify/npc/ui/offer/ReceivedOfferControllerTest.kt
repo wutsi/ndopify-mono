@@ -25,6 +25,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -262,6 +263,72 @@ class ReceivedOfferControllerTest {
         val view = model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["received"] as ReceivedOfferView
 
         assertFalse(view.transmittable)
+    }
+
+    @Test
+    fun `AC2 - a cancelled listing mandate approved before reads its received offer read-only`() {
+        doReturn(listingMandate.copy(status = MandateStatus.CANCELLED, approvedAt = OfferFixtures.DECIDED))
+            .whenever(mandateClient).get(203)
+        val result = mvc.perform(
+            get("/mandates/203/offers-received/8002").param("back", "/mandates/203#proposals-title"),
+        ).andReturn()
+        assertEquals("offer/received", result.modelAndView?.viewName)
+        assertNull(model(result)["denied"])
+        val view = model(result)["received"] as ReceivedOfferView
+        assertEquals("OFF-2026-000042", view.number)
+        assertTrue(view.readOnly)
+        assertFalse(view.transmittable)
+        assertEquals(MandateRules.Tag("Non transmise", "neutral"), view.tag)
+        assertEquals("/mandates/203#proposals-title", model(result)["back"])
+        assertEquals("← Offres reçues", model(result)["backLabel"])
+    }
+
+    @Test
+    fun `AC2 - a cancelled listing mandate never approved stays denied before the offer read`() {
+        doReturn(listingMandate.copy(status = MandateStatus.CANCELLED, approvedAt = null))
+            .whenever(mandateClient).get(203)
+
+        val result = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
+
+        assertEquals(true, model(result)["denied"])
+        verify(offerClient, never()).get(8002)
+    }
+
+    @Test
+    fun `AC2 - a closed listing mandate reads its received offer read-only`() {
+        doReturn(listingMandate.copy(status = MandateStatus.CLOSED, approvedAt = OfferFixtures.DECIDED))
+            .whenever(mandateClient).get(203)
+
+        val view = model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["received"] as ReceivedOfferView
+
+        assertTrue(view.readOnly)
+        assertFalse(view.transmittable)
+    }
+
+    @Test
+    fun `AC2 - an active listing mandate keeps the transmit action`() {
+        listOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER).forEach { status ->
+            doReturn(listingMandate.copy(status = status)).whenever(mandateClient).get(203)
+
+            val view = model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["received"] as ReceivedOfferView
+
+            assertFalse(view.readOnly)
+            assertTrue(view.transmittable)
+            assertEquals(MandateRules.Tag("À transmettre", "warning"), view.tag)
+        }
+    }
+
+    @Test
+    fun `AC2 - a hand-crafted transmit on an ended mandate gets the server's refusal as changed`() {
+        doThrow(conflict(ErrorCode.MANDATE_NOT_APPROVED)).whenever(offerClient).transmit(any(), any())
+
+        val result = mvc.perform(post("/mandates/203/offers-received/8002/transmit").param("version", "4")).andReturn()
+
+        verify(offerClient).transmit(8002L, 4L)
+        assertEquals(
+            "redirect:/mandates/203/offers-received/8002?outcome=changed",
+            result.modelAndView?.viewName,
+        )
     }
 
     @Test
