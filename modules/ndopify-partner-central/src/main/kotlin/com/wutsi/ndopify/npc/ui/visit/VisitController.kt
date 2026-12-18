@@ -1,7 +1,6 @@
 package com.wutsi.ndopify.npc.ui.visit
 
 import com.wutsi.ndopify.agent.dto.Agent
-import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
@@ -12,10 +11,8 @@ import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
-import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.visit.dto.Visit
 import com.wutsi.ndopify.visit.dto.VisitStatus
-import com.wutsi.ndopify.visit.dto.VisitType
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import jakarta.servlet.http.HttpSession
@@ -40,11 +37,14 @@ import java.time.Clock
  * keeps the card with the *Photo indisponible* placeholder — never failing the page.
  * Only the visit itself is required; a 403 (another agent's visit), a 404 or an unreadable one is the locked page.
  *
- * Every action is a form posting here, then back to the page with the outcome ([OUTCOME] flash attribute): the page
- * works without JavaScript. The visit is read first and its status checked before the call, so a double post (or a page
- * left open) is [CHANGED] without a second call or e-mail; so are ndopify-server's 403, 404 and 409. The agent never
- * receives the code; after `VISIT_CODE_LOCKED`, the session remembers it for this agent ([SESSION_CODE_LOCKED]) so the
- * check-in form stays hidden.
+ * Every action is a form posting here, then back to the visit page with the [OUTCOME] flash attribute, except a
+ * successful confirmation submitted from the visit page (not the home queue): it redirects to the visit's mandate page
+ * `/mandates/{mandateId}` with that page's `visitOutcome` flash `confirmed`. The home queue's inline confirmation
+ * returns to the Espace agent home with its confirmation text. The page works without JavaScript. The visit is read
+ * first and its status checked before the call, so a double post (or a page left open) is [CHANGED] without a second
+ * call or e-mail; so are ndopify-server's 403, 404 and 409. The agent never receives the code; after
+ * `VISIT_CODE_LOCKED`, the session remembers it for this agent ([SESSION_CODE_LOCKED]) so the check-in form stays
+ * hidden.
  */
 @Controller
 @RequestMapping("/visits")
@@ -150,7 +150,7 @@ class VisitController(
         model.addAttribute("page", page)
         model.addAttribute(CLOSE, closeFor(page, close))
         model.addAttribute(CHECK_IN_LOCKED, session.getAttribute(SESSION_CODE_LOCKED + visitId) == true)
-        (model.getAttribute(OUTCOME) as? String)?.let { flash(it, visit, customer, tenant, formatter, model) }
+        (model.getAttribute(OUTCOME) as? String)?.let { flash(it, visit, formatter, model) }
         model.addAttribute("currency", formatter.currency())
         return VIEW
     }
@@ -180,23 +180,29 @@ class VisitController(
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
         // The home page's inline confirmation comes back to the queue, not to the visit page.
-        val returnUrl = if (form.from == "home") "redirect:/#visits-title" else null
+        val fromHome = form.from == "home"
+        val returnUrl = if (fromHome) "redirect:/#visits-title" else null
         val visit = current(agent, visitId, redirect) { it.status == VisitStatus.REQUESTED }
             ?: return returnUrl ?: back(visitId)
 
         val request = form.toRequest(tenantContext.getTenant(), visit.type)
             ?: return flashed(visitId, INVALID_SLOT, redirect, returnUrl)
-        val tenant = tenantContext.getTenant()
-        val customer = lookup("customer ${visit.customerId} of visit $visitId") {
-            customerClient.get(visit.customerId)
+        val confirmation = if (fromHome) {
+            val tenant = tenantContext.getTenant()
+            val customer = lookup("customer ${visit.customerId} of visit $visitId") {
+                customerClient.get(visit.customerId)
+            }
+            VisitViews.confirmation(request.scheduledAt, customer, tenant, TenantFormatter(tenant))
+        } else {
+            null
         }
-        val confirmation = VisitViews.confirmation(request.scheduledAt, customer, tenant, TenantFormatter(tenant))
         return perform(
             visitId,
             redirect,
             CONFIRMED,
             returnUrl = returnUrl,
-            flash = mapOf(OUTCOME_TEXT to confirmation),
+            successUrl = if (fromHome) null else "redirect:/mandates/${visit.mandateId}",
+            flash = confirmation?.let { mapOf(OUTCOME_TEXT to it) }.orEmpty(),
             map = { ex ->
                 when (errorCode(ex)) {
                     "VISIT_INVALID_SLOT" -> INVALID_SLOT
@@ -294,22 +300,10 @@ class VisitController(
     private fun flash(
         outcome: String,
         visit: Visit,
-        customer: Customer?,
-        tenant: Tenant,
         formatter: TenantFormatter,
         model: Model,
     ) {
-        val at = visit.scheduledAt?.let { VisitSlots.dateTimeLabel(it, tenant, formatter) }.orEmpty()
         val text = when (outcome) {
-            CONFIRMED ->
-                "Visite confirmée pour ${VisitViews.who(customer)} le $at : " +
-                    "le client a reçu par e-mail la date, l'adresse et son code." +
-                    if (visit.type == VisitType.VIDEO) {
-                        " À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien."
-                    } else {
-                        ""
-                    }
-
             REFUSED -> "Demande refusée : le client est prévenu par e-mail."
             CANCELLED -> "Visite annulée : le client est prévenu par e-mail."
             CHECKED_IN -> "Visite démarrée à ${visit.checkedInAt?.let { formatter.time(it) }.orEmpty()}. " +
@@ -365,19 +359,26 @@ class VisitController(
         return null
     }
 
-    /** Runs the action and flashes its outcome; ndopify-server's 403, 404 and 409 are [CHANGED], a network or 5xx [FAILED]. */
+    /**
+     * Runs the action and flashes its outcome; ndopify-server's 403, 404 and 409 are [CHANGED], a network or 5xx
+     * [FAILED]. [successUrl] overrides the destination only when `call()` succeeds; [returnUrl] is the failure
+     * destination (and the success destination when [successUrl] is null).
+     */
     private fun perform(
         id: Long,
         redirect: RedirectAttributes,
         outcome: String,
         returnUrl: String? = null,
+        successUrl: String? = null,
         flash: Map<String, Any> = emptyMap(),
         map: (HttpClientErrorException) -> String = { changed(it) },
         call: () -> Unit,
     ): String {
+        var succeeded = false
         val result =
             try {
                 call()
+                succeeded = true
                 flash.forEach { (name, value) -> redirect.addFlashAttribute(name, value) }
                 outcome
             } catch (ex: HttpClientErrorException) {
@@ -388,7 +389,7 @@ class VisitController(
                 FAILED
             }
         redirect.addFlashAttribute(OUTCOME, result)
-        return returnUrl ?: back(id)
+        return if (succeeded) successUrl ?: returnUrl ?: back(id) else returnUrl ?: back(id)
     }
 
     private fun changed(ex: HttpClientErrorException): String =
