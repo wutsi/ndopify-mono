@@ -3,10 +3,12 @@ package com.wutsi.ndopify.listing.server.service
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
+import com.nhaarman.mockitokotlin2.doNothing
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -35,9 +37,13 @@ import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
+import com.wutsi.ndopify.refdata.dto.LocationType
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import org.mockito.Mockito.verifyNoInteractions
 import java.time.Clock
+import java.time.LocalDate
 import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -405,6 +411,107 @@ class ListingServiceTest {
 
         assertEquals(ErrorCode.LISTING_NOT_VERIFIED, ex.error.code)
         verifyNoInteractions(ownershipVerdictService)
+    }
+
+    private fun onboardingMandate() = MandateEntity(
+        id = 1L,
+        agentId = 20L,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        listingType = ListingType.RENTAL,
+        cityId = 2370201L,
+        neighborhoodIds = listOf(11L),
+        propertyType = PropertyType.VILLA,
+        rooms = "3",
+        area = 120,
+        price = 350_000L,
+        currencyCode = "XAF",
+        pricePeriodicityType = PeriodicityType.MONTHLY,
+        securityDeposit = 2,
+        advanceRent = 1,
+        leaseTerm = 12,
+        availableFrom = LocalDate.of(2026, 2, 1),
+    )
+
+    private fun givenNeighborhood() {
+        doReturn(LocationEntity(id = 11L, parentId = 2370201L, type = LocationType.NEIGHBORHOOD))
+            .whenever(locationService).findByIdOrNull(11L)
+    }
+
+    @Test
+    fun `AC7 - createForOnboarded saves a DRAFT listing with the mandate fields and bathrooms`() {
+        val mandate = onboardingMandate()
+        doReturn(false).whenever(dao).existsByMandate(mandate)
+        doReturn(agent).whenever(agentService).findById(20L)
+        givenNeighborhood()
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        service.createForOnboarded(mandate, bathrooms = 2)
+
+        val captor = argumentCaptor<ListingEntity>()
+        verify(dao).save(captor.capture())
+        val listing = captor.firstValue
+        assertEquals(ListingStatus.DRAFT, listing.status)
+        assertEquals(mandate, listing.mandate)
+        assertEquals(agent, listing.agent)
+        assertEquals(2370201L, listing.cityId)
+        assertEquals(11L, listing.neighborhoodId)
+        assertEquals(PropertyCategory.RESIDENTIAL, listing.propertyCategory)
+        assertEquals(ListingType.RENTAL, listing.listingType)
+        assertEquals(PropertyType.VILLA, listing.propertyType)
+        assertEquals(3, listing.rooms)
+        assertEquals(2, listing.bathrooms)
+        assertEquals(120, listing.area)
+        assertEquals(350_000L, listing.price)
+        assertEquals("XAF", listing.currencyCode)
+        assertEquals(PeriodicityType.MONTHLY, listing.pricePeriodicityType)
+        assertEquals(2, listing.securityDeposit)
+        assertEquals(1, listing.advanceRent)
+        assertEquals(12, listing.leaseTerm)
+        assertEquals(LocalDate.of(2026, 2, 1), listing.availableFrom)
+        verifyNoInteractions(accessService)
+    }
+
+    @Test
+    fun `AC7 - createForOnboarded refuses a mandate without agent or with a listing`() {
+        val unassigned = onboardingMandate().copy(id = 2L, agentId = null)
+        val noAgent = assertFailsWith<ConflictException> {
+            service.createForOnboarded(unassigned, bathrooms = null)
+        }
+        assertEquals(ErrorCode.MANDATE_NOT_ASSIGNED, noAgent.error.code)
+
+        val mandate = onboardingMandate()
+        doReturn(true).whenever(dao).existsByMandate(mandate)
+        val existing = assertFailsWith<ConflictException> {
+            service.createForOnboarded(mandate, bathrooms = null)
+        }
+        assertEquals(ErrorCode.LISTING_ALREADY_EXISTS, existing.error.code)
+        verify(dao, never()).save(any())
+        verifyNoInteractions(accessService)
+    }
+
+    @Test
+    fun `AC7 - create still checks access and maps no bathrooms`() {
+        val mandate = onboardingMandate()
+        doReturn(mandate).whenever(mandateService).findById(1L)
+        doThrow(ForbiddenException(Error(ErrorCode.HTTP_ACCESS_DENIED)))
+            .whenever(accessService).ensureCanCreate(mandate)
+
+        assertFailsWith<ForbiddenException> { service.create(CreateListingRequest(mandateId = 1L)) }
+        verify(dao, never()).save(any())
+
+        doNothing().whenever(accessService).ensureCanCreate(mandate)
+        doReturn(false).whenever(dao).existsByMandate(mandate)
+        doReturn(agent).whenever(agentService).findById(20L)
+        givenNeighborhood()
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        service.create(CreateListingRequest(mandateId = 1L))
+
+        verify(accessService, times(2)).ensureCanCreate(mandate)
+        val captor = argumentCaptor<ListingEntity>()
+        verify(dao).save(captor.capture())
+        assertEquals(3, captor.firstValue.rooms)
+        assertNull(captor.firstValue.bathrooms)
     }
 
     private fun sections(): List<ListingSectionSummary> = listOf(
