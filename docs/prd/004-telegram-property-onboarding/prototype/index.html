@@ -89,7 +89,7 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — informations clés, prix et conditions</h2>
-          <p class="hub-note">Informations clés optionnelles, puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
+          <p class="hub-note">Informations clés optionnelles, puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; prix de vente illisible ou sous 1M FCFA refusé ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=facts">Informations clés — question</a> <code>facts</code></li>
           <li><a href="onboarding.html?state=facts-skipped">Informations clés — Passer</a> <code>facts-skipped</code></li>
@@ -110,6 +110,9 @@
           <li><a href="onboarding.html?state=availability-bad-format">Disponible — format invalide</a> <code>availability-bad-format</code></li>
           <li><a href="onboarding.html?state=availability-out-of-range">Disponible — date hors plage</a> <code>availability-out-of-range</code></li>
           <li><a href="onboarding.html?state=sale-price">Vente — prix de vente</a> <code>sale-price</code></li>
+          <li><a href="onboarding.html?state=sale-price-invalid">Vente — prix de vente invalide</a> <code>sale-price-invalid</code></li>
+          <li><a href="onboarding.html?state=sale-price-foreign-currency">Vente — devise étrangère refusée</a> <code>sale-price-foreign-currency</code></li>
+          <li><a href="onboarding.html?state=sale-price-below-minimum">Vente — prix sous le minimum</a> <code>sale-price-below-minimum</code></li>
           <li><a href="onboarding.html?state=sale-price-no-currency">Vente — prix sans devise accepté</a> <code>sale-price-no-currency</code></li>
           </ul>
         </article>
@@ -131,12 +134,20 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — récapitulatif, confirmation et sortie</h2>
-          <p class="hub-note">Récapitulatif complet et attestation, modification d'une réponse, échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
+          <p class="hub-note">Récapitulatif complet et attestation, modification d'une réponse (Location et Vente), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
           <li><a href="onboarding.html?state=recap-modify">Modifier une réponse</a> <code>recap-modify</code></li>
           <li><a href="onboarding.html?state=recap-edited">Réponse modifiée (loyer)</a> <code>recap-edited</code></li>
           <li><a href="onboarding.html?state=recap-sale">Récapitulatif — Vente (options passées)</a> <code>recap-sale</code></li>
+          <li><a href="onboarding.html?state=recap-modify-sale">Modifier une réponse — Vente</a> <code>recap-modify-sale</code></li>
+          <li><a href="onboarding.html?state=recap-edit-sale-price">Vente — modifier le prix de vente</a> <code>recap-edit-sale-price</code></li>
+          <li><a href="onboarding.html?state=recap-edited-sale">Vente — réponse modifiée (prix de vente)</a> <code>recap-edited-sale</code></li>
+          <li><a href="onboarding.html?state=recap-change-transaction">Changer de transaction — Location ou vente ?</a> <code>recap-change-transaction</code></li>
+          <li><a href="onboarding.html?state=recap-to-location">Vente → Location — loyer demandé</a> <code>recap-to-location</code></li>
+          <li><a href="onboarding.html?state=recap-to-location-recap">Vente → Location — récapitulatif mis à jour</a> <code>recap-to-location-recap</code></li>
+          <li><a href="onboarding.html?state=recap-to-sale">Location → Vente — prix de vente demandé</a> <code>recap-to-sale</code></li>
+          <li><a href="onboarding.html?state=recap-to-sale-recap">Location → Vente — récapitulatif mis à jour</a> <code>recap-to-sale-recap</code></li>
           <li><a href="onboarding.html?state=confirm-failed">Confirmation échouée</a> <code>confirm-failed</code></li>
           <li><a href="onboarding.html?state=handoff">Confirmation et relais — Location</a> <code>handoff</code></li>
           <li><a href="onboarding.html?state=handoff-sale">Confirmation et relais — Vente</a> <code>handoff-sale</code></li>

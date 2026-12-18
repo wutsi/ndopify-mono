@@ -6,8 +6,9 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with two 
 
 - **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/ajouter`, one
   question at a time (transaction, type, city and neighbourhood from tenant reference data, optional key facts,
-  price and terms, owner contact, optional photos), recap and attestation, correction, atomic confirmation with retry,
-  handoff to the mandate page, cancel and expiry. **59 pre-rendered states; default `entry`.**
+  price and terms, owner contact, optional photos), recap and attestation, correction (sale price refusals, sale
+  recap picker and price edit, transaction change with the branch-specific questions and updated recap), atomic
+  confirmation with retry, handoff to the mandate page, cancel and expiry. **70 pre-rendered states; default `entry`.**
 - **`position.html`** — the separate, later position capture: menu *Capturer la position d'un bien* / `/position`,
   choosing among **all** the agent's draft listings — positioned ones included, shown *position enregistrée* and
   replaceable — each labelled with type, neighbourhood, *mandat n°*, owner, compact price (K/M/G, e.g. 150K FCFA /
@@ -35,8 +36,9 @@ conversation state it holds.
 Each state is an **excerpt of the conversation ending at that state**: a day chip, the last useful exchanges and the
 current bot question with its inline keyboard. Earlier answers are carried by the progress line and appear in full
 in the recap states. Inline keyboards use real anchors to the next state where the sample continues (the walkable
-rental path, sale recap, position capture); choices without a next state in the sample are rendered as static
-`.btn` pills of the snapshot, never as dead links. The header's menu button is an anchor to `?state=menu`.
+rental path, sale recap, sale picker and price edit, transaction change, position capture); choices without a next
+state in the sample are rendered as static `.btn` pills of the snapshot, never as dead links. The header's menu
+button is an anchor to `?state=menu`.
 
 ## UX-1 — Journey, audience, emotional risk points
 
@@ -56,8 +58,12 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   *3 mois* and *Autre date* resolving to an exact date (today, +1 or +3 calendar months in the tenant's time
   zone, or a date typed in the tenant's format JJ/MM/AAAA between today and 12 months ahead) — owner first name,
   last name, e-mail, WhatsApp,
-  optional photos → recap with the attestation; any answer is changeable through *Modifier* → *Confirmer* creates
-  the active mandate, the customer record and the draft listing together, or fails keeping the draft for retry →
+  optional photos → recap with the attestation; any answer is changeable through *Modifier* (for a sale: *Transaction*,
+  *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*; the price edit
+  re-asks *Nouveau prix de vente ? Actuel : 45M FCFA* and shows the updated sale recap; *Transaction* re-asks *Location
+  ou vente ?*, keeps the shared answers, clears the non-applicable terms and asks the chosen branch's questions before
+  the updated recap) → *Confirmer* creates the active mandate, the customer record and the draft listing together, or
+  fails keeping the draft for retry →
   confirmation with *Voir le mandat*, the later-capture reminder, and *Ajouter un autre bien*. Unlinked chats get
   linking instructions, unverified agents a KYC link, group chats are sent to a private chat; a second `/ajouter`
   with a draft offers *Reprendre* or *Recommencer*; `/annuler` and the 48 h expiry discard the draft and say so.
@@ -87,6 +93,8 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | A mis-typed owner e-mail creates a wrong customer | `recap`, `recap-modify`, `recap-edited` | The recap shows every answer as entered, owner *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp* included; every answer is changeable via *Modifier* before confirming; invalid e-mail is explained and re-asked. |
 | A price is typed without or with a currency, or in another currency | `rent-no-currency`, `rent-foreign-currency`, `sale-price-no-currency`, `rent-invalid` | Currency is optional: *150 000*, *150 000 FCFA* and *150K FCFA* (and *45 000 000*, *45 000 000 FCFA*, *45M FCFA* for a sale) are accepted and stored in the tenant's currency; another currency (*150 000 EUR*) gets a French error and retry; invalid input is explained. |
 | The availability choice is unclear or resolves to the wrong day | `availability`, `availability-now`, `availability-one-month`, `availability-three-months`, `availability-other`, `availability-other-date`, `availability-bad-format`, `availability-out-of-range` | *Maintenant*, *1 mois* and *3 mois* resolve to exact dates in the tenant's time zone (18 déc. 2026, 18 janv. 2027, 18 mars 2027), *Autre date* takes JJ/MM/AAAA and validates today..12 months; the bot states the resolved date and the recap shows it. |
+| A sale price is unreadable, typed in another currency or below the Partner Central floor | `sale-price-invalid`, `sale-price-foreign-currency`, `sale-price-below-minimum`, `recap-edit-sale-price`, `recap-edited-sale` | Each refusal is a French sentence naming what to send and re-asks without storing (*Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*, *Indiquez le montant en FCFA, ou sans devise.*, *Indiquez un prix d'au moins 1M FCFA.*); the edit re-asks with the current price and shows the updated recap before *Confirmer*. |
+| The wrong transaction was chosen, or the transaction changes before confirmation | `recap-change-transaction`, `recap-to-location`, `recap-to-location-recap`, `recap-to-sale`, `recap-to-sale-recap` | *Modifier* → *Transaction* re-asks *Location ou vente ?*; the shared answers (type, city, neighbourhood, key facts, owner, photos) stay and the updated recap shows them; the non-applicable terms are cleared and the chosen branch's questions are asked again (sale price for Vente; rent, deposit, advance, lease term and availability for Location); nothing is created before *Confirmer*. |
 | A failed confirmation leaves a partial record | `confirm-failed` | *L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées.* with *Réessayer* keeping the draft and *Annuler*. |
 | The draft disappears silently or cannot be restarted | `draft-exists`, `draft-discarded`, `cancelled`, `expired` | *Reprendre* / *Recommencer* (consequence stated), `/annuler` names what was discarded and how to restart, expiry uses the PRD sentence and offers *Ajouter un bien*. |
 | Client data reaches a group, or an unlinked/unverified chat creates a draft | `group`, `unlinked`, `unverified` | Group refused and pointed to a private chat with the bot; unlinked gets the linking steps; unverified gets the Partner Central KYC link; none starts a draft or names an owner. |
@@ -108,9 +116,9 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | --- | --- | --- | --- | --- | --- |
 | **Onboarding entry and access** (`onboarding.html`) | `menu`, `entry` (default: menu command `/ajouter`, intro, step 1 *Location / Vente*), `draft-discarded` (restart after discarding) | — | `unlinked` (link instructions), `unverified` (KYC link), `group` (private chat requested), `expired` (draft expired copy + restart) | `draft-exists` (resume or discard), `resumed` (interrupted step 4), `unavailable` (service unavailable, answer kept) | One column, phone full width, flow switch hidden from the header, state index below the phone |
 | **Bien et localisation** | `type`, `type-more`, `city` (Yaoundé preselected), `city-list`, `neighbourhood` (Bastos, Biyem-Assi, Nlongkak first), `neighbourhood-other` (81 Yaoundé neighbourhoods), `neighbourhood-search` (« ek »), `neighbourhood-other-city` (Douala, 117 neighbourhoods) | `city-no-match`, `neighbourhood-no-match`, `neighbourhood-invalid` (free-form answer re-asked) | — | — | Pills stack full width; long lists and search instructions wrap |
-| **Key facts, price and terms** | `facts`, `facts-skipped`, `rent`, `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (optional step skipped) | Full-width text answers, no overflow |
+| **Key facts, price and terms** | `facts`, `facts-skipped`, `rent`, `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-invalid` (*45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*), `sale-price-foreign-currency` (*45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-below-minimum` (*900 000* → *Indiquez un prix d'au moins 1M FCFA.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (optional step skipped) | Full-width text answers, no overflow |
 | **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp`, `photos`, `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word |
-| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-edited` (rent changed to 165K FCFA), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` with *Non renseignées* / *Aucune* for skipped optional answers | `confirm-failed` (nothing created, retry kept) | `recap-modify` (every answer reachable), `recap-edited` | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
+| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-edited` (rent changed to 165K FCFA), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt) | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
 | **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
 | **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
 | **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
@@ -152,6 +160,12 @@ from the spacing scale, not new tokens.
   (all far above 4.5:1); status words (*position enregistrée* / *position non enregistrée*, errors, success) are
   written in the bot's sentences, never colour alone. White on `primary` (4.12:1) is DESIGN.md's documented brand
   exception on the primary pill.
+- **Sale correction delta (story #750):** no stylesheet rule, token or component was added or changed. The sale
+  picker (`recap-modify-sale`) is the approved `recap-modify` grid (`keys keys--grid`, two pills per row, a full-width
+  *Retour au récapitulatif*), the price-edit round trip reuses `recap-edited`'s bubble sequence, the refusal states
+  reuse `rent-invalid`'s three-message sequence, and the transaction-change states reuse the existing question, text
+  prompt, recap and attestation bubbles. `assets/css/chat.css`, `assets/css/partner-central.css` and
+  `assets/js/prototype.js` are unchanged; the state switcher already handles the new `data-screen-state` sections.
 
 ## Copy
 
@@ -206,7 +220,11 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   continuez.*; *Photo refusée : envoyez une image de 5 Mo au plus, ou passez.*; *Vous avez atteint la limite de 20
   photos. Continuez ; vous pourrez compléter dans Partner Central.*
 - Recap, correction and outcomes: *En appuyant sur Confirmer, vous attestez :*; *Que voulez-vous modifier ?* +
-  *Retour au récapitulatif*; *Nouveau loyer mensuel ? Actuel : 150K FCFA* / *Loyer mis à jour.*; *Mandat créé.* /
+  *Retour au récapitulatif*; *Nouveau loyer mensuel ? Actuel : 150K FCFA* / *Loyer mis à jour.*; *Nouveau prix de
+  vente ? Actuel : 45M FCFA* / *Prix de vente mis à jour.* (sale edit; the picker offers *Transaction*, *Type de bien*,
+  *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, no rental entry); the
+  transaction change reuses *Location ou vente ?* and the existing branch questions (*Quel est le loyer mensuel ?
+  Ex. : 150K FCFA*; *Quel est le prix de vente ? Ex. : 45M FCFA*) before the updated recap; *Mandat créé.* /
   *Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour
   vérification.*; *L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un
   instant.* / *Réessayer*; *Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été
@@ -245,7 +263,8 @@ use an obviously reserved `6 90 00 00 xx` pattern; photos and maps are authored 
 | Agent (linked, KYC-verified) | **Aïcha Tchoumi** (synthetic); registered city **Yaoundé**; covered neighbourhoods **Bastos, Biyem-Assi, Nlongkak** (3). Group sample: *Agence Bonanjo*, 4 members, sender *Aïcha T.* |
 | Tenant formatting | FCFA, `dd MMM yyyy` → **15 janv. 2027**; conversation prices in the tenant's compact K/M/G form through `TenantFormatter.compactMoney` → **150K FCFA / mois**, **175K FCFA / mois**, **45M FCFA**, **165K FCFA / mois** (French decimal comma: 152,5K FCFA, 1,25M FCFA, 1,5G FCFA); full digits never shown in chat; price entry accepts the currency optionally in the tenant currency (*150 000*, *150 000 FCFA*, *150K FCFA*, *45 000 000*, *45 000 000 FCFA*, *45M FCFA*) and refuses a foreign currency (*150 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*); coordinates with a dot as on the existing Partner Central listing prototype |
 | Rental — inside registered city | **Appartement, Bastos** (Yaoundé) · Location · Appartement · 3 pièces, 2 salles de bain, 120 m² · loyer **150K FCFA / mois** (entered *150 000* without currency, or *150 000 FCFA*, or *150K FCFA*) · dépôt de garantie 2 mois · avance 1 mois · durée du bail 12 mois · disponible le **15 janv. 2027** (entered via *Autre date* `15/01/2027`; *Maintenant* on 18 déc. 2026 → `18 déc. 2026`, *1 mois* → `18 janv. 2027`, *3 mois* → `18 mars 2027`) · 2 placeholder photos (`photo-1.svg` séjour, `photo-2.svg` cuisine) · owner **Étienne Nkoulou**, `etienne.nkoulou@exemple.test`, `+237 6 90 00 00 42`. Edited-answer sample: rent **165K FCFA / mois**. |
-| Sale — outside registered city | **Maison, Bonapriso** (Douala) · Vente · Maison · key facts skipped (*Non renseignées*) · no photos (*Aucune*) · prix de vente **45M FCFA** (entered *45 000 000* without currency, or *45 000 000 FCFA*, or *45M FCFA*) · owner **Mireille Ebongue**, `mireille.ebongue@exemple.test`, `+237 6 90 00 01 17`. |
+| Sale — outside registered city | **Maison, Bonapriso** (Douala) · Vente · Maison · key facts skipped (*Non renseignées*) · no photos (*Aucune*) · prix de vente **45M FCFA** (entered *45 000 000* without currency, or *45 000 000 FCFA*, or *45M FCFA*) · owner **Mireille Ebongue**, `mireille.ebongue@exemple.test`, `+237 6 90 00 01 17`. Edited-answer sample: **50M FCFA** (entered *50M FCFA* → *Prix de vente mis à jour.*, updated recap with *Prix de vente : 50M FCFA*). Price refusals: *45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*; *900 000* → *Indiquez un prix d'au moins 1M FCFA.* |
+| Transaction change (samples) | **Vente → Location** keeps the sale's shared answers (Maison, Douala, Bonapriso, key facts skipped, Mireille Ebongue, no photos), clears the sale price, asks the rental terms (*175K FCFA / mois* — entered *175 000* —, dépôt 2 mois, avance 1 mois, bail 12 mois, disponibilité *15 janv. 2027* via *Autre date* `15/01/2027`), and shows the updated Location recap. **Location → Vente** keeps the rental's shared answers (Appartement, Yaoundé, Bastos, 3 pièces, 2 salles de bain, 120 m², Étienne Nkoulou, 2 photos), clears the rental terms, asks the sale price (*45M FCFA*) and shows the updated sale recap (*Prix de vente : 45M FCFA*, no rental line). Both samples use amounts, dates and owners already in this table. |
 | Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée**. **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position). The selection lists **all** the agent's draft listings, whatever their origin; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
 | Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
 | Seeds | Cities and neighbourhoods are from the tenant seed (`refdata/neighbourhood/CM.csv`): Yaoundé (81), Douala (117), Bamenda, Bafoussam, Kribi; Yaoundé names include Bastos, Biyem-Assi, Nlongkak, Ekounou, Ekié, Ekoudou, Ekoumdoum, Anguissa, Awae, Biteng, Briqueterie, Carrière; Douala names include Akwa, Bonanjo, Bonapriso, Bonamoussadi, Deïdo. |
@@ -259,16 +278,36 @@ Central position fallback → `…/v2/listing/position.html?id=706`; the private
 ## UX-4 — Critique record
 
 **Tooling.** `impeccable context` ran on the PRD folder; `impeccable detect` ran on `index.html`, `onboarding.html`,
-`position.html` and `assets/css/chat.css`. The detector reports that element-level rules (tiny-text, low-contrast,
-etc.) need a parsed page and did not run this way, so those were checked by hand against the token table.
+`position.html` and `assets/css/chat.css` (re-run after the story #750 sale-correction delta: 70 onboarding states).
+The detector reports that element-level rules (tiny-text, low-contrast, etc.) need a parsed page and did not run
+this way, so those were checked by hand against the token table and the rendered states.
 
 **Detector findings on the final files.**
 
 | Finding | Files | Disposition |
 | --- | --- | --- |
 | `overused-font` — Montserrat | all three pages | **Stands:** Montserrat is DESIGN.md's body face, as on every shipped Ndopify page. |
-| `em-dash-overuse` (advisory: 55 / 71 / 20) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; copy follows PRD-004 §6/§7 and the house punctuation. Advisory only. |
+| `em-dash-overuse` (advisory: 80 / 111 / 20) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; the delta's labels (*Vente → Location — loyer demandé*, *Modifier une réponse — Vente*) follow the same house punctuation. Copy follows PRD-004 §6/§7. Advisory only. |
 | `flat-type-hierarchy` (earlier run) | onboarding, position | **Fixed:** the state-index title went from `--step-h4` to `--step-h3` and group headings from `--step-hint` to `--step-body`; absent from the final run. |
+
+**Critique rubric (story #750 delta).** The eleven new states are excerpts built from the reviewed bubbles and
+pills only. Walked at 390, 768 and 1440 px:
+
+- *Sale picker (`recap-modify-sale`):* nine pills (eight fields + *Retour au récapitulatif*) is above the 4-item
+  working-memory guideline, but it mirrors the approved Location picker (`recap-modify`, twelve pills) and groups
+  the fields in the same two-column scan order; **stands** as the approved pattern, with no rental entry in the sale
+  branch.
+- *Sale price edit (`recap-edit-sale-price`, `recap-edited-sale`):* the question repeats the current price
+  (*Actuel : 45M FCFA*), the confirmation (*Prix de vente mis à jour.*) names what changed, and the full recap
+  follows before *Confirmer* — the same sequence as the approved rent edit (`recap-edited`).
+- *Transaction change (`recap-change-transaction`, `recap-to-location`, `recap-to-sale`):* the question is the
+  approved *Location ou vente ?*; the branch prompt is the approved question for that transaction; the updated
+  recaps (`recap-to-location-recap`, `recap-to-sale-recap`) show the kept shared answers and only the chosen
+  branch's terms (no rental line in the sale recap, no sale price in the location recap), so the agent can verify
+  before confirming.
+- *Sale price refusals (`sale-price-invalid`, `sale-price-foreign-currency`, `sale-price-below-minimum`):* each
+  says in words what to send and repeats no other content; the layout is the approved `rent-invalid` sequence.
+- No new finding needed a CSS fix; `chat.css`, `partner-central.css` and `prototype.js` are untouched by the delta.
 
 **Renders at 390, 768 and 1440 px.** No browser engine could start in this sandbox: Playwright's Chrome,
 Chrome for Testing, Chromium headless shell, WebKit and Firefox all abort before opening a page (Chromium fails at
@@ -287,6 +326,31 @@ approver's review — similar listings (`pin-request-similar`, `saved-similar`),
 WeasyPrint has no full flex fidelity and does not load the Google Fonts stylesheet, so the renders show the
 declared fallbacks; the reviewer should still glance at 390 px and the JavaScript state switch in a real
 browser.
+
+**Story #750 sale-correction pass.** The browser engines were tried again (Playwright's Chromium headless shell,
+Chrome for Testing and WebKit all abort at launch; no Chrome/Firefox/Safari install is available), so the delta was
+rendered with **WeasyPrint 70** too. All eleven new states — `sale-price-invalid`,
+`sale-price-foreign-currency`, `sale-price-below-minimum`, `recap-modify-sale`, `recap-edit-sale-price`,
+`recap-edited-sale`, `recap-change-transaction`, `recap-to-location`, `recap-to-location-recap`, `recap-to-sale`,
+`recap-to-sale-recap` — plus the two modified approved states (`recap-sale`, `recap-modify`) and the hub were laid
+out at **390, 768 and 1440 px** with the chosen section's `hidden` lifted, the other states removed, and every
+`@media (min-width/max-width)` block of both stylesheets evaluated and inlined for the target width (WeasyPrint 70
+checks only the media type, not width, so the harness does the breakpoint selection). What the renders showed:
+
+- at 390 px the two-column sale picker fits inside the phone column (*Informations clés* wraps on two lines as in
+  `recap-modify`), the `recap-edited-sale` and converted recap bubbles wrap long values (e-mail, *Disponible à
+  partir du*, *Informations clés*) without horizontal overflow, and the refusal states fit the approved
+  three-message layout;
+- at 768 px the single column, the 24 rem phone and the state index below it are unchanged; at 1440 px the phone
+  sits left of the state index with the four header links; WeasyPrint lays the sticky aside out in flow and does
+  not scroll it, so the 70-state index makes the 1440 px capture tall — a browser-fidelity note, not a layout
+  change;
+- no prototype defect was found in the delta, so no CSS was changed. The first harness pass had omitted the
+  width breakpoints (mobile header not applied); the harness was corrected (inline media blocks) and the renders
+  above are from the corrected pass.
+
+WeasyPrint still shows the declared font fallbacks and does not run the JavaScript state switch; the reviewer
+should still glance at the new states in a real browser.
 
 Fixed from those renders:
 
@@ -336,15 +400,30 @@ and no fixed width exceeds 14.5 rem.
    this reading of the design system for a messaging surface.
 2. **Authored microcopy** listed under *Copy*: confirm the wording, in particular *Reprendre / Recommencer*, the
    neighbourhood no-match sentence mirroring the city sentence, the position messages (replaced, outside the
-   neighbourhood, save failed, cancelled, expired) and the `unavailable` state sentence.
+   neighbourhood, save failed, cancelled, expired), the `unavailable` state sentence, and the story #750 sale lines
+   (*Nouveau prix de vente ? Actuel : 45M FCFA*, *Prix de vente mis à jour.*, *Modifier une réponse — Vente*).
 3. **Step numbering** stays `Étape X sur 8` for every sub-question inside a numbered step (e.g. step 5 asks *Loyer*,
    *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à partir du* one at a time, still step 5; the
    availability choice and an *Autre date* entry stay Étape 5, then the next question is Étape 6). Say if you
    prefer sub-steps such as 5a/5b.
-4. **Sale branch excerpt.** `sale-price` shows the Vente branch at the *Prix de vente* question as an excerpt after
-   *Vente*; type, city, neighbourhood, key facts and owner questions share the Location states' wording. In
-   `recap-sale`, *Modifier* is a static pill because the sale picker has no rental terms; the rental recap carries
-   the full picker and the edited-answer round trip.
+4. **Sale branch and sale correction (story #750).** `sale-price` shows the Vente branch at the *Prix de vente*
+   question as an excerpt after *Vente*; type, city, neighbourhood, key facts and owner questions share the Location
+   states' wording. `recap-sale`'s *Modifier* now links to the sale picker `recap-modify-sale` (*Transaction*, *Type
+   de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au
+   récapitulatif* — no rental terms); the Location picker `recap-modify`'s *Transaction* links to
+   `recap-change-transaction`. Confirm the authored sale wording: *Nouveau prix de vente ? Actuel : 45M FCFA*,
+   *Prix de vente mis à jour.*, updated sale price *50M FCFA* (mirroring the *165K FCFA* rent-edit sample), and the
+   transaction-change samples (*Vente → Location* keeps the sale's shared answers and asks *175K FCFA / mois*, dépôt
+   2 mois, avance 1 mois, bail 12 mois, disponibilité 15 janv. 2027; *Location → Vente* keeps the rental's shared
+   answers and asks *45M FCFA*). Points to confirm: (a) the sale picker keeps the *Photos* pill, consistent with
+   `recap-modify` and the full PRD-004 recap, although photos are deferred in the #750 implementation slice;
+   (b) *Quartier* in the sale picker links to the shared Douala state `neighbourhood-other-city` (the sale sample is
+   in Douala), as *Quartier* in `recap-modify` links to `neighbourhood`; (c) in the two converted recaps
+   (`recap-to-location-recap`, `recap-to-sale-recap`) *Confirmer* is a static pill because the sample handoff states
+   cover only the two canonical samples (*Appartement, Bastos · Location* and *Maison, Bonapriso · Vente*), while
+   *Modifier* opens that branch's picker; (d) the prototype remains the full PRD-004 8-step design (`Étape X sur
+   8`, photos and the 48 h//annuler line included), while the #750 implementation slice omits the photos step and
+   numbers the flow 7 steps per its acceptance criteria.
 5. **`unavailable`** is assumed to be a failed save of an answer (service unavailable, answer not stored, retry);
    adjust the wording or drop it if the intended meaning of the screen table's *unavailable* differs.
 6. **Partner Central handoff links** use the standing v2 prototype's sample mandate (203), KYC, Telegram and GPS
