@@ -189,6 +189,15 @@ data class MandateEntity(
     /** When the customer confirmed the address through the link; null until then, and for a mandate never confirmed. */
     val confirmationConfirmedAt: Date? = null,
 
+    /**
+     * The attestation the agent gave when onboarding the property through Telegram; null for any other mandate. Stored
+     * only, never returned in a DTO.
+     */
+    val attestationText: String? = null,
+    @Column(name = "attestation_at")
+    val attestedAt: Date? = null,
+    val attestationSource: String? = null,
+
     // Optimistic locking: a write based on a stale read fails (409) instead of silently overwriting the change
     @Version
     val version: Long? = null,

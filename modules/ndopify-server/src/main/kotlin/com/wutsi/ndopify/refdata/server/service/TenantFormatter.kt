@@ -80,17 +80,22 @@ class TenantFormatter(private val tenant: TenantEntity) {
         DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).format(value)
 
     /**
-     * "150K FCFA", "6,25M FCFA": [compactNumber] and the amount's currency — the tenant's symbol for its own currency,
-     * the code for another — as the co-brokerage lines show it. Mirrors `ndopify-web-core`'s `compactMoney`.
+     * The currency label for [currencyCode]: the tenant's symbol for its own currency, the ISO code otherwise (its own
+     * code when the symbol is blank). Used by [compactMoney] and by copy that names the tenant's currency.
      */
-    fun compactMoney(amount: Long, currencyCode: String = tenant.currencyCode): String {
-        val currency = if (currencyCode == tenant.currencyCode) {
-            tenant.currencySymbol.ifBlank { tenant.currencyCode }
+    fun currency(currencyCode: String = tenant.currencyCode): String =
+        if (currencyCode == tenant.currencyCode) {
+            tenant.currencySymbol.trim().ifEmpty { tenant.currencyCode.trim() }
         } else {
-            currencyCode
+            currencyCode.trim()
         }
-        return listOf(compactNumber(amount), currency).filter { it.isNotEmpty() }.joinToString(" ")
-    }
+
+    /**
+     * "150K FCFA", "6,25M FCFA": [compactNumber] and [currency] — the tenant's symbol for its own currency, the code
+     * for another — as the co-brokerage lines show it. Mirrors `ndopify-web-core`'s `compactMoney`.
+     */
+    fun compactMoney(amount: Long, currencyCode: String = tenant.currencyCode): String =
+        listOf(compactNumber(amount), currency(currencyCode)).filter { it.isNotEmpty() }.joinToString(" ")
 
     /**
      * 150K, 1,25M, 1,5G: K with one decimal at most, M and G with two, half-up, trailing zeros dropped. The unit is the

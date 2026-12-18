@@ -1,0 +1,153 @@
+package com.wutsi.ndopify.onboarding.server.telegram
+
+import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.platform.logger.KVLogger
+import com.wutsi.ndopify.platform.telegram.TelegramCallbackHandler
+import com.wutsi.ndopify.platform.telegram.TelegramClient
+import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.platform.tenant.jpa.TenantSessionScope
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+
+/**
+ * Answers the taps on the onboarding conversation's inline buttons (`onb:` callback data): runs
+ * [OnboardingConversationService.onAction] in the chat link's tenant (set in [TenantContext], session reopened),
+ * answers the callback with an empty toast, removes the tapped message's keyboard, then sends each mapped reply
+ * message with its buttons.
+ *
+ * A forged, unparseable, chatless, non-private or unlinked callback changes nothing and sends nothing: it is answered
+ * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft (null reply)
+ * is ignored the same way. A failing confirmation replies with
+ * [OnboardingConversationService.confirmFailed]; any other conversation failure replies with
+ * [OnboardingConversationService.unavailable] on the same edit/answer/send path. A failing keyboard edit is only
+ * logged and never undoes the state or blocks sending. No exception escapes [handle], the callback is answered once,
+ * and [TenantContext] is always removed.
+ *
+ * Every tap logs one line, `>>> Onboarding TELEGRAM_CALLBACK action=… agent_id=… outcome=…`, and adds only
+ * `telegram_action` / `telegram_outcome` to the request's [KVLogger] (`OK`, `CONFIRM_FAILED`, `UNAVAILABLE`,
+ * `IGNORED:<reason>` or `FAILED`); the chat id, message text, owner data and token are never logged.
+ */
+@Service
+class OnboardingTelegramCallbackHandler(
+    private val conversation: OnboardingConversationService,
+    private val telegramService: AgentTelegramService,
+    private val tenantSession: TenantSessionScope,
+    private val client: TelegramClient,
+    private val logger: KVLogger,
+) : TelegramCallbackHandler {
+    companion object {
+        private val LOGGER = LoggerFactory.getLogger(OnboardingTelegramCallbackHandler::class.java)
+        const val FAILED = "Action impossible."
+        private const val PRIVATE_CHAT = "private"
+        private const val UNKNOWN = "UNKNOWN"
+    }
+
+    override fun handles(data: String?): Boolean = data?.startsWith(TelegramOnboardingMapping.PREFIX) == true
+
+    override fun handle(callback: TelegramCallbackQuery) {
+        val action = TelegramOnboardingMapping.parseAction(callback.data)
+        var agentId: Long? = null
+        var outcome = "FAILED"
+        var answered = false
+        try {
+            if (action == null) {
+                outcome = "IGNORED:UNPARSEABLE"
+                return
+            }
+            val message = callback.message
+            val chat = message?.chat
+            if (message == null || chat == null) {
+                outcome = "IGNORED:NO_CHAT"
+                return
+            }
+            if (chat.type != PRIVATE_CHAT) {
+                outcome = "IGNORED:NOT_PRIVATE"
+                return
+            }
+            val link = telegramService.findByChatId(chat.id)
+            if (link == null) {
+                outcome = "IGNORED:NO_LINK"
+                return
+            }
+            agentId = link.agentId
+            // The link is global; the request's session was opened before its tenant was known
+            TenantContext.set(link.tenantId)
+            tenantSession.reopen()
+
+            val reply: ChatReply? = try {
+                val result = conversation.onAction(link.agentId, action)
+                outcome = "OK"
+                result
+            } catch (ex: Exception) {
+                if (action == OnboardingActions.CONFIRM) {
+                    outcome = "CONFIRM_FAILED"
+                    conversation.confirmFailed()
+                } else {
+                    outcome = "UNAVAILABLE"
+                    conversation.unavailable()
+                }
+            }
+            if (reply == null) {
+                outcome = "IGNORED:NO_DRAFT"
+                return
+            }
+
+            val mapped = TelegramOnboardingMapping.toReply(reply)
+            answered = true
+            answer(callback, "")
+            removeKeyboard(message)
+            mapped.messages.forEach { outgoing -> client.sendMessage(chat.id, outgoing.text, outgoing.buttons) }
+        } catch (ex: Exception) {
+            // The link lookup, the session, the transition, the sends: logged and contained so the webhook answers 200
+            outcome = "FAILED"
+        } finally {
+            try {
+                try {
+                    logOutcome(action, agentId, outcome)
+                } catch (ex: Exception) {
+                    // A failing KV logger must not escape handle nor skip answering and tenant cleanup
+                }
+                if (!answered) {
+                    answer(callback, FAILED)
+                }
+            } finally {
+                TenantContext.remove()
+            }
+        }
+    }
+
+    private fun logOutcome(action: String?, agentId: Long?, outcome: String) {
+        val actionName = action ?: UNKNOWN
+        LOGGER.info(
+            ">>> Onboarding TELEGRAM_CALLBACK action={} agent_id={} outcome={}",
+            actionName,
+            agentId ?: "-",
+            outcome,
+        )
+        logger.add("telegram_action", actionName)
+        logger.add("telegram_outcome", outcome)
+    }
+
+    // A failing toast is only logged: the webhook answers 200, and Telegram must not retry the update forever
+    private fun answer(callback: TelegramCallbackQuery, toast: String) {
+        try {
+            client.answerCallbackQuery(callback.id, toast)
+        } catch (ex: Exception) {
+            LOGGER.warn("Unable to answer Telegram callback {}", callback.id)
+        }
+    }
+
+    // A deleted message or a failing edit must not undo the state nor block sending the reply
+    private fun removeKeyboard(message: TelegramMessage) {
+        try {
+            client.editMessageText(message.chat.id, message.messageId, message.text ?: "", emptyList())
+        } catch (ex: Exception) {
+            LOGGER.warn("Unable to remove Telegram keyboard from message {}", message.messageId)
+        }
+    }
+}
