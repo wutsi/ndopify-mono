@@ -207,7 +207,7 @@ stays configurable (§9 #2).
 
 ## 11. Handoff to design
 
-- **Story:** not filed · PRD-005
+- **Story:** #766 · PRD-005
 - **Module(s):** a new `modules/ndopify-demo` (packaging is the plan's); reads `ndopify-dto`; the web apps run
   unchanged
 - **Prototype directory:** N/A (UI: no)

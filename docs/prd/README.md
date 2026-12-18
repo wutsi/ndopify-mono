@@ -15,4 +15,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 | PRD-002 | operator-cli | ready | #609 | — |
 | PRD-003 | agent-metrics | ready | #707 | `docs/prd/003-agent-metrics/prototype/` |
 | PRD-004 | telegram-property-onboarding | ready | #748 | `docs/prd/004-telegram-property-onboarding/prototype/` |
-| PRD-005 | demo-backend | ready | — | — |
+| PRD-005 | demo-backend | ready | #766 | — |
