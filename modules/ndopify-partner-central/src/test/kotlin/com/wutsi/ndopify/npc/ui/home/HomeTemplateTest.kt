@@ -177,6 +177,24 @@ class HomeTemplateTest {
     private fun render(mockMvc: MockMvc, request: AbstractMockHttpServletRequestBuilder<*>): Document =
         Jsoup.parse(mockMvc.perform(request).andReturn().response.contentAsString)
 
+    private fun stubCoBrokerageVisit() {
+        doReturn(
+            listOf(
+                CoBrokerageVisitSummary(
+                    id = 8001,
+                    listingId = 501,
+                    agentId = VisitFixtures.OTHER_AGENT_ID,
+                    status = VisitStatus.CONFIRMED,
+                    type = VisitType.ON_SITE,
+                    scheduledAt = Date(VisitFixtures.NOW),
+                ),
+            ),
+        ).whenever(visitClient).coBrokerage()
+        doReturn(listOf(VisitFixtures.listingSummary().copy(id = 501)))
+            .whenever(listingClient).searchOwnByIds(listOf(501L), AGENT.id)
+        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
+    }
+
     private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
         doReturn(visits).whenever(visitClient).search(
             AGENT.id,
@@ -258,7 +276,7 @@ class HomeTemplateTest {
         assertEquals(8, card.select(".review__item").size)
         assertEquals("Gardien de sécurité", card.select(".review__item").last()?.selectFirst(".review__value")?.text())
         assertFalse(page.text().contains("677")) // the mandate's comments
-        assertNotNull(page.selectFirst("[data-assignments-section] > p:not(.visually-hidden)"))
+        assertNull(page.selectFirst("[data-assignments-section] > p:not(.visually-hidden)"))
         assertNull(page.selectFirst("[data-assignments-unavailable]"))
         assertNull(page.selectFirst("[data-assignment-outcome]"))
     }
@@ -826,22 +844,14 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `AC9 - Offres intro follows the configured days`() {
+    fun `AC9 - Offres section has no intro copy`() {
         stubHomeOffers(SearchAgentOffersResponse(sent = listOf(liveOffer(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa"))))
 
-        val defaultPage = render(get("/")).selectFirst("[data-home-offers-section]")!!
-        assertTrue(
-            defaultPage.text().replace('\u00A0', ' ').contains(
-                "Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur fin.",
-            ),
-        )
+        val section = render(get("/")).selectFirst("[data-home-offers-section]")!!
 
-        val fiveDayPage = render(newMvc(newController(5L)), get("/")).selectFirst("[data-home-offers-section]")!!
-        assertTrue(
-            fiveDayPage.text().replace('\u00A0', ' ').contains(
-                "Les négociations reçues et envoyées. Les offres terminées restent visibles 5 jours après leur fin.",
-            ),
-        )
+        assertFalse(section.text().contains("Les négociations"))
+        val fiveDaySection = render(newMvc(newController(5L)), get("/")).selectFirst("[data-home-offers-section]")!!
+        assertFalse(fiveDaySection.text().contains("Les négociations"))
     }
 
     @Test
@@ -1462,7 +1472,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `AC5 - the intro copy names the 7-day grace and the triage count counts live and ended cards`() {
+    fun `AC5 - the Offres section has no intro copy and the triage count counts live and ended cards`() {
         val ownerDeadline = Date(AssignmentViewsTest.NOW + 2 * 86_400_000L)
         val closedAt = Date(AssignmentViewsTest.NOW - 86_400_000L)
         stubHomeOffers(
@@ -1495,12 +1505,7 @@ class HomeTemplateTest {
         assertTrue(html.indexOf("data-home-offers-section") < html.indexOf("data-visits-section"))
         assertEquals("Offres", section.selectFirst("h2")!!.text())
         val text = section.text().replace('\u00A0', ' ')
-        assertTrue(
-            text.contains(
-                "Les négociations reçues et envoyées. " +
-                    "Les offres terminées restent visibles 7 jours après leur fin.",
-            ),
-        )
+        assertFalse(text.contains("Les négociations"))
         assertFalse(text.contains("Les offres terminées restent sur la fiche de leur mandat."))
         assertEquals(
             listOf("Reçues", "Envoyées"),
@@ -1925,8 +1930,49 @@ class HomeTemplateTest {
         doReturn(AGENT.copy(party = AGENT.party.copy(photoUrl = null), biography = null))
             .whenever(currentAgent).get()
 
-        val sections = render(get("/")).select(".home-section")
+        val sections = render(get("/")).select(".section-list > .section")
 
         assertTrue(sections.last()!!.hasAttr("data-profile"))
+    }
+
+    @Test
+    fun `AC2 - the home sections are section blocks in one section list`() {
+        doReturn(AGENT.copy(party = AGENT.party.copy(photoUrl = null), biography = null))
+            .whenever(currentAgent).get()
+        stubThreeLiveOffers()
+        stubCoBrokerageVisit()
+
+        val page = render(get("/"))
+        val sections = page.select("main .section-list > section.section")
+
+        assertEquals(6, sections.size)
+        assertTrue(page.select(".home-section").isEmpty())
+        assertTrue(sections.last()!!.hasAttr("data-profile"))
+    }
+
+    @Test
+    fun `AC4 - the home sections have no intro paragraph under their headings`() {
+        stubCoBrokerageVisit()
+
+        val page = render(get("/"))
+        assertNotNull(page.selectFirst("[data-co-brokerage-visits]"))
+        val text = page.text().replace('\u00A0', ' ')
+
+        listOf(
+            "Mandat exclusif : acceptez ou refusez avant la fin du délai.",
+            "Les négociations reçues et envoyées.",
+            "Un autre agent organise ces visites de votre bien",
+            "Vos mandats, de l'approbation à la fermeture.",
+        ).forEach { assertFalse(text.contains(it), "intro still present: $it") }
+    }
+
+    @Test
+    fun `AC5 - the home empty states are the section-empty box`() {
+        val page = render(get("/"))
+        val visits = page.selectFirst("[data-visits-empty]")!!
+        val mandates = page.selectFirst("[data-mandates-empty]")!!
+        assertTrue(visits.hasClass("section-empty"))
+        assertTrue(mandates.hasClass("section-empty"))
+        assertEquals("Aucun mandat en cours : acceptez-en un pour le retrouver ici.", mandates.text())
     }
 }

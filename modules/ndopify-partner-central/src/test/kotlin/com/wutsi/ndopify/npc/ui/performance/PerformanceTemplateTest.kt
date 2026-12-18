@@ -293,7 +293,9 @@ class PerformanceTemplateTest {
         assertEquals("0\u00A0FCFA", total.wholeText())
 
         val sale = page.selectFirst("#performance-SALE-card")!!
-        assertEquals("Aucune activité", sale.selectFirst("p")?.text())
+        val emptySale = sale.selectFirst("p")!!
+        assertEquals("Aucune activité", emptySale.text())
+        assertTrue(emptySale.hasClass("section-empty"))
         assertNull(sale.selectFirst("dd.performance-total"))
         assertFalse(sale.text().contains("Total des"))
     }
@@ -350,7 +352,9 @@ class PerformanceTemplateTest {
         assertEquals("Location", partialCards[0].selectFirst("h2")?.text())
         assertNotNull(partialCards[0].selectFirst("dl.review"))
         assertEquals("Vente", partialCards[1].selectFirst("h2")?.text())
-        assertEquals("Aucune activité", partialCards[1].selectFirst("p")?.text())
+        val emptySale = partialCards[1].selectFirst("p")!!
+        assertEquals("Aucune activité", emptySale.text())
+        assertTrue(emptySale.hasClass("section-empty"))
         assertNull(partialCards[1].selectFirst("dl.review"))
         assertFalse(partialCards[1].text().contains("0\u00A0%"))
         assertNull(partial.selectFirst(".alert--info"))
@@ -367,7 +371,9 @@ class PerformanceTemplateTest {
         )
         val emptyCards = empty.select("div.performance-types section.performance-card")
         assertEquals(listOf("Location", "Vente"), emptyCards.map { it.selectFirst("h2")!!.text() })
-        assertEquals(listOf("Aucune activité", "Aucune activité"), emptyCards.map { it.selectFirst("p")?.text() })
+        val emptyParagraphs = emptyCards.map { it.selectFirst("p")!! }
+        assertEquals(listOf("Aucune activité", "Aucune activité"), emptyParagraphs.map { it.text() })
+        assertTrue(emptyParagraphs.all { it.hasClass("section-empty") })
         assertTrue(emptyCards.all { it.selectFirst("dl.review") == null && !it.text().contains("0\u00A0%") })
         val nav = empty.selectFirst("nav.period-nav")!!
         assertEquals(listOf("/performance", "/performance?period=all"), nav.select("a").map { it.attr("href") })

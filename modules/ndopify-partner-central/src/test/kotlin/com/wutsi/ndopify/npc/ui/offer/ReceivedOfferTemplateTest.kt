@@ -586,6 +586,38 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
+    fun `AC2 - the received offer sheets are sections in one section list`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val parties = page.selectFirst("[data-received-parties]")!!
+        val sheet = page.selectFirst("[data-received-sheet]")!!
+        val listing = page.selectFirst("section[data-received-listing]")!!
+        assertTrue(parties.hasClass("section"))
+        assertTrue(sheet.hasClass("section"))
+        assertTrue(listing.hasClass("section"))
+        val list = parties.parent()!!
+        assertTrue(list.hasClass("section-list"))
+        assertEquals(list, sheet.parent())
+        assertEquals(list, listing.parent())
+        assertEquals(
+            listOf("Les parties", "Conditions de l'offre", "L'annonce"),
+            list.select("section.section.offer-sheet > h2").map { it.text() },
+        )
+        assertTrue(page.select(".home-section").isEmpty())
+    }
+
+    @Test
+    fun `AC5 - the empty documents state is a section-empty box`() {
+        doReturn(withAgent.copy(documents = emptyList())).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val empty = page.selectFirst("[data-received-no-documents]")!!
+        assertTrue(empty.hasClass("section-empty"))
+        assertEquals("Aucun document annoncé.", plain(empty))
+    }
+
+    @Test
     fun `the transmitted outcome is worded`() {
         assertEquals(
             "Offre transmise à votre propriétaire.",

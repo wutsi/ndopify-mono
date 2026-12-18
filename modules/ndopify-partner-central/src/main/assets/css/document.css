@@ -261,10 +261,6 @@ a.doc-row:focus-visible {
 }
 
 /* The pages in their order, one plain row each: "Page 1" and "Voir", "Remplacer" folded under it. No image. */
-.doc-pages-section > * + * {
-    margin-top: var(--space-3);
-}
-
 .doc-pages {
     margin: 0;
     padding: 0;
@@ -326,11 +322,6 @@ a.doc-row:focus-visible {
     margin-top: var(--space-3);
 }
 
-/* "Pages": a sub-heading, not a page title. */
-.doc-manage__title {
-    font: 600 var(--step-h4) / 1.3 var(--font-body);
-}
-
 /* The deletion's kept heading takes focus when step 2 opens: announced, no ring (as the old panel title). */
 #delete-title:focus {
     outline: none;
@@ -340,12 +331,9 @@ a.doc-row:focus-visible {
 
 /*
  * The reading of the document, above its pages: the expiry notice, what the AI read (or why it couldn't), then the
- * problems. It reads at a glance because it is what the document is worth to the agent.
+ * problems. It reads at a glance because it is what the document is worth to the agent. The section rhythm is the
+ * shared .section's (`> * + *`).
  */
-.doc-reading > * + * {
-    margin-top: var(--space-3);
-}
-
 .doc-reading__intro {
     font-size: var(--step-hint);
 }

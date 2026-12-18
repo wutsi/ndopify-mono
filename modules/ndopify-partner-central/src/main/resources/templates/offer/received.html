@@ -56,7 +56,7 @@
                 </div>
             </div>
 
-            <th:block th:if="${received != null}">
+            <div class="stack" th:if="${received != null}">
                 <div class="alert alert--success alert--flash" role="status" tabindex="-1" th:if="${outcomeText}"
                      th:class="|alert alert--${outcomeStyle} alert--flash|"
                      th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-received-flash>
@@ -272,7 +272,8 @@
                      where the terms are out): the seller, the buyer, the buyer's agent — B, the seller's agent,
                      omitted. Each agent is a plain info-list row with the light-blue WhatsApp button, never the
                      boxed agent card. */-->
-                <section class="home-section offer-sheet" aria-labelledby="received-parties-title" data-received-parties>
+                <div class="section-list">
+                <section class="section offer-sheet" aria-labelledby="received-parties-title" data-received-parties>
                     <h2 id="received-parties-title">Les parties</h2>
                     <dl class="review review--reference">
                         <div class="review__item" th:each="party : ${received.parties}">
@@ -286,7 +287,7 @@
                 </section>
 
                 <!--/* The frozen sheet, in full amounts: this is the offer B transmits, not a card. */-->
-                <section class="home-section offer-sheet" aria-labelledby="received-terms-title" data-received-sheet
+                <section class="section offer-sheet" aria-labelledby="received-terms-title" data-received-sheet
                          th:if="${received.state != 'closed-by-acceptance'}">
                     <h2 id="received-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference">
@@ -304,13 +305,13 @@
                                             FCFA</span></th:block></span>
                         </li>
                     </ul>
-                    <p class="field__hint" th:if="${#lists.isEmpty(received.documents)}"
+                    <p class="section-empty" th:if="${#lists.isEmpty(received.documents)}"
                        data-received-no-documents>Aucun document annoncé.</p>
                 </section>
 
                 <!--/* #629: L'annonce always renders on B's page too: the listing's facts and asking figures
                      beside the offer's frozen terms, or the unavailable sentence when it can't be read. */-->
-                <section class="home-section offer-sheet" aria-labelledby="received-listing-title" data-received-listing>
+                <section class="section offer-sheet" aria-labelledby="received-listing-title" data-received-listing>
                     <h2 id="received-listing-title">L'annonce</h2>
                     <p class="field__hint" th:unless="${received.listing}" data-received-listing-unavailable>L'annonce n'est pas disponible pour le moment.</p>
                     <div class="offer-comparison" th:if="${received.listing}">
@@ -324,8 +325,9 @@
                         <p><a th:href="${received.listing.url}" data-received-listing-link>Voir l'annonce</a></p>
                     </div>
                 </section>
+                </div>
 
-            </th:block>
+            </div>
         </div>
     </main>
 </body>

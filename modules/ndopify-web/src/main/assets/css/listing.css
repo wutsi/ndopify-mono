@@ -46,7 +46,6 @@
   }
 }
 .listing__location { display: flex; align-items: center; gap: var(--space-md); margin: 0; }
-.listing__share[hidden] { display: none; }
 
 .badge {
   display: inline-flex;
@@ -159,14 +158,7 @@
    the note's own colour. Green on #f0fdf4 (8.3:1) and on #fef3c7 (7.8:1): AA. */
 .audit-note__check { color: var(--color-text-success); }
 
-.listing__section {
-  padding-block: var(--space-xl) 0;
-  margin-top: var(--space-xl);
-  border-top: 1px solid var(--color-border-default);
-  scroll-margin-top: 5rem;
-}
-.listing__section h2 { font-size: var(--h3-size); }
-.listing__section h3 { font-family: var(--font-body); font-size: 1rem; font-weight: 600; margin-bottom: var(--space-md); }
+/* In-page sections are the shared .section blocks (styles.css); no per-section spacing, border or heading override. */
 
 .spec-list {
   display: grid;
@@ -185,6 +177,7 @@
   grid-template-columns: 1fr;
   gap: var(--space-xl);
 }
+.amenities > div > * + * { margin-top: var(--space-sm); }
 @media (min-width: 640px) {
   .amenities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -231,7 +224,7 @@
 .price-card__status { margin-bottom: var(--space-md); }
 .price-card__price { margin-bottom: var(--space-lg); }
 .price-card__price strong { font-family: var(--font-heading); font-size: var(--h3-size); }
-.price-card__terms { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
+.price-card__terms { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: grid; gap: var(--space-sm); }
 .price-card__cta { width: 100%; }
 .price-card__ask { margin-top: var(--space-md); }
 .price-card__hint { font-size: 0.875rem; text-align: center; margin: var(--space-lg) auto 0; }
@@ -358,7 +351,6 @@
 .modal__close:hover { background: var(--surface-low); }
 .modal__close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .modal__body { overflow-y: auto; padding: var(--space-xl); }
-.modal__body[hidden] { display: none; }
 
 /* Compact on a phone: the whole form fits on the screen, without scrolling */
 .modal__body.interest-form { padding-block: var(--space-lg); }
@@ -475,7 +467,6 @@
   .chat__typing span { animation: none; }
 }
 .chat__suggestions { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-md); }
-.chat__suggestions[hidden] { display: none; }
 .chip {
   min-height: 44px;
   padding: var(--space-md) var(--space-lg);
@@ -533,7 +524,6 @@
   background: #040404;
   color: #ffffff;
 }
-.lightbox[hidden] { display: none; }
 .lightbox__bar {
   display: flex;
   justify-content: space-between;
@@ -590,7 +580,6 @@
 }
 .lightbox__btn:hover { background: rgba(255, 255, 255, 0.24); }
 .lightbox__btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #040404, 0 0 0 4px #ffffff; }
-.lightbox__btn[hidden] { display: none; }
 .lightbox__nav { position: absolute; top: 50%; transform: translateY(-50%); }
 .lightbox__nav--prev { left: clamp(0.5rem, 2vw, 2rem); }
 .lightbox__nav--next { right: clamp(0.5rem, 2vw, 2rem); }

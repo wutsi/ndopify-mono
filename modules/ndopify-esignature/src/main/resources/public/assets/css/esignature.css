@@ -160,12 +160,14 @@ h1 {
     font-size: var(--step-h1);
 }
 
+/* DESIGN.md › Sections: h2 is a section label (one size, --step-h3); h3 is a sub-block title (--step-h4). The
+   contract's legal HTML keeps its own scale (.contract h3 / h4); alert titles keep their body-size rule. */
 h2 {
-    font-size: var(--step-h2);
+    font-size: var(--step-h3);
 }
 
 h3 {
-    font-size: var(--step-h3);
+    font-size: var(--step-h4);
 }
 
 h4 {
@@ -289,14 +291,47 @@ a:hover {
     margin-top: var(--space-3);
 }
 
+/*
+ * Section block (DESIGN.md › Sections): a section has no margin, padding or border of its own; the gap between
+ * sections belongs to their .section-list container, so a [hidden] section leaves no gap and no separator. The
+ * direct-child rhythm stays (a flex column would stretch buttons and lone links to full width).
+ */
 .section {
-    margin-top: var(--space-6);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--color-border);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.section-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+/* The offer sheet (a page-level .section-list that starts below the header or an outcome alert) begins a step
+   below what precedes it; in block flow its margin collapses with the page header's bottom margin. */
+.column > .section-list {
+    margin-top: var(--space-4);
 }
 
 .section > * + * {
     margin-top: var(--space-3);
+}
+
+/* Empty state of a section (DESIGN.md › Sections; copy rule: patterns.md › Empty states): one light box. */
+.section-empty {
+    max-width: none;
+    padding: var(--space-4);
+    background: var(--color-surface-alt);
+    text-align: center;
+}
+
+.section-empty > * + * {
+    margin-top: var(--space-2);
+}
+
+.section-empty p {
+    margin-inline: auto;
 }
 
 .cta-row {
@@ -643,11 +678,7 @@ form.alert--warning > div > * + * {
     text-align: center;
 }
 
-/* #593: the terminal title reads at the h3 step so its outcome sentence fits one line on desktop. */
-.confirmation h2 {
-    font-size: var(--step-h3);
-}
-
+/* The terminal confirmation title is the page's h2 at the shared section-title step (--step-h3). */
 .confirmation p {
     margin-inline: auto;
     text-wrap: pretty;
@@ -936,19 +967,6 @@ h1.alert__title {
     font-size: var(--step-hint);
 }
 
-.offer-sheet {
-    margin-top: var(--space-4);
-}
-
-.offer-sheet h2 {
-    margin-bottom: var(--space-2);
-}
-
-.offer-sheet h3 {
-    margin-top: var(--space-4);
-    font-size: var(--step-h4);
-}
-
 .offer-sheet .review__value {
     font-variant-numeric: tabular-nums;
 }
@@ -993,10 +1011,6 @@ h1.alert__title {
 
 .sign-block > * + * {
     margin-top: var(--space-3);
-}
-
-.sign-block__title {
-    font-size: var(--step-h3);
 }
 
 /* #599: the buyer-signing section is the contract sign page's plain form, not a card; --space-4 is the page's

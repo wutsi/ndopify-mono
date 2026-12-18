@@ -209,4 +209,13 @@ class LouerTemplateTest {
 
         assertTrue(page.select("[href$=.html], [src$=.html]").isEmpty())
     }
+
+    @Test
+    fun `AC6 - the marketing bands are band blocks with no section band classes`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+        assertTrue(page.selectFirst("main .band") != null)
+        assertTrue(page.selectFirst("main .band--secondary") != null)
+        assertTrue(page.selectFirst(".band__head") != null)
+        assertTrue(page.select(".section--default, .section--secondary, .section__head").isEmpty())
+    }
 }

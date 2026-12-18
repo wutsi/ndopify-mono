@@ -127,10 +127,12 @@
                 </section>
 
                 <!--/* Another agent's listing: the agent who publishes it, never their customer. */-->
-                <section class="home-section" aria-labelledby="listing-agent-title" th:if="${l.agent != null}" data-listing-agent>
+                <div class="section-list" th:if="${l.agent != null}">
+                <section class="section" aria-labelledby="listing-agent-title" data-listing-agent>
                     <h2 id="listing-agent-title" class="visually-hidden">L'agent qui publie ce bien</h2>
                     <div th:replace="~{fragments/agent-card :: agentCard(${l.agent}, true)}"></div>
                 </section>
+                </div>
 
                 <div th:replace="~{:: flash}"></div>
 
@@ -168,9 +170,10 @@
                     </div>
                 </div>
 
+                <div class="section-list" th:if="${l.published != null}">
                 <!--/* The public words of the listing, once published. */-->
-                <section class="home-section" aria-labelledby="listing-about-title"
-                         th:if="${l.published != null and l.published.description != null}" data-listing-about>
+                <section class="section" aria-labelledby="listing-about-title"
+                         th:if="${l.published.description != null}" data-listing-about>
                     <h2 id="listing-about-title">À propos de ce bien</h2>
                     <div class="listing-description" th:text="${l.published.description}"></div>
                 </section>
@@ -180,8 +183,7 @@
                     position and the access directions are owner-only; a co-broker only gets the neighbourhood, the
                     public landmark and the "shared by the agent" note.
                 */-->
-                <section class="home-section" aria-labelledby="listing-details-title"
-                         th:if="${l.published != null}" data-listing-details>
+                <section class="section" aria-labelledby="listing-details-title" data-listing-details>
                     <h2 id="listing-details-title">Détails de la propriété</h2>
                     <th:block th:replace="~{fragments/listing-facts :: facts(${l.published.facts})}"></th:block>
                     <div class="listing-sheet" data-listing-sheet>
@@ -254,13 +256,15 @@
                         </section>
                     </div>
                 </section>
+                </div>
 
                 <!--/* The owner's audit trail: collapsed once published, open while the listing is being prepared. */-->
                 <details class="listing-verification" th:if="${!l.readOnly}" data-listing-verification
                          th:open="${l.published == null}"
                          th:attr="data-mode=${l.published == null ? 'edit' : 'published'}">
                     <summary>Vérification de l'annonce</summary>
-                    <section class="home-section" aria-labelledby="checklist-title">
+                    <div class="section-list">
+                    <section class="section" aria-labelledby="checklist-title">
                         <h2 id="checklist-title">Sections vérifiées</h2>
                         <p class="checklist__progress" th:text="${l.progress}" data-checklist-progress>1 sections sur 6 vérifiées</p>
                         <!--/* One row per section: to edit it while a draft, to view it (read-only) once sent. */-->
@@ -275,9 +279,11 @@
                             </li>
                         </ol>
                     </section>
+                    </div>
                 </details>
 
-                <section class="home-section listing-send" aria-label="Envoi de l'annonce" th:if="${l.editable}" data-listing-send>
+                <div class="section-list" th:if="${l.editable}">
+                <section class="section listing-send" aria-label="Envoi de l'annonce" data-listing-send>
                     <form method="post" th:action="@{/listings/{id}/verify(id=${l.id})}" data-listing-send-form>
                         <button type="submit" class="btn btn--primary btn--block" aria-describedby="listing-missing"
                                 th:attr="aria-disabled=${l.sendable} ? null : 'true'" data-listing-submit>Envoyer pour vérification</button>
@@ -285,6 +291,7 @@
                     <p class="listing-send__missing" id="listing-missing" tabindex="-1" th:text="${l.missing}"
                        data-listing-missing></p>
                 </section>
+                </div>
             </div>
         </div>
     </main>

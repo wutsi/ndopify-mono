@@ -105,9 +105,7 @@ img.proposal__avatar {
 
 .badge--state { background: var(--color-bg-secondary); color: var(--color-text-default); border-color: var(--color-border-default); }
 
-/* The answer, in the price card */
-.answer { border-top: 1px solid var(--color-border-default); padding-top: var(--space-xl); }
-.answer > p { margin: 0 0 var(--space-lg); }
+/* The answer, in the price card: a shared .section block in a .section-list (styles.css), no separator of its own. */
 .answer__question { font-weight: 600; }
 .answer__secondary { margin-top: var(--space-md); }
 .answer__status { display: flex; align-items: center; gap: var(--space-md); font-weight: 600; }

@@ -38,13 +38,18 @@
   --h3-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
   --h4-size: 1.2rem;
   --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  /* The shared DESIGN.md › Sections steps, on this site's responsive h* sizes */
+  --step-h3: var(--h3-size);
+  --step-h4: var(--h4-size);
 
   /* Spacing (DESIGN.md button scale) */
   --space-sm: 0.25rem;
   --space-md: 0.5rem;
   --space-lg: 0.75rem;
   --space-xl: 1.5rem;
-  /* Section rhythm (web-principles §5, not in DESIGN.md token set) */
+  /* The .section-list gap: a whole multiple of xl, as Partner Central's --space-5 */
+  --space-2xl: calc(var(--space-xl) * 2);
+  /* Marketing band rhythm (web-principles §5, not in DESIGN.md token set) */
   --space-section: clamp(3rem, 2rem + 6vw, 6rem);
 
   --radius-full: 30px;
@@ -71,12 +76,14 @@ h1, h2, h3, h4, legend {
   margin: 0 0 var(--space-lg);
 }
 h1 { font-size: var(--h1-size); }
-h2 { font-size: var(--h2-size); }
-h3 { font-size: var(--h3-size); }
-h4, legend { font-size: var(--h4-size); }
+/* DESIGN.md › Sections: h2 is a section label (one size, --step-h3); h3 is a sub-block title (Lora, --step-h4). */
+h2 { font-size: var(--step-h3); }
+h3 { font-size: var(--step-h4); }
+h4, legend { font-size: var(--step-h4); }
 
 p { margin: 0 0 1em; }
 img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
 /* var(--color-primary) on white is 4.1:1, below AA 4.5:1 for text — the documented
    DESIGN.md exception covers the primary button only; link/accent text uses the
    AA-compliant text-info token instead (same brand-blue family). */
@@ -99,15 +106,41 @@ a { color: var(--color-text-info); }
   padding-right: clamp(1rem, 5vw, 4rem);
 }
 .container--form { max-width: 48rem; }
-.section {
+/* Marketing band (DESIGN.md › Band): the full-bleed marketing blocks of the public site; their padding makes the
+   coloured band and their .band__head lead paragraph is the copy. Separate from the .section block below. */
+.band {
   padding: clamp(3rem, 2rem + 6vw, 6rem) clamp(1rem, 5vw, 4rem);
+  background: var(--color-bg-default);
 }
-.section--default { background: var(--color-bg-default); }
-.section--secondary { background: var(--color-bg-secondary); }
-.section__head { margin-bottom: var(--space-xl); }
-.section__head p { color: var(--color-text-default); }
+.band--secondary { background: var(--color-bg-secondary); }
+.band__head { margin-bottom: var(--space-xl); }
+.band__head p { color: var(--color-text-default); }
 /* A run of body copy (not a one-line lead) stops at a comfortable measure, as the FAQ and the callouts do */
-.section__head--prose { max-width: 48rem; }
+.band__head--prose { max-width: 48rem; }
+
+/* Section block (DESIGN.md › Sections): no margin, padding or border of its own; its .section-list supplies the gap
+   between sections, so a [hidden] section collapses cleanly. Inside a section the base heading and paragraph
+   margins are reset and the direct-child rhythm takes over, as in Partner Central. */
+.section {
+  scroll-margin-top: 5rem;
+}
+.section > * { margin-top: 0; margin-bottom: 0; }
+.section :where(h2, h3, h4, p) { margin-top: 0; margin-bottom: 0; }
+.section > * + * { margin-top: var(--space-lg); }
+.section-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xl);
+}
+/* Empty state of a section: one light box (DESIGN.md › Sections). */
+.section-empty {
+  max-width: none;
+  padding: var(--space-xl);
+  background: var(--surface-low);
+  text-align: center;
+}
+.section-empty > * + * { margin-top: var(--space-md); }
+.section-empty p { margin-inline: auto; }
 
 .visually-hidden {
   position: absolute;
@@ -496,7 +529,6 @@ table.compare tbody tr:nth-child(even) > * { background: var(--surface-low); }
 .faq-panel {
   padding-bottom: var(--space-xl);
 }
-.faq-panel[hidden] { display: none; }
 
 /* Forms (wizard) */
 .form-intro {
@@ -536,7 +568,6 @@ fieldset.step {
   padding: 0;
   margin: 0;
 }
-fieldset.step[hidden] { display: none; }
 fieldset.step h3 { margin-bottom: var(--space-xl); }
 
 .field { margin-bottom: var(--space-xl); }

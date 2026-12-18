@@ -213,8 +213,9 @@ class OfferFormTemplateTest {
         assertEquals("12", page.selectFirst("select#leaseTerm option[selected]")?.attr("value"))
         assertEquals("FCFA / mois", plain(page.selectFirst(".input-unit__suffix")))
 
-        assertEquals("Le bien", page.selectFirst("h2.offer-form__section-title")?.text())
-        assertTrue(plain(page.selectFirst(".offer-form__section-value"))!!.contains("Appartement · 2 chambres"))
+        val property = page.selectFirst("form[data-offer-form] .section-list > section.section")!!
+        assertEquals("Le bien", property.selectFirst("h2")?.text())
+        assertTrue(plain(property.selectFirst("p"))!!.contains("Appartement · 2 chambres"))
         assertNull(page.selectFirst("[data-offer-reference]"))
         assertNull(page.selectFirst("[data-offer-fixed]"))
         assertNull(page.selectFirst("select#matchId"))
@@ -246,7 +247,9 @@ class OfferFormTemplateTest {
     fun `the form titles its sections and shows each ask`() {
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))
 
-        assertEquals("Le bien", page.selectFirst("h2.offer-form__section-title")?.text())
+        val property = page.selectFirst("form[data-offer-form] .section-list > section.section")!!
+        assertEquals("Le bien", property.selectFirst("h2")?.text())
+        assertTrue(plain(property.selectFirst("p"))!!.contains("Appartement · 2 chambres"))
         assertEquals("Conditions de la location", page.selectFirst("fieldset legend")?.text())
         assertEquals("Documents", page.selectFirst("#offer-documents legend")?.text())
         assertEquals("Demandé : 300 000 FCFA / mois", plain(page.selectFirst("#rent-ask")))
@@ -302,6 +305,20 @@ class OfferFormTemplateTest {
         assertEquals(0, page.select("input[name=documentIds]").size)
         assertEquals("Documents", page.selectFirst("#offer-documents legend")?.text())
         assertFalse(page.selectFirst("#offer-documents")!!.hasAttr("aria-describedby"))
+    }
+
+    @Test
+    fun `AC5 - the offer form empty documents message is a section-empty box`() {
+        doReturn(emptyList<MandateDocument>()).whenever(documentClient).search(204)
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        val empty = page.selectFirst("[data-offer-no-documents]")!!
+        assertTrue(empty.hasClass("section-empty"))
+        assertEquals(
+            "Aucun document dans ce mandat : vous pouvez enregistrer l'offre, votre client présentera ses justificatifs au propriétaire.",
+            plain(empty),
+        )
     }
 
     @Test

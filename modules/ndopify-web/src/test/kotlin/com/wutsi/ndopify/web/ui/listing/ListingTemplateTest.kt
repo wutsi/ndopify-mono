@@ -682,4 +682,13 @@ class ListingTemplateTest {
         assertFalse(doc.selectFirst(".listing__content")!!.text().contains("salles de bains"))
         assertFalse(doc.selectFirst(".listing__content")!!.text().contains("parkings"))
     }
+
+    @Test
+    fun `AC7 - the listing sections are section blocks in one section list`() {
+        val page = render()
+        val list = page.selectFirst(".listing__content > .section-list")!!
+        assertTrue(list.select("section.section").isNotEmpty())
+        assertTrue(page.select(".listing__section").isEmpty())
+        assertEquals("section", page.selectFirst("#description-heading")?.parent()?.className())
+    }
 }

@@ -179,9 +179,79 @@ class BundledAssetsTest {
             "an above-ask delta reads in the success tone",
         )
         assertTrue(
-            Regex("\\[data-page=[\"']?offer-form[\"']?\\][^{]*\\.offer-form__section-title").containsMatchIn(css),
-            "the section titles stay scoped to the offer form",
+            Regex("\\[data-page=[\"']?offer-form[\"']?\\][^{]*\\.choices__legend").containsMatchIn(css),
+            "the offer form's fieldset legends stay scoped to the offer form",
         )
+        assertFalse(css.contains(".offer-form__section-title"))
+        assertFalse(css.contains(".offer-form__section-value"))
+    }
+
+    @Test
+    fun `AC1 - a section has no own spacing and its section list owns the gap`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val section = Regex("(?<![\\w.-])\\.section\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(
+            section.contains("margin:0") && section.contains("padding:0") && section.contains("border:0"),
+            "a section has no margin, padding or border of its own: $section",
+        )
+        val list = Regex("(?<![\\w.-])\\.section-list\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(
+            list.contains("display:flex") && list.contains("flex-direction:column") && list.contains("gap:var(--space-5)"),
+            "the section list owns the 3rem gap: $list",
+        )
+        assertTrue(css.contains(".section>*+*{margin-top:var(--space-3)}"), "the direct-child rhythm stays")
+        assertFalse(css.contains(".home-section"), "no .home-section rule remains")
+        assertFalse(
+            Regex("\\[data-page=[\"']?agent-home[\"']?\\]\\s*\\.home-section").containsMatchIn(css),
+            "no agent-home hidden-sibling workaround",
+        )
+        assertFalse(
+            Regex("\\[data-page=[\"']?agent[\"']?\\]\\s*\\.section\\s*\\{").containsMatchIn(css),
+            "no per-page section spacing override",
+        )
+    }
+
+    @Test
+    fun `AC3 - the section and sub-block headings share one scale`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val h2 = Regex("(?<![\\w.-])h2\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        val h3 = Regex("(?<![\\w.,-])h3(?:,[^{}]*)?\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(h2.contains("font-size:var(--step-h3)"), "h2 is the section label at --step-h3: $h2")
+        assertTrue(h3.contains("font-size:var(--step-h4)"), "h3 is the sub-block title at --step-h4: $h3")
+        listOf(
+            "\\[data-page=[\"']?agent[\"']?\\]\\s*\\.section\\s*>\\s*h2",
+            "\\[data-page=[\"']?agent-home[\"']?\\]\\s*\\.home-section\\s*>\\s*h2",
+            "\\.performance-card\\s*>\\s*h2",
+            "\\.listing-publication__title",
+            "\\.listing-verification\\s*>\\s*section\\s*>\\s*h2",
+            "\\.listing-sheet__block\\s*>\\s*h3",
+            "\\.offer-sheet h2",
+            "\\.offer-sheet h3",
+            "\\.visit-panel__title",
+            "\\.visit-form__title",
+            "\\.visit-group__title",
+            "\\.home-offers__title",
+            "\\.matches__group-title\\s*\\{",
+            "\\.offer-form__section-title",
+            "\\.doc-manage__title",
+            "body\\[data-page=[\"']?confirm-mandate[\"']?\\]\\s*\\[data-confirm-state\\]\\s*>\\s*h2",
+        ).forEach { selector ->
+            assertFalse(Regex(selector).containsMatchIn(css), "no heading override $selector")
+        }
+    }
+
+    @Test
+    fun `AC5 - one empty state box replaces assignments__empty`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val empty = Regex("(?<![\\w.-])\\.section-empty\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(
+            empty.contains("padding:var(--space-4)") &&
+                empty.contains("background:var(--color-surface-alt)") &&
+                empty.contains("text-align:center"),
+            "the empty box is the shared light box: $empty",
+        )
+        assertTrue(css.contains(".section-empty>*+*{margin-top:var(--space-2)}"), "its paragraphs keep a small rhythm")
+        assertFalse(css.contains(".assignments__empty"), "no .assignments__empty rule remains")
     }
 
     @Test
@@ -251,11 +321,9 @@ class BundledAssetsTest {
             ).containsMatchIn(css),
             "the confirmation H1 keeps at least the h3 step",
         )
-        assertTrue(
-            Regex(
-                "body\\[data-page=[\"']?confirm-mandate[\"']?\\] \\[data-confirm-state\\]>h2\\{[^}]*font-size:clamp\\(var\\(--step-h4\\),0?\\.95rem \\+ 1vw,var\\(--step-h3\\)\\)",
-            ).containsMatchIn(css),
-            "the state H2 takes the fluid h3-h4 scale",
+        assertFalse(
+            Regex("body\\[data-page=[\"']?confirm-mandate[\"']?\\] \\[data-confirm-state\\]>h2").containsMatchIn(css),
+            "the state H2 takes the shared section heading scale",
         )
         assertTrue(css.contains("--column: 34rem"), "the shared column token is unchanged")
         assertTrue(css.contains("--step-h1: clamp(1.25rem, 7.5vw - .25rem, 2.5rem)"), "the shared H1 token is unchanged")

@@ -64,6 +64,7 @@
                     </a>
                 </header>
 
+                <div class="section-list">
                 <section class="section" id="performance" aria-labelledby="performance-title">
                     <h2 id="performance-title" th:text="${profile.performance.heading}">Performance</h2>
                     <div class="stack" th:if="${profile.performance.unavailable}">
@@ -152,6 +153,7 @@
                     <h2 id="about-title">À propos</h2>
                     <p th:text="${profile.biography}">Démarcheur à Douala.</p>
                 </section>
+                </div>
             </article>
         </div>
     </main>

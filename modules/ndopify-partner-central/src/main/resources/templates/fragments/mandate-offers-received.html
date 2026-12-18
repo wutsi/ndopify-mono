@@ -9,7 +9,7 @@
   (`ReceivedOfferViews.byMatch`). "section" is the ReceivedOfferSectionView, "mandateId" the listing mandate's id; an
   unavailable read says so and is never "Aucune offre".
 */-->
-<section th:fragment="offers(section, mandateId)" class="home-section offers" aria-labelledby="offers-title"
+<section th:fragment="offers(section, mandateId)" class="section offers" aria-labelledby="offers-title"
          data-offers-received-section>
     <div class="section-head">
         <div class="section-head__title">
@@ -47,7 +47,7 @@
         </li>
     </ul>
 
-    <div class="assignments__empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
+    <div class="section-empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
          data-offers-received-empty>
         <p>Aucune offre reçue : ce mandat a été clôturé sans offre.</p>
     </div>

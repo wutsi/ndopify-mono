@@ -86,13 +86,6 @@
     margin-top: var(--space-3);
 }
 
-/* The type is a section heading, one step below the page's h1; it must fit a 170px card at 390px. */
-.performance-card > h2 {
-    font-size: var(--step-h4);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
 /* A rate leads its count line (rates and their counts never stand alone on the full page). */
 .performance-value {
     display: block;

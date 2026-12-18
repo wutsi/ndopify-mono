@@ -113,11 +113,10 @@
                 </div>
             </div>
 
-            <section class="home-section" aria-labelledby="assignments-title" data-assignments-section
+            <div class="section-list">
+            <section class="section" aria-labelledby="assignments-title" data-assignments-section
                      th:if="${assignments != null and (!#lists.isEmpty(assignments) or assignmentsUnavailable or assignment != null)}">
                 <h2 id="assignments-title">Mandats proposés</h2>
-                <p th:unless="${#lists.isEmpty(assignments)}">Mandat exclusif : acceptez ou refusez avant la fin du
-                    délai.</p>
                 <p class="visually-hidden" role="status" data-assignments-status></p>
 
                 <th:block th:switch="${assignment}">
@@ -236,11 +235,11 @@
                  Reçues carries only ended outcomes that reached the listing's agent (owner-stage expiry, owner refusal,
                  competing closure, ended accepted deal); buyer refusal, withdrawal and buyer-stage expiry stay in
                  Envoyées; own inventory appears once in Envoyées. "liveOfferCount" counts every card shown.
-                 #732: the intro copy follows "endedDays" (the configured days, mirroring the server's window). */-->
-            <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section
+                 #743: the section has no intro paragraph; "endedDays" still bounds the ended mandates and visits
+                 window, while offers follow the server's window. */-->
+            <section class="section" aria-labelledby="home-offers-title" data-home-offers-section
                      th:if="${offers != null and (offers.unavailable or !offers.empty)}">
                 <h2 id="home-offers-title">Offres</h2>
-                <p th:text="|Les négociations reçues et envoyées. Les offres terminées restent visibles ${endedDays} jours après leur fin.|">Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur fin.</p>
 
                 <p class="alert alert--error" role="alert" th:if="${offers.unavailable}" data-home-offers-unavailable>Les offres sont indisponibles pour le moment. Rechargez la page.</p>
 
@@ -273,7 +272,7 @@
                     </ul>
                 </div>
             </section>
-            <section class="home-section" aria-labelledby="visits-title" data-visits-section th:if="${visits != null}">
+            <section class="section" aria-labelledby="visits-title" data-visits-section th:if="${visits != null}">
                 <h2 id="visits-title">Visites</h2>
 
                 <div class="alert alert--warning" th:if="${visits.unavailable}" data-visits-unavailable>
@@ -377,24 +376,22 @@
                     </ul>
                 </div>
 
-                <p class="assignments__empty" data-visits-empty
+                <p class="section-empty" data-visits-empty
                    th:if="${#lists.isEmpty(visits.requested) and #lists.isEmpty(visits.upcoming) and #lists.isEmpty(visits.expired) and #lists.isEmpty(visits.completed) and !visits.unavailable}">
                     Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.</p>
             </section>
-            <section class="home-section listing-visits" aria-labelledby="co-brokerage-visits-title"
+            <section class="section listing-visits" aria-labelledby="co-brokerage-visits-title"
                      th:if="${!#lists.isEmpty(coBrokerageVisits)}" data-co-brokerage-visits>
                 <h2 id="co-brokerage-visits-title">Visites d'autres agents</h2>
-                <p>Un autre agent organise ces visites de votre bien : vous accueillez l'agent et son client sur place.</p>
                 <ul>
                     <th:block th:each="v : ${coBrokerageVisits}">
                         <li th:replace="~{fragments/co-brokerage-visit :: coBrokerageVisit(${v})}"></li>
                     </th:block>
                 </ul>
             </section>
-            <section class="home-section" aria-labelledby="mandates-title" th:if="${mandates != null}"
+            <section class="section" aria-labelledby="mandates-title" th:if="${mandates != null}"
                      data-mandates-section>
                 <h2 id="mandates-title">Mes mandats</h2>
-                <p>Vos mandats, de l'approbation à la fermeture.</p>
 
                 <div class="alert alert--warning" th:if="${mandatesUnavailable}" data-mandates-unavailable>
                     <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -428,13 +425,13 @@
                     </ul>
                 </div>
 
-                <p class="assignments__empty" data-mandates-empty
+                <p class="section-empty" data-mandates-empty
                    th:attr="hidden=${#lists.isEmpty(mandates) and #lists.isEmpty(endedMandates) and !mandatesUnavailable} ? null : 'hidden'">
                     Aucun mandat en cours : acceptez-en un pour le retrouver ici.
                 </p>
             </section>
 
-            <section class="home-section" aria-labelledby="profile-title" th:if="${photoMissing or biographyMissing or saved != null}"
+            <section class="section" aria-labelledby="profile-title" th:if="${photoMissing or biographyMissing or saved != null}"
                      data-profile>
                 <h2 id="profile-title" class="visually-hidden">Mon profil</h2>
                 <div class="alert alert--success" role="status" th:if="${saved}" data-profile-saved>
@@ -459,6 +456,7 @@
                     </div>
                 </div>
             </section>
+            </div>
         </div>
     </main>
 </body>

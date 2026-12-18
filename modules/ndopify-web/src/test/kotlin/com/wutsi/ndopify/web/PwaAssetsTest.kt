@@ -28,6 +28,8 @@ class PwaAssetsTest {
         assertFalse(html.contains("<script src="), "scripts must be inline")
         assertFalse(html.contains("rel=\"stylesheet\""), "styles must be inline")
         assertFalse(html.contains("status=online"), "the prototype's review-only branch is dropped")
+        assertFalse(html.contains("section--default"), "the old section modifier is gone")
+        assertTrue(html.contains("class=\"band\""), "the offline page uses the band shell")
     }
 
     @Test

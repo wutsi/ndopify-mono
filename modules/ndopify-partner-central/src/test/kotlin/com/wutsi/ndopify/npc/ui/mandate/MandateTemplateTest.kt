@@ -460,6 +460,7 @@ class MandateTemplateTest {
             "Aucune annonce : créez-la pour proposer le bien aux clients.",
             section.selectFirst("[data-listing-empty]")?.text(),
         )
+        assertTrue(section.selectFirst("[data-listing-empty]")!!.hasClass("section-empty"))
         val form = section.selectFirst("form[data-listing-create-form]")!!
         assertEquals("/mandates/201/listing", form.attr("action"))
         assertEquals("post", form.attr("method"))
@@ -806,7 +807,6 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("[data-listing-proposals]")!!
         assertEquals("Suivi des correspondances", section.selectFirst("h2")?.text())
-        assertEquals("Les visites à confirmer d'abord.", section.selectFirst("p")?.text())
         assertEquals(
             listOf("Client d'un autre agent", "Sandrine Eboa", "Carine Ndongo", "Sandrine Eboa"),
             section.select("[data-proposal-client]").map { it.text() },
@@ -835,7 +835,42 @@ class MandateTemplateTest {
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
         // #632: after the progress, before the search's Suivi and the terms
         val above = section.previousElementSiblings().first { it.tagName() == "section" }
-        assertEquals("mandate-progress", above.className(), above.outerHtml())
+        assertEquals("section mandate-progress", above.className(), above.outerHtml())
+    }
+
+    @Test
+    fun `AC4 - the listing proposals section has no intro paragraph`() {
+        publishedListing()
+        val section = render(APPROVED.copy(mandateType = MandateType.LISTING))
+            .selectFirst("[data-listing-proposals]")!!
+        assertEquals("Suivi des correspondances", section.selectFirst("h2")?.text())
+        assertFalse(section.text().contains("Les visites à confirmer d'abord."))
+    }
+
+    @Test
+    fun `AC2 - the mandate sections are section blocks in one section list`() {
+        publishedListing()
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+
+        assertTrue(page.select("[data-mandate] > .section-list > section.section").isNotEmpty())
+        assertTrue(page.select(".home-section").isEmpty())
+        assertTrue(page.selectFirst("section.mandate-progress")!!.hasClass("section"))
+        assertTrue(page.selectFirst("[data-documents]")!!.parent()!!.hasClass("section-list"))
+        assertTrue(page.selectFirst("[data-listing-section]")!!.hasClass("section"))
+    }
+
+    @Test
+    fun `AC5 - the mandate empty states are section-empty boxes`() {
+        withMatches()
+        doReturn(mapOf(201L to MandateStats(201))).whenever(mandateClient).stats(listOf(201))
+        val page = render(APPROVED)
+
+        val empty = page.selectFirst("[data-match-empty]")!!
+        assertTrue(empty.hasClass("section-empty"))
+        assertEquals(
+            "Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail.",
+            plain(empty),
+        )
     }
 
     @Test
@@ -968,6 +1003,7 @@ class MandateTemplateTest {
         val section = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-proposals]")!!
 
         assertNotNull(section.selectFirst("[data-proposals-empty]"))
+        assertTrue(section.selectFirst("[data-proposals-empty]")!!.hasClass("section-empty"))
         assertEquals(
             "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.",
             plain(section.selectFirst("[data-proposals-empty]")),
@@ -985,6 +1021,7 @@ class MandateTemplateTest {
         val section = render(APPROVED.copy(mandateType = MandateType.LISTING))
             .selectFirst("[data-listing-proposals]")!!
 
+        assertTrue(section.selectFirst("[data-proposals-empty]")!!.hasClass("section-empty"))
         assertEquals(
             "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.",
             plain(section.selectFirst("[data-proposals-empty]")),
@@ -1354,7 +1391,10 @@ class MandateTemplateTest {
         assertEquals("visually-hidden", page.selectFirst("#contact-title")?.className()) // For screen readers only
         // Right under the title, above the progress
         val contact = page.selectFirst("section[aria-labelledby=contact-title]")!!
-        assertEquals("mandate-progress", contact.nextElementSiblings().first { it.tagName() == "section" }.className())
+        assertEquals(
+            "section mandate-progress",
+            contact.nextElementSiblings().first { it.tagName() == "section" }.className(),
+        )
         assertNull(page.selectFirst(".contact-person"))
         assertEquals("Client", card.selectFirst("[data-contact-role]")?.text())
         assertEquals("Ray Sponsible", card.selectFirst("[data-contact=name]")?.text())
@@ -3059,6 +3099,7 @@ class MandateTemplateTest {
         val section = render(get("/mandates/201")).selectFirst("[data-documents]")!!
 
         val empty = section.selectFirst("[data-documents-empty]")!!
+        assertTrue(empty.hasClass("section-empty"))
         assertNull(empty.selectFirst("[data-documents-empty-state]"))
         assertTrue(empty.selectFirst("[data-documents-empty-hint]")!!.text().contains("bulletin de paie"))
         assertNull(section.selectFirst("[data-documents-list]"))
@@ -3074,6 +3115,7 @@ class MandateTemplateTest {
         doReturn(emptyList<MandateDocument>()).whenever(documentClient).search(201)
 
         val empty = render(get("/mandates/201")).selectFirst("[data-documents-empty]")!!
+        assertTrue(empty.hasClass("section-empty"))
 
         assertEquals("Aucun document pour ce mandat.", empty.selectFirst("[data-documents-empty-state]")?.text())
         assertNull(empty.selectFirst("[data-documents-empty-hint]"))
@@ -3909,6 +3951,7 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-offers-received-section]")!!
+        assertTrue(section.selectFirst("[data-offers-received-empty]")!!.hasClass("section-empty"))
         assertEquals(
             "Aucune offre reçue : ce mandat a été clôturé sans offre.",
             plain(section.selectFirst("[data-offers-received-empty]")),
@@ -4096,6 +4139,7 @@ class MandateTemplateTest {
 
         endedListing(MandateStatus.CLOSED, ListingStatus.RENTED, emptyList())
         val empty = render(get("/mandates/201")).selectFirst("[data-listing-proposals]")!!
+        assertTrue(empty.selectFirst("[data-proposals-empty]")!!.hasClass("section-empty"))
         assertEquals(
             "Ce mandat s'est terminé sans proposition acceptée ou refusée.",
             plain(empty.selectFirst("[data-proposals-empty]")),

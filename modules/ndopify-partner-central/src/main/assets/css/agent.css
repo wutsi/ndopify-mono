@@ -7,23 +7,6 @@
     margin-bottom: var(--space-2);
 }
 
-/* Tighter than the shared .section rhythm: a profile is two short blocks, not a home feed. */
-[data-page="agent"] .section {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-}
-
-/* The agent's name leads; the section titles support it (the shared h2 is nearly as large as the h1). */
-[data-page="agent"] .section > h2 {
-    font-size: var(--step-h4);
-}
-
-@media (min-width: 640px) {
-    [data-page="agent"] .section > h2 {
-        font-size: var(--step-h3);
-    }
-}
-
 .agent-back a {
     display: inline-flex;
     align-items: center;
@@ -31,8 +14,10 @@
     font-weight: 600;
 }
 
-/* A compact identity card: avatar left, name/meta/since right, sectors under them, the action last. */
+/* The agent's name leads; the sections below it follow the shared .section-list rhythm. A compact identity card:
+   avatar left, name/meta/since right, sectors under them, the action last. */
 .agent-hero {
+    margin-bottom: var(--space-5);
     display: grid;
     grid-template-columns: 4.5rem minmax(0, 1fr);
     column-gap: var(--space-3);

@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.web
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -47,6 +48,66 @@ class BundledAssetsTest {
     @Test
     fun jsBundleRegistersTheServiceWorker() {
         assertTrue(resource("public/assets/dist/app.min.js").contains("serviceWorker"))
+    }
+
+    @Test
+    fun `AC1 - a section has no own spacing and its section list owns the gap`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val section = Regex("(?<![\\w.-])\\.section\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertFalse(section.contains("padding:"), "no section padding: $section")
+        assertFalse(section.contains("border"), "no section border: $section")
+        val list = Regex("(?<![\\w.-])\\.section-list\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(
+            list.contains("display:flex") && list.contains("flex-direction:column") && list.contains("gap:var(--space-2xl)"),
+            "the section list owns the 3rem gap: $list",
+        )
+        assertTrue(css.contains(".section>*+*{margin-top:var(--space-lg)}"), "the direct-child rhythm is space-lg")
+        assertTrue(css.contains("[hidden]{display:none!important}"), "the global hidden rule ships")
+        assertFalse(css.contains(".listing__section"), "no .listing__section rule remains")
+        assertFalse(css.contains(".visit-block"), "no .visit-block rule remains")
+    }
+
+    @Test
+    fun `AC3 - the section and sub-block headings share one scale`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val h2 = Regex("(?<![\\w.-])h2\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        val h3 = Regex("(?<![\\w.,-])h3(?:,[^{}]*)?\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(h2.contains("font-size:var(--step-h3)"), "h2 at --step-h3: $h2")
+        assertTrue(h3.contains("font-size:var(--step-h4)"), "h3 at --step-h4: $h3")
+        listOf(".listing__section h2", ".listing__section h3", ".visit-state h2", ".visit-block h3").forEach {
+            assertFalse(css.contains(it), "no override $it")
+        }
+    }
+
+    @Test
+    fun `AC6 - the marketing bands are renamed band and keep their look`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val band = Regex("(?<![\\w.-])\\.band\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(band.contains("padding:clamp("), "the band keeps its full-bleed padding: $band")
+        assertTrue(band.contains("background:var(--color-bg-default)"), "the default band stays white")
+        assertTrue(css.contains(".band--secondary{background:var(--color-bg-secondary)}"))
+        assertTrue(css.contains(".band__head{margin-bottom:var(--space-xl)}"))
+        assertTrue(css.contains(".band__head--prose{max-width:48rem}"))
+        listOf(".section--default", ".section--secondary", ".section__head").forEach {
+            assertFalse(css.contains(it), "no band rule keeps the old name $it")
+        }
+    }
+
+    @Test
+    fun `AC7 - the empty box and in-page section rules are ported`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val empty = Regex("(?<![\\w.-])\\.section-empty\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(
+            empty.contains("padding:var(--space-xl)") &&
+                empty.contains("background:var(--surface-low)") &&
+                empty.contains("text-align:center"),
+            "the empty box is the shared light box: $empty",
+        )
+        assertTrue(css.contains(".section-empty>*+*{margin-top:var(--space-md)}"))
+        assertFalse(Regex("(?<![\\w.-])\\.answer\\{[^}]*border-top").containsMatchIn(css), "the answer has no border-top")
+        val terms = Regex("(?<![\\w.-])\\.price-card__terms\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(terms.contains("margin:0 0 var(--space-xl)"), "the price card terms keeps the answer spacing: $terms")
+        assertTrue(css.contains(".visit-state .check-list .icon{color:var(--color-text-info)}"))
     }
 
     private fun resource(path: String): String =

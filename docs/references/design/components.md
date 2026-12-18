@@ -239,6 +239,48 @@ Established implementation pattern (not specified in the source doc):
 - **Below `768px`:** the list moves into the drawer opened by the `.nav-toggle` button; the desktop pill styling does
   not apply there.
 
+## Sections
+
+One section block across Partner Central, the e-signature portal and ndopify-web (established pattern; #743).
+
+- **Container:** a page's sections live in a `.section-list` (`display: flex; flex-direction: column; gap: var(--space-5)`
+  in Partner Central and the e-signature portal, `--space-2xl` = `calc(var(--space-xl) * 2)` in ndopify-web, both 3 rem).
+  The list owns the gap; a `.section` has no margin, padding or border of its own, so a `[hidden]` section collapses
+  and leaves no gap or separator. Every app keeps `[hidden] { display: none !important; }`. Nested sections (the
+  listing verification checklist) use a nested `.section-list`.
+- **Inside a section:** the direct-child rhythm stays (`> * + *` is `--space-3` in Partner Central and the e-signature
+  portal, `--space-lg` in ndopify-web); not a flex column, which would stretch buttons and lone links to full width. In
+  ndopify-web the base heading and paragraph margins are reset inside a section so it reads like Partner Central's.
+- **Headings:** `h2` is a section title, a label: one size, `--step-h3`, set once in the base styles (ndopify-web
+  aliases `--step-h3` to its responsive `--h3-size`). `h3` is a sub-block title: Lora at `--step-h4` in all three apps.
+  No page overrides a section's h2/h3. Alert titles (`h1.alert__title`, `h2.alert__title`) keep their body-size rule;
+  the e-signature contract's legal HTML (`.contract h3` / `h4`) keeps its own scale.
+- **No intro paragraph:** the content starts under the h2; an explanation belongs in the empty state or a field hint.
+  State panels (`.mandate-panel`, `.visit-panel`, `.visit-state`) are the exception: their paragraph is the content.
+- **Empty state (`.section-empty`):** one light box — light surface fill (`--surface-low` / `--color-surface-alt`),
+  `--space-4`-scale inset (`--space-xl` on ndopify-web), centred text, existing tokens. The copy rule is
+  [*Empty states*](patterns.md#empty-states); a fragment's own empty label (`.match-fragment--empty`) is not a section
+  empty state.
+- **Where:** Partner Central's page sections (home, mandate, offer, listing, agent, login, performance, documents),
+  the e-signature offer sheet, and ndopify-web's in-page listing, match (including the answer block) and visit
+  sections. The visit state panels keep their own panel box and paragraph. The offer form's *Le bien* block and the
+  document page's *Données lues* / *Pages* blocks are `.section` blocks in a `.section-list`, not exceptions.
+
+## Band
+
+The full-bleed marketing band of ndopify-web (established pattern, out of the Sections rule; #743). Partner Central
+and the e-signature portal have no band.
+
+- **Anatomy:** `<section class="band">` or `<section class="band band--secondary">`, with its content in a `.container`
+  and an optional `.band__head` (`.band__head--prose` for a run of body copy) holding the band's h2 and lead paragraph.
+- **Look:** `.band` keeps the marketing band padding (`clamp(3rem, 2rem + 6vw, 6rem)` block,
+  `clamp(1rem, 5vw, 4rem)` inline) and the default white background; `.band--secondary` paints the pale blue
+  `background-secondary`; `.band__head` keeps its spacing below the heading and its lead paragraphs' base copy and
+  margins unchanged.
+- **Not a section:** a band carries no `.section-list` gap and no `.section-empty`; it is not renamed `.section` so
+  that `.section` / `.section-list` mean the shared section block across the three apps. Its headings follow the
+  global heading scale (`h2` = `--step-h3`).
+
 ## Not yet specified
 
 The source doc does not define Tabs — don't invent styling for them; flag them as missing if needed before the

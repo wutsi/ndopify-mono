@@ -6,7 +6,7 @@
 <th:block th:replace="~{fragments/site-header :: header(@{/login}, false)}"></th:block>
 <main class="page" id="main">
     <!--/* Step 1: e-mail (POST /login) */-->
-    <section aria-labelledby="email-title" class="column" data-step="email" th:if="${step == 'email'}">
+    <section aria-labelledby="email-title" class="column stack" data-step="email" th:if="${step == 'email'}">
         <div class="page-intro">
             <h1 id="email-title">Espace partenaires</h1>
             <p>Connectez-vous avec votre adresse email. Nouveau chez Ndopify&nbsp;? Saisissez-la aussi&nbsp;:
@@ -36,14 +36,16 @@
             </button>
         </form>
 
-        <section aria-labelledby="join-title" class="section">
-            <h2 id="join-title" tabindex="-1">Rejoindre Ndopify</h2>
-            <p>Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat. Les contacts des
-                bailleurs restent masqués&nbsp;: personne ne peut vous&nbsp;contourner.</p>
-            <div class="cta-row">
-                <a class="btn btn--secondary" th:href="@{/join}">Rejoindre Ndopify</a>
-            </div>
-        </section>
+        <div class="section-list">
+            <section aria-labelledby="join-title" class="section">
+                <h2 id="join-title" tabindex="-1">Rejoindre Ndopify</h2>
+                <p>Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat. Les contacts des
+                    bailleurs restent masqués&nbsp;: personne ne peut vous&nbsp;contourner.</p>
+                <div class="cta-row">
+                    <a class="btn btn--secondary" th:href="@{/join}">Rejoindre Ndopify</a>
+                </div>
+            </section>
+        </div>
     </section>
 
     <!--/* Step 2: code (POST /login/verify) — only rendered while a sign-in is pending in the session */-->

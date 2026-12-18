@@ -170,7 +170,7 @@
                     </div>
                 </div>
                 <section class="sign-block" aria-labelledby="buyer-proof-title" th:if="${view.signature != null}" data-signature-proof>
-                    <h2 class="sign-block__title" id="buyer-proof-title">Votre signature</h2>
+                    <h2 id="buyer-proof-title">Votre signature</h2>
                     <div class="signature-qr">
                         <a class="signature-qr__code" th:if="${view.signature.qrCodeUrl != null}"
                            th:href="${view.signature.verifyUrl}"><img th:src="${view.signature.qrCodeUrl}" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
@@ -194,7 +194,7 @@
                     </div>
                 </div>
                 <section class="sign-block" aria-labelledby="owner-proof-title" th:if="${view.signature != null}" data-owner-proof>
-                    <h2 class="sign-block__title" id="owner-proof-title">Votre signature</h2>
+                    <h2 id="owner-proof-title">Votre signature</h2>
                     <div class="signature-qr">
                         <a class="signature-qr__code" th:if="${view.signature.qrCodeUrl != null}"
                            th:href="${view.signature.verifyUrl}"><img th:src="${view.signature.qrCodeUrl}" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
@@ -247,7 +247,8 @@
             </div>
 
             <!--/* ===== The frozen conditions: on the answer steps and below the signatures ===== */-->
-            <section class="offer-sheet" th:if="${showsOffer}" aria-labelledby="customer-terms" data-offer-sheet>
+            <div class="section-list" th:if="${showsOffer}">
+            <section class="section offer-sheet" th:if="${showsOffer}" aria-labelledby="customer-terms" data-offer-sheet>
                 <h2 id="customer-terms">Conditions de l'offre</h2>
                 <dl class="review review--reference">
                     <div class="review__item" th:each="term : ${view.terms}">
@@ -267,11 +268,12 @@
                         </li>
                     </ul>
                 </th:block>
-                <p class="field__hint" th:if="${#lists.isEmpty(view.documents)}" data-offer-no-documents>Aucun document
+                <p class="section-empty" th:if="${#lists.isEmpty(view.documents)}" data-offer-no-documents>Aucun document
                     annoncé.</p>
                 <p class="field__hint" th:text="${view.sale} ? 'Cette offre est un document de négociation, pas un contrat de vente.' : 'Cette offre est un document de négociation, pas un contrat de bail.'">Cette
                     offre est un document de négociation, pas un contrat de bail.</p>
             </section>
+            </div>
 
             <!--/* ===== The owner's decision. One form, two submits; both wait for the box (esignature.js) ===== */-->
             <form th:if="${view.step == 'owner-review'}" class="sign-block" method="post" novalidate

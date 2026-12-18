@@ -189,6 +189,8 @@ prototype or a stylesheet — resolves to that heading's row below.
 | [Listing card](docs/references/design/components.md#listing-card) | `components.md` |
 | [Activity line](docs/references/design/components.md#activity-line) | `components.md` |
 | [Navigation](docs/references/design/components.md#navigation) | `components.md` |
+| [Sections](docs/references/design/components.md#sections) | `components.md` |
+| [Band](docs/references/design/components.md#band) | `components.md` |
 | [Not yet specified](docs/references/design/components.md#not-yet-specified) | `components.md` |
 | [Destructive actions](docs/references/design/patterns.md#destructive-actions) | `patterns.md` |
 | [Danger zone (placement)](docs/references/design/patterns.md#danger-zone-placement) | `patterns.md` |
