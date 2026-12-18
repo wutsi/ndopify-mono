@@ -12,9 +12,9 @@ import org.springframework.transaction.event.TransactionalEventListener
 
 /**
  * Registers a customer's interest in a listing on the search it already has ([ExistingSearchInterestEvent]), once the
- * creation is committed. A trusted request gets the match of the pair ACCEPTED, its agent's message and, for an
- * approved search, its proposal; an untrusted one gets the pair PROPOSED and the customer's proposal e-mail, nothing
- * for its agent.
+ * creation is committed. A trusted request gets the match of the pair ACCEPTED and its booking-link e-mail (the
+ * 24-hour interest nudge tells the agent later when no visit is booked); an untrusted one gets the pair PROPOSED and
+ * the customer's proposal e-mail, nothing for its agent.
  *
  * Runs on an executor thread once the creation is committed, so a failure never fails, nor rolls back, the customer's
  * request: it's only logged. That thread has no request: the tenant and a logger are set on it for the duration of the
