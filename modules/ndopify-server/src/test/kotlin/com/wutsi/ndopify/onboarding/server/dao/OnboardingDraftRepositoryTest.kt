@@ -124,6 +124,23 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `find by modified at before never returns another tenant's old draft`() {
+        val old = Date(1000L * 60 * 60 * 24 * 30) // 1970-01-31
+        TenantContext.set(2L)
+        transactionTemplate.execute {
+            dao.save(OnboardingDraftEntity(agentId = 90, modifiedAt = old))
+        }
+        TenantContext.set(TENANT_ID)
+        transactionTemplate.execute {
+            dao.save(OnboardingDraftEntity(agentId = 20, modifiedAt = old))
+        }
+
+        val expired = transactionTemplate.execute { dao.findByModifiedAtBefore(Date()) }
+
+        assertEquals(listOf(20L), expired?.map { it.agentId })
+    }
+
+    @Test
     fun `find by modified at before returns only older rows`() {
         TenantContext.set(TENANT_ID)
         val old = Date(1000L * 60 * 60 * 24 * 30) // 1970-01-31
