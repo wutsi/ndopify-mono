@@ -155,9 +155,11 @@ interface MatchRepository : CrudRepository<MatchEntity, Long>, JpaSpecificationE
     )
     fun existsOpenVisit(@Param("matchId") matchId: Long, @Param("statuses") statuses: Collection<VisitStatus>): Boolean
 
-    // The accepted matches whose agent wasn't nudged yet and still has no visit (MatchVisitAgentNudgeService)
+    // The accepted matches whose agent wasn't nudged yet and still has no visit (MatchVisitAgentNudgeService). Public-page
+    // likes (`interestAt`) are excluded: MatchInterestNudgeService nudges them once at 24 h.
     @Query(
         "SELECT m FROM MatchEntity m WHERE m.status = :status AND m.agentVisitNudgedAt IS NULL " +
+            "AND m.interestAt IS NULL " +
             "AND m.answeredAt <= :before AND m.mandate.status = :mandateStatus " +
             "AND m.listing.status = :listingStatus " +
             "AND NOT EXISTS (SELECT v.id FROM VisitEntity v WHERE v.matchId = m.id AND v.status IN :visitStatuses) " +
@@ -170,5 +172,42 @@ interface MatchRepository : CrudRepository<MatchEntity, Long>, JpaSpecificationE
         @Param("listingStatus") listingStatus: ListingStatus,
         @Param("visitStatuses") visitStatuses: Collection<VisitStatus>,
         page: Pageable,
+    ): List<MatchEntity>
+
+    /**
+     * The search mandates with at least one public-page like (accepted with `interestAt`) still un-nudged, whose
+     * oldest un-nudged like was answered at most at [before], and whose mandate is [mandateStatus] and listing
+     * [listingStatus]; a visit of any status on a liked match excludes that match, and a search with none left is not
+     * returned. One row per mandate, oldest due first, bounded by [page] (MatchInterestNudgeService).
+     */
+    @Query(
+        "SELECT m.mandate.id FROM MatchEntity m WHERE m.status = :status " +
+            "AND m.interestAt IS NOT NULL AND m.agentVisitNudgedAt IS NULL AND m.answeredAt <= :before " +
+            "AND m.mandate.status = :mandateStatus AND m.listing.status = :listingStatus " +
+            "AND NOT EXISTS (SELECT v.id FROM VisitEntity v WHERE v.matchId = m.id) " +
+            "GROUP BY m.mandate.id ORDER BY MIN(m.answeredAt) ASC, m.mandate.id ASC"
+    )
+    fun findInterestNudgeMandateIds(
+        @Param("status") status: MatchStatus,
+        @Param("before") before: Date,
+        @Param("mandateStatus") mandateStatus: MandateStatus,
+        @Param("listingStatus") listingStatus: ListingStatus,
+        page: Pageable,
+    ): List<Long>
+
+    // Every still-pending unvisited public-page like of one search, in one go, for the grouped nudge
+    // (MatchInterestNudgeService). Any visit status excludes the match; never OPEN_VISIT_STATUSES.
+    @Query(
+        "SELECT m FROM MatchEntity m WHERE m.mandate.id = :mandateId AND m.status = :status " +
+            "AND m.interestAt IS NOT NULL AND m.agentVisitNudgedAt IS NULL " +
+            "AND m.mandate.status = :mandateStatus AND m.listing.status = :listingStatus " +
+            "AND NOT EXISTS (SELECT v.id FROM VisitEntity v WHERE v.matchId = m.id) " +
+            "ORDER BY m.answeredAt ASC, m.id ASC"
+    )
+    fun findInterestNudgeByMandate(
+        @Param("mandateId") mandateId: Long,
+        @Param("status") status: MatchStatus,
+        @Param("mandateStatus") mandateStatus: MandateStatus,
+        @Param("listingStatus") listingStatus: ListingStatus,
     ): List<MatchEntity>
 }
