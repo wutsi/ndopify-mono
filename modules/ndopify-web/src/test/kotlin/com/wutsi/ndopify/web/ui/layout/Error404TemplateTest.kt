@@ -69,4 +69,11 @@ class Error404TemplateTest {
             page.selectFirst(".site-footer small")?.text(),
         )
     }
+
+    @Test
+    fun `AC6 - the shell is a band block with no section band class`() {
+        val page = render()
+        assertNotNull(page.selectFirst("main > .band"))
+        assertTrue(page.select(".section--default").isEmpty())
+    }
 }

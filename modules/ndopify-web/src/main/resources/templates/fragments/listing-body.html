@@ -3,6 +3,9 @@
 <!--/*
   A listing's body, shared by listing.html (the public page) and match.html (a match proposed to a customer). `listing`
   is a ListingPage: every text comes formatted, a section the listing has nothing for is left out.
+  `intro(listing)` is the key facts and the audit note (the enclosing `agent` names who visited the property, "Un agent"
+  without it), `sections(listing, agent)` the five sections, and `content(listing, agent)` both, the sections in one
+  .section-list.
 */-->
 <body>
 
@@ -49,10 +52,10 @@
 </section>
 
 <!--/*
-  The sections of the listing's content, from the key facts to the location. `agent`: who gives the address before the
-  visit ("Serge"), "l'agent" when null.
+  The key facts and the audit note, before the sections. The enclosing `agent` (if any) names who visited the
+  property ("Serge"); otherwise the note says "Un agent".
 */-->
-<th:block th:fragment="content(listing, agent)">
+<th:block th:fragment="intro(listing)">
     <ul aria-label="En bref" class="key-facts" th:unless="${#lists.isEmpty(listing.keyFacts)}">
         <li th:each="fact : ${listing.keyFacts}"><svg aria-hidden="true" class="icon"><use th:href="'#i-' + ${fact.icon}"/></svg><strong th:if="${fact.count}" th:text="${fact.count}">2</strong> [[${fact.label}]]</li>
     </ul>
@@ -91,21 +94,27 @@
             </ul>
         </div>
     </div>
+</th:block>
 
-    <section aria-labelledby="description-heading" class="listing__section" th:unless="${#lists.isEmpty(listing.description)}">
+<!--/*
+  The sections of the listing's content, from the description to the location. `agent`: who gives the address before
+  the visit ("Serge"), "l'agent" when null.
+*/-->
+<th:block th:fragment="sections(listing, agent)">
+    <section aria-labelledby="description-heading" class="section" th:unless="${#lists.isEmpty(listing.description)}">
         <h2 id="description-heading" th:text="${listing.sale} ? 'À propos de ce bien' : 'À propos de ce logement'">À propos
             de ce logement</h2>
         <p th:each="paragraph : ${listing.description}" th:text="${paragraph}">Au 2e étage d'un petit immeuble calme.</p>
     </section>
 
-    <section aria-labelledby="features-heading" class="listing__section" th:unless="${#lists.isEmpty(listing.specs)}">
+    <section aria-labelledby="features-heading" class="section" th:unless="${#lists.isEmpty(listing.specs)}">
         <h2 id="features-heading">Caractéristiques</h2>
         <dl class="spec-list">
             <div th:each="spec : ${listing.specs}"><dt th:text="${spec.first}">Type de bien</dt><dd th:text="${spec.second}">Appartement</dd></div>
         </dl>
     </section>
 
-    <section aria-labelledby="amenities-heading" class="listing__section" th:unless="${#lists.isEmpty(listing.amenities)}">
+    <section aria-labelledby="amenities-heading" class="section" th:unless="${#lists.isEmpty(listing.amenities)}">
         <h2 id="amenities-heading">Équipements vérifiés</h2>
         <div class="amenities">
             <div th:each="group : ${listing.amenities}">
@@ -117,7 +126,7 @@
         </div>
     </section>
 
-    <section aria-labelledby="terms-heading" class="listing__section" th:unless="${#lists.isEmpty(listing.terms)}">
+    <section aria-labelledby="terms-heading" class="section" th:unless="${#lists.isEmpty(listing.terms)}">
         <h2 id="terms-heading" th:text="${listing.conditionsTitle}">Conditions de location</h2>
         <table class="terms-table">
             <caption class="visually-hidden"
@@ -130,12 +139,22 @@
         <p class="terms-note" th:if="${listing.termsNote}" th:text="${listing.termsNote}">Les visites sont organisées par votre agent.</p>
     </section>
 
-    <section aria-labelledby="location-heading" class="listing__section">
+    <section aria-labelledby="location-heading" class="section">
         <h2 id="location-heading">Emplacement</h2>
         <p><th:block th:text="${listing.place}">Bonapriso, Douala</th:block><th:block th:if="${listing.landmark}" th:text="' — ' + ${listing.landmark}"> — près de la boulangerie Zepol</th:block>.
             L'adresse exacte et l'itinéraire vous sont communiqués par <th:block th:text="${agent} ?: 'l\'agent'">l'agent</th:block>
             avant la visite.</p>
     </section>
+</th:block>
+
+<!--/*
+  The listing's content: the intro, then the sections in one .section-list. `agent`: as in sections.
+*/-->
+<th:block th:fragment="content(listing, agent)">
+    <th:block th:replace="~{:: intro(${listing})}"></th:block>
+    <div class="section-list">
+        <th:block th:replace="~{:: sections(${listing}, ${agent})}"></th:block>
+    </div>
 </th:block>
 
 </body>

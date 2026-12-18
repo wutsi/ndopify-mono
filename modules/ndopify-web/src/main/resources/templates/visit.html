@@ -128,19 +128,20 @@
                     de l'appel vidéo. Ne le communiquez à personne d'autre.</p>
             </div>
 
+            <div class="section-list">
             <!--/* Never the exact address, only the city, neighbourhood and landmark */-->
-            <div class="visit-block" data-visit-type="ON_SITE"
-                 th:if="${page.type.name() == 'ON_SITE' and (page.listing?.place ?: '') != ''}">
+            <section class="section" data-visit-type="ON_SITE"
+                     th:if="${page.type.name() == 'ON_SITE' and (page.listing?.place ?: '') != ''}">
                 <h3>Localisation</h3>
                 <p class="visit-address__landmark"><svg aria-hidden="true" class="icon"><use href="#i-pin"/></svg>
                     <span th:text="${page.listing?.place}">Bonapriso, Douala</span><span
                             th:if="${page.listing?.landmark}" th:text="' — ' + ${page.listing.landmark}"> — près de
                         la boulangerie</span></p>
                 <p>L'adresse exacte et l'itinéraire vous seront communiqués par votre agent avant la visite.</p>
-            </div>
+            </section>
 
             <!--/* Video: never the exact address either */-->
-            <div class="visit-block" data-visit-type="VIDEO" th:if="${page.type.name() == 'VIDEO'}">
+            <section class="section" data-visit-type="VIDEO" th:if="${page.type.name() == 'VIDEO'}">
                 <h3 th:if="${page.sale}">Le bien</h3>
                 <h3 th:unless="${page.sale}">Le logement</h3>
                 <p class="visit-address__landmark" th:if="${page.listing?.place}"><svg aria-hidden="true" class="icon"><use href="#i-pin"/></svg>
@@ -151,6 +152,7 @@
                                                                                           th:text="${page.videoNumber}">+237699887766</span>.
                 </p>
                 <p>L'adresse exacte vous sera communiquée par votre agent.</p>
+            </section>
             </div>
 
             <p class="visit-cancel" th:if="${page.canCancel}">Un empêchement&nbsp;? <a data-modal-open href="#cancel">Annuler

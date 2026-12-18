@@ -584,6 +584,7 @@ class MatchTemplateTest {
         assertNull(doc.selectFirst(".proposal__why"))
         assertEquals("Ce logement n'est plus disponible.", doc.selectFirst("[data-answer=UNAVAILABLE] .answer__status")?.text())
         assertEquals("https://wa.me/237677000111", doc.selectFirst("[data-answer=UNAVAILABLE] a")?.attr("href"))
+        assertTrue(doc.selectFirst("[data-answer=UNAVAILABLE]")!!.parent()!!.hasClass("section-list"))
     }
 
     @Test
@@ -778,5 +779,15 @@ class MatchTemplateTest {
             doc.selectFirst(".audit-note")!!.select(".audit-note__list li")
                 .map { it.selectFirst("svg")!!.hasClass("audit-note__check") },
         )
+    }
+
+    @Test
+    fun `AC7 - the match sections and answers are section blocks in section lists`() {
+        val page = render()
+        val content = page.selectFirst(".listing__content > .section-list")!!
+        assertTrue(content.select("section.section").any { it.selectFirst("#agent-heading") != null })
+        assertTrue(page.select(".listing__section").isEmpty())
+        val answer = page.selectFirst(".price-card .section-list > .section.answer")!!
+        assertTrue(answer.parent()!!.hasClass("section-list"))
     }
 }

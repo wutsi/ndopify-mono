@@ -409,4 +409,14 @@ class VisitTemplateTest {
         assertTrue(doc.text().contains("nous dire si le bien vous intéresse"))
         assertFalse(doc.text().contains("logement"))
     }
+
+    @Test
+    fun `AC7 - the confirmed visit blocks are section blocks in a section list inside the visit-state panel`() {
+        val page = render(of(visit(VisitStatus.CONFIRMED, VisitType.ON_SITE)))
+        val panel = page.selectFirst("[data-visit-state=CONFIRMED]")!!
+        assertTrue(panel.hasClass("visit-state"))
+        val list = panel.select(".section-list").first()!!
+        assertTrue(list.select("section.section").isNotEmpty())
+        assertTrue(page.select(".visit-block").isEmpty())
+    }
 }

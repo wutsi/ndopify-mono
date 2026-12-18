@@ -13,6 +13,7 @@ import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Renders `templates/match-link.html` with a real Thymeleaf engine. */
 class MatchLinkTemplateTest {
@@ -77,5 +78,12 @@ class MatchLinkTemplateTest {
         val page = render("expired", Tenant(logoUrl = null))
 
         assertEquals("/assets/images/logo.png", page.selectFirst("header img")?.attr("src"))
+    }
+
+    @Test
+    fun `AC6 - the shell is a band block with no section band class`() {
+        val page = render("expired")
+        assertTrue(page.selectFirst("main > .band") != null)
+        assertTrue(page.select(".section--default").isEmpty())
     }
 }

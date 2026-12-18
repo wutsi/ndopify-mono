@@ -94,4 +94,11 @@ class VisitLinkTemplateTest {
         assertEquals("/assets/images/logo.png", page.selectFirst("header img")?.attr("src"))
         assertEquals("/assets/images/icon.png", page.selectFirst("link[rel=icon]")?.attr("href"))
     }
+
+    @Test
+    fun `AC6 - the shell is a band block with no section band class`() {
+        val page = render("expired")
+        assertTrue(page.selectFirst("main > .band") != null)
+        assertTrue(page.select(".section--default").isEmpty())
+    }
 }
