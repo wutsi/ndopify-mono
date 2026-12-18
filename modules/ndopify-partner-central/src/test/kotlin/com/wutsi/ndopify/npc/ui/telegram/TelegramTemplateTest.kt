@@ -75,6 +75,14 @@ class TelegramTemplateTest {
         Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
 
     @Test
+    fun `AC1 - the Telegram page's top back link reads Accueil with the arrow`() {
+        val page = render(get("/telegram"))
+        val back = page.selectFirst(".connect-back a")!!
+        assertEquals("/", back.attr("href"))
+        assertEquals("← Accueil", back.text())
+    }
+
+    @Test
     fun `not connected - step 1 posts the link request`() {
         val page = render(get("/telegram"))
 

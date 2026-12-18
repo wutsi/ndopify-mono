@@ -16,7 +16,7 @@
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column column--wide">
-            <p class="agent-back"><a th:href="@{${backUrl}}" th:text="${backLabel}">← Retour à l'espace agent</a></p>
+            <p class="agent-back"><a th:href="@{${backUrl}}" th:text="${backLabel}">← Accueil</a></p>
 
             <!--/* Unknown or missing id: the same 404 panel. */-->
             <div class="alert alert--warning" th:if="${missing}">

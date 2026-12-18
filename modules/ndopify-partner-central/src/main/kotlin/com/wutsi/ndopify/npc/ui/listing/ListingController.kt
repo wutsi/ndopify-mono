@@ -165,10 +165,10 @@ class ListingController(
                 else -> "/mandates/${listing.mandateId}"
             },
             backLabel = when {
-                match != null -> "← Retour au suivi des correspondances"
-                backPath != null -> "← Retour"
-                readOnly -> "← Retour à l'espace agent"
-                else -> "← Retour au mandat"
+                match != null -> "← Suivi des correspondances"
+                backPath != null -> "← Agent"
+                readOnly -> "← Accueil"
+                else -> "← Mandat"
             },
         )
         model.addAttribute("listing", view)

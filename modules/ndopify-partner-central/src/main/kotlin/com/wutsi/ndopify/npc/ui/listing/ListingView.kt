@@ -64,7 +64,7 @@ data class ListingView(
      * match was given, else a same-origin `?back=`, else `/` (the Espace agent).
      */
     val backUrl: String = "/mandates/$mandateId",
-    val backLabel: String = "← Retour au mandat",
+    val backLabel: String = "← Mandat",
 ) {
     companion object {
         const val PANEL_DRAFT = "DRAFT"

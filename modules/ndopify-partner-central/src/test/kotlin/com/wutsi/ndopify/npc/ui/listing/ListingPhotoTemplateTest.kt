@@ -97,6 +97,7 @@ class ListingPhotoTemplateTest {
             page.selectFirst("[data-section-instruction]")?.text(),
         )
         assertEquals("/listings/501", page.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Annonce", page.selectFirst(".back-link a")?.text())
         assertNotNull(page.selectFirst(".photo-tips"))
 
         val upload = page.selectFirst("form[data-photo-form]")!!
@@ -236,6 +237,7 @@ class ListingPhotoTemplateTest {
             "Une annonce se crée depuis le mandat approuvé d'un propriétaire.",
             page.selectFirst("[data-section-locked] h1")?.nextElementSibling()?.text(),
         )
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
         assertNull(page.selectFirst("[data-photos]"))
     }
 }

@@ -87,6 +87,14 @@ class MandateCoBrokerageTemplateTest {
         Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
 
     @Test
+    fun `AC5 - the co-brokerage page's top back link reads Mandat`() {
+        val page = render(get("/mandates/201/co-brokerage"))
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/mandates/201", back.attr("href"))
+        assertEquals("← Mandat", back.text())
+    }
+
+    @Test
     fun `the form shows one whole-share field, pre-filled, and posts without JavaScript`() {
         val page = render(get("/mandates/201/co-brokerage"))
 

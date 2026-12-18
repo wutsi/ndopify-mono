@@ -255,7 +255,7 @@ class AgentProfileTemplateTest {
         assertNotNull(page.selectFirst("meta[name=mobile-web-app-capable]"))
         assertNotNull(page.selectFirst("nav.user-menu"))
         assertEquals("/", page.selectFirst(".agent-back a")?.attr("href"))
-        assertEquals("← Retour à l'espace agent", page.selectFirst(".agent-back a")?.text())
+        assertEquals("← Accueil", page.selectFirst(".agent-back a")?.text())
     }
 
     @Test
@@ -272,6 +272,15 @@ class AgentProfileTemplateTest {
     }
 
     @Test
+    fun `AC4 - the agent profile's top back link reads Accueil without a back path and Annonce with one`() {
+        assertEquals("← Accueil", render().selectFirst(".agent-back a")?.text())
+        val page = Jsoup.parse(
+            mvc.perform(get("/agent?id=30&back=/listings/501")).andReturn().response.contentAsString,
+        )
+        assertEquals("← Annonce", page.selectFirst(".agent-back a")?.text())
+    }
+
+    @Test
     fun `missing with a back - the panel returns to the Espace agent`() {
         doReturn(null).whenever(agentClient).get(99)
 
@@ -280,7 +289,7 @@ class AgentProfileTemplateTest {
         )
 
         assertEquals("/listings/501", page.selectFirst(".agent-back a")?.attr("href"))
-        assertEquals("← Retour", page.selectFirst(".agent-back a")?.text())
+        assertEquals("← Annonce", page.selectFirst(".agent-back a")?.text())
         assertEquals("/", page.selectFirst(".alert a")?.attr("href"))
         assertEquals("Retour à l'espace agent", page.selectFirst(".alert a")?.text())
     }

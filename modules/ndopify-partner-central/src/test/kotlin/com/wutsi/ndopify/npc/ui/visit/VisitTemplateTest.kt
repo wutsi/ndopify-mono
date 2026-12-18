@@ -126,6 +126,14 @@ class VisitTemplateTest {
     private fun panel(page: Document, name: String) = page.selectFirst("[data-panel=$name]")
 
     @Test
+    fun `AC1 - the visit page's top back link reads Accueil`() {
+        val page = render(requested())
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/#visits-title", back.attr("href"))
+        assertEquals("← Accueil", back.text())
+    }
+
+    @Test
     fun `requested panel`() {
         val page = render(requested())
         val panel = panel(page, "REQUESTED")!!

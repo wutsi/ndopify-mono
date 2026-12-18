@@ -115,6 +115,14 @@ class MandateContractTemplateTest {
     }
 
     @Test
+    fun `AC5 - the contract page's top back link reads Mandat`() {
+        val page = render("/mandates/201/contract")
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/mandates/201", back.attr("href"))
+        assertEquals("← Mandat", back.text())
+    }
+
+    @Test
     fun `the terms are pre-filled and the send says sent`() {
         val page = render("/mandates/201/contract")
 

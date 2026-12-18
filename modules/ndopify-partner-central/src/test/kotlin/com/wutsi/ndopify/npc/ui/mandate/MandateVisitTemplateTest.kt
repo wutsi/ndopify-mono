@@ -115,6 +115,14 @@ class MandateVisitTemplateTest {
         Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
 
     @Test
+    fun `AC5 - the plan-visit page's top back link reads Mandat`() {
+        val page = render(get("/mandates/201/visits"))
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/mandates/201", back.attr("href"))
+        assertEquals("← Mandat", back.text())
+    }
+
+    @Test
     fun `the page, its pickers and its two buttons`() {
         val page = render(get("/mandates/201/visits"))
 
