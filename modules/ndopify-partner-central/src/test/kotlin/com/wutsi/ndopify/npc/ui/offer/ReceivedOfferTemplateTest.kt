@@ -632,6 +632,72 @@ class ReceivedOfferTemplateTest {
         assertEquals("Aucun document annoncé.", plain(empty))
     }
 
+    // #765: the received-offer page returns to its origin and keeps it while transmitting
+
+    @Test
+    fun `AC3 - the received-offer page's top back link returns to its origin`() {
+        val home = render(get("/mandates/203/offers-received/8002").param("back", "/#home-offers-title"))
+        val homeLink = home.selectFirst("[data-back-link]")!!
+        assertEquals("/#home-offers-title", homeLink.attr("href"))
+        assertEquals("← Accueil", homeLink.text())
+
+        val mandate = render(get("/mandates/203/offers-received/8002").param("back", "/mandates/203#proposals-title"))
+        val mandateLink = mandate.selectFirst("[data-back-link]")!!
+        assertEquals("/mandates/203#proposals-title", mandateLink.attr("href"))
+        assertEquals("← Offres reçues", mandateLink.text())
+    }
+
+    @Test
+    fun `AC6 - the received-offer transmit form keeps the origin`() {
+        val page = render(get("/mandates/203/offers-received/8002").param("back", "/#home-offers-title"))
+
+        assertEquals(
+            "/mandates/203/offers-received/8002/transmit?back=/%23home-offers-title",
+            page.selectFirst("[data-received-transmit]")?.attr("action"),
+        )
+        val back = page.selectFirst("[data-back-link]")!!
+        assertEquals("/#home-offers-title", back.attr("href"))
+        assertEquals("← Accueil", back.text())
+
+        val transmitted = render(
+            get("/mandates/203/offers-received/8002")
+                .param("outcome", "transmitted")
+                .param("back", "/#home-offers-title"),
+        )
+        val transmittedBack = transmitted.selectFirst("[data-back-link]")!!
+        assertEquals("/#home-offers-title", transmittedBack.attr("href"))
+        assertEquals("← Accueil", transmittedBack.text())
+    }
+
+    @Test
+    fun `AC7 - an invalid received-offer origin renders the mandate default`() {
+        listOf("https://evil.example/x", "javascript:alert(1)", "//evil", "/listings/501", "/mandates/abc")
+            .forEach { back ->
+                val page = render(get("/mandates/203/offers-received/8002").param("back", back))
+
+                val link = page.selectFirst("[data-back-link]")!!
+                assertEquals("/mandates/203#offers-title", link.attr("href"), back)
+                assertEquals("← Offres reçues", link.text(), back)
+                assertFalse(page.html().contains(back), back)
+            }
+
+        doReturn(listingMandate.copy(mandateType = MandateType.SEARCH)).whenever(mandateClient).get(203)
+        val denied = render(get("/mandates/203/offers-received/8002").param("back", "/#home-offers-title"))
+        assertNotNull(denied.selectFirst("[data-received-denied]"))
+        assertNull(denied.selectFirst("[data-back-link]"))
+
+        doReturn(listingMandate).whenever(mandateClient).get(203)
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
+        val unknown = render(get("/mandates/203/offers-received/999").param("back", "/#home-offers-title"))
+        assertNotNull(unknown.selectFirst("[data-received-unknown]"))
+        assertNull(unknown.selectFirst("[data-back-link]"))
+
+        doThrow(HttpServerErrorException(HttpStatus.BAD_GATEWAY)).whenever(offerClient).get(999L)
+        val unavailable = render(get("/mandates/203/offers-received/999").param("back", "/#home-offers-title"))
+        assertNotNull(unavailable.selectFirst("[data-received-unavailable]"))
+        assertNull(unavailable.selectFirst("[data-back-link]"))
+    }
+
     @Test
     fun `the transmitted outcome is worded`() {
         assertEquals(
