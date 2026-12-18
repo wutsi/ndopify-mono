@@ -4,13 +4,17 @@ import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
+import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
@@ -32,6 +36,7 @@ import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.verifyNoMoreInteractions
 import java.text.Normalizer
 import java.time.Clock
@@ -44,6 +49,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -144,7 +150,15 @@ class OnboardingConversationServiceTest {
     private val agentService = mock<AgentService>()
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val service = OnboardingConversationService(draftDao, agentService, tenantService, locationService, clock)
+    private val creationService = mock<OnboardingCreationService>()
+    private val service = OnboardingConversationService(
+        draftDao,
+        agentService,
+        tenantService,
+        locationService,
+        creationService,
+        clock,
+    )
 
     private val drafts = mutableMapOf<Long, OnboardingDraftEntity>()
     private var nextId = 1L
@@ -613,8 +627,6 @@ class OnboardingConversationServiceTest {
         val recapSaveCount = saveCount
         val expectedRecap = OnboardingCopy.recap(atRecap, "Yaoundé", "Bastos", formatter)
         for (action in listOf(
-            OnboardingActions.CONFIRM,
-            OnboardingActions.MODIFY,
             OnboardingActions.edit(OnboardingEdit.RENT),
             OnboardingActions.RECAP,
         )) {
@@ -1020,6 +1032,517 @@ class OnboardingConversationServiceTest {
         assertFalse(emptyRecap.contains("Photos"))
         assertFalse(emptyRecap.contains("/position"))
         assertFalse(emptyRecap.contains("Annuler"))
+    }
+
+    @Test
+    fun `AC6 - Modifier offers all rental answers and Retour au récapitulatif without creating`() {
+        fullDraft(OnboardingStep.RECAP)
+        val saves = saveCount
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.MODIFY)!!
+
+        assertEquals(OnboardingCopy.editPickerPrompt(), reply)
+        val picker = reply.messages.single()
+        assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
+        assertEquals(
+            listOf(
+                "Type de bien",
+                "Ville",
+                "Quartier",
+                "Informations clés",
+                "Loyer",
+                "Dépôt de garantie",
+                "Avance",
+                "Durée du bail",
+                "Disponible à partir du",
+                "Propriétaire",
+                "Retour au récapitulatif",
+            ),
+            picker.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.edit(OnboardingEdit.TYPE),
+                OnboardingActions.edit(OnboardingEdit.CITY),
+                OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
+                OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.RENT),
+                OnboardingActions.edit(OnboardingEdit.DEPOSIT),
+                OnboardingActions.edit(OnboardingEdit.ADVANCE),
+                OnboardingActions.edit(OnboardingEdit.LEASE_TERM),
+                OnboardingActions.edit(OnboardingEdit.AVAILABILITY),
+                OnboardingActions.edit(OnboardingEdit.OWNER),
+                OnboardingActions.RECAP,
+            ),
+            picker.buttons.map { it.action },
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.EDIT_PICKER, draft.step)
+        assertFalse(draft.editing)
+        assertEquals(now, draft.modifiedAt)
+        assertEquals(saves + 1, saveCount)
+
+        val recap = service.onAction(AGENT_ID, OnboardingActions.RECAP)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertEquals(OnboardingCopy.recap(draft, "Yaoundé", "Bastos", formatter), recap)
+        assertEquals(saves + 2, saveCount)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - editing the rent shows the compact current rent, validates and returns the updated recap`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val saves = saveCount
+
+        val question = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.RENT))!!
+        assertEquals(OnboardingCopy.editRentPrompt(150_000L, formatter), question)
+        assertEquals(
+            "Étape 4 sur 6 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            question.messages.single().text,
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RENT, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(150_000L, draft.price)
+        assertEquals(now, draft.modifiedAt)
+        assertEquals(saves + 1, saveCount)
+
+        val invalid = service.onText(AGENT_ID, "150 mille")
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.rentInvalidMessage(formatter))),
+            invalid,
+        )
+        assertEquals(saves + 1, saveCount)
+        assertEquals(draft, drafts[AGENT_ID])
+
+        val updated = service.onText(AGENT_ID, "165K FCFA")!!
+        assertEquals(3, updated.messages.size)
+        assertEquals(OnboardingCopy.RENT_UPDATED, updated.messages[0].text)
+        assertTrue(updated.messages[0].buttons.isEmpty())
+        assertTrue(updated.messages[1].text.contains("Loyer : 165K FCFA / mois"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), updated.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(165_000L, draft.price)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertEquals(now, draft.modifiedAt)
+        assertEquals(saves + 2, saveCount)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - editing city reselects neighbourhood, editing owner walks the four fields, editing facts can skip`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val cityQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.CITY))!!
+        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), cityQuestion)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.CITY, draft.step)
+        assertTrue(draft.editing)
+        val savesAtCity = saveCount
+        assertEquals(cityQuestion, service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+        assertEquals(savesAtCity, saveCount)
+        assertEquals(draft, drafts[AGENT_ID])
+
+        val otherCity = service.onAction(AGENT_ID, OnboardingActions.CITY_OTHER)!!
+        assertEquals(OnboardingCopy.cityListPrompt(cityList), otherCity)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.CITY_LIST, draft.step)
+        assertTrue(draft.editing)
+        val doualaReply = service.onText(AGENT_ID, "Douala")!!
+        assertEquals(OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods), doualaReply)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(DOUALA_ID, draft.cityId)
+        assertNull(draft.neighborhoodId)
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, draft.step)
+        assertTrue(draft.editing)
+
+        val cityDone = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BONAPRISO_ID))!!
+        assertEquals(3, cityDone.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, cityDone.messages[0].text)
+        assertTrue(cityDone.messages[0].buttons.isEmpty())
+        assertTrue(cityDone.messages[1].text.contains("Ville : Douala"))
+        assertTrue(cityDone.messages[1].text.contains("Quartier : Bonapriso"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), cityDone.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertEquals(DOUALA_ID, draft.cityId)
+        assertEquals(BONAPRISO_ID, draft.neighborhoodId)
+        assertEquals(now, draft.modifiedAt)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val ownerQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.OWNER))!!
+        assertEquals(ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)), ownerQuestion)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.OWNER_FIRST_NAME, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(ChatReply.one(OnboardingCopy.ownerLastNamePrompt()), service.onText(AGENT_ID, "  Jean "))
+        draft = drafts[AGENT_ID]!!
+        assertEquals("Jean", draft.ownerFirstName)
+        assertEquals(OnboardingStep.OWNER_LAST_NAME, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(ChatReply.one(OnboardingCopy.ownerEmailPrompt()), service.onText(AGENT_ID, "Dupont"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals("Dupont", draft.ownerLastName)
+        assertEquals(OnboardingStep.OWNER_EMAIL, draft.step)
+        assertTrue(draft.editing)
+        val atEmail = draft
+        val savesAtEmail = saveCount
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.EMAIL_INVALID)),
+            service.onText(AGENT_ID, "pas-un-email"),
+        )
+        assertEquals(savesAtEmail, saveCount)
+        assertEquals(atEmail, drafts[AGENT_ID])
+        assertEquals(
+            ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)),
+            service.onText(AGENT_ID, "  Jean.Dupont@Exemple.TEST "),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals("jean.dupont@exemple.test", draft.ownerEmail)
+        assertEquals(OnboardingStep.OWNER_WHATSAPP, draft.step)
+        assertTrue(draft.editing)
+        val ownerDone = service.onText(AGENT_ID, "6 90 00 00 43")!!
+        assertEquals(3, ownerDone.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, ownerDone.messages[0].text)
+        assertTrue(ownerDone.messages[1].text.contains("Prénom : Jean"))
+        assertTrue(ownerDone.messages[1].text.contains("Nom : Dupont"))
+        assertTrue(ownerDone.messages[1].text.contains("E-mail : jean.dupont@exemple.test"))
+        assertTrue(ownerDone.messages[1].text.contains("Numéro WhatsApp : +237 6 90 00 00 43"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), ownerDone.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertEquals("Jean", draft.ownerFirstName)
+        assertEquals("Dupont", draft.ownerLastName)
+        assertEquals("jean.dupont@exemple.test", draft.ownerEmail)
+        assertEquals("+237690000043", draft.ownerWhatsapp)
+        assertEquals(now, draft.modifiedAt)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val factsQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))!!
+        assertEquals(OnboardingCopy.factsPrompt(), factsQuestion)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS, draft.step)
+        assertTrue(draft.editing)
+        val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertEquals(3, factsDone.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, factsDone.messages[0].text)
+        assertTrue(factsDone.messages[1].text.contains("Informations clés : Non renseignées"))
+        assertFalse(factsDone.messages[1].text.contains("Pièces :"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), factsDone.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertNull(draft.rooms)
+        assertNull(draft.bathrooms)
+        assertNull(draft.area)
+        assertEquals(now, draft.modifiedAt)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - editing type, neighbourhood, terms, availability and facts returns the updated recap without creating`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TYPE)))
+        assertEquals(OnboardingCopy.typeMorePrompt(), service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE))
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_TYPE_MORE, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+        assertTrue(draft.editing)
+        val typeDone = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))!!
+        assertEquals(3, typeDone.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, typeDone.messages[0].text)
+        assertTrue(typeDone.messages[1].text.contains("Type de bien : Maison"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), typeDone.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(PropertyType.HOUSE, draft.propertyType)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val neighbourhoodQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD))!!
+        assertEquals(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde), neighbourhoodQuestion)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_SECTOR, draft.step)
+        assertTrue(draft.editing)
+        val neighbourhoodDone = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BIYEM_ASSI_ID))!!
+        assertEquals(OnboardingCopy.UPDATED, neighbourhoodDone.messages[0].text)
+        assertTrue(neighbourhoodDone.messages[1].text.contains("Quartier : Biyem-Assi"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(BIYEM_ASSI_ID, draft.neighborhoodId)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(OnboardingCopy.depositPrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.DEPOSIT)))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.DEPOSIT, draft.step)
+        assertTrue(draft.editing)
+        val atDeposit = draft
+        val savesAtDeposit = saveCount
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.MONTHS_INVALID)),
+            service.onText(AGENT_ID, "25"),
+        )
+        assertEquals(savesAtDeposit, saveCount)
+        assertEquals(atDeposit, drafts[AGENT_ID])
+        val depositDone = service.onText(AGENT_ID, "3 mois")!!
+        assertEquals(OnboardingCopy.UPDATED, depositDone.messages[0].text)
+        assertTrue(depositDone.messages[1].text.contains("Dépôt de garantie : 3 mois"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(3, draft.securityDeposit)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(OnboardingCopy.advancePrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.ADVANCE)))
+        val advanceDone = service.onText(AGENT_ID, "0")!!
+        assertEquals(OnboardingCopy.UPDATED, advanceDone.messages[0].text)
+        assertTrue(advanceDone.messages[1].text.contains("Avance : Aucune"))
+        draft = drafts[AGENT_ID]!!
+        assertNull(draft.advanceRent)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(OnboardingCopy.leaseTermPrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.LEASE_TERM)))
+        val leaseDone = service.onText(AGENT_ID, "6 mois")!!
+        assertEquals(OnboardingCopy.UPDATED, leaseDone.messages[0].text)
+        assertTrue(leaseDone.messages[1].text.contains("Durée du bail : 6 mois"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(6, draft.leaseTerm)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(OnboardingCopy.availabilityPrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.AVAILABILITY)))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AVAILABILITY, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(
+            OnboardingCopy.availabilityDatePrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.availability(AvailabilityChoice.OTHER)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AVAILABILITY_DATE, draft.step)
+        assertTrue(draft.editing)
+        val atDate = draft
+        val savesAtDate = saveCount
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.DATE_INVALID)),
+            service.onText(AGENT_ID, "15 janvier"),
+        )
+        assertEquals(savesAtDate, saveCount)
+        assertEquals(atDate, drafts[AGENT_ID])
+        val dateDone = service.onText(AGENT_ID, "15/02/2027")!!
+        assertEquals(OnboardingCopy.UPDATED, dateDone.messages[0].text)
+        assertTrue(dateDone.messages[1].text.contains("Disponible à partir du : ${formatter.date(LocalDate.of(2027, 2, 15))}"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(LocalDate.of(2027, 2, 15), draft.availableFrom)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.AVAILABILITY))
+        val nowDone = service.onAction(AGENT_ID, OnboardingActions.availability(AvailabilityChoice.NOW))!!
+        assertEquals(OnboardingCopy.UPDATED, nowDone.messages[0].text)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(today, draft.availableFrom)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))
+        val factsDone = service.onText(AGENT_ID, "4 pièces, 1 salle de bain, 90 m²")!!
+        assertEquals(OnboardingCopy.UPDATED, factsDone.messages[0].text)
+        assertTrue(factsDone.messages[1].text.contains("Pièces : 4"))
+        assertTrue(factsDone.messages[1].text.contains("Salles de bain : 1"))
+        assertTrue(factsDone.messages[1].text.contains("Surface : 90 m²"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals("4", draft.rooms)
+        assertEquals(1, draft.bathrooms)
+        assertEquals(90, draft.area)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC7 - Confirmer calls creation and returns the handoff with the mandate link and add-another button`() {
+        fullDraft(OnboardingStep.RECAP)
+        val created = OnboardingCreationService.Created(
+            customer = CustomerEntity(id = 5L),
+            mandate = MandateEntity(id = 9L),
+            listing = ListingEntity(id = 11L),
+        )
+        doReturn(created)
+            .whenever(creationService)
+            .create(verifiedAgent, tenant, 1L, "TELEGRAM")
+        val saves = saveCount
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.CONFIRM)!!
+
+        assertEquals(
+            OnboardingCopy.handoff(
+                PropertyType.APARTMENT,
+                "Bastos",
+                9L,
+                tenant.partnerCentralUrl,
+            ),
+            reply,
+        )
+        val message = reply.messages.single()
+        assertEquals(
+            "Mandat créé.\n" +
+                "Appartement, Bastos · Location\n" +
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
+                "jusqu'à sa soumission pour vérification.",
+            message.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Voir le mandat", url = "https://npc.example/mandates/9"),
+                ChatButton("Ajouter un autre bien", action = OnboardingActions.START),
+            ),
+            message.buttons,
+        )
+        assertFalse(message.text.contains("/position"))
+        assertFalse(message.text.contains("position"))
+        verify(creationService).create(verifiedAgent, tenant, 1L, "TELEGRAM")
+        assertEquals(saves, saveCount)
+        assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
+        assertFalse(drafts[AGENT_ID]!!.editing)
+    }
+
+    @Test
+    fun `AC7 - Confirmer does not create while editing or outside the recap`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val picker = drafts[AGENT_ID]!!
+        val pickerSaves = saveCount
+        assertEquals(OnboardingCopy.editPickerPrompt(), service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+        assertEquals(pickerSaves, saveCount)
+        assertEquals(picker, drafts[AGENT_ID])
+
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.RENT))
+        val editing = drafts[AGENT_ID]!!
+        val editingSaves = saveCount
+        assertEquals(
+            OnboardingCopy.editRentPrompt(150_000L, formatter),
+            service.onAction(AGENT_ID, OnboardingActions.CONFIRM),
+        )
+        assertEquals(editingSaves, saveCount)
+        assertEquals(editing, drafts[AGENT_ID])
+
+        storeDraft(OnboardingStep.DEPOSIT) { copy(price = 150_000L) }
+        val deposit = drafts[AGENT_ID]!!
+        val depositSaves = saveCount
+        assertEquals(OnboardingCopy.depositPrompt(), service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+        assertEquals(depositSaves, saveCount)
+        assertEquals(deposit, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC8 - a failed confirmation propagates and confirmFailed offers Réessayer`() {
+        fullDraft(OnboardingStep.RECAP)
+        doThrow(IllegalStateException("boom"))
+            .whenever(creationService)
+            .create(verifiedAgent, tenant, 1L, "TELEGRAM")
+        val saves = saveCount
+
+        val exception = assertFailsWith<IllegalStateException> {
+            service.onAction(AGENT_ID, OnboardingActions.CONFIRM)
+        }
+
+        assertEquals("boom", exception.message)
+        verify(creationService).create(verifiedAgent, tenant, 1L, "TELEGRAM")
+        assertEquals(saves, saveCount)
+        assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
+        assertFalse(drafts[AGENT_ID]!!.editing)
+
+        val failed = service.confirmFailed()
+        assertEquals(OnboardingCopy.confirmFailed(), failed)
+        val message = failed.messages.single()
+        assertEquals(
+            "L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. " +
+                "Réessayez dans un instant.",
+            message.text,
+        )
+        assertEquals(
+            listOf(ChatButton("Réessayer", action = OnboardingActions.CONFIRM)),
+            message.buttons,
+        )
+        assertEquals(saves, saveCount)
+        verify(creationService).create(verifiedAgent, tenant, 1L, "TELEGRAM")
+    }
+
+    @Test
+    fun `AC5 - a non-confirmation failure offers the unavailable copy and RETRY re-prompts the current question`() {
+        val unavailable = service.unavailable()
+        assertEquals(OnboardingCopy.unavailable(), unavailable)
+        assertEquals(
+            "Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; " +
+                "renvoyez-la dans un instant.",
+            unavailable.messages.single().text,
+        )
+        assertEquals(
+            listOf(ChatButton("Réessayer", action = OnboardingActions.RETRY)),
+            unavailable.messages.single().buttons,
+        )
+
+        fullDraft(OnboardingStep.RECAP)
+        val saves = saveCount
+        val atRecap = drafts[AGENT_ID]!!
+        assertEquals(
+            OnboardingCopy.recap(atRecap, "Yaoundé", "Bastos", formatter),
+            service.onAction(AGENT_ID, OnboardingActions.RETRY),
+        )
+        assertEquals(saves, saveCount)
+        assertEquals(atRecap, drafts[AGENT_ID])
+
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val picker = drafts[AGENT_ID]!!
+        val pickerSaves = saveCount
+        assertEquals(OnboardingCopy.editPickerPrompt(), service.onAction(AGENT_ID, OnboardingActions.RETRY))
+        assertEquals(pickerSaves, saveCount)
+        assertEquals(picker, drafts[AGENT_ID])
+
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.RENT))
+        val editing = drafts[AGENT_ID]!!
+        val editingSaves = saveCount
+        assertEquals(
+            OnboardingCopy.editRentPrompt(150_000L, formatter),
+            service.onAction(AGENT_ID, OnboardingActions.RETRY),
+        )
+        assertEquals(editingSaves, saveCount)
+        assertEquals(editing, drafts[AGENT_ID])
+
+        storeDraft(OnboardingStep.RENT) { copy(price = null) }
+        val rentDraft = drafts[AGENT_ID]!!
+        val rentSaves = saveCount
+        assertEquals(OnboardingCopy.rentPrompt(formatter), service.onAction(AGENT_ID, OnboardingActions.RETRY))
+        assertEquals(rentSaves, saveCount)
+        assertEquals(rentDraft, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
     }
 
     private fun toCity() {
