@@ -42,6 +42,7 @@ The DTOs already carry `listingType` (`SALE` / `RENTAL`) on `Mandate` and `Listi
 | `proposition.html`, `visite.html` (#355) | The header carries **Déconnexion** next to the nav, `li.site-nav__logout` last in `#primary-nav-list`: a `form[method=post][data-logout]` with a `button`, never a link (Partner Central's `user-menu.html`). Production posts `/logout`, which clears the cookie and the HTTP session and lands on `/` (never back on the match or visit page, which would read as an expired link); the link token itself stays valid until its 30-day `exp`. Below 768 px the control is the drawer's last item, set off by a hairline rule, and the logo and the *Menu* button keep their place; from 768 px it follows the nav links behind the same rule, and at 768–1023 px the nav links tighten (`:has(.site-nav__logout)`) so the header never overflows. The expired-link pages (`match-link.html`, `visit-link.html`) do not change. |
 | `annonce.html` | The head's share button (a published or closed listing) is a light-blue pill (`btn-secondary`) instead of an outlined one, like Partner Central's share button: on the white page the fill sets it apart. It is still shown only where the browser can share, still `hidden` without JavaScript, and still the icon alone below 640 px. |
 | all pages and `assets/css/styles.css`, `annonce.css`, `proposition.css`, `visite.css` (#743) | **One section block across the three web apps.** The marketing bands are renamed `.band` / `.band--secondary` / `.band__head` (and `.band__head--prose`); their padding, background colours and lead paragraphs are unchanged. `.section` now means the shared in-page section block: no margin, padding or border of its own; a `.section-list` (`display: flex; flex-direction: column; gap: var(--space-2xl)`) owns the gap between sections; `> * + *` inside a section is `--space-lg`; the base heading/paragraph margins are reset on a section's direct children. `h2` is the section label at `--step-h3` (aliased to this site's `--h3-size`) and `h3` a sub-block title in Lora at `--step-h4` (`--h4-size`); the `.listing__section h2/h3`, `.visit-state h2` and `.visit-block h3` overrides are removed. The listing and proposition in-page sections are `.section` blocks in a `.section-list`; the match answer blocks are `.section` blocks in a `.section-list` inside the price card; the visit's confirmed blocks are `.section` blocks in a `.section-list` inside `.visit-state`, which keeps its own panel box and paragraph. A global `[hidden] { display: none !important; }` replaces the per-component/variant hidden overrides. |
+| `confirm-mandate.html` (#759) | The public confirmation page of a mandate's confirmation e-mail, moved from Partner Central to ndopify-web (`GET/POST /confirm-mandate`): a personal page with the brand alone in the header (no site nav, no footer), a 42 rem column and the same six states and French copy as the Partner Central page (which stays as a historical record): `ready` (prefetch/HEAD/headerless fallback: *Votre demande est enregistrée*, the recap as a `review review--reference` info list — *Demande*, *Budget*, *Votre adresse* masked — the real `POST /confirm-mandate` form with *Confirmer mon adresse e-mail* and the 72-heure notice), `success` (the shared `.confirmation` box with its check mark, *Adresse e-mail confirmée*, *Retour à l'accueil* to the public home, no form), `expired` and `invalid` (warning `.alert` with a body-size title, *Refaites votre demande pour recevoir un nouveau lien.*, *Retour à l'accueil* and *Refaire ma demande* to Partner Central's `/find-property` — or `/offer-property` for a listing, omitted without a `partnerCentralUrl`), `already-confirmed` (the success layout), `unavailable` (error `.alert` with `role="alert"`, *Confirmation indisponible*, *Retour à l'accueil* and *Réessayer* back to `/confirm-mandate?token=<token>`). `?state=` switches the state (success by default, also without JavaScript); `&type=listing` and `&partner=none` show the redo-link branches. New files: `assets/css/review.css` (the design system's info list on the web tokens), `assets/css/confirm-mandate.css`, `assets/js/confirm-mandate.js` (prototype-only). |
 
 A contact e-mail refused by ndopify-server (#380) — historical since #717: the server no longer verifies the
 mandate's contact e-mail with SES nor answers `400 EMAIL_ADDRESS_INVALID` (the state is historical since #717); any
@@ -179,6 +180,91 @@ Assumptions: `.section-list` gap is `--space-2xl` = `calc(var(--space-xl) * 2)` 
 (1.5 rem) on `--surface-low`; the band headings now follow the global h2 scale (`--step-h3`), while band padding,
 backgrounds and lead paragraphs are unchanged. No copy changed and no JS changed.
 
+## To review #759 — customer e-mail confirmation page on the public portal
+
+The confirmation page (`/confirm-mandate`) moves from Partner Central (the agent app) to the public portal: the
+confirmation e-mail is the public continuation of a mandate submitted from a public form, not an agent action. The
+page keeps its six states and its French copy unchanged and takes the ndopify-web shell, header brand alone (no site
+nav, no footer, as the link-failure pages `match-link` / `visit-link`: the logo leads home and the state's actions are
+the only way out), the web tokens and components. Partner Central's prototype `../partner-central/confirm-mandate.html`
+and the server mail prototype stay untouched as records. Review URLs:
+
+| URL | What to see |
+|---|---|
+| `confirm-mandate.html` (`?state=success`) | Default, what a normal navigation lands on: the shared `.confirmation` green box (`.confirmation__mark` check, H2 *Adresse e-mail confirmée*, the 24-heure sentence) and *Retour à l'accueil* (`index.html`, the public home) as the only action; no form. |
+| `confirm-mandate.html?state=ready` | Prefetch / `HEAD` / headerless fallback (token not consumed): the `.confirm-panel` recap — *Votre demande est enregistrée*, the intro sentence, the `.review.review--reference` info list (*Demande* `Recherche d'un logement à louer · Bonapriso, Douala`, *Budget* `Jusqu'à 250K FCFA / mois`, *Votre adresse* `ra•••@gmail.com`) — the real `POST /confirm-mandate` form with its token hidden field and *Confirmer mon adresse e-mail*, and the info `.notice` *Confirmez sous 72 heures : passé ce délai, votre demande expire.* Submitting moves to the success state. |
+| `confirm-mandate.html?state=expired` | Warning `.alert` (triangle icon, body-size title) *Ce lien a expiré* / *Votre demande n'a pas été envoyée aux agents.*, the sentence *Refaites votre demande pour recevoir un nouveau lien.*, then *Retour à l'accueil* (outline) and *Refaire ma demande* (primary) to `https://partner.ndopify.com/find-property`. |
+| `confirm-mandate.html?state=expired&type=listing` | The same with *Refaire ma demande* to `https://partner.ndopify.com/offer-property` (a LISTING mandate; search or unknown type keeps `/find-property`). |
+| `confirm-mandate.html?state=expired&partner=none` | A tenant without `partnerCentralUrl`: *Refaire ma demande* is omitted, *Retour à l'accueil* stays. Same switch on `?state=invalid`. |
+| `confirm-mandate.html?state=already-confirmed` | The success layout with *Adresse e-mail déjà confirmée* and *Votre demande a bien été transmise aux agents de votre secteur.* |
+| `confirm-mandate.html?state=invalid` | Warning `.alert` *Ce lien n'est pas valide* / *Votre demande n'a pas été envoyée aux agents.* with the same redo actions as `expired`. |
+| `confirm-mandate.html?state=unavailable` | Error `.alert` (`role="alert"`, cross icon) *Confirmation indisponible* / *La confirmation n'a pas abouti. Réessayez dans quelques minutes.*, then *Retour à l'accueil* (outline) and *Réessayer* (primary) back to `confirm-mandate.html?token=prototype` (production: `/confirm-mandate?token=<token>`). |
+| any state at 390, 768 and 1440 px | One column; no horizontal scroll at 390 px; H1 (`--h2-size`, 42 rem column) and the success H2 on one line on desktop; the review list is one column below 640 px (label above value, hairlines between rows) and two columns from 640 px; below 640 px every action is full width, one per row, forward action on top, from 640 px the row is horizontal with the forward action pinned right; focus rings on every button and the brand link, 44 px targets. |
+| JavaScript disabled | Only the success state renders (the other five keep `hidden`), the page every e-mail link lands on; real links and form. `?state=` is the prototype's switch (`confirm-mandate.js`), as `visite.js` is the visit page's. |
+
+Layout, components and tokens: `.confirm` (a 42 rem column in `.container`, as the visit page's `.visit`); H1 at
+`--h2-size` (the listing and visit utility-page title); `.confirm-panel` (the visit page's `.visit-state` box, same
+tokens); the shared `.confirmation` box plus `.confirmation__mark` / `.confirmation__icon` (4 rem check mark from the
+Partner Central component); the shared `.alert` (`annonce.css`) with two new tone rules (`--warning`, `--error`) and
+the body-size `.alert__title` rule (DESIGN.md › Message length) — all in `confirm-mandate.css` because the prototype's
+alert sheet ships only `--info`; the shared `.notice.notice--info` and icons (`i-clock`, `i-alert`, `i-close`) from
+`visite.css` / `annonce.css`; the `.review.review--reference` info list from DESIGN.md › Info lists, ported to the web
+tokens in its own `review.css` (a page stylesheet never restyles `.review`; the 0.875 rem hint size and the token
+mapping `--space-md`, `--space-lg`, `--color-border-default` are the component's own rules, no new value); `.btn.btn-primary`
+/ `.btn.btn-outline`; `.confirm-actions` (DESIGN.md › State actions: full width stacked with the forward action on top
+below 640 px, natural width with the forward action pinned right from 640 px). No new token, hex, font-size or spacing
+value; no existing page or stylesheet changed. The brand link is brought to a 44 px target and a `--focus-ring` focus
+state in `confirm-mandate.css` (scoped to the page's `data-page`).
+
+Journey (UX-1): the customer — a tenant, buyer, owner or seller, often on a phone — has just submitted a public
+mandate form (*Trouver un bien*, *Proposer un bien* or *Contacter l'agent*) and opens the confirmation e-mail link; a
+scanner or prefetcher may open it first. The flow: e-mail link → a normal navigation confirms in one click and lands
+on the success screen (request sent, an agent contacts within 24 h on WhatsApp); a prefetcher, `HEAD` or headerless
+client gets the ready recap and the real confirm button (one tap); the same link reopened shows already-confirmed;
+past 72 h it shows expired with a redo link to the right wizard; a malformed link shows invalid with the same redo;
+a server failure shows unavailable with a retry that keeps the token. The `web` module keeps no journey map file;
+this flow is recorded here, as #743's was. Emotional risk points: (1) after confirming, the customer must know
+without doubt that the request really went out and what happens next — the success copy says both and the token-free
+`?done=1` URL makes a reload safe; (2) landing on a public site must not feel like a stray marketing page or invite
+wandering away before confirming — no site nav, one focused column, one primary action per state; (3) expired or
+invalid must not read as losing the request — the page says plainly that nothing was sent and offers *Refaire ma
+demande* directly in the matching wizard, plus *Retour à l'accueil*; (4) unavailable must not claim whether the request
+was sent, and its retry keeps the token; (5) reopening the e-mail link must reassure (*déjà confirmée*, *bien été
+transmise*), not look like an error. Privacy: masked e-mail only, personal-page head metadata (`noindex, nofollow`,
+`no-referrer`), synthetic demo data.
+
+States (UX-2): the six states `ready`, `success`, `expired`, `already-confirmed`, `invalid`, `unavailable`; the
+interrupted-and-returning states are `already-confirmed` (a reopened link) and `ready` (a prefetch/headerless fallback
+waiting for the click); error is `unavailable` (plus `expired` / `invalid`); empty, loading and denied do not apply:
+a public, server-rendered page with no list to fill, no in-page fetch (one server lookup before render) and no
+sign-in; narrow 390 px, tablet 768 px, desktop 1440 px; no-JavaScript (the success markup is the static default, the
+global `[hidden]` rule collapses the other five); keyboard focus and reduced motion (no page-owned animation; the
+global reduced-motion reset covers the button transition).
+
+Critique (UX-4): `impeccable detect` on `confirm-mandate.html` and the new stylesheets reports only the standing
+project findings — white on `--primary` 4.12:1 (the documented DESIGN.md exception for the primary button), Montserrat
+(the brand font) and the primary button's blue glow (DESIGN.md › Elevation) — plus one advisory on the `0.875rem` hint
+size in `review.css` (the standing hint size across the web CSS, and the info list's own rule). Browser renders at
+390, 768 and 1440 px could not run in this worktree environment:
+Playwright's Chromium aborts at launch with `bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer`,
+WebKit aborts (`Abort trap: 6`), Firefox aborts (`SIGABRT`) and `bir doctor` reports no browser inventory — the same
+limitation #743 recorded. Static checks were run instead: HTML parse (no mismatched or unclosed tag, no duplicate id,
+every class defined in the loaded sheets, every sprite symbol defined), font-metric widths of the H1 and H2s at 1440
+and 768 px (H1 ≈ 586 px and 482 px in the 672 px column, H2s ≤ 558 px) and at 390 px (wraps, no overflow), contrast
+of the state token pairs (warning 8.15:1, error 9.15:1, success 8.29:1, notice 8.49:1; focus ring 4.12:1 against
+white), and the 44 px targets. The render pass is confirmed at approval on a machine with a working browser.
+
+Assumptions: the demo request is synthetic (a search in Bonapriso, Douala, up to 250K FCFA / mois, at
+`ra•••@gmail.com`, 72 h) — a listing request reads *Bien à louer · Appartement 3 chambres à Bonapriso, Douala* with
+*Loyer* (or *Bien à vendre* / *Prix* on a sale) and is not duplicated in the markup; `partner.ndopify.com` stands for
+the tenant's `partnerCentralUrl` in the prototype, as in `louer.html` / `bailleur.html`; `&type=listing` and
+`&partner=none` are prototype-only switches (production renders the single right link server-side); `Réessayer` points
+to `confirm-mandate.html?token=prototype` and lands on the default success state (production retries
+`GET /confirm-mandate?token=<token>`); the alert's `--warning` / `--error` tones and the `.review` component live in
+the new stylesheets in the prototype — production puts the tones beside the shared alert component and `.review` in a
+shared sheet when a second page uses it. No new component or variant of the design system is introduced, so there is
+no DS-2 question.
+
 ## Out of scope, never promised here
 
 As in the MVP, plus, for sales:
@@ -207,6 +293,8 @@ say who pays it (#257).
 
 - `/`: only `/`, `/louer`, `/acheter`, `/owner`, `/owner/sell` and `/agent` exist in `templates/` (and
   `SecurityConfiguration`) — the served landing pages now carry this prototype's argument as served.
+- The confirmation page (`confirm-mandate.html`, #759) is prototyped here; the served `ndopify-web` templates do not
+  carry it yet (it is still served by Partner Central until the move ships).
 - The emitted pages of the sale flows: the sale wording of the listing, proposition and visit pages is prototyped
   here, not yet in the served templates; e-mails and Telegram messages are approved copy, not pages.
 - The sale branches of Partner Central's wizards exist in its own `v2/` prototype, not in its served templates.
