@@ -48,6 +48,7 @@ import org.springframework.web.client.ResourceAccessException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import java.net.URLDecoder
 import java.time.Clock
 import java.util.Date
 import kotlin.test.assertEquals
@@ -712,5 +713,93 @@ class VisitTemplateTest {
 
         assertNotNull(page.selectFirst("[data-visit]"))
         assertEquals("Photo indisponible", page.selectFirst("[data-listing-hero-placeholder-text]")?.text())
+    }
+
+    @Test
+    fun `AC1 - the visit page's top back link returns to its mandate origin`() {
+        val mandate = render(get("/visits/7001").param("back", "/mandates/204#matches-title"))
+        val mandateBack = mandate.selectFirst(".back-link a")!!
+        assertEquals("/mandates/204#matches-title", mandateBack.attr("href"))
+        assertEquals("← Mandat", mandateBack.text())
+
+        val home = render(get("/visits/7001").param("back", "/#visits-title"))
+        val homeBack = home.selectFirst(".back-link a")!!
+        assertEquals("/#visits-title", homeBack.attr("href"))
+        assertEquals("← Accueil", homeBack.text())
+    }
+
+    @Test
+    fun `AC4 - the visit page's confirmations and actions keep the origin`() {
+        val back = "/mandates/204#matches-title"
+        val query = "?back=/mandates/204%23matches-title"
+        val backQuery = "&back=/mandates/204%23matches-title"
+
+        val requested = panel(render(get("/visits/7001").param("back", back)), "REQUESTED")!!
+        val asked = requested.selectFirst("[data-visit-close]")!!
+        assertEquals(
+            "/visits/7001?close=refuse$backQuery#close-title-refuse",
+            asked.selectFirst("[data-close-open=refuse]")?.attr("href"),
+        )
+        assertEquals("/visits/7001/cancel$query", asked.selectFirst("[data-close-form=refuse]")?.attr("action"))
+        assertEquals("/visits/7001$query", asked.selectFirst("[data-close-back]")?.attr("href"))
+        assertEquals("/visits/7001/schedule$query", requested.selectFirst("form[data-schedule-form]")?.attr("action"))
+
+        doReturn(window()).whenever(visitClient).get(7001)
+        val window = panel(render(get("/visits/7001").param("back", back)), "WINDOW")!!
+        val windowClose = window.selectFirst("[data-visit-close]")!!
+        assertEquals("/visits/7001/check-in$query", window.selectFirst("form[data-checkin-form]")?.attr("action"))
+        assertEquals("/visits/7001/no-show$query", window.selectFirst("form[data-noshow-form]")?.attr("action"))
+        assertEquals("/visits/7001/cancel$query", windowClose.selectFirst("[data-close-form=cancel]")?.attr("action"))
+        assertEquals(
+            "/visits/7001?close=no-show$backQuery#close-title-noshow",
+            windowClose.selectFirst("[data-close-open=no-show]")?.attr("href"),
+        )
+        assertEquals(
+            "/visits/7001?close=cancel$backQuery#close-title-cancel",
+            windowClose.selectFirst("[data-close-open=cancel]")?.attr("href"),
+        )
+        assertEquals(
+            "/visits/7001?close=problem$backQuery#visit-problem-options",
+            windowClose.selectFirst("[data-problem-toggle]")?.attr("href"),
+        )
+        assertEquals(
+            "/visits/7001$query",
+            windowClose.selectFirst("[data-close-form=no-show] [data-close-back]")?.attr("href"),
+        )
+        doReturn(checkedIn().copy(checkedInAt = Date(VisitFixtures.NOW - 20 * 60_000))).whenever(visitClient).get(7001)
+        val checkedIn = panel(render(get("/visits/7001").param("back", back)), "CHECKED_IN")!!
+        assertEquals("/visits/7001/check-out$query", checkedIn.selectFirst("form[data-checkout-form]")?.attr("action"))
+
+        doReturn(requested()).whenever(visitClient).get(7001)
+        doReturn(LISTING.copy(agentId = 30)).whenever(listingClient).get(3012)
+        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(30L)
+        val coBrokerage = render(get("/visits/7001").param("back", back))
+        val profile = coBrokerage.select(".visit-contact__person")[1]
+            .selectFirst(".visit-contact__name a")?.attr("href")!!
+        assertTrue(profile.startsWith("/agent?id=30&back="), profile)
+        assertEquals(
+            "/visits/7001?back=/mandates/204%23matches-title",
+            URLDecoder.decode(profile.substringAfter("back="), Charsets.UTF_8),
+        )
+    }
+
+    @Test
+    fun `AC7 - an invalid visit origin renders the home default`() {
+        listOf(
+            "https://evil.example/x",
+            "javascript:alert(1)",
+            "//evil",
+            "/listings/501",
+            "/mandates/abc",
+        ).forEach { back ->
+            val link = render(get("/visits/7001").param("back", back)).selectFirst("[data-back-link]")!!
+
+            assertEquals("/#visits-title", link.attr("href"), back)
+            assertEquals("← Accueil", link.text(), back)
+            assertFalse(link.attr("href").contains("evil"), back)
+            assertFalse(link.attr("href").contains("javascript"), back)
+            assertFalse(link.text().contains("evil"), back)
+            assertFalse(link.text().contains("javascript"), back)
+        }
     }
 }

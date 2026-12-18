@@ -12,6 +12,7 @@ import com.wutsi.ndopify.visit.dto.VisitParty
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitType
 import org.junit.jupiter.api.Test
+import java.net.URLDecoder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -25,6 +26,7 @@ class VisitViewsTest {
         images: List<ListingImage>? = VisitFixtures.IMAGES,
         now: Long = VisitFixtures.NOW,
         agent: Agent? = null,
+        visitUrl: String = "/visits/${visit.id}",
     ) = VisitViews.of(
         visit,
         customer,
@@ -35,6 +37,7 @@ class VisitViewsTest {
         VisitFixtures.TENANT,
         VisitFixtures.FORMATTER,
         agent,
+        visitUrl,
     )
 
     @Test
@@ -379,5 +382,15 @@ class VisitViewsTest {
     @Test
     fun `the no-show time is formatted`() {
         assertEquals("jeu. 5 novembre 2026 à 10:45", of(VisitFixtures.window()).noShowFrom)
+    }
+
+    @Test
+    fun `AC4 - the listing agent profile returns to the visit page with its origin`() {
+        val visitUrl = "/visits/7001?back=/mandates/204%23matches-title"
+        val page = of(agent = VisitFixtures.OTHER_AGENT, visitUrl = visitUrl)
+
+        val profileUrl = page.agent?.profileUrl!!
+        assertTrue(profileUrl.startsWith("/agent?id=30&back="), profileUrl)
+        assertEquals(visitUrl, URLDecoder.decode(profileUrl.substringAfter("back="), Charsets.UTF_8))
     }
 }
