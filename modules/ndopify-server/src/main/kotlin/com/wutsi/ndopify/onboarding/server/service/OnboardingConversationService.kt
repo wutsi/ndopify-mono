@@ -1,0 +1,596 @@
+package com.wutsi.ndopify.onboarding.server.service
+
+import com.wutsi.ndopify.agent.server.domain.AgentEntity
+import com.wutsi.ndopify.agent.server.service.AgentService
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.conversation.AnswerResult
+import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
+import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
+import com.wutsi.ndopify.onboarding.server.conversation.DateResult
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAvailability
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingFactsParser
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingPriceParser
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
+import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.party.dto.KycStatus
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.dto.LocationType
+import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.LocationService
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.springframework.stereotype.Service
+import java.time.Clock
+import java.util.Date
+
+/**
+ * Drives the channel-neutral rental onboarding conversation of one linked agent: entry/access gate, prompts, typed
+ * answers and button actions for the forward flow through the recap. Every answer lives in the agent's single draft
+ * row, saved after each accepted answer; no mandate, listing or customer is created here (confirmation and edits are
+ * added by the creation task).
+ *
+ * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
+ * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
+ * property type. Commands (`/...`) stay with the channel handler: [onText] returns null for them and when no draft
+ * exists. [onAction] treats any action that does not belong to the current step as stale and re-sends the current
+ * prompt without saving; cities and neighbourhoods are always validated against the tenant's country and the chosen
+ * city.
+ */
+@Service
+class OnboardingConversationService(
+    private val draftDao: OnboardingDraftRepository,
+    private val agentService: AgentService,
+    private val tenantService: TenantService,
+    private val locationService: LocationService,
+    private val clock: Clock,
+) {
+    fun start(agentId: Long): ChatReply {
+        val tenant = tenant()
+        val agent = agentService.findWithNeighborhoodsById(agentId)
+        if (agent.party.kycStatus != KycStatus.VERIFIED) {
+            return OnboardingCopy.unverified(tenant.partnerCentralUrl)
+        }
+        val now = Date(clock.millis())
+        val existing = draftDao.findByAgentId(agentId)
+        val draft = if (existing == null) {
+            OnboardingDraftEntity(
+                agentId = agentId,
+                step = OnboardingStep.PROPERTY_TYPE,
+                createdAt = now,
+                modifiedAt = now,
+            )
+        } else {
+            OnboardingDraftEntity(
+                id = existing.id,
+                tenantId = existing.tenantId,
+                agentId = agentId,
+                version = existing.version,
+                step = OnboardingStep.PROPERTY_TYPE,
+                editing = false,
+                createdAt = existing.createdAt,
+                modifiedAt = now,
+            )
+        }
+        draftDao.save(draft)
+        return OnboardingCopy.entry()
+    }
+
+    fun onText(agentId: Long, text: String): ChatReply? {
+        if (text.startsWith("/")) return null
+        val draft = draftDao.findByAgentId(agentId) ?: return null
+        val tenant = tenant()
+        val agent = agentService.findWithNeighborhoodsById(agentId)
+        val formatter = TenantFormatter(tenant)
+        return when (draft.step) {
+            OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE ->
+                reject(OnboardingCopy.INVALID_TYPE)
+            OnboardingStep.CITY, OnboardingStep.CITY_LIST ->
+                answerCity(draft, agent, tenant, formatter, text)
+            OnboardingStep.NEIGHBOURHOOD_SECTOR ->
+                answerNeighbourhoodSector(draft, agent, tenant, formatter)
+            OnboardingStep.NEIGHBOURHOOD_LIST ->
+                searchNeighbourhood(draft, agent, tenant, formatter, text)
+            OnboardingStep.FACTS ->
+                answerFacts(draft, formatter, text)
+            OnboardingStep.RENT ->
+                answerRent(draft, tenant, formatter, text)
+            OnboardingStep.DEPOSIT ->
+                answerDeposit(draft, formatter, text)
+            OnboardingStep.ADVANCE ->
+                answerAdvance(draft, formatter, text)
+            OnboardingStep.LEASE_TERM ->
+                answerLeaseTerm(draft, formatter, text)
+            OnboardingStep.AVAILABILITY ->
+                prompt(draft, agent, tenant, formatter)
+            OnboardingStep.AVAILABILITY_DATE ->
+                answerAvailabilityDate(draft, tenant, formatter, text)
+            OnboardingStep.OWNER_FIRST_NAME ->
+                answerOwnerFirstName(draft, text)
+            OnboardingStep.OWNER_LAST_NAME ->
+                answerOwnerLastName(draft, text)
+            OnboardingStep.OWNER_EMAIL ->
+                answerOwnerEmail(draft, formatter, text)
+            OnboardingStep.OWNER_WHATSAPP ->
+                answerOwnerWhatsapp(draft, agent, tenant, formatter, text)
+            OnboardingStep.RECAP ->
+                prompt(draft, agent, tenant, formatter)
+            OnboardingStep.UNKNOWN, OnboardingStep.EDIT_PICKER ->
+                null
+        }
+    }
+
+    fun onAction(agentId: Long, action: String): ChatReply? {
+        if (action == OnboardingActions.START) return start(agentId)
+        val draft = draftDao.findByAgentId(agentId) ?: return null
+        val tenant = tenant()
+        val agent = agentService.findWithNeighborhoodsById(agentId)
+        val formatter = TenantFormatter(tenant)
+        return when (draft.step) {
+            OnboardingStep.PROPERTY_TYPE ->
+                onPropertyTypeAction(draft, agent, tenant, formatter, action)
+            OnboardingStep.PROPERTY_TYPE_MORE ->
+                onPropertyTypeMoreAction(draft, agent, tenant, formatter, action)
+            OnboardingStep.CITY ->
+                onCityAction(draft, agent, tenant, formatter, action)
+            OnboardingStep.CITY_LIST ->
+                onCityListAction(draft, agent, tenant, formatter, action)
+            OnboardingStep.NEIGHBOURHOOD_SECTOR ->
+                onNeighbourhoodSectorAction(draft, agent, tenant, formatter, action)
+            OnboardingStep.NEIGHBOURHOOD_LIST ->
+                onNeighbourhoodListAction(draft, agent, tenant, formatter, action)
+            OnboardingStep.FACTS ->
+                if (action == OnboardingActions.SKIP) {
+                    save(draft.copy(rooms = null, bathrooms = null, area = null, step = OnboardingStep.RENT))
+                    OnboardingCopy.rentPrompt(formatter)
+                } else {
+                    prompt(draft, agent, tenant, formatter)
+                }
+            OnboardingStep.AVAILABILITY ->
+                onAvailabilityAction(draft, agent, tenant, formatter, action)
+            else ->
+                prompt(draft, agent, tenant, formatter)
+        }
+    }
+
+    // --- Type ---
+
+    private fun onPropertyTypeAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        if (action == OnboardingActions.TYPE_MORE) {
+            save(draft.copy(step = OnboardingStep.PROPERTY_TYPE_MORE))
+            return OnboardingCopy.typeMorePrompt()
+        }
+        val type = OnboardingRules.MAIN_TYPES.firstOrNull { OnboardingActions.type(it) == action }
+            ?: return OnboardingCopy.typePrompt()
+        return selectType(draft, agent, tenant, formatter, type)
+    }
+
+    private fun onPropertyTypeMoreAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        if (action == OnboardingActions.TYPE_BACK) {
+            save(draft.copy(step = OnboardingStep.PROPERTY_TYPE))
+            return OnboardingCopy.typePrompt()
+        }
+        val type = OnboardingRules.MORE_TYPES.firstOrNull { OnboardingActions.type(it) == action }
+            ?: return OnboardingCopy.typeMorePrompt()
+        return selectType(draft, agent, tenant, formatter, type)
+    }
+
+    private fun selectType(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        type: PropertyType,
+    ): ChatReply {
+        val step = if (registeredCity(agent, tenant) != null) OnboardingStep.CITY else OnboardingStep.CITY_LIST
+        val saved = save(draft.copy(propertyType = type, step = step))
+        return prompt(saved, agent, tenant, formatter)!!
+    }
+
+    // --- City ---
+
+    private fun onCityAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        if (action == OnboardingActions.CITY_OTHER) {
+            val saved = save(draft.copy(step = OnboardingStep.CITY_LIST))
+            return prompt(saved, agent, tenant, formatter)!!
+        }
+        val registered = registeredCity(agent, tenant)
+        val cityId = cityActionId(action)
+        if (registered == null || cityId != registered.id) {
+            return prompt(draft, agent, tenant, formatter)!!
+        }
+        return selectCity(draft, agent, tenant, formatter, registered)
+    }
+
+    private fun onCityListAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val city = validCity(cityActionId(action), tenant)
+            ?: return prompt(draft, agent, tenant, formatter)!!
+        return selectCity(draft, agent, tenant, formatter, city)
+    }
+
+    private fun answerCity(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply {
+        val city = locationService.findCity(text.trim(), tenant.countryCode)
+            ?.takeIf { it.type == LocationType.CITY && it.country.equals(tenant.countryCode, ignoreCase = true) }
+            ?: return reject(OnboardingCopy.CITY_NO_MATCH)
+        return selectCity(draft, agent, tenant, formatter, city)
+    }
+
+    private fun selectCity(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        city: LocationEntity,
+    ): ChatReply {
+        val covered = coveredNeighbourhoods(agent, city.id, tenant)
+        val step = if (covered.isNotEmpty()) OnboardingStep.NEIGHBOURHOOD_SECTOR else OnboardingStep.NEIGHBOURHOOD_LIST
+        val saved = save(draft.copy(cityId = city.id, neighborhoodId = null, step = step))
+        return prompt(saved, agent, tenant, formatter)!!
+    }
+
+    // --- Neighbourhood ---
+
+    private fun onNeighbourhoodSectorAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply? {
+        val city = cityOf(draft, tenant) ?: return null
+        if (action == OnboardingActions.NEIGHBOURHOOD_OTHER) {
+            val saved = save(draft.copy(step = OnboardingStep.NEIGHBOURHOOD_LIST))
+            return prompt(saved, agent, tenant, formatter)
+        }
+        val neighbourhoodId = neighbourhoodActionId(action)
+        val covered = coveredNeighbourhoods(agent, city.id, tenant)
+        if (neighbourhoodId == null || covered.none { it.id == neighbourhoodId }) {
+            return prompt(draft, agent, tenant, formatter)
+        }
+        return selectNeighbourhood(draft, neighbourhoodId)
+    }
+
+    private fun onNeighbourhoodListAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply? {
+        val city = cityOf(draft, tenant) ?: return null
+        val neighbourhoodId = neighbourhoodActionId(action)
+        val neighbourhood = neighbourhoodId?.let { locationService.findByIdOrNull(it) }
+            ?.takeIf {
+                it.type == LocationType.NEIGHBORHOOD &&
+                    it.parentId == city.id &&
+                    it.country.equals(tenant.countryCode, ignoreCase = true)
+            }
+            ?: return prompt(draft, agent, tenant, formatter)
+        return selectNeighbourhood(draft, neighbourhood.id)
+    }
+
+    private fun answerNeighbourhoodSector(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+    ): ChatReply? {
+        val city = cityOf(draft, tenant) ?: return null
+        val covered = coveredNeighbourhoods(agent, city.id, tenant)
+        return OnboardingCopy.neighbourhoodInvalid(city.name, covered)
+    }
+
+    private fun searchNeighbourhood(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply? {
+        val city = cityOf(draft, tenant) ?: return null
+        val keyword = text.trim()
+        if (keyword.isEmpty()) return prompt(draft, agent, tenant, formatter)
+        val matches = locationService.search(neighbourhoodRequest(city.id, tenant).copy(keyword = keyword))
+        if (matches.isEmpty()) return reject(OnboardingCopy.NEIGHBOURHOOD_NO_MATCH)
+        return OnboardingCopy.neighbourhoodSearchPrompt(city.name, keyword, matches)
+    }
+
+    private fun selectNeighbourhood(draft: OnboardingDraftEntity, neighbourhoodId: Long): ChatReply {
+        save(draft.copy(neighborhoodId = neighbourhoodId, step = OnboardingStep.FACTS))
+        return OnboardingCopy.factsPrompt()
+    }
+
+    // --- Facts and terms ---
+
+    private fun answerFacts(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+        val facts = OnboardingFactsParser.parse(text) ?: return OnboardingCopy.factsPrompt()
+        save(
+            draft.copy(
+                rooms = facts.rooms,
+                bathrooms = facts.bathrooms,
+                area = facts.area,
+                step = OnboardingStep.RENT,
+            ),
+        )
+        return OnboardingCopy.rentPrompt(formatter)
+    }
+
+    private fun answerRent(
+        draft: OnboardingDraftEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply = when (val result = OnboardingPriceParser.parseRent(text, tenant, formatter)) {
+        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Valid -> {
+            save(draft.copy(price = result.value, step = OnboardingStep.DEPOSIT))
+            OnboardingCopy.depositPrompt()
+        }
+    }
+
+    private fun answerDeposit(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+        val months = OnboardingRules.parseMonths(text)
+        if (months == null || months !in 0..OnboardingRules.MAX_MONTHS) {
+            return reject(OnboardingCopy.MONTHS_INVALID)
+        }
+        save(draft.copy(securityDeposit = months.takeIf { it > 0 }, step = OnboardingStep.ADVANCE))
+        return OnboardingCopy.advancePrompt()
+    }
+
+    private fun answerAdvance(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+        val months = OnboardingRules.parseMonths(text)
+        if (months == null || months !in 0..OnboardingRules.MAX_MONTHS) {
+            return reject(OnboardingCopy.MONTHS_INVALID)
+        }
+        save(draft.copy(advanceRent = months.takeIf { it > 0 }, step = OnboardingStep.LEASE_TERM))
+        return OnboardingCopy.leaseTermPrompt()
+    }
+
+    private fun answerLeaseTerm(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+        val months = OnboardingRules.parseMonths(text)
+        if (months == null || months !in OnboardingRules.MIN_LEASE_MONTHS..OnboardingRules.MAX_LEASE_MONTHS) {
+            return reject(OnboardingCopy.LEASE_TERM_INVALID)
+        }
+        save(draft.copy(leaseTerm = months, step = OnboardingStep.AVAILABILITY))
+        return OnboardingCopy.availabilityPrompt()
+    }
+
+    // --- Availability ---
+
+    private fun onAvailabilityAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val choice = AvailabilityChoice.entries.firstOrNull { OnboardingActions.availability(it) == action }
+            ?: return prompt(draft, agent, tenant, formatter)!!
+        if (choice == AvailabilityChoice.OTHER) {
+            save(draft.copy(step = OnboardingStep.AVAILABILITY_DATE))
+            return OnboardingCopy.availabilityDatePrompt()
+        }
+        val date = OnboardingAvailability.choice(choice, OnboardingAvailability.today(tenant, clock))!!
+        save(draft.copy(availableFrom = date, step = OnboardingStep.OWNER_FIRST_NAME))
+        return ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, date))
+    }
+
+    private fun answerAvailabilityDate(
+        draft: OnboardingDraftEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply {
+        val today = OnboardingAvailability.today(tenant, clock)
+        return when (val result = OnboardingAvailability.parseDate(text, tenant, today, formatter)) {
+            is DateResult.Invalid -> reject(result.message)
+            is DateResult.Valid -> {
+                save(draft.copy(availableFrom = result.value, step = OnboardingStep.OWNER_FIRST_NAME))
+                ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, result.value))
+            }
+        }
+    }
+
+    // --- Owner ---
+
+    private fun answerOwnerFirstName(draft: OnboardingDraftEntity, text: String): ChatReply =
+        when (val result = OnboardingRules.cleanName(text, OnboardingCopy.FIRST_NAME_LABEL)) {
+            is AnswerResult.Invalid -> reject(result.message)
+            is AnswerResult.Valid -> {
+                save(draft.copy(ownerFirstName = result.value, step = OnboardingStep.OWNER_LAST_NAME))
+                ChatReply.one(OnboardingCopy.ownerLastNamePrompt())
+            }
+        }
+
+    private fun answerOwnerLastName(draft: OnboardingDraftEntity, text: String): ChatReply =
+        when (val result = OnboardingRules.cleanName(text, OnboardingCopy.LAST_NAME_LABEL)) {
+            is AnswerResult.Invalid -> reject(result.message)
+            is AnswerResult.Valid -> {
+                save(draft.copy(ownerLastName = result.value, step = OnboardingStep.OWNER_EMAIL))
+                ChatReply.one(OnboardingCopy.ownerEmailPrompt())
+            }
+        }
+
+    private fun answerOwnerEmail(
+        draft: OnboardingDraftEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply = when (val result = OnboardingRules.cleanEmail(text)) {
+        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Valid -> {
+            save(draft.copy(ownerEmail = result.value, step = OnboardingStep.OWNER_WHATSAPP))
+            ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
+        }
+    }
+
+    private fun answerOwnerWhatsapp(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply = when (val result = OnboardingRules.cleanWhatsapp(text, tenant)) {
+        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Valid -> {
+            val saved = save(draft.copy(ownerWhatsapp = result.value, step = OnboardingStep.RECAP))
+            prompt(saved, agent, tenant, formatter)!!
+        }
+    }
+
+    // --- Prompts ---
+
+    private fun prompt(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+    ): ChatReply? = when (draft.step) {
+        OnboardingStep.PROPERTY_TYPE -> OnboardingCopy.typePrompt()
+        OnboardingStep.PROPERTY_TYPE_MORE -> OnboardingCopy.typeMorePrompt()
+        OnboardingStep.CITY ->
+            registeredCity(agent, tenant)?.let { OnboardingCopy.cityPrompt(it.id, it.name) } ?: cityListReply(tenant)
+        OnboardingStep.CITY_LIST -> cityListReply(tenant)
+        OnboardingStep.NEIGHBOURHOOD_SECTOR, OnboardingStep.NEIGHBOURHOOD_LIST ->
+            cityOf(draft, tenant)?.let { city ->
+                val covered = coveredNeighbourhoods(agent, city.id, tenant)
+                if (draft.step == OnboardingStep.NEIGHBOURHOOD_SECTOR && covered.isNotEmpty()) {
+                    OnboardingCopy.neighbourhoodSectorPrompt(city.name, covered)
+                } else {
+                    neighbourhoodListReply(city, tenant, reachedViaOther = covered.isNotEmpty())
+                }
+            }
+        OnboardingStep.FACTS -> OnboardingCopy.factsPrompt()
+        OnboardingStep.RENT -> OnboardingCopy.rentPrompt(formatter)
+        OnboardingStep.DEPOSIT -> OnboardingCopy.depositPrompt()
+        OnboardingStep.ADVANCE -> OnboardingCopy.advancePrompt()
+        OnboardingStep.LEASE_TERM -> OnboardingCopy.leaseTermPrompt()
+        OnboardingStep.AVAILABILITY -> OnboardingCopy.availabilityPrompt()
+        OnboardingStep.AVAILABILITY_DATE -> OnboardingCopy.availabilityDatePrompt()
+        OnboardingStep.OWNER_FIRST_NAME ->
+            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, draft.availableFrom))
+        OnboardingStep.OWNER_LAST_NAME -> ChatReply.one(OnboardingCopy.ownerLastNamePrompt())
+        OnboardingStep.OWNER_EMAIL -> ChatReply.one(OnboardingCopy.ownerEmailPrompt())
+        OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
+        OnboardingStep.RECAP -> {
+            val cityName = draft.cityId?.let { locationService.findByIdOrNull(it) }?.name.orEmpty()
+            val neighbourhoodName = draft.neighborhoodId?.let { locationService.findByIdOrNull(it) }?.name.orEmpty()
+            OnboardingCopy.recap(draft, cityName, neighbourhoodName, formatter)
+        }
+        OnboardingStep.UNKNOWN, OnboardingStep.EDIT_PICKER -> null
+    }
+
+    private fun cityListReply(tenant: TenantEntity): ChatReply {
+        val cities = locationService.search(
+            SearchLocationRequest(
+                country = tenant.countryCode,
+                types = listOf(LocationType.CITY),
+                limit = OnboardingRules.LIST_LIMIT,
+            ),
+        )
+        return OnboardingCopy.cityListPrompt(cities)
+    }
+
+    private fun neighbourhoodListReply(city: LocationEntity, tenant: TenantEntity, reachedViaOther: Boolean): ChatReply {
+        val neighbourhoods = locationService.search(neighbourhoodRequest(city.id, tenant))
+        val total = locationService.count(
+            SearchLocationRequest(
+                parentId = city.id,
+                types = listOf(LocationType.NEIGHBORHOOD),
+                country = tenant.countryCode,
+            ),
+        )
+        return if (reachedViaOther) {
+            OnboardingCopy.neighbourhoodOtherPrompt(city.name, total, neighbourhoods)
+        } else {
+            OnboardingCopy.neighbourhoodCityPrompt(city.name, total, neighbourhoods)
+        }
+    }
+
+    private fun neighbourhoodRequest(cityId: Long, tenant: TenantEntity): SearchLocationRequest =
+        SearchLocationRequest(
+            parentId = cityId,
+            types = listOf(LocationType.NEIGHBORHOOD),
+            country = tenant.countryCode,
+            limit = OnboardingRules.LIST_LIMIT,
+        )
+
+    // --- Lookups and helpers ---
+
+    private fun registeredCity(agent: AgentEntity, tenant: TenantEntity): LocationEntity? =
+        validCity(agent.cityId, tenant)
+
+    private fun cityOf(draft: OnboardingDraftEntity, tenant: TenantEntity): LocationEntity? =
+        validCity(draft.cityId, tenant)
+
+    private fun validCity(id: Long?, tenant: TenantEntity): LocationEntity? {
+        val location = id?.let { locationService.findByIdOrNull(it) } ?: return null
+        if (location.type != LocationType.CITY) return null
+        if (!location.country.equals(tenant.countryCode, ignoreCase = true)) return null
+        return location
+    }
+
+    private fun coveredNeighbourhoods(
+        agent: AgentEntity,
+        cityId: Long,
+        tenant: TenantEntity,
+    ): List<LocationEntity> = agent.neighborhoodIds
+        .distinct()
+        .mapNotNull { locationService.findByIdOrNull(it) }
+        .filter {
+            it.type == LocationType.NEIGHBORHOOD &&
+                it.parentId == cityId &&
+                it.country.equals(tenant.countryCode, ignoreCase = true)
+        }
+
+    private fun cityActionId(action: String): Long? =
+        action.takeIf { it.startsWith("city:") }?.removePrefix("city:")?.toLongOrNull()
+
+    private fun neighbourhoodActionId(action: String): Long? =
+        action.takeIf { it.startsWith("neighbourhood:") }?.removePrefix("neighbourhood:")?.toLongOrNull()
+
+    private fun save(draft: OnboardingDraftEntity): OnboardingDraftEntity =
+        draftDao.save(draft.copy(modifiedAt = Date(clock.millis())))
+
+    private fun reject(message: String): ChatReply = ChatReply.one(ChatMessage(message))
+
+    private fun tenant(): TenantEntity {
+        val tenantId = TenantContext.get() ?: throw IllegalStateException("No tenant in context")
+        return tenantService.findById(tenantId)
+    }
+}
