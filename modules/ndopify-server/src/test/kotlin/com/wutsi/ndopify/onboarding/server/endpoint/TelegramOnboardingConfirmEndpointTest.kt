@@ -184,6 +184,32 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
     }
 
     @Test
+    fun `AC1 - an agent whose KYC is no longer verified is refused on continue and confirm and nothing is created`() {
+        walkToRecap()
+        val draftBefore = assertNotNull(draft(20L))
+        jdbc.update("UPDATE T_PARTY SET kyc_status = 'PENDING_VERIFICATION' WHERE id = 200")
+
+        val unverifiedText = "Votre compte agent doit être vérifié pour ajouter un bien.\n" +
+            "Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation."
+        val unverifiedButtons = listOf(TelegramButton("Vérifier mon identité", url = "https://npc.example/kyc"))
+
+        val continued = sendText(CHAT_ID, "3 mois")
+        assertEquals(1, continued.size)
+        assertEquals(unverifiedText, continued.single().text)
+        assertEquals(unverifiedButtons, continued.single().buttons)
+        assertEquals(draftBefore, draft(20L))
+
+        val confirmation = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
+        verify(client).answerCallbackQuery("cb-1", "")
+        assertEquals(1, confirmation.size)
+        assertEquals(unverifiedText, confirmation.single().text)
+        assertEquals(unverifiedButtons, confirmation.single().buttons)
+        assertEquals(draftBefore, draft(20L))
+        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+    }
+
+    @Test
     fun `AC7 - confirming with an existing owner email reuses the customer and creates no duplicate party`() {
         walkToRecap(ownerEmail = "  Owner.Existing@Exemple.TEST  ")
 

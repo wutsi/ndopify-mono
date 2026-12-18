@@ -26,6 +26,8 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.party.dto.KycStatus
+import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.verifyNoMoreInteractions
@@ -53,7 +55,11 @@ class OnboardingCreationServiceTest {
         timeZone = "Africa/Douala",
         partnerCentralUrl = "https://npc.example",
     )
-    private val agent = AgentEntity(id = 7L, cityId = 10L)
+    private val agent = AgentEntity(
+        id = 7L,
+        cityId = 10L,
+        party = PartyEntity(id = 70L, kycStatus = KycStatus.VERIFIED),
+    )
     private val clock: Clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
 
     private val draftDao = mock<OnboardingDraftRepository>()
@@ -175,6 +181,35 @@ class OnboardingCreationServiceTest {
             service.create(agent, tenant, DRAFT_ID, "TELEGRAM")
         }
 
+        verify(draftDao, never()).deleteById(any())
+        verifyNoInteractions(customerService, mandateService, listingService)
+    }
+
+    @Test
+    fun `AC7 - create refuses an agent no longer KYC-verified without creating or deleting the draft`() {
+        doReturn(draft()).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        val unverified = agent.copy(party = agent.party.copy(kycStatus = KycStatus.PENDING_VERIFICATION))
+
+        val exception = assertFailsWith<IllegalStateException> {
+            service.create(unverified, tenant, DRAFT_ID, "TELEGRAM")
+        }
+
+        assertEquals("agent is not KYC-verified", exception.message)
+        verify(draftDao).findByIdForUpdate(DRAFT_ID)
+        verify(draftDao, never()).deleteById(any())
+        verifyNoInteractions(customerService, mandateService, listingService)
+    }
+
+    @Test
+    fun `AC7 - create refuses a draft that belongs to another agent`() {
+        doReturn(draft()).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+
+        val exception = assertFailsWith<IllegalStateException> {
+            service.create(agent.copy(id = 8L), tenant, DRAFT_ID, "TELEGRAM")
+        }
+
+        assertEquals("draft belongs to another agent", exception.message)
+        verify(draftDao).findByIdForUpdate(DRAFT_ID)
         verify(draftDao, never()).deleteById(any())
         verifyNoInteractions(customerService, mandateService, listingService)
     }

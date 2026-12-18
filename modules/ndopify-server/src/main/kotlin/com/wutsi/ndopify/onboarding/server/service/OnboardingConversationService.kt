@@ -40,10 +40,11 @@ import java.util.Date
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
  * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
- * property type. Commands (`/...`) stay with the channel handler: [onText] returns null for them and when no draft
- * exists. [onAction] treats any action that does not belong to the current step as stale and re-sends the current
- * prompt without saving; cities and neighbourhoods are always validated against the tenant's country and the chosen
- * city.
+ * property type; the same gate runs on every [onText] and [onAction] turn, so an agent whose party lost VERIFIED
+ * after starting the draft cannot answer, edit or confirm and keeps the draft unchanged. Commands (`/...`) stay with
+ * the channel handler: [onText] returns null for them and when no draft exists. [onAction] treats any action that does
+ * not belong to the current step as stale and re-sends the current prompt without saving; cities and neighbourhoods
+ * are always validated against the tenant's country and the chosen city.
  */
 @Service
 class OnboardingConversationService(
@@ -100,6 +101,9 @@ class OnboardingConversationService(
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
         val agent = agentService.findWithNeighborhoodsById(agentId)
+        if (agent.party.kycStatus != KycStatus.VERIFIED) {
+            return OnboardingCopy.unverified(tenant.partnerCentralUrl)
+        }
         val formatter = TenantFormatter(tenant)
         val current = normalized(draft, agent, tenant)
         return when (current.step) {
@@ -135,7 +139,9 @@ class OnboardingConversationService(
                 answerOwnerWhatsapp(current, agent, tenant, formatter, text)
             OnboardingStep.RECAP ->
                 prompt(current, agent, tenant, formatter)
-            OnboardingStep.UNKNOWN, OnboardingStep.EDIT_PICKER ->
+            OnboardingStep.EDIT_PICKER ->
+                OnboardingCopy.editPickerPrompt()
+            OnboardingStep.UNKNOWN ->
                 null
         }
     }
@@ -145,6 +151,9 @@ class OnboardingConversationService(
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
         val agent = agentService.findWithNeighborhoodsById(agentId)
+        if (agent.party.kycStatus != KycStatus.VERIFIED) {
+            return OnboardingCopy.unverified(tenant.partnerCentralUrl)
+        }
         val formatter = TenantFormatter(tenant)
         if (action == OnboardingActions.RETRY) {
             return prompt(draft, agent, tenant, formatter)

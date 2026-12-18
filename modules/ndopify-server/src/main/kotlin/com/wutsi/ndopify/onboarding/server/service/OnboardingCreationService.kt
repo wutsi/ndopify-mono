@@ -14,6 +14,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import jakarta.transaction.Transactional
 import org.springframework.stereotype.Service
@@ -45,13 +46,20 @@ class OnboardingCreationService(
     /**
      * Creates the customer, active mandate and draft listing from [draftId] for [agent] in [tenant], attesting on
      * [channel], and deletes the draft. A missing (already confirmed) draft or one not at the recap without editing
-     * throws [IllegalStateException] and creates nothing. Any failure propagates so the transaction rolls back.
+     * throws [IllegalStateException], as do a draft owned by another agent and an agent whose party is no longer
+     * KYC-verified; nothing is created in any of those cases. Any failure propagates so the transaction rolls back.
      */
     @Transactional(rollbackOn = [Exception::class])
     fun create(agent: AgentEntity, tenant: TenantEntity, draftId: Long, channel: String): Created {
         val draft = draftDao.findByIdForUpdate(draftId) ?: throw IllegalStateException("draft already confirmed")
         if (draft.step != OnboardingStep.RECAP || draft.editing) {
             throw IllegalStateException("draft is not ready for confirmation")
+        }
+        if (agent.party.kycStatus != KycStatus.VERIFIED) {
+            throw IllegalStateException("agent is not KYC-verified")
+        }
+        if (draft.agentId != agent.id) {
+            throw IllegalStateException("draft belongs to another agent")
         }
         val customer = customerService.findOrCreate(
             CreateCustomerRequest(

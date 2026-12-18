@@ -253,6 +253,23 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
+    fun `AC1 - an agent no longer KYC-verified is refused on answer, edit and confirm without changing the draft`() {
+        val draft = fullDraft(OnboardingStep.RECAP)
+        val saves = saveCount
+        doReturn(verifiedAgent.copy(party = verifiedAgent.party.copy(kycStatus = KycStatus.REJECTED)))
+            .whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+
+        val expected = OnboardingCopy.unverified(tenant.partnerCentralUrl)
+        assertEquals(expected, service.onText(AGENT_ID, "3 mois"))
+        assertEquals(expected, service.onAction(AGENT_ID, OnboardingActions.MODIFY))
+        assertEquals(expected, service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+
+        assertEquals(saves, saveCount)
+        assertEquals(draft, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
     fun `onText returns null without a draft or for commands and onAction ignores non-start actions without a draft`() {
         assertNull(service.onText(AGENT_ID, "Bonjour"))
         assertNull(service.onAction(AGENT_ID, OnboardingActions.MODIFY))
@@ -1088,6 +1105,20 @@ class OnboardingConversationServiceTest {
         assertFalse(draft.editing)
         assertEquals(OnboardingCopy.recap(draft, "Yaoundé", "Bastos", formatter), recap)
         assertEquals(saves + 2, saveCount)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `a typed answer at the edit picker re-sends the picker without changing state`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val picker = drafts[AGENT_ID]!!
+        val saves = saveCount
+
+        assertEquals(OnboardingCopy.editPickerPrompt(), service.onText(AGENT_ID, "Loyer"))
+
+        assertEquals(saves, saveCount)
+        assertEquals(picker, drafts[AGENT_ID])
         verifyNoInteractions(creationService)
     }
 
