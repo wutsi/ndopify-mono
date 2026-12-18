@@ -37,8 +37,8 @@ and changes nothing; a restart rebuilds the same world.
   routes change, refresh it with
   `mvn -pl modules/ndopify-server -am test -Dtest=OpenApiRoutesTest -Dopenapi.routes.write=true -Dsurefire.failIfNoSpecifiedTests=false`
   and commit it in the same PR.
-- Public routes (no demo token): the sign-in link, `GET /v1/tenants`, `GET /v1/locations[/{id}]` and
-  `POST /v1/auth/refresh`, which checks its own bearer (`DemoAuthenticationFilter`).
+- A route skips the demo token only through `DemoAuthenticationFilter`'s public lists, and only when it is public on
+  the server.
 
 ## Couplings
 

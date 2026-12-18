@@ -17,6 +17,11 @@ usage() {
 
 cd "$(dirname "$0")/../.."
 
+if ! command -v lsof >/dev/null 2>&1; then
+  echo "lsof is required to check that ports ${MOCK_PORT} and ${NPC_PORT} are free: install it, then run demo.sh again." >&2
+  exit 1
+fi
+
 for port in "$MOCK_PORT" "$NPC_PORT"; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "Port ${port} is in use: stop the process using it, then run demo.sh again." >&2

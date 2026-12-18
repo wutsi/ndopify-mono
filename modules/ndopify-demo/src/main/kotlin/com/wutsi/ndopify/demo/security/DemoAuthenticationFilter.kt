@@ -12,7 +12,9 @@ import org.springframework.web.filter.OncePerRequestFilter
  * Requires a demo token (`Authorization: Bearer <token>`, verified by [DemoTokenService]) on every route but the
  * public ones, which are the server's public reads Partner Central makes before a sign-in, the sign-in link itself,
  * and the refresh, which checks its own bearer. Without a valid token: `401` `AUTH_UNAUTHORIZED`, which signs
- * Partner Central out. The token itself is never logged.
+ * Partner Central out. The token itself is never logged. This check runs before routing, so a route the mock does not
+ * serve, called without a token (a sign-in page's own call), answers this `401` with no `not-implemented` log line,
+ * not `501`: add it to the public lists below only when it is public on the server.
  */
 class DemoAuthenticationFilter(private val tokens: DemoTokenService) : OncePerRequestFilter() {
     companion object {

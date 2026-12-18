@@ -26,8 +26,8 @@ exceed it replaces or prunes text in the same PR.
 - `ndopify-demo` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` only;
   `demo.sh`), `com.wutsi.ndopify.demo`, port 8090. No module depends on it and no other declares a `/demo/` route.
 
-The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps but `ndopify-demo` deploy to Heroku and each module has
-its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
+The web apps have no database and call `ndopify-server` over REST; every Spring Boot app except `ndopify-demo` deploys
+to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
 
