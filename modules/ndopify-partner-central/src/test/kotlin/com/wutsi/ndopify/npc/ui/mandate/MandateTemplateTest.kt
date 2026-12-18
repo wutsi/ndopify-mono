@@ -215,6 +215,19 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC7 - the mandate toolbar carries the back link and the compact edit action`() {
+        val page = render(get("/mandates/201"))
+        val toolbar = page.selectFirst(".page-toolbar")!!
+        val back = toolbar.selectFirst(".back-link a")!!
+        assertEquals("← Accueil", back.text())
+        assertEquals("/#mandates-title", back.attr("href"))
+        val edit = toolbar.selectFirst("a[data-edit-link]")!!
+        assertEquals("Modifier le mandat", edit.text())
+        assertEquals("btn btn--secondary btn--compact", edit.className())
+        assertTrue(toolbar.select(".back-link a, a[data-edit-link]").size == 2)
+    }
+
+    @Test
     fun `pending approval`() {
         val page = render(get("/mandates/201"))
 
