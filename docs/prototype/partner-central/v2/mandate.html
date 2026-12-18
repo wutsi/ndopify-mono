@@ -315,9 +315,11 @@
                 <!--
                     Outcome of the last action (accepted, sent, resent, signed, closed, cancelled, or why a send
                     couldn't be done). #466: a send from mandate/contract.html lands here, not on the contract page,
-                    so the agent reads the mandate's new status and next step under the flash. One tone per outcome:
-                    success (role="status"), warning when the mandate changed (role="status") or error (role="alert");
-                    the script sets the tone, the role and the one icon it shows.
+                    so the agent reads the mandate's new status and next step under the flash. #756: a visit confirmed
+                    from visit.html also lands here with its success flash (the prototype's review switch is
+                    ?visitConfirmed=<visitId>, consumed by the landing render). One tone per outcome: success
+                    (role="status"), warning when the mandate changed (role="status") or error (role="alert"); the
+                    script sets the tone, the role and the one icon it shows.
                 -->
                 <div class="alert alert--success" role="status" tabindex="-1" hidden data-mandate-flash>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>

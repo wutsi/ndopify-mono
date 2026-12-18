@@ -463,6 +463,22 @@
                 type: v.video ? "VIDEO" : "IN_PERSON", checkedInAt: v.checkedInAt,
                 checkedOutAt: v.checkedOutAt, expiresAt: v.status === "REQUESTED" ? expiresAt(v) : null };
         },
+        // #756: the landing after confirming a requested visit from visit.html. Production redirects to
+        // /mandates/{mandateId} with MandateController.VISIT_OUTCOME's success flash; this prototype carries it as
+        // ?visitConfirmed=<visitId>. Null when the visit is unknown, belongs to another mandate or is no longer
+        // confirmed. A review URL opened cold on a requested visit takes the confirmation at the client's requested
+        // slot (after a real click the chosen slot, type and confirmation are already saved).
+        confirmed: function (visitId, mandateId) {
+            var v = visitOf(visitId);
+            if (!v || (mandateId != null && v.mandateId !== String(mandateId))) return null;
+            if (v.status === "REQUESTED") {
+                saveVisit(visitId, { status: "CONFIRMED", scheduledAt: v.requestedAt, scheduledOn: Date.now(),
+                    type: v.type });
+                v = visitOf(visitId);
+            }
+            if (v.status !== "CONFIRMED") return null;
+            return { id: v.id, mandateId: v.mandateId, type: v.type, video: v.video };
+        },
         // A mandate's visits that count in its activity line: upcoming (open) and completed.
         countForMandate: function (mandateId) {
             return allVisits().filter(function (v) {
@@ -1119,8 +1135,14 @@
             }
             var submit = $("[type=submit]", scheduleForm);
             if (!N.isActive(submit)) return;
+            // #756: the visit's mandate is read before the schedule call, as production does, so the redirect below
+            // never depends on a later read.
+            var mandateId = v.mandateId;
             // PROTOTYPE: simulates POST /v1/visits/{id}/schedule: CONFIRMED, the client is e-mailed the date, the
-            // address and the code.
+            // address and the code. A success leaves for the visit's mandate page (/mandates/{mandateId} in
+            // production) with its outcome flash; the prototype carries the flash as ?visitConfirmed=<visitId>. A
+            // refused schedule (invalid or unavailable slot, missing WhatsApp, changed visit, server failure) still
+            // comes back here with its warning or error flash.
             N.setActive(submit, false);
             submit.textContent = "Confirmation…";
             window.setTimeout(function () {
@@ -1128,10 +1150,9 @@
                 submit.textContent = "Confirmer";
                 var now = Date.now();
                 var type = scheduleForm.elements.type.value || v.type;
-                update({ status: "CONFIRMED", scheduledAt: slot, scheduledOn: now, type: type });
-                showFlash((type === "VIDEO" ? "Visite vidéo confirmée pour le " : "Visite confirmée pour le ") +
-                    formatAt(slot) + " : " + v.firstName + " a reçu par e-mail la date, l'adresse et son code." +
-                    (type === "VIDEO" ? " À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien." : ""));
+                saveVisit(id, { status: "CONFIRMED", scheduledAt: slot, scheduledOn: now, type: type });
+                window.location.href = "mandate.html?id=" + encodeURIComponent(mandateId) +
+                    "&visitConfirmed=" + encodeURIComponent(v.id);
             }, 600);
         });
 

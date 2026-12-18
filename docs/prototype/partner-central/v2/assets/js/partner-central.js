@@ -5246,6 +5246,12 @@
             $("[data-mandate-locked]").hidden = false;
             return;
         }
+        // #756: the visit page's confirmation lands here with its outcome flash (prototype: ?visitConfirmed=<visitId>).
+        // Resolved before render() so the visit's card in Suivi des correspondances reads it confirmed; a cold review
+        // URL seeds the confirmation when the visit is still requested.
+        var confirmedVisitId = params.get("visitConfirmed");
+        var confirmedVisit = confirmedVisitId && window.NpcVisits
+            ? window.NpcVisits.confirmed(confirmedVisitId, id) : null;
         // #466: a send redirects here with its outcome. sent / resent put the sample PENDING_APPROVAL with a fresh
         // deadline, as the send would have, before anything renders (a cold URL replays that state too).
         var sendOutcome = params.get("outcome");
@@ -6672,6 +6678,18 @@
                     " a reçu la date, l'adresse et son code par e-mail.");
             }
             params.delete("visit");
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+        }
+
+        // Back from visit.html after confirming a requested visit (#756): one success flash on the mandate page,
+        // consumed by this render — the URL drops the switch, so a reload shows no flash. The same wording serves an
+        // on-site and a video visit: the video call reminder stays on the visit page's confirmed panel and the card
+        // reads "Visite vidéo"; the flash keeps one sentence (two lines at 390 px).
+        if (confirmedVisitId) {
+            if (confirmedVisit) {
+                showFlash("Visite confirmée : le client a reçu date, adresse et code par e-mail.");
+            }
+            params.delete("visitConfirmed");
             window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
         }
 

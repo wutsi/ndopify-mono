@@ -36,10 +36,13 @@
     10-min minimum, the report, the no-shows ("Le client ne répond pas" for a video one) and the agent's 4 h. The
     parts that differ are marked data-for-type. Each action is a form posting to the page
     (post-redirect-get, the outcome as a flash message): POST /visits/{id}/schedule | cancel | check-in | no-show |
-    check-out.
+    check-out. #756: a successful confirmation from this page redirects to the visit's mandate page
+    (/mandates/{mandateId}) with its success flash (mandate.html?id=<mandateId>&amp;visitConfirmed=<visitId> here);
+    a refused confirmation comes back here with the existing warning or error flash.
       - REQUESTED ("À confirmer"): the client's slot and note. "Confirmer la visite": a day (the 7 days starting
         tomorrow) and a time (08h00–20h00, every 30 min), prefilled with the client's slot; any slot of the lists is
-        valid; and the type ("Sur place" / "Vidéo WhatsApp", prefilled with the client's), which the agent may change. Confirmed, the visit is CONFIRMED at once: the client is e-mailed the date, the address and the code.
+        valid; and the type ("Sur place" / "Vidéo WhatsApp", prefilled with the client's), which the agent may change. Confirmed, the visit is CONFIRMED at once: the client is e-mailed the date, the address and the code, and the
+        page redirects to the visit's mandate page with its confirmation flash.
         "Refuser la demande" (a reason, optional): the client is told by e-mail. Not confirmed before the requested
         slot, the request expires.
       - CONFIRMED ("Confirmée"), before the check-in window: the slot, the address and its map; the client gives the

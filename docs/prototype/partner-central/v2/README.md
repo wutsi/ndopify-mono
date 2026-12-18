@@ -1566,6 +1566,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#741) | **The empty offer fragment leaves cards that cannot take an offer.** The offer fragment renders only when it carries an offer or a new-offer action, reusing the shipped `.match__offer.match-fragment` markup, hooks and tokens (no new component, variant, token or CSS, no visual redesign). On a listing proposal card the signed-in agent never makes an offer, so a card without a received offer has no offer fragment at all — no « Aucune offre » text, no offer box, no CTA; the rest of the card (title, sent/interest line, co-brokerage block, visit, agent card) is unchanged. A listing card with a received offer keeps its filled fragment (linked number, B's badge, compact price, date) and *Ouvrir et transmettre* only on a `WITH_AGENT` offer of an active mandate; read-only history (319's accepted matches 19/20, 314's 9020) keeps the filled fragment without a CTA. On a search match card an accepted match with no offer keeps the empty « Aucune offre » fragment (decorative offer icon) with *Faire une offre* only when a new offer can be made — an approved search; an under-offer search (`?offers=under-offer`, now read by the card's new-offer CTA as that state is never saved) or a stayed card (#731) with no offer renders no offer fragment at all. Cards with an offer — open, ended or accepted, on a live or stayed card — keep the filled fragment and the CTA they had before (refused/expired stayed offers and re-offerable closed offers keep *Faire une offre*; withdrawn, closed-by-acceptance and open offers keep none; under offer no card offers a new one). A failed offers read still leaves the cards without offer fragments and shows the section warning, never « Aucune offre »; a non-accepted match and a sent, unanswered listing client still show no fragment; the visit fragment (« Aucune visite ») is unchanged. |
 | all page templates and stylesheets (#743) | **One section block across the three web apps.** `.home-section` and the per-page `.section` spacing overrides are gone: every section block is a `.section` inside a `.section-list` (`display: flex; flex-direction: column; gap: var(--space-5)`); a `.section` has no margin, padding or border, so a `[hidden]` section leaves no gap. Inside a section the `> * + *` rhythm rises to `--space-3`. `h2` is the section label at `--step-h3` and `h3` a sub-block title at `--step-h4` (Lora), set once in `partner-central.css`; the agent profile, agent home, listing publication, offer form, offer sheet, performance card, visit group/panel and group-title overrides are removed, while alert titles (`.alert__title`) and the state panel titles (`.mandate-panel__title`, `.visit-contact__title`) keep their body-face rule. The four home intros (*Mandats proposés*, *Offres*, *Visites d'autres agents*, *Mes mandats*) are removed; state panels keep their paragraph. `.assignments__empty` is replaced by the shared `.section-empty` light box (`--space-4` inset, `--color-surface-alt` fill, centred text) on the home empties, mandate matches/proposals/listing/offers/documents, received-offer and offer-sheet documents, and performance's *Aucune activité*; `.match-fragment--empty` stays a fragment label. The offer form's *Le bien* block and the document page's *Données lues* / *Pages* blocks are `.section` blocks in a `.section-list`; the page containers of mandate, offer show/received and login take the existing `.stack` rhythm where a list follows a panel. Copy and JavaScript behaviour are unchanged (scripts only switch `[hidden]`, and the `data-*` hooks stay). |
 | `mandate.html`, `visit.html`, `telegram.html`, `offer/{show,new,received}.html`, `listing.html`, `listing/*.html`, `agent.html`, `mandate/{contract,co-brokerage,document,document-new,edit,visit}.html`, `assets/css/home.css`, `assets/js/partner-central.js`, `assets/js/agent.js`, `README.md` (#754) | **Short top back links, inline mandate toolbar on mobile.** Every page's top back link drops its repeated « Retour à … »: « ← Accueil », « ← Mandat », « ← Suivi des correspondances », « ← Offres reçues », « ← Annonce », « ← Agent » (Telegram gains the arrow; the agent profile with a back path and the listing with a back path take « ← Annonce » and « ← Agent »). Labels are the ones the controllers/view models build; each link keeps its context's destination, lower-page buttons and alert links are unchanged. The mandate page's `.page-toolbar` keeps « ← Accueil » and « Modifier le mandat » on one line and on the same vertical centre at every width from 320 px up (back link's bottom margin moved to the toolbar; compact `btn--secondary btn--compact` reused). |
+| `visit.html`, `mandate.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#756) | **Confirming a requested visit from the visit page lands on the visit's mandate page with its success flash.** On `visit.html`'s REQUESTED panel, « Confirmer » still posts the same visit, slot and type; on success it no longer stays on the visit page: production redirects `/visits/{id}/schedule` (not `from=home`) to `/mandates/{mandateId}` with the mandate page's existing top outcome flash (`MandateController.VISIT_OUTCOME`), and this prototype redirects to `mandate.html?id=<mandateId>&visitConfirmed=<visitId>`. The mandate page renders the flash in its existing `[data-mandate-flash]` alert (`alert--success`, `role="status"`, `tabindex="-1"`, focused, success icon) — *Visite confirmée : le client a reçu date, adresse et code par e-mail.* (69 characters, 13 words, two lines at 390 px, one line from 768 px) — for an on-site and a video visit alike, and consumes the `visitConfirmed` switch on render (`history.replaceState`), so a reload shows no flash. The video call reminder (« À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien. ») stays on the visit page's CONFIRMED panel rather than crowding the flash; the card in *Suivi des correspondances* reads *Visite vidéo*. A cold review URL seeds the confirmation at the requested slot when the visit is still requested; a flow click keeps the agent's chosen slot and type. Failed confirmations (invalid or unavailable slot, missing WhatsApp, changed visit, server failure) still return to `/visits/{id}` with the existing warning/error flash; the home page's inline `from=home` confirmation, every other visit action and flash, and the mandate page's `?visit=` plan-visit flash, warning and error flashes are unchanged. No new component, variant, token, CSS or template change: production renders the existing outcome flash server-side, so the flow works without JavaScript. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2265,6 +2266,95 @@ The prototype-only pages without a production route in this story's list (`manda
 toolbar reuses `.page-toolbar`, `.back-link`, `.btn--secondary.btn--compact` and the existing spacing tokens; the only
 CSS added is `.page-toolbar`'s own bottom margin, `nowrap`, and the back link's zero bottom margin inside the toolbar.
 Fixtures are synthetic (PRIV-19) and all states remain review switches / samples, not routes.
+
+## To review #756 — confirming a visit lands on the mandate page with its confirmation flash
+
+On `visit.html`'s REQUESTED panel, « Confirmer » still submits the visit's slot and type; on success it now leaves
+the visit page for the visit's mandate page. Production redirects `POST /visits/{id}/schedule` (not `from=home`) to
+`/mandates/{mandateId}` with the mandate page's existing top outcome flash (`MandateController.VISIT_OUTCOME`); this
+prototype lands on `mandate.html?id=<mandateId>&visitConfirmed=<visitId>` and consumes the switch on the landing render
+(`history.replaceState`), so a reload shows no flash. The flash is the existing `[data-mandate-flash]` alert
+(`alert--success`, `role="status"`, `tabindex="-1"`, focused, success icon, `--color-success-*` tokens, existing
+`home.css` rule) with one sentence, the same for an on-site and a video visit:
+
+> **Visite confirmée : le client a reçu date, adresse et code par e-mail.**
+
+It mirrors the mandate page's existing plan-visit flash (*Visite planifiée : le client a reçu par e-mail la date,
+l'adresse et son code.*): 13 words, 69 characters, two lines at 390 px with Montserrat (`Visite confirmée : le client
+a reçu` / `date, adresse et code par e-mail.`), one line at 768 and 1440 px, three lines at 320 px with no overflow.
+The video visit carries no call instruction in the flash: the old visit-page flash's « À l'heure prévue, appelez le
+client en vidéo sur WhatsApp depuis le bien. » stays on the visit page's CONFIRMED panel (reached from the card, which
+reads *Visite vidéo* in *Suivi des correspondances*); repeating it would make the flash three lines at 390 px and
+repeat a reminder the agent needs on the day, not at confirmation (*DESIGN.md* › *Message length (mobile first)*: one
+sentence, no detail the agent does not need to act). The mandate page's `?visit=` plan-visit flash and its warning
+and error flashes keep their wording.
+
+| URL | State |
+|---|---|
+| `visit.html?id=7001` → « Confirmer » | Flow (on-site): lands on `mandate.html?id=204` with the success flash above the contact card; the visitConfirmed switch is gone from the URL. Match 9001's card in *Suivi des correspondances* reads *Confirmée*, *Sur place*, its slot; reloading shows no flash and keeps the confirmed card. |
+| `visit.html?id=7019` → « Confirmer » | Flow (video): the same flash and landing on mandate 204; match 9006's card reads *Confirmée*, *Visite vidéo*. |
+| `mandate.html?id=204&visitConfirmed=7001` | Review URL, on-site: the confirmation flash and match 9001's confirmed card (a cold URL seeds the confirmation at the requested slot when the visit is still requested; the URL drops the switch after showing). |
+| `mandate.html?id=204&visitConfirmed=7019` | Review URL, video: the same flash and match 9006's *Visite vidéo* confirmed card. |
+| `mandate.html?id=204` (or reload after any of the above) | One-time flash: no flash; the confirmed visit stays in its card. |
+| `mandate.html?id=204&visit=9006` | Existing plan-visit booking flash, unchanged: *Visite planifiée le … : Sandrine Eboa a reçu la date, l'adresse et son code par e-mail.* |
+| `visit.html?id=7001` → « Refuser la demande… » | Other visit actions unchanged: stays on `visit.html?id=7001` with *Demande refusée : le client est prévenu par e-mail.* |
+| `index.html` → *Visites* → « Confirmer » on 7001 | Home inline confirmation (`from=home`) unchanged: stays on the home with *Visite confirmée* / *Sandrine Eboa, … Date, adresse et code envoyés au client.* (production still returns to `/#visits-title`). |
+| `visit.html?id=7001` (REQUESTED panel) | Source state unchanged: the schedule form (day, time, type). A failed confirmation (invalid or unavailable slot, video visit without WhatsApp, moved-on visit, server failure) stays on this page with the existing warning or error flash — no new prototype state. |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) maps onboarding only; its *Context that shapes every screen* fixes this story's audience: field
+agents / démarcheurs on Android phones, short French sentences in the vouvoiement, whose **core fear is being
+bypassed** — doing the visits, then losing the commission. The flow is the agent on the visit page (`visit.html`),
+confirming a requested visit, then continuing on the visit's mandate page where the confirmed visit sits in *Suivi
+des correspondances*. The map owner should record this visit-confirmation extension from this note. The emotional
+risk points this story removes: the confirmation ending on a page that only repeats the finished state, with the
+agent's next work elsewhere; doubt about whether the customer was e-mailed (the flash says the customer received the
+date, address and code by e-mail); and a flash that would replay on reload. It adds no new risk: a failed or refused
+confirmation stays on the visit page with its existing warning or error, and no call is made twice.
+
+States (UX-2). Success on-site (7001) and success video (7019) with the same mandate flash and the confirmed visit
+card (*Sur place* / *Visite vidéo*); default/no-flash mandate page (`mandate.html?id=204`); one-time flash consumed
+on the landing render and absent on reload; narrow 320 px, 390 px, tablet 768 px and desktop 1440 px, no horizontal
+scroll. Failed confirmations keep the existing visit-page warning/error flashes (no new state). Existing empty,
+loading, error and denied/locked states of the visit and mandate pages (visit.html?id=999, mandate.html?id=999 and the
+unavailable sections) are untouched. Loading: the simulated `Confirmation…` button state is unchanged; no skeleton,
+since production pages are server-rendered. No-JavaScript path: production renders the redirect and the flash
+server-side (`VisitController.schedule` → `/mandates/{mandateId}`, `MandateController.visitOutcome` → `outcomeText` /
+`outcomeStyle` in the existing `data-mandate-flash` alert), so the flow and the one-time flash need no script; the
+prototype's `?visitConfirmed=` switch is a review-only simulation, like the other v2 switches.
+
+Critique (UX-4). Rendered with Playwright Chromium (headless shell, `--single-process`) at 390×844, 768×1024 and
+1440×900, plus 320×720, with Montserrat 400/600 and Lora 700 served from the downloaded Google Fonts woff2 files (the
+browser cannot resolve the font host; requests fulfilled locally, `document.fonts` reports them loaded). At 390 px
+the alert is 351 px wide, its text column 269 px, the sentence wraps to two lines as above, sits above the contact
+card, is focused (`tabindex="-1"`, `role="status"`, success tone `#155724` on `#f0fdf4`, ~8.3:1 contrast, success
+icon); at 768 and 1440 px it is one line; at 320 px it wraps to three lines inside the alert. `scrollWidth ==
+clientWidth` on every width and state, focus lands on the flash, no page-script error is raised, and the flow lands on
+`mandate.html?id=204` with the `visitConfirmed` switch stripped and the confirmed visit in match 9001 / 9006's card.
+Reload shows no flash; the home inline confirmation, refusing a visit and the mandate page's `?visit=` flash render
+as before. Fixed during the critique: the first draft (*… le client a reçu par e-mail la date, l'adresse et son
+code.*, 78 characters) wrapped to three lines at 390 px with Montserrat; it was shortened to 69 characters to meet
+*Message length (mobile first)*'s two-line shape at 390 px while keeping what happened and what the customer
+received. `impeccable detect` on `mandate.html` and `visit.html` returns only the standing project findings (src-less
+`<img>` placeholders, cramped `.review__item` / `.listing-facts` / `.status-tag` insets, Montserrat, white on
+`primary` 4.1:1) — none introduced by #756; the flash reuses the existing `.alert alert--success` tokens and spacing,
+with no new component, variant, token, CSS or JavaScript file. Walked as Sam (keyboard / screen reader: the real
+button submits, focus moves to the `role="status"` alert, the sentence carries the status in words), Casey (phone:
+one-handed confirmation keeps the same form, the flash is readable in two lines at 390 px, and reload does not repeat
+it) and Riley (a hand-edited or stale `?visitConfirmed=` with an unknown, foreign or non-confirmed visit shows no
+flash; the switch is still dropped; a reload never replays it).
+
+Assumptions. Production redirects to exactly `/mandates/{mandateId}` (no fragment) using the visit's `mandateId`
+read before the schedule call; `MandateController.visitOutcome` words the new outcome with this approved sentence and
+success tone, so the existing template renders it server-side with no template change. The wording is the same for
+an on-site and a video visit and names *le client* as the mandate page's existing plan-visit flash does (the visit's
+mandate is the client's search; on a sale search the page's party word is *l'acheteur*, as elsewhere in
+`visitOutcome`). The video call reminder stays on the visit page's CONFIRMED panel; the flash does not carry it. The
+prototype's `?visitConfirmed=<visitId>` review switch is not a production route: it seeds the confirmation at the
+requested slot for a visit still REQUESTED and drops itself on the landing render; a flow click saves the agent's
+chosen slot and type first. Failed confirmations keep today's visit-page flash and redirect unchanged; a stale or
+unknown `visitConfirmed` shows nothing. Fixtures are synthetic (PRIV-19); no empty, loading or error state is added
+because no new read, list or error path exists.
 
 ## Out of scope, never promised here
 
