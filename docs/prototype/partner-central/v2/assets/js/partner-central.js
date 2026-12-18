@@ -114,6 +114,51 @@
         return button.getAttribute("aria-disabled") !== "true";
     }
 
+    // #765: the origin a visit, offer or received-offer page came from, carried as `?back=` (the same-origin path
+    // convention of listing.html and agent.html). Only two origins exist: the Espace agent home (`index.html`, with
+    // its section anchor) and a mandate page (`mandate.html?id=<id>`, with its anchors). The value is relative to the
+    // prototype root; a page under `offer/` prefixes it with `../`. A scheme, a protocol-relative host, a backslash,
+    // a parent-directory segment or any other page is dropped so the page keeps its own default link.
+    function backOrigin(value) {
+        if (!value || /[\u0000-\u001F\u007F]/.test(value)) return null;
+        if (value.charAt(0) === "/" || value.indexOf(":") >= 0 || value.indexOf("\\") >= 0) return null;
+        var hash = value.indexOf("#");
+        var pathAndQuery = hash >= 0 ? value.slice(0, hash) : value;
+        var fragment = hash >= 0 ? value.slice(hash + 1) : "";
+        if (hash >= 0 && !/^[A-Za-z0-9_-]+$/.test(fragment)) return null;
+        var mark = pathAndQuery.indexOf("?");
+        var path = mark >= 0 ? pathAndQuery.slice(0, mark) : pathAndQuery;
+        var query = mark >= 0 ? pathAndQuery.slice(mark + 1) : "";
+        if (path === "index.html") {
+            return query ? null : { kind: "home", value: value };
+        }
+        if (path === "mandate.html") {
+            var id = new URLSearchParams(query).get("id");
+            return id && /^[0-9]+$/.test(id) ? { kind: "mandate", value: value } : null;
+        }
+        return null;
+    }
+
+    // The mandate page as the agent is reading it — its review switches kept, minus the one-shot outcomes the page
+    // consumes on arrival — with the anchor of the block the agent leaves. Relative to the prototype root, like
+    // [backOrigin]'s value.
+    function mandateBack(anchor) {
+        var params = new URLSearchParams(window.location.search);
+        ["outcome", "saved", "coBrokerage", "customer", "visit", "visitConfirmed", "closed", "offer"]
+            .forEach(function (key) {
+                params.delete(key);
+            });
+        var query = params.toString();
+        return "mandate.html" + (query ? "?" + query : "") + (anchor || "");
+    }
+
+    // [url] with the same-origin origin [back] appended as `?back=` / `&back=`, encoded so its own query and
+    // fragment survive.
+    function withBack(url, back) {
+        if (!back) return url;
+        return url + (url.indexOf("?") >= 0 ? "&" : "?") + "back=" + encodeURIComponent(back);
+    }
+
     // Images are created only once there is a photo, so the markup never carries an empty <img>.
     function placeImage(container, src, className) {
         var img = $("img", container);
@@ -3303,9 +3348,16 @@
         var at = visit.at;
         var whenLabel = formatShortDate(at) + " à " + visit.time;
         $("[data-visit-when]", box).textContent = whenLabel;
+        // #765: the visit page returns to this mandate's Suivi des correspondances (the block the agent leaves).
+        // A listing proposal card is filled before it is appended to its list, so its template's own attribute
+        // tells it apart from a search match card.
+        var visitAnchor = box.closest("[data-listing-proposals]") || box.hasAttribute("data-proposal-visit")
+            ? "#proposals-title" : "#matches-title";
+        var visitUrl = visit.id
+            ? withBack("visit.html?id=" + encodeURIComponent(visit.id), mandateBack(visitAnchor)) : null;
         var titleLink = $("[data-visit-title]", box);
         if (titleLink) {
-            titleLink.href = visit.id ? "visit.html?id=" + encodeURIComponent(visit.id) : "visit.html";
+            titleLink.href = visitUrl || "visit.html";
             var context = $("[data-visit-context]", box);
             if (context) {
                 context.textContent = " — " + (label ? label + ", " : "") +
@@ -3341,7 +3393,7 @@
         var link = $("[data-visit-link]", box);
         if (visit.id && status === "REQUESTED" && !readOnly) {
             link.hidden = false;
-            link.href = "visit.html?id=" + encodeURIComponent(visit.id);
+            link.href = visitUrl;
             link.textContent = "Confirmer la visite";
             link.className = "btn btn--secondary btn--compact match-fragment__cta";
             var parts = ["Confirmer la visite"];
@@ -4781,8 +4833,10 @@
             send.hidden = true;
             if (offer) {
                 var offerLink = $("[data-match-offer-link]", offerBox);
-                offerLink.href = "offer/received.html?id=" + encodeURIComponent(offer.id) +
-                    "&state=" + (fallThrough ? "sans-suite" : (RECEIVED_OFFER_STATES[offer.status] || "with-owner"));
+                // #765: the received-offer page returns to this listing's Suivi des correspondances.
+                offerLink.href = withBack("offer/received.html?id=" + encodeURIComponent(offer.id) +
+                    "&state=" + (fallThrough ? "sans-suite" : (RECEIVED_OFFER_STATES[offer.status] || "with-owner")),
+                    mandateBack("#proposals-title"));
                 offerLink.textContent = "Offre n° " + offerNumber(offer.id);
                 // #519 / #596: the ended offer reads Sans suite (neutral on the listing side) and its declaration date.
                 var offerTagText = fallThrough ? offerTag(offer, { a: false, b: true }) : receivedOfferTag(offer.status);
@@ -5562,7 +5616,9 @@
         // line and the offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists every
         // offer.
         function fillOfferLink(link, offer) {
-            link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
+            // #765: the offer page returns to this search's Suivi des correspondances.
+            link.href = withBack("offer/show.html?id=" + encodeURIComponent(offer.id),
+                mandateBack("#matches-title"));
             link.textContent = "Offre n\u00B0 " + formatOfferNumber(offer.id);
         }
 
@@ -5781,9 +5837,11 @@
                 // the date of its last step.
                 var dealOffer = String(offer.id) === String(state.dealOfferId);
                 var link = $("[data-offer-link]", item);
-                link.href = "offer/received.html?id=" + encodeURIComponent(offer.id) +
+                // #765: the received-offer page returns to this closed listing's *Offres reçues* list.
+                link.href = withBack("offer/received.html?id=" + encodeURIComponent(offer.id) +
                     "&state=" + (dealOffer ? (isSale(id) ? "closed-sale" : "closed")
-                        : (RECEIVED_OFFER_STATES[offer.status] || "with-owner"));
+                        : (RECEIVED_OFFER_STATES[offer.status] || "with-owner")),
+                    mandateBack("#offers-title"));
                 link.textContent = "Offre n° " + offerNumber(offer.id) + " · " + offerAmount(offer, true);
                 var tag = dealOffer ? ["Clôturée", "success"] : receivedOfferTag(offer.status);
                 var pill = $("[data-offer-tag]", item);
@@ -5821,8 +5879,9 @@
             line.hidden = false;
             var link = $("[data-closed-offer-link]", line);
             // The offer page opens in its closed state: the same deal, the same close.
-            link.href = "offer/show.html?id=" + encodeURIComponent(state.dealOfferId) +
-                "&state=" + (isSale(id) ? "closed-sale" : "closed");
+            // #765: the offer page returns to this closed mandate page.
+            link.href = withBack("offer/show.html?id=" + encodeURIComponent(state.dealOfferId) +
+                "&state=" + (isSale(id) ? "closed-sale" : "closed"), mandateBack(""));
             link.textContent = state.dealOfferId;
             var offer = offerRecord(String(state.dealOfferId));
             $("[data-closed-offer-price]", line).textContent = offer
@@ -5913,11 +5972,12 @@
                             " le " + formatDate(state.ownerApprovedAt) + " : les deux mandats sont sous offre.";
                     var underLink = $("[data-under-offer-link]", underBox);
                     underLink.textContent = "Suivre l'offre n°\u00A0" + offerNumber(acceptedOffer ? acceptedOffer.id : "");
-                    underLink.href = listingSide
+                    // #765: the offer page returns to the mandate's Suivi des correspondances.
+                    underLink.href = withBack(listingSide
                         ? "offer/received.html?id=" + encodeURIComponent(acceptedOffer ? acceptedOffer.id : "") +
                             "&state=approved"
                         : "offer/show.html?id=" + encodeURIComponent(acceptedOffer ? acceptedOffer.id : "") +
-                            "&state=accepted";
+                            "&state=accepted", mandateBack(listingSide ? "#proposals-title" : "#matches-title"));
                 }
             }
             if (state.requestedAt) {
@@ -6899,6 +6959,20 @@
 
     function initOfferShow() {
         var params = new URLSearchParams(window.location.search);
+        // #765: the top back link returns to the origin (?back=) when it is valid, else to the reader's mandate;
+        // every self-navigation keeps that origin.
+        var origin = backOrigin(params.get("back"));
+        var backQuery = origin ? "&back=" + encodeURIComponent(origin.value) : "";
+        function setOfferBack(defaultHref, defaultLabel, mandateLabel) {
+            var link = $("[data-back-link]");
+            if (origin) {
+                link.href = "../" + origin.value;
+                link.textContent = origin.kind === "home" ? "← Accueil" : mandateLabel;
+            } else {
+                link.href = defaultHref;
+                link.textContent = defaultLabel;
+            }
+        }
         // #516 review switch: ?state=<name> is the approved offer-a.html state, with the offer and the reader it needs;
         // ?id= / ?as= / ?status= still override it.
         var STATE_ALIASES = {
@@ -6955,10 +7029,8 @@
             if (title) $("[data-offer-locked-title]").textContent = title;
             if (text) $("[data-offer-locked-text]").textContent = text;
             // #754: production renders no top back link on an unknown / denied offer; this prototype repoints it
-            // to the Espace agent, so its short label follows the destination.
-            var backLink = $("[data-back-link]");
-            backLink.href = "../index.html#mandates-title";
-            backLink.textContent = "← Accueil";
+            // to the Espace agent, so its short label follows the destination (#765: a valid origin still wins).
+            setOfferBack("../index.html#mandates-title", "← Accueil", "← Mandat");
         }
 
         if (!record) {
@@ -7052,23 +7124,25 @@
         tagEl.textContent = tag[0];
         tagEl.className = "status-tag status-tag--" + tag[1];
 
-        // Back to the side this reader acts on; B's page keeps the published-listing shortcut it was opened with.
-        var back = $("[data-back-link]");
+        // Back to the origin (#765) or to the side this reader acts on; B's page keeps the published-listing
+        // shortcut it was opened with.
+        var defaultBack;
         if (reader.a && record.searchMandateId) {
             var searchState = MANDATES[record.searchMandateId] ? stateOf(record.searchMandateId) : null;
             var searchClosed = !!searchState &&
                 (searchState.status === "CLOSED" || searchState.status === "CANCELLED");
-            back.href = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) +
+            defaultBack = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) +
                 (searchClosed ? "" : "#matches-title");
         } else if (record.listingMandateId) {
             var listingState = MANDATES[record.listingMandateId] ? stateOf(record.listingMandateId) : null;
             var listingClosed = !!listingState &&
                 (listingState.status === "CLOSED" || listingState.status === "CANCELLED");
-            back.href = "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) +
+            defaultBack = "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) +
                 (listingClosed ? "" : "&listing=published#offers-title");
         } else {
-            back.href = "../index.html#mandates-title";
+            defaultBack = "../index.html#mandates-title";
         }
+        setOfferBack(defaultBack, "← Mandat", "← Mandat");
 
         var flash = $("[data-offer-flash]");
         function showFlash(text, tone, title, link) {
@@ -7667,7 +7741,7 @@
                 stateActions.appendChild(edit);
                 var sendLink = document.createElement("a");
                 sendLink.className = "btn btn--primary";
-                sendLink.href = "show.html?id=" + encodeURIComponent(record.id) + "&send=1#send-title";
+                sendLink.href = "show.html?id=" + encodeURIComponent(record.id) + "&send=1" + backQuery + "#send-title";
                 sendLink.textContent = "Envoyer au client";
                 stateActions.appendChild(sendLink);
             }
@@ -7750,7 +7824,7 @@
             $("[data-offer-send-buyer]", sendForm).textContent = record.buyerName || "Votre client";
             $("[data-offer-send-deadline]", sendForm).textContent =
                 formatShortDate(Date.now() + OFFER_BUYER_TTL_DAYS * DAY_MS);
-            $("[data-offer-send-back]", sendForm).href = "show.html?id=" + encodeURIComponent(record.id);
+            $("[data-offer-send-back]", sendForm).href = "show.html?id=" + encodeURIComponent(record.id) + backQuery;
         }
         sendForm.addEventListener("submit", function (event) {
             event.preventDefault();
@@ -7762,7 +7836,7 @@
             record.sentAt = now;
             record.deadline = now + OFFER_BUYER_TTL_DAYS * DAY_MS;
             saveOfferRecord(record);
-            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=sent";
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=sent" + backQuery;
         });
 
         // #516 / #628: the hand-off's confirmation, in the signed state's panel. Production renders it server-side
@@ -7771,7 +7845,7 @@
         function syncForward(open) {
             forwardForm.hidden = !open;
             if (!open) return;
-            $("[data-offer-forward-back]", forwardForm).href = "show.html?state=signed";
+            $("[data-offer-forward-back]", forwardForm).href = "show.html?state=signed" + backQuery;
         }
         forwardForm.addEventListener("submit", function (event) {
             event.preventDefault();
@@ -7908,7 +7982,7 @@
             $("[role=status]", sansSuiteBusySection).textContent = "Déclaration Sans suite" +
                 (sale ? " de la vente" : "") + " en cours.";
             closeForm.action = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
-                (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed");
+                (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed") + backQuery;
             if (closeRequested) {
                 closeRequested = false;
                 openCloseForm();
@@ -7938,7 +8012,7 @@
                 record.closedAt = Date.now();
                 record.ownerApprovedAt = record.ownerApprovedAt || record.closedAt;
                 window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
-                    (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed");
+                    (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed") + backQuery;
             }, 600);
         });
 
@@ -8009,7 +8083,7 @@
                 record.fallThroughComment = sansSuiteComment.value.trim();
                 saveOfferRecord(record);
                 window.location.href = "show.html?id=" + encodeURIComponent(record.id) +
-                    "&state=sans-suite&flash=sans-suite";
+                    "&state=sans-suite&flash=sans-suite" + backQuery;
             }, 600);
         });
 
@@ -11580,7 +11654,9 @@
         setActive: setActive,
         isActive: isActive,
         displayPhone: displayPhone,
-        fillAgentCard: fillAgentCard
+        fillAgentCard: fillAgentCard,
+        backOrigin: backOrigin,
+        withBack: withBack
     };
 
     /* ---------- offer/received.html — B's offer page (#516) ---------- */
@@ -11592,6 +11668,29 @@
      */
     function initReceivedOffer() {
         var params = new URLSearchParams(window.location.search);
+        // #765: the top back link returns to the origin (?back=) when it is valid, else to the listing's mandate;
+        // the transmit outcome keeps that origin.
+        var origin = backOrigin(params.get("back"));
+        var backQuery = origin ? "&back=" + encodeURIComponent(origin.value) : "";
+        function setReceivedBack(defaultHref) {
+            var link = $("[data-back-link]");
+            if (origin) {
+                link.href = "../" + origin.value;
+                link.textContent = origin.kind === "home" ? "← Accueil" : "← Offres reçues";
+            } else {
+                link.href = defaultHref;
+                link.textContent = "← Offres reçues";
+            }
+        }
+        function defaultReceivedBack(offer) {
+            var listingMandateId = offer && offer.listingMandateId;
+            if (!listingMandateId) return "../mandate.html?id=203&listing=published#offers-title";
+            var listingState = MANDATES[listingMandateId] ? stateOf(listingMandateId) : null;
+            var closed = !!listingState &&
+                (listingState.status === "CLOSED" || listingState.status === "CANCELLED");
+            return "../mandate.html?id=" + encodeURIComponent(listingMandateId) +
+                (closed ? "#offers-title" : "&listing=published#offers-title");
+        }
         var HASH = "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd";
         var STATES = {
             "to-send": { id: "8010", status: "WITH_AGENT" },
@@ -11624,8 +11723,10 @@
         if (!record) {
             $("[data-received-locked]").hidden = false;
             page.hidden = true;
+            setReceivedBack(defaultReceivedBack(null));
             return;
         }
+        setReceivedBack(defaultReceivedBack(record));
         var stateName = params.get("state") in STATES ? params.get("state") : null;
         var status = params.get("status") || alias.status;
         if (status) record.status = status;
@@ -12082,7 +12183,7 @@
             // stored record does not already carry.
             saveOfferRecord(record);
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
-                "&state=refused&flash=refused-relay";
+                "&state=refused&flash=refused-relay" + backQuery;
         });
             if (relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) showRelay(true);
         }
@@ -12095,7 +12196,7 @@
             record.status = "WITH_OWNER";
             saveOfferRecord(record);
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
-                "&state=with-owner&flash=forwarded";
+                "&state=with-owner&flash=forwarded" + backQuery;
         }
     }
 
