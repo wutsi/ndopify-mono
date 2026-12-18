@@ -6,9 +6,9 @@ import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.match.server.mail.MatchAnsweredLabels
+import com.wutsi.ndopify.platform.telegram.TelegramButtons
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
-import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
@@ -20,7 +20,7 @@ import java.util.Locale
  * (`✅` / `❌` naming the customer and the answer), then the listing's one property line (without a type word nor a
  * `Prix :` label), then a rejection's reason and comment when present.
  *
- * The buttons contact the customer on WhatsApp when it has a number, then open the mandate on Partner Central. The
+ * The buttons open the mandate on Partner Central, then contact the customer on WhatsApp when it has a number. The
  * reason is capitalised here, for Telegram only: the shared [MatchAnsweredLabels] keep their lowercase wording for the
  * e-mail.
  *
@@ -36,16 +36,14 @@ class MatchAnsweredBotlet(
 ) {
     fun send(match: MatchEntity, customer: CustomerEntity, agent: AgentEntity, chatId: Long) {
         val tenant = tenantService.findById(match.tenantId!!)
-        val whatsapp = customer.whatsappNumber?.trim()?.ifBlank { null }?.let { number ->
-            TelegramButton("Contacter sur WhatsApp", url = PhoneNumberUtils.toWhatsappUrl(number))
-        }
+        val whatsapp = TelegramButtons.whatsapp(customer.whatsappNumber)
         val mandateButton = tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }?.let { url ->
             TelegramButton("Voir le mandat", url = "$url/mandates/${match.mandate.id}")
         }
         client.sendMessage(
             chatId,
             text(match, customer, TenantFormatter(tenant)),
-            listOfNotNull(whatsapp, mandateButton),
+            TelegramButtons.keyboard(listOf(mandateButton, whatsapp)),
         )
     }
 

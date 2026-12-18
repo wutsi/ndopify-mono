@@ -75,7 +75,7 @@ class MatchAutoProposedBotletTest {
     }
 
     @Test
-    fun `one message names the customer and every property, with the two buttons`() {
+    fun `AC1 - one message names the customer and every property, with WhatsApp last`() {
         botlet.send(matches, customer, agent, 123L)
 
         val text = argumentCaptor<String>()
@@ -90,8 +90,9 @@ class MatchAutoProposedBotletTest {
             ).joinToString("\n"),
             text.firstValue,
         )
-        assertEquals(listOf("Contacter sur WhatsApp", "Voir le mandat"), buttons.firstValue.map { it.text })
-        assertEquals("https://partner.ndopify.com/mandates/1", buttons.firstValue.last().url)
+        assertEquals(listOf("Voir le mandat", "Contacter sur WhatsApp"), buttons.firstValue.map { it.text })
+        assertEquals("https://partner.ndopify.com/mandates/1", buttons.firstValue.first().url)
+        assertEquals("https://wa.me/237690000000", buttons.firstValue.last().url)
     }
 
     @Test

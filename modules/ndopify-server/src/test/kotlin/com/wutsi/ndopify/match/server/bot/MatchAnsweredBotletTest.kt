@@ -203,13 +203,13 @@ class MatchAnsweredBotletTest {
     }
 
     @Test
-    fun `a customer with a WhatsApp number is contacted before the mandate is opened`() {
+    fun `AC1 - a customer with a WhatsApp number gets the mandate button then WhatsApp`() {
         botlet.send(match, customer.copy(whatsappNumber = "+237600000001"), agent, 1000L)
 
         assertEquals(
             listOf(
-                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
                 TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/1"),
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
             ),
             buttons(),
         )
