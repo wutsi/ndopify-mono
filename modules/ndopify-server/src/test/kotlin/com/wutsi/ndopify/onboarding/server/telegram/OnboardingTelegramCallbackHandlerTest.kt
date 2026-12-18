@@ -1,0 +1,298 @@
+package com.wutsi.ndopify.onboarding.server.telegram
+
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doAnswer
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
+import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.platform.logger.DefaultKVLogger
+import com.wutsi.ndopify.platform.telegram.TelegramClient
+import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
+import com.wutsi.ndopify.platform.telegram.model.TelegramChat
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.platform.tenant.jpa.TenantSessionScope
+import org.mockito.Mockito.inOrder
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verifyNoInteractions
+import org.slf4j.LoggerFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OnboardingTelegramCallbackHandlerTest {
+    companion object {
+        private const val CHAT_ID = 123456789L
+        private const val AGENT_ID = 20L
+        private const val TENANT_ID = 1L
+        private const val MESSAGE_ID = 50L
+    }
+
+    private val conversation = mock<OnboardingConversationService>()
+    private val telegramService = mock<AgentTelegramService>()
+    private val tenantSession = mock<TenantSessionScope>()
+    private val client = mock<TelegramClient>()
+    private val kvLogger = DefaultKVLogger()
+    private val handler = OnboardingTelegramCallbackHandler(
+        conversation,
+        telegramService,
+        tenantSession,
+        client,
+        kvLogger,
+    )
+
+    private val link = AgentTelegramEntity(id = 9L, tenantId = TENANT_ID, agentId = AGENT_ID, chatId = CHAT_ID)
+    private val message = TelegramMessage(
+        messageId = MESSAGE_ID,
+        chat = TelegramChat(id = CHAT_ID, type = "private"),
+        text = "Question",
+    )
+
+    private fun callback(data: String?, m: TelegramMessage? = message) =
+        TelegramCallbackQuery(id = "cb-1", data = data, message = m)
+
+    private val logger = LoggerFactory.getLogger(OnboardingTelegramCallbackHandler::class.java) as Logger
+    private val appender = ListAppender<ILoggingEvent>()
+    private var previousLevel: Level? = null
+
+    @BeforeTest
+    fun setUp() {
+        previousLevel = logger.level
+        logger.level = Level.DEBUG
+        appender.start()
+        logger.addAppender(appender)
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        // PRIV: no line nor KV field holds the chat id, the message text or owner data
+        appender.list.forEach { event ->
+            listOf(CHAT_ID.toString(), "Question", "Marie", "marie.ngo@example.test", "+237690000042")
+                .forEach { secret -> assertFalse(event.formattedMessage.contains(secret), event.formattedMessage) }
+        }
+        assertFalse(kvLogger.toString().contains(CHAT_ID.toString()), kvLogger.toString())
+        logger.detachAppender(appender)
+        logger.level = previousLevel
+        TenantContext.remove()
+    }
+
+    @Test
+    fun `AC9 - handles only onb callbacks`() {
+        assertTrue(handler.handles("onb:confirm"))
+        assertTrue(handler.handles("onb:type:HOUSE"))
+        assertFalse(handler.handles("accept:99"))
+        assertFalse(handler.handles("onb"))
+        assertFalse(handler.handles(""))
+        assertFalse(handler.handles(null))
+    }
+
+    @Test
+    fun `AC9 - the tapped keyboard is removed and the reply messages are sent in order`() {
+        val reply = OnboardingCopy.typePrompt()
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            reply
+        }.whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+
+        handler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+
+        verify(tenantSession).reopen()
+        verify(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        val expected = TelegramOnboardingMapping.toReply(reply)
+        val outgoing = expected.messages.single()
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        outgoing.buttons.forEach { button ->
+            assertTrue(button.callbackData == null || button.callbackData!!.startsWith("onb:"))
+        }
+        val order = inOrder(client)
+        order.verify(client).answerCallbackQuery("cb-1", "")
+        order.verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        order.verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client, times(1)).answerCallbackQuery(any(), any())
+        assertEquals("telegram_action=${OnboardingActions.TYPE_MORE} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC9 - a callback message without text edits it with an empty text`() {
+        val reply = OnboardingCopy.confirmFailed()
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
+
+        handler.handle(callback("onb:${OnboardingActions.START}", message.copy(text = null)))
+
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+    }
+
+    @Test
+    fun `AC8 - a confirm exception replies with confirm-failed without escaping`() {
+        val personal = "Marie Ngo marie.ngo@example.test"
+        doThrow(RuntimeException("boom $personal")).whenever(conversation)
+            .onAction(AGENT_ID, OnboardingActions.CONFIRM)
+        doReturn(OnboardingCopy.confirmFailed()).whenever(conversation).confirmFailed()
+
+        handler.handle(callback("onb:${OnboardingActions.CONFIRM}", message.copy(text = "Question")))
+
+        verify(conversation).confirmFailed()
+        verify(conversation, never()).unavailable()
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.confirmFailed()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.CONFIRM} telegram_outcome=CONFIRM_FAILED", kvLogger.toString())
+        assertNull(TenantContext.get())
+        appender.list.forEach { assertFalse(it.formattedMessage.contains(personal), it.formattedMessage) }
+    }
+
+    @Test
+    fun `AC10 - a forged callback changes nothing and answers once`() {
+        handler.handle(callback("onb:"))
+        handler.handle(callback("accept:99"))
+
+        verifyNoInteractions(conversation)
+        verifyNoInteractions(tenantSession)
+        verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - an unlinked chat tap changes nothing and answers once`() {
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+
+        handler.handle(callback("onb:${OnboardingActions.CONFIRM}"))
+
+        verifyNoInteractions(conversation)
+        verifyNoInteractions(tenantSession)
+        verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertEquals("telegram_action=${OnboardingActions.CONFIRM} telegram_outcome=IGNORED:NO_LINK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - a group chat tap changes nothing and answers once`() {
+        val groupMessage = message.copy(chat = TelegramChat(id = CHAT_ID, type = "group"))
+
+        handler.handle(callback("onb:${OnboardingActions.CONFIRM}", groupMessage))
+
+        verifyNoInteractions(conversation)
+        verifyNoInteractions(tenantSession)
+        verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - a callback without a message changes nothing and answers once`() {
+        handler.handle(callback("onb:${OnboardingActions.CONFIRM}", m = null))
+
+        verifyNoInteractions(conversation)
+        verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+    }
+
+    @Test
+    fun `AC10 - an exception in a non-confirm action returns unavailable`() {
+        doThrow(RuntimeException("boom")).whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+
+        handler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+
+        verify(conversation).unavailable()
+        verify(conversation, never()).confirmFailed()
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.TYPE_MORE} telegram_outcome=UNAVAILABLE", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `a null action reply is ignored without editing or sending`() {
+        doReturn(null).whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+
+        handler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+
+        verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `a failing keyboard edit does not block sending the reply`() {
+        val reply = OnboardingCopy.confirmFailed()
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
+        doThrow(RuntimeException("message to edit not found"))
+            .whenever(client).editMessageText(any(), any(), any(), any())
+
+        handler.handle(callback("onb:${OnboardingActions.START}"))
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+    }
+
+    @Test
+    fun `an unexpected failure is contained and the callback answered once with the failure toast`() {
+        doThrow(RuntimeException("db down")).whenever(telegramService).findByChatId(CHAT_ID)
+
+        handler.handle(callback("onb:${OnboardingActions.CONFIRM}"))
+
+        verifyNoInteractions(conversation)
+        verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `a failing answer callback is contained`() {
+        val reply = OnboardingCopy.confirmFailed()
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
+        doThrow(RuntimeException("Telegram down")).whenever(client).answerCallbackQuery(any(), any())
+
+        handler.handle(callback("onb:${OnboardingActions.START}"))
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+    }
+
+    @Test
+    fun `a start action runs without an existing draft`() {
+        val reply = OnboardingCopy.entry()
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
+
+        handler.handle(callback("onb:${OnboardingActions.START}"))
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages
+        outgoing.forEach { verify(client).sendMessage(CHAT_ID, it.text, it.buttons) }
+        verify(conversation).onAction(AGENT_ID, OnboardingActions.START)
+    }
+}
