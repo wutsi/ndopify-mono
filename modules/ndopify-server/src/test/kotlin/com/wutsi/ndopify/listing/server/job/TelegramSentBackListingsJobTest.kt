@@ -13,7 +13,6 @@ import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * A listing sent back for correction announced over Telegram to a linked agent, end to end: the verifier's event,
@@ -35,8 +34,14 @@ class TelegramSentBackListingsJobTest : BaseEndpointIntegrationTest() {
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
         verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
-        assertTrue(text.firstValue.startsWith("Votre annonce n° 101 — Bastos, Yaoundé a été renvoyée pour correction"))
-        assertTrue(text.firstValue.contains("Ouvrez-la dans Partner Central pour voir ce qui est à corriger"))
+        assertEquals(
+            """
+            Votre annonce a été renvoyée pour correction
+            n° 101 — Bastos, Yaoundé
+            Ouvrez-la dans Partner Central pour voir ce qui est à corriger, puis renvoyez-la.
+            """.trimIndent(),
+            text.firstValue,
+        )
         assertEquals(
             listOf(TelegramButton("Corriger l'annonce", url = "https://partner.ndopify.com/listings/101")),
             buttons.firstValue,
