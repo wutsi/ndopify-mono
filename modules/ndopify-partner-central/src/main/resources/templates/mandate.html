@@ -79,7 +79,7 @@
                 </div>
             </div>
 
-            <div th:if="${mandate}" th:with="m=${mandate}" data-mandate>
+            <div class="stack" th:if="${mandate}" th:with="m=${mandate}" data-mandate>
                 <!--/* The type and the status sit by the title, so the steps below can stay compact: the two pills share
                      one row (their own line on phones) rather than one of them living inside the heading. */-->
                 <div class="page-intro mandate-intro">
@@ -127,9 +127,10 @@
                     <p data-mandate-flash-text th:text="${outcomeText}">Mandat envoyé pour signature.</p>
                 </div>
 
+                <div class="section-list">
                 <!--/* The contact first, under the title: who the agent works for, a tap to write on WhatsApp. Its title is
                      for screen readers only. */-->
-                <section class="home-section mandate-contact" aria-labelledby="contact-title">
+                <section class="section mandate-contact" aria-labelledby="contact-title">
                     <h2 id="contact-title" class="visually-hidden" th:text="${m.words.theUpper}">Le client</h2>
                     <!--/*
                         Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
@@ -178,7 +179,7 @@
                         ne peuvent pas être affichées pour le moment. Réessayez dans quelques instants.</p>
                 </section>
 
-                <section class="mandate-progress" aria-labelledby="progress-title">
+                <section class="section mandate-progress" aria-labelledby="progress-title">
                     <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
 
                     <!--/*
@@ -295,7 +296,7 @@
                     here; the Espace agent still lists it. The refused/unanswered outcomes line is gone: each proposal
                     is either a card or deliberately left out on an ended mandate.
                 */-->
-                <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
+                <section class="section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
 
@@ -307,8 +308,6 @@
                             <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
                         </div>
                     </div>
-
-                    <p>Les visites à confirmer d'abord.</p>
 
                     <div class="alert alert--warning" th:if="${p.visitsUnavailable}" data-visits-unavailable>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -386,11 +385,11 @@
                         </th:block>
                     </div>
 
-                    <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) and p.readOnly}"
+                    <p class="section-empty" th:if="${#lists.isEmpty(p.rows) and p.readOnly}"
                        data-proposals-empty>
                         Ce mandat s'est terminé sans proposition acceptée ou refusée.
                     </p>
-                    <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) and !p.readOnly}"
+                    <p class="section-empty" th:if="${#lists.isEmpty(p.rows) and !p.readOnly}"
                        data-proposals-empty>
                         Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.
                     </p>
@@ -411,7 +410,7 @@
                     biens retenus" have no server support here. The section keeps id "matches-title" for existing
                     links.
                 */-->
-                <section class="home-section" aria-labelledby="matches-title"
+                <section class="section" aria-labelledby="matches-title"
                          th:if="${matchSection != null}"
                          th:with="ms=${matchSection}" data-matches-section>
                     <div class="matches__head">
@@ -448,7 +447,7 @@
                         <p data-match-flash-text th:text="${matchOutcomeText}">Annonce n° 3012 envoyée au client.</p>
                     </div>
 
-                    <p class="assignments__empty" th:if="${ms.unavailable}" data-match-unavailable>
+                    <p class="section-empty" th:if="${ms.unavailable}" data-match-unavailable>
                         Les biens correspondants ne peuvent pas être affichés pour le moment.</p>
 
                     <th:block th:unless="${ms.unavailable}">
@@ -611,7 +610,7 @@
                         <p class="match__outcomes" th:if="${ms.outcomes}" th:text="${ms.outcomes}"
                            data-match-outcomes>1 refusé · 1 sans réponse</p>
 
-                        <p class="assignments__empty"
+                        <p class="section-empty"
                            th:if="${#lists.isEmpty(ms.matches) && ms.outcomes == null}" data-match-empty>
                             Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail.
                         </p>
@@ -636,7 +635,7 @@
                     Renvoyer, sits on the heading's line as a light-blue compact link to the contract page; editing the
                     mandate is the page-level action of the toolbar above.
                 */-->
-                <section class="home-section" aria-labelledby="terms-title" data-terms-section>
+                <section class="section" aria-labelledby="terms-title" data-terms-section>
                     <div class="section-head">
                         <div class="section-head__title">
                             <h2 id="terms-title">Termes du contrat</h2>
@@ -702,7 +701,7 @@
                     (`fragments/listing-card`, #721) — the whole card links to the listing — and *Modifier l'annonce*
                     in the section head on a draft only.
                 */-->
-                <section class="home-section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
+                <section class="section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
                          th:with="ml=${mandateListing}" data-listing-section>
                     <div class="section-head">
                         <div class="section-head__title">
@@ -716,7 +715,7 @@
                         <a th:if="${ml.editUrl != null}" th:href="@{${ml.editUrl}}"
                            class="btn btn--secondary btn--compact" data-listing-action>Modifier l'annonce</a>
                     </div>
-                    <p class="assignments__empty" th:if="${ml.card == null}" data-listing-empty>Aucune annonce :
+                    <p class="section-empty" th:if="${ml.card == null}" data-listing-empty>Aucune annonce :
                         créez-la pour proposer le bien aux clients.</p>
                     <th:block th:if="${ml.card != null}">
                         <th:block th:replace="~{fragments/listing-card :: card(${ml.card}, true)}"></th:block>
@@ -732,7 +731,7 @@
                     <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
                 </th:block>
 
-                <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title"
+                <section class="section co-brokerage" aria-labelledby="co-brokerage-title"
                          th:if="${m.coBrokerage != null}" data-co-brokerage>
                     <div class="co-brokerage__head">
                         <h2 id="co-brokerage-title">Co-courtage</h2>
@@ -780,7 +779,7 @@
                 */-->
                 <th:block th:replace="~{fragments/mandate-documents :: documents(${documentSection}, ${m.id}, ${documentOutcomeText}, ${documentOutcomeStyle})}"></th:block>
 
-                <section class="home-section" aria-labelledby="search-title">
+                <section class="section" aria-labelledby="search-title">
                     <h2 id="search-title" th:text="${m.words.searchUpper}">Sa recherche</h2>
                     <!--/*
                         The facts that qualify a property stay visible: sector, amount, date, type (with its rooms), and
@@ -816,7 +815,7 @@
                     Annuler (no lease, with a reason) on any active step, in the danger style, its form open without JS
                     (GET ?end=cancel). A deal is closed from its accepted offer's page, never here.
                 */-->
-                <section class="home-section mandate-close" aria-label="Fin du mandat" th:if="${m.cancellable}" data-end>
+                <section class="section mandate-close" aria-label="Fin du mandat" th:if="${m.cancellable}" data-end>
                     <div class="mandate-panel__actions mandate-close__buttons" data-end-buttons
                          th:attr="hidden=${end} ? 'hidden' : null">
                         <a class="btn btn--danger" th:href="@{|/mandates/${m.id}?end=cancel#end-title|}"
@@ -871,6 +870,7 @@
                         </div>
                     </form>
                 </section>
+                </div>
             </div>
         </div>
     </main>

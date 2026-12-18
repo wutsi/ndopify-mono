@@ -69,9 +69,10 @@
                   of a FAILED document, and the notice of a piece expired on the tenant's clock. No confidence, no JSON,
                   no page path. On a closed or cancelled mandate the section stays readable, with no action of its own.
                 */-->
-                <section class="doc-reading" aria-labelledby="reading-title" data-document-reading
+                <div class="section-list">
+                <section class="section doc-reading" aria-labelledby="reading-title" data-document-reading
                          th:if="${reading.waiting != null or reading.expiry != null or !reading.problems.isEmpty() or !reading.rows.isEmpty() or reading.noData}">
-                    <h2 id="reading-title" class="doc-manage__title">Données lues</h2>
+                    <h2 id="reading-title">Données lues</h2>
 
                     <!--/* expiresAt before today: the piece is no longer valid, whatever its status says. */-->
                     <div class="alert alert--warning" th:if="${reading.expiry != null}" data-reading-expired>
@@ -119,8 +120,8 @@
                     </th:block>
                 </section>
 
-                <section class="doc-pages-section" aria-labelledby="pages-title">
-                    <h2 id="pages-title" class="doc-manage__title">Pages</h2>
+                <section class="section doc-pages-section" aria-labelledby="pages-title">
+                    <h2 id="pages-title">Pages</h2>
                     <ol class="doc-pages" data-document-pages>
                         <li class="doc-page" th:each="page : ${d.pages}">
                             <div class="doc-page__bar">
@@ -156,6 +157,7 @@
                         </li>
                     </ol>
                 </section>
+                </div>
 
                 <!--/* Renommer: rare, under the pages. Absent on a closed or cancelled mandate. */-->
                 <div class="doc-manage" th:if="${d.writable}" data-document-manage>
@@ -200,7 +202,8 @@
                 </div>
 
                 <!--/* The deletion is final: the page's last section, away from Renommer (danger zone). */-->
-                <section class="home-section mandate-close" aria-labelledby="delete-title"
+                <div class="section-list">
+                <section class="section mandate-close" aria-labelledby="delete-title"
                          th:if="${d.writable}" data-document-delete-section>
                     <h2 class="mandate-panel__title" id="delete-title" tabindex="-1">Supprimer le document</h2>
                     <p data-delete-lead th:unless="${deleting}">Le document et ses pages seront supprimés définitivement.</p>
@@ -226,6 +229,7 @@
                         </div>
                     </form>
                 </section>
+                </div>
             </div>
         </div>
     </main>

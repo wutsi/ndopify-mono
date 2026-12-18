@@ -806,6 +806,22 @@ class MandateDocumentTemplateTest {
         assertNull(page.selectFirst("[data-document-manage]"))
     }
 
+    @Test
+    fun `AC2 - the document sections are section blocks in section lists`() {
+        val page = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID"))
+
+        val reading = page.selectFirst("[data-document-reading]")!!
+        val pages = page.selectFirst(".doc-pages-section")!!
+        assertTrue(reading.hasClass("section"))
+        assertTrue(pages.hasClass("section"))
+        assertEquals(reading.parent(), pages.parent())
+        assertTrue(reading.parent()!!.hasClass("section-list"))
+        val delete = page.selectFirst("[data-document-delete-section]")!!
+        assertTrue(delete.hasClass("section"))
+        assertEquals("section-list", delete.parent()?.className())
+        assertTrue(page.select(".home-section").isEmpty())
+    }
+
     private fun conflict(): HttpClientErrorException {
         val ex = HttpClientErrorException(HttpStatus.CONFLICT)
         ex.setBodyConvertFunction {

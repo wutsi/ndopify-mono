@@ -16,7 +16,7 @@
   "section" is the DocumentSectionView, "mandateId" the mandate's id, "outcomeText" / "outcomeStyle" the last action's
   outcome (flash "documentOutcome" / "documentTitle", worded by MandateController).
 */-->
-<section th:fragment="documents(section, mandateId, outcomeText, outcomeStyle)" class="home-section documents"
+<section th:fragment="documents(section, mandateId, outcomeText, outcomeStyle)" class="section documents"
          aria-labelledby="documents-title" data-documents>
     <div class="section-head">
         <div class="section-head__title">
@@ -71,7 +71,7 @@
         </li>
     </ul>
 
-    <div class="assignments__empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
+    <div class="section-empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
          data-documents-empty>
         <p th:unless="${section.writable}" data-documents-empty-state>Aucun document pour ce mandat.</p>
         <p th:if="${section.writable}" th:text="${section.emptyHint}" data-documents-empty-hint>Ajoutez la pièce
