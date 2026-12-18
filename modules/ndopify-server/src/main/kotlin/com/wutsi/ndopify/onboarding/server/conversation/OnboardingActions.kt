@@ -1,0 +1,48 @@
+package com.wutsi.ndopify.onboarding.server.conversation
+
+import com.wutsi.ndopify.listing.dto.PropertyType
+
+/**
+ * The semantic action tokens put in `ChatButton.action`. They are channel-neutral strings: an adapter may prefix
+ * them (Telegram uses `onb:`) and must map the round trip back to exactly these values without understanding them.
+ */
+object OnboardingActions {
+    const val START = "start"
+    const val TYPE_MORE = "type-more"
+    const val TYPE_BACK = "type-back"
+
+    fun type(type: PropertyType) = "type:${type.name}"
+
+    const val CITY_OTHER = "city-other"
+
+    fun city(id: Long) = "city:$id"
+
+    const val NEIGHBOURHOOD_OTHER = "neighbourhood-other"
+
+    fun neighbourhood(id: Long) = "neighbourhood:$id"
+
+    const val SKIP = "skip"
+
+    fun availability(choice: AvailabilityChoice) = "availability:${choice.name.lowercase()}"
+
+    const val CONFIRM = "confirm"
+    const val MODIFY = "modify"
+    const val RECAP = "recap"
+    const val RETRY = "retry"
+
+    fun edit(edit: OnboardingEdit) = "edit:${edit.key}"
+}
+
+/** The answers the recap's Modifier picker can edit, each with the stable key in its `edit:` action. */
+enum class OnboardingEdit(val key: String) {
+    TYPE("type"),
+    CITY("city"),
+    NEIGHBOURHOOD("neighbourhood"),
+    FACTS("facts"),
+    RENT("rent"),
+    DEPOSIT("deposit"),
+    ADVANCE("advance"),
+    LEASE_TERM("lease-term"),
+    AVAILABILITY("availability"),
+    OWNER("owner"),
+}

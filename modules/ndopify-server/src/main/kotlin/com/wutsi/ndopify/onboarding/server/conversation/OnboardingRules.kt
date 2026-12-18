@@ -1,0 +1,146 @@
+package com.wutsi.ndopify.onboarding.server.conversation
+
+import com.google.i18n.phonenumbers.NumberParseException
+import com.google.i18n.phonenumbers.PhoneNumberUtil
+import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
+import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber
+import com.wutsi.ndopify.listing.dto.PropertyCategory
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import java.util.Locale
+
+/** The outcome of validating one typed onboarding answer: its normalised [value] or the French [message] to re-ask. */
+sealed interface AnswerResult<out T> {
+    data class Valid<T>(val value: T) : AnswerResult<T>
+    data class Invalid(val message: String) : AnswerResult<Nothing>
+}
+
+/**
+ * The fixed rules of the rental onboarding conversation: the approved property type lists and categories, the
+ * monthly/lease-term bounds and the owner-field validators. Rent parsing lives in [OnboardingPriceParser], key facts
+ * in [OnboardingFactsParser] and availability dates in [OnboardingAvailability].
+ */
+object OnboardingRules {
+    const val MIN_MONTHLY_RENT = 5_000L
+    const val MAX_MONTHS = 24
+    const val MIN_LEASE_MONTHS = 1
+    const val MAX_LEASE_MONTHS = 12
+    const val LIST_LIMIT = 10
+
+    val MAIN_TYPES = listOf(
+        PropertyType.APARTMENT,
+        PropertyType.HOUSE,
+        PropertyType.VILLA,
+        PropertyType.STUDIO,
+        PropertyType.LAND,
+    )
+
+    val MORE_TYPES = listOf(
+        PropertyType.ROOM,
+        PropertyType.DUPLEX,
+        PropertyType.BUILDING,
+        PropertyType.RETAIL,
+        PropertyType.OFFICE,
+        PropertyType.INDUSTRIAL,
+    )
+
+    private val LABELS = mapOf(
+        PropertyType.APARTMENT to "Appartement",
+        PropertyType.HOUSE to "Maison",
+        PropertyType.VILLA to "Villa",
+        PropertyType.STUDIO to "Studio",
+        PropertyType.LAND to "Terrain",
+        PropertyType.ROOM to "Chambre",
+        PropertyType.DUPLEX to "Duplex",
+        PropertyType.BUILDING to "Immeuble",
+        PropertyType.RETAIL to "Local commercial",
+        PropertyType.OFFICE to "Bureau",
+        PropertyType.INDUSTRIAL to "Entrepôt",
+    )
+
+    private val NAME = Regex("^\\p{L}+(?:[ \\-'’]+\\p{L}+)*$")
+    private val EMAIL = Regex("^[a-z0-9._%+\\-]+@[a-z0-9\\-]+(?:\\.[a-z0-9\\-]+)+$")
+    private val MONTHS = Regex("^(\\d+)(?: mois)?$", RegexOption.IGNORE_CASE)
+
+    /** The French label of [type] shown on the type buttons and the recap; an unknown type falls back to its name. */
+    fun typeLabel(type: PropertyType): String = LABELS[type] ?: type.name
+
+    /**
+     * The category derived from [type]: commercial for retail, office and industrial; residential for every other
+     * approved type (apartments, houses, villas, studios, land, rooms, duplexes and buildings); unknown otherwise.
+     */
+    fun category(type: PropertyType): PropertyCategory = when (type) {
+        PropertyType.RETAIL, PropertyType.OFFICE, PropertyType.INDUSTRIAL -> PropertyCategory.COMMERCIAL
+        PropertyType.APARTMENT, PropertyType.HOUSE, PropertyType.VILLA, PropertyType.STUDIO, PropertyType.LAND,
+        PropertyType.ROOM, PropertyType.DUPLEX, PropertyType.BUILDING -> PropertyCategory.RESIDENTIAL
+        PropertyType.UNKNOWN -> PropertyCategory.UNKNOWN
+    }
+
+    /**
+     * Trims an owner name and keeps it only when it is non-blank and made of Unicode letters, spaces, hyphens or
+     * apostrophes. [fieldLabel] is the field's French name ("prénom", "nom") used in the required-field message.
+     */
+    fun cleanName(value: String?, fieldLabel: String): AnswerResult<String> {
+        val trimmed = value?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            return AnswerResult.Invalid(OnboardingCopy.requiredField(fieldLabel))
+        }
+        if (!NAME.matches(trimmed)) {
+            return AnswerResult.Invalid(OnboardingCopy.NAME_INVALID)
+        }
+        return AnswerResult.Valid(trimmed)
+    }
+
+    /** Trims, lower-cases and checks the owner e-mail's simple syntax (synthetic `.test` domains are valid). */
+    fun cleanEmail(value: String?): AnswerResult<String> {
+        val trimmed = value?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            return AnswerResult.Invalid(OnboardingCopy.EMAIL_REQUIRED)
+        }
+        val normalized = trimmed.lowercase(Locale.ROOT)
+        if (!EMAIL.matches(normalized)) {
+            return AnswerResult.Invalid(OnboardingCopy.EMAIL_INVALID)
+        }
+        return AnswerResult.Valid(normalized)
+    }
+
+    /**
+     * Parses the owner's WhatsApp number with libphonenumber, reading a number without country code as
+     * [tenant]'s `countryCode`, and keeps mobile numbers only as E.164 (ex: `+237690000042`).
+     */
+    fun cleanWhatsapp(value: String?, tenant: TenantEntity): AnswerResult<String> {
+        val trimmed = value?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            return AnswerResult.Invalid(OnboardingCopy.WHATSAPP_REQUIRED)
+        }
+        val util = PhoneNumberUtil.getInstance()
+        val region = tenant.countryCode.trim().ifEmpty { null }
+        val number: PhoneNumber = try {
+            util.parse(trimmed, region)
+        } catch (_: NumberParseException) {
+            return AnswerResult.Invalid(OnboardingCopy.WHATSAPP_INVALID)
+        }
+        val type = util.getNumberType(number)
+        val mobile = type == PhoneNumberUtil.PhoneNumberType.MOBILE ||
+            type == PhoneNumberUtil.PhoneNumberType.FIXED_LINE_OR_MOBILE
+        if (!mobile || !util.isValidNumber(number)) {
+            return AnswerResult.Invalid(OnboardingCopy.WHATSAPP_INVALID)
+        }
+        return AnswerResult.Valid(util.format(number, PhoneNumberFormat.E164))
+    }
+
+    /**
+     * A whole non-negative count of months, optionally followed by `mois` (`2`, `2 mois`), or null for anything else
+     * (fractions, negatives, letters, blank). Range checks depend on the field: 0..[MAX_MONTHS] for deposit and
+     * advance, [MIN_LEASE_MONTHS]..[MAX_LEASE_MONTHS] for the lease term.
+     */
+    fun parseMonths(value: String?): Int? {
+        val normalized = value
+            ?.replace(Regex("[\\s\\u00A0\\u202F]+"), " ")
+            ?.trim()
+            .orEmpty()
+        if (normalized.isEmpty()) return null
+        val match = MONTHS.matchEntire(normalized) ?: return null
+        return match.groupValues[1].toIntOrNull()
+    }
+}
