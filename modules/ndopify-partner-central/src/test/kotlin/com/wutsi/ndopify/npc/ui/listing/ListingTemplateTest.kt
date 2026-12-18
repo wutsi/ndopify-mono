@@ -857,7 +857,11 @@ class ListingTemplateTest {
                 description = "Texte public",
             ),
         )
-        assertTrue(published.selectFirst("[data-listing-about]")?.hasClass("section") == true)
-        assertTrue(published.selectFirst("[data-listing-details]")?.hasClass("section") == true)
+        val about = published.selectFirst("[data-listing-about]")!!
+        val details = published.selectFirst("[data-listing-details]")!!
+        assertTrue(about.hasClass("section"))
+        assertTrue(details.hasClass("section"))
+        assertEquals(about.parent(), details.parent())
+        assertTrue(about.parent()!!.hasClass("section-list"))
     }
 }

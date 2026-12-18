@@ -181,6 +181,7 @@ class OfferSignTemplateTest {
         val page = sign()
         val sheet = page.selectFirst("[data-offer-sheet]")!!
         assertTrue(sheet.hasClass("section"))
+        assertTrue(sheet.hasClass("offer-sheet"))
         assertEquals("section-list", sheet.parent()?.className())
         assertTrue(page.select(".home-section").isEmpty())
     }

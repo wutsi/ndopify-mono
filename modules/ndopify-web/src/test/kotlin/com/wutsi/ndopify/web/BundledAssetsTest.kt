@@ -105,6 +105,8 @@ class BundledAssetsTest {
         )
         assertTrue(css.contains(".section-empty>*+*{margin-top:var(--space-md)}"))
         assertFalse(Regex("(?<![\\w.-])\\.answer\\{[^}]*border-top").containsMatchIn(css), "the answer has no border-top")
+        val terms = Regex("(?<![\\w.-])\\.price-card__terms\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(terms.contains("margin:0 0 var(--space-xl)"), "the price card terms keeps the answer spacing: $terms")
         assertTrue(css.contains(".visit-state .check-list .icon{color:var(--color-text-info)}"))
     }
 
