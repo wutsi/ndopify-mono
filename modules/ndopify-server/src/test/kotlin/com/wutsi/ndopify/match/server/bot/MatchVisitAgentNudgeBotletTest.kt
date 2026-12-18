@@ -77,7 +77,7 @@ class MatchVisitAgentNudgeBotletTest {
     }
 
     @Test
-    fun `AC3 - the nudge keeps its event, property and 48 h lines`() {
+    fun `AC1 - the nudge names the customer, the property and the two next steps, with WhatsApp last`() {
         botlet.send(match, customer, agent, 1000L)
 
         assertEquals(
@@ -90,8 +90,8 @@ class MatchVisitAgentNudgeBotletTest {
         )
         assertEquals(
             listOf(
-                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237699000001"),
                 TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/204#match-9001"),
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237699000001"),
             ),
             buttons(),
         )

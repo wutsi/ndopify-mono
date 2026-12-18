@@ -96,14 +96,14 @@ class OfferAnsweredBotletTest {
     }
 
     @Test
-    fun `AC3 - a signature`() {
+    fun `AC1 - a signature`() {
         botlet.send(offer, OfferAnswerOutcome.SIGNED, customer, agent, 1000L)
 
         assertEquals("✅ Ray Sponsible a signé l'offre n° OFF-2026-000100\nSmall apartment", text())
         assertEquals(
             listOf(
-                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
                 TelegramButton("Voir l'offre", url = "https://partner.ndopify.com/offers/5001"),
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
             ),
             buttons(),
         )

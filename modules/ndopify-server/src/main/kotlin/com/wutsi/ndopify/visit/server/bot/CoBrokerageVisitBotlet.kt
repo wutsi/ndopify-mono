@@ -2,9 +2,9 @@ package com.wutsi.ndopify.visit.server.bot
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.platform.telegram.TelegramButtons
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
-import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
@@ -84,12 +84,12 @@ class CoBrokerageVisitBotlet(
         tenant: TenantEntity,
         withVisitLink: Boolean,
     ): List<TelegramButton> =
-        listOfNotNull(
-            tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() && withVisitLink }?.let { url ->
-                TelegramButton("Voir la visite", url = "$url/#co-visit-${visit.id}")
-            },
-            agent.whatsappNumber?.trim()?.ifBlank { null }?.let { number ->
-                TelegramButton("Contacter sur WhatsApp", url = PhoneNumberUtils.toWhatsappUrl(number))
-            },
+        TelegramButtons.keyboard(
+            listOfNotNull(
+                tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() && withVisitLink }?.let { url ->
+                    TelegramButton("Voir la visite", url = "$url/#co-visit-${visit.id}")
+                },
+                TelegramButtons.whatsapp(agent.whatsappNumber),
+            ),
         )
 }

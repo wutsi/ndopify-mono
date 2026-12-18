@@ -8,6 +8,7 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
@@ -177,6 +178,23 @@ class VisitTelegramLabelsTest {
         assertEquals(
             "demain",
             visitLabels.dayWord(visit.copy(scheduledAt = date(2026, 11, 27, 8, 0)), tenant, clock),
+        )
+    }
+
+    @Test
+    fun `AC2 - the visit buttons keep the WhatsApp button last`() {
+        val tenantWithUrl = tenant.copy(partnerCentralUrl = "https://partner.ndopify.com/")
+
+        assertEquals(
+            listOf(
+                TelegramButton("Voir la visite", url = "https://partner.ndopify.com/visits/1"),
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
+            ),
+            visitLabels.buttons(visit, listing, customer, tenantWithUrl),
+        )
+        assertEquals(
+            listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001")),
+            visitLabels.buttons(visit, listing, customer, tenant.copy(partnerCentralUrl = null)),
         )
     }
 
