@@ -19,7 +19,12 @@
     warning block itself, never a nested alert. An admin reads every state without any action. An unknown offer and
     another agent's offer are their own server-rendered views.
 
-    "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" / "sending" /
+    The page's top back link follows the validated `back` origin (the Espace agent home or the offer's mandate;
+    anything else falls back to the mandate's match cards), and every confirmation, Retour link and action form keeps
+    it.
+
+    "offer" is the OfferView (null on unknown / denied), "back" the origin URL, "backLabel" its label, "pageQuery" /
+    "backQuery" keep it on the page's own links, "deleting" / "sending" /
     "withdrawing" true when that confirmation is open, "sendDeadline" / "offerVersion" the send's deadline date and the version it posts, "blocked" the refused
     send's reason (send-unpublished, send-match, send-mandate), "outcomeTitle" / "outcomeText" / "outcomeStyle" the
     last action's flash, "unknown" / "denied" the two views without an offer.
@@ -29,7 +34,7 @@
     <main id="main" class="page">
         <div class="column">
             <p class="back-link" th:if="${offer != null}">
-                <a th:href="${back}" data-back-link>← Mandat</a>
+                <a th:href="${back}" data-back-link th:text="${backLabel}">← Mandat</a>
             </p>
 
             <div th:if="${unknown}" data-offer-unknown>
@@ -121,10 +126,10 @@
                         <a class="btn btn--outline" data-offer-edit th:if="${offer.editable}"
                            th:href="@{/mandates/{id}/offers/{offerId}/edit(id=${offer.mandateId}, offerId=${offer.id})}">Modifier</a>
                         <a class="btn btn--primary" data-offer-send th:if="${offer.sendable}"
-                           th:href="@{|/offers/${offer.id}?send=1#send-title|}">Envoyer au client</a>
+                           th:href="@{|/offers/${offer.id}?send=1${backQuery}#send-title|}">Envoyer au client</a>
                     </div>
                     <form class="form offer-ending__form alert alert--warning" method="post" novalidate data-offer-send-form
-                          th:if="${sending}" th:action="@{/offers/{id}/send(id=${offer.id})}"
+                          th:if="${sending}" th:action="@{|/offers/${offer.id}/send${pageQuery}|}"
                           aria-labelledby="send-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <input type="hidden" name="version" th:value="${offerVersion}">
@@ -134,7 +139,7 @@
                                 e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>. Une fois
                                 envoyée, l'offre ne pourra plus être modifiée.</p>
                             <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
                                 <button type="submit" class="btn btn--primary">Envoyer au client</button>
                             </div>
                         </div>
@@ -190,10 +195,10 @@
                     </th:block>
                     <div class="mandate-panel__actions" th:unless="${forwarding}" th:if="${offer.forwardable}">
                         <a class="btn btn--primary" data-offer-forward th:if="${offer.forwardable}"
-                           th:href="@{|/offers/${offer.id}?forward=1#forward-title|}">Envoyer à l'agent du bien</a>
+                           th:href="@{|/offers/${offer.id}?forward=1${backQuery}#forward-title|}">Envoyer à l'agent du bien</a>
                     </div>
                     <form class="form offer-ending__form alert alert--warning" method="post" novalidate data-offer-forward-form
-                          th:if="${forwarding}" th:action="@{/offers/{id}/forward(id=${offer.id})}"
+                          th:if="${forwarding}" th:action="@{|/offers/${offer.id}/forward${pageQuery}|}"
                           aria-labelledby="forward-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <input type="hidden" name="version" th:value="${offerVersion}">
@@ -202,7 +207,7 @@
                             <p>L'agent du bien la transmettra au propriétaire, qui répond depuis le lien reçu par e-mail.
                                 Ses conditions ne pourront plus être modifiées.</p>
                             <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
                                 <button type="submit" class="btn btn--primary">Envoyer à l'agent du bien</button>
                             </div>
                         </div>
@@ -516,16 +521,16 @@
                             l'annonce sur le marché, sans retour possible.</p>
                         <div class="mandate-panel__actions mandate-close__buttons">
                             <a class="btn btn--outline" data-offer-close-open th:if="${offer.closeable}"
-                               th:href="@{|/offers/${offer.id}?close=1#close-title|}"
+                               th:href="@{|/offers/${offer.id}?close=1${backQuery}#close-title|}"
                                th:text="${offer.sale} ? 'Clôturer la vente' : 'Clôturer la location'">Clôturer
                                 la location</a>
                             <a class="btn btn--danger" data-offer-fall-through-open th:if="${offer.fallThroughable}"
-                               th:href="@{|/offers/${offer.id}?fall-through=1#fall-through-title|}">Déclarer Sans
+                               th:href="@{|/offers/${offer.id}?fall-through=1${backQuery}#fall-through-title|}">Déclarer Sans
                                 suite</a>
                         </div>
                     </th:block>
                     <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-close-form
-                          th:if="${offer.closing}" th:action="@{/offers/{id}/close(id=${offer.id})}"
+                          th:if="${offer.closing}" th:action="@{|/offers/${offer.id}/close${pageQuery}|}"
                           aria-labelledby="close-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <input type="hidden" name="version" th:value="${offerVersion}">
@@ -556,7 +561,7 @@
                             </dl>
                             <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
                             <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
                                 <button type="submit" class="btn btn--primary">Confirmer la clôture</button>
                             </div>
                         </div>
@@ -568,7 +573,7 @@
                         refused declaration re-renders it with the answers kept.
                     */-->
                     <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-fall-through-form
-                          th:if="${offer.declaring}" th:action="@{/offers/{id}/fall-through(id=${offer.id})}"
+                          th:if="${offer.declaring}" th:action="@{|/offers/${offer.id}/fall-through${pageQuery}|}"
                           aria-labelledby="fall-through-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
@@ -629,7 +634,7 @@
                                 </p>
                             </div>
                             <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
                                 <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
                             </div>
                         </div>
@@ -648,7 +653,7 @@
                         <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>
                         <div class="mandate-panel__actions mandate-close__buttons">
                             <a class="btn btn--danger" data-offer-delete
-                               th:href="@{|/offers/${offer.id}?delete=1#delete-title|}">Supprimer le brouillon</a>
+                               th:href="@{|/offers/${offer.id}?delete=1${backQuery}#delete-title|}">Supprimer le brouillon</a>
                         </div>
                     </th:block>
                     <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-delete-form
@@ -659,7 +664,7 @@
                             <p>Le brouillon <span th:text="${offer.number}">OFF-2026-000042</span> sera supprimé et le
                                 bien pourra recevoir une autre offre. Définitif.</p>
                             <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
                                 <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
                             </div>
                         </div>
@@ -674,11 +679,11 @@
                             offre.</p>
                         <div class="mandate-panel__actions mandate-close__buttons">
                             <a class="btn btn--danger" data-offer-withdraw
-                               th:href="@{|/offers/${offer.id}?withdraw=1#withdraw-title|}">Retirer l'offre</a>
+                               th:href="@{|/offers/${offer.id}?withdraw=1${backQuery}#withdraw-title|}">Retirer l'offre</a>
                         </div>
                     </th:block>
                     <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-withdraw-form
-                          th:if="${withdrawing}" th:action="@{/offers/{id}/withdraw(id=${offer.id})}"
+                          th:if="${withdrawing}" th:action="@{|/offers/${offer.id}/withdraw${pageQuery}|}"
                           aria-labelledby="withdraw-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
@@ -690,7 +695,7 @@
                                 ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre.
                                 Définitif.</p>
                             <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
                                 <button type="submit" class="btn btn--danger">Retirer l'offre</button>
                             </div>
                         </div>
