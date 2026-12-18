@@ -53,6 +53,10 @@ ndopify:
     offer:
         expire:
             cron: "-" # Never on its own: a run mid-suite would expire the fixtures' offers. Tests call OfferAnswerService
+    onboarding:
+        draft:
+            expire:
+                cron: "-" # Never on its own: tests call OnboardingJobs
     listing:
         verify:
             cron: "-" # Never on its own: tests call ListingJobs

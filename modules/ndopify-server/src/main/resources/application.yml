@@ -439,6 +439,12 @@ ndopify:
             delay-minutes: 10              # Not before 10 minutes after the answer, the listener's time
             window-days: 7                 # Given up 7 days after the answer (logged on each run until then)
 
+    onboarding:
+        draft:
+            ttl-hours: 48                  # An abandoned onboarding draft (and its temporary owner data) is purged after 48h
+            expire:
+                cron: "0 0 * * * ?"        # Every hour: purges the onboarding drafts abandoned past their TTL
+
     party:
         kyc:
             image:

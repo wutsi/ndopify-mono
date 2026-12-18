@@ -1,0 +1,464 @@
+package com.wutsi.ndopify.onboarding.server.conversation
+
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import java.time.LocalDate
+
+/**
+ * Every French string of the rental onboarding conversation, in one place, built verbatim from the approved
+ * prototype's slice states (location-only, no transaction question, no photos, no 48 h//annuler line, no Annuler
+ * buttons, no `/position` reminder) plus the authored validation and unavailable messages. Dates, amounts, currency
+ * and phone display go through [TenantFormatter], never a hard-coded pattern or currency.
+ *
+ * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
+ * [String] constants or builders so parsers, rules and the conversation service share the same wording.
+ */
+object OnboardingCopy {
+    const val ATTESTATION = "Je confirme avoir l'accord de mon client pour enregistrer ce mandat."
+
+    const val TYPE_META = "Étape 1 sur 6 · Type de bien"
+    const val CITY_META = "Étape 2 sur 6 · Ville"
+    const val NEIGHBOURHOOD_META = "Étape 2 sur 6 · Quartier"
+    const val FACTS_META = "Étape 3 sur 6 · Informations clés (optionnel)"
+    const val RENT_META = "Étape 4 sur 6 · Loyer"
+    const val DEPOSIT_META = "Étape 4 sur 6 · Dépôt de garantie"
+    const val ADVANCE_META = "Étape 4 sur 6 · Avance"
+    const val LEASE_TERM_META = "Étape 4 sur 6 · Durée du bail"
+    const val AVAILABILITY_META = "Étape 4 sur 6 · Disponible à partir du"
+    const val OWNER_META = "Étape 5 sur 6 · Propriétaire"
+    const val RECAP_META = "Récapitulatif"
+
+    const val FIRST_NAME_LABEL = "prénom"
+    const val LAST_NAME_LABEL = "nom"
+
+    const val INVALID_TYPE = "Choisissez le type de bien dans la liste."
+    const val CITY_NO_MATCH = "Aucune ville ne correspond. Essayez un autre nom."
+    const val NEIGHBOURHOOD_NO_MATCH = "Aucun quartier ne correspond. Essayez un autre nom."
+    const val MONTHS_INVALID = "Indiquez un nombre de mois entre 0 et 24."
+    const val LEASE_TERM_INVALID = "Indiquez une durée du bail entre 1 et 12 mois."
+    const val EMAIL_REQUIRED = "Ce champ est obligatoire. Envoyez l'e-mail du propriétaire."
+    const val EMAIL_INVALID = "Adresse e-mail invalide. Exemple : nom@exemple.test."
+    const val WHATSAPP_REQUIRED = "Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire."
+    const val WHATSAPP_INVALID = "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42"
+    const val NAME_INVALID = "Utilisez uniquement des lettres, des espaces, des tirets ou des apostrophes."
+    const val DATE_INVALID = "Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027."
+    const val DATE_OUT_OF_RANGE = "Choisissez une date entre aujourd'hui et dans 12 mois."
+    const val UPDATED = "Réponse mise à jour."
+    const val RENT_UPDATED = "Loyer mis à jour."
+    const val DEPOSIT_NONE = "Aucun"
+    const val ADVANCE_NONE = "Aucune"
+    const val FACTS_NONE = "Non renseignées"
+    const val CONFIRM_FAILED =
+        "L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un instant."
+    const val UNAVAILABLE =
+        "Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; renvoyez-la dans un instant."
+
+    private const val RENT_EXAMPLE = 150_000L
+    private const val PHONE_EXAMPLE = "+237690000042"
+    private const val CONFIRM = "Confirmer"
+    private const val MODIFY = "Modifier"
+    private const val RETRY = "Réessayer"
+
+    /** The required-field message for an owner name field whose French label is [fieldLabel] ("prénom", "nom"). */
+    fun requiredField(fieldLabel: String): String = "Ce champ est obligatoire. Envoyez le $fieldLabel du propriétaire."
+
+    /** The unreadable-rent refusal, its example compact-formatted for the tenant (`150K FCFA`). */
+    fun rentInvalidMessage(formatter: TenantFormatter): String =
+        "Indiquez un loyer en chiffres, par exemple ${formatter.compactMoney(RENT_EXAMPLE)}."
+
+    /** The foreign-currency refusal naming the tenant's currency (`FCFA`). */
+    fun rentForeignCurrencyMessage(formatter: TenantFormatter): String =
+        "Indiquez le montant en ${formatter.currency()}, ou sans devise."
+
+    /** The below-floor refusal showing the compact minimum (`5K FCFA`). */
+    fun rentBelowMinimumMessage(formatter: TenantFormatter): String =
+        "Indiquez un loyer d'au moins ${formatter.compactMoney(OnboardingRules.MIN_MONTHLY_RENT)} par mois."
+
+    /** A monthly rent in the tenant's compact format (`150K FCFA / mois`). */
+    fun compactRent(amount: Long, formatter: TenantFormatter): String = "${formatter.compactMoney(amount)} / mois"
+
+    /** The availability confirmation line shown with the first owner question (`Disponible à partir du … .`). */
+    fun availabilityConfirmation(date: LocalDate, formatter: TenantFormatter): String =
+        "Disponible à partir du ${formatter.date(date)}."
+
+    // --- Access and entry ---
+
+    /** The intro message after `/ajouter`, without the deferred 48 h//annuler line. */
+    fun intro(): ChatMessage = ChatMessage(
+        text = listOf(
+            "Ajouter un bien",
+            "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+        ).joinToString("\n"),
+    )
+
+    /** The two messages sent when an eligible agent starts: the intro and the property-type question. */
+    fun entry(): ChatReply = ChatReply.of(intro(), typePrompt().messages.single())
+
+    /** The unlinked-chat guidance; no tenant is resolved, so no Partner Central link button is offered. */
+    fun unlinked(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = listOf(
+                "Ajouter un bien est réservé aux comptes agents liés à Ndopify.",
+                "Pour lier ce compte :",
+                "1. Dans votre espace agent, ouvrez la page Telegram et demandez votre lien.",
+                "2. Ouvrez le lien reçu par e-mail depuis l'appareil où Telegram est installé.",
+                "3. Appuyez sur Démarrer.",
+            ).joinToString("\n"),
+        ),
+    )
+
+    /** The KYC refusal, with the partner-central `/kyc` button only when a [partnerCentralUrl] is configured. */
+    fun unverified(partnerCentralUrl: String?): ChatReply {
+        val base = partnerCentralUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
+        val buttons = base?.let { listOf(ChatButton("Vérifier mon identité", url = "$it/kyc")) }.orEmpty()
+        return ChatReply.one(
+            ChatMessage(
+                text = listOf(
+                    "Votre compte agent doit être vérifié pour ajouter un bien.",
+                    "Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation.",
+                ).joinToString("\n"),
+                buttons = buttons,
+            ),
+        )
+    }
+
+    /** The group-chat refusal with the private-chat link built from the configured [botUsername]. */
+    fun group(botUsername: String): ChatReply {
+        val username = botUsername.trim().removePrefix("@")
+        return ChatReply.one(
+            ChatMessage(
+                text = "Ajouter un bien se fait en conversation privée avec le bot. " +
+                    "Ouvrez une discussion privée pour continuer.",
+                buttons = listOf(ChatButton("Ouvrir la discussion privée", url = "https://t.me/$username")),
+            ),
+        )
+    }
+
+    // --- Property type ---
+
+    /** The main type question with the approved main types and *Autre type*. */
+    fun typePrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(TYPE_META, "Quel type de bien ?"),
+            buttons = OnboardingRules.MAIN_TYPES.map { type ->
+                ChatButton(OnboardingRules.typeLabel(type), action = OnboardingActions.type(type))
+            } + ChatButton("Autre type", action = OnboardingActions.TYPE_MORE),
+        ),
+    )
+
+    /** The more-types question with the approved more types and *Retour*. */
+    fun typeMorePrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(TYPE_META, "Autres types de bien :"),
+            buttons = OnboardingRules.MORE_TYPES.map { type ->
+                ChatButton(OnboardingRules.typeLabel(type), action = OnboardingActions.type(type))
+            } + ChatButton("Retour", action = OnboardingActions.TYPE_BACK),
+        ),
+    )
+
+    /** The invalid-type re-ask: the refusal followed by the type (or more-types) question with its buttons. */
+    fun typeInvalidPrompt(more: Boolean = false): ChatReply {
+        val prompt = if (more) typeMorePrompt() else typePrompt()
+        return ChatReply.of(ChatMessage(INVALID_TYPE), prompt.messages.single())
+    }
+
+    // --- City ---
+
+    /** The registered-city question with the city itself and *Autre ville*. */
+    fun cityPrompt(cityId: Long, cityName: String): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(CITY_META, "Votre ville enregistrée est $cityName. On continue à $cityName ?"),
+            buttons = listOf(
+                ChatButton(cityName, action = OnboardingActions.city(cityId)),
+                ChatButton("Autre ville", action = OnboardingActions.CITY_OTHER),
+            ),
+        ),
+    )
+
+    /** The city list question offering up to the service's [OnboardingRules.LIST_LIMIT] cities as buttons. */
+    fun cityListPrompt(cities: List<LocationEntity>): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(CITY_META, "Choisissez la ville. Écrivez son nom ou choisissez dans la liste :"),
+            buttons = cities.map { ChatButton(it.name, action = OnboardingActions.city(it.id)) },
+        ),
+    )
+
+    // --- Neighbourhood ---
+
+    /** The covered-sectors question with the agent's covered neighbourhoods and *Autre quartier*. */
+    fun neighbourhoodSectorPrompt(cityName: String, covered: List<LocationEntity>): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(NEIGHBOURHOOD_META, "Votre secteur à $cityName :"),
+            buttons = covered.map { ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id)) } +
+                ChatButton("Autre quartier", action = OnboardingActions.NEIGHBOURHOOD_OTHER),
+        ),
+    )
+
+    /** The all-neighbourhoods question reached through *Autre quartier*, showing the city's total count. */
+    fun neighbourhoodOtherPrompt(
+        cityName: String,
+        total: Long,
+        neighbourhoods: List<LocationEntity>,
+    ): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(
+                NEIGHBOURHOOD_META,
+                "Tous les quartiers de $cityName ($total). " +
+                    "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
+            ),
+            buttons = neighbourhoods.map {
+                ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id))
+            },
+        ),
+    )
+
+    /** The neighbourhood question for a city without covered sectors, showing the city's total count. */
+    fun neighbourhoodCityPrompt(
+        cityName: String,
+        total: Long,
+        neighbourhoods: List<LocationEntity>,
+    ): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(
+                NEIGHBOURHOOD_META,
+                "Choisissez le quartier à $cityName ($total quartiers). " +
+                    "Écrivez son nom ou choisissez dans la liste :",
+            ),
+            buttons = neighbourhoods.map {
+                ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id))
+            },
+        ),
+    )
+
+    /** The filtered neighbourhood question for typed [keyword]. */
+    fun neighbourhoodSearchPrompt(
+        cityName: String,
+        keyword: String,
+        neighbourhoods: List<LocationEntity>,
+    ): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(NEIGHBOURHOOD_META, "Quartiers de $cityName pour « $keyword » :"),
+            buttons = neighbourhoods.map {
+                ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id))
+            },
+        ),
+    )
+
+    /** The invalid-neighbourhood refusal re-offering the covered sectors and *Autre quartier*. */
+    fun neighbourhoodInvalid(cityName: String, covered: List<LocationEntity>): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = "Choisissez un quartier dans la liste, ou Autre quartier pour tous les quartiers de $cityName.",
+            buttons = covered.map { ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id)) } +
+                ChatButton("Autre quartier", action = OnboardingActions.NEIGHBOURHOOD_OTHER),
+        ),
+    )
+
+    // --- Key facts ---
+
+    /** The optional key-facts question with *Passer*. */
+    fun factsPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(
+                FACTS_META,
+                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
+            ),
+            buttons = listOf(ChatButton("Passer", action = OnboardingActions.SKIP)),
+        ),
+    )
+
+    // --- Rent and terms ---
+
+    /** The monthly-rent question, its example compact-formatted in the tenant's currency (`150K FCFA`). */
+    fun rentPrompt(formatter: TenantFormatter): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(RENT_META, "Quel est le loyer mensuel ? Ex. : ${formatter.compactMoney(RENT_EXAMPLE)}"),
+        ),
+    )
+
+    fun depositPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(text = lines(DEPOSIT_META, "Combien de mois ? (0 pour aucun)")),
+    )
+
+    fun advancePrompt(): ChatReply = ChatReply.one(
+        ChatMessage(text = lines(ADVANCE_META, "Combien de mois ? (0 pour aucune)")),
+    )
+
+    fun leaseTermPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(text = lines(LEASE_TERM_META, "Combien de mois ? Ex. : 12 mois")),
+    )
+
+    // --- Availability ---
+
+    /** The availability question with *Maintenant*, *1 mois*, *3 mois* and *Autre date*. */
+    fun availabilityPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(AVAILABILITY_META, "Quand le bien est-il disponible ?"),
+            buttons = listOf(
+                ChatButton("Maintenant", action = OnboardingActions.availability(AvailabilityChoice.NOW)),
+                ChatButton("1 mois", action = OnboardingActions.availability(AvailabilityChoice.ONE_MONTH)),
+                ChatButton("3 mois", action = OnboardingActions.availability(AvailabilityChoice.THREE_MONTHS)),
+                ChatButton("Autre date", action = OnboardingActions.availability(AvailabilityChoice.OTHER)),
+            ),
+        ),
+    )
+
+    /** The typed-date question for *Autre date*. */
+    fun availabilityDatePrompt(): ChatReply = ChatReply.one(
+        ChatMessage(text = lines(AVAILABILITY_META, "Quelle date ? Ex. : 15/01/2027")),
+    )
+
+    // --- Owner ---
+
+    /**
+     * The owner first-name question. When [availableFrom] is set (a relative availability choice or accepted typed
+     * date), the confirmation `Disponible à partir du {date}.` is shown as its first body line.
+     */
+    fun ownerFirstNamePrompt(formatter: TenantFormatter, availableFrom: LocalDate? = null): ChatMessage {
+        val body = buildList {
+            if (availableFrom != null) add(availabilityConfirmation(availableFrom, formatter))
+            add("Prénom du propriétaire :")
+        }
+        return ChatMessage(text = lines(OWNER_META, *body.toTypedArray()))
+    }
+
+    fun ownerLastNamePrompt(): ChatMessage = ChatMessage(text = lines(OWNER_META, "Nom du propriétaire :"))
+
+    fun ownerEmailPrompt(): ChatMessage = ChatMessage(text = lines(OWNER_META, "E-mail du propriétaire :"))
+
+    /** The owner WhatsApp question, its example in the tenant's phone format. */
+    fun ownerWhatsappPrompt(formatter: TenantFormatter): ChatMessage {
+        val example = formatter.phone(PHONE_EXAMPLE) ?: PHONE_EXAMPLE
+        return ChatMessage(text = lines(OWNER_META, "Numéro WhatsApp du propriétaire : Ex. : $example"))
+    }
+
+    // --- Recap, edits, handoff and failures ---
+
+    /**
+     * The recap and attestation pair for [draft], with the city and neighbourhood names resolved by the service.
+     * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines, or `Informations clés : Non renseignées`
+     * when none was given; an absent deposit shows `Aucun` and an absent advance `Aucune`. No Photos row is emitted.
+     */
+    fun recap(
+        draft: OnboardingDraftEntity,
+        cityName: String,
+        neighbourhoodName: String,
+        formatter: TenantFormatter,
+    ): ChatReply {
+        val lines = mutableListOf(
+            RECAP_META,
+            "Bien",
+            "Transaction : Location",
+            "Type de bien : ${draft.propertyType?.let { OnboardingRules.typeLabel(it) } ?: ""}",
+            "Ville : $cityName",
+            "Quartier : $neighbourhoodName",
+        )
+        val rooms = draft.rooms?.trim()?.takeIf { it.isNotEmpty() }
+        if (rooms == null && draft.bathrooms == null && draft.area == null) {
+            lines += "Informations clés : $FACTS_NONE"
+        } else {
+            rooms?.let { lines += "Pièces : $it" }
+            draft.bathrooms?.let { lines += "Salles de bain : $it" }
+            draft.area?.let { lines += "Surface : $it m²" }
+        }
+        lines += "Loyer : ${compactRent(draft.price ?: 0L, formatter)}"
+        lines += "Dépôt de garantie : ${draft.securityDeposit?.takeIf { it > 0 }?.let { "$it mois" } ?: DEPOSIT_NONE}"
+        lines += "Avance : ${draft.advanceRent?.takeIf { it > 0 }?.let { "$it mois" } ?: ADVANCE_NONE}"
+        lines += "Durée du bail : ${draft.leaseTerm ?: 0} mois"
+        lines += draft.availableFrom?.let { "Disponible à partir du : ${formatter.date(it)}" }
+            ?: "Disponible à partir du : "
+        lines += "Propriétaire"
+        lines += "Prénom : ${draft.ownerFirstName.orEmpty()}"
+        lines += "Nom : ${draft.ownerLastName.orEmpty()}"
+        lines += "E-mail : ${draft.ownerEmail.orEmpty()}"
+        lines += "Numéro WhatsApp : ${formatter.phone(draft.ownerWhatsapp).orEmpty()}"
+        return ChatReply.of(ChatMessage(lines.joinToString("\n")), confirmationPrompt())
+    }
+
+    /** The attestation message with the slice's *Confirmer* and *Modifier* buttons (no *Annuler*). */
+    fun confirmationPrompt(): ChatMessage = ChatMessage(
+        text = lines("En appuyant sur Confirmer, vous attestez :", ATTESTATION),
+        buttons = listOf(
+            ChatButton(CONFIRM, action = OnboardingActions.CONFIRM),
+            ChatButton(MODIFY, action = OnboardingActions.MODIFY),
+        ),
+    )
+
+    /** The Modifier picker: the ten rental answers plus *Retour au récapitulatif* (no Transaction nor Photos). */
+    fun editPickerPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(RECAP_META, "Que voulez-vous modifier ?"),
+            buttons = listOf(
+                ChatButton("Type de bien", action = OnboardingActions.edit(OnboardingEdit.TYPE)),
+                ChatButton("Ville", action = OnboardingActions.edit(OnboardingEdit.CITY)),
+                ChatButton("Quartier", action = OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD)),
+                ChatButton("Informations clés", action = OnboardingActions.edit(OnboardingEdit.FACTS)),
+                ChatButton("Loyer", action = OnboardingActions.edit(OnboardingEdit.RENT)),
+                ChatButton("Dépôt de garantie", action = OnboardingActions.edit(OnboardingEdit.DEPOSIT)),
+                ChatButton("Avance", action = OnboardingActions.edit(OnboardingEdit.ADVANCE)),
+                ChatButton("Durée du bail", action = OnboardingActions.edit(OnboardingEdit.LEASE_TERM)),
+                ChatButton("Disponible à partir du", action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY)),
+                ChatButton("Propriétaire", action = OnboardingActions.edit(OnboardingEdit.OWNER)),
+                ChatButton("Retour au récapitulatif", action = OnboardingActions.RECAP),
+            ),
+        ),
+    )
+
+    /** The rent edit question showing the current rent in compact form (`Actuel : 150K FCFA`). */
+    fun editRentPrompt(currentPrice: Long, formatter: TenantFormatter): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(
+                RENT_META,
+                "Nouveau loyer mensuel ? Actuel : ${formatter.compactMoney(currentPrice)}",
+            ),
+        ),
+    )
+
+    /**
+     * The handoff after a confirmed creation: the created line, `{type}, {neighbourhood} · Location` and the
+     * active/owner/draft line without the deferred position reminder. *Voir le mandat* opens
+     * `{partnerCentralUrl}/mandates/{mandateId}` only when a URL is configured; *Ajouter un autre bien* starts over.
+     */
+    fun handoff(
+        type: PropertyType,
+        neighbourhoodName: String,
+        mandateId: Long,
+        partnerCentralUrl: String?,
+    ): ChatReply {
+        val base = partnerCentralUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
+        val buttons = buildList {
+            base?.let { add(ChatButton("Voir le mandat", url = "$it/mandates/$mandateId")) }
+            add(ChatButton("Ajouter un autre bien", action = OnboardingActions.START))
+        }
+        return ChatReply.one(
+            ChatMessage(
+                text = listOf(
+                    "Mandat créé.",
+                    "${OnboardingRules.typeLabel(type)}, $neighbourhoodName · Location",
+                    "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
+                        "jusqu'à sa soumission pour vérification.",
+                ).joinToString("\n"),
+                buttons = buttons,
+            ),
+        )
+    }
+
+    /** The failed-confirmation reply keeping the draft, with *Réessayer* (`CONFIRM`) and no *Annuler*. */
+    fun confirmFailed(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = CONFIRM_FAILED,
+            buttons = listOf(ChatButton(RETRY, action = OnboardingActions.CONFIRM)),
+        ),
+    )
+
+    /** The transient-service reply asking to retry the last answer, with *Réessayer* (`RETRY`). */
+    fun unavailable(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = UNAVAILABLE,
+            buttons = listOf(ChatButton(RETRY, action = OnboardingActions.RETRY)),
+        ),
+    )
+
+    private fun lines(vararg parts: String): String = parts.joinToString("\n")
+}

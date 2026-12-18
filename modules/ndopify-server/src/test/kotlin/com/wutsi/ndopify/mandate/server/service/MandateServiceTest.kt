@@ -17,6 +17,7 @@ import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -47,6 +48,7 @@ import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
+import java.time.LocalDate
 import java.util.Date
 import java.util.Optional
 import kotlin.test.AfterTest
@@ -75,6 +77,7 @@ class MandateServiceTest {
     private val listingPublication = mock<MandateListingPublication>()
     private val partyService = mock<PartyService>()
     private val callerService = mock<CallerService>()
+    private val dispatcher = mock<MandateDispatcher>()
     private val service = service()
 
     private fun service(coBrokerageRate: Int = 50) = MandateService(
@@ -91,7 +94,7 @@ class MandateServiceTest {
         eventPublisher = eventPublisher,
         contractService = contractService,
         mandateContractService = mandateContractService,
-        dispatcher = mock(),
+        dispatcher = dispatcher,
         access = mock(),
         approvedNotifier = approvedNotifier,
         originListingResolver = originListingResolver,
@@ -911,5 +914,87 @@ class MandateServiceTest {
         val ex = assertFailsWith<NotFoundException> { service.returnToApproved(9L, Date(now)) }
 
         assertEquals(ErrorCode.MANDATE_NOT_FOUND, ex.error.code)
+    }
+
+    private fun onboarded() = OnboardedMandate(
+        agentId = 20L,
+        customerId = 10L,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        listingType = ListingType.RENTAL,
+        cityId = 2370201L,
+        neighborhoodIds = listOf(11L, 12L),
+        propertyType = PropertyType.VILLA,
+        rooms = "3",
+        area = 120,
+        price = 350_000L,
+        currencyCode = "XAF",
+        securityDeposit = 2,
+        advanceRent = 1,
+        leaseTerm = 12,
+        availableFrom = LocalDate.of(2026, 2, 1),
+        attestationText = "Je certifie être propriétaire du bien.",
+        attestationSource = "TELEGRAM",
+    )
+
+    @Test
+    fun `AC7 - createOnboarded saves an active assigned LISTING rental mandate with attestation and no event`() {
+        var captured: MandateEntity? = null
+        doAnswer { inv ->
+            captured = inv.getArgument<MandateEntity>(0)
+            captured
+        }.whenever(dao).save(any())
+        val request = onboarded()
+        val at = Date(now)
+
+        val saved = service.createOnboarded(request, at)
+
+        assertEquals(captured, saved)
+        assertEquals(MandateStatus.APPROVED, saved.status)
+        assertEquals(MandateType.LISTING, saved.mandateType)
+        assertEquals(20L, saved.agentId)
+        assertEquals(10L, saved.customerId)
+        assertEquals(PropertyCategory.RESIDENTIAL, saved.propertyCategory)
+        assertEquals(PropertyType.VILLA, saved.propertyType)
+        assertEquals(2370201L, saved.cityId)
+        assertEquals(listOf(11L, 12L), saved.neighborhoodIds)
+        assertEquals("3", saved.rooms)
+        assertEquals(120, saved.area)
+        assertEquals(350_000L, saved.price)
+        assertEquals("XAF", saved.currencyCode)
+        assertEquals(PeriodicityType.MONTHLY, saved.pricePeriodicityType)
+        assertEquals(2, saved.securityDeposit)
+        assertEquals(1, saved.advanceRent)
+        assertEquals(12, saved.leaseTerm)
+        assertEquals(LocalDate.of(2026, 2, 1), saved.availableFrom)
+        assertNull(saved.contractId)
+        assertEquals(at, saved.approvedAt)
+        assertEquals("Je certifie être propriétaire du bien.", saved.attestationText)
+        assertEquals(at, saved.attestedAt)
+        assertEquals("TELEGRAM", saved.attestationSource)
+        assertEquals(at, saved.createdAt)
+        assertEquals(at, saved.modifiedAt)
+        assertEquals(50, saved.coBrokerageRate)
+        verifyNoInteractions(eventPublisher, contractService, mandateContractService, dispatcher)
+    }
+
+    @Test
+    fun `AC7 - createOnboarded refuses an invalid deposit or advance`() {
+        listOf(
+            "securityDeposit" to onboarded().copy(securityDeposit = 25),
+            "advanceRent" to onboarded().copy(advanceRent = -1),
+        ).forEach { (field, request) ->
+            val ex = assertFailsWith<BadRequestException> { service.createOnboarded(request) }
+
+            assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, ex.error.code)
+            assertEquals(field, ex.error.parameter?.name)
+        }
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC7 - createOnboarded prices a sale once without periodicity`() {
+        val saved = service.createOnboarded(onboarded().copy(listingType = ListingType.SALE))
+
+        assertEquals(PeriodicityType.NONE, saved.pricePeriodicityType)
     }
 }

@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.platform.telegram
 
+import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import org.slf4j.LoggerFactory
 import org.springframework.context.SmartLifecycle
 import java.util.concurrent.atomic.AtomicBoolean
@@ -8,9 +9,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The local transport: Telegram long polling on a virtual thread.
  *
  * [start] clears the bot's webhook first, so `getUpdates` answers (a webhook and polling are exclusive on Telegram's
- * side), then polls until [stop]. A failed call is logged and retried 5 seconds later, never thrown: a Telegram outage
- * is reflected in the health indicator, not in a crash loop. Nothing here logs the client's URL, which carries the
- * token.
+ * side), publishes the bot menu [menuCommands], then polls until [stop]. A failed call is logged and retried 5 seconds
+ * later, never thrown: a Telegram outage is reflected in the health indicator, not in a crash loop. Nothing here logs
+ * the client's URL, which carries the token.
  *
  * @param enabled false when another transport runs, or polling is off (the `qa` profile): [start] does nothing then
  */
@@ -19,6 +20,7 @@ class TelegramPollingTransport(
     private val handler: TelegramUpdateHandler,
     private val enabled: Boolean,
     private val timeoutSeconds: Int,
+    private val menuCommands: List<TelegramBotCommand> = emptyList(),
 ) : SmartLifecycle {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(TelegramPollingTransport::class.java)
@@ -48,6 +50,11 @@ class TelegramPollingTransport(
             client.deleteWebhook()
         } catch (ex: Exception) {
             LOGGER.warn("Could not clear the Telegram webhook, polling anyway", ex)
+        }
+        try {
+            client.setMyCommands(menuCommands)
+        } catch (ex: Exception) {
+            LOGGER.warn("Could not register the Telegram bot menu, polling anyway", ex)
         }
         thread = Thread.ofVirtual().name("telegram-poller").start { loop() }
     }

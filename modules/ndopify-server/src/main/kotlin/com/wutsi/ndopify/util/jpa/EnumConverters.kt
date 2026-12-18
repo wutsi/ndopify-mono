@@ -31,6 +31,7 @@ import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.party.dto.IdentificationStatus
 import com.wutsi.ndopify.party.dto.IdentificationType
 import com.wutsi.ndopify.party.dto.KycImageType
@@ -171,6 +172,11 @@ class OfferSignatureRoleConverter :
 @Converter(autoApply = true)
 class OfferSignatureDecisionConverter :
     EnumConverter<OfferSignatureDecision>(OfferSignatureDecision::class.java, OfferSignatureDecision.UNKNOWN)
+
+// onboarding
+@Converter(autoApply = true)
+class OnboardingStepConverter :
+    EnumConverter<OnboardingStep>(OnboardingStep::class.java, OnboardingStep.UNKNOWN)
 
 // party
 @Converter(autoApply = true)

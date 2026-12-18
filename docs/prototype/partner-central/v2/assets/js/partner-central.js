@@ -2312,6 +2312,35 @@
                 leaseTerm: 12
             }
         },
+        // #779: a seller's LISTING · SALE mandate closed on its own inventory offer 8052, for the received-offer page's
+        // read-only `closed-sale` state. Closed 20 days ago, past the home's 7-day window: no card on index.html.
+        321: {
+            party: "bailleur",
+            listingType: "SALE",
+            createdAt: -50,
+            initial: { status: "CLOSED", acceptedAt: -50, requestedAt: -48, approvedAt: -45, closedAt: -20,
+                finalPrice: 230000000, dealOfferId: "8052", buyerApprovedAt: -22, ownerApprovedAt: -20,
+                closedClientName: "Patrice Owona", closedListingId: "603" },
+            contact: {
+                firstName: "Odile",
+                lastName: "Manga",
+                whatsapp: "+237699550321",
+                email: "o.manga@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "VILLA",
+                rooms: "4",
+                parkings: "2",
+                area: 280,
+                amenities: ["dedicatedWaterMeter", "dedicatedElectricityMeter", "securedFenced"],
+                price: 230000000,
+                movingPeriod: "WITHIN_1_MONTH"
+            }
+        },
         // #738: the search mandates of the new proposal-card samples on mandates 203 / 314 / 319 (the agent's own
         // clients: their cards link to their search mandate page). No card on index.html: opened by URL only.
         231: {
@@ -3856,6 +3885,22 @@
             comment: "Offre au prix demandé.", documents: [],
             initial: { status: "WITH_AGENT", createdAt: -20, submittedAt: -19, buyerApprovedAt: -18, forwardedAt: -18,
                 transmittedAt: -18, deadline: 3 }
+        },
+        // #779: the closed sale of mandate 321 (listing 603), both sides of the inventory; the received-offer page's
+        // read-only `closed-sale` state (Vente conclue, no action).
+        8052: {
+            matchId: "9510", searchMandateId: null, listingMandateId: "321", listingId: "603",
+            listingType: "SALE", selfA: true, selfB: true,
+            property: { type: "VILLA", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Patrice Owona", ownerName: "Odile Manga",
+            price: 230000000, depositAmount: 0,
+            comment: "Offre à 230M FCFA, vente au comptant.", documents: [
+                { type: "NATIONAL_ID", title: "Carte nationale d'identité" },
+                { type: "PROOF_OF_FUNDS", title: "Relevé de compte — novembre 2026" }
+            ],
+            initial: { status: "OWNER_APPROVED", createdAt: -24, submittedAt: -23, buyerApprovedAt: -22,
+                decidedAt: -22, forwardedAt: -22, answeredAt: -20, answeredBy: "OWNER", ownerApprovedAt: -20,
+                closedAt: -20 }
         }
     };
 
@@ -11682,8 +11727,8 @@
                 link.textContent = "← Offres reçues";
             }
         }
-        function defaultReceivedBack(offer) {
-            var listingMandateId = offer && offer.listingMandateId;
+        function defaultReceivedBack(offer, mandateOverride) {
+            var listingMandateId = mandateOverride || (offer && offer.listingMandateId);
             if (!listingMandateId) return "../mandate.html?id=203&listing=published#offers-title";
             var listingState = MANDATES[listingMandateId] ? stateOf(listingMandateId) : null;
             var closed = !!listingState &&
@@ -11726,6 +11771,26 @@
             setReceivedBack(defaultReceivedBack(null));
             return;
         }
+        // #779: the received-offer page is consult-only on an ended LISTING mandate (CLOSED, or CANCELLED once the
+        // customer had signed): no transmission, and each state's panel and live-step rows read in the past. A
+        // CANCELLED mandate never signed, another mandate's offer and a non-listing mandate are the denied view.
+        // PROTOTYPE: ?mandate= forces the mandate the page is opened under (e.g. 320, cancelled before approval);
+        // ?listing=unavailable shows L'annonce's unavailable sentence.
+        var listedMandateId = record.listingMandateId;
+        var pageMandateId = params.get("mandate") || listedMandateId;
+        var pageMandate = pageMandateId && MANDATES[pageMandateId] ? stateOf(pageMandateId) : null;
+        var mandateListed = !!pageMandate && MANDATES[pageMandateId].party === "bailleur" &&
+            (pageMandate.status === "APPROVED" || pageMandate.status === "UNDER_OFFER" ||
+                pageMandate.status === "CLOSED" ||
+                (pageMandate.status === "CANCELLED" && pageMandate.approvedAt != null));
+        var sameMandate = !params.get("mandate") || String(params.get("mandate")) === String(listedMandateId);
+        if (!sameMandate || !mandateListed) {
+            $("[data-received-locked]").hidden = false;
+            page.hidden = true;
+            setReceivedBack(defaultReceivedBack(record, pageMandateId));
+            return;
+        }
+        var readOnly = pageMandate.status === "CLOSED" || pageMandate.status === "CANCELLED";
         setReceivedBack(defaultReceivedBack(record));
         var stateName = params.get("state") in STATES ? params.get("state") : null;
         var status = params.get("status") || alias.status;
@@ -11835,6 +11900,9 @@
             "fall-through": ["Annulée", "error"]
         };
         var tag = TAGS[key];
+        // #779: on an ended mandate the live tags read in the past/neutral too: nothing is left to transmit or to wait for.
+        if (readOnly && key === "to-send") tag = ["Non transmise", "neutral"];
+        if (readOnly && key === "with-owner") tag = ["Transmise", "info"];
         var tagEl = $("[data-received-tag]");
         tagEl.textContent = tag[0];
         tagEl.className = "status-tag status-tag--" + tag[1];
@@ -11844,7 +11912,7 @@
             forwarded: "Offre transmise à votre " + ownerWord + ".",
             "refused-relay": "Refus transmis à l'agent de l'acheteur."
         };
-        var flash = FLASHES[params.get("flash")];
+        var flash = !readOnly && FLASHES[params.get("flash")];
         if (flash) {
             $("[data-received-flash-text]").textContent = flash;
             $("[data-received-flash]").hidden = false;
@@ -11861,7 +11929,7 @@
             OFFER_NOT_WITH_OWNER: "Cette offre n'attend plus la réponse de votre " + ownerWord +
                 " : elle a changé entre-temps."
         };
-        var error = ERRORS[params.get("error") || alias.error];
+        var error = !readOnly && ERRORS[params.get("error") || alias.error];
         if (error) {
             $("[data-received-error-text]").textContent = error;
             $("[data-received-error]").hidden = false;
@@ -11962,10 +12030,14 @@
         if (key === "with-owner" || key === "approved" || key === "refused" || key === "closed" ||
             key === "deal-closed") {
             row("Transmise au " + ownerWord,
-                dateTime(record.transmittedAt || record.forwardedAt || record.answeredAt || record.closedAt));
+                dateTime(record.transmittedAt || record.forwardedAt || record.answeredAt || record.closedAt ||
+                    record.buyerApprovedAt || record.submittedAt));
         }
         // #518: the owner's deadline on the open state, and the missed one on the expired state, a date only.
-        if (key === "with-owner") row("Réponse attendue avant", formatShortDate(record.ownerDeadline));
+        // #779: on an ended mandate the recorded deadline keeps its date, as a neutral échéance (no open expectation).
+        if (key === "with-owner") {
+            row(readOnly ? "Échéance de réponse" : "Réponse attendue avant", formatShortDate(record.ownerDeadline));
+        }
         if (key === "expired") {
             row("Transmise au " + ownerWord, dateTime(record.transmittedAt || record.forwardedAt));
             row("Délai dépassé le", formatShortDate(record.ownerDeadline));
@@ -12034,6 +12106,28 @@
                 "L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et l'annonce a " +
                 "retiré la mention Sous offre. Aucune action n'est attendue de votre part."]
         };
+        // #779: on an ended mandate every state reads in the past/neutral: no instruction to transmit, no open owner
+        // answer, no "sous offre" promise, no returning mandates. The deal closed at the offer's price already reads
+        // in the past and is unchanged.
+        if (readOnly) {
+            tones["to-send"] = ["info", "Offre non transmise",
+                "Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre " + ownerWord + "."];
+            tones["with-owner"] = ["info", "Offre transmise",
+                "Le mandat s'est terminé avant la réponse de votre " + ownerWord + "."];
+            tones["expired"] = ["warning", "Délai dépassé",
+                "Votre " + ownerWord + " n'a pas répondu avant la fin du délai."];
+            tones["approved"] = ["success", "Offre acceptée",
+                "Le mandat s'est terminé après l'acceptation du " + ownerWord + "."];
+            tones["refused"] = ["info", record.relayedBy ? "Refus relayé" : "Refus du " + ownerWord,
+                record.relayedBy
+                    ? "Vous avez relayé ce refus, pour son compte : l'agent de l'acheteur en a été prévenu."
+                    : "L'agent de l'acheteur a été prévenu de ce refus."];
+            tones["closed"] = ["info", "Offre fermée",
+                "Votre " + ownerWord + " avait accepté une autre offre : cette offre a été fermée par cette " +
+                "acceptation."];
+            tones["fall-through"] = ["error", "Sans suite",
+                "L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé."];
+        }
         var content = tones[key];
         var isAlert = content[0] !== "in-progress";
         stateBox.className = (isAlert ? "alert alert--" + content[0] : "mandate-panel") + " offer-state";
@@ -12041,7 +12135,9 @@
         var icons = $("[data-received-state-icons]", stateBox);
         icons.hidden = !isAlert;
         $all("[data-received-state-icon]", stateBox).forEach(function (icon) {
-            icon.hidden = icon.getAttribute("data-received-state-icon") !== content[0];
+            // SVG elements do not reflect .hidden as an attribute, so set/remove the attribute itself.
+            if (icon.getAttribute("data-received-state-icon") === content[0]) icon.removeAttribute("hidden");
+            else icon.setAttribute("hidden", "");
         });
         stateTitle.textContent = content[1];
         stateBody.textContent = "";
@@ -12050,14 +12146,16 @@
             var link = document.createElement("p");
             var a = document.createElement("a");
             a.href = "../listing.html?id=" + encodeURIComponent(record.listingId);
-            a.textContent = "Voir l'annonce sous offre";
+            // #779: the listing link stays, its label promises nothing about an under-offer/visitable listing.
+            a.textContent = readOnly ? "Voir l'annonce" : "Voir l'annonce sous offre";
             link.appendChild(a);
             stateBody.appendChild(link);
         }
         // #590: the panel keeps only its own action, the transmission; the refusal is the page's last section.
+        // #779: an ended mandate is consult-only: no Transmettre au propriétaire, even for a WITH_AGENT offer.
         stateActions.textContent = "";
-        stateActions.hidden = key !== "to-send";
-        if (key === "to-send") {
+        stateActions.hidden = readOnly || key !== "to-send";
+        if (!readOnly && key === "to-send") {
             var transmit = document.createElement("button");
             transmit.type = "button";
             transmit.className = "btn btn--primary";
@@ -12140,7 +12238,7 @@
         var relayZone = $("[data-received-danger]");
         var relayStep = $("[data-received-relay-step]");
         $("[data-received-owner-word]", relayZone).textContent = ownerWord;
-        relayZone.hidden = !(key === "to-send" || key === "with-owner" || key === "expired");
+        relayZone.hidden = readOnly || !(key === "to-send" || key === "with-owner" || key === "expired");
         var relayBox = $("[data-received-relay]");
         var relayForm = $("[data-received-relay] form");
         var reasonError = $("#received-relay-reason-error", relayForm);
@@ -12185,7 +12283,18 @@
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
                 "&state=refused&flash=refused-relay" + backQuery;
         });
-            if (relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) showRelay(true);
+            if (!readOnly && relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) {
+                showRelay(true);
+            }
+        }
+        // #779 PROTOTYPE: ?listing=unavailable renders L'annonce's existing unavailable sentence (failed listing read).
+        var listingSection = $("[data-received-listing]");
+        if (listingSection) {
+            var listingDown = params.get("listing") === "unavailable";
+            var listingUnavailable = $("[data-received-listing-unavailable]", listingSection);
+            var listingContent = $("[data-received-listing-content]", listingSection);
+            if (listingUnavailable) listingUnavailable.hidden = !listingDown;
+            if (listingContent) listingContent.hidden = listingDown;
         }
         function onTransmit() {
             var button = $("[data-received-transmit]", stateActions);

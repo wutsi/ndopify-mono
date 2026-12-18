@@ -53,6 +53,8 @@ class TelegramAssignmentCallbackHandler(
         const val SEE_MANDATE = "Voir le mandat"
     }
 
+    override fun handles(data: String?): Boolean = TelegramOfferCallback.parse(data) != null
+
     override fun handle(callback: TelegramCallbackQuery) {
         var toast = FAILED
         var call: TelegramOfferCallback.Call? = null

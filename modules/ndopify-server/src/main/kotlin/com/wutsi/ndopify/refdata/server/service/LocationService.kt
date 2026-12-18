@@ -111,7 +111,16 @@ class LocationService(
     }
 
     fun search(request: SearchLocationRequest): List<LocationEntity> {
-        val spec = Specification<LocationEntity> { root, _, cb ->
+        // id last: paging by offset needs a total order, and names and populations repeat
+        val sort = Sort.by(Sort.Order.asc("name"), Sort.Order.desc("population"), Sort.Order.asc("id"))
+        return dao.findAll(specification(request), OffsetLimitPageRequest(request.offset, request.limit, sort)).content
+    }
+
+    /** Counts the locations matching [request]'s keyword, ids, parent, types and country, ignoring its paging. */
+    fun count(request: SearchLocationRequest): Long = dao.count(specification(request))
+
+    private fun specification(request: SearchLocationRequest): Specification<LocationEntity> =
+        Specification<LocationEntity> { root, _, cb ->
             val predicates = mutableListOf<Predicate>()
 
             request.keyword?.takeIf { it.isNotEmpty() }?.let { keyword ->
@@ -132,11 +141,6 @@ class LocationService(
 
             cb.and(*predicates.toTypedArray())
         }
-
-        // id last: paging by offset needs a total order, and names and populations repeat
-        val sort = Sort.by(Sort.Order.asc("name"), Sort.Order.desc("population"), Sort.Order.asc("id"))
-        return dao.findAll(spec, OffsetLimitPageRequest(request.offset, request.limit, sort)).content
-    }
 
     /**
      * Returns the locations within [SearchNearestLocationRequest.radius] km of any of the locations
