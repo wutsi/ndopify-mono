@@ -6,13 +6,13 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
@@ -20,6 +20,7 @@ import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -34,9 +35,9 @@ import kotlin.test.assertFalse
 class MatchAnsweredBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val sender = mock<ListingTelegramSender>()
+    private val client = mock<TelegramClient>()
     private val labels = ListingTelegramLabels(locationService)
-    private val botlet = MatchAnsweredBotlet(tenantService, labels, sender)
+    private val botlet = MatchAnsweredBotlet(tenantService, labels, client)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -92,12 +93,20 @@ class MatchAnsweredBotletTest {
     }
 
     @Test
-    fun `an acceptance is one line naming the customer and the property`() {
+    fun `AC1 - the match answer is sent as a plain text message, never a photo`() {
+        botlet.send(match, customer, agent, 1000L)
+
+        verify(client).sendMessage(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
+    }
+
+    @Test
+    fun `AC3 - the acceptance sends the event line, the property line and the buttons`() {
         botlet.send(match, customer, agent, 1000L)
 
         val message = text()
         assertEquals(
-            "✅ Ray Sponsible a accepté la proposition : Small apartment - 140K/mois",
+            "✅ Ray Sponsible a accepté la proposition\nSmall apartment - 140K/mois",
             message,
         )
         assertFalse(message.contains("Prix :"), "a rental's line keeps its bare amount")
@@ -114,9 +123,9 @@ class MatchAnsweredBotletTest {
 
         botlet.send(sale, customer, agent, 1000L)
 
-        val message = text(saleListing)
+        val message = text()
         assertEquals(
-            "✅ Ray Sponsible a accepté la proposition : Small apartment - 140K",
+            "✅ Ray Sponsible a accepté la proposition\nSmall apartment - 140K",
             message,
         )
         listOf("achat", "vente", "location", "loyer", "logement").forEach { word ->
@@ -138,10 +147,11 @@ class MatchAnsweredBotletTest {
 
         assertEquals(
             """
-            ❌ Ray Sponsible a refusé la proposition : Small apartment - 140K
+            ❌ Ray Sponsible a refusé la proposition
+            Small apartment - 140K
             Motif : Trop cher
             """.trimIndent(),
-            text(saleListing),
+            text(),
         )
     }
 
@@ -160,7 +170,8 @@ class MatchAnsweredBotletTest {
 
         assertEquals(
             """
-            ❌ Ray Sponsible a refusé la proposition : Small apartment - 140K/mois
+            ❌ Ray Sponsible a refusé la proposition
+            Small apartment - 140K/mois
             Motif : Trop cher · « Trop loin du travail. »
             """.trimIndent(),
             text(),
@@ -182,7 +193,8 @@ class MatchAnsweredBotletTest {
 
         assertEquals(
             """
-            ❌ Ray Sponsible a refusé la proposition : Small apartment - 140K/mois
+            ❌ Ray Sponsible a refusé la proposition
+            Small apartment - 140K/mois
             Motif : Autre raison
             """.trimIndent(),
             text(),
@@ -220,8 +232,8 @@ class MatchAnsweredBotletTest {
         botlet.send(withoutTitle, customer, agent, 1000L)
 
         assertEquals(
-            "✅ Ray Sponsible a accepté la proposition : Bien à louer (Bastos) - 140K/mois",
-            text(withoutTitle.listing),
+            "✅ Ray Sponsible a accepté la proposition\nBien à louer (Bastos) - 140K/mois",
+            text(),
         )
     }
 
@@ -234,15 +246,15 @@ class MatchAnsweredBotletTest {
         assertEquals(emptyList<TelegramButton>(), buttons())
     }
 
-    private fun text(listing: ListingEntity = match.listing): String {
+    private fun text(): String {
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         return text.firstValue
     }
 
-    private fun buttons(listing: ListingEntity = match.listing): List<TelegramButton> {
+    private fun buttons(): List<TelegramButton> {
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
         return buttons.firstValue
     }
 }

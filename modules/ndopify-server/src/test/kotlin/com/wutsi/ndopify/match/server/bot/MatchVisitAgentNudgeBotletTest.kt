@@ -6,15 +6,16 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -29,9 +30,9 @@ import kotlin.test.assertTrue
 class MatchVisitAgentNudgeBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val sender = mock<ListingTelegramSender>()
+    private val client = mock<TelegramClient>()
     private val labels = ListingTelegramLabels(locationService)
-    private val botlet = MatchVisitAgentNudgeBotlet(tenantService, labels, sender)
+    private val botlet = MatchVisitAgentNudgeBotlet(tenantService, labels, client)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -68,7 +69,15 @@ class MatchVisitAgentNudgeBotletTest {
     }
 
     @Test
-    fun `the nudge names the customer, the property and the two next steps`() {
+    fun `AC1 - the nudge is sent as a plain text message, never a photo`() {
+        botlet.send(match, customer, agent, 1000L)
+
+        verify(client).sendMessage(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
+    }
+
+    @Test
+    fun `AC3 - the nudge keeps its event, property and 48 h lines`() {
         botlet.send(match, customer, agent, 1000L)
 
         assertEquals(
@@ -127,19 +136,19 @@ class MatchVisitAgentNudgeBotletTest {
 
         assertEquals(
             "Bien à louer (Bastos) - 150K/mois",
-            text(withoutTitle.listing).lines()[1],
+            text().lines()[1],
         )
     }
 
-    private fun text(listing: ListingEntity = match.listing): String {
+    private fun text(): String {
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         return text.firstValue
     }
 
-    private fun buttons(listing: ListingEntity = match.listing): List<TelegramButton> {
+    private fun buttons(): List<TelegramButton> {
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
         return buttons.firstValue
     }
 }

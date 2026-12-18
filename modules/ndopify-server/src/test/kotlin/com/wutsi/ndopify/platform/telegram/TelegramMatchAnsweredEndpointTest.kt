@@ -16,7 +16,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @Sql(
     value = [
@@ -46,11 +45,7 @@ class TelegramMatchAnsweredEndpointTest : AuthorizationAwareEndpointIntegrationT
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
         verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
-        assertTrue(
-            text.firstValue.startsWith(
-                "✅ Ray Sponsible a accepté la proposition : Small apartment - 140K/mois",
-            ),
-        )
+        assertEquals("✅ Ray Sponsible a accepté la proposition\nSmall apartment - 140K/mois", text.firstValue)
         assertEquals(
             listOf(TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/1")),
             buttons.firstValue,
@@ -71,11 +66,9 @@ class TelegramMatchAnsweredEndpointTest : AuthorizationAwareEndpointIntegrationT
 
         val text = argumentCaptor<String>()
         verify(client).sendMessage(eq(1000L), text.capture(), any())
-        assertTrue(
-            text.firstValue.startsWith(
-                "❌ Ray Sponsible a refusé la proposition : Small apartment - 140K/mois",
-            ),
+        assertEquals(
+            "❌ Ray Sponsible a refusé la proposition\nSmall apartment - 140K/mois\nMotif : Trop cher · « Trop loin du travail. »",
+            text.firstValue,
         )
-        assertTrue(text.firstValue.contains("Motif : Trop cher · « Trop loin du travail. »"))
     }
 }
