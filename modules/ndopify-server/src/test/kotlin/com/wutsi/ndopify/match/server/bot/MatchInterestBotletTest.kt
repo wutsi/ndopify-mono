@@ -121,7 +121,7 @@ class MatchInterestBotletTest {
     }
 
     @Test
-    fun `a customer with a WhatsApp number gets a contact button`() {
+    fun `AC1 - a customer with a WhatsApp number gets the contact button after the mandate`() {
         botlet.send(agent, customer.copy(whatsappNumber = "+237600000001"), mandate, listing, 1000L)
 
         verify(client).sendMessage(
@@ -129,8 +129,8 @@ class MatchInterestBotletTest {
             any(),
             eq(
                 listOf(
-                    TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
                     TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/5"),
+                    TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
                 ),
             ),
         )

@@ -59,7 +59,7 @@ class MandateApprovedBotletTest {
     }
 
     @Test
-    fun `a search approval carries its criteria and the two buttons`() {
+    fun `AC1 - a search approval carries its criteria, with WhatsApp last`() {
         val mandate = MandateEntity(
             id = 1L,
             tenantId = 1L,
@@ -91,8 +91,8 @@ class MandateApprovedBotletTest {
         )
         assertEquals(
             listOf(
-                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
                 TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/1"),
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
             ),
             buttons.firstValue,
         )

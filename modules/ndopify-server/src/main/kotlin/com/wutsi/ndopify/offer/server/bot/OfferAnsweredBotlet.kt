@@ -8,9 +8,9 @@ import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredOutcome
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
+import com.wutsi.ndopify.platform.telegram.TelegramButtons
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
-import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
@@ -44,9 +44,7 @@ class OfferAnsweredBotlet(
     ) {
         val tenant = tenantService.findById(offer.tenantId!!)
         val whatsapp = if (side == OfferAnswerSide.SEARCH && outcome is OfferAnswerOutcome) {
-            customer.whatsappNumber?.trim()?.ifBlank { null }?.let { number ->
-                TelegramButton("Contacter sur WhatsApp", url = PhoneNumberUtils.toWhatsappUrl(number))
-            }
+            TelegramButtons.whatsapp(customer.whatsappNumber)
         } else {
             null
         }
@@ -56,7 +54,7 @@ class OfferAnsweredBotlet(
         client.sendMessage(
             chatId,
             text(offer, outcome, customer, side, relayed),
-            listOfNotNull(whatsapp, offerButton),
+            TelegramButtons.keyboard(listOf(offerButton, whatsapp)),
         )
     }
 

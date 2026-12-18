@@ -416,4 +416,150 @@ class TelegramClientTest {
             eq(emptyMap()),
         )
     }
+
+    @Test
+    fun `AC3 - sendMessage posts the WhatsApp button last`() {
+        doReturn(TelegramMessageResponse(ok = true))
+            .whenever(http).post(eq("$base/sendMessage"), any(), eq(TelegramMessageResponse::class.java), eq(emptyMap()))
+
+        client.sendMessage(
+            123L,
+            "Offre",
+            listOf(
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
+                TelegramButton("Voir le mandat", url = "https://pc.example/mandates/11"),
+            ),
+        )
+
+        verify(http).post(
+            eq("$base/sendMessage"),
+            eq(
+                mapOf(
+                    "chat_id" to 123L,
+                    "text" to "Offre",
+                    "reply_markup" to mapOf(
+                        "inline_keyboard" to listOf(
+                            listOf(mapOf("text" to "Voir le mandat", "url" to "https://pc.example/mandates/11")),
+                            listOf(mapOf("text" to "Contacter sur WhatsApp", "url" to "https://wa.me/237600000001")),
+                        ),
+                    ),
+                ),
+            ),
+            eq(TelegramMessageResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
+
+    @Test
+    fun `AC3 - sendMessageRows moves the WhatsApp button to its own final row`() {
+        doReturn(TelegramMessageResponse(ok = true))
+            .whenever(http).post(eq("$base/sendMessage"), any(), eq(TelegramMessageResponse::class.java), eq(emptyMap()))
+
+        client.sendMessageRows(
+            123L,
+            "Digest",
+            listOf(
+                listOf(TelegramButton("Accepter", "accept:9"), TelegramButton("Refuser", "decline:9")),
+                listOf(
+                    TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
+                    TelegramButton("Voir le mandat", url = "https://pc.example/mandates/11"),
+                ),
+            ),
+        )
+
+        verify(http).post(
+            eq("$base/sendMessage"),
+            eq(
+                mapOf(
+                    "chat_id" to 123L,
+                    "text" to "Digest",
+                    "reply_markup" to mapOf(
+                        "inline_keyboard" to listOf(
+                            listOf(
+                                mapOf("text" to "Accepter", "callback_data" to "accept:9"),
+                                mapOf("text" to "Refuser", "callback_data" to "decline:9"),
+                            ),
+                            listOf(mapOf("text" to "Voir le mandat", "url" to "https://pc.example/mandates/11")),
+                            listOf(
+                                mapOf("text" to "Contacter sur WhatsApp", "url" to "https://wa.me/237600000001"),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            eq(TelegramMessageResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
+
+    @Test
+    fun `AC3 - editMessageText posts the WhatsApp button last`() {
+        doReturn(TelegramMessageResponse(ok = true))
+            .whenever(http).post(eq("$base/editMessageText"), any(), eq(TelegramMessageResponse::class.java), eq(emptyMap()))
+
+        client.editMessageText(
+            123L,
+            50L,
+            "Mandat accepté.",
+            listOf(
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
+                TelegramButton("Voir le mandat", url = "https://npc.example/mandates/10"),
+            ),
+        )
+
+        verify(http).post(
+            eq("$base/editMessageText"),
+            eq(
+                mapOf(
+                    "chat_id" to 123L,
+                    "message_id" to 50L,
+                    "text" to "Mandat accepté.",
+                    "reply_markup" to mapOf(
+                        "inline_keyboard" to listOf(
+                            listOf(mapOf("text" to "Voir le mandat", "url" to "https://npc.example/mandates/10")),
+                            listOf(mapOf("text" to "Contacter sur WhatsApp", "url" to "https://wa.me/237600000001")),
+                        ),
+                    ),
+                ),
+            ),
+            eq(TelegramMessageResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
+
+    @Test
+    fun `AC3 - sendPhoto posts the WhatsApp button last`() {
+        val photoUrl = "https://ik.imagekit.io/key/photo.jpg"
+        doReturn(TelegramMessageResponse(ok = true))
+            .whenever(http).post(eq("$base/sendPhoto"), any(), eq(TelegramMessageResponse::class.java), eq(emptyMap()))
+
+        client.sendPhoto(
+            123L,
+            photoUrl,
+            "En ligne",
+            listOf(
+                TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
+                TelegramButton("Voir l'annonce", url = "https://www.ndopify.com/listing"),
+            ),
+        )
+
+        verify(http).post(
+            eq("$base/sendPhoto"),
+            eq(
+                mapOf(
+                    "chat_id" to 123L,
+                    "photo" to photoUrl,
+                    "caption" to "En ligne",
+                    "reply_markup" to mapOf(
+                        "inline_keyboard" to listOf(
+                            listOf(mapOf("text" to "Voir l'annonce", "url" to "https://www.ndopify.com/listing")),
+                            listOf(mapOf("text" to "Contacter sur WhatsApp", "url" to "https://wa.me/237600000001")),
+                        ),
+                    ),
+                ),
+            ),
+            eq(TelegramMessageResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
 }
