@@ -139,7 +139,7 @@ class ListingTemplateTest {
         assertEquals("Brouillon", page.selectFirst(".mandate-intro .status-tag")?.text())
         assertEquals("Mandat n° 203 · créée le 20 oct. 2026", page.selectFirst(".mandate__meta")?.text())
         assertEquals("/mandates/203", page.selectFirst(".back-link a")?.attr("href"))
-        assertEquals("← Retour au mandat", page.selectFirst(".back-link a")?.text())
+        assertEquals("← Mandat", page.selectFirst(".back-link a")?.text())
         assertNotNull(page.selectFirst("nav.user-menu"))
         assertNull(page.selectFirst("[data-listing-locked]"))
         assertNull(page.selectFirst("[data-listing-flash]"))
@@ -497,7 +497,7 @@ class ListingTemplateTest {
     }
 
     @Test
-    fun `co-broker - no owner-only block, agent card instead`() {
+    fun `AC3 - a listing opened from a match reads Suivi des correspondances`() {
         doReturn(
             COMPLETE.copy(
                 status = ListingStatus.PUBLISHED,
@@ -521,7 +521,7 @@ class ListingTemplateTest {
         assertNull(page.selectFirst("[data-listing-verification]"))
         assertNull(page.selectFirst(".listing-private"))
         assertEquals("/mandates/204#matches-title", page.selectFirst(".back-link a")?.attr("href"))
-        assertEquals("← Retour au suivi des correspondances", page.selectFirst(".back-link a")?.text())
+        assertEquals("← Suivi des correspondances", page.selectFirst(".back-link a")?.text())
         assertNotNull(page.selectFirst("[data-listing-agent]"))
         val agent = page.selectFirst("[data-listing-agent] .agent-card--standalone")!!
         assertEquals("Serge Ngono", agent.selectFirst(".agent-card__name")?.text())
@@ -536,7 +536,7 @@ class ListingTemplateTest {
     }
 
     @Test
-    fun `another agent's published listing - read-only, back to the Espace agent`() {
+    fun `AC3 - another agent's listing without a match or back reads Accueil`() {
         doReturn(
             COMPLETE.copy(
                 status = ListingStatus.PUBLISHED,
@@ -551,7 +551,7 @@ class ListingTemplateTest {
         val page = render()
 
         assertEquals("/", page.selectFirst(".back-link a")?.attr("href"))
-        assertEquals("← Retour à l'espace agent", page.selectFirst(".back-link a")?.text())
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
         assertNotNull(page.selectFirst("[data-listing-gallery]"))
         assertNotNull(page.selectFirst("[data-listing-sheet]"))
         assertEquals(
@@ -587,7 +587,7 @@ class ListingTemplateTest {
     }
 
     @Test
-    fun `opened from the agent profile - back to the profile`() {
+    fun `AC3 - a listing opened from an agent profile reads Agent`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT))
             .whenever(listingClient).get(501)
         doReturn(ProfileFixtures.AGENT.copy(id = 999)).whenever(agentClient).get(999)
@@ -595,7 +595,7 @@ class ListingTemplateTest {
         val page = render(back = "/agent?id=30&page=1")
 
         assertEquals("/agent?id=30&page=1", page.selectFirst(".back-link a")?.attr("href"))
-        assertEquals("← Retour", page.selectFirst(".back-link a")?.text())
+        assertEquals("← Agent", page.selectFirst(".back-link a")?.text())
     }
 
     @Test
@@ -777,6 +777,7 @@ class ListingTemplateTest {
             page.selectFirst("[data-listing-unavailable]")?.text(),
         )
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
     }
 
     @Test
@@ -800,6 +801,7 @@ class ListingTemplateTest {
             page.selectFirst("[data-listing-locked] h1")?.nextElementSibling()?.text(),
         )
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
         assertNull(page.selectFirst("[data-listing]"))
     }
 

@@ -166,11 +166,20 @@ class AgentProfileControllerTest {
     }
 
     @Test
+    fun `AC4 - the agent profile's top back link reads Accueil without a back path and Annonce with one`() {
+        assertEquals("← Accueil", model(mvc.perform(get("/agent?id=30")).andReturn())["backLabel"])
+        assertEquals(
+            "← Annonce",
+            model(mvc.perform(get("/agent?id=30").param("back", "/listings/501")).andReturn())["backLabel"],
+        )
+    }
+
+    @Test
     fun `unsafe back is ignored`() {
         val result = mvc.perform(get("/agent?id=30&back=javascript:alert(1)")).andReturn()
 
         assertEquals("/", model(result)["backUrl"])
-        assertEquals("← Retour à l'espace agent", model(result)["backLabel"])
+        assertEquals("← Accueil", model(result)["backLabel"])
     }
 
     @Test
@@ -178,7 +187,7 @@ class AgentProfileControllerTest {
         val result = mvc.perform(get("/agent?id=30&back=/listings/501")).andReturn()
 
         assertEquals("/listings/501", model(result)["backUrl"])
-        assertEquals("← Retour", model(result)["backLabel"])
+        assertEquals("← Annonce", model(result)["backLabel"])
         val view = model(result)["profile"] as AgentProfileView
         assertEquals("/agent?id=30&page=2&back=/listings/501", view.nextUrl)
     }

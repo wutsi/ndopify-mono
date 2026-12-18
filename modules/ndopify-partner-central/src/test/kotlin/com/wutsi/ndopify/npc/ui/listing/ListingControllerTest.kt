@@ -305,7 +305,7 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `show - another agent's published listing is read-only without a match`() {
+    fun `AC3 - another agent's published listing without a match reads Accueil`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT)).whenever(listingClient).get(501)
         doReturn(ProfileFixtures.AGENT.copy(id = 999)).whenever(agentClient).get(999)
 
@@ -319,7 +319,7 @@ class ListingControllerTest {
         assertNull(view.stats)
         assertTrue(view.rows.isEmpty())
         assertEquals("/", view.backUrl)
-        assertEquals("← Retour à l'espace agent", view.backLabel)
+        assertEquals("← Accueil", view.backLabel)
         verify(listingClient, never()).stats(any())
         verify(mandateClient, never()).get(any())
     }
@@ -340,7 +340,7 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `show - a valid back returns there with a generic label`() {
+    fun `AC3 - a valid back returns there with the Agent label`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999)).whenever(listingClient).get(501)
         doReturn(ProfileFixtures.AGENT.copy(id = 999)).whenever(agentClient).get(999)
 
@@ -349,22 +349,22 @@ class ListingControllerTest {
         )["listing"] as ListingView
 
         assertEquals("/agent?id=30&page=1", view.backUrl)
-        assertEquals("← Retour", view.backLabel)
+        assertEquals("← Agent", view.backLabel)
     }
 
     @Test
-    fun `show - an own listing keeps its mandate whatever the hints`() {
+    fun `AC3 - an own listing reads Mandat whatever the hints`() {
         val view = model(
             mvc.perform(get("/listings/501").param("back", "/agent?id=30").param("match", "9009")).andReturn(),
         )["listing"] as ListingView
 
         assertEquals("/mandates/203", view.backUrl)
-        assertEquals("← Retour au mandat", view.backLabel)
+        assertEquals("← Mandat", view.backLabel)
         verify(matchClient, never()).get(any())
     }
 
     @Test
-    fun `show - an off-origin back is ignored`() {
+    fun `AC3 - an off-origin back falls back to Accueil`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999)).whenever(listingClient).get(501)
         doReturn(ProfileFixtures.AGENT.copy(id = 999)).whenever(agentClient).get(999)
 
@@ -372,7 +372,7 @@ class ListingControllerTest {
             val view = model(mvc.perform(get("/listings/501").param("back", back)).andReturn())["listing"] as ListingView
 
             assertEquals("/", view.backUrl)
-            assertEquals("← Retour à l'espace agent", view.backLabel)
+            assertEquals("← Accueil", view.backLabel)
         }
     }
 
@@ -392,7 +392,7 @@ class ListingControllerTest {
     }
 
     @Test
-    fun `show - a valid match wins over back`() {
+    fun `AC3 - a valid match reads Suivi des correspondances`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999)).whenever(listingClient).get(501)
         doReturn(Match(id = 9009, mandateId = 204, listingId = 501, coBrokerage = true, status = MatchStatus.ACTIVE))
             .whenever(matchClient).get(9009)
@@ -405,7 +405,7 @@ class ListingControllerTest {
         )["listing"] as ListingView
 
         assertEquals("/mandates/204#matches-title", view.backUrl)
-        assertEquals("← Retour au suivi des correspondances", view.backLabel)
+        assertEquals("← Suivi des correspondances", view.backLabel)
     }
 
     @Test

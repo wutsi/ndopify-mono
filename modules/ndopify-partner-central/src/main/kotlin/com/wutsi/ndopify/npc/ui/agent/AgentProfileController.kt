@@ -45,8 +45,8 @@ class AgentProfileController(
         private val LOGGER = LoggerFactory.getLogger(AgentProfileController::class.java)
 
         const val VIEW = "agent"
-        private const val BACK = "← Retour à l'espace agent"
-        private const val BACK_TO_LISTING = "← Retour"
+        private const val BACK = "← Accueil"
+        private const val BACK_TO_LISTING = "← Annonce"
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)

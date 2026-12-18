@@ -85,7 +85,7 @@ object ListingViews {
         agent: AgentCardView? = null,
         coBrokerage: CoBrokerageCallout? = null,
         backUrl: String = "/mandates/${listing.mandateId}",
-        backLabel: String = "← Retour au mandat",
+        backLabel: String = "← Mandat",
     ): ListingView {
         val editable = ListingRules.editable(listing) && !readOnly
         val sections = ListingRules.sections(listing)
