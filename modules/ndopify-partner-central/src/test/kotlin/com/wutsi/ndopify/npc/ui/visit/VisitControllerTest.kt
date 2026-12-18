@@ -236,35 +236,6 @@ class VisitControllerTest {
     }
 
     @Test
-    fun flash() {
-        doReturn(confirmed()).whenever(visitClient).get(7001)
-
-        val result = mvc.perform(get("/visits/7001").flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED)).andReturn()
-
-        assertEquals(
-            "Visite confirmée pour Sandrine Eboa le sam. 7 novembre 2026 à 10:30 : " +
-                "le client a reçu par e-mail la date, l'adresse et son code.",
-            model(result)[VisitController.FLASH_TEXT],
-        )
-        assertEquals("success", model(result)[VisitController.FLASH_STYLE])
-    }
-
-    @Test
-    fun `video flash keeps the video hint`() {
-        doReturn(confirmed().copy(type = VisitType.VIDEO)).whenever(visitClient).get(7001)
-
-        val result = mvc.perform(get("/visits/7001").flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED))
-            .andReturn()
-
-        assertEquals(
-            "Visite confirmée pour Sandrine Eboa le sam. 7 novembre 2026 à 10:30 : " +
-                "le client a reçu par e-mail la date, l'adresse et son code. " +
-                "À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien.",
-            model(result)[VisitController.FLASH_TEXT],
-        )
-    }
-
-    @Test
     fun `code locked flash`() {
         val result = mvc.perform(get("/visits/7001").flashAttr(VisitController.OUTCOME, VisitController.CODE_LOCKED)).andReturn()
 
@@ -273,22 +244,34 @@ class VisitControllerTest {
     }
 
     @Test
-    fun schedule() {
+    fun `AC1 - confirming a visit from the visit page redirects to its mandate page`() {
         val result = mvc.perform(
             post("/visits/7001/schedule")
                 .param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE"),
         ).andReturn()
 
-        verify(visitClient).schedule(
-            7001,
-            ScheduleVisitRequest(Date.from(Instant.parse("2026-11-07T09:30:00Z")), VisitType.ON_SITE),
-        )
-        assertEquals("/visits/7001", result.response.redirectedUrl)
-        assertEquals(VisitController.CONFIRMED, outcome(result))
+        assertEquals("/mandates/204", result.response.redirectedUrl)
+        assertEquals("confirmed", result.flashMap["visitOutcome"])
+        assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
     }
 
     @Test
-    fun `schedule from the home queue comes back to the queue`() {
+    fun `AC3 - confirming a visit sends the same schedule request once`() {
+        val result = mvc.perform(
+            post("/visits/7001/schedule")
+                .param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE"),
+        ).andReturn()
+
+        verify(visitClient, times(1)).schedule(
+            7001,
+            ScheduleVisitRequest(Date.from(Instant.parse("2026-11-07T09:30:00Z")), VisitType.ON_SITE),
+        )
+        verify(visitClient, times(1)).get(7001)
+        assertEquals("/mandates/204", result.response.redirectedUrl)
+    }
+
+    @Test
+    fun `AC5 - schedule from the home queue comes back to the queue`() {
         val result = mvc.perform(
             post("/visits/7001/schedule")
                 .param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE")
@@ -296,7 +279,7 @@ class VisitControllerTest {
         ).andReturn()
 
         assertEquals("/#visits-title", result.response.redirectedUrl)
-        assertEquals(VisitController.CONFIRMED, outcome(result))
+        assertEquals("confirmed", result.flashMap["visitOutcome"])
         assertEquals(
             "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
             result.flashMap[VisitController.OUTCOME_TEXT],
@@ -304,37 +287,40 @@ class VisitControllerTest {
     }
 
     @Test
-    fun `schedule - stale slot`() {
+    fun `AC4 - schedule - stale slot`() {
         val result = mvc.perform(
             post("/visits/7001/schedule").param("date", "x").param("time", "10:30").param("type", "ON_SITE"),
         ).andReturn()
 
+        assertEquals("/visits/7001", result.response.redirectedUrl)
         assertEquals(VisitController.INVALID_SLOT, outcome(result))
         assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
         verify(visitClient, never()).schedule(any(), any())
     }
 
     @Test
-    fun `schedule - status moved`() {
+    fun `AC4 - schedule - status moved`() {
         doReturn(confirmed()).whenever(visitClient).get(7001)
 
         val result = mvc.perform(
             post("/visits/7001/schedule").param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE"),
         ).andReturn()
 
+        assertEquals("/visits/7001", result.response.redirectedUrl)
         assertEquals(VisitController.CHANGED, outcome(result))
         assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
         verify(visitClient, never()).schedule(any(), any())
     }
 
     @Test
-    fun `schedule - server slot`() {
+    fun `AC4 - schedule - server slot`() {
         doThrow(error(HttpStatus.CONFLICT, "VISIT_INVALID_SLOT")).whenever(visitClient).schedule(eq(7001), any())
 
         val result = mvc.perform(
             post("/visits/7001/schedule").param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE"),
         ).andReturn()
 
+        assertEquals("/visits/7001", result.response.redirectedUrl)
         assertEquals(VisitController.INVALID_SLOT, outcome(result))
         assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
     }
@@ -357,24 +343,26 @@ class VisitControllerTest {
     }
 
     @Test
-    fun `schedule - video without whatsapp`() {
+    fun `AC4 - schedule - video without whatsapp`() {
         doThrow(error(HttpStatus.CONFLICT, "VISIT_WHATSAPP_MISSING")).whenever(visitClient).schedule(eq(7001), any())
 
         val result = mvc.perform(
             post("/visits/7001/schedule").param("date", "2026-11-07").param("time", "10:30").param("type", "VIDEO"),
         ).andReturn()
 
+        assertEquals("/visits/7001", result.response.redirectedUrl)
         assertEquals(VisitController.WHATSAPP_MISSING, outcome(result))
     }
 
     @Test
-    fun `schedule - server error`() {
+    fun `AC4 - schedule - server error`() {
         doThrow(HttpServerErrorException(HttpStatus.BAD_GATEWAY)).whenever(visitClient).schedule(eq(7001), any())
 
         val result = mvc.perform(
             post("/visits/7001/schedule").param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE"),
         ).andReturn()
 
+        assertEquals("/visits/7001", result.response.redirectedUrl)
         assertEquals(VisitController.FAILED, outcome(result))
     }
 
@@ -684,5 +672,32 @@ class VisitControllerTest {
         val result = mvc.perform(get("/visits/7001").param("close", "hack")).andReturn()
 
         assertNull(model(result)[VisitController.CLOSE])
+    }
+
+    @Test
+    fun `AC6 - the other visit actions still come back to the visit page`() {
+        var result = mvc.perform(post("/visits/7001/cancel")).andReturn()
+        assertEquals("/visits/7001", result.response.redirectedUrl)
+        assertEquals(VisitController.REFUSED, outcome(result))
+
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+        result = mvc.perform(post("/visits/7001/cancel")).andReturn()
+        assertEquals("/visits/7001", result.response.redirectedUrl)
+        assertEquals(VisitController.CANCELLED, outcome(result))
+
+        doReturn(window()).whenever(visitClient).get(7001)
+        result = mvc.perform(post("/visits/7001/check-in").param("code", "4827")).andReturn()
+        assertEquals("/visits/7001", result.response.redirectedUrl)
+        assertEquals(VisitController.CHECKED_IN, outcome(result))
+
+        result = mvc.perform(post("/visits/7001/no-show").param("reason", "CUSTOMER_ABSENT")).andReturn()
+        assertEquals("/visits/7001", result.response.redirectedUrl)
+        assertEquals(VisitController.NO_SHOW, outcome(result))
+
+        doReturn(checkedIn().copy(checkedInAt = Date(VisitFixtures.NOW - 20 * 60_000)))
+            .whenever(visitClient).get(7001)
+        result = mvc.perform(post("/visits/7001/check-out").param("comment", "Client intéressé.")).andReturn()
+        assertEquals("/visits/7001", result.response.redirectedUrl)
+        assertEquals(VisitController.COMPLETED, outcome(result))
     }
 }

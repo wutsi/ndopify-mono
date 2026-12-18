@@ -177,9 +177,13 @@ class MandateController(
         // Saved while out for signature: ndopify-server cancelled its contract, the mandate is ASSIGNED again
         const val SAVED_UNSENT = "saved-unsent"
 
-        // Booking a visit for an accepted match (MandateVisitController)
+        // A visit's outcome on the mandate page: booking one for an accepted match (MandateVisitController) or
+        // confirming a requested one from the visit page (VisitController)
         const val VISIT_OUTCOME = "visitOutcome"
         const val VISIT_SCHEDULED = "scheduled"
+
+        // Confirming a requested visit from the visit page (VisitController)
+        const val VISIT_CONFIRMED = "confirmed"
         const val VISIT_INVALID_SLOT = "invalid-slot"
         const val VISIT_WHATSAPP_MISSING = "whatsapp-missing"
 
@@ -772,12 +776,14 @@ class MandateController(
         }
 
     /**
-     * The flash outcome of the visit page ([MandateVisitController]): the booking, a slot the server refused, the
-     * customer's missing WhatsApp for a video visit, or a stale page.
+     * The flash outcome of the visit actions on the mandate page: planning a visit for an accepted match
+     * ([MandateVisitController]) or confirming a requested one from the visit page ([VisitController]) — the booking,
+     * the confirmation, a slot the server refused, the customer's missing WhatsApp for a video visit, or a stale page.
      */
     private fun visitOutcome(outcome: String, model: Model) {
         val text = when (outcome) {
             VISIT_SCHEDULED -> "Visite planifiée : le client a reçu par e-mail la date, l'adresse et son code."
+            VISIT_CONFIRMED -> "Visite confirmée : le client a reçu date, adresse et code par e-mail."
             VISIT_INVALID_SLOT -> "Ce créneau n'est plus disponible. Choisissez-en un autre."
             VISIT_WHATSAPP_MISSING -> "Le client n'a pas de numéro WhatsApp : choisissez une visite sur place."
             CHANGED -> "Ce mandat ou ce bien a changé entre-temps : vérifiez son état avant de recommencer."
@@ -788,7 +794,7 @@ class MandateController(
         model.addAttribute(
             "outcomeStyle",
             when (outcome) {
-                VISIT_SCHEDULED -> "success"
+                VISIT_SCHEDULED, VISIT_CONFIRMED -> "success"
                 FAILED -> "error"
                 else -> "warning"
             },
