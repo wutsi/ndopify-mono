@@ -1568,6 +1568,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `mandate.html`, `visit.html`, `telegram.html`, `offer/{show,new,received}.html`, `listing.html`, `listing/*.html`, `agent.html`, `mandate/{contract,co-brokerage,document,document-new,edit,visit}.html`, `assets/css/home.css`, `assets/js/partner-central.js`, `assets/js/agent.js`, `README.md` (#754) | **Short top back links, inline mandate toolbar on mobile.** Every page's top back link drops its repeated « Retour à … »: « ← Accueil », « ← Mandat », « ← Suivi des correspondances », « ← Offres reçues », « ← Annonce », « ← Agent » (Telegram gains the arrow; the agent profile with a back path and the listing with a back path take « ← Annonce » and « ← Agent »). Labels are the ones the controllers/view models build; each link keeps its context's destination, lower-page buttons and alert links are unchanged. The mandate page's `.page-toolbar` keeps « ← Accueil » and « Modifier le mandat » on one line and on the same vertical centre at every width from 320 px up (back link's bottom margin moved to the toolbar; compact `btn--secondary btn--compact` reused). |
 | `visit.html`, `mandate.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#756) | **Confirming a requested visit from the visit page lands on the visit's mandate page with its success flash.** On `visit.html`'s REQUESTED panel, « Confirmer » still posts the same visit, slot and type; on success it no longer stays on the visit page: production redirects `/visits/{id}/schedule` (not `from=home`) to `/mandates/{mandateId}` with the mandate page's existing top outcome flash (`MandateController.VISIT_OUTCOME`), and this prototype redirects to `mandate.html?id=<mandateId>&visitConfirmed=<visitId>`. The mandate page renders the flash in its existing `[data-mandate-flash]` alert (`alert--success`, `role="status"`, `tabindex="-1"`, focused, success icon) — *Visite confirmée : le client a reçu date, adresse et code par e-mail.* (69 characters, 13 words, two lines at 390 px, one line from 768 px) — for an on-site and a video visit alike, and consumes the `visitConfirmed` switch on render (`history.replaceState`), so a reload shows no flash. The video call reminder (« À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien. ») stays on the visit page's CONFIRMED panel rather than crowding the flash; the card in *Suivi des correspondances* reads *Visite vidéo*. A cold review URL seeds the confirmation at the requested slot when the visit is still requested; a flow click keeps the agent's chosen slot and type. Failed confirmations (invalid or unavailable slot, missing WhatsApp, changed visit, server failure) still return to `/visits/{id}` with the existing warning/error flash; the home page's inline `from=home` confirmation, every other visit action and flash, and the mandate page's `?visit=` plan-visit flash, warning and error flashes are unchanged. No new component, variant, token, CSS or template change: production renders the existing outcome flash server-side, so the flow works without JavaScript. |
 | `visit.html`, `offer/{show,received}.html`, `index.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#765) | **The visit, offer and received-offer pages' top back link returns to the page the agent came from, and keeps it while acting.** The origin travels as an encoded same-origin `back` path (the convention of `listing.html` and `agent.html`): every entry link from the Espace agent home (*Visites* cards → `index.html#visits-title`; *Offres* Reçues and Envoyées cards → `index.html#home-offers-title`) and from the mandate page (visit fragments and offer lines → `#matches-title` / `#proposals-title`; proposal received-offer cards and *Ouvrir et transmettre*, under-offer links, the closed listing's *Offres reçues* list → `#proposals-title` / `#offers-title`; closed-deal offer links) carries it. On the three pages a valid origin sets the short label — « ← Accueil » for the home, « ← Mandat » for a mandate on the visit and offer pages, « ← Offres reçues » for a mandate on the received-offer page — and its destination; an absent, invalid, hand-edited or off-site value (scheme, `//host`, backslash, other page) falls back to the page's default (visit: « ← Accueil » to `/#visits-title`; offer: « ← Mandat » to the offer's mandate; received: « ← Offres reçues » to the listing's mandate; unknown/locked offer: the #754 fallback). In-page confirmations, POST outcomes and error re-renders keep the origin on all three pages; #756's confirmed visit landing on the mandate and a draft deletion returning to the mandate are unchanged, as are the lower-page buttons and alert links. No new component, variant, token or CSS. |
+| `offer/received.html`, `assets/js/partner-central.js`, `README.md` (#779) | **An ended listing mandate's received offer opens read-only, never unavailable.** On a `CLOSED` listing mandate or a `CANCELLED` one approved before cancellation (`approvedAt` set), the received-offer page is consult-only: no *Transmettre au propriétaire* action even for a `WITH_AGENT` offer, while the offer's number, type and status tag, parties, terms, documents, *L'annonce* and the owner's answer/dates stay readable; the top back link keeps #765's origin (mandate's *Suivi des correspondances* / closed listing's *Offres reçues* / home's *Offres*). The active (`APPROVED` / `UNDER_OFFER`) page keeps its copy and action unchanged. Another mandate's offer, a `CANCELLED` mandate never signed, a search mandate, an unknown offer or a failed read keep the existing denied / unknown / unavailable views. Each ended state's panel and live-step facts are reworded in the past/neutral, distinct per state (no shared notice): `to-send`/`to-send-own`/`with-agent` -> tag *Non transmise* (`neutral`), *Offre non transmise*, *Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire.*; `with-owner`/`with-owner-sale` -> tag *Transmise* (`info`), *Offre transmise*, *Le mandat s'est terminé avant la réponse de votre propriétaire.*, deadline row *Échéance de réponse* (date kept); `expired` -> *Votre propriétaire n'a pas répondu avant la fin du délai.*; `approved` -> *Offre acceptée*, *Le mandat s'est terminé après l'acceptation du propriétaire.*, link *Voir l'annonce* (was *Voir l'annonce sous offre*); `refused` -> *Refus du propriétaire* (relayed *Refus relayé*), *L'agent de l'acheteur a été prévenu de ce refus.*; `closed-by-acceptance` -> *Offre fermée*, *Votre propriétaire avait accepté une autre offre : cette offre a été fermée par cette acceptation.*; `closed` / `closed-sale` keep their already-past *Location conclue* / *Vente conclue* and *Le mandat d'annonce a été clôturé le … et l'annonce retirée du marché.*; `sans-suite` -> *L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé.* Sale states say *vendeur*. Fixtures: 321 (closed LISTING · SALE mandate) and offer 8052 (own-inventory sale, closed at 230M) carry the `closed-sale` and own-inventory states; 319's 8050/8051 and 314's 8007 carry the cancelled/closed rental states. Review switches (prototype only): `?mandate=<id>` opens the page under another mandate (denied: another mandate's offer, `320` cancelled before approval); `?listing=unavailable` renders *L'annonce*'s unavailable sentence. Fixes the received page's SVG state icons (the `hidden` attribute plus the existing close icon for error panels) and the missing transit-date fallback that crashed the active `?state=approved` sample. No new component, variant, token, CSS or DTO. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2499,6 +2500,120 @@ visit redirect (no `back`) and the home's inline `from=home` confirmation, and d
 URLs use `?id=8002` / `?id=8003`. Production renders the top back link server-side; the prototype's script updates
 the existing anchor from `?back=` (a `data-back-link` hook added to `visit.html`'s top link only). No new component,
 variant, token, CSS or JavaScript file; no new data (fixtures are synthetic, PRIV-19).
+
+## To review #779 — an ended listing mandate's received offer opens read-only
+
+Open `mandate.html?id=319` (cancelled listing mandate approved before cancellation, listing 14 cancelled) and
+follow offer 8051's link in *Suivi des correspondances*: it opens the received-offer page read-only instead of
+*Cette offre n'est pas disponible*. `mandate.html?id=314` opens offer 8007 the same way; `mandate.html?id=320`
+(cancelled before approval) still has no *Suivi des correspondances* section and no link.
+`mandate.html?id=203&listing=published` keeps *Ouvrir et transmettre* on offer 8010, and the active received-offer
+page keeps *Transmettre au propriétaire*. The top back link keeps #765's origin: from a mandate's history it reads
+« ← Offres reçues » to `mandate.html?id=<id>#proposals-title` (or `#offers-title` for the closed listing); from
+the Espace agent home's *Offres* it reads « ← Accueil » to `index.html#home-offers-title`. One URL per state:
+
+| URL | State |
+|---|---|
+| `offer/received.html?id=8010&state=to-send&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposals-title` | Active (`APPROVED`), `WITH_AGENT` offer 8010: unchanged *Offre à transmettre*, *Transmettre au propriétaire* present, tag *À transmettre* (`warning`), back « ← Offres reçues ». |
+| `offer/received.html?id=8010&state=to-send&back=index.html%23home-offers-title` | The same active offer opened from the home's *Offres*: *Transmettre au propriétaire* present, back « ← Accueil ». |
+| `offer/received.html?id=8010&state=approved&back=mandate.html%3Fid%3D203%26listing%3Dpublished%26offers%3Dunder-offer%23proposals-title` | Active `UNDER_OFFER` mandate, approved offer: unchanged *Votre propriétaire a accepté*, *Voir l'annonce sous offre*, no action. |
+| `offer/received.html?id=8051&state=to-send&back=mandate.html%3Fid%3D319%23proposals-title` | Ended `CANCELLED` mandate 319, offer 8051 from *Suivi des correspondances*: read-only, tag *Non transmise* (`neutral`), panel *Offre non transmise*, *Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire.*, **no Transmettre**, parties, terms, documents, *L'annonce* and dates missing nothing; back « ← Offres reçues » to `mandate.html?id=319#proposals-title`. |
+| `offer/received.html?id=8051&status=WITH_AGENT&back=mandate.html%3Fid%3D319%23proposals-title` | Same ended `with-agent` state reached by `?status=WITH_AGENT`: the same read-only panel and copy (no action). |
+| `offer/received.html?id=8051&state=to-send-own&back=index.html%23home-offers-title` | The same ended `to-send-own` alias opened from the home's *Offres*: same copy, back « ← Accueil » to `index.html#home-offers-title`. |
+| `offer/received.html?id=8052&state=to-send-own&back=mandate.html%3Fid%3D321%23offers-title` | Ended sale (`LISTING · SALE` mandate 321), own-inventory offer 8052: *Offre non transmise*, *Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre vendeur.*, two parties (both agents omitted), no action. |
+| `offer/received.html?id=8050&state=expired&back=mandate.html%3Fid%3D319%23proposals-title` | Ended mandate 319, expired offer 8050 from *Suivi des correspondances*: tag *Expirée* (`warning`), *Délai dépassé*, *Votre propriétaire n'a pas répondu avant la fin du délai.*, transmission and missed deadline dates, no action. |
+| `offer/received.html?id=8051&state=with-owner&back=mandate.html%3Fid%3D319%23proposals-title` | Ended mandate 319, offer with the owner: tag *Transmise* (`info`), *Offre transmise*, *Le mandat s'est terminé avant la réponse de votre propriétaire.*, date row *Échéance de réponse* (date kept), no action. |
+| `offer/received.html?id=8052&state=with-owner-sale&back=mandate.html%3Fid%3D321%23offers-title` | The sale's ended with-owner state: tag *Transmise* (`info`), *Offre transmise*, *Le mandat s'est terminé avant la réponse de votre vendeur.*, *Échéance de réponse*, no action. |
+| `offer/received.html?id=8051&state=approved&back=mandate.html%3Fid%3D319%23proposals-title` | Ended mandate 319, owner-approved offer: tag *Acceptée* (`success`), *Offre acceptée*, *Le mandat s'est terminé après l'acceptation du propriétaire.*, link *Voir l'annonce* (not *sous offre*), transmission/approval dates, no action. |
+| `offer/received.html?id=8007&state=approved&back=mandate.html%3Fid%3D314%23proposals-title` | Closed mandate 314, offer 8007 opened from its *Suivi des correspondances* card: read-only *Offre acceptée* wording above, *Voir l'annonce*, no action; back « ← Offres reçues » to `mandate.html?id=314#proposals-title`. |
+| `offer/received.html?id=8051&state=refused&back=mandate.html%3Fid%3D319%23proposals-title` | Ended mandate 319, owner-refused offer: tag *Refusée* (`neutral`), *Refus du propriétaire*, *L'agent de l'acheteur a été prévenu de ce refus.*, refusal date/reason/*Précisions*, no action. |
+| `offer/received.html?id=8007&state=closed&back=mandate.html%3Fid%3D314%23offers-title` | Closed mandate 314, offer 8007 from the slim *Offres reçues* list: tag *Clôturée* (`success`), *Location conclue*, *Le mandat d'annonce a été clôturé le … et l'annonce retirée du marché.*, full closing rent and both approval dates, no action (closed state already past/neutral, unchanged). |
+| `offer/received.html?id=8052&state=closed-sale&back=mandate.html%3Fid%3D321%23offers-title` | Closed sale mandate 321, offer 8052: tag *Clôturée* (`success`), *Vente conclue*, *Le mandat d'annonce a été clôturé le … et l'annonce retirée du marché.*, closing price `230 000 000 FCFA`, buyer/seller approval dates, no action. |
+| `offer/received.html?id=8051&state=sans-suite&back=mandate.html%3Fid%3D319%23proposals-title` | Ended mandate 319, fallen-through offer: tag *Annulée* (`error`), *Sans suite*, *L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé.*, declaration date, reason and *Précisions*, no action. |
+| `offer/received.html?id=8051&state=to-send&listing=unavailable&back=mandate.html%3Fid%3D319%23proposals-title` | Failed listing read: *L'annonce* reads *L'annonce n'est pas disponible pour le moment.* while the read-only offer stays readable (no action). |
+| `offer/received.html?id=8051&mandate=203` | Denied — another mandate's offer: *Cette offre n'est pas disponible / Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore transmise.*, no offer data, back to mandate 203. |
+| `offer/received.html?id=8051&mandate=320` | Denied — mandate 320 cancelled before approval (also `mandate.html?id=320`, no section and no link): the same denied view, no offer data. |
+| `offer/received.html?id=999` | Existing unknown/locked received offer, unchanged. |
+| `mandate.html?id=319`, `mandate.html?id=314`, `mandate.html?id=203&listing=published`, `index.html` | Entry pages: 319's proposal cards link offers 8050/8051 with `back=…#proposals-title` and no CTA; 314's card link 8007 with `state=approved` and its slim *Offres reçues* row with `state=closed`; 203 keeps *Ouvrir et transmettre* on 8010; the home's *Offres* cards keep their received-offer links and home origin. |
+
+Exact French copy on an ended listing mandate (the active copy above it is unchanged; tags are unchanged unless
+named; sale states say *vendeur* wherever the rental says *propriétaire*):
+
+| State | Tag | Panel title | Panel body | Recorded fact reworded |
+|---|---|---|---|---|
+| `to-send`, `to-send-own`, `with-agent` (`WITH_AGENT`) | *Non transmise* (`neutral`) | *Offre non transmise* | *Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire.* (*à votre vendeur.*) | No *Transmettre au propriétaire*; no *Réponse attendue* promise. |
+| `with-owner`, `with-owner-sale` (`WITH_OWNER`) | *Transmise* (`info`) | *Offre transmise* | *Le mandat s'est terminé avant la réponse de votre propriétaire.* (*votre vendeur.*) | *Échéance de réponse* + the kept date (was *Réponse attendue avant*). |
+| `expired` (`EXPIRED`) | *Expirée* (`warning`, unchanged) | *Délai dépassé* | *Votre propriétaire n'a pas répondu avant la fin du délai.* (*Votre vendeur…*) | *Transmise au propriétaire* and *Délai dépassé le* dates unchanged. |
+| `approved` (`OWNER_APPROVED`, not closed) | *Acceptée* (`success`, unchanged) | *Offre acceptée* | *Le mandat s'est terminé après l'acceptation du propriétaire.* (*du vendeur.*) | Link *Voir l'annonce* (was *Voir l'annonce sous offre*); approval date kept. |
+| `refused` (`OWNER_REFUSED`) | *Refusée* (`neutral`, unchanged) | *Refus du propriétaire* (*Refus du vendeur*; relayed: *Refus relayé*) | *L'agent de l'acheteur a été prévenu de ce refus.* (relayed: *Vous avez relayé ce refus, pour son compte : l'agent de l'acheteur en a été prévenu.*) | Refusal date, reason and *Précisions* unchanged. |
+| `closed-by-acceptance` (`CLOSED_BY_ACCEPTANCE`, extra) | *Refusée* (`neutral`, unchanged) | *Offre fermée* | *Votre propriétaire avait accepté une autre offre : cette offre a été fermée par cette acceptation.* (*Votre vendeur…*) | Close date and reason row unchanged. |
+| `closed` / `closed-sale` (deal closed) | *Clôturée* (`success`, unchanged) | *Location conclue* / *Vente conclue* | *Le mandat d'annonce a été clôturé le <date> et l'annonce retirée du marché.* (unchanged; already past/neutral on a closed mandate) | Closing price, both approval dates and close date unchanged. |
+| `sans-suite` (fallen through) | *Annulée* (`error`, unchanged) | *Sans suite* | *L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé.* | Declaration date, reason and *Précisions* unchanged. |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) maps onboarding only and fixes the audience: field agents on Android phones, short French
+sentences in the vouvoiement, whose core fear is being bypassed. The flow this story serves: agent B opens an offer
+received on a listing mandate from either the Espace agent home's *Offres* or the mandate's *Suivi des
+correspondances* — today on a cancelled or closed listing mandate, to read what the buyer offered and what the owner
+answered. The risk points this story removes: the history link opening *Cette offre n'est pas disponible* while the
+home path opens the same offer (answered by reading the shared listing-mandate rule and rendering the offer
+read-only from both origins); being invited to tap *Transmettre au propriétaire* on an ended mandate where the
+server refuses it (answered by no action at all, for `WITH_AGENT` too); reading present-tense promises that are no
+longer true — an owner's answer still awaited, a listing still *sous offre*, both mandates active again after a
+fall-through, or a deadline still open (answered by the past/neutral per-state copy, the *Échéance de réponse* row
+and *Voir l'annonce*); and private data leaking on a denied view (answered by the existing denied view with no offer
+data for another mandate's offer or a mandate cancelled before approval). The map owner should record this
+received-offer read-only extension from this note.
+
+States (UX-2). Default active (`APPROVED`) with a `WITH_AGENT` offer and its *Transmettre au propriétaire* action,
+from the mandate and from the home; active `UNDER_OFFER` / approved unchanged; ended `CANCELLED` approved before
+cancellation (319, offers 8050/8051) and ended `CLOSED` (314, offer 8007; 321 sale, offer 8052) read-only in every
+route state — `to-send`, `to-send-own`, `with-agent`, `with-owner`, `expired`, `approved`, `refused`, `closed`,
+`closed-sale`, `sans-suite` (and `closed-by-acceptance` as an extra); empty: none on this page (the
+cancelled-before-approval 320 has no history section or link); unavailable: failed listing read
+(`?listing=unavailable`); error/unavailable of the required read and denied: existing locked/denied view (another
+mandate's offer, cancelled before approval, unknown offer); loading: none (server-rendered page, no spinner or
+skeleton added); narrow: 390 px first, then 768 and 1440 px (320 px checked too). No-JavaScript: production renders
+the read-only state server-side; the prototype keeps its existing script-rendered baseline, and the static markup
+is the active sample.
+
+Critique (UX-4). Rendered with Playwright Chromium (headless shell, `--single-process`) at 390×844, 768×1024 and
+1440×900 with the real Montserrat 400/600 and Lora 700 woff2 served locally (the sandbox browser cannot resolve the
+Google Fonts host; `document.fonts` reports all three loaded): 23 URLs × 3 widths (active to-send and with-owner;
+cancelled 319's to-send, home-origin to-send, with-owner, expired, approved, refused, closed-by-acceptance and
+sans-suite; closed 314's closed and approved; closed sale 321's closed-sale, with-owner-sale and own-inventory
+to-send; the unavailable listing; the two denied states; `mandate.html?id=319`, `314`, `320`,
+`203&listing=published`; `index.html`), plus the switch/origin samples (`?status=WITH_AGENT`, `to-send-own` from
+the home, `?id=999`) checked at 390 px in the same final pass: no console or page error, no failed local request,
+`scrollWidth == clientWidth`, no child overflowing the viewport, one visible `h1` per view, the 44 px top back link
+present with its origin label and href, the ended states expose no button or link to transmit, the active state
+keeps *Transmettre au propriétaire*, and keyboard focus order is the reading order (skip link, header brand, account
+menu, back link, then the page's links). `impeccable detect` on the
+rendered pages at all three widths returns only pre-existing findings outside the new ended copy or the project-wide
+brand token: white on `primary` at 4.1:1 on the active *Transmettre au propriétaire* and the home's primary
+buttons (DESIGN.md's brand colour, no fix without a brand change); the pre-existing *attendue.* straggler on the
+unchanged active `with-owner` panel at 390 px and *d'offres.* on active `approved` at 768/1440 px; the pre-existing
+*marché* straggler on `mandate.html?id=314` at 768 px; and the existing date-row straggler of the
+`closed-by-acceptance` state (not in the story's required state list). Fixed during the critique: the first copy
+drafts left a single-word last line at 390 px on `with-owner`, `approved`, `refused` and `sans-suite` (and `fin.`
+at 768/1440 px on `sans-suite`) — the French copy above was tightened and re-tested green at the three widths; the
+state-alert SVG icons never changed because `.hidden` does not reflect on SVG elements (every alert showed the
+check icon) — they now toggle the `hidden` attribute and the existing close icon was added for error panels, so
+info/warning/error states carry their own icon; and the prototype's active `?state=approved` sample crashed on a
+missing transit date — the date row now falls back to the buyer's approval/submission date, so the active page
+renders its unchanged approved copy. Left standing: the project-wide white-on-primary contrast and the pre-existing
+advisories listed above. No new component, variant, token or CSS was added.
+
+Assumptions. The exact French read-only copy above is proposed for the user's approval (the user chose reworded
+per-state wording, distinct per state, past/neutral, and chose to keep the recorded facts reworded rather than
+hide them: *Échéance de réponse* and *Voir l'annonce*). `?mandate=<id>` and `?listing=unavailable` are review
+switches, not routes; `?status=` already exists. A `CANCELLED` mandate with `approvedAt == null` is denied and
+`mandate.html?id=320` shows no section or link; a `CLOSED` / `CANCELLED` mandate with a listing is ended regardless
+of the listing's status. The deal-closed `closed` / `closed-sale` copy is unchanged because it is already past and
+true on a closed mandate. Fixtures 321 and 8052 are synthetic (PRIV-19), closed 20 days ago so they add no card to
+the home's active or 7-day *Terminés* groups; the prototype's *L'annonce* facts remain the existing static sample
+(unchanged), with the unavailable sentence shown by `?listing=unavailable`. No production template, controller,
+DTO, server rule or migration is changed by this prototype note.
 
 ## Out of scope, never promised here
 
