@@ -9,7 +9,9 @@ import java.time.Instant
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MandateRulesTest {
 
@@ -43,6 +45,28 @@ class MandateRulesTest {
     fun `closed words`() {
         assertEquals("Clôturé le", MandateRules.closedWord(MandateStatus.CLOSED))
         assertEquals("Annulé le", MandateRules.closedWord(MandateStatus.CANCELLED))
+    }
+
+    @Test
+    fun `AC2 - received offers show for approved, under-offer, closed and cancelled-after-approval listing mandates`() {
+        val base = com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
+            .copy(mandateType = MandateType.LISTING)
+        assertEquals(
+            setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER, MandateStatus.CLOSED),
+            MandateRules.RECEIVED_SHOWN,
+        )
+        listOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER, MandateStatus.CLOSED).forEach {
+            assertTrue(MandateRules.receivedOffersShown(base.copy(status = it, approvedAt = Date())))
+        }
+        assertTrue(MandateRules.receivedOffersShown(base.copy(status = MandateStatus.CANCELLED, approvedAt = Date())))
+        assertFalse(MandateRules.receivedOffersShown(base.copy(status = MandateStatus.CANCELLED, approvedAt = null)))
+        assertFalse(MandateRules.receivedOffersShown(base.copy(status = MandateStatus.ASSIGNED)))
+        assertFalse(MandateRules.receivedOffersShown(base.copy(status = MandateStatus.PENDING_APPROVAL)))
+        assertFalse(
+            MandateRules.receivedOffersShown(
+                base.copy(mandateType = MandateType.SEARCH, status = MandateStatus.CANCELLED, approvedAt = Date()),
+            ),
+        )
     }
 
     @Test

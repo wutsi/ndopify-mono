@@ -205,13 +205,6 @@ class MandateController(
         // CONTRACT_PARTY_MEMBERSHIP_CONFLICT), it couldn't sign. Not a stale page: the agent must correct it.
         const val EMAIL_CONFLICT = "email-conflict"
 
-        // A LISTING mandate whose listing may have received offers (#516).
-        private val RECEIVED_SHOWN = setOf(
-            MandateStatus.APPROVED,
-            MandateStatus.UNDER_OFFER,
-            MandateStatus.CLOSED,
-        )
-
         // 403: no longer the agent's (ndopify-server's MANDATE_ACCESS_DENIED), retrying won't help
         private val CHANGED_STATUSES = setOf(403, 404, 409)
 
@@ -463,9 +456,7 @@ class MandateController(
         }
         // #738: a CANCELLED mandate approved at least once reads its received offers too, so its history cards keep
         // their offer box; a mandate cancelled before approval has no section and reads none.
-        val receivedShown = mandate.status in RECEIVED_SHOWN ||
-            (mandate.status == MandateStatus.CANCELLED && mandate.approvedAt != null)
-        val received = if (mandate.mandateType == MandateType.LISTING && receivedShown) {
+        val received = if (MandateRules.receivedOffersShown(mandate)) {
             lookup("offers received by mandate ${mandate.id}") { offerClient.searchByListingMandate(mandate.id) }
         } else {
             null

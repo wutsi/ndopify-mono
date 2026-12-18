@@ -61,6 +61,8 @@ data class ReceivedOfferView(
     val fallThroughComment: String? = null,
     /** The offer is with the listing's agent: *Transmettre au propriétaire*. */
     val transmittable: Boolean,
+    /** An ended listing mandate's consult-only page (#779): no transmit action and the past/neutral ended wording. */
+    val readOnly: Boolean = false,
 )
 
 /** One row of a listing mandate's *Offres reçues*: its linked number, short price, buyer, B-tone badge and dates. */

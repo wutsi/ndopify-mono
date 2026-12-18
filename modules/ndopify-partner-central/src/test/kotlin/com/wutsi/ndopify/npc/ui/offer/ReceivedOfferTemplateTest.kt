@@ -191,6 +191,295 @@ class ReceivedOfferTemplateTest {
         assertEquals("← Offres reçues", back.text())
     }
 
+    private fun ended() {
+        doReturn(listingMandate.copy(status = MandateStatus.CLOSED, approvedAt = OfferFixtures.DECIDED))
+            .whenever(mandateClient).get(203)
+    }
+
+    private fun ownerApproval() = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = OfferFixtures.DECIDED,
+        signatureHash = OWNER_HASH,
+    )
+
+    private fun ownerRefusal(relayed: Boolean = false) = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.REFUSED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = OfferFixtures.DECIDED,
+        reason = OfferRefusalReason.TERMS,
+        comment = "Je veux un bail de 2 ans minimum.",
+        relayed = relayed,
+        relayedBy = if (relayed) "Marlyse Tchana" else null,
+    )
+
+    @Test
+    fun `AC2 - a closed listing mandate renders the ended read-only copy in every offer state`() {
+        ended()
+
+        // WITH_AGENT (default): tag Non transmise neutral; alert--info; Offre non transmise; no action
+        val toSend = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Non transmise", toSend.selectFirst("[data-received-tag]")?.text())
+        assertTrue(toSend.selectFirst("[data-received-tag]")!!.hasClass("status-tag--neutral"))
+        val toSendPanel = toSend.selectFirst("[data-received-state]")!!
+        assertTrue(toSendPanel.hasClass("alert--info"))
+        assertEquals("Offre non transmise", toSendPanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(
+            plain(toSendPanel)!!
+                .contains("Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire."),
+        )
+        assertNull(toSendPanel.selectFirst("form[data-received-transmit]"))
+        assertNull(toSendPanel.selectFirst("[data-received-transmit]"))
+
+        // WITH_OWNER (deadline set): tag Transmise info; Offre transmise; Échéance de réponse row
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+        val withOwner = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Transmise", withOwner.selectFirst("[data-received-tag]")?.text())
+        assertTrue(withOwner.selectFirst("[data-received-tag]")!!.hasClass("status-tag--info"))
+        val withOwnerPanel = withOwner.selectFirst("[data-received-state]")!!
+        assertTrue(withOwnerPanel.hasClass("alert--info"))
+        assertEquals("Offre transmise", withOwnerPanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(
+            plain(withOwnerPanel)!!.contains("Le mandat s'est terminé avant la réponse de votre propriétaire."),
+        )
+        assertEquals(
+            listOf("Échéance de réponse" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            rows(withOwnerPanel),
+        )
+        assertNull(withOwnerPanel.selectFirst("form[data-received-transmit]"))
+
+        // EXPIRED: Délai dépassé; Votre propriétaire n'a pas répondu avant la fin du délai.
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.EXPIRED,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+        val expired = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Expirée", expired.selectFirst("[data-received-tag]")?.text())
+        assertTrue(expired.selectFirst("[data-received-tag]")!!.hasClass("status-tag--warning"))
+        val expiredPanel = expired.selectFirst("[data-received-state]")!!
+        assertEquals("Délai dépassé", plain(expiredPanel.selectFirst("h2.alert__title")))
+        assertTrue(plain(expiredPanel)!!.contains("Votre propriétaire n'a pas répondu avant la fin du délai."))
+        assertEquals(
+            listOf("Délai dépassé le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            rows(expiredPanel),
+        )
+
+        // OWNER_APPROVED: Offre acceptée; Le mandat s'est terminé après l'acceptation du propriétaire.; Voir l'annonce
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerApproval()),
+            ),
+        ).whenever(offerClient).get(8002)
+        val approved = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Acceptée", approved.selectFirst("[data-received-tag]")?.text())
+        assertTrue(approved.selectFirst("[data-received-tag]")!!.hasClass("status-tag--success"))
+        val approvedPanel = approved.selectFirst("[data-received-state]")!!
+        assertEquals("Offre acceptée", approvedPanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(plain(approvedPanel)!!.contains("Le mandat s'est terminé après l'acceptation du propriétaire."))
+        assertEquals("Voir l'annonce", approvedPanel.selectFirst("a")?.text())
+        assertFalse(plain(approvedPanel)!!.contains("Voir l'annonce sous offre"))
+
+        // OWNER_REFUSED: Refus du propriétaire; L'agent de l'acheteur a été prévenu de ce refus.
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_REFUSED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerRefusal()),
+            ),
+        ).whenever(offerClient).get(8002)
+        val refused = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Refusée", refused.selectFirst("[data-received-tag]")?.text())
+        val refusedPanel = refused.selectFirst("[data-received-state]")!!
+        assertTrue(refusedPanel.hasClass("alert--info"))
+        assertEquals("Refus du propriétaire", refusedPanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(plain(refusedPanel)!!.contains("L'agent de l'acheteur a été prévenu de ce refus."))
+
+        // OWNER_REFUSED relayed: Refus relayé; the past relayed body.
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_REFUSED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerRefusal(relayed = true)),
+            ),
+        ).whenever(offerClient).get(8002)
+        val relayed = render(get("/mandates/203/offers-received/8002"))
+        val relayedPanel = relayed.selectFirst("[data-received-state]")!!
+        assertEquals("Refus relayé", relayedPanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(
+            plain(relayedPanel)!!
+                .contains("Vous avez relayé ce refus, pour son compte : l'agent de l'acheteur en a été prévenu."),
+        )
+
+        // CLOSED_BY_ACCEPTANCE: Offre fermée; Votre propriétaire avait accepté une autre offre...
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+            ),
+        ).whenever(offerClient).get(8002)
+        val closedByAcceptance = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Refusée", closedByAcceptance.selectFirst("[data-received-tag]")?.text())
+        val closedByAcceptancePanel = closedByAcceptance.selectFirst("[data-received-state]")!!
+        assertEquals("Offre fermée", closedByAcceptancePanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(
+            plain(closedByAcceptancePanel)!!
+                .contains("Votre propriétaire avait accepté une autre offre : cette offre a été fermée par cette acceptation."),
+        )
+
+        // SANS-SUITE: Sans suite; L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé.
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.CLOSED,
+                closeReason = OfferCloseReason.FALL_THROUGH,
+                fallThroughReason = OfferFallThroughReason.FINANCING_DECLINED,
+                fallThroughComment = "La banque a refusé le prêt.",
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerApproval()),
+            ),
+        ).whenever(offerClient).get(8002)
+        val sansSuite = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Annulée", sansSuite.selectFirst("[data-received-tag]")?.text())
+        val sansSuitePanel = sansSuite.selectFirst("[data-received-state]")!!
+        assertEquals("Sans suite", sansSuitePanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(
+            plain(sansSuitePanel)!!
+                .contains("L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé."),
+        )
+
+        // CLOSED: Location conclue and the unchanged close sentence
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.CLOSED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerApproval()),
+            ),
+        ).whenever(offerClient).get(8002)
+        val closed = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Clôturée", closed.selectFirst("[data-received-tag]")?.text())
+        val closedPanel = closed.selectFirst("[data-received-state]")!!
+        assertEquals("Location conclue", closedPanel.selectFirst("h2.alert__title")?.text())
+        val closedAt = "${TenantFixtures.FORMATTER.date(OfferFixtures.CLOSED)} à " +
+            TenantFixtures.FORMATTER.time(OfferFixtures.CLOSED)
+        assertTrue(
+            plain(closedPanel)!!.contains("Le mandat d'annonce a été clôturé le $closedAt et l'annonce retirée du marché."),
+        )
+        assertNull(closed.selectFirst("form[data-received-transmit]"))
+    }
+
+    @Test
+    fun `AC2 - an ended sale's copy says vendeur`() {
+        ended()
+        doReturn(OfferFixtures.SALE.copy(id = 3012, mandateId = 203, agentId = AGENT.id))
+            .whenever(listingClient).get(3012)
+        val sale = withAgent.copy(listingType = ListingType.SALE, sellerName = "M. Etoundi")
+        doReturn(sale).whenever(offerClient).get(8002)
+
+        val toSend = render(get("/mandates/203/offers-received/8002"))
+        val toSendPanel = toSend.selectFirst("[data-received-state]")!!
+        assertTrue(
+            plain(toSendPanel)!!
+                .contains("Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre vendeur."),
+        )
+
+        doReturn(
+            sale.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+        val withOwner = render(get("/mandates/203/offers-received/8002"))
+        val withOwnerPanel = withOwner.selectFirst("[data-received-state]")!!
+        assertTrue(
+            plain(withOwnerPanel)!!.contains("Le mandat s'est terminé avant la réponse de votre vendeur."),
+        )
+        assertEquals(
+            listOf("Échéance de réponse" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            rows(withOwnerPanel),
+        )
+
+        doReturn(
+            sale.copy(
+                status = OfferStatus.EXPIRED,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+        val expired = render(get("/mandates/203/offers-received/8002"))
+        assertTrue(
+            plain(expired.selectFirst("[data-received-state]"))!!
+                .contains("Votre vendeur n'a pas répondu avant la fin du délai."),
+        )
+
+        doReturn(
+            sale.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerApproval()),
+            ),
+        ).whenever(offerClient).get(8002)
+        val approved = render(get("/mandates/203/offers-received/8002"))
+        val approvedPanel = approved.selectFirst("[data-received-state]")!!
+        assertEquals("Offre acceptée", approvedPanel.selectFirst("h2.alert__title")?.text())
+        assertTrue(
+            plain(approvedPanel)!!.contains("Le mandat s'est terminé après l'acceptation du vendeur."),
+        )
+        assertEquals("Voir l'annonce", approvedPanel.selectFirst("a")?.text())
+
+        doReturn(
+            sale.copy(
+                status = OfferStatus.OWNER_REFUSED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerRefusal()),
+            ),
+        ).whenever(offerClient).get(8002)
+        val refused = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Refus du vendeur", refused.selectFirst("[data-received-state] h2")?.text())
+
+        doReturn(
+            sale.copy(
+                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+            ),
+        ).whenever(offerClient).get(8002)
+        val closedByAcceptance = render(get("/mandates/203/offers-received/8002"))
+        assertTrue(
+            plain(closedByAcceptance.selectFirst("[data-received-state]"))!!
+                .contains("Votre vendeur avait accepté une autre offre : cette offre a été fermée par cette acceptation."),
+        )
+    }
+
+    @Test
+    fun `AC2 - the active received-offer page keeps its copy and its transmit action`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+        val panel = page.selectFirst("[data-received-state]")!!
+        assertEquals("Offre à transmettre", panel.selectFirst("h2")?.text())
+        assertTrue(plain(panel)!!.contains("transmettez-la à votre propriétaire"))
+        assertNotNull(panel.selectFirst("form[data-received-transmit]"))
+    }
+
     @Test
     fun `AC6 - the received offer's alert link keeps Retour à l'espace agent`() {
         doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
