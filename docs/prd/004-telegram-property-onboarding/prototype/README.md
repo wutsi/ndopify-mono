@@ -1,0 +1,355 @@
+# PRD-004 — Ajouter un bien par messagerie · prototype
+
+Static prototype for **PRD-004, Property onboarding via messaging (Telegram first)**
+(`docs/prd/004-telegram-property-onboarding/README.md`, §6, §7 and §11; §4–§5 for the constraints). It is a **phone
+chat prototype of the Ndopify bot** — not a Partner Central page — with two surfaces:
+
+- **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/ajouter`, one
+  question at a time (transaction, type, city and neighbourhood from tenant reference data, optional key facts,
+  price and terms, owner contact, optional photos), recap and attestation, correction, atomic confirmation with retry,
+  handoff to the mandate page, cancel and expiry. **59 pre-rendered states; default `entry`.**
+- **`position.html`** — the separate, later position capture: menu *Capturer la position d'un bien* / `/position`,
+  choosing among **all** the agent's draft listings — positioned ones included, shown *position enregistrée* and
+  replaceable — each labelled with type, neighbourhood, *mandat n°*, owner, compact price (K/M/G, e.g. 150K FCFA /
+  mois) and position status so two similar apartments in the same neighbourhood are told apart; pin request,
+  saved / replaced / outside-the-neighbourhood, unsolicited pin, save failure, cancel and expiry, channel without
+  pin support. **17 pre-rendered states; default `entry`.**
+- **`index.html`** — hub: links every state of both screens with its `?state=` id, the design note and the Partner
+  Central pages the bot hands off to.
+- **`assets/`** — `css/partner-central.css` (the shipped shared stylesheet, copied verbatim from
+  `docs/prototype/partner-central/v2/assets/css/`), `css/chat.css` (prototype stylesheet, tier-2 tokens only),
+  `js/prototype.js` (state switcher), `images/` (logo and icon copied from the standing prototype, placeholder
+  photos and demo maps).
+
+Open `index.html` in a browser. Everything is local under this folder; the only external reference is the Google
+Fonts stylesheet for Lora and Montserrat (DESIGN.md's brand faces). No serving and no build step.
+
+## State switch and no-JavaScript proof
+
+The **default state of each screen is rendered in HTML and fully readable without JavaScript**: all other states
+carry `hidden` until `assets/js/prototype.js` reveals the one named by `?state=<id>` (or the default when the id is
+unknown), updates `document.title` from `data-title`, and marks the matching state-index link
+`aria-current="page"`. No data is fetched or built by script; in production the bot renders the reply for the
+conversation state it holds.
+
+Each state is an **excerpt of the conversation ending at that state**: a day chip, the last useful exchanges and the
+current bot question with its inline keyboard. Earlier answers are carried by the progress line and appear in full
+in the recap states. Inline keyboards use real anchors to the next state where the sample continues (the walkable
+rental path, sale recap, position capture); choices without a next state in the sample are rendered as static
+`.btn` pills of the snapshot, never as dead links. The header's menu button is an anchor to `?state=menu`.
+
+## UX-1 — Journey, audience, emotional risk points
+
+The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`) covers the
+prospect (*Rejoindre*), sign-in by code and KYC flows of Partner Central; it does not cover property onboarding via
+messaging or later position capture. The flow is taken from **PRD-004 §4–§6**; the map is not contradicted and is not
+edited (as PRD-001 and PRD-003 recorded for their flows).
+
+- **Flow 1 — onboarding conversation.** A linked, KYC-verified agent opens the bot menu *Ajouter un bien* or sends
+  `/ajouter` in a private chat → introduction (nothing for the client to sign, draft kept 48 h, `/annuler`) and
+  step 1 → one question at a time: transaction (*Location* / *Vente*), property type, city (registered city
+  preselected) and neighbourhood (covered neighbourhoods first, explicit *Autre quartier* path to any other
+  neighbourhood of the city, search by name, never free-form), optional key facts, price and terms (Location:
+  monthly rent, deposit and advance in months, lease term, availability; Vente: sale price) — the currency is
+  optional on price entry: *150 000* (no currency), *150 000 FCFA* or *150K FCFA* are accepted and stored in the
+  tenant's currency; a foreign currency is refused; availability is a choice between *Maintenant*, *1 mois*,
+  *3 mois* and *Autre date* resolving to an exact date (today, +1 or +3 calendar months in the tenant's time
+  zone, or a date typed in the tenant's format JJ/MM/AAAA between today and 12 months ahead) — owner first name,
+  last name, e-mail, WhatsApp,
+  optional photos → recap with the attestation; any answer is changeable through *Modifier* → *Confirmer* creates
+  the active mandate, the customer record and the draft listing together, or fails keeping the draft for retry →
+  confirmation with *Voir le mandat*, the later-capture reminder, and *Ajouter un autre bien*. Unlinked chats get
+  linking instructions, unverified agents a KYC link, group chats are sent to a private chat; a second `/ajouter`
+  with a draft offers *Reprendre* or *Recommencer*; `/annuler` and the 48 h expiry discard the draft and say so.
+- **Flow 2 — later position capture.** On site, the agent opens *Capturer la position d'un bien* / `/position` →
+  *Choisissez le bien parmi tous vos biens en brouillon*: **all** the agent's draft listings are listed — whatever
+  created them, positioned ones included and marked *position enregistrée* — each labelled with its type,
+  neighbourhood, *mandat n°*, owner and compact price in the tenant's K/M/G format, so two similar apartments in
+  Bastos (mandat n° 203 — Étienne Nkoulou, 150K FCFA / mois; mandat n° 208 — Chantal Mbarga, 175K FCFA / mois) are
+  distinct choices; a sole draft listing is offered directly with the same details; the list is empty only when
+  the agent has no draft listing at all, then it points to Partner Central → the chosen property is named the same
+  way and the bot requests *Envoyer la position du bien* → the pin is saved and confirmed for that listing (or
+  replaces the earlier position if the agent chose a positioned listing). A pin sent without a chosen listing
+  attaches to nothing and the bot explains; a failed save keeps the selection and asks to resend; `/annuler` and
+  the 48 h expiry clear the selection without change; a channel without pin support omits the menu action or
+  answers `/position` with the explanation and the Partner Central fallback.
+- **Audience.** Field agents and agency-attached agents on a phone, in French, often on mobile data: Aïcha
+  (agency-attached, registered in Yaoundé, covers Bastos, Biyem-Assi and Nlongkak) onboarding a rental at the
+  office and a sale outside her city; the same agent later on site capturing a position. The owner is not a
+  participant and receives no message. The map's core fears (being bypassed, handing an ID to an unknown platform)
+  and the product truth (verification is what makes visibility credible) frame the flow; the messaging intake adds
+  the risks below.
+
+| Risk | Where | Design answer |
+| --- | --- | --- |
+| A long phone conversation is abandoned at the office | Whole onboarding | One short question per bot message, progress in every question (`Étape X sur 8 · …`), optional facts and photos with *Passer*, draft kept 48 h and resumable at the interrupted step (`draft-exists`, `resumed`). |
+| The client is asked to re-sign something or the agent doubts the rule | `entry`, `recap`/`recap-sale` | The intro says *Votre client n'a rien à signer.*; the attestation sentence is quoted before *Confirmer*; no contract or document is requested. |
+| A mis-typed owner e-mail creates a wrong customer | `recap`, `recap-modify`, `recap-edited` | The recap shows every answer as entered, owner *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp* included; every answer is changeable via *Modifier* before confirming; invalid e-mail is explained and re-asked. |
+| A price is typed without or with a currency, or in another currency | `rent-no-currency`, `rent-foreign-currency`, `sale-price-no-currency`, `rent-invalid` | Currency is optional: *150 000*, *150 000 FCFA* and *150K FCFA* (and *45 000 000*, *45 000 000 FCFA*, *45M FCFA* for a sale) are accepted and stored in the tenant's currency; another currency (*150 000 EUR*) gets a French error and retry; invalid input is explained. |
+| The availability choice is unclear or resolves to the wrong day | `availability`, `availability-now`, `availability-one-month`, `availability-three-months`, `availability-other`, `availability-other-date`, `availability-bad-format`, `availability-out-of-range` | *Maintenant*, *1 mois* and *3 mois* resolve to exact dates in the tenant's time zone (18 déc. 2026, 18 janv. 2027, 18 mars 2027), *Autre date* takes JJ/MM/AAAA and validates today..12 months; the bot states the resolved date and the recap shows it. |
+| A failed confirmation leaves a partial record | `confirm-failed` | *L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées.* with *Réessayer* keeping the draft and *Annuler*. |
+| The draft disappears silently or cannot be restarted | `draft-exists`, `draft-discarded`, `cancelled`, `expired` | *Reprendre* / *Recommencer* (consequence stated), `/annuler` names what was discarded and how to restart, expiry uses the PRD sentence and offers *Ajouter un bien*. |
+| Client data reaches a group, or an unlinked/unverified chat creates a draft | `group`, `unlinked`, `unverified` | Group refused and pointed to a private chat with the bot; unlinked gets the linking steps; unverified gets the Partner Central KYC link; none starts a draft or names an owner. |
+| The city or neighbourhood is wrong or outside tenant reference data | `city`, `city-list`, `neighbourhood`, `neighbourhood-other`, `neighbourhood-search`, `neighbourhood-other-city`, `neighbourhood-invalid`, `city-no-match`, `neighbourhood-no-match` | Buttons and search from the tenant's reference data only; registered city preselected; covered neighbourhoods first with an explicit *Autre quartier* path to the rest of the city; a free-form answer is re-explained and re-asked; no match says so and asks for another name. |
+| A stray pin lands on the wrong listing | `position.html`: `entry`, `pin-request`, `unsolicited-pin`, `cancelled`, `expired` | A pin attaches only to a listing explicitly chosen in the same chat; the pin request names the chosen property and its position status; an unsolicited pin attaches to nothing and explains how to capture; cancel/expiry says no position was changed. |
+| Similar properties in the same neighbourhood are confused | `entry`, `pin-request-similar`, `saved-similar`, `pin-request`, `saved` | Every choice, pin request and confirmation shows type, neighbourhood, *mandat n°*, owner name, compact price and position status; two similar Bastos apartments (mandats 203 and 208) are distinct choices, and the request + confirmation name the exact mandate, owner and price chosen. |
+| Positioned draft listings are missing from the selection or cannot be corrected | Stale or uncorrectable position | All draft listings are listed, positioned ones shown *position enregistrée* and selectable to replace the position; the empty message appears only when the agent has no draft listing at all. |
+| An old position stays after moving the pin | `pin-request-replace`, `replaced` | A positioned listing stays offered; choosing it warns that the new position replaces the recorded one; the confirmation names the listing. |
+| A position outside the neighbourhood is silently refused | `saved-outside` | Kept as sent and confirmed; the bot says it is outside the neighbourhood and will be flagged at verification. |
+| A failed position save loses the choice | `save-failed` | The selection stays pending; the bot explains and asks to send the position again; *Annuler* is available. |
+| The channel does not support pins | `unsupported`, `unsupported-menu` | The menu omits *Capturer la position d'un bien*; `/position` answers with the PRD sentence and points to Partner Central; the fallback GPS section is always available. |
+| Coordinates or owner data leak publicly | All states | Exact coordinates appear only in the agent's own chat (synthetic samples) and in Partner Central (agent and admin only); no public page, no owner message, no identity document requested; the group sample shows no data. |
+
+## UX-2 — States covered
+
+Every state below is a `data-screen-state` block on the named page; the hub and the state index link each one.
+
+| Screen | Default / success | Empty | Error / denied | Partial / interrupted | Narrow (390 px) |
+| --- | --- | --- | --- | --- | --- |
+| **Onboarding entry and access** (`onboarding.html`) | `menu`, `entry` (default: menu command `/ajouter`, intro, step 1 *Location / Vente*), `draft-discarded` (restart after discarding) | — | `unlinked` (link instructions), `unverified` (KYC link), `group` (private chat requested), `expired` (draft expired copy + restart) | `draft-exists` (resume or discard), `resumed` (interrupted step 4), `unavailable` (service unavailable, answer kept) | One column, phone full width, flow switch hidden from the header, state index below the phone |
+| **Bien et localisation** | `type`, `type-more`, `city` (Yaoundé preselected), `city-list`, `neighbourhood` (Bastos, Biyem-Assi, Nlongkak first), `neighbourhood-other` (81 Yaoundé neighbourhoods), `neighbourhood-search` (« ek »), `neighbourhood-other-city` (Douala, 117 neighbourhoods) | `city-no-match`, `neighbourhood-no-match`, `neighbourhood-invalid` (free-form answer re-asked) | — | — | Pills stack full width; long lists and search instructions wrap |
+| **Key facts, price and terms** | `facts`, `facts-skipped`, `rent`, `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (optional step skipped) | Full-width text answers, no overflow |
+| **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp`, `photos`, `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word |
+| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-edited` (rent changed to 165K FCFA), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` with *Non renseignées* / *Aucune* for skipped optional answers | `confirm-failed` (nothing created, retry kept) | `recap-modify` (every answer reachable), `recap-edited` | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
+| **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
+| **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
+| **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
+
+**Not shown, with reason.** *Loading*: the bot is a text channel — Telegram renders the sending/delivery marks and the
+typing indicator, and Ndopify renders no async section or skeleton; there is no loading view to design (the service
+error that follows a failed save is `unavailable` / `save-failed`). *Other channels (WhatsApp, Messenger UI)*:
+only the two channel-neutral fallback samples (`unsupported`, `unsupported-menu`) are shown, because the core
+conversation is text, pill buttons, links and images; no channel-specific flow is redesigned. *Public or customer
+view*: none exists for this feature (owner is not a participant, exact coordinates are never public). *Identity
+documents*: none is collected or shown (PRIV-2). *Loading/disabled keyboard*: Telegram disables a tapped inline
+button itself; no product disabled state is drawn.
+
+## Design system reuse (DS-1, DS-2, UX-3)
+
+No new colour, type size, radius or spacing-scale value; no DESIGN.md change; `assets/css/chat.css` uses the shipped
+tier-2 tokens only (plus `--rounded-none: 0` from DESIGN.md, which the copied `partner-central.css` predates — as
+PRD-003 did). Layout dimensions (phone width, media bubble width, chat minimum height) are page composition values
+from the spacing scale, not new tokens.
+
+- **Reused shipped components and patterns:** `.card` (hub cards: white fill, border-default keyline, square
+  corners, `xl` inset), `.hint` (info panel on the hub), `.btn` with its shipped variants (`btn--primary` with the
+  primary glow, `btn--secondary`, `btn--outline`) for every inline keyboard action and link button, `.skip-link`,
+  `.visually-hidden`, `.site-header`, `.page`, `.page-intro`, the type scale and focus-visible ring, and the
+  `.proto-link` pill pattern from the PRD-003 hub. Icons are authored inline SVGs in the shipped 20 px `icon`
+  manner (`aria-hidden`, `focusable="false"`); no emoji as icons.
+- **Brand tokens applied to the channel:** Lora for page/caption headings, Montserrat for body and buttons; white
+  surface, `surface-low` chat background, `background-info` user bubbles (text-default, contrast ≈ 16:1), white bot
+  bubbles with `border-default`; pill radius (`rounded.full` 30 px) on bubbles and controls; square-cornered cards and
+  photos; 44 px minimum target (`--target`); spacing scale `sm/md/lg/xl`. Coordinates use the tenant's decimal
+  format as in the existing listing prototype (`3.8925, 11.5114`); amounts and dates follow the tenant formatter's
+  sample output (full amounts in the recap as entered, `&nbsp;` rendered between thousands and before FCFA, date
+  `15 janv. 2027`).
+- **Channel chrome is prototype-only.** The phone bar, message bubbles, inline-keyboard layout, bot menu sheet,
+  location bubble and decorative composer (marked `aria-hidden`) represent **Telegram's own UI**; they are not new
+  Ndopify product components and no template is built from them. The conversation uses only the PRD §5 primitives:
+  text, buttons/quick replies, links and optional images (plus Telegram's location message for position capture).
+- **Contrast and non-colour cues:** body and hint text use `text-default` on white / `background-info` / `surface-low`
+  (all far above 4.5:1); status words (*position enregistrée* / *position non enregistrée*, errors, success) are
+  written in the bot's sentences, never colour alone. White on `primary` (4.12:1) is DESIGN.md's documented brand
+  exception on the primary pill.
+
+## Copy
+
+The labels and strings of PRD-004 §6 are used verbatim: *Ajouter un bien*, *Location*, *Vente*, *Ville*, *Quartier*,
+*Autre quartier*, *Loyer*, *Prix de vente*, *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à partir
+du*, *Propriétaire*, *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp*, *Photos (optionnel)*, *Passer*, *Récapitulatif*,
+*Modifier*, *Confirmer*, *Annuler*, *Ajouter un autre bien*, *Voir le mandat*, *Capturer la position d'un bien*,
+*Choisissez le bien*, *Envoyer la position du bien*; the attestation *Je confirme avoir l'accord de mon client pour
+enregistrer ce mandat.*; *Aucune ville ne correspond. Essayez un autre nom.*; *Ce champ est obligatoire.*; *Ce
+brouillon a expiré. Envoyez Ajouter un bien pour recommencer.*; the handoff reminder *Quand vous serez sur place,
+envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.*; *Position du bien
+enregistrée pour [bien].*; *Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans
+Partner Central.*; *Sélectionnez d'abord un bien avec Capturer la position d'un bien.*; *La capture de position
+n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central.* Prices are shown in the tenant's
+compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
+
+**Additional French lines authored for the prototype (to approve with it):**
+
+- Opening: *Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.* /
+  *Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.* / *Location ou vente ?*
+- Access: unlinked steps (mirroring the existing `/start` bot copy) + *Ouvrir Partner Central*; *Votre compte agent
+  doit être vérifié pour ajouter un bien.* + *Vérifier mon identité*; group refusal + *Ouvrir la discussion privée*.
+- Draft: *Vous avez un brouillon en cours : … Reprendre ou recommencer ? Recommencer efface ce brouillon.* /
+  *Reprendre* / *Recommencer* / *Brouillon supprimé. Aucun mandat n'a été créé.* / *Reprenons : …*
+- Questions and examples: *Quel type de bien ?* + *Autre type* / *Autres types de bien :* / *Retour*; *Votre ville
+  enregistrée est Yaoundé. On continue à Yaoundé ?* / *Autre ville* / *Choisissez la ville. Écrivez son nom ou
+  choisissez dans la liste :*; *Votre secteur à Yaoundé :*; *Tous les quartiers de Yaoundé (81). Écrivez le nom du
+  quartier pour le rechercher, ou choisissez dans la liste :*; *Quartiers de Yaoundé pour « ek » :*; *Aucun quartier
+  ne correspond. Essayez un autre nom.* (mirrors the city sentence); *Choisissez un quartier dans la liste, ou Autre
+  quartier pour tous les quartiers de Yaoundé.*; *Choisissez le quartier à Douala (117 quartiers)…*; *Combien de
+  pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²*; *Quel est le loyer
+  mensuel ? Ex. : 150K FCFA*; *Combien de mois ? (0 pour aucun / aucune)*; *Durée du bail … Ex. : 12 mois*; *À
+  quelle date le bien est-il disponible ? Ex. : 15 janv. 2027*; *Quel est le prix de vente ? Ex. : 45M FCFA*;
+  *Prénom / Nom / E-mail du propriétaire :*; *Numéro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42*.
+- Invalid answers: *Indiquez un loyer en chiffres, par exemple 150K FCFA.*; *Indiquez le montant en FCFA, ou sans
+  devise.* (a foreign currency); *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *Indiquez un
+  loyer d'au moins 5K FCFA par mois.*; *Indiquez un prix d'au moins 1M FCFA.*; *Adresse e-mail invalide. Exemple :
+  nom@exemple.test.*; *Ce champ est obligatoire. Envoyez le prénom du propriétaire.*
+- Price entry (currency optional): the questions stay *Quel est le loyer mensuel ? Ex. : 150K FCFA* and *Quel est
+  le prix de vente ? Ex. : 45M FCFA*; accepted answers include *150 000* (no currency), *150 000 FCFA* (tenant
+  currency) and *150K FCFA* (compact), and *45 000 000*, *45 000 000 FCFA* or *45M FCFA* for a sale; the bot
+  stores the amount in the tenant's currency; deposit and advance ask *Combien de mois ? (0 pour aucun / aucune)*
+  — months, not amounts.
+- Availability: *Quand le bien est-il disponible ?* with *Maintenant*, *1 mois*, *3 mois* and *Autre date*; the
+  relative choices resolve in the tenant's time zone to *Disponible à partir du 18 déc. 2026.*, *… 18 janv.
+  2027.* and *… 18 mars 2027.*; *Autre date* asks *Quelle date ? Ex. : 15/01/2027* and confirms *Disponible à
+  partir du 15 janv. 2027.*; errors *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.* and
+  *Choisissez une date entre aujourd'hui et dans 12 mois.*; the recap shows *Disponible à partir du : 15 janv.
+  2027* (the resolved date in the tenant's format, even when a relative choice was tapped).
+- Photos: *Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.*; *Aucune photo
+  ajoutée. Vous pourrez en ajouter dans Partner Central.*; *2 photos sur 20 enregistrées. Envoyez d'autres photos ou
+  continuez.*; *Photo refusée : envoyez une image de 5 Mo au plus, ou passez.*; *Vous avez atteint la limite de 20
+  photos. Continuez ; vous pourrez compléter dans Partner Central.*
+- Recap, correction and outcomes: *En appuyant sur Confirmer, vous attestez :*; *Que voulez-vous modifier ?* +
+  *Retour au récapitulatif*; *Nouveau loyer mensuel ? Actuel : 150K FCFA* / *Loyer mis à jour.*; *Mandat créé.* /
+  *Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour
+  vérification.*; *L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un
+  instant.* / *Réessayer*; *Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été
+  créé. Envoyez /ajouter ou Ajouter un bien pour recommencer.*; *Le service est indisponible pour le moment. Votre
+  réponse n'a pas été enregistrée ; renvoyez-la dans un instant.*
+- Position: the selection lists **all** the agent's draft listings (*Choisissez le bien parmi tous vos biens en
+  brouillon :*), positioned ones included and replaceable; listing choices name the mandate as PRD §9 decision 17
+  requires, with compact prices — *Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois —
+  position non enregistrée*; *Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois — position
+  non enregistrée*; *Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — position enregistrée*. The
+  single-listing body is *Un seul bien en brouillon — Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K
+  FCFA / mois (position non enregistrée).* The pin requests and confirmations repeat the chosen listing:
+  *Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée). Envoyez la
+  position du bien : pièce jointe › Position.*; *Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA
+  / mois (position non enregistrée). Envoyez la position du bien : pièce jointe › Position.*; *Maison, Bonapriso ·
+  mandat n° 197 · Mireille Ebongue · 45M FCFA (position enregistrée). Envoyez la nouvelle position du bien : elle
+  remplacera la position enregistrée.*; *Position du bien enregistrée pour Appartement, Bastos · mandat n° 203 ·
+  Étienne Nkoulou · 150K FCFA / mois.*; *Position du bien enregistrée pour Appartement, Bastos · mandat n° 208 ·
+  Chantal Mbarga · 175K FCFA / mois.*; *Position du bien remplacée pour Maison, Bonapriso · mandat n° 197 ·
+  Mireille Ebongue · 45M FCFA.*; *Position · 3.8925, 11.5114*; *La position est hors du quartier : elle est
+  enregistrée telle quelle et signalée à la vérification.*; *Aucune position n'a été enregistrée. Sélectionnez
+  d'abord un bien avec Capturer la position d'un bien.*; *La position n'a pas pu être enregistrée. Renvoyez la
+  position du bien pour réessayer.*; *Sélection annulée. Aucune position n'a été modifiée. Envoyez /position pour
+  recommencer.*; *La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez /position pour
+  recommencer.*; *Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans Partner
+  Central.*; *Ouvrir Partner Central*. The user's choice is echoed as *Appartement, Bastos · mandat n° 203* (or
+  208, or *Maison, Bonapriso · mandat n° 197*) — the short identity a tap carries.
+
+## Sample data (synthetic — PRIV-19)
+
+No real person, owner, e-mail, phone number, property or map. E-mails use the reserved `.test` TLD; phone numbers
+use an obviously reserved `6 90 00 00 xx` pattern; photos and maps are authored placeholder SVGs.
+
+| Item | Values |
+| --- | --- |
+| Agent (linked, KYC-verified) | **Aïcha Tchoumi** (synthetic); registered city **Yaoundé**; covered neighbourhoods **Bastos, Biyem-Assi, Nlongkak** (3). Group sample: *Agence Bonanjo*, 4 members, sender *Aïcha T.* |
+| Tenant formatting | FCFA, `dd MMM yyyy` → **15 janv. 2027**; conversation prices in the tenant's compact K/M/G form through `TenantFormatter.compactMoney` → **150K FCFA / mois**, **175K FCFA / mois**, **45M FCFA**, **165K FCFA / mois** (French decimal comma: 152,5K FCFA, 1,25M FCFA, 1,5G FCFA); full digits never shown in chat; price entry accepts the currency optionally in the tenant currency (*150 000*, *150 000 FCFA*, *150K FCFA*, *45 000 000*, *45 000 000 FCFA*, *45M FCFA*) and refuses a foreign currency (*150 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*); coordinates with a dot as on the existing Partner Central listing prototype |
+| Rental — inside registered city | **Appartement, Bastos** (Yaoundé) · Location · Appartement · 3 pièces, 2 salles de bain, 120 m² · loyer **150K FCFA / mois** (entered *150 000* without currency, or *150 000 FCFA*, or *150K FCFA*) · dépôt de garantie 2 mois · avance 1 mois · durée du bail 12 mois · disponible le **15 janv. 2027** (entered via *Autre date* `15/01/2027`; *Maintenant* on 18 déc. 2026 → `18 déc. 2026`, *1 mois* → `18 janv. 2027`, *3 mois* → `18 mars 2027`) · 2 placeholder photos (`photo-1.svg` séjour, `photo-2.svg` cuisine) · owner **Étienne Nkoulou**, `etienne.nkoulou@exemple.test`, `+237 6 90 00 00 42`. Edited-answer sample: rent **165K FCFA / mois**. |
+| Sale — outside registered city | **Maison, Bonapriso** (Douala) · Vente · Maison · key facts skipped (*Non renseignées*) · no photos (*Aucune*) · prix de vente **45M FCFA** (entered *45 000 000* without currency, or *45 000 000 FCFA*, or *45M FCFA*) · owner **Mireille Ebongue**, `mireille.ebongue@exemple.test`, `+237 6 90 00 01 17`. |
+| Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée**. **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position). The selection lists **all** the agent's draft listings, whatever their origin; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
+| Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
+| Seeds | Cities and neighbourhoods are from the tenant seed (`refdata/neighbourhood/CM.csv`): Yaoundé (81), Douala (117), Bamenda, Bafoussam, Kribi; Yaoundé names include Bastos, Biyem-Assi, Nlongkak, Ekounou, Ekié, Ekoudou, Ekoumdoum, Anguissa, Awae, Biteng, Briqueterie, Carrière; Douala names include Akwa, Bonanjo, Bonapriso, Bonamoussadi, Deïdo. |
+
+**Handoff links in the static prototype** point to the existing standing prototype pages (production uses the
+tenant's `partnerCentralUrl`): *Voir le mandat* → `../../../prototype/partner-central/v2/mandate.html?id=203`;
+*Vérifier mon identité* → `…/v2/kyc.html`; *Ouvrir Partner Central* (unlinked) → `…/v2/telegram.html`; Partner
+Central position fallback → `…/v2/listing/position.html?id=706`; the private-chat button links to
+`https://t.me/ndopify_bot` (synthetic bot handle).
+
+## UX-4 — Critique record
+
+**Tooling.** `impeccable context` ran on the PRD folder; `impeccable detect` ran on `index.html`, `onboarding.html`,
+`position.html` and `assets/css/chat.css`. The detector reports that element-level rules (tiny-text, low-contrast,
+etc.) need a parsed page and did not run this way, so those were checked by hand against the token table.
+
+**Detector findings on the final files.**
+
+| Finding | Files | Disposition |
+| --- | --- | --- |
+| `overused-font` — Montserrat | all three pages | **Stands:** Montserrat is DESIGN.md's body face, as on every shipped Ndopify page. |
+| `em-dash-overuse` (advisory: 55 / 71 / 20) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; copy follows PRD-004 §6/§7 and the house punctuation. Advisory only. |
+| `flat-type-hierarchy` (earlier run) | onboarding, position | **Fixed:** the state-index title went from `--step-h4` to `--step-h3` and group headings from `--step-hint` to `--step-body`; absent from the final run. |
+
+**Renders at 390, 768 and 1440 px.** No browser engine could start in this sandbox: Playwright's Chrome,
+Chrome for Testing, Chromium headless shell, WebKit and Firefox all abort before opening a page (Chromium fails at
+`MachPortRendezvousServer` bootstrap; WebKit aborts; Firefox exits with `SIGABRT`), `qlmanage` and Safari are
+unavailable and there is no display for `screencapture`; `bir doctor` reports only kit/skill checks. To avoid
+reviewing the CSS unrendered, each checked state was laid out with **WeasyPrint 70** (a real CSS layout/render engine,
+no JavaScript) at 390, 768 and 1440 px — all states present at the time of that pass at 390 px, and default plus
+representative states of both screens and the hub at 768 and 1440 px — with the page's `hidden` attribute lifted
+for the chosen state and the stylesheet breakpoints evaluated for the target width. The states added after the
+approver's review — similar listings (`pin-request-similar`, `saved-similar`), currency entry
+(`rent-no-currency`, `rent-foreign-currency`, `sale-price-no-currency`) and availability choices
+(`availability-now`, `availability-one-month`, `availability-three-months`, `availability-other`,
+`availability-other-date`, `availability-bad-format`, `availability-out-of-range`) — reuse the reviewed
+`pin-request`, `saved`, `rent`, `sale-price` and `availability` layouts; their longer labels use the existing
+`.keys .btn` wrapping (`white-space: normal; overflow-wrap: anywhere`), so no new style was introduced.
+WeasyPrint has no full flex fidelity and does not load the Google Fonts stylesheet, so the renders show the
+declared fallbacks; the reviewer should still glance at 390 px and the JavaScript state switch in a real
+browser.
+
+Fixed from those renders:
+
+- mobile header wrapped its links into several rows and pushed the logo off the hub at 390 px → the flow-switch
+  links are hidden below 768 px, links never wrap, and gaps tighten on phones (header is one row with the logo at
+  390 px on the hub and both screens);
+- a bot bubble was narrower than its inline keyboard → `.msg--has-keys` stretches the bubble to the keyboard's 88 %
+  column;
+- *dossier.pdf* wrapped mid-word in the file bubble → file name `nowrap`;
+- the recap field picker's two-column pills overlapped → paired rows (`keys__row`) with two equal pills per row and a
+  full-width *Retour au récapitulatif*;
+- the unlinked instructions were one dense paragraph → one paragraph per numbered step;
+- empty chat area in the two menu states had a stray day chip → removed;
+- side-by-side desktop layout (phone left, state index right from 960 px; state index below the phone at 390/768),
+  hub two columns from 768 px, one column at 390 px — all checked for wrapping inside the 390 px column.
+
+**Standing limitations.** White on `primary` is 4.12:1 (DESIGN.md documents the brand primary and hover; not
+"fixed" here). The 390 px render shows the state index after the phone; at 768 px the layout is a single centred
+column and the index follows; at 1440 px the phone and sticky state index sit side by side. No horizontal scroll path
+is designed in: bubbles, pills, code and long e-mails wrap (`overflow-wrap: anywhere`), media are capped at 100 %,
+and no fixed width exceeds 14.5 rem.
+
+## UX-5 — Walkthrough personas
+
+- **Jordan (confused first-timer).** Sees one short question per message, a progress line (`Étape 3 sur 8 ·
+  Quartier`) and an example wherever the format is not obvious (amount, area, date). Optional steps say *(optionnel)*
+  and offer *Passer*. The recap repeats every answer as entered and quotes the attestation before *Confirmer*;
+  *Modifier* opens a labelled picker instead of free-text editing. The map's Partner Central steppers use a
+  `role="progressbar"`; in a text channel there is no stepper to label — the progress is text inside the bot message,
+  read in order by the screen reader.
+- **Sam (keyboard / screen reader).** Each state is a `<section>` with a visible `<h2>` caption naming the state;
+  the transcript is an ordered list; every action is a real anchor (focus ring from `.focus-visible`, ≥ 44 px
+  target); static choices are plain text, not fake controls; the composer and phone chrome are decorative
+  (`aria-hidden`). Status and errors are written in words (*position enregistrée*, *Photo refusée*, *Ce champ est
+  obligatoire.*). The header menu and state-index links are ordinary links.
+- **Casey (distracted mobile user).** One 390 px column, one primary pill per message at most, actions full width
+  within thumb reach, no hover-only affordance. Leaving mid-flow keeps the draft; coming back offers *Reprendre*;
+  `/annuler` or expiry says exactly what was lost and offers the restart. A failed confirmation keeps the answers
+  and offers *Réessayer*. On site, choosing the listing is an explicit first step, so a stray pin can never land on a
+  property by accident.
+
+## Assumptions and questions for the approver
+
+1. **DS-2 — chat chrome is channel representation.** The Telegram frame (phone bar, bubbles, inline keyboard layout,
+   bot menu sheet, location bubble, decorative composer) is not a Ndopify product component; it applies the design
+   tokens and the shipped pill button to the channel UI. No new Ndopify component or variant is proposed. Confirm
+   this reading of the design system for a messaging surface.
+2. **Authored microcopy** listed under *Copy*: confirm the wording, in particular *Reprendre / Recommencer*, the
+   neighbourhood no-match sentence mirroring the city sentence, the position messages (replaced, outside the
+   neighbourhood, save failed, cancelled, expired) and the `unavailable` state sentence.
+3. **Step numbering** stays `Étape X sur 8` for every sub-question inside a numbered step (e.g. step 5 asks *Loyer*,
+   *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à partir du* one at a time, still step 5; the
+   availability choice and an *Autre date* entry stay Étape 5, then the next question is Étape 6). Say if you
+   prefer sub-steps such as 5a/5b.
+4. **Sale branch excerpt.** `sale-price` shows the Vente branch at the *Prix de vente* question as an excerpt after
+   *Vente*; type, city, neighbourhood, key facts and owner questions share the Location states' wording. In
+   `recap-sale`, *Modifier* is a static pill because the sale picker has no rental terms; the rental recap carries
+   the full picker and the edited-answer round trip.
+5. **`unavailable`** is assumed to be a failed save of an answer (service unavailable, answer not stored, retry);
+   adjust the wording or drop it if the intended meaning of the screen table's *unavailable* differs.
+6. **Partner Central handoff links** use the standing v2 prototype's sample mandate (203), KYC, Telegram and GPS
+   pages as stand-ins; production uses the tenant's own URLs and the created mandate id.
+7. **"Voir le mandat"** hands off to the mandate page, not the listing (PRD decision 6); no listing URL is shown in
+   the chat.
+8. **No message or notification to the owner**: the owner exists only as fields entered by the agent and shown in
+   the recap; the prototype includes no owner-facing state.

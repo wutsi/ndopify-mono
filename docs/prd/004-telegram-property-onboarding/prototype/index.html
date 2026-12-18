@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajouter un bien par messagerie — prototype PRD-004</title>
+  <meta name="description" content="Prototype statique de PRD-004 : conversation du bot Ndopify pour ajouter un bien par messagerie (Telegram) et capturer la position d'un bien plus tard.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/images/icon.png" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/partner-central.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-header__brand" href="index.html">
+        <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+      </a>
+      <div class="site-header__side">
+        <a class="proto-link proto-link--flow" href="onboarding.html">Ajouter un bien</a>
+        <a class="proto-link proto-link--flow" href="position.html">Position</a>
+        <a class="proto-link" href="README.md">Note de conception</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="hub-page">
+      <div class="page-intro">
+        <h1>Ajouter un bien par messagerie</h1>
+        <p>Prototype statique de PRD-004 : la conversation du bot Ndopify dans Telegram pour enregistrer un
+          mandat existant depuis le téléphone, puis la capture de la position d'un bien plus tard, sur place.
+          Deux écrans : <a href="onboarding.html">Ajouter un bien</a> et <a href="position.html">Capturer la
+          position d'un bien</a>.</p>
+      </div>
+
+      <div class="hint">
+        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+        <div>
+          <p>Chaque écran s'ouvre sur son état par défaut, rendu en HTML et lisible sans JavaScript. Le lien
+            <code>?state=…</code> montre un autre état pré-rendu dans la même page ; le script ne fait que l'afficher.
+            En production, le bot rend la réponse qui correspond à l'état de la conversation.</p>
+          <p>Les données sont synthétiques (PRIV-19) : agent, propriétaires, e-mails, numéros WhatsApp, biens,
+            photos et positions de démonstration. Aucune personne ni donnée réelle. Les montants et dates suivent
+            les formats du tenant de démonstration.</p>
+          <p>La conversation n'utilise que les primitives du canal : texte, boutons (pastilles du design system),
+            liens et images. Le cadre du téléphone, les bulles et le composeur représentent Telegram ; le reste de
+            la page réutilise les composants Ndopify. À vérifier à 390, 768 et 1440 px.</p>
+        </div>
+      </div>
+
+      <div class="hub-grid">
+        <article class="card hub-card">
+          <h2>Ajouter un bien — accès et entrée</h2>
+          <p class="hub-note">Entrée par le menu <em>Ajouter un bien</em> ou <code>/ajouter</code> ; comptes liés et vérifiés seulement ; un brouillon se reprend ou s'efface ; expiration après 48 h.</p>
+          <ul class="hub-card__states">
+          <li><a href="onboarding.html?state=menu">Menu du bot</a> <code>menu</code></li>
+          <li><a href="onboarding.html?state=entry">Entrée — introduction et étape 1</a> <code>entry</code></li>
+          <li><a href="onboarding.html?state=unlinked">Non lié — instructions de liaison</a> <code>unlinked</code></li>
+          <li><a href="onboarding.html?state=unverified">Non vérifié — lien KYC</a> <code>unverified</code></li>
+          <li><a href="onboarding.html?state=group">Groupe — continuer en privé</a> <code>group</code></li>
+          <li><a href="onboarding.html?state=draft-exists">Brouillon existant — reprendre ou recommencer</a> <code>draft-exists</code></li>
+          <li><a href="onboarding.html?state=resumed">Brouillon repris — étape 4</a> <code>resumed</code></li>
+          <li><a href="onboarding.html?state=draft-discarded">Brouillon supprimé — nouveau départ</a> <code>draft-discarded</code></li>
+          <li><a href="onboarding.html?state=expired">Brouillon expiré</a> <code>expired</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Ajouter un bien — bien et localisation</h2>
+          <p class="hub-note">Une question à la fois : type de bien, ville (ville enregistrée présélectionnée), quartier depuis les données du tenant — secteur d'abord, <em>Autre quartier</em> ensuite, recherche par nom, aucun résultat, réponse hors liste.</p>
+          <ul class="hub-card__states">
+          <li><a href="onboarding.html?state=type">Type de bien — choix</a> <code>type</code></li>
+          <li><a href="onboarding.html?state=type-more">Autres types de bien</a> <code>type-more</code></li>
+          <li><a href="onboarding.html?state=city">Ville — Yaoundé présélectionnée</a> <code>city</code></li>
+          <li><a href="onboarding.html?state=city-list">Autre ville — liste</a> <code>city-list</code></li>
+          <li><a href="onboarding.html?state=city-no-match">Ville — aucun résultat</a> <code>city-no-match</code></li>
+          <li><a href="onboarding.html?state=neighbourhood">Quartier — secteur d'abord</a> <code>neighbourhood</code></li>
+          <li><a href="onboarding.html?state=neighbourhood-other">Autre quartier — liste longue</a> <code>neighbourhood-other</code></li>
+          <li><a href="onboarding.html?state=neighbourhood-search">Quartier — recherche</a> <code>neighbourhood-search</code></li>
+          <li><a href="onboarding.html?state=neighbourhood-no-match">Quartier — aucun résultat</a> <code>neighbourhood-no-match</code></li>
+          <li><a href="onboarding.html?state=neighbourhood-invalid">Quartier — réponse invalide</a> <code>neighbourhood-invalid</code></li>
+          <li><a href="onboarding.html?state=neighbourhood-other-city">Quartier — autre ville (Douala)</a> <code>neighbourhood-other-city</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Ajouter un bien — informations clés, prix et conditions</h2>
+          <p class="hub-note">Informations clés optionnelles, puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
+          <ul class="hub-card__states">
+          <li><a href="onboarding.html?state=facts">Informations clés — question</a> <code>facts</code></li>
+          <li><a href="onboarding.html?state=facts-skipped">Informations clés — Passer</a> <code>facts-skipped</code></li>
+          <li><a href="onboarding.html?state=rent">Loyer</a> <code>rent</code></li>
+          <li><a href="onboarding.html?state=rent-invalid">Loyer — réponse invalide</a> <code>rent-invalid</code></li>
+          <li><a href="onboarding.html?state=rent-no-currency">Loyer — montant sans devise accepté</a> <code>rent-no-currency</code></li>
+          <li><a href="onboarding.html?state=rent-foreign-currency">Loyer — devise étrangère refusée</a> <code>rent-foreign-currency</code></li>
+          <li><a href="onboarding.html?state=invalid-required">Champ obligatoire</a> <code>invalid-required</code></li>
+          <li><a href="onboarding.html?state=deposit">Dépôt de garantie</a> <code>deposit</code></li>
+          <li><a href="onboarding.html?state=advance">Avance</a> <code>advance</code></li>
+          <li><a href="onboarding.html?state=lease-term">Durée du bail</a> <code>lease-term</code></li>
+          <li><a href="onboarding.html?state=availability">Disponible à partir du — choix</a> <code>availability</code></li>
+          <li><a href="onboarding.html?state=availability-now">Disponible — Maintenant</a> <code>availability-now</code></li>
+          <li><a href="onboarding.html?state=availability-one-month">Disponible — 1 mois</a> <code>availability-one-month</code></li>
+          <li><a href="onboarding.html?state=availability-three-months">Disponible — 3 mois</a> <code>availability-three-months</code></li>
+          <li><a href="onboarding.html?state=availability-other">Disponible — Autre date (question)</a> <code>availability-other</code></li>
+          <li><a href="onboarding.html?state=availability-other-date">Disponible — Autre date acceptée</a> <code>availability-other-date</code></li>
+          <li><a href="onboarding.html?state=availability-bad-format">Disponible — format invalide</a> <code>availability-bad-format</code></li>
+          <li><a href="onboarding.html?state=availability-out-of-range">Disponible — date hors plage</a> <code>availability-out-of-range</code></li>
+          <li><a href="onboarding.html?state=sale-price">Vente — prix de vente</a> <code>sale-price</code></li>
+          <li><a href="onboarding.html?state=sale-price-no-currency">Vente — prix sans devise accepté</a> <code>sale-price-no-currency</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Ajouter un bien — propriétaire et photos</h2>
+          <p class="hub-note">Prénom, nom, e-mail et numéro WhatsApp du propriétaire ; photos optionnelles (images de 5 Mo au plus, 20 par annonce) : passées, envoyées, refusées ou à la limite.</p>
+          <ul class="hub-card__states">
+          <li><a href="onboarding.html?state=owner-firstname">Propriétaire — Prénom</a> <code>owner-firstname</code></li>
+          <li><a href="onboarding.html?state=owner-lastname">Propriétaire — Nom</a> <code>owner-lastname</code></li>
+          <li><a href="onboarding.html?state=owner-email">Propriétaire — E-mail</a> <code>owner-email</code></li>
+          <li><a href="onboarding.html?state=owner-email-invalid">E-mail — réponse invalide</a> <code>owner-email-invalid</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp">Propriétaire — Numéro WhatsApp</a> <code>owner-whatsapp</code></li>
+          <li><a href="onboarding.html?state=photos">Photos — question</a> <code>photos</code></li>
+          <li><a href="onboarding.html?state=photos-skipped">Photos — Passer</a> <code>photos-skipped</code></li>
+          <li><a href="onboarding.html?state=photos-attached">Photos — 2 envoyées</a> <code>photos-attached</code></li>
+          <li><a href="onboarding.html?state=photos-invalid">Photos — fichier refusé</a> <code>photos-invalid</code></li>
+          <li><a href="onboarding.html?state=photos-limit">Photos — limite atteinte</a> <code>photos-limit</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Ajouter un bien — récapitulatif, confirmation et sortie</h2>
+          <p class="hub-note">Récapitulatif complet et attestation, modification d'une réponse, échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
+          <ul class="hub-card__states">
+          <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
+          <li><a href="onboarding.html?state=recap-modify">Modifier une réponse</a> <code>recap-modify</code></li>
+          <li><a href="onboarding.html?state=recap-edited">Réponse modifiée (loyer)</a> <code>recap-edited</code></li>
+          <li><a href="onboarding.html?state=recap-sale">Récapitulatif — Vente (options passées)</a> <code>recap-sale</code></li>
+          <li><a href="onboarding.html?state=confirm-failed">Confirmation échouée</a> <code>confirm-failed</code></li>
+          <li><a href="onboarding.html?state=handoff">Confirmation et relais — Location</a> <code>handoff</code></li>
+          <li><a href="onboarding.html?state=handoff-sale">Confirmation et relais — Vente</a> <code>handoff-sale</code></li>
+          <li><a href="onboarding.html?state=cancelled">Annuler — /annuler</a> <code>cancelled</code></li>
+          <li><a href="onboarding.html?state=unavailable">Service indisponible</a> <code>unavailable</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Capturer la position — entrée et sélection</h2>
+          <p class="hub-note">Menu <em>Capturer la position d'un bien</em> ou <code>/position</code> : <strong>tous</strong> les biens en brouillon de l'agent (positionnés compris, marqués <em>position enregistrée</em> et remplaçables), identifiés par type, quartier, <em>mandat n°</em>, propriétaire et prix compact (deux appartements similaires à Bastos distingués), bien unique offert directement, aucune annonce en brouillon (seul cas de liste vide), canal sans capture.</p>
+          <ul class="hub-card__states">
+          <li><a href="position.html?state=menu">Menu du bot</a> <code>menu</code></li>
+          <li><a href="position.html?state=entry">Entrée — /position, tous les biens en brouillon (similaires distingués)</a> <code>entry</code></li>
+          <li><a href="position.html?state=one-listing">Un seul bien — offre directe</a> <code>one-listing</code></li>
+          <li><a href="position.html?state=no-eligible">Aucune annonce en brouillon</a> <code>no-eligible</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Capturer la position — demande et capture</h2>
+          <p class="hub-note">Demande de position pour le bien choisi, position enregistrée, position hors quartier conservée telle quelle, remplacement de la position.</p>
+          <ul class="hub-card__states">
+          <li><a href="position.html?state=pin-request">Demande de position</a> <code>pin-request</code></li>
+          <li><a href="position.html?state=pin-request-similar">Demande de position — bien similaire</a> <code>pin-request-similar</code></li>
+          <li><a href="position.html?state=pin-request-replace">Demande de nouvelle position</a> <code>pin-request-replace</code></li>
+          <li><a href="position.html?state=saved">Position enregistrée</a> <code>saved</code></li>
+          <li><a href="position.html?state=saved-similar">Position enregistrée — bien similaire</a> <code>saved-similar</code></li>
+          <li><a href="position.html?state=saved-outside">Position hors quartier (conservée)</a> <code>saved-outside</code></li>
+          <li><a href="position.html?state=replaced">Position remplacée</a> <code>replaced</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Capturer la position — cas particuliers et sortie</h2>
+          <p class="hub-note">Position envoyée sans bien choisi (attachée à rien), échec d'enregistrement, annulation par <code>/annuler</code>, sélection expirée après 48 h, canal sans capture (commande et menu).</p>
+          <ul class="hub-card__states">
+          <li><a href="position.html?state=unsolicited-pin">Position sans bien choisi</a> <code>unsolicited-pin</code></li>
+          <li><a href="position.html?state=save-failed">Échec d'enregistrement</a> <code>save-failed</code></li>
+          <li><a href="position.html?state=cancelled">Sélection annulée</a> <code>cancelled</code></li>
+          <li><a href="position.html?state=expired">Sélection expirée</a> <code>expired</code></li>
+          <li><a href="position.html?state=unsupported">Canal sans position — commande</a> <code>unsupported</code></li>
+          <li><a href="position.html?state=unsupported-menu">Canal sans position — menu</a> <code>unsupported-menu</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Points d'entrée et preuves</h2>
+          <p class="hub-note">Écrans par défaut, note de conception et pages Partner Central existantes vers
+            lesquelles le bot renvoie.</p>
+          <ul class="hub-card__states">
+            <li><a href="onboarding.html">Ajouter un bien — état par défaut : entrée par /ajouter</a></li>
+            <li><a href="position.html">Capturer la position d'un bien — état par défaut : /position</a></li>
+            <li><a href="README.md">Note de conception : parcours, états, données, critique (UX-1 à UX-5)</a></li>
+            <li><a href="../../../prototype/partner-central/v2/mandate.html?id=203">Voir le mandat — page mandat de Partner Central (relais)</a></li>
+            <li><a href="../../../prototype/partner-central/v2/kyc.html">Vérification d'identité — KYC de Partner Central (compte non vérifié)</a></li>
+            <li><a href="../../../prototype/partner-central/v2/telegram.html">Connecter Telegram — Partner Central (compte non lié)</a></li>
+            <li><a href="../../../prototype/partner-central/v2/listing/position.html?id=706">Position GPS — Partner Central (repli et complément)</a></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="proto-footer">
+    <div class="proto-footer__inner">
+      <p>Prototype PRD-004 · Bot Ndopify · données synthétiques</p>
+      <p><a href="README.md">Note de conception</a></p>
+    </div>
+  </footer>
+</body>
+</html>

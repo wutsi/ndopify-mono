@@ -1,0 +1,2182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajouter un bien par messagerie — prototype PRD-004</title>
+  <meta name="description" content="Prototype statique PRD-004 : conversation du bot Ndopify pour ajouter un bien (Location ou Vente) par messagerie.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/images/icon.png" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/partner-central.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+  <script src="assets/js/prototype.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-header__brand" href="index.html">
+        <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+      </a>
+      <div class="site-header__side">
+        <a class="proto-link" href="index.html">Hub</a>
+        <a class="proto-link proto-link--flow" href="onboarding.html" aria-current="page">Ajouter un bien</a>
+        <a class="proto-link proto-link--flow" href="position.html">Position</a>
+        <a class="proto-link" href="README.md">Note de conception</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="proto-wrap">
+      <div class="page-intro">
+        <h1>Ajouter un bien</h1>
+        <p>Conversation du bot Ndopify dans Telegram : enregistrer un mandat de location ou de vente pour un bien
+          que l'agent gère déjà. Chaque état est pré-rendu ; le lien <code>?state=…</code> en affiche un, et l'état
+          par défaut reste lisible sans JavaScript. Données synthétiques.</p>
+      </div>
+
+      <div class="proto-layout">
+        <div class="proto-stage">
+<section class="state" data-screen-state="menu" aria-labelledby="menu-title" data-state-label="Menu du bot" data-title="Menu du bot — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="menu-title"><span>Menu du bot</span> <code>menu</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+
+  </ol>
+<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/ajouter</span></a></li><li><a class="menu-item" href="position.html?state=entry"><span class="menu-item__name">Capturer la position d'un bien</span><span class="menu-item__cmd">/position</span></a></li></ul></div>
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="entry" data-default aria-labelledby="entry-title" data-state-label="Entrée par /ajouter — introduction et étape 1" data-title="Entrée par /ajouter — introduction et étape 1 — Ajouter un bien par messagerie (prototype PRD-004)">
+  <h2 class="state__caption" id="entry-title"><span>Entrée par /ajouter — introduction et étape 1</span> <code>entry</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/ajouter</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Ajouter un bien</p>
+<p>Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.</p><p>Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 1 sur 8 · Transaction</p>
+<p>Location ou vente ?</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=type">Location</a>
+<a class="btn btn--secondary" href="?state=sale-price">Vente</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="unlinked" aria-labelledby="unlinked-title" data-state-label="Compte Telegram non lié — instructions de liaison" data-title="Compte Telegram non lié — instructions de liaison — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="unlinked-title"><span>Compte Telegram non lié — instructions de liaison</span> <code>unlinked</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/ajouter</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Ajouter un bien est réservé aux comptes agents liés à Ndopify.</p><p>Pour lier ce compte :</p><p>1. Dans votre espace agent, ouvrez la page Telegram et demandez votre lien.</p><p>2. Ouvrez le lien reçu par e-mail depuis l'appareil où Telegram est installé.</p><p>3. Appuyez sur Démarrer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/telegram.html">Ouvrir Partner Central</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="unverified" aria-labelledby="unverified-title" data-state-label="Compte agent non vérifié — lien KYC" data-title="Compte agent non vérifié — lien KYC — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="unverified-title"><span>Compte agent non vérifié — lien KYC</span> <code>unverified</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/ajouter</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Votre compte agent doit être vérifié pour ajouter un bien.</p><p>Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/kyc.html">Vérifier mon identité</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="group" aria-labelledby="group-title" data-state-label="Conversation de groupe refusée — continuer en privé" data-title="Conversation de groupe refusée — continuer en privé — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="group-title"><span>Conversation de groupe refusée — continuer en privé</span> <code>group</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Agence Bonanjo</p>
+      <p class="phone__status">Groupe · 4 membres</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation du groupe Agence Bonanjo">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<p class="msg__sender">Aïcha T.</p>
+<div class="msg__bubble"><p>/ajouter</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<p class="msg__sender">Ndopify</p>
+<div class="msg__bubble"><p>Ajouter un bien se fait en conversation privée avec le bot. Ouvrez une discussion privée pour continuer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="https://t.me/ndopify_bot">Ouvrir la discussion privée</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="draft-exists" aria-labelledby="draft-exists-title" data-state-label="Brouillon existant — reprendre ou recommencer" data-title="Brouillon existant — reprendre ou recommencer — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="draft-exists-title"><span>Brouillon existant — reprendre ou recommencer</span> <code>draft-exists</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/ajouter</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Brouillon en cours</p>
+<p>Vous avez un brouillon en cours :</p><p>Location · Appartement · Yaoundé — Bastos (étape 4 sur 8).</p><p>Reprendre ou recommencer ? Recommencer efface ce brouillon.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=resumed">Reprendre</a>
+<a class="btn btn--outline" href="?state=draft-discarded">Recommencer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="resumed" aria-labelledby="resumed-title" data-state-label="Brouillon repris — étape interrompue" data-title="Brouillon repris — étape interrompue — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="resumed-title"><span>Brouillon repris — étape interrompue</span> <code>resumed</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Reprendre</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p>Reprenons : Location · Appartement · Yaoundé — Bastos.</p><p>Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=facts-skipped">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="draft-discarded" aria-labelledby="draft-discarded-title" data-state-label="Brouillon supprimé — nouveau départ" data-title="Brouillon supprimé — nouveau départ — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="draft-discarded-title"><span>Brouillon supprimé — nouveau départ</span> <code>draft-discarded</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Recommencer</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Brouillon supprimé. Aucun mandat n'a été créé.</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 1 sur 8 · Transaction</p>
+<p>Location ou vente ?</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=type">Location</a>
+<a class="btn btn--secondary" href="?state=sale-price">Vente</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="expired" aria-labelledby="expired-title" data-state-label="Brouillon expiré après 48 h" data-title="Brouillon expiré après 48 h — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="expired-title"><span>Brouillon expiré après 48 h</span> <code>expired</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Il y a 4 jours</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p>Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²</p></div>
+</li>
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>3 pièces, 2 salles de bain, 120 m²</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Ce brouillon a expiré. Envoyez Ajouter un bien pour recommencer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=entry">Ajouter un bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="type" aria-labelledby="type-title" data-state-label="Type de bien" data-title="Type de bien — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="type-title"><span>Type de bien</span> <code>type</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Location</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 2 sur 8 · Type de bien</p>
+<p>Quel type de bien ?</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=city">Appartement</a>
+<span class="btn btn--secondary">Maison</span>
+<span class="btn btn--secondary">Villa</span>
+<span class="btn btn--secondary">Studio</span>
+<span class="btn btn--secondary">Terrain</span>
+<a class="btn btn--outline" href="?state=type-more">Autre type</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="type-more" aria-labelledby="type-more-title" data-state-label="Type de bien — autres types" data-title="Type de bien — autres types — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="type-more-title"><span>Type de bien — autres types</span> <code>type-more</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Autre type</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 2 sur 8 · Type de bien</p>
+<p>Autres types de bien :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Chambre</span>
+<span class="btn btn--secondary">Duplex</span>
+<span class="btn btn--secondary">Immeuble</span>
+<span class="btn btn--secondary">Local commercial</span>
+<span class="btn btn--secondary">Bureau</span>
+<span class="btn btn--secondary">Entrepôt</span>
+<a class="btn btn--outline" href="?state=type">Retour</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="city" aria-labelledby="city-title" data-state-label="Ville — ville enregistrée présélectionnée" data-title="Ville — ville enregistrée présélectionnée — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="city-title"><span>Ville — ville enregistrée présélectionnée</span> <code>city</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Appartement</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Ville</p>
+<p>Votre ville enregistrée est Yaoundé. On continue à Yaoundé ?</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=neighbourhood">Yaoundé</a>
+<a class="btn btn--outline" href="?state=city-list">Autre ville</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="city-list" aria-labelledby="city-list-title" data-state-label="Ville — autre ville" data-title="Ville — autre ville — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="city-list-title"><span>Ville — autre ville</span> <code>city-list</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Autre ville</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Ville</p>
+<p>Choisissez la ville. Écrivez son nom ou choisissez dans la liste :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=neighbourhood">Yaoundé</a>
+<a class="btn btn--secondary" href="?state=neighbourhood-other-city">Douala</a>
+<span class="btn btn--secondary">Bamenda</span>
+<span class="btn btn--secondary">Bafoussam</span>
+<span class="btn btn--secondary">Kribi</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="city-no-match" aria-labelledby="city-no-match-title" data-state-label="Ville — aucun résultat" data-title="Ville — aucun résultat — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="city-no-match-title"><span>Ville — aucun résultat</span> <code>city-no-match</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Ville</p>
+<p>Choisissez la ville. Écrivez son nom ou choisissez dans la liste :</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Garoua</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Aucune ville ne correspond. Essayez un autre nom.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="neighbourhood" aria-labelledby="neighbourhood-title" data-state-label="Quartier — quartiers du secteur d'abord" data-title="Quartier — quartiers du secteur d'abord — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="neighbourhood-title"><span>Quartier — quartiers du secteur d'abord</span> <code>neighbourhood</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Yaoundé</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Quartier</p>
+<p>Votre secteur à Yaoundé :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=facts">Bastos</a>
+<span class="btn btn--secondary">Biyem-Assi</span>
+<span class="btn btn--secondary">Nlongkak</span>
+<a class="btn btn--outline" href="?state=neighbourhood-other">Autre quartier</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="neighbourhood-other" aria-labelledby="neighbourhood-other-title" data-state-label="Quartier — Autre quartier (tous les quartiers)" data-title="Quartier — Autre quartier (tous les quartiers) — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="neighbourhood-other-title"><span>Quartier — Autre quartier (tous les quartiers)</span> <code>neighbourhood-other</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Autre quartier</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Quartier</p>
+<p>Tous les quartiers de Yaoundé (81). Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Anguissa</span>
+<span class="btn btn--secondary">Awae</span>
+<span class="btn btn--secondary">Biteng</span>
+<span class="btn btn--secondary">Briqueterie</span>
+<span class="btn btn--secondary">Carrière</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="neighbourhood-search" aria-labelledby="neighbourhood-search-title" data-state-label="Quartier — recherche par nom" data-title="Quartier — recherche par nom — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="neighbourhood-search-title"><span>Quartier — recherche par nom</span> <code>neighbourhood-search</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>ek</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Quartier</p>
+<p>Quartiers de Yaoundé pour « ek » :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Ekié</span>
+<span class="btn btn--secondary">Ekoudou</span>
+<span class="btn btn--secondary">Ekounou</span>
+<span class="btn btn--secondary">Ekoumdoum</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="neighbourhood-no-match" aria-labelledby="neighbourhood-no-match-title" data-state-label="Quartier — aucun résultat" data-title="Quartier — aucun résultat — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="neighbourhood-no-match-title"><span>Quartier — aucun résultat</span> <code>neighbourhood-no-match</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Bonapriso</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Aucun quartier ne correspond. Essayez un autre nom.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="neighbourhood-invalid" aria-labelledby="neighbourhood-invalid-title" data-state-label="Quartier — réponse hors liste" data-title="Quartier — réponse hors liste — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="neighbourhood-invalid-title"><span>Quartier — réponse hors liste</span> <code>neighbourhood-invalid</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Akwa</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Choisissez un quartier dans la liste, ou Autre quartier pour tous les quartiers de Yaoundé.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=facts">Bastos</a>
+<span class="btn btn--secondary">Biyem-Assi</span>
+<span class="btn btn--secondary">Nlongkak</span>
+<a class="btn btn--outline" href="?state=neighbourhood-other">Autre quartier</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="neighbourhood-other-city" aria-labelledby="neighbourhood-other-city-title" data-state-label="Quartier — autre ville (Douala)" data-title="Quartier — autre ville (Douala) — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="neighbourhood-other-city-title"><span>Quartier — autre ville (Douala)</span> <code>neighbourhood-other-city</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Douala</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Quartier</p>
+<p>Choisissez le quartier à Douala (117 quartiers). Écrivez son nom ou choisissez dans la liste :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Akwa</span>
+<span class="btn btn--secondary">Bonanjo</span>
+<span class="btn btn--secondary">Bonapriso</span>
+<span class="btn btn--secondary">Bonamoussadi</span>
+<span class="btn btn--secondary">Deïdo</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="facts" aria-labelledby="facts-title" data-state-label="Informations clés (optionnel)" data-title="Informations clés (optionnel) — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="facts-title"><span>Informations clés (optionnel)</span> <code>facts</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Bastos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p>Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=facts-skipped">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="facts-skipped" aria-labelledby="facts-skipped-title" data-state-label="Informations clés passées" data-title="Informations clés passées — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="facts-skipped-title"><span>Informations clés passées</span> <code>facts-skipped</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Passer</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
+<p>Quel est le loyer mensuel ? Ex. : 150K FCFA</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="rent" aria-labelledby="rent-title" data-state-label="Loyer" data-title="Loyer — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="rent-title"><span>Loyer</span> <code>rent</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>3 pièces, 2 salles de bain, 120 m²</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
+<p>Quel est le loyer mensuel ? Ex. : 150K FCFA</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="rent-invalid" aria-labelledby="rent-invalid-title" data-state-label="Loyer — réponse invalide" data-title="Loyer — réponse invalide — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="rent-invalid-title"><span>Loyer — réponse invalide</span> <code>rent-invalid</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
+<p>Quel est le loyer mensuel ? Ex. : 150K FCFA</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>150 mille</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Indiquez un loyer en chiffres, par exemple 150K FCFA.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="rent-no-currency" aria-labelledby="rent-no-currency-title" data-state-label="Loyer — montant sans devise accepté" data-title="Loyer — montant sans devise accepté — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="rent-no-currency-title"><span>Loyer — montant sans devise accepté</span> <code>rent-no-currency</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
+<p>Quel est le loyer mensuel ? Ex. : 150K FCFA</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>150 000</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Dépôt de garantie</p>
+<p>Combien de mois ? (0 pour aucun)</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="rent-foreign-currency" aria-labelledby="rent-foreign-currency-title" data-state-label="Loyer — devise étrangère refusée" data-title="Loyer — devise étrangère refusée — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="rent-foreign-currency-title"><span>Loyer — devise étrangère refusée</span> <code>rent-foreign-currency</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
+<p>Quel est le loyer mensuel ? Ex. : 150K FCFA</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>150 000 EUR</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Indiquez le montant en FCFA, ou sans devise.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="invalid-required" aria-labelledby="invalid-required-title" data-state-label="Champ obligatoire — réponse vide" data-title="Champ obligatoire — réponse vide — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="invalid-required-title"><span>Champ obligatoire — réponse vide</span> <code>invalid-required</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Prénom du propriétaire :</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--media"><div class="msg__photos msg__photos--single"><img src="assets/images/photo-1.svg" alt="Photo envoyée sans texte (démonstration)" width="400" height="300" loading="lazy"></div></div></li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Ce champ est obligatoire. Envoyez le prénom du propriétaire.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="deposit" aria-labelledby="deposit-title" data-state-label="Dépôt de garantie" data-title="Dépôt de garantie — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="deposit-title"><span>Dépôt de garantie</span> <code>deposit</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>150K FCFA</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Dépôt de garantie</p>
+<p>Combien de mois ? (0 pour aucun)</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="advance" aria-labelledby="advance-title" data-state-label="Avance" data-title="Avance — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="advance-title"><span>Avance</span> <code>advance</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>2 mois</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Avance</p>
+<p>Combien de mois ? (0 pour aucune)</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="lease-term" aria-labelledby="lease-term-title" data-state-label="Durée du bail" data-title="Durée du bail — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="lease-term-title"><span>Durée du bail</span> <code>lease-term</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>1 mois</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Durée du bail</p>
+<p>Combien de mois ? Ex. : 12 mois</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability" aria-labelledby="availability-title" data-state-label="Disponible à partir du" data-title="Disponible à partir du — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-title"><span>Disponible à partir du</span> <code>availability</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>12 mois</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quand le bien est-il disponible ?</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=availability-now">Maintenant</a>
+<a class="btn btn--secondary" href="?state=availability-one-month">1 mois</a>
+<a class="btn btn--secondary" href="?state=availability-three-months">3 mois</a>
+<a class="btn btn--secondary" href="?state=availability-other">Autre date</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-now" aria-labelledby="availability-now-title" data-state-label="Disponible maintenant" data-title="Disponible maintenant — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-now-title"><span>Disponible maintenant</span> <code>availability-now</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quand le bien est-il disponible ?</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Maintenant</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Disponible à partir du 18 déc. 2026.</p><p>Prénom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-one-month" aria-labelledby="availability-one-month-title" data-state-label="Disponible dans 1 mois" data-title="Disponible dans 1 mois — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-one-month-title"><span>Disponible dans 1 mois</span> <code>availability-one-month</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quand le bien est-il disponible ?</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>1 mois</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Disponible à partir du 18 janv. 2027.</p><p>Prénom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-three-months" aria-labelledby="availability-three-months-title" data-state-label="Disponible dans 3 mois" data-title="Disponible dans 3 mois — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-three-months-title"><span>Disponible dans 3 mois</span> <code>availability-three-months</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quand le bien est-il disponible ?</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>3 mois</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Disponible à partir du 18 mars 2027.</p><p>Prénom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-other" aria-labelledby="availability-other-title" data-state-label="Disponible — autre date (question)" data-title="Disponible — autre date (question) — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-other-title"><span>Disponible — autre date (question)</span> <code>availability-other</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quand le bien est-il disponible ?</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Autre date</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quelle date ? Ex. : 15/01/2027</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-other-date" aria-labelledby="availability-other-date-title" data-state-label="Disponible — autre date acceptée" data-title="Disponible — autre date acceptée — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-other-date-title"><span>Disponible — autre date acceptée</span> <code>availability-other-date</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quelle date ? Ex. : 15/01/2027</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>15/01/2027</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Disponible à partir du 15 janv. 2027.</p><p>Prénom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-bad-format" aria-labelledby="availability-bad-format-title" data-state-label="Disponible — format de date invalide" data-title="Disponible — format de date invalide — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-bad-format-title"><span>Disponible — format de date invalide</span> <code>availability-bad-format</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quelle date ? Ex. : 15/01/2027</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>15 janvier</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="availability-out-of-range" aria-labelledby="availability-out-of-range-title" data-state-label="Disponible — date hors de la plage" data-title="Disponible — date hors de la plage — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="availability-out-of-range-title"><span>Disponible — date hors de la plage</span> <code>availability-out-of-range</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Disponible à partir du</p>
+<p>Quelle date ? Ex. : 15/01/2027</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>15/01/2028</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Choisissez une date entre aujourd'hui et dans 12 mois.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="sale-price" aria-labelledby="sale-price-title" data-state-label="Vente — Prix de vente" data-title="Vente — Prix de vente — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="sale-price-title"><span>Vente — Prix de vente</span> <code>sale-price</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Vente</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Prix de vente</p>
+<p>Quel est le prix de vente ? Ex. : 45M FCFA</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="sale-price-no-currency" aria-labelledby="sale-price-no-currency-title" data-state-label="Vente — prix sans devise accepté" data-title="Vente — prix sans devise accepté — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="sale-price-no-currency-title"><span>Vente — prix sans devise accepté</span> <code>sale-price-no-currency</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Prix de vente</p>
+<p>Quel est le prix de vente ? Ex. : 45M FCFA</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>45 000 000</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Prénom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="owner-firstname" aria-labelledby="owner-firstname-title" data-state-label="Propriétaire — Prénom" data-title="Propriétaire — Prénom — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="owner-firstname-title"><span>Propriétaire — Prénom</span> <code>owner-firstname</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>15 janv. 2027</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Prénom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="owner-lastname" aria-labelledby="owner-lastname-title" data-state-label="Propriétaire — Nom" data-title="Propriétaire — Nom — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="owner-lastname-title"><span>Propriétaire — Nom</span> <code>owner-lastname</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Étienne</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Nom du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="owner-email" aria-labelledby="owner-email-title" data-state-label="Propriétaire — E-mail" data-title="Propriétaire — E-mail — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="owner-email-title"><span>Propriétaire — E-mail</span> <code>owner-email</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Nkoulou</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>E-mail du propriétaire :</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="owner-email-invalid" aria-labelledby="owner-email-invalid-title" data-state-label="Propriétaire — e-mail invalide" data-title="Propriétaire — e-mail invalide — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="owner-email-invalid-title"><span>Propriétaire — e-mail invalide</span> <code>owner-email-invalid</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>E-mail du propriétaire :</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>etienne.nkoulou@exemple</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Adresse e-mail invalide. Exemple : nom@exemple.test.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="owner-whatsapp" aria-labelledby="owner-whatsapp-title" data-state-label="Propriétaire — Numéro WhatsApp" data-title="Propriétaire — Numéro WhatsApp — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="owner-whatsapp-title"><span>Propriétaire — Numéro WhatsApp</span> <code>owner-whatsapp</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>etienne.nkoulou@exemple.test</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 6 sur 8 · Propriétaire</p>
+<p>Numéro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="photos" aria-labelledby="photos-title" data-state-label="Photos (optionnel) — question" data-title="Photos (optionnel) — question — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="photos-title"><span>Photos (optionnel) — question</span> <code>photos</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>+237 6 90 00 00 42</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 7 sur 8 · Photos (optionnel)</p>
+<p>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=photos-skipped">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="photos-skipped" aria-labelledby="photos-skipped-title" data-state-label="Photos passées" data-title="Photos passées — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="photos-skipped-title"><span>Photos passées</span> <code>photos-skipped</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 7 sur 8 · Photos (optionnel)</p>
+<p>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Passer</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Aucune photo ajoutée. Vous pourrez en ajouter dans Partner Central.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="photos-attached" aria-labelledby="photos-attached-title" data-state-label="Photos envoyées" data-title="Photos envoyées — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="photos-attached-title"><span>Photos envoyées</span> <code>photos-attached</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 7 sur 8 · Photos (optionnel)</p>
+<p>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--media"><div class="msg__photos"><img src="assets/images/photo-1.svg" alt="Photo de démonstration : séjour" width="400" height="300" loading="lazy"><img src="assets/images/photo-2.svg" alt="Photo de démonstration : cuisine" width="400" height="300" loading="lazy"></div></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>2 photos sur 20 enregistrées. Envoyez d'autres photos ou continuez.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=recap">Continuer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="photos-invalid" aria-labelledby="photos-invalid-title" data-state-label="Photo refusée" data-title="Photo refusée — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="photos-invalid-title"><span>Photo refusée</span> <code>photos-invalid</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 7 sur 8 · Photos (optionnel)</p>
+<p>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble"><div class="msg__file"><svg class="msg__file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><div><span class="msg__file-name">dossier.pdf</span><span class="msg__file-size">6,2 Mo</span></div></div></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Photo refusée : envoyez une image de 5 Mo au plus, ou passez.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=photos-skipped">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="photos-limit" aria-labelledby="photos-limit-title" data-state-label="Limite de 20 photos atteinte" data-title="Limite de 20 photos atteinte — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="photos-limit-title"><span>Limite de 20 photos atteinte</span> <code>photos-limit</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 7 sur 8 · Photos (optionnel)</p>
+<p>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--media"><div class="msg__photos msg__photos--single"><img src="assets/images/photo-1.svg" alt="Photo de démonstration : séjour" width="400" height="300" loading="lazy"></div></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Vous avez atteint la limite de 20 photos. Continuez ; vous pourrez compléter dans Partner Central.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=recap">Continuer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap" aria-labelledby="recap-title" data-state-label="Récapitulatif et attestation" data-title="Récapitulatif et attestation — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-title"><span>Récapitulatif et attestation</span> <code>recap</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p class="msg__label">Bien</p>
+<p><span class="msg__key">Transaction :</span> Location</p>
+<p><span class="msg__key">Type de bien :</span> Appartement</p>
+<p><span class="msg__key">Ville :</span> Yaoundé</p>
+<p><span class="msg__key">Quartier :</span> Bastos</p>
+<p><span class="msg__key">Pièces :</span> 3</p>
+<p><span class="msg__key">Salles de bain :</span> 2</p>
+<p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Loyer :</span> 150K FCFA / mois</p>
+<p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
+<p><span class="msg__key">Avance :</span> 1 mois</p>
+<p><span class="msg__key">Durée du bail :</span> 12 mois</p>
+<p><span class="msg__key">Disponible à partir du :</span> 15 janv. 2027</p>
+<p class="msg__label">Propriétaire</p>
+<p><span class="msg__key">Prénom :</span> Étienne</p>
+<p><span class="msg__key">Nom :</span> Nkoulou</p>
+<p><span class="msg__key">E-mail :</span> etienne.nkoulou@exemple.test</p>
+<p><span class="msg__key">Numéro WhatsApp :</span> +237 6 90 00 00 42</p>
+<p class="msg__label">Photos</p>
+<p><span class="msg__key">Photos :</span> 2 photos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>En appuyant sur Confirmer, vous attestez :</p><p>Je confirme avoir l'accord de mon client pour enregistrer ce mandat.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=handoff">Confirmer</a>
+<a class="btn btn--secondary" href="?state=recap-modify">Modifier</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-modify" aria-labelledby="recap-modify-title" data-state-label="Modifier une réponse" data-title="Modifier une réponse — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-modify-title"><span>Modifier une réponse</span> <code>recap-modify</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Modifier</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p>Que voulez-vous modifier ?</p></div>
+<div class="keys keys--grid" role="group" aria-label="Réponses possibles">
+<div class="keys__row"><span class="btn btn--secondary">Transaction</span><span class="btn btn--secondary">Type de bien</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Ville</span><a class="btn btn--secondary" href="?state=neighbourhood">Quartier</a></div>
+<div class="keys__row"><span class="btn btn--secondary">Informations clés</span><a class="btn btn--secondary" href="?state=recap-edited">Loyer</a></div>
+<div class="keys__row"><span class="btn btn--secondary">Dépôt de garantie</span><span class="btn btn--secondary">Avance</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Durée du bail</span><span class="btn btn--secondary">Disponible à partir du</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Propriétaire</span><span class="btn btn--secondary">Photos</span></div>
+<div class="keys__row"><a class="btn btn--outline keys__wide" href="?state=recap">Retour au récapitulatif</a></div>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-edited" aria-labelledby="recap-edited-title" data-state-label="Réponse modifiée — récapitulatif mis à jour" data-title="Réponse modifiée — récapitulatif mis à jour — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edited-title"><span>Réponse modifiée — récapitulatif mis à jour</span> <code>recap-edited</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
+<p>Nouveau loyer mensuel ? Actuel : 150K FCFA</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>165K FCFA</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Loyer mis à jour.</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p class="msg__label">Bien</p>
+<p><span class="msg__key">Transaction :</span> Location</p>
+<p><span class="msg__key">Type de bien :</span> Appartement</p>
+<p><span class="msg__key">Ville :</span> Yaoundé</p>
+<p><span class="msg__key">Quartier :</span> Bastos</p>
+<p><span class="msg__key">Pièces :</span> 3</p>
+<p><span class="msg__key">Salles de bain :</span> 2</p>
+<p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Loyer :</span> 165K FCFA / mois</p>
+<p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
+<p><span class="msg__key">Avance :</span> 1 mois</p>
+<p><span class="msg__key">Durée du bail :</span> 12 mois</p>
+<p><span class="msg__key">Disponible à partir du :</span> 15 janv. 2027</p>
+<p class="msg__label">Propriétaire</p>
+<p><span class="msg__key">Prénom :</span> Étienne</p>
+<p><span class="msg__key">Nom :</span> Nkoulou</p>
+<p><span class="msg__key">E-mail :</span> etienne.nkoulou@exemple.test</p>
+<p><span class="msg__key">Numéro WhatsApp :</span> +237 6 90 00 00 42</p>
+<p class="msg__label">Photos</p>
+<p><span class="msg__key">Photos :</span> 2 photos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>En appuyant sur Confirmer, vous attestez :</p><p>Je confirme avoir l'accord de mon client pour enregistrer ce mandat.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=handoff">Confirmer</a>
+<a class="btn btn--secondary" href="?state=recap-modify">Modifier</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-sale" aria-labelledby="recap-sale-title" data-state-label="Récapitulatif — Vente, options passées" data-title="Récapitulatif — Vente, options passées — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-sale-title"><span>Récapitulatif — Vente, options passées</span> <code>recap-sale</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p class="msg__label">Bien</p>
+<p><span class="msg__key">Transaction :</span> Vente</p>
+<p><span class="msg__key">Type de bien :</span> Maison</p>
+<p><span class="msg__key">Ville :</span> Douala</p>
+<p><span class="msg__key">Quartier :</span> Bonapriso</p>
+<p><span class="msg__key">Informations clés :</span> Non renseignées</p>
+<p><span class="msg__key">Prix de vente :</span> 45M FCFA</p>
+<p class="msg__label">Propriétaire</p>
+<p><span class="msg__key">Prénom :</span> Mireille</p>
+<p><span class="msg__key">Nom :</span> Ebongue</p>
+<p><span class="msg__key">E-mail :</span> mireille.ebongue@exemple.test</p>
+<p><span class="msg__key">Numéro WhatsApp :</span> +237 6 90 00 01 17</p>
+<p class="msg__label">Photos</p>
+<p><span class="msg__key">Photos :</span> Aucune</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>En appuyant sur Confirmer, vous attestez :</p><p>Je confirme avoir l'accord de mon client pour enregistrer ce mandat.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=handoff-sale">Confirmer</a>
+<span class="btn btn--secondary">Modifier</span>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="confirm-failed" aria-labelledby="confirm-failed-title" data-state-label="Confirmation échouée — réessayer" data-title="Confirmation échouée — réessayer — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="confirm-failed-title"><span>Confirmation échouée — réessayer</span> <code>confirm-failed</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Confirmer</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un instant.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=handoff">Réessayer</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="handoff" aria-labelledby="handoff-title" data-state-label="Confirmation et relais — Location" data-title="Confirmation et relais — Location — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="handoff-title"><span>Confirmation et relais — Location</span> <code>handoff</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Confirmer</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Mandat créé.</p><p>Appartement, Bastos · Location</p><p>Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.</p><p>Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/mandate.html?id=203">Voir le mandat</a>
+<a class="btn btn--secondary" href="?state=entry">Ajouter un autre bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="handoff-sale" aria-labelledby="handoff-sale-title" data-state-label="Confirmation et relais — Vente" data-title="Confirmation et relais — Vente — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="handoff-sale-title"><span>Confirmation et relais — Vente</span> <code>handoff-sale</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Confirmer</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Mandat créé.</p><p>Maison, Bonapriso · Vente</p><p>Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.</p><p>Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/mandate.html?id=203">Voir le mandat</a>
+<a class="btn btn--secondary" href="?state=entry">Ajouter un autre bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="cancelled" aria-labelledby="cancelled-title" data-state-label="/annuler — brouillon supprimé" data-title="/annuler — brouillon supprimé — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="cancelled-title"><span>/annuler — brouillon supprimé</span> <code>cancelled</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 7 sur 8 · Photos (optionnel)</p>
+<p>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/annuler</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.</p><p>Envoyez /ajouter ou Ajouter un bien pour recommencer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=entry">Ajouter un bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="unavailable" aria-labelledby="unavailable-title" data-state-label="Service indisponible" data-title="Service indisponible — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="unavailable-title"><span>Service indisponible</span> <code>unavailable</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Bastos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; renvoyez-la dans un instant.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=facts">Réessayer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+        </div>
+
+        <aside class="proto-aside" aria-label="États du prototype">
+          <nav class="state-index" aria-label="États de l'écran">
+            <h2 class="state-index__title">États</h2>
+<div class="state-index__group">
+  <h3>Accès et entrée</h3>
+  <ul class="state-index__list">
+<li><a href="?state=menu">Menu du bot</a></li>
+<li><a href="?state=entry">Entrée — introduction et étape 1</a></li>
+<li><a href="?state=unlinked">Non lié — instructions de liaison</a></li>
+<li><a href="?state=unverified">Non vérifié — lien KYC</a></li>
+<li><a href="?state=group">Groupe — continuer en privé</a></li>
+<li><a href="?state=draft-exists">Brouillon existant — reprendre ou recommencer</a></li>
+<li><a href="?state=resumed">Brouillon repris — étape 4</a></li>
+<li><a href="?state=draft-discarded">Brouillon supprimé — nouveau départ</a></li>
+<li><a href="?state=expired">Brouillon expiré</a></li>
+  </ul>
+</div>
+<div class="state-index__group">
+  <h3>Bien et localisation</h3>
+  <ul class="state-index__list">
+<li><a href="?state=type">Type de bien — choix</a></li>
+<li><a href="?state=type-more">Autres types de bien</a></li>
+<li><a href="?state=city">Ville — Yaoundé présélectionnée</a></li>
+<li><a href="?state=city-list">Autre ville — liste</a></li>
+<li><a href="?state=city-no-match">Ville — aucun résultat</a></li>
+<li><a href="?state=neighbourhood">Quartier — secteur d'abord</a></li>
+<li><a href="?state=neighbourhood-other">Autre quartier — liste longue</a></li>
+<li><a href="?state=neighbourhood-search">Quartier — recherche</a></li>
+<li><a href="?state=neighbourhood-no-match">Quartier — aucun résultat</a></li>
+<li><a href="?state=neighbourhood-invalid">Quartier — réponse invalide</a></li>
+<li><a href="?state=neighbourhood-other-city">Quartier — autre ville (Douala)</a></li>
+  </ul>
+</div>
+<div class="state-index__group">
+  <h3>Informations clés, prix et conditions</h3>
+  <ul class="state-index__list">
+<li><a href="?state=facts">Informations clés — question</a></li>
+<li><a href="?state=facts-skipped">Informations clés — Passer</a></li>
+<li><a href="?state=rent">Loyer</a></li>
+<li><a href="?state=rent-invalid">Loyer — réponse invalide</a></li>
+<li><a href="?state=rent-no-currency">Loyer — montant sans devise accepté</a></li>
+<li><a href="?state=rent-foreign-currency">Loyer — devise étrangère refusée</a></li>
+<li><a href="?state=invalid-required">Champ obligatoire</a></li>
+<li><a href="?state=deposit">Dépôt de garantie</a></li>
+<li><a href="?state=advance">Avance</a></li>
+<li><a href="?state=lease-term">Durée du bail</a></li>
+<li><a href="?state=availability">Disponible à partir du — choix</a></li>
+<li><a href="?state=availability-now">Disponible — Maintenant</a></li>
+<li><a href="?state=availability-one-month">Disponible — 1 mois</a></li>
+<li><a href="?state=availability-three-months">Disponible — 3 mois</a></li>
+<li><a href="?state=availability-other">Disponible — Autre date (question)</a></li>
+<li><a href="?state=availability-other-date">Disponible — Autre date acceptée</a></li>
+<li><a href="?state=availability-bad-format">Disponible — format invalide</a></li>
+<li><a href="?state=availability-out-of-range">Disponible — date hors plage</a></li>
+<li><a href="?state=sale-price">Vente — prix de vente</a></li>
+<li><a href="?state=sale-price-no-currency">Vente — prix sans devise accepté</a></li>
+  </ul>
+</div>
+<div class="state-index__group">
+  <h3>Propriétaire et photos</h3>
+  <ul class="state-index__list">
+<li><a href="?state=owner-firstname">Propriétaire — Prénom</a></li>
+<li><a href="?state=owner-lastname">Propriétaire — Nom</a></li>
+<li><a href="?state=owner-email">Propriétaire — E-mail</a></li>
+<li><a href="?state=owner-email-invalid">E-mail — réponse invalide</a></li>
+<li><a href="?state=owner-whatsapp">Propriétaire — Numéro WhatsApp</a></li>
+<li><a href="?state=photos">Photos — question</a></li>
+<li><a href="?state=photos-skipped">Photos — Passer</a></li>
+<li><a href="?state=photos-attached">Photos — 2 envoyées</a></li>
+<li><a href="?state=photos-invalid">Photos — fichier refusé</a></li>
+<li><a href="?state=photos-limit">Photos — limite atteinte</a></li>
+  </ul>
+</div>
+<div class="state-index__group">
+  <h3>Récapitulatif, confirmation et sortie</h3>
+  <ul class="state-index__list">
+<li><a href="?state=recap">Récapitulatif et attestation</a></li>
+<li><a href="?state=recap-modify">Modifier une réponse</a></li>
+<li><a href="?state=recap-edited">Réponse modifiée (loyer)</a></li>
+<li><a href="?state=recap-sale">Récapitulatif — Vente (options passées)</a></li>
+<li><a href="?state=confirm-failed">Confirmation échouée</a></li>
+<li><a href="?state=handoff">Confirmation et relais — Location</a></li>
+<li><a href="?state=handoff-sale">Confirmation et relais — Vente</a></li>
+<li><a href="?state=cancelled">Annuler — /annuler</a></li>
+<li><a href="?state=unavailable">Service indisponible</a></li>
+  </ul>
+</div>
+          </nav>
+          <p class="proto-aside__note">Le lien <code>?state=…</code> affiche un état pré-rendu ; sans JavaScript, l'état par défaut reste lisible. Les boutons de la conversation mènent à l'état suivant de l'échantillon ; les autres choix sont les pastilles statiques de l'instantané.</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="proto-footer">
+    <div class="proto-footer__inner">
+      <p>Prototype PRD-004 · Bot Ndopify · données synthétiques</p>
+      <p><a href="index.html">Hub</a> · <a href="README.md">Note de conception</a></p>
+    </div>
+  </footer>
+</body>
+</html>
