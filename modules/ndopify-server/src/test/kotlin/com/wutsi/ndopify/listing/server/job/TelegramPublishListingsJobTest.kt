@@ -74,8 +74,9 @@ class TelegramPublishListingsJobTest : BaseEndpointIntegrationTest() {
             caption.capture(),
             buttons.capture(),
         )
-        assertTrue(caption.firstValue.startsWith("🏠 Votre annonce est publiée :"))
-        assertTrue(caption.firstValue.contains("Appartement à louer, 3 chambres, Yaoundé (Bastos)"))
+        assertEquals("🏠 Votre annonce est publiée", caption.firstValue.lines()[0])
+        assertEquals(2, caption.firstValue.lines().size)
+        assertTrue(caption.firstValue.lines()[1].startsWith("Appartement à louer, 3 chambres, Yaoundé (Bastos)"))
         assertFalse(caption.firstValue.contains("Annonce:"))
         assertEquals(
             listOf(

@@ -1,8 +1,8 @@
 package com.wutsi.ndopify.visit.server.bot
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
@@ -24,15 +24,15 @@ import java.time.Clock
  * no `partnerCentralUrl` or A no number. The text never carries A's customer: no name, number, note, code, address nor
  * feedback — the customer is only ever implied.
  *
- * [ListingTelegramSender] sends the message with the listing's photo as its caption when it fits, else as the text
- * alone. [sendX]'s chat id comes from #135's link (`AgentTelegramService.chatId`), never B's e-mail. Telegram refusing
- * a message throws ([com.wutsi.ndopify.platform.telegram.TelegramException]), so the notifier falls back to the e-mail.
+ * The message is sent as plain text through `TelegramClient.sendMessage`, with the same wording and buttons.
+ * [sendX]'s chat id comes from #135's link (`AgentTelegramService.chatId`), never B's e-mail. Telegram refusing a
+ * message throws ([com.wutsi.ndopify.platform.telegram.TelegramException]), so the notifier falls back to the e-mail.
  */
 @Service
 class CoBrokerageVisitBotlet(
     private val tenantService: TenantService,
     private val labels: VisitTelegramLabels,
-    private val sender: ListingTelegramSender,
+    private val client: TelegramClient,
     private val clock: Clock,
 ) {
     companion object {
@@ -74,7 +74,7 @@ class CoBrokerageVisitBotlet(
         val formatter = TenantFormatter(tenant)
         val text = labels.body(label, whenLabel(tenant, formatter), listing, visit, agent, formatter) +
             (eventLine?.let { "\n$it" } ?: "")
-        sender.send(chatId, listing, text, buttons(visit, agent, tenant, withVisitLink))
+        client.sendMessage(chatId, text, buttons(visit, agent, tenant, withVisitLink))
     }
 
     // A's number, never the customer's: B acts on the visit from the chat

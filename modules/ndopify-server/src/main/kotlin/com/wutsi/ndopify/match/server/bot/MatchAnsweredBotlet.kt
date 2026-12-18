@@ -3,10 +3,10 @@ package com.wutsi.ndopify.match.server.bot
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.match.server.mail.MatchAnsweredLabels
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
@@ -16,8 +16,9 @@ import java.util.Locale
 
 /**
  * Tells the search agent over Telegram that its customer answered a proposed match: the mirror of
- * `MatchAnsweredMailet`'s answer, as one `✅` / `❌` line naming the customer and the property (the listing's one
- * property line, without a type word nor a `Prix :` label), completed by a rejection's reason and comment.
+ * `MatchAnsweredMailet`'s answer, sent as plain text through [TelegramClient]. The message is an event line
+ * (`✅` / `❌` naming the customer and the answer), then the listing's one property line (without a type word nor a
+ * `Prix :` label), then a rejection's reason and comment when present.
  *
  * The buttons contact the customer on WhatsApp when it has a number, then open the mandate on Partner Central. The
  * reason is capitalised here, for Telegram only: the shared [MatchAnsweredLabels] keep their lowercase wording for the
@@ -31,7 +32,7 @@ import java.util.Locale
 class MatchAnsweredBotlet(
     private val tenantService: TenantService,
     private val labels: ListingTelegramLabels,
-    private val sender: ListingTelegramSender,
+    private val client: TelegramClient,
 ) {
     fun send(match: MatchEntity, customer: CustomerEntity, agent: AgentEntity, chatId: Long) {
         val tenant = tenantService.findById(match.tenantId!!)
@@ -41,9 +42,8 @@ class MatchAnsweredBotlet(
         val mandateButton = tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }?.let { url ->
             TelegramButton("Voir le mandat", url = "$url/mandates/${match.mandate.id}")
         }
-        sender.send(
+        client.sendMessage(
             chatId,
-            match.listing,
             text(match, customer, TenantFormatter(tenant)),
             listOfNotNull(whatsapp, mandateButton),
         )
@@ -53,8 +53,8 @@ class MatchAnsweredBotlet(
         val accepted = match.status == MatchStatus.ACCEPTED
         val lines = mutableListOf(
             "${if (accepted) "✅" else "❌"} ${customer.party.fullName()} a " +
-                "${if (accepted) "accepté" else "refusé"} la proposition : " +
-                labels.titleAndPrice(match.listing, formatter),
+                "${if (accepted) "accepté" else "refusé"} la proposition",
+            labels.titleAndPrice(match.listing, formatter),
         )
         val reason = MatchAnsweredLabels.rejectionReason(match.rejectionReasonCode)?.capitalise()
         val comment = match.rejectionReason?.ifBlank { null }

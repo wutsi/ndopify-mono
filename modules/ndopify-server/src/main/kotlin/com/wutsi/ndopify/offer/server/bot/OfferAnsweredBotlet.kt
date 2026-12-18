@@ -3,23 +3,25 @@ package com.wutsi.ndopify.offer.server.bot
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.offer.server.domain.OfferAnswerSide
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredOutcome
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Tells an agent over Telegram how an offer was answered: one line naming the outcome, the offer's number and the
- * property's title ([ListingTelegramLabels.title], without its price). The search agent's buyer outcomes keep their
- * #515 copy and their WhatsApp button; the owner's answer reads *Le propriétaire a accepté / a refusé* for A and
- * *Votre client a accepté / a refusé* for B, with no WhatsApp button. A relayed refusal says *refus relayé par l'agent du
- * bien*. Never a figure, a document, a comment nor a contact: those stay on the offer's page.
+ * Tells an agent over Telegram, as plain text through [TelegramClient], how an offer was answered: an event line naming
+ * the outcome, the offer's number, then the property's title ([ListingTelegramLabels.title], without its price), then a
+ * relayed-refusal suffix line when relevant. The search agent's buyer outcomes keep their #515 copy and their WhatsApp
+ * button; the owner's answer reads *Le propriétaire a accepté / a refusé* for A and *Votre client a accepté / a refusé*
+ * (and *Votre client* on expiry) for B, with no WhatsApp button. A relayed refusal adds
+ * `(refus relayé par l'agent du bien)` as its own detail line. Never a figure, a document, a comment nor a contact:
+ * those stay on the offer's page.
  *
  * The buttons open the offer on Partner Central — `{partnerCentralUrl}/offers/{id}` for A,
  * `{partnerCentralUrl}/mandates/{listingMandateId}/offers-received/{id}` for B — none without a `partnerCentralUrl`.
@@ -29,7 +31,7 @@ import org.springframework.stereotype.Service
 class OfferAnsweredBotlet(
     private val tenantService: TenantService,
     private val labels: ListingTelegramLabels,
-    private val sender: ListingTelegramSender,
+    private val client: TelegramClient,
 ) {
     fun send(
         offer: OfferEntity,
@@ -51,9 +53,8 @@ class OfferAnsweredBotlet(
         val offerButton = tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }?.let { url ->
             offerUrl(url, offer, side)?.let { link -> TelegramButton("Voir l'offre", url = link) }
         }
-        sender.send(
+        client.sendMessage(
             chatId,
-            offer.listing,
             text(offer, outcome, customer, side, relayed),
             listOfNotNull(whatsapp, offerButton),
         )
@@ -85,12 +86,15 @@ class OfferAnsweredBotlet(
                 if (listing) "❌ Votre client a refusé l'offre" else "❌ Le propriétaire a refusé l'offre"
             OfferOwnerOutcome.OWNER_EXPIRED ->
                 if (listing) {
-                    "⌛ Votre propriétaire n'a pas répondu à temps à l'offre"
+                    "⌛ Votre client n'a pas répondu à temps à l'offre"
                 } else {
                     "⌛ Le propriétaire n'a pas répondu à temps à l'offre"
                 }
         }
-        val suffix = if (relayed) " (refus relayé par l'agent du bien)" else ""
-        return "$answer n° ${offer.number} : ${labels.title(offer.listing)}$suffix"
+        val lines = mutableListOf("$answer n° ${offer.number}", labels.title(offer.listing))
+        if (relayed) {
+            lines.add("(refus relayé par l'agent du bien)")
+        }
+        return lines.joinToString("\n")
     }
 }

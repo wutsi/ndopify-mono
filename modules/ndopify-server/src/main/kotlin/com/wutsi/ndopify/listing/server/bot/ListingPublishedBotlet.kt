@@ -10,11 +10,11 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Tells the agent of a listing that it's published, over Telegram: the listing's property line behind a `🏠`, with the
- * `Voir l'annonce` button.
+ * Tells the agent of a listing that it's published, over Telegram: the event line `🏠 Votre annonce est publiée` then
+ * the listing's property line, with the `Voir l'annonce` button.
  *
- * This botlet only builds the caption and the button: [ListingTelegramSender] decides whether the message is the
- * listing's photo with the caption, or the text alone.
+ * This botlet only builds the caption and the button: [ListingTelegramSender], which serves publication only, decides
+ * whether the message is the listing's photo with the caption, or the text alone.
  */
 @Service
 class ListingPublishedBotlet(
@@ -29,10 +29,11 @@ class ListingPublishedBotlet(
      */
     fun send(listing: ListingEntity, customer: CustomerEntity, agent: AgentEntity, chatId: Long) {
         val tenant = tenantService.findById(listing.tenantId!!)
-        val caption = "🏠 Votre annonce est publiée : " + labels.titleAndPrice(listing, TenantFormatter(tenant))
+        val text = listOf("🏠 Votre annonce est publiée", labels.titleAndPrice(listing, TenantFormatter(tenant)))
+            .joinToString("\n")
         val buttons = ListingUrls.publicUrl(tenant, listing)
             ?.let { url -> listOf(TelegramButton("Voir l'annonce", url = url)) }
             ?: emptyList()
-        sender.send(chatId, listing, caption, buttons)
+        sender.send(chatId, listing, text, buttons)
     }
 }

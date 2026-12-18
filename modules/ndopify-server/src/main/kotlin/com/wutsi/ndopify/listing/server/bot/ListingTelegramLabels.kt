@@ -8,9 +8,9 @@ import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import org.springframework.stereotype.Service
 
 /**
- * The listing labels the agent Telegram messages share: the property's title, its compact price, and the one-line
- * `{title} - {price}` that opens them. No neighbourhood after a title — the generated title already names it — and no
- * `Prix :` label: the agent reads the price of `500K/mois` or `25M`.
+ * The listing labels the agent Telegram messages share: the property's title, its compact price, and the property
+ * line `{title} - {price}` the messages use. No neighbourhood after a title — the generated title already names it —
+ * and no `Prix :` label: the agent reads the price of `500K/mois` or `25M`.
  *
  * A blank title falls back to `<type> à louer|à vendre, <city> (<neighbourhood>)`, e.g.
  * `Appartement à louer, Yaoundé (Mballa II)`; `Bien` without a property type, the city alone without a neighbourhood,

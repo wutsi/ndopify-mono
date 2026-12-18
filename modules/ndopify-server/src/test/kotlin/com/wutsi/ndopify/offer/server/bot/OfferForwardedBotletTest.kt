@@ -6,17 +6,18 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
@@ -31,9 +32,9 @@ import kotlin.test.assertFalse
 class OfferForwardedBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val sender = mock<ListingTelegramSender>()
+    private val client = mock<TelegramClient>()
     private val labels = ListingTelegramLabels(locationService)
-    private val botlet = OfferForwardedBotlet(tenantService, labels, sender)
+    private val botlet = OfferForwardedBotlet(tenantService, labels, client)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -76,11 +77,19 @@ class OfferForwardedBotletTest {
     }
 
     @Test
-    fun `names the buyer, the number and the property, with B's page`() {
+    fun `AC1 - the forwarded offer is sent as a plain text message, never a photo`() {
+        botlet.send(offer, buyer, agent, 1000L)
+
+        verify(client).sendMessage(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
+    }
+
+    @Test
+    fun `AC3 - forwarded offer sends event, property and optional owner line`() {
         botlet.send(offer, buyer, agent, 1000L)
 
         assertEquals(
-            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200 : Synthetic apartment 120",
+            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200\nSynthetic apartment 120",
             text(),
         )
         assertEquals(
@@ -94,18 +103,18 @@ class OfferForwardedBotletTest {
         botlet.send(offer, buyer, agent, 1000L, toOwner = true)
 
         assertEquals(
-            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200 : Synthetic apartment 120. " +
+            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200\nSynthetic apartment 120\n" +
                 "Elle a été transmise au propriétaire.",
             text(),
         )
     }
 
     @Test
-    fun `the fallback keeps today's text`() {
+    fun `the fallback keeps the default two-line text`() {
         botlet.send(offer, buyer, agent, 1000L, toOwner = false)
 
         assertEquals(
-            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200 : Synthetic apartment 120",
+            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200\nSynthetic apartment 120",
             text(),
         )
     }
@@ -130,13 +139,13 @@ class OfferForwardedBotletTest {
 
     private fun text(): String {
         val captor = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing), captor.capture(), any())
+        verify(client).sendMessage(eq(1000L), captor.capture(), any())
         return captor.firstValue
     }
 
     private fun buttons(): List<TelegramButton> {
         val captor = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), any(), captor.capture())
+        verify(client).sendMessage(eq(1000L), any(), captor.capture())
         return captor.firstValue
     }
 }

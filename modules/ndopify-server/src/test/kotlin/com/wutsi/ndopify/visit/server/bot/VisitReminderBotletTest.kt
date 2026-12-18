@@ -6,13 +6,14 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -36,13 +37,13 @@ import kotlin.test.assertTrue
 class VisitReminderBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val sender = mock<ListingTelegramSender>()
+    private val client = mock<TelegramClient>()
 
     // 2026-12-01 10:00 in Douala
     private val clock = Clock.fixed(Instant.parse("2026-12-01T09:00:00Z"), ZoneId.of("UTC"))
     private val labels = ListingTelegramLabels(locationService)
     private val visitLabels = VisitTelegramLabels(labels)
-    private val botlet = VisitReminderBotlet(tenantService, visitLabels, sender, clock)
+    private val botlet = VisitReminderBotlet(tenantService, visitLabels, client, clock)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -101,12 +102,20 @@ class VisitReminderBotletTest {
     }
 
     @Test
-    fun `an on-site reminder carries the day, the property and a WhatsApp button`() {
+    fun `AC1 - the visit reminder is sent as a plain text message, never a photo`() {
+        botlet.send(visit, customer, agent, listing, 1000L)
+
+        verify(client).sendMessage(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
+    }
+
+    @Test
+    fun `AC3 - the visit reminder carries the day, the property and a WhatsApp button`() {
         botlet.send(visit, customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:00
@@ -128,7 +137,7 @@ class VisitReminderBotletTest {
         botlet.send(visit.copy(type = VisitType.VIDEO), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:00
@@ -147,7 +156,7 @@ class VisitReminderBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(coBrokerage), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:00
@@ -170,7 +179,7 @@ class VisitReminderBotletTest {
         botlet.send(visit.copy(scheduledAt = date(2026, 12, 1, 20, 0)), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertTrue(text.firstValue.startsWith("⏰ Rappel de visite : aujourd'hui à 20:00"))
     }
 
@@ -180,14 +189,14 @@ class VisitReminderBotletTest {
         val midnight = VisitReminderBotlet(
             tenantService,
             visitLabels,
-            sender,
+            client,
             Clock.fixed(Instant.parse("2026-12-01T23:30:00Z"), ZoneId.of("UTC")),
         )
 
         midnight.send(visit.copy(scheduledAt = date(2026, 12, 2, 8, 0)), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertTrue(text.firstValue.startsWith("⏰ Rappel de visite : aujourd'hui à 08:00"))
     }
 
@@ -196,7 +205,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer.copy(whatsappNumber = null), agent, listing, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
         assertEquals(
             listOf(TelegramButton("Voir la visite", url = "https://partner.ndopify.com/visits/1")),
             buttons.firstValue,
@@ -208,7 +217,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer, agent, listing.copy(title = " "), 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(listing.copy(title = " ")), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertEquals("Bien à louer, Yaounde (Bastos) - 150K/mois - Sur place", text.firstValue.lines()[1])
     }
 
@@ -219,7 +228,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer, agent, listing, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
         assertEquals(
             listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001")),
             buttons.firstValue,
@@ -233,7 +242,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer, agent, withAddress, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(withAddress), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertFalse(text.firstValue.contains("1234"))
         assertFalse(text.firstValue.contains("Rue 1.234"))
         assertFalse(text.firstValue.contains("Derrière la pharmacie"))

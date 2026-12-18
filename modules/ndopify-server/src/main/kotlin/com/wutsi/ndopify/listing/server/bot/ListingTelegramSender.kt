@@ -18,7 +18,9 @@ import java.awt.Dimension
 import java.io.ByteArrayOutputStream
 
 /**
- * Sends one Telegram message about a listing: the listing's cover as a photo with [text] as its caption, or [text] alone.
+ * Sends the listing publication Telegram message, and only it: the listing's cover as a photo with [text] as its
+ * caption, or [text] alone. [ListingPublishedBotlet] is the only caller; every other agent notification sends plain
+ * text through [TelegramClient.sendMessage].
  *
  * The photo is the listing's cover (`ListingImageService.cover`) resized to 1280×1280 at quality 80
  * ([PHOTO_TRANSFORMATION]) through the [ImageService], and given to Telegram as an ImageKit URL it fetches itself. When

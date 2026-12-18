@@ -37,8 +37,8 @@ class ListingSentBackBotletTest {
         errorCodes = listOf(ErrorCode.LISTING_NOT_ENOUGH_IMAGES, ErrorCode.LISTING_OUTSIDE_NEIGHBORHOOD),
     )
     private val text = """
-        Votre annonce n° 101 — Bastos, Yaoundé a été renvoyée pour correction
-
+        Votre annonce a été renvoyée pour correction
+        n° 101 — Bastos, Yaoundé
         Ouvrez-la dans Partner Central pour voir ce qui est à corriger, puis renvoyez-la.
     """.trimIndent()
 
@@ -50,7 +50,7 @@ class ListingSentBackBotletTest {
     }
 
     @Test
-    fun `the message and its fix button are sent`() {
+    fun `AC3 - the send-back sends the event line, property line and next step`() {
         botlet.send(listing, 1000L)
 
         verify(client).sendMessage(
@@ -75,7 +75,7 @@ class ListingSentBackBotletTest {
         botlet.send(listing.copy(cityId = -1L, neighborhoodId = null), 1000L)
 
         verify(client).sendMessage(eq(1000L), text.capture(), any())
-        assertTrue(text.firstValue.startsWith("Votre annonce n° 101 a été renvoyée pour correction\n"))
+        assertTrue(text.firstValue.startsWith("Votre annonce a été renvoyée pour correction\nn° 101\n"))
     }
 
     @Test

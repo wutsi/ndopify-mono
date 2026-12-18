@@ -6,15 +6,16 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -29,9 +30,9 @@ import kotlin.test.assertFalse
 class MatchInterestBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val sender = mock<ListingTelegramSender>()
+    private val client = mock<TelegramClient>()
     private val labels = ListingTelegramLabels(locationService)
-    private val botlet = MatchInterestBotlet(tenantService, labels, sender)
+    private val botlet = MatchInterestBotlet(tenantService, labels, client)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -64,14 +65,22 @@ class MatchInterestBotletTest {
     }
 
     @Test
-    fun `the interest opens with the event and the property line`() {
+    fun `AC1 - the interest is sent as a plain text message, never a photo`() {
+        botlet.send(agent, customer, mandate, listing, 1000L)
+
+        verify(client).sendMessage(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
+    }
+
+    @Test
+    fun `AC3 - the interest sends the event line then the property line`() {
         botlet.send(agent, customer, mandate, listing, 1000L)
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
         assertEquals(
-            "👀 Ray Sponsible s'intéresse à : Nice apartment - 150K/mois",
+            "👀 Ray Sponsible s'intéresse à une annonce\nNice apartment - 150K/mois",
             text.firstValue,
         )
         assertEquals(
@@ -87,9 +96,9 @@ class MatchInterestBotletTest {
         botlet.send(agent, customer, mandate.copy(listingType = ListingType.SALE), sale, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(sale), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertEquals(
-            "👀 Ray Sponsible s'intéresse à : Nice apartment - 150K",
+            "👀 Ray Sponsible s'intéresse à une annonce\nNice apartment - 150K",
             text.firstValue,
         )
         listOf("location", "loyer", "logement").forEach { word ->
@@ -104,9 +113,9 @@ class MatchInterestBotletTest {
         botlet.send(agent, customer, mandate, withoutTitle, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(withoutTitle), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
         assertEquals(
-            "👀 Ray Sponsible s'intéresse à : Bien à louer (Bastos) - 150K/mois",
+            "👀 Ray Sponsible s'intéresse à une annonce\nBien à louer (Bastos) - 150K/mois",
             text.firstValue,
         )
     }
@@ -115,9 +124,8 @@ class MatchInterestBotletTest {
     fun `a customer with a WhatsApp number gets a contact button`() {
         botlet.send(agent, customer.copy(whatsappNumber = "+237600000001"), mandate, listing, 1000L)
 
-        verify(sender).send(
+        verify(client).sendMessage(
             eq(1000L),
-            eq(listing),
             any(),
             eq(
                 listOf(
@@ -132,9 +140,8 @@ class MatchInterestBotletTest {
     fun `no WhatsApp number, no WhatsApp button`() {
         botlet.send(agent, customer, mandate, listing, 1000L)
 
-        verify(sender).send(
+        verify(client).sendMessage(
             eq(1000L),
-            eq(listing),
             any(),
             eq(listOf(TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/5"))),
         )
@@ -146,9 +153,8 @@ class MatchInterestBotletTest {
 
         botlet.send(agent, customer.copy(whatsappNumber = "+237600000001"), mandate, listing, 1000L)
 
-        verify(sender).send(
+        verify(client).sendMessage(
             eq(1000L),
-            eq(listing),
             any(),
             eq(listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"))),
         )
