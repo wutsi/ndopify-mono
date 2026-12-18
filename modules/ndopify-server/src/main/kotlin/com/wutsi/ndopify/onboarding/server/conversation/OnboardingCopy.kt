@@ -163,6 +163,12 @@ object OnboardingCopy {
         ),
     )
 
+    /** The invalid-type re-ask: the refusal followed by the type (or more-types) question with its buttons. */
+    fun typeInvalidPrompt(more: Boolean = false): ChatReply {
+        val prompt = if (more) typeMorePrompt() else typePrompt()
+        return ChatReply.of(ChatMessage(INVALID_TYPE), prompt.messages.single())
+    }
+
     // --- City ---
 
     /** The registered-city question with the city itself and *Autre ville*. */

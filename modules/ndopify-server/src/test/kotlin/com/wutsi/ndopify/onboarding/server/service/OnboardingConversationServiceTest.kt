@@ -486,10 +486,31 @@ class OnboardingConversationServiceTest {
         service.start(AGENT_ID)
         val saves = saveCount
 
-        assertEquals(ChatReply.one(ChatMessage(OnboardingCopy.INVALID_TYPE)), service.onText(AGENT_ID, "Appartement"))
+        val invalidType = service.onText(AGENT_ID, "Appartement")
+        assertEquals(OnboardingCopy.typeInvalidPrompt(), invalidType)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidType!!.messages[0].text)
+        assertEquals(OnboardingCopy.typePrompt().messages.single(), invalidType.messages[1])
+        assertEquals(
+            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            invalidType.messages[1].buttons.map { it.label },
+        )
         assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         assertEquals(saves, saveCount)
         assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
+
+        service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        val atMore = saveCount
+        val invalidMore = service.onText(AGENT_ID, "Chambre")
+        assertEquals(OnboardingCopy.typeInvalidPrompt(more = true), invalidMore)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMore!!.messages[0].text)
+        assertEquals(OnboardingCopy.typeMorePrompt().messages.single(), invalidMore.messages[1])
+        assertEquals(
+            listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
+            invalidMore.messages[1].buttons.map { it.label },
+        )
+        assertEquals(atMore, saveCount)
+        assertEquals(OnboardingStep.PROPERTY_TYPE_MORE, drafts[AGENT_ID]!!.step)
+        service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK)
 
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
         service.onAction(AGENT_ID, OnboardingActions.CITY_OTHER)
@@ -534,6 +555,44 @@ class OnboardingConversationServiceTest {
 
         assertNull(service.onText(AGENT_ID, "/annuler"))
         assertEquals(atList, saveCount)
+    }
+
+    @Test
+    fun `agent changes mid-draft fall back to the available step and keep actions working`() {
+        toCity()
+        assertEquals(OnboardingStep.CITY, drafts[AGENT_ID]!!.step)
+        doReturn(verifiedAgent.copy(cityId = null)).whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+
+        val fallback = service.onAction(AGENT_ID, "unknown")
+        assertEquals(OnboardingCopy.cityListPrompt(cityList), fallback)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.CITY_LIST, draft.step)
+        assertEquals(now, draft.modifiedAt)
+
+        val selected = service.onAction(AGENT_ID, OnboardingActions.city(DOUALA_ID))
+        assertEquals(OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods), selected)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(DOUALA_ID, draft.cityId)
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, draft.step)
+
+        doReturn(verifiedAgent).whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+        toNeighbourhoodSector()
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_SECTOR, drafts[AGENT_ID]!!.step)
+        doReturn(verifiedAgent.copy(neighborhoodIds = emptyList()))
+            .whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+
+        val sectorFallback = service.onAction(AGENT_ID, "unknown")
+        assertEquals(OnboardingCopy.neighbourhoodCityPrompt("Yaoundé", 8, yaoundeNeighbourhoods), sectorFallback)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(YAOUNDE_ID, draft.cityId)
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, draft.step)
+        assertEquals(now, draft.modifiedAt)
+
+        val picked = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(EKIE_ID))
+        assertEquals(OnboardingCopy.factsPrompt(), picked)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(EKIE_ID, draft.neighborhoodId)
+        assertEquals(OnboardingStep.FACTS, draft.step)
     }
 
     @Test

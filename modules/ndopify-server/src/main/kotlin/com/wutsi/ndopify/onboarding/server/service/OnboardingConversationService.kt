@@ -67,14 +67,24 @@ class OnboardingConversationService(
                 modifiedAt = now,
             )
         } else {
-            OnboardingDraftEntity(
-                id = existing.id,
-                tenantId = existing.tenantId,
-                agentId = agentId,
-                version = existing.version,
+            existing.copy(
                 step = OnboardingStep.PROPERTY_TYPE,
                 editing = false,
-                createdAt = existing.createdAt,
+                propertyType = null,
+                cityId = null,
+                neighborhoodId = null,
+                rooms = null,
+                bathrooms = null,
+                area = null,
+                price = null,
+                securityDeposit = null,
+                advanceRent = null,
+                leaseTerm = null,
+                availableFrom = null,
+                ownerFirstName = null,
+                ownerLastName = null,
+                ownerEmail = null,
+                ownerWhatsapp = null,
                 modifiedAt = now,
             )
         }
@@ -88,39 +98,40 @@ class OnboardingConversationService(
         val tenant = tenant()
         val agent = agentService.findWithNeighborhoodsById(agentId)
         val formatter = TenantFormatter(tenant)
-        return when (draft.step) {
+        val current = normalized(draft, agent, tenant)
+        return when (current.step) {
             OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE ->
-                reject(OnboardingCopy.INVALID_TYPE)
+                OnboardingCopy.typeInvalidPrompt(more = current.step == OnboardingStep.PROPERTY_TYPE_MORE)
             OnboardingStep.CITY, OnboardingStep.CITY_LIST ->
-                answerCity(draft, agent, tenant, formatter, text)
+                answerCity(current, agent, tenant, formatter, text)
             OnboardingStep.NEIGHBOURHOOD_SECTOR ->
-                answerNeighbourhoodSector(draft, agent, tenant, formatter)
+                answerNeighbourhoodSector(current, agent, tenant)
             OnboardingStep.NEIGHBOURHOOD_LIST ->
-                searchNeighbourhood(draft, agent, tenant, formatter, text)
+                searchNeighbourhood(current, agent, tenant, formatter, text)
             OnboardingStep.FACTS ->
-                answerFacts(draft, formatter, text)
+                answerFacts(current, formatter, text)
             OnboardingStep.RENT ->
-                answerRent(draft, tenant, formatter, text)
+                answerRent(current, tenant, formatter, text)
             OnboardingStep.DEPOSIT ->
-                answerDeposit(draft, formatter, text)
+                answerDeposit(current, text)
             OnboardingStep.ADVANCE ->
-                answerAdvance(draft, formatter, text)
+                answerAdvance(current, text)
             OnboardingStep.LEASE_TERM ->
-                answerLeaseTerm(draft, formatter, text)
+                answerLeaseTerm(current, text)
             OnboardingStep.AVAILABILITY ->
-                prompt(draft, agent, tenant, formatter)
+                prompt(current, agent, tenant, formatter)
             OnboardingStep.AVAILABILITY_DATE ->
-                answerAvailabilityDate(draft, tenant, formatter, text)
+                answerAvailabilityDate(current, tenant, formatter, text)
             OnboardingStep.OWNER_FIRST_NAME ->
-                answerOwnerFirstName(draft, text)
+                answerOwnerFirstName(current, text)
             OnboardingStep.OWNER_LAST_NAME ->
-                answerOwnerLastName(draft, text)
+                answerOwnerLastName(current, text)
             OnboardingStep.OWNER_EMAIL ->
-                answerOwnerEmail(draft, formatter, text)
+                answerOwnerEmail(current, formatter, text)
             OnboardingStep.OWNER_WHATSAPP ->
-                answerOwnerWhatsapp(draft, agent, tenant, formatter, text)
+                answerOwnerWhatsapp(current, agent, tenant, formatter, text)
             OnboardingStep.RECAP ->
-                prompt(draft, agent, tenant, formatter)
+                prompt(current, agent, tenant, formatter)
             OnboardingStep.UNKNOWN, OnboardingStep.EDIT_PICKER ->
                 null
         }
@@ -132,30 +143,31 @@ class OnboardingConversationService(
         val tenant = tenant()
         val agent = agentService.findWithNeighborhoodsById(agentId)
         val formatter = TenantFormatter(tenant)
-        return when (draft.step) {
+        val current = normalized(draft, agent, tenant)
+        return when (current.step) {
             OnboardingStep.PROPERTY_TYPE ->
-                onPropertyTypeAction(draft, agent, tenant, formatter, action)
+                onPropertyTypeAction(current, agent, tenant, formatter, action)
             OnboardingStep.PROPERTY_TYPE_MORE ->
-                onPropertyTypeMoreAction(draft, agent, tenant, formatter, action)
+                onPropertyTypeMoreAction(current, agent, tenant, formatter, action)
             OnboardingStep.CITY ->
-                onCityAction(draft, agent, tenant, formatter, action)
+                onCityAction(current, agent, tenant, formatter, action)
             OnboardingStep.CITY_LIST ->
-                onCityListAction(draft, agent, tenant, formatter, action)
+                onCityListAction(current, agent, tenant, formatter, action)
             OnboardingStep.NEIGHBOURHOOD_SECTOR ->
-                onNeighbourhoodSectorAction(draft, agent, tenant, formatter, action)
+                onNeighbourhoodSectorAction(current, agent, tenant, formatter, action)
             OnboardingStep.NEIGHBOURHOOD_LIST ->
-                onNeighbourhoodListAction(draft, agent, tenant, formatter, action)
+                onNeighbourhoodListAction(current, agent, tenant, formatter, action)
             OnboardingStep.FACTS ->
                 if (action == OnboardingActions.SKIP) {
-                    save(draft.copy(rooms = null, bathrooms = null, area = null, step = OnboardingStep.RENT))
+                    save(current.copy(rooms = null, bathrooms = null, area = null, step = OnboardingStep.RENT))
                     OnboardingCopy.rentPrompt(formatter)
                 } else {
-                    prompt(draft, agent, tenant, formatter)
+                    prompt(current, agent, tenant, formatter)
                 }
             OnboardingStep.AVAILABILITY ->
-                onAvailabilityAction(draft, agent, tenant, formatter, action)
+                onAvailabilityAction(current, agent, tenant, formatter, action)
             else ->
-                prompt(draft, agent, tenant, formatter)
+                prompt(current, agent, tenant, formatter)
         }
     }
 
@@ -309,7 +321,6 @@ class OnboardingConversationService(
         draft: OnboardingDraftEntity,
         agent: AgentEntity,
         tenant: TenantEntity,
-        formatter: TenantFormatter,
     ): ChatReply? {
         val city = cityOf(draft, tenant) ?: return null
         val covered = coveredNeighbourhoods(agent, city.id, tenant)
@@ -364,7 +375,7 @@ class OnboardingConversationService(
         }
     }
 
-    private fun answerDeposit(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+    private fun answerDeposit(draft: OnboardingDraftEntity, text: String): ChatReply {
         val months = OnboardingRules.parseMonths(text)
         if (months == null || months !in 0..OnboardingRules.MAX_MONTHS) {
             return reject(OnboardingCopy.MONTHS_INVALID)
@@ -373,7 +384,7 @@ class OnboardingConversationService(
         return OnboardingCopy.advancePrompt()
     }
 
-    private fun answerAdvance(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+    private fun answerAdvance(draft: OnboardingDraftEntity, text: String): ChatReply {
         val months = OnboardingRules.parseMonths(text)
         if (months == null || months !in 0..OnboardingRules.MAX_MONTHS) {
             return reject(OnboardingCopy.MONTHS_INVALID)
@@ -382,7 +393,7 @@ class OnboardingConversationService(
         return OnboardingCopy.leaseTermPrompt()
     }
 
-    private fun answerLeaseTerm(draft: OnboardingDraftEntity, formatter: TenantFormatter, text: String): ChatReply {
+    private fun answerLeaseTerm(draft: OnboardingDraftEntity, text: String): ChatReply {
         val months = OnboardingRules.parseMonths(text)
         if (months == null || months !in OnboardingRules.MIN_LEASE_MONTHS..OnboardingRules.MAX_LEASE_MONTHS) {
             return reject(OnboardingCopy.LEASE_TERM_INVALID)
@@ -551,6 +562,24 @@ class OnboardingConversationService(
         )
 
     // --- Lookups and helpers ---
+
+    /** Aligns a draft whose expected step can no longer be offered (registered city gone, covered sectors empty). */
+    private fun normalized(draft: OnboardingDraftEntity, agent: AgentEntity, tenant: TenantEntity): OnboardingDraftEntity {
+        val step = when (draft.step) {
+            OnboardingStep.CITY ->
+                if (registeredCity(agent, tenant) == null) OnboardingStep.CITY_LIST else draft.step
+            OnboardingStep.NEIGHBOURHOOD_SECTOR -> {
+                val city = cityOf(draft, tenant)
+                if (city != null && coveredNeighbourhoods(agent, city.id, tenant).isEmpty()) {
+                    OnboardingStep.NEIGHBOURHOOD_LIST
+                } else {
+                    draft.step
+                }
+            }
+            else -> draft.step
+        }
+        return if (step == draft.step) draft else save(draft.copy(step = step))
+    }
 
     private fun registeredCity(agent: AgentEntity, tenant: TenantEntity): LocationEntity? =
         validCity(agent.cityId, tenant)

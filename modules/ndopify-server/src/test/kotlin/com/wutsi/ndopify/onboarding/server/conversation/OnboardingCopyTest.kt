@@ -149,6 +149,16 @@ class OnboardingCopyTest {
         )
         assertEquals("Choisissez le type de bien dans la liste.", OnboardingCopy.INVALID_TYPE)
 
+        val invalidMain = OnboardingCopy.typeInvalidPrompt()
+        assertEquals(2, invalidMain.messages.size)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMain.messages[0].text)
+        assertEquals(OnboardingCopy.typePrompt().messages.single(), invalidMain.messages[1])
+
+        val invalidMore = OnboardingCopy.typeInvalidPrompt(more = true)
+        assertEquals(2, invalidMore.messages.size)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMore.messages[0].text)
+        assertEquals(OnboardingCopy.typeMorePrompt().messages.single(), invalidMore.messages[1])
+
         val city = OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single()
         assertEquals(
             "Étape 2 sur 6 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
@@ -520,6 +530,8 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.group("ndopify_bot").messages)
             addAll(OnboardingCopy.typePrompt().messages)
             addAll(OnboardingCopy.typeMorePrompt().messages)
+            addAll(OnboardingCopy.typeInvalidPrompt().messages)
+            addAll(OnboardingCopy.typeInvalidPrompt(more = true).messages)
             addAll(OnboardingCopy.cityPrompt(10L, "Yaoundé").messages)
             addAll(OnboardingCopy.cityListPrompt(listOf(yaounde, douala)).messages)
             addAll(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", listOf(bastos)).messages)
