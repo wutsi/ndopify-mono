@@ -18,6 +18,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
+import com.wutsi.ndopify.platform.logger.KVLogger
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
@@ -282,6 +283,48 @@ class OnboardingTelegramCallbackHandlerTest {
 
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
         verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+    }
+
+    @Test
+    fun `a failing KV logger does not escape and still clears the tenant`() {
+        val failingLogger = mock<KVLogger>()
+        doThrow(RuntimeException("kv down")).whenever(failingLogger)
+            .add("telegram_action", OnboardingActions.TYPE_MORE)
+        val failingHandler = OnboardingTelegramCallbackHandler(
+            conversation,
+            telegramService,
+            tenantSession,
+            client,
+            failingLogger,
+        )
+        val reply = OnboardingCopy.typePrompt()
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+
+        failingHandler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `a failing KV logger still answers the callback once with the failure toast`() {
+        val failingLogger = mock<KVLogger>()
+        doThrow(RuntimeException("kv down")).whenever(failingLogger).add("telegram_action", "UNKNOWN")
+        val failingHandler = OnboardingTelegramCallbackHandler(
+            conversation,
+            telegramService,
+            tenantSession,
+            client,
+            failingLogger,
+        )
+
+        failingHandler.handle(callback("onb:"))
+
+        verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
+        verifyNoInteractions(conversation)
+        assertNull(TenantContext.get())
     }
 
     @Test

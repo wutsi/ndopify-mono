@@ -196,10 +196,12 @@ class OnboardingConversationService(
         action: String,
     ): ChatReply {
         if (action == OnboardingActions.CONFIRM && !draft.editing) {
-            val created = creationService.create(agent, tenant, draft.id!!, "TELEGRAM")
+            // Every fallible read happens before the creation transaction commits, so a lookup error keeps the draft.
+            val propertyType = draft.propertyType!!
             val neighbourhoodName = draft.neighborhoodId?.let { locationService.findByIdOrNull(it) }?.name.orEmpty()
+            val created = creationService.create(agent, tenant, draft.id!!, "TELEGRAM")
             return OnboardingCopy.handoff(
-                draft.propertyType!!,
+                propertyType,
                 neighbourhoodName,
                 created.mandate.id!!,
                 tenant.partnerCentralUrl,

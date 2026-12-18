@@ -1433,6 +1433,23 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
+    fun `AC7 - a failing neighbourhood lookup on confirm fails before creating anything`() {
+        fullDraft(OnboardingStep.RECAP)
+        doThrow(RuntimeException("db down")).whenever(locationService).findByIdOrNull(BASTOS_ID)
+        val saves = saveCount
+
+        val exception = assertFailsWith<RuntimeException> {
+            service.onAction(AGENT_ID, OnboardingActions.CONFIRM)
+        }
+
+        assertEquals("db down", exception.message)
+        verifyNoInteractions(creationService)
+        assertEquals(saves, saveCount)
+        assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
+        assertFalse(drafts[AGENT_ID]!!.editing)
+    }
+
+    @Test
     fun `AC7 - Confirmer does not create while editing or outside the recap`() {
         fullDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)

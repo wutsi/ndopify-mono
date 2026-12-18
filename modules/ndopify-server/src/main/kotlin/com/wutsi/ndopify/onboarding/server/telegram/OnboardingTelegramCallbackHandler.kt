@@ -106,11 +106,18 @@ class OnboardingTelegramCallbackHandler(
             // The link lookup, the session, the transition, the sends: logged and contained so the webhook answers 200
             outcome = "FAILED"
         } finally {
-            logOutcome(action, agentId, outcome)
-            if (!answered) {
-                answer(callback, FAILED)
+            try {
+                try {
+                    logOutcome(action, agentId, outcome)
+                } catch (ex: Exception) {
+                    // A failing KV logger must not escape handle nor skip answering and tenant cleanup
+                }
+                if (!answered) {
+                    answer(callback, FAILED)
+                }
+            } finally {
+                TenantContext.remove()
             }
-            TenantContext.remove()
         }
     }
 
