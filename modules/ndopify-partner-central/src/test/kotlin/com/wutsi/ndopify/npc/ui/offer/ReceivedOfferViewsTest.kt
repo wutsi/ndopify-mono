@@ -83,9 +83,10 @@ class ReceivedOfferViewsTest {
     private fun view(
         offer: com.wutsi.ndopify.offer.dto.Offer,
         actor: Boolean = true,
+        readOnly: Boolean = false,
     ) = ReceivedOfferViews.of(
         offer, listing, LOCATIONS, FORMATTER, actor,
-        sellerAgent = sellerAgent, buyerAgent = buyerAgent, agentId = 30,
+        sellerAgent = sellerAgent, buyerAgent = buyerAgent, agentId = 30, readOnly = readOnly,
     )
 
     private fun summary(
@@ -227,6 +228,37 @@ class ReceivedOfferViewsTest {
         assertTrue(view.ownerRefusal!!.relayed)
         assertEquals("Marlyse Tchana", view.ownerRefusal?.relayedBy)
         assertFalse(view.transmittable)
+    }
+
+    @Test
+    fun `AC2 - an ended mandate's received offer reads read-only with past-neutral tags`() {
+        val toSend = view(withAgent, readOnly = true)
+        val withOwner = view(
+            withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED),
+            readOnly = true,
+        )
+        assertTrue(toSend.readOnly)
+        assertEquals(MandateRules.Tag("Non transmise", "neutral"), toSend.tag)
+        assertFalse(toSend.transmittable)
+        assertEquals(MandateRules.Tag("Transmise", "info"), withOwner.tag)
+        assertFalse(withOwner.transmittable)
+        // refused, expired and closed states keep their labels:
+        assertEquals(MandateRules.Tag("Expirée", "warning"), view(withAgent.copy(status = OfferStatus.EXPIRED), readOnly = true).tag)
+        assertEquals(MandateRules.Tag("Acceptée", "success"), view(ownerApproved, readOnly = true).tag)
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), view(ownerRefused, readOnly = true).tag)
+        assertEquals(
+            MandateRules.Tag("Clôturée", "success"),
+            view(ownerApproved.copy(closedAt = OfferFixtures.CLOSED), readOnly = true).tag,
+        )
+        // the active page is unchanged:
+        val active = view(withAgent)
+        assertFalse(active.readOnly)
+        assertTrue(active.transmittable)
+        assertEquals(MandateRules.Tag("À transmettre", "warning"), active.tag)
+        assertEquals(
+            MandateRules.Tag("Attente du propriétaire", "info"),
+            view(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED)).tag,
+        )
     }
 
     @Test

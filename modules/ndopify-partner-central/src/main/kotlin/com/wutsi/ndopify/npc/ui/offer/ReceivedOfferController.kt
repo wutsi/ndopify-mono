@@ -15,6 +15,7 @@ import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.refdata.dto.Location
@@ -43,7 +44,8 @@ import org.springframework.web.client.RestClientException
  * read at; a 409 is `changed`, a 403 / 404 goes back to the page). #629: B no longer relays the owner's refusal
  * (`?relay=1` is ignored, the relay route is gone) — the owner decides from his e-mail; a refusal relayed before
  * still reads as relayed. B never accepts for the owner and never edits the terms; an admin reads, and the page
- * offers him no action.
+ * offers him no action. An ended listing mandate (`CLOSED` or `CANCELLED`) reads the page consult-only (#779): no
+ * *Transmettre au propriétaire* and the past/neutral ended wording.
  *
  * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the listing
  * mandate's Offres reçues thread; anything else falls back to `/mandates/{id}#offers-title`, `← Offres reçues`), and
@@ -115,6 +117,7 @@ class ReceivedOfferController(
 
         val formatter = formatter()
         val actor = mandate.agentId != null && mandate.agentId == agent.id && listing?.agentId == agent.id
+        val readOnly = mandate.status in MandateRules.ENDED
 
         // #629: the parties' agents, read for the rows B doesn't take himself; a failed secondary read leaves
         // the row to read "un autre agent" and the page renders.
@@ -135,6 +138,7 @@ class ReceivedOfferController(
             sellerAgent = agentView(offer.sellerAgentId),
             buyerAgent = agentView(offer.buyerAgentId),
             agentId = agent.id,
+            readOnly = readOnly,
         )
         val origin = OriginRules.of(back)
         val backUrl = origin?.url ?: BACK.format(mandate.id)
