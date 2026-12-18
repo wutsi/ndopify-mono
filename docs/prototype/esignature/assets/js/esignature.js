@@ -458,16 +458,25 @@
 
         var deal = chosen.getAttribute("data-deal") || "rental";
         var noSheet = chosen.hasAttribute("data-nosheet");
+        var sheets = $("[data-sheets]");
+        if (sheets) sheets.hidden = noSheet;
         $$("[data-sheet]").forEach(function (sheet) {
             sheet.hidden = noSheet || sheet.getAttribute("data-sheet") !== deal;
         });
         if (chosen.hasAttribute("data-sheet-after")) {
             var sheet = $('[data-sheet="' + deal + '"]');
-            if (sheet) chosen.parentNode.insertBefore(sheet, chosen.nextSibling);
+            var node = sheet && sheet.parentNode && sheet.parentNode.hasAttribute("data-sheets")
+                ? sheet.parentNode : sheet;
+            if (node) chosen.parentNode.insertBefore(node, chosen.nextSibling);
         }
         $$("[data-header]").forEach(function (header) {
             header.hidden = noSheet || header.getAttribute("data-deal-block") !== deal;
         });
+
+        // Prototype only: ?docs=none shows the empty documents state of the offer sheet.
+        var noDocs = params.get("docs") === "none";
+        $$("[data-offer-documents]").forEach(function (block) { block.hidden = noDocs; });
+        $$("[data-offer-no-documents]").forEach(function (block) { block.hidden = !noDocs; });
 
         var title = chosen.getAttribute("data-title");
         if (title) document.title = title;

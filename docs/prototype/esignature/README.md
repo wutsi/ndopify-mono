@@ -48,6 +48,25 @@ the actions are full width below 640 px.
 
 Review those three `?state=` URLs at 390, 768 and 1440 px.
 
+## Sections and empty state (#743)
+
+The offer sheet is the portal's page section: `<div class="section-list" data-sheets>` holds the rental and sale
+`<section class="section offer-sheet" data-sheet="…">` blocks; only one is shown, and the other hidden, so the list
+never leaves a gap. A `.section` has no margin, padding or border of its own; the list's `--space-5` gap separates
+sections and `> * + *` inside a section is `--space-3`. `h2` is the section label at `--step-h3` (the shared base rule)
+and `h3` a sub-block title in Lora at `--step-h4`; the `.offer-sheet h2/h3`, `.confirmation h2` and
+`.sign-block__title` overrides are removed. Alert titles (`h1.alert__title`, `h2.alert__title`) keep their body-size
+rule and the contract's legal HTML (`.contract h3` / `h4`) keeps its own scale. States that show no sheet
+(`data-nosheet`) hide the whole list; a `data-sheet-after` state moves the list below its outcome alert. The
+no-documents message of the offer sheet is the shared `.section-empty` light box (`--space-4` inset, light surface fill,
+centred text).
+
+Review URLs: `offer.html` (default rental sheet, sale with `?state=buyer-sign-sale`), `offer.html?state=buyer-signed`
+(the sheet below its outcome alert), `offer.html?state=expired` (no sheet), `offer.html?docs=none` (the empty
+documents state, *Aucun document annoncé.*), `favicon.html` (its five sections in a `.section-list`), plus
+`sign.html`, `verify.html` and `verify-offer.html` for the shared base headings and panels. Walk them at 390, 768 and
+1440 px; `assets/js/esignature.js` only reveals the state, picks the sheet and toggles the documents state.
+
 ## Rules
 
 - **Completing an answer (#593):** the POST clears the session, and the render that follows is the terminal
@@ -67,4 +86,7 @@ Review those three `?state=` URLs at 390, 768 and 1440 px.
 - **One link, two roles:** the same sign-in steps (e-mail then code) for the buyer and the owner; neither page shows
   the other party's contact, an identity document, a file, a page, a path or a URL.
 - **No JavaScript required:** every state is a server render; `assets/js/esignature.js` only reveals the chosen state,
-  picks the rental or sale sheet and keeps the consent-gated submits disabled until the box is ticked.
+  picks the rental or sale sheet, shows the `?docs=none` documents state and keeps the consent-gated submits disabled
+  until the box is ticked. Without JavaScript the default buyer-sign state and its documents show.
+- **Sections (#743):** one `.section` block contract across the three apps — see *Sections and empty state* above;
+  `docs/references/design/components.md` › *Sections* is the canonical entry, proposed in the gate design note.

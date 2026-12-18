@@ -11,15 +11,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261218a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261209b">
-    <link rel="stylesheet" href="assets/css/listing.css?v=20261209a">
-    <link rel="stylesheet" href="assets/css/visit.css?v=20261204g">
-    <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/listing.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/visit.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/documents.css?v=20261218a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261218a">
     <script src="assets/js/partner-central.js?v=20261209a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
@@ -284,7 +284,7 @@
                 </div>
             </div>
 
-            <div hidden data-mandate>
+            <div class="stack" hidden data-mandate>
                 <!-- The type and the status sit by the title, so the steps below can stay compact. -->
                 <div class="page-intro mandate-intro">
                     <div class="mandate-intro__head">
@@ -326,9 +326,10 @@
                     <p data-mandate-flash-text></p>
                 </div>
 
+                <div class="section-list">
                 <!-- The contact first, under the title: who the agent works for, a tap to call or write. Its title is
                      for screen readers only. -->
-                <section class="home-section mandate-contact" aria-labelledby="contact-title">
+                <section class="section mandate-contact" aria-labelledby="contact-title">
                     <h2 id="contact-title" class="visually-hidden" data-contact-title>Le client</h2>
                     <!--
                         Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
@@ -368,7 +369,7 @@
                     </div>
                 </section>
 
-                <section class="mandate-progress" aria-labelledby="progress-title">
+                <section class="section mandate-progress" aria-labelledby="progress-title">
                     <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
 
                     <!--
@@ -441,7 +442,7 @@
                     stays readable (status, date, price) and this Offre section says so, never an empty list.
                     Shown by ?state=closed-offer-unavailable.
                 -->
-                <section class="home-section" aria-labelledby="closed-offer-unavailable-title" hidden
+                <section class="section" aria-labelledby="closed-offer-unavailable-title" hidden
                          data-closed-offer-unavailable>
                     <h2 id="closed-offer-unavailable-title">Offre</h2>
                     <div class="alert alert--warning">
@@ -456,7 +457,7 @@
                     </div>
                 </section>
 
-                <section class="home-section" aria-labelledby="matches-title" hidden data-matches-section>
+                <section class="section" aria-labelledby="matches-title" hidden data-matches-section>
                     <div class="matches__head">
                         <h2 id="matches-title">Suivi des correspondances</h2>
                     </div>
@@ -476,7 +477,7 @@
                     <ul class="assignments" data-match-list></ul>
                     <p class="match__outcomes" hidden data-match-outcomes></p>
 
-                    <p class="assignments__empty" hidden data-match-empty>
+                    <p class="section-empty" hidden data-match-empty>
                         Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous
                         recevrez un e-mail.
                     </p>
@@ -679,7 +680,7 @@
                     shown here; the Espace agent still lists it. The refused/unanswered outcomes line is gone (#738):
                     each proposal is either a card or deliberately left out on an ended mandate.
                 -->
-                <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
+                <section class="section" aria-labelledby="proposals-title" hidden data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
                     <!-- #596: the approved offers-unavailable and visits-unavailable states — a failed read leaves the
                          cards without the missing information (their offer lines, their visits) and says so here,
@@ -697,7 +698,7 @@
                         <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
                     </div>
                     <ul class="assignments" data-proposals-list></ul>
-                    <p class="assignments__empty" hidden data-proposals-empty>
+                    <p class="section-empty" hidden data-proposals-empty>
                         Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
                         recherche correspond.
                     </p>
@@ -831,7 +832,7 @@
                     sample's contract or its defaults. Its one action (*Envoyer au client* / *Renvoyer*) sits on the
                     heading's line; the edit is at the page level.
                 -->
-                <section class="home-section" aria-labelledby="terms-title" data-terms-section hidden>
+                <section class="section" aria-labelledby="terms-title" data-terms-section hidden>
                     <div class="section-head">
                         <div class="section-head__title">
                             <h2 id="terms-title">Termes du contrat</h2>
@@ -892,7 +893,7 @@
                     underoffer | closed | unavailable; &furnished=1 (a furnished rental); &images=unavailable; and
                     mandate.html?id=301&listing=published for a sale. The real page renders this server-side.
                 -->
-                <section class="home-section" aria-labelledby="listing-title" hidden data-listing-section>
+                <section class="section" aria-labelledby="listing-title" hidden data-listing-section>
                     <div class="section-head">
                         <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
                         <a class="btn btn--secondary btn--compact" hidden data-listing-action>Modifier l'annonce</a>
@@ -900,7 +901,7 @@
                             <button type="submit" class="btn btn--secondary btn--compact" data-listing-create>Créer l'annonce</button>
                         </form>
                     </div>
-                    <p class="assignments__empty" hidden data-listing-empty>Aucune annonce : créez-la pour proposer le bien aux clients.</p>
+                    <p class="section-empty" hidden data-listing-empty>Aucune annonce : créez-la pour proposer le bien aux clients.</p>
                     <article class="listing-card" hidden data-listing-card>
                         <div class="listing-card__media">
                             <img data-listing-hero src="assets/images/listing-photo-1.svg" alt="" width="360" height="240" hidden>
@@ -948,12 +949,12 @@
                     section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
                     instead.
                 -->
-                <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
+                <section class="section" aria-labelledby="offers-title" hidden data-offers>
                     <h2 id="offers-title" data-offers-title>Offres reçues</h2>
                     <ul class="offer-list" data-offer-list></ul>
-                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
+                    <p class="section-empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
                         sans offre.</p>
-                    <p class="assignments__empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
+                    <p class="section-empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
                         être lues pour le moment.</p>
                     <template data-offers-template>
                         <li class="offer-row" data-offer-row>
@@ -968,7 +969,7 @@
                     </template>
                 </section>
 
-                <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
+                <section class="section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
                     <div class="co-brokerage__head">
                         <h2 id="co-brokerage-title">Co-courtage</h2>
                         <a class="btn btn--secondary btn--compact" href="mandate/co-brokerage.html?id=301"
@@ -1061,7 +1062,7 @@
                     section whatever the switch. Production renders the state and the reasons server-side; no state
                     needs JavaScript.
                 -->
-                <section class="home-section ownership" aria-labelledby="ownership-title" data-ownership>
+                <section class="section ownership" aria-labelledby="ownership-title" data-ownership>
                     <div class="ownership__head">
                         <h2 id="ownership-title">Vérification du propriétaire</h2>
                         <p class="status-tag status-tag--warning" data-ownership-tag>Non vérifié</p>
@@ -1226,7 +1227,7 @@
                     first n documents: the singular and the 2-of-5 intros), &documentOutcome=added|deleted|changed
                     &documentTitle=…; &docs=reset forgets the session's changes. mandate-documents.js renders it.
                 -->
-                <section class="home-section documents" aria-labelledby="documents-title" data-documents>
+                <section class="section documents" aria-labelledby="documents-title" data-documents>
                     <div class="section-head">
                         <div class="section-head__title">
                             <h2 id="documents-title">Documents</h2>
@@ -1315,7 +1316,7 @@
                         </li>
                     </ul>
 
-                    <div class="assignments__empty" hidden data-documents-empty>
+                    <div class="section-empty" hidden data-documents-empty>
                         <p data-documents-empty-state>Aucun document pour ce mandat.</p>
                         <p data-documents-empty-hint>Ajoutez la pièce d'identité du vendeur et ses documents de
                             propriété : titre foncier, certificat de propriété ou plan de bornage.</p>
@@ -1337,7 +1338,7 @@
                     </template>
                 </section>
 
-                <section class="home-section" aria-labelledby="search-title">
+                <section class="section" aria-labelledby="search-title">
                     <h2 id="search-title" data-search-title>Sa recherche</h2>
                     <!--
                         The facts that qualify a property stay visible: sector, amount, date, type (with its rooms), and
@@ -1370,7 +1371,7 @@
                     #489: the deprecated closing wizard's action left this page — the owner's acceptance of the offer
                     is what closes the deal, by itself. Annuler has no wizard: it stays here, one form with its reason.
                 -->
-                <section class="home-section mandate-close" aria-label="Fin du mandat" hidden data-close>
+                <section class="section mandate-close" aria-label="Fin du mandat" hidden data-close>
                     <div class="mandate-panel__actions mandate-close__buttons" data-close-buttons>
                         <button type="button" class="btn btn--danger" aria-expanded="false" aria-controls="cancel-form"
                                 data-close-open="cancel">Annuler le mandat</button>
@@ -1416,6 +1417,7 @@
                         </div>
                     </form>
                 </section>
+                </div>
             </div>
         </div>
     </main>

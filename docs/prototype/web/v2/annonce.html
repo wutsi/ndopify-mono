@@ -328,7 +328,8 @@
                     </div>
                 </div>
 
-                <section aria-labelledby="description-heading" class="listing__section" data-rental-only>
+                <div class="section-list">
+                <section aria-labelledby="description-heading" class="section" data-rental-only>
                     <h2 id="description-heading">À propos de ce logement</h2>
                     <p>Au 2<sup>e</sup> étage d'un petit immeuble calme et sécurisé, cet appartement entièrement meublé
                         offre un grand salon lumineux, deux chambres climatisées avec placards, une cuisine équipée
@@ -337,7 +338,7 @@
                         bitumée jusqu'au portail et le bâtiment dispose d'un gardien jour et nuit.</p>
                 </section>
 
-                <section aria-labelledby="sale-description-heading" class="listing__section" data-sale-only
+                <section aria-labelledby="sale-description-heading" class="section" data-sale-only
                          data-property-only hidden>
                     <h2 id="sale-description-heading">À propos de ce bien</h2>
                     <p>Villa de 420 m² sur deux étages, dans une rue calme de Bonapriso : grand salon ouvert sur la
@@ -348,7 +349,7 @@
                 </section>
 
                 <!-- v2 (#274): the building's description, its levels and its units first. -->
-                <section aria-labelledby="building-description-heading" class="listing__section" data-building-only
+                <section aria-labelledby="building-description-heading" class="section" data-building-only
                          hidden>
                     <h2 id="building-description-heading">À propos de ce bien</h2>
                     <p>Immeuble de 3 étages et 12 unités, 850 m² au total, dans une rue calme de Bonapriso : trois
@@ -359,7 +360,7 @@
                         se vérifient chez le notaire, entre l'acheteur et le vendeur, avant l'acte de vente.</p>
                 </section>
 
-                <section aria-labelledby="features-heading" class="listing__section" data-rental-only>
+                <section aria-labelledby="features-heading" class="section" data-rental-only>
                     <h2 id="features-heading">Caractéristiques</h2>
                     <dl class="spec-list">
                         <div><dt>Type de bien</dt><dd>Appartement</dd></div>
@@ -374,7 +375,7 @@
                     </dl>
                 </section>
 
-                <section aria-labelledby="sale-features-heading" class="listing__section" data-sale-only
+                <section aria-labelledby="sale-features-heading" class="section" data-sale-only
                          data-property-only hidden>
                     <h2 id="sale-features-heading">Caractéristiques</h2>
                     <dl class="spec-list">
@@ -390,7 +391,7 @@
                 </section>
 
                 <!-- v2 (#274): "Le bien" of a building sold as a whole: its units and its levels, no rooms nor parking. -->
-                <section aria-labelledby="building-features-heading" class="listing__section" data-building-only
+                <section aria-labelledby="building-features-heading" class="section" data-building-only
                          hidden>
                     <h2 id="building-features-heading">Caractéristiques</h2>
                     <dl class="spec-list">
@@ -402,7 +403,7 @@
                 </section>
 
                 <!-- v2 (#274): a building sold asks no utility question, so the public page shows none of its blocks. -->
-                <section aria-labelledby="amenities-heading" class="listing__section" data-no-building>
+                <section aria-labelledby="amenities-heading" class="section" data-no-building>
                     <h2 id="amenities-heading">Équipements vérifiés</h2>
                     <div class="amenities">
                         <div>
@@ -438,7 +439,7 @@
                     </div>
                 </section>
 
-                <section aria-labelledby="terms-heading" class="listing__section" data-rental-only>
+                <section aria-labelledby="terms-heading" class="section" data-rental-only>
                     <h2 id="terms-heading">Conditions de location</h2>
                     <table class="terms-table">
                         <caption class="visually-hidden">Conditions de location du logement</caption>
@@ -455,7 +456,7 @@
                 </section>
 
                 <!-- Left out once the property is sold: its conditions no longer apply (data-sold-hide). -->
-                <section aria-labelledby="sale-terms-heading" class="listing__section" data-sale-only data-sold-hide
+                <section aria-labelledby="sale-terms-heading" class="section" data-sale-only data-sold-hide
                          data-property-only hidden>
                     <h2 id="sale-terms-heading">Prix et conditions</h2>
                     <table class="terms-table">
@@ -469,7 +470,7 @@
                 </section>
 
                 <!-- v2 (#274): a building's price and conditions, the same block as a sale's. -->
-                <section aria-labelledby="building-terms-heading" class="listing__section" data-building-only
+                <section aria-labelledby="building-terms-heading" class="section" data-building-only
                          data-sold-hide hidden>
                     <h2 id="building-terms-heading">Prix et conditions</h2>
                     <table class="terms-table">
@@ -482,11 +483,12 @@
                     <p class="terms-note">Les visites sont organisées par votre agent.</p>
                 </section>
 
-                <section aria-labelledby="location-heading" class="listing__section">
+                <section aria-labelledby="location-heading" class="section">
                     <h2 id="location-heading">Emplacement</h2>
                     <p>Bonapriso, Douala — près de la boulangerie Zepol. L'adresse exacte et l'itinéraire vous sont
                         communiqués par l'agent avant la visite.</p>
                 </section>
+                </div>
             </div>
 
             <!-- Price card: sticky on desktop; on mobile, the fixed bottom bar carries the same call to action. -->

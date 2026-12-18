@@ -11,14 +11,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261218a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=7">
-    <link rel="stylesheet" href="assets/css/listing.css?v=20261130a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/listing.css?v=20261218a">
     <link rel="stylesheet" href="assets/css/ownership.css">
     <script src="assets/js/ownership-copy.js" defer></script>
-    <script src="assets/js/partner-central.js?v=20261130a" defer></script>
+    <script src="assets/js/partner-central.js?v=20261218a" defer></script>
 </head>
 <!--
     v2: the listing of a SALE mandate (create it from mandate.html?id=301, a seller's villa) has the checklist row
@@ -147,7 +147,8 @@
                     Co-brokerage only: the agent who publishes this listing. The customer's card never appears here,
                     unlike on the listing's own mandate page. The identity opens that agent's profile.
                 -->
-                <section class="home-section" aria-labelledby="listing-agent-title" hidden data-listing-agent>
+                <div class="section-list" data-listing-agent-list hidden>
+                <section class="section" aria-labelledby="listing-agent-title" hidden data-listing-agent>
                     <h2 id="listing-agent-title" class="visually-hidden">L'agent qui publie ce bien</h2>
                     <div class="agent-card agent-card--standalone" data-agent-card hidden>
                         <span class="agent-card__avatar" aria-hidden="true">
@@ -166,6 +167,7 @@
                         </a>
                     </div>
                 </section>
+                </div>
 
                 <!-- Outcome of the last action (section saved, sent, published, sent back). -->
                 <div class="alert alert--success" role="status" tabindex="-1" hidden data-listing-flash>
@@ -234,7 +236,8 @@
                     </div>
                 </div>
 
-                <section class="home-section" aria-labelledby="checklist-title">
+                <div class="section-list">
+                <section class="section" aria-labelledby="checklist-title">
                     <h2 id="checklist-title">Détails de la propriété</h2>
                     <p class="checklist__progress" data-checklist-progress>6 sections sur 6 vérifiées</p>
                     <ol class="checklist" data-checklist>
@@ -298,11 +301,12 @@
                     </template>
                 </section>
 
-                <section class="home-section listing-send" aria-label="Envoi de l'annonce" data-listing-send hidden>
+                <section class="section listing-send" aria-label="Envoi de l'annonce" data-listing-send hidden>
                     <button type="button" class="btn btn--primary btn--block" aria-describedby="listing-missing"
                             data-listing-submit>Envoyer pour vérification</button>
                     <p class="listing-send__missing" id="listing-missing" tabindex="-1" data-listing-missing></p>
                 </section>
+                </div>
             </div>
         </div>
     </main>

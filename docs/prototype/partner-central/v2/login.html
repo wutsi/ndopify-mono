@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261218a">
     <script src="assets/js/partner-central.js" defer></script>
 </head>
 <!--
@@ -30,7 +30,7 @@
         </div>
     </header>
     <main id="main" class="page">
-        <section class="column" data-step="email" aria-labelledby="email-title">
+        <section class="column stack" data-step="email" aria-labelledby="email-title">
             <div class="page-intro">
                 <h1 id="email-title" tabindex="-1">Espace partenaires</h1>
                 <p>Connectez-vous avec votre adresse email. Nouveau chez Ndopify&nbsp;? Saisissez-la aussi&nbsp;:
@@ -59,14 +59,16 @@
                         aria-describedby="email-hint" data-submit>Recevoir mon code</button>
             </form>
 
-            <section class="section" aria-labelledby="join-title">
-                <h2 id="join-title" tabindex="-1">Rejoindre Ndopify</h2>
-                <p>Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat. Les contacts des
-                    bailleurs restent masqués&nbsp;: personne ne peut vous&nbsp;contourner.</p>
-                <div class="cta-row">
-                    <a class="btn btn--secondary" href="rejoindre.html" data-join-link>Rejoindre Ndopify</a>
-                </div>
-            </section>
+            <div class="section-list">
+                <section class="section" aria-labelledby="join-title">
+                    <h2 id="join-title" tabindex="-1">Rejoindre Ndopify</h2>
+                    <p>Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat. Les contacts des
+                        bailleurs restent masqués&nbsp;: personne ne peut vous&nbsp;contourner.</p>
+                    <div class="cta-row">
+                        <a class="btn btn--secondary" href="rejoindre.html" data-join-link>Rejoindre Ndopify</a>
+                    </div>
+                </section>
+            </div>
         </section>
 
         <section class="column" data-step="code" aria-labelledby="code-title" hidden>

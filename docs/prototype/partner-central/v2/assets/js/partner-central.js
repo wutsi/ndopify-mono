@@ -9988,6 +9988,8 @@
             $("[data-listing-meta]").hidden = readOnly;
             $("[data-listing-origin]").hidden = !readOnly;
             $("[data-listing-agent]").hidden = !readOnly;
+            var agentList = $("[data-listing-agent-list]");
+            if (agentList) agentList.hidden = !readOnly;
             // #427: the listing agent's co-brokerage share and estimate, in the "Bien d'un autre agent" block. The
             // figure belongs to the listing's mandate, so it reads the same with or without a ?match=.
             var coBrokerage = $("[data-listing-co-brokerage]");

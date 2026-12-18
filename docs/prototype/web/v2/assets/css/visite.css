@@ -2,7 +2,6 @@
    icons, badges, popup and check lists from annonce.css; the avatar, reasons and optional label from proposition.css. */
 
 .visit { max-width: 46rem; padding-block: var(--space-xl) var(--space-section); }
-[hidden] { display: none !important; }
 .nowrap { white-space: nowrap; }
 
 /* Title and state */
@@ -103,12 +102,10 @@
 @media (max-width: 479px) {
   .visit-state { padding: var(--space-xl) var(--space-lg); }
 }
-.visit-state h2 { font-size: var(--h3-size); }
 .visit-state > p:last-child { margin-bottom: 0; }
-.visit-block { margin-top: var(--space-xl); padding-top: var(--space-xl); border-top: 1px solid var(--color-border-default); }
-.visit-block h3 { font-family: var(--font-body); font-size: 1rem; font-weight: 600; margin-bottom: var(--space-md); }
-.visit-block p { margin-bottom: var(--space-md); }
-.visit-block .check-list .icon { color: var(--color-text-info); }
+/* The state's blocks are shared .section blocks inside a .section-list (styles.css); the panel keeps its own box
+   and paragraph. */
+.visit-state .check-list .icon { color: var(--color-text-info); }
 
 /* The date and time: the page's main fact */
 .visit-when { display: flex; align-items: flex-start; gap: var(--space-lg); margin-bottom: var(--space-xl); }

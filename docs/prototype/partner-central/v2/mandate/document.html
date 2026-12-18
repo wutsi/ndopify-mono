@@ -11,11 +11,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/partner-central.css?v=20261218a">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
-    <link rel="stylesheet" href="../assets/css/home.css">
-    <link rel="stylesheet" href="../assets/css/listing.css">
-    <link rel="stylesheet" href="../assets/css/documents.css?v=20261128a">
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="../assets/css/listing.css?v=20261218a">
+    <link rel="stylesheet" href="../assets/css/documents.css?v=20261218a">
     <script src="../assets/js/partner-central.js?v=20261125a" defer></script>
     <script src="../assets/js/mandate-documents.js?v=20261128a" defer></script>
 </head>
@@ -159,8 +159,9 @@
                     The whole section is server-rendered (it works without JavaScript); on a CLOSED / CANCELLED mandate
                     it stays readable, with no action of its own ("ce document reste consultable, sans modification").
                 -->
-                <section class="doc-reading" aria-labelledby="reading-title" data-document-reading>
-                    <h2 id="reading-title" class="doc-manage__title">Données lues</h2>
+                <div class="section-list">
+                <section class="section doc-reading" aria-labelledby="reading-title" data-document-reading>
+                    <h2 id="reading-title">Données lues</h2>
 
                     <!-- expiresAt before today: the piece is no longer valid, whatever its status says. -->
                     <div class="alert alert--warning" data-reading-expired hidden>
@@ -234,8 +235,8 @@
                     </template>
                 </section>
 
-                <section class="doc-pages-section" aria-labelledby="pages-title">
-                    <h2 id="pages-title" class="doc-manage__title">Pages</h2>
+                <section class="section doc-pages-section" aria-labelledby="pages-title">
+                    <h2 id="pages-title">Pages</h2>
                     <ol class="doc-pages" data-document-pages>
                         <li class="doc-page">
                             <div class="doc-page__bar">
@@ -307,6 +308,7 @@
                         </li>
                     </template>
                 </section>
+                </div>
 
                 <!-- Renommer: rare, under the pages. The deletion is the page's last section (danger zone). -->
                 <div class="doc-manage" data-document-manage>
@@ -345,7 +347,8 @@
                 </div>
 
                 <!-- The deletion is final: the page's last section, away from Renommer (danger zone). -->
-                <section class="home-section mandate-close" aria-labelledby="delete-title" data-document-delete-section>
+                <div class="section-list">
+                <section class="section mandate-close" aria-labelledby="delete-title" data-document-delete-section>
                     <h2 class="mandate-panel__title" id="delete-title" tabindex="-1">Supprimer le document</h2>
                     <p data-delete-lead>Le document et ses pages seront supprimés définitivement.</p>
                     <div class="mandate-panel__actions mandate-close__buttons">
@@ -368,6 +371,7 @@
                         </div>
                     </form>
                 </section>
+                </div>
             </div>
         </div>
     </main>

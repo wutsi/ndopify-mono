@@ -19,14 +19,7 @@
     text-align: left;
 }
 
-/* The neutral *Publication en cours* block (#375): its title keeps the alert's body-face look while staying a real
-   h2, at the same level as the page's sections. */
-.listing-publication__title {
-    font-family: var(--font-body);
-    font-size: var(--step-body);
-    font-weight: 600;
-    line-height: 1.4;
-}
+/* The neutral *Publication en cours* block (#375): its h2.alert__title keeps the alert's body-size title rule. */
 
 /* Its body wraps inside the block on a phone; no sideways scrolling. */
 .listing-publication__intro {

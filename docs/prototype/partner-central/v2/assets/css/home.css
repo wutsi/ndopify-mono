@@ -9,31 +9,7 @@
     max-width: 44rem;
 }
 
-.home-section + .home-section,
-.mandate-progress + .home-section,
-.mandate-contact + .mandate-progress {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-}
-
-/* Espace agent: the profile and the offers may be hidden (complete profile, no offer), so its separators follow the
-   sections shown, not the markup: none above the first one shown. */
-[data-page="agent-home"] .home-section {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-}
-
-[data-page="agent-home"] .home-section:not([hidden]) ~ .home-section {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-}
-
-.home-section > * + * {
-    margin-top: var(--space-3);
-}
+/* Sections live in a .section-list (partner-central.css); a hidden section collapses cleanly, leaving no gap. */
 
 /* ---------- Triage header (agent home) ---------- */
 .home-intro {
@@ -97,11 +73,6 @@
 .home-intro__urgent {
     color: var(--color-warning-fg);
     font-weight: 600;
-}
-
-/* The sections are labels, not the page's title: one clear scale below the queue header. */
-[data-page="agent-home"] .home-section > h2 {
-    font-size: var(--step-h3);
 }
 
 /* The deadline is the loudest datum in an actionable card. */
@@ -223,10 +194,7 @@
     font-weight: 600;
 }
 
-/* #557: the match groups of Suivi des correspondances are headings, at the approved prototype's h4 group title. */
-.matches__group-title {
-    font: 600 var(--step-h4) / 1.4 var(--font-body);
-}
+/* #557: the match groups of Suivi des correspondances are headings (an h3 sub-block title, base scale). */
 
 .assignment {
     padding: var(--space-4);
@@ -359,12 +327,6 @@
 /* Decline confirmation: a warning box, the buttons right-aligned like the card's. */
 .alert > div > .assignment__actions {
     margin-top: var(--space-3);
-}
-
-.assignments__empty {
-    padding: var(--space-4);
-    background: var(--color-surface-alt);
-    text-align: center;
 }
 
 /* Link under the "Mandat accepté" message, to the unlocked mandate. */
@@ -855,13 +817,6 @@
 
 .contract-preview__warning[hidden] {
     display: none;
-}
-
-/* The end section follows Sa recherche without the sections' separator: its box and a gap set it apart. */
-.home-section + .mandate-close {
-    margin-top: var(--space-4);
-    padding-top: 0;
-    border-top: 0;
 }
 
 /* Fermer / Annuler: grouped in a light blue box (the info tokens of .hint), centred (full width on phones). */
@@ -1432,11 +1387,6 @@
     margin-top: var(--space-4);
 }
 
-[data-page="agent-home"] .visit-group__title {
-    font-size: var(--step-h4);
-    font-weight: 600;
-}
-
 [data-visit-outcome] {
     margin-bottom: var(--space-3);
 }
@@ -1473,9 +1423,6 @@
 }
 
 /* ---------- Home offers (#555): the group rhythm and the card inset, in the shipped tokens ---------- */
-.home-offers__title {
-    font: 600 var(--step-h4) / 1.4 var(--font-body);
-}
 
 [data-page="agent-home"] .home-offers > * + * {
     margin-top: var(--space-3);

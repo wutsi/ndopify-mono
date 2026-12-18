@@ -167,14 +167,7 @@
 .audit-note .audit-note__icon[data-owner-unverified-icon] .icon,
 .audit-note .audit-note__limit .icon { color: inherit; }
 
-.listing__section {
-  padding-block: var(--space-xl) 0;
-  margin-top: var(--space-xl);
-  border-top: 1px solid var(--color-border-default);
-  scroll-margin-top: 5rem;
-}
-.listing__section h2 { font-size: var(--h3-size); }
-.listing__section h3 { font-family: var(--font-body); font-size: 1rem; font-weight: 600; margin-bottom: var(--space-md); }
+/* In-page sections are the shared .section blocks (styles.css); no per-section spacing, border or heading override. */
 
 .spec-list {
   display: grid;
@@ -193,6 +186,7 @@
   grid-template-columns: 1fr;
   gap: var(--space-xl);
 }
+.amenities > div > * + * { margin-top: var(--space-sm); }
 @media (min-width: 640px) {
   .amenities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

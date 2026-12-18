@@ -421,7 +421,8 @@
                     </div>
                 </div>
 
-                <section aria-labelledby="description-heading" class="listing__section" data-rental-only>
+                <div class="section-list">
+                <section aria-labelledby="description-heading" class="section" data-rental-only>
                     <h2 id="description-heading">À propos de ce logement</h2>
                     <p>Au 1<sup>er</sup> étage d'une résidence clôturée, cet appartement non meublé offre un grand
                         salon, trois chambres avec placards, une cuisine et deux salles de bains. Une citerne assure
@@ -430,7 +431,7 @@
                         écoles et commerces de Bonapriso sont à quelques minutes à pied.</p>
                 </section>
 
-                <section aria-labelledby="sale-description-heading" class="listing__section" data-sale-only
+                <section aria-labelledby="sale-description-heading" class="section" data-sale-only
                          data-property-only hidden>
                     <h2 id="sale-description-heading">À propos de ce bien</h2>
                     <p>Villa de 380 m² dans une rue calme de Bonapriso : salon double ouvert sur la terrasse, quatre
@@ -441,7 +442,7 @@
                 </section>
 
                 <!-- v2 (#274): the building's description, its levels and its units first. -->
-                <section aria-labelledby="building-description-heading" class="listing__section" data-building-only
+                <section aria-labelledby="building-description-heading" class="section" data-building-only
                          hidden>
                     <h2 id="building-description-heading">À propos de ce bien</h2>
                     <p>Immeuble de 3 étages et 12 unités, 850 m² au total, dans une rue calme de Bonapriso : trois
@@ -452,7 +453,7 @@
                         notaire, entre l'acheteur et le vendeur, avant l'acte de vente.</p>
                 </section>
 
-                <section aria-labelledby="features-heading" class="listing__section" data-rental-only>
+                <section aria-labelledby="features-heading" class="section" data-rental-only>
                     <h2 id="features-heading">Caractéristiques</h2>
                     <dl class="spec-list">
                         <div><dt>Type de bien</dt><dd>Appartement</dd></div>
@@ -467,7 +468,7 @@
                     </dl>
                 </section>
 
-                <section aria-labelledby="sale-features-heading" class="listing__section" data-sale-only
+                <section aria-labelledby="sale-features-heading" class="section" data-sale-only
                          data-property-only hidden>
                     <h2 id="sale-features-heading">Caractéristiques</h2>
                     <dl class="spec-list">
@@ -483,7 +484,7 @@
                 </section>
 
                 <!-- v2 (#274): "Le bien" of a building sold as a whole: its units and its levels, no rooms nor parking. -->
-                <section aria-labelledby="building-features-heading" class="listing__section" data-building-only
+                <section aria-labelledby="building-features-heading" class="section" data-building-only
                          hidden>
                     <h2 id="building-features-heading">Caractéristiques</h2>
                     <dl class="spec-list">
@@ -495,7 +496,7 @@
                 </section>
 
                 <!-- v2 (#274): a building sold asks no utility question, so the public page shows none of its blocks. -->
-                <section aria-labelledby="amenities-heading" class="listing__section" data-no-building>
+                <section aria-labelledby="amenities-heading" class="section" data-no-building>
                     <h2 id="amenities-heading">Équipements vérifiés</h2>
                     <div class="amenities">
                         <div>
@@ -527,7 +528,7 @@
                     </div>
                 </section>
 
-                <section aria-labelledby="terms-heading" class="listing__section" data-rental-only>
+                <section aria-labelledby="terms-heading" class="section" data-rental-only>
                     <h2 id="terms-heading">Conditions de location</h2>
                     <table class="terms-table">
                         <caption class="visually-hidden">Conditions de location du logement</caption>
@@ -543,7 +544,7 @@
                     <p class="terms-note">Les visites sont organisées par votre agent. Frais de visite&nbsp;: <strong>5K&nbsp;FCFA</strong> par visite, réglés directement à lui.</p>
                 </section>
 
-                <section aria-labelledby="sale-terms-heading" class="listing__section" data-sale-only hidden>
+                <section aria-labelledby="sale-terms-heading" class="section" data-sale-only hidden>
                     <h2 id="sale-terms-heading">Prix et conditions</h2>
                     <table class="terms-table">
                         <caption class="visually-hidden">Prix et conditions du bien</caption>
@@ -555,13 +556,13 @@
                     <p class="terms-note">Les visites sont organisées par votre agent. Frais de visite&nbsp;: <strong>5K&nbsp;FCFA</strong> par visite, réglés directement à lui.</p>
                 </section>
 
-                <section aria-labelledby="location-heading" class="listing__section">
+                <section aria-labelledby="location-heading" class="section">
                     <h2 id="location-heading">Emplacement</h2>
                     <p>Bonapriso, Douala — près du rond-point Total Joss. L'adresse exacte et l'itinéraire vous sont
                         communiqués par Serge avant la visite.</p>
                 </section>
 
-                <section aria-labelledby="agent-heading" class="listing__section">
+                <section aria-labelledby="agent-heading" class="section">
                     <h2 id="agent-heading">Votre agent</h2>
                     <div class="agent-card">
                         <span aria-hidden="true" class="proposal__avatar">SN</span>
@@ -574,6 +575,7 @@
                         </div>
                     </div>
                 </section>
+                </div>
             </div>
 
             <!--
@@ -593,7 +595,8 @@
                         <li>Libre maintenant</li>
                     </ul>
 
-                    <div class="answer" data-answer="PENDING">
+                    <div class="section-list">
+                    <div class="section answer" data-answer="PENDING">
                         <p class="answer__question"><span data-rental-only>Ce logement vous intéresse&nbsp;?</span><span
                                 data-sale-only hidden>Ce bien vous intéresse&nbsp;?</span></p>
                         <form action="#main" data-accept-form method="post">
@@ -603,7 +606,7 @@
                         <p class="price-card__hint">Votre réponse est transmise à Serge, votre agent.</p>
                     </div>
 
-                    <div class="answer" data-answer="ACCEPTED" hidden>
+                    <div class="section answer" data-answer="ACCEPTED" hidden>
                         <p class="answer__status answer__status--success">
                             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span
                                 data-rental-only>Ce logement vous intéresse</span><span data-sale-only hidden>Ce bien
@@ -616,7 +619,7 @@
                     </div>
 
                     <!-- Accepted, no visit to request yet (the search mandate isn't signed) and none open -->
-                    <div class="answer" data-answer="ACCEPTED_NO_VISIT" hidden>
+                    <div class="section answer" data-answer="ACCEPTED_NO_VISIT" hidden>
                         <p class="answer__status answer__status--success">
                             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span
                                 data-rental-only>Ce logement vous intéresse</span><span data-sale-only hidden>Ce bien
@@ -629,7 +632,7 @@
 
                     <!-- Accepted, a visit open (REQUESTED, CONFIRMED; CHECKED_IN reads "Visite en cours : <slot>."):
                          its slot and its page instead of the button (one open visit per match). -->
-                    <div class="answer" data-answer="VISIT_REQUESTED" hidden>
+                    <div class="section answer" data-answer="VISIT_REQUESTED" hidden>
                         <p class="answer__status answer__status--success">
                             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span
                                 data-rental-only>Ce logement vous intéresse</span><span data-sale-only hidden>Ce bien
@@ -642,7 +645,7 @@
                         <a class="btn btn-primary price-card__cta" href="visite.html?state=requested">Voir ma visite</a>
                     </div>
 
-                    <div class="answer" data-answer="VISIT_CONFIRMED" hidden>
+                    <div class="section answer" data-answer="VISIT_CONFIRMED" hidden>
                         <p class="answer__status answer__status--success">
                             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span
                                 data-rental-only>Ce logement vous intéresse</span><span data-sale-only hidden>Ce bien
@@ -655,7 +658,7 @@
                         <a class="btn btn-primary price-card__cta" href="visite.html?state=confirmed">Voir ma visite</a>
                     </div>
 
-                    <div class="answer" data-answer="REJECTED" hidden>
+                    <div class="section answer" data-answer="REJECTED" hidden>
                         <p class="answer__status"><span data-rental-only>Vous avez écarté ce logement.</span><span
                                 data-sale-only hidden>Vous avez écarté ce bien.</span></p>
                         <p><span data-rental-only>Serge est prévenu et continue de chercher pour vous : il vous enverra
@@ -663,20 +666,21 @@
                             chercher pour vous : il vous enverra d'autres biens.</span></p>
                     </div>
 
-                    <div class="answer" data-answer="EXPIRED" hidden>
+                    <div class="section answer" data-answer="EXPIRED" hidden>
                         <p class="answer__status">Cette proposition a expiré.</p>
                         <p><span data-rental-only>Ce logement vous intéresse toujours&nbsp;? Contactez Serge.</span><span
                                 data-sale-only hidden>Ce bien vous intéresse toujours&nbsp;? Contactez Serge.</span></p>
                         <a class="btn btn-secondary price-card__cta" href="https://wa.me/237677000111" rel="noopener" target="_blank">Contacter<span class="visually-hidden"> Serge sur WhatsApp</span></a>
                     </div>
 
-                    <div class="answer" data-answer="UNAVAILABLE" hidden>
+                    <div class="section answer" data-answer="UNAVAILABLE" hidden>
                         <p class="answer__status"><span data-rental-only>Ce logement n'est plus disponible.</span><span
                                 data-sale-only hidden>Ce bien n'est plus disponible.</span></p>
                         <p><span data-rental-only>Il a été loué ou retiré. Serge continue de chercher pour
                             vous.</span><span data-sale-only hidden>Il a été vendu ou retiré. Serge continue de chercher
                             pour vous.</span></p>
                         <a class="btn btn-secondary price-card__cta" href="https://wa.me/237677000111" rel="noopener" target="_blank">Contacter<span class="visually-hidden"> Serge sur WhatsApp</span></a>
+                    </div>
                     </div>
                 </div>
             </aside>

@@ -22,7 +22,7 @@
     Prototype of the offer page on the e-signature portal, ported from the approved PRD-001 prototype
     (docs/prd/001-offer-process/prototype/offer-customer.html). The link of the "offre à signer" e-mail opens
     /offers/{linkId}; ?state= picks the state shown here (esignature.js, data-page "offer"), ?flash=content-changed
-    shows the warning.
+    shows the warning, ?docs=none shows the empty documents state of the offer sheet.
     Without JavaScript the default state, buyer-sign, stays visible.
     States — #515 (the buyer): signin-intro, signin-intro-error, signin-code, signin-code-error (signed out: nothing of
     the offer; the served page keeps the portal's "Étape N sur 3" bar, as sign.html), not-yours, buyer-sign (default),
@@ -91,7 +91,8 @@
                 <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · acheteur : Patrice Owona</p>
             </div>
 
-            <section class="offer-sheet" data-sheet="rental" aria-labelledby="customer-terms-rental">
+            <div class="section-list" data-sheets>
+            <section class="section offer-sheet" data-sheet="rental" aria-labelledby="customer-terms-rental">
                 <h2 id="customer-terms-rental">Conditions de l'offre</h2>
                 <dl class="review review--reference">
                     <div class="review__item">
@@ -121,18 +122,21 @@
                     </div>
                 </dl>
                 <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
+                <div data-offer-documents>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Bulletin de paie</span> —
+                            <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
+                        <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                            <span class="offer-documents__title">18 novembre 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                </div>
+                <p class="section-empty" data-offer-no-documents hidden>Aucun document annoncé.</p>
                 <p class="field__hint">Cette offre est un document de négociation, pas un contrat de bail.</p>
             </section>
 
-            <section class="offer-sheet" data-sheet="sale" aria-labelledby="customer-terms-sale" hidden>
+            <section class="section offer-sheet" data-sheet="sale" aria-labelledby="customer-terms-sale" hidden>
                 <h2 id="customer-terms-sale">Conditions de l'offre</h2>
                 <dl class="review review--reference">
                     <div class="review__item">
@@ -154,16 +158,20 @@
                     </div>
                 </dl>
                 <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                    <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 novembre 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
+                <div data-offer-documents>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                            <span class="offer-documents__title">18 novembre 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                        <li><span class="offer-documents__type">Justificatif de fonds</span> —
+                            <span class="offer-documents__title">12 novembre 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                </div>
+                <p class="section-empty" data-offer-no-documents hidden>Aucun document annoncé.</p>
                 <p class="field__hint">Cette offre est un document de négociation, pas un contrat de vente.</p>
             </section>
+            </div>
 
             <div data-screen-state="buyer-sign" data-default data-title="Offre n° OFF-2026-000042 à signer — Ndopify" data-state-label="Acheteur — à signer — #515">
                 <section class="form" aria-label="Votre signature" data-consent-scope>
@@ -258,7 +266,7 @@
                     </div>
                 </div>
                 <section class="sign-block" aria-labelledby="buyer-proof-title">
-                    <h2 class="sign-block__title" id="buyer-proof-title">Votre signature</h2>
+                    <h2 id="buyer-proof-title">Votre signature</h2>
                     <div class="signature-qr">
                         <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
                         <div class="signature-qr__lines">

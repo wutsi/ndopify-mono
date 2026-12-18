@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/partner-central.css?v=20261218a">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
-    <link rel="stylesheet" href="../assets/css/home.css">
-    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205c">
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261218a">
     <script src="../assets/js/partner-central.js?v=20261205c" defer></script>
 </head>
 <!--
@@ -128,7 +128,7 @@
                 </div>
             </div>
 
-            <div data-offer>
+            <div class="stack" data-offer>
                 <div class="page-intro offer-head">
                     <h1>Offre n° <span data-offer-number>8001</span></h1>
                     <span class="status-tag status-tag--type" data-offer-deal-tag>Location</span>
@@ -225,11 +225,12 @@
                     </div>
                 </section>
 
+                <div class="section-list">
                 <!-- #629: Les parties opens the sheet, above Conditions de l'offre: the seller, the seller's agent
                      (a plain row with the light-blue WhatsApp button, no icon, no phone number), the buyer and the
                      buyer's agent — the signed-in agent omitted (both omitted on own inventory). The script rebuilds
                      them per reader and deal. -->
-                <section class="home-section offer-sheet" aria-labelledby="offer-parties-title" data-offer-parties>
+                <section class="section offer-sheet" aria-labelledby="offer-parties-title" data-offer-parties>
                     <h2 id="offer-parties-title">Les parties</h2>
                     <dl class="review review--reference" data-offer-parties-list>
                         <div class="review__item">
@@ -251,7 +252,7 @@
 
                 <!-- #591: three full sections both customers read — the frozen terms, the documents announced,
                      then the listing as read now (its key facts and asking figures beside the offer's own). -->
-                <section class="home-section offer-sheet" aria-labelledby="offer-terms-title">
+                <section class="section offer-sheet" aria-labelledby="offer-terms-title">
                     <h2 id="offer-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference" data-offer-terms>
                         <div class="review__item">
@@ -278,13 +279,13 @@
                     </dl>
                 </section>
 
-                <section class="home-section offer-sheet" aria-labelledby="offer-documents-title">
+                <section class="section offer-sheet" aria-labelledby="offer-documents-title">
                     <h2 id="offer-documents-title">Documents</h2>
-                    <p class="offer-row__answer" data-offer-documents-empty>Aucun document transmis.</p>
+                    <p class="section-empty" data-offer-documents-empty>Aucun document transmis.</p>
                     <ul class="offer-documents" hidden data-offer-documents></ul>
                 </section>
 
-                <section class="home-section offer-sheet" aria-labelledby="offer-listing-title">
+                <section class="section offer-sheet" aria-labelledby="offer-listing-title">
                     <h2 id="offer-listing-title">L'annonce</h2>
                     <p class="field__hint" data-offer-listing-unavailable hidden>L'annonce n'est pas disponible pour le moment.</p>
                     <div class="offer-comparison" data-offer-listing-content>
@@ -360,7 +361,7 @@
                     (Supprimer le brouillon / Retirer l'offre); step 2 opens in place of the sentence and the button,
                     the heading kept. The mandate page's .mandate-close, reused.
                 -->
-                <section class="home-section mandate-close" aria-labelledby="offer-ending-title" hidden data-offer-ending>
+                <section class="section mandate-close" aria-labelledby="offer-ending-title" hidden data-offer-ending>
                     <h2 class="mandate-panel__title" id="offer-ending-title" data-offer-ending-title-text>Retirer
                         l'offre</h2>
                     <p data-offer-ending-lead>L'offre s'arrêtera ici, sans retour possible : d'autres conditions
@@ -391,7 +392,7 @@
                     JavaScript confirm(). #519 adds the fall-through beside it: Déclarer Sans suite, its
                     confirmation, its two validation failures and its busy render, all in this same zone.
                 -->
-                <section class="home-section mandate-close" aria-labelledby="offer-close-title" hidden data-offer-close>
+                <section class="section mandate-close" aria-labelledby="offer-close-title" hidden data-offer-close>
                     <h2 class="mandate-panel__title" id="offer-close-title">Fin de l'offre</h2>
                     <p data-offer-close-lead>Clôturer ferme les deux mandats au loyer de l'offre, sans retour
                         possible.</p>
@@ -487,7 +488,7 @@
                 </section>
 
                 <!-- #520: the close submit's busy render, the shipped pattern (aria-busy, a visually-hidden status). -->
-                <section class="home-section mandate-close" aria-labelledby="offer-close-busy-title" hidden
+                <section class="section mandate-close" aria-labelledby="offer-close-busy-title" hidden
                          data-offer-close-busy aria-busy="true">
                     <h2 class="mandate-panel__title" id="offer-close-busy-title">Clôture en cours…</h2>
                     <p>Quelques secondes. Ne fermez pas la page.</p>
@@ -495,12 +496,13 @@
                 </section>
 
                 <!-- #519: the Sans suite submit's busy render, the same shipped pattern. -->
-                <section class="home-section mandate-close" aria-labelledby="offer-sans-suite-busy-title" hidden
+                <section class="section mandate-close" aria-labelledby="offer-sans-suite-busy-title" hidden
                          data-offer-sans-suite-busy aria-busy="true">
                     <h2 class="mandate-panel__title" id="offer-sans-suite-busy-title">Sans suite en cours…</h2>
                     <p>Quelques secondes. Ne fermez pas la page.</p>
                     <p class="visually-hidden" role="status">Déclaration Sans suite en cours.</p>
                 </section>
+                </div>
             </div>
         </div>
     </main>

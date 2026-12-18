@@ -11,10 +11,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/partner-central.css?v=20261218a">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
-    <link rel="stylesheet" href="../assets/css/home.css">
-    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205c">
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261218a">
     <script src="../assets/js/partner-central.js?v=20261205c" defer></script>
 </head>
 <!--
@@ -85,7 +85,7 @@
                 </div>
             </div>
 
-            <div data-received>
+            <div class="stack" data-received>
                 <div class="page-intro offer-head">
                     <h1>Offre n° <span data-received-number>8010</span></h1>
                     <span class="status-tag status-tag--type" data-received-deal-tag>Location</span>
@@ -134,10 +134,11 @@
                 <!-- The offer's own dates: the script fills them. -->
                 <dl class="review review--reference offer-dates signature-list" data-received-dates></dl>
 
+                <div class="section-list">
                 <!-- #629: Les parties opens the sheet, above Conditions de l'offre: the seller, the buyer, the
                      buyer's agent (a plain row with the light-blue WhatsApp button, no icon, no phone number);
                      B, the seller's agent, is omitted. The script rebuilds them per reader and deal. -->
-                <section class="home-section offer-sheet" aria-labelledby="received-parties-title" data-received-parties>
+                <section class="section offer-sheet" aria-labelledby="received-parties-title" data-received-parties>
                     <h2 id="received-parties-title">Les parties</h2>
                     <dl class="review review--reference" data-received-parties-list>
                         <div class="review__item">
@@ -157,7 +158,7 @@
                     </dl>
                 </section>
 
-                <section class="home-section offer-sheet" aria-labelledby="received-terms-title">
+                <section class="section offer-sheet" aria-labelledby="received-terms-title">
                     <h2 id="received-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference" data-received-terms>
                         <div class="review__item">
@@ -182,7 +183,7 @@
                         </div>
                     </dl>
                     <h3 class="offer-documents__heading">Documents</h3>
-                    <p class="offer-row__answer" data-received-documents-empty hidden>Aucun document annoncé.</p>
+                    <p class="section-empty" data-received-documents-empty hidden>Aucun document annoncé.</p>
                     <ul class="offer-documents" data-received-documents>
                         <li><span class="offer-documents__type">Carte nationale d'identité</span></li>
                         <li><span class="offer-documents__type">Bulletin de paie</span>
@@ -192,7 +193,7 @@
 
                 <!-- #629: L'annonce always renders on B's page too: the listing's facts and asking figures, or
                      the unavailable sentence when it can't be read. -->
-                <section class="home-section offer-sheet" aria-labelledby="received-listing-title" data-received-listing>
+                <section class="section offer-sheet" aria-labelledby="received-listing-title" data-received-listing>
                     <h2 id="received-listing-title">L'annonce</h2>
                     <p class="field__hint" data-received-listing-unavailable hidden>L'annonce n'est pas disponible pour le moment.</p>
                     <div class="offer-comparison" data-received-listing-content>
@@ -231,6 +232,7 @@
                         <p><a href="../listing.html?state=published">Voir l'annonce</a></p>
                     </div>
                 </section>
+                </div>
 
             </div>
         </div>

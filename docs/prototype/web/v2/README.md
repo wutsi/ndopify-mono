@@ -41,6 +41,7 @@ The DTOs already carry `listingType` (`SALE` / `RENTAL`) on `Mandate` and `Listi
 | `annonce.html` (#517) | The under-offer state, opened with `?state=under-offer` (`?sale=1&state=under-offer` for the villa; a building sale reuses the sale variant): the published price, conditions, photos and *Contacter l'agent* action stay, and an info alert above the content (*Sous offre* — *Une offre a été acceptée par le propriétaire. L'annonce reste visible et les visites continuent ; aucune nouvelle offre n'est acceptée.*), a *Sous offre* `badge--info` above the price in the price card and under the price in the fixed bar, and the short note below the hint (*Une offre a été acceptée. L'annonce reste visible et visitable ; aucune nouvelle offre n'est acceptée.*) say the state in words, never colour alone. The document title names it (*… — Sous offre — Douala \| Ndopify*); the canonical URL and description stay the listing's. The blocks are `[data-under-offer-only]` (hidden in the markup, revealed by `annonce.js`'s switch next to `?state=sold`, never on a SOLD page) and reuse the existing alert, badge and price-card components with the standing tokens — no new colour, size or variant. The published page is the no-script default and the SOLD variant is unchanged. |
 | `proposition.html`, `visite.html` (#355) | The header carries **Déconnexion** next to the nav, `li.site-nav__logout` last in `#primary-nav-list`: a `form[method=post][data-logout]` with a `button`, never a link (Partner Central's `user-menu.html`). Production posts `/logout`, which clears the cookie and the HTTP session and lands on `/` (never back on the match or visit page, which would read as an expired link); the link token itself stays valid until its 30-day `exp`. Below 768 px the control is the drawer's last item, set off by a hairline rule, and the logo and the *Menu* button keep their place; from 768 px it follows the nav links behind the same rule, and at 768–1023 px the nav links tighten (`:has(.site-nav__logout)`) so the header never overflows. The expired-link pages (`match-link.html`, `visit-link.html`) do not change. |
 | `annonce.html` | The head's share button (a published or closed listing) is a light-blue pill (`btn-secondary`) instead of an outlined one, like Partner Central's share button: on the white page the fill sets it apart. It is still shown only where the browser can share, still `hidden` without JavaScript, and still the icon alone below 640 px. |
+| all pages and `assets/css/styles.css`, `annonce.css`, `proposition.css`, `visite.css` (#743) | **One section block across the three web apps.** The marketing bands are renamed `.band` / `.band--secondary` / `.band__head` (and `.band__head--prose`); their padding, background colours and lead paragraphs are unchanged. `.section` now means the shared in-page section block: no margin, padding or border of its own; a `.section-list` (`display: flex; flex-direction: column; gap: var(--space-2xl)`) owns the gap between sections; `> * + *` inside a section is `--space-lg`; the base heading/paragraph margins are reset on a section's direct children. `h2` is the section label at `--step-h3` (aliased to this site's `--h3-size`) and `h3` a sub-block title in Lora at `--step-h4` (`--h4-size`); the `.listing__section h2/h3`, `.visit-state h2` and `.visit-block h3` overrides are removed. The listing and proposition in-page sections are `.section` blocks in a `.section-list`; the match answer blocks are `.section` blocks in a `.section-list` inside the price card; the visit's confirmed blocks are `.section` blocks in a `.section-list` inside `.visit-state`, which keeps its own panel box and paragraph. A global `[hidden] { display: none !important; }` replaces the per-component/variant hidden overrides. |
 
 A contact e-mail refused by ndopify-server (#380) — historical since #717: the server no longer verifies the
 mandate's contact e-mail with SES nor answers `400 EMAIL_ADDRESS_INVALID` (the state is historical since #717); any
@@ -142,6 +143,41 @@ page's own: Montserrat, the flat h2/h3/h4 sizes). No new component, icon or toke
   `?state=no-show`): the same header, the same control. It is a POST form button; in this static prototype
   `main.js` takes the browser to `index.html` (production posts `/logout` and lands on `/`). At 768–1023 px the
   header's links tighten slightly so the row never overflows; nothing moves at 1024 px.
+
+## To review #743 — one section block: spacing, headings, empty state
+
+The shared section contract (see `DESIGN.md` › *Sections* and *Band*, proposed in the design note). Review URLs:
+
+| URL | What to see |
+|---|---|
+| `index.html`, `louer.html`, `acheter.html`, `bailleur.html`, `vendre.html`, `agent.html` | The full-bleed marketing blocks are `.band` / `.band--secondary` with their `.band__head` lead paragraphs; padding, background colours and lead copy unchanged. |
+| `annonce.html` (`?sale=1`, `?building=1`, `?state=under-offer`) | The in-page sections (*À propos*, *Caractéristiques*, *Équipements vérifiés*, *Conditions*, *Emplacement*) are `.section` blocks in one `.section-list`; h2 at `--step-h3`, h3 (Eau, Électricité…) in Lora at `--step-h4`; hidden variant sections collapse without a gap. |
+| `proposition.html` (`?sale=1`, `?building=1`, every `?state=`) | The same listing sections plus *Votre agent*; the answer block is a `.section` in a `.section-list` inside the price card, with no border-top; hidden answers collapse cleanly. |
+| `visite.html` (`?state=confirmed`, `?type=video`, `?state=requested`) | The `.visit-state` panel keeps its box and paragraph; its blocks (*Le logement*, *Votre agent*, *À prévoir*, *Le jour J*) are `.section` blocks in a `.section-list`; hidden type blocks leave no gap; h3 in Lora at `--step-h4`. |
+| any marketing page at 390, 768 and 1440 px | Bands, section lists and visit state panels reflow without horizontal scroll; the static pages work without JavaScript. |
+
+Journey (UX-1): the public visitor (a tenant, buyer, owner or seller, often on a phone from a WhatsApp link) scans a
+listing, a proposition or a visit page for the one fact that matters (price, condition, next step). The shared section
+block removes the drifting per-page spacing and restores one label scale; the risk point is a page where a section
+title competes with the page title or where an empty/hidden variant leaves a stray gap.
+
+States (UX-2): default pages, hidden variant sections (`data-rental-only`, `data-sale-only`, `data-building-only`,
+`data-sold-hide`, `data-no-building`, hidden answers, hidden visit types), empty (not applicable to these pages beyond
+the existing state panels), error/unavailable (`?state=unavailable`, `?state=expired`), loading (none: server-rendered
+pages), denied (expired match/visit link pages, outside this scope), narrow 390 / tablet 768 / desktop 1440, and
+no-JavaScript (the rental/SOLD/PENDING static markup; the global `[hidden]` rule collapses every hidden variant).
+
+Critique (UX-4): `impeccable detect` on the modified templates returns only the standing project findings (white on
+`--primary` 4.12:1, Montserrat, the existing cramped insets and image placeholders). Browser renders at 390/768/1440
+could not run in this worktree environment: Playwright's Chromium aborts at launch with
+`bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer`, WebKit aborts (`Abort trap: 6`) and `bir doctor`
+reports no browser inventory; the structural, selector and token checks were run statically instead, and the render
+pass is confirmed at approval on a machine with a working browser.
+
+Assumptions: `.section-list` gap is `--space-2xl` = `calc(var(--space-xl) * 2)` (3 rem), matching Partner Central's
+`--space-5` and the old effective spacing of `.listing__section` / `.visit-block`; `.section-empty` uses `--space-xl`
+(1.5 rem) on `--surface-low`; the band headings now follow the global h2 scale (`--step-h3`), while band padding,
+backgrounds and lead paragraphs are unchanged. No copy changed and no JS changed.
 
 ## Out of scope, never promised here
 

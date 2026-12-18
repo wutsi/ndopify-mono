@@ -11,12 +11,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="assets/css/partner-central.css?v=4">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=5">
     <!-- ?v=2 on the prototype assets: bump it when they change, so Safari's file:// cache reloads them. -->
-    <link rel="stylesheet" href="assets/css/home.css?v=7">
-    <link rel="stylesheet" href="assets/css/listing.css?v=3">
-    <link rel="stylesheet" href="assets/css/visit.css?v=3">
-    <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
+    <link rel="stylesheet" href="assets/css/home.css?v=8">
+    <link rel="stylesheet" href="assets/css/listing.css?v=4">
+    <link rel="stylesheet" href="assets/css/visit.css?v=4">
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261218a">
     <script src="assets/js/partner-central.js?v=20261216a" defer></script>
     <script src="assets/js/visit.js?v=6" defer></script>
 </head>
@@ -104,9 +104,9 @@
                 (Cameroonian) and 102 (no nationality) have none.
             -->
             <p class="visually-hidden" role="status" data-assignments-status></p>
-            <section class="home-section" aria-labelledby="assignments-title" data-assignments-section>
+            <div class="section-list">
+            <section class="section" aria-labelledby="assignments-title" data-assignments-section>
                 <h2 id="assignments-title">Mandats proposés</h2>
-                <p>Mandat exclusif : acceptez ou refusez avant la fin du délai.</p>
 
                 <ul class="assignments" data-assignments>
                     <li class="assignment" data-assignment data-mandate-id="101" data-expires-in="52">
@@ -410,9 +410,8 @@
                 no group and no count; ?offers=ended-only hides live cards and the groups left empty (the section
                 and the count remain).
             -->
-            <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section>
+            <section class="section" aria-labelledby="home-offers-title" data-home-offers-section>
                 <h2 id="home-offers-title">Offres</h2>
-                <p>Les négociations reçues et envoyées. Les offres terminées restent visibles 7 jours après leur&nbsp;fin.</p>
 
                 <p class="alert alert--error" role="alert" hidden data-home-offers-error>Les offres sont
                     indisponibles pour le moment. Rechargez la page.</p>
@@ -639,7 +638,7 @@
                 ?visits=completed-empty omit one grace group, ?visits=partial shows the grace cards with *Client* and
                 *Annonce n° <id>* when the customer and listing reads fail.
             -->
-            <section class="home-section" aria-labelledby="visits-title" data-visits-section>
+            <section class="section" aria-labelledby="visits-title" data-visits-section>
                 <h2 id="visits-title">Visites</h2>
 
                 <div class="alert alert--success" role="status" hidden data-visit-outcome>
@@ -795,7 +794,7 @@
                     </ul>
                 </div>
 
-                <p class="assignments__empty" hidden data-visits-empty>
+                <p class="section-empty" hidden data-visits-empty>
                     Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.
                 </p>
 
@@ -859,10 +858,9 @@
                 listings (GET /v1/visits/co-brokerage), soonest first. The organizer is named and contactable; their
                 customer never is. PROTOTYPE: visit.js's CO_BROKERAGE_VISITS.
             -->
-            <section class="home-section listing-visits" aria-labelledby="co-brokerage-visits-title"
+            <section class="section listing-visits" aria-labelledby="co-brokerage-visits-title"
                      hidden data-co-brokerage-visits>
                 <h2 id="co-brokerage-visits-title">Visites d'autres agents</h2>
-                <p>Un autre agent organise ces visites de votre bien : vous accueillez l'agent et son client sur place.</p>
                 <ul data-co-brokerage-visit-list></ul>
                 <template data-co-brokerage-visit-template>
                     <li class="co-visit-card">
@@ -934,9 +932,8 @@
                 villa (Vendeur, Vente), signed, its listing still "À créer"; its facts read "Prix" (250M FCFA, no
                 "/ mois").
             -->
-            <section class="home-section" aria-labelledby="mandates-title">
+            <section class="section" aria-labelledby="mandates-title">
                 <h2 id="mandates-title">Mes mandats</h2>
-                <p>Les mandats que vous suivez, de leur approbation par le client jusqu'à leur fermeture.</p>
 
                 <!-- #732: the active read failed (production's mandatesUnavailable). -->
                 <div class="alert alert--warning" hidden data-mandates-unavailable>
@@ -1239,7 +1236,7 @@
                     </ul>
                 </div>
 
-                <p class="assignments__empty" hidden data-mandates-empty>
+                <p class="section-empty" hidden data-mandates-empty>
                     Aucun mandat en cours : acceptez-en un pour le retrouver ici.
                 </p>
 
@@ -1298,7 +1295,7 @@
                 ?profile=empty shows the other states (the default is a profile without photo). Below the queue: the
                 agent first sees what to do, then what is missing on its profile.
             -->
-            <section class="home-section" aria-labelledby="profile-title" data-profile>
+            <section class="section" aria-labelledby="profile-title" data-profile>
                 <h2 id="profile-title" class="visually-hidden">Mon profil</h2>
                 <div class="alert alert--success" role="status" hidden data-profile-saved>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1322,6 +1319,7 @@
                     </div>
                 </div>
             </section>
+            </div>
         </div>
     </main>
 </body>
