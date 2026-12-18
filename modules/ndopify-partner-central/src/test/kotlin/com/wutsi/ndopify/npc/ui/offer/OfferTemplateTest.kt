@@ -1261,4 +1261,133 @@ class OfferTemplateTest {
         assertTrue(flash.hasClass("alert--success"))
         assertTrue(plain(flash)!!.contains("Sans suite enregistré."))
     }
+
+    // #765: the offer page returns to its origin and keeps it while acting
+
+    @Test
+    fun `AC2 - the offer page's top back link returns to its origin`() {
+        val home = render(get("/offers/8002").param("back", "/#home-offers-title"))
+            .selectFirst("[data-back-link]")!!
+        assertEquals("/#home-offers-title", home.attr("href"))
+        assertEquals("← Accueil", home.text())
+
+        val mandate = render(get("/offers/8002").param("back", "/mandates/204#matches-title"))
+            .selectFirst("[data-back-link]")!!
+        assertEquals("/mandates/204#matches-title", mandate.attr("href"))
+        assertEquals("← Mandat", mandate.text())
+    }
+
+    @Test
+    fun `AC5 - the offer page's confirmations, links and forms keep the origin`() {
+        val back = "/#home-offers-title"
+        val query = "back=/%23home-offers-title"
+
+        val draft = render(get("/offers/8002").param("back", back))
+        assertEquals(back, draft.selectFirst("[data-back-link]")?.attr("href"))
+        assertEquals("← Accueil", draft.selectFirst("[data-back-link]")?.text())
+        assertEquals("/offers/8002?send=1&$query#send-title", draft.selectFirst("[data-offer-send]")?.attr("href"))
+        assertEquals(
+            "/offers/8002?delete=1&$query#delete-title",
+            draft.selectFirst("[data-offer-delete]")?.attr("href"),
+        )
+
+        val send = render(get("/offers/8002").param("send", "1").param("back", back))
+        val sendForm = send.selectFirst("form[data-offer-send-form]")!!
+        assertEquals("/offers/8002/send?$query", sendForm.attr("action"))
+        assertEquals("/offers/8002?$query", sendForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+
+        val deleting = render(get("/offers/8002").param("delete", "1").param("back", back))
+        val deleteForm = deleting.selectFirst("form[data-offer-delete-form]")!!
+        assertEquals("/offers/8002/delete", deleteForm.attr("action"))
+        assertEquals("/offers/8002?$query", deleteForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+
+        otherListingAgent()
+        withOffer(OfferFixtures.SIGNED_OFFER)
+        val signed = render(get("/offers/8002").param("back", back))
+        assertEquals(
+            "/offers/8002?forward=1&$query#forward-title",
+            signed.selectFirst("[data-offer-forward]")?.attr("href"),
+        )
+        val forwardForm = render(get("/offers/8002").param("forward", "1").param("back", back))
+            .selectFirst("form[data-offer-forward-form]")!!
+        assertEquals("/offers/8002/forward?$query", forwardForm.attr("action"))
+        assertEquals("/offers/8002?$query", forwardForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+
+        withOffer(OfferFixtures.AWAITING_OFFER)
+        val awaiting = render(get("/offers/8002").param("back", back))
+        assertEquals(
+            "/offers/8002?withdraw=1&$query#withdraw-title",
+            awaiting.selectFirst("[data-offer-withdraw]")?.attr("href"),
+        )
+        val withdrawForm = render(get("/offers/8002").param("withdraw", "1").param("back", back))
+            .selectFirst("form[data-offer-withdraw-form]")!!
+        assertEquals("/offers/8002/withdraw?$query", withdrawForm.attr("action"))
+        assertEquals("/offers/8002?$query", withdrawForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+
+        accepted()
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 9999)).whenever(listingClient).get(3012)
+        val acceptedPage = render(get("/offers/8002").param("back", back))
+        assertEquals(
+            "/offers/8002?close=1&$query#close-title",
+            acceptedPage.selectFirst("[data-offer-close-open]")?.attr("href"),
+        )
+        assertEquals(
+            "/offers/8002?fall-through=1&$query#fall-through-title",
+            acceptedPage.selectFirst("[data-offer-fall-through-open]")?.attr("href"),
+        )
+        val closeForm = render(get("/offers/8002").param("close", "1").param("back", back))
+            .selectFirst("form[data-offer-close-form]")!!
+        assertEquals("/offers/8002/close?$query", closeForm.attr("action"))
+        assertEquals("/offers/8002?$query", closeForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+        val fallThroughForm = render(get("/offers/8002").param("fall-through", "1").param("back", back))
+            .selectFirst("form[data-offer-fall-through-form]")!!
+        assertEquals("/offers/8002/fall-through?$query", fallThroughForm.attr("action"))
+        assertEquals(
+            "/offers/8002?$query",
+            fallThroughForm.selectFirst(".form__actions a.btn--outline")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC5 - a fall-through validation re-render keeps the origin`() {
+        accepted()
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 9999)).whenever(listingClient).get(3012)
+
+        val page = render(
+            post("/offers/8002/fall-through")
+                .param("version", "4")
+                .param("reason", "")
+                .param("comment", "Le client hésite.")
+                .param("back", "/#home-offers-title"),
+        )
+
+        assertEquals("/#home-offers-title", page.selectFirst("[data-back-link]")?.attr("href"))
+        assertEquals("← Accueil", page.selectFirst("[data-back-link]")?.text())
+        assertEquals(
+            "/offers/8002/fall-through?back=/%23home-offers-title",
+            page.selectFirst("form[data-offer-fall-through-form]")?.attr("action"),
+        )
+        assertEquals(
+            "/offers/8002?back=/%23home-offers-title",
+            page.selectFirst("form[data-offer-fall-through-form] .form__actions a.btn--outline")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC7 - an invalid offer origin renders the mandate default`() {
+        listOf(
+            "https://evil.example/x",
+            "javascript:alert(1)",
+            "//evil",
+            "/listings/501",
+            "/mandates/abc",
+        ).forEach { back ->
+            val link = render(get("/offers/8002").param("back", back)).selectFirst("[data-back-link]")!!
+
+            assertEquals("/mandates/204#matches-title", link.attr("href"), back)
+            assertEquals("← Mandat", link.text(), back)
+            assertFalse(link.attr("href").contains("evil"), back)
+            assertFalse(link.attr("href").contains("javascript"), back)
+        }
+    }
 }

@@ -3,6 +3,7 @@ package com.wutsi.ndopify.npc.ui.offer
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
@@ -23,7 +24,9 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * owner's decision, the refusal and the close. B follows the owner's answer and transmits a fallback offer (one
  * still with the listing's agent because the automatic hand-off failed); he never accepts for him and never edits
  * (an admin only reads). The thread keeps the received offers newest first, names the buyer, and leaves the next
- * action to each match card's offer ([byMatch]). [section] null is *unavailable*, never an empty thread.
+ * action to each match card's offer ([byMatch]). [section] null is *unavailable*, never an empty thread. Both a card's
+ * and a thread row's link carry the listing mandate origin as `back` (#765): *proposals-title* from [byMatch], *Offres
+ * reçues*' *offers-title* from [section].
  */
 object ReceivedOfferViews {
     fun of(
@@ -105,7 +108,7 @@ object ReceivedOfferViews {
                 ReceivedOfferCardView(
                     offerId = offer.id,
                     number = offer.number,
-                    href = url(listingMandateId, offer.id),
+                    href = url(listingMandateId, offer.id, "proposals-title"),
                     price = OfferLabels.price(offer, formatter),
                     date = OfferLabels.date(offer, formatter),
                     tag = tag(offer.status, closed, fellThrough),
@@ -139,7 +142,7 @@ object ReceivedOfferViews {
         return ReceivedOfferRowView(
             id = offer.id,
             number = offer.number,
-            href = url(listingMandateId, offer.id),
+            href = url(listingMandateId, offer.id, "offers-title"),
             price = MandateLabels.price(offer.price, formatter),
             customerName = offer.customerName.trim().ifEmpty { null },
             tag = tag(offer.status, closed, fellThrough),
@@ -157,8 +160,11 @@ object ReceivedOfferViews {
         )
     }
 
-    private fun url(listingMandateId: Long, offerId: Long): String =
-        "/mandates/$listingMandateId/offers-received/$offerId"
+    private fun url(listingMandateId: Long, offerId: Long, anchor: String): String =
+        OriginRules.withBack(
+            "/mandates/$listingMandateId/offers-received/$offerId",
+            OriginRules.mandate(listingMandateId, anchor),
+        )
 
     private fun dateLine(offer: OfferSummary, formatter: TenantFormatter): String {
         val signed = offer.buyerSignedAt?.let { "accord de l'acheteur le " + formatter.date(it) }

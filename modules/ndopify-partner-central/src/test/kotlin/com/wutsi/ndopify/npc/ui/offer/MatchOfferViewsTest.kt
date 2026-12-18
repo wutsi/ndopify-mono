@@ -35,6 +35,19 @@ class MatchOfferViewsTest {
     }
 
     @Test
+    fun `AC2 - a match's offer line returns to its mandate`() {
+        val cards = MatchOfferViews.byMatch(
+            listOf(RENTAL_SUMMARY, SALE_SUMMARY),
+            FORMATTER,
+            back = "/mandates/204#matches-title",
+        )
+
+        assertEquals("/offers/8001?back=/mandates/204%23matches-title", cards[9007L]?.href)
+        assertEquals("/offers/8002?back=/mandates/204%23matches-title", cards[9008L]?.href)
+        assertEquals("/offers/8001", MatchOfferViews.byMatch(listOf(SALE_SUMMARY), FORMATTER)[9007L]?.href)
+    }
+
+    @Test
     fun `a match with no offer is absent`() {
         val cards = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY), FORMATTER)
 

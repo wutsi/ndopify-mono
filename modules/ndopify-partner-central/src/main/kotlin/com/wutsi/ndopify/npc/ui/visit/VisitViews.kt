@@ -34,6 +34,7 @@ object VisitViews {
         tenant: Tenant,
         formatter: TenantFormatter,
         agent: Agent? = null,
+        visitUrl: String = "/visits/${visit.id}",
     ): VisitPage {
         val panel = VisitRules.panel(visit, now)
         val first = customer?.party?.firstName?.trim().orEmpty()
@@ -181,7 +182,7 @@ object VisitViews {
             selectedDay = selectedDay,
             selectedTime = selectedTime,
             videoPossible = videoPossible,
-            agent = agent?.let { AgentCardViews.of(it, "/visits/${visit.id}") }?.takeIf { it.name.isNotBlank() },
+            agent = agent?.let { AgentCardViews.of(it, visitUrl) }?.takeIf { it.name.isNotBlank() },
             visitFee = visitFee,
         )
     }

@@ -30,6 +30,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.document.MandateDocumentController
 import com.wutsi.ndopify.npc.ui.document.MandateDocumentViews
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
@@ -542,6 +543,7 @@ class MandateController(
             offers.orEmpty(),
             formatter(),
             reoffer = mandate.status == MandateStatus.APPROVED,
+            back = OriginRules.mandate(mandate.id, "matches-title"),
         )
         model.addAttribute("matchOffers", matchOffers)
         if (tracked) {

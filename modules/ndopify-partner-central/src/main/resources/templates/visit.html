@@ -13,7 +13,9 @@
     - CHECKED_IN ("En cours"): the distance taken at the start, and the check-out form (the private report and an
       optional position: POST /visits/{id}/check-out), active 10 min after the check-in.
     - COMPLETED, CANCELLED, EXPIRED, NO_SHOW: what happened, no action.
-  Every action is a form that posts; the schedule form's successful confirmation redirects to /mandates/{mandateId}
+  The top back link and every self-navigation (the close/open links, the *Retour* links and the forms) carry the
+  validated `back` origin (home or mandate; anything else falls back to /#visits-title). Every action is a form that
+  posts; the schedule form's successful confirmation still lands on /mandates/{mandateId}
   with the mandate page's flash (not this page's), and every other action redirects back here with "flashText" /
   "flashStyle" (the "visitOutcome" flash attribute). "checkInLocked" hides the check-in form after VISIT_CODE_LOCKED
   for this agent; "locked" is the
@@ -25,7 +27,7 @@
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
-            <p class="back-link"><a th:href="@{/#visits-title}">← Accueil</a></p>
+            <p class="back-link"><a th:href="${back}" data-back-link th:text="${backLabel}">← Accueil</a></p>
 
             <!--/* Locked: another agent's visit, gone, or unreadable. */-->
             <div class="alert alert--warning" th:if="${locked != null}" data-visit-locked>
@@ -131,7 +133,7 @@
                     </p>
 
                     <form class="form visit-form" method="post" novalidate data-schedule-form
-                          th:action="@{/visits/{id}/schedule(id=${p.id})}"
+                          th:action="@{|/visits/${p.id}/schedule${pageQuery}|}"
                           th:attr="data-customer-first-name=${p.customerFirstName}">
                         <h3 class="visit-form__title">Confirmer la visite</h3>
                         <p class="field__optional">Vous pouvez décaler le créneau ou changer le type&nbsp;: le client
@@ -181,12 +183,12 @@
                         <p class="visit-close__trigger" data-close-buttons
                            th:attr="hidden=${close} ? 'hidden' : null">
                             <a class="link-button"
-                               th:href="@{|/visits/${p.id}?close=refuse#close-title-refuse|}"
+                               th:href="@{|/visits/${p.id}?close=refuse${backQuery}#close-title-refuse|}"
                                aria-controls="close-form-refuse" data-close-open="refuse"
                                th:attr="aria-expanded=${close == 'refuse'} ? 'true' : 'false'">Refuser la demande…</a>
                         </p>
                         <form id="close-form-refuse" class="form visit-close__form alert alert--warning" method="post" novalidate
-                              th:action="@{/visits/{id}/cancel(id=${p.id})}"
+                              th:action="@{|/visits/${p.id}/cancel${pageQuery}|}"
                               th:attr="hidden=${close == 'refuse'} ? null : 'hidden'"
                               data-close-form="refuse" data-cancel-form>
                             <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -199,7 +201,7 @@
                                     <textarea class="input input--textarea" id="refuse-reason" name="reason" rows="3" maxlength="500"></textarea>
                                 </div>
                                 <div class="form__actions">
-                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <a class="btn btn--outline" th:href="@{|/visits/${p.id}${pageQuery}|}" data-close-back>Retour</a>
                                     <button type="submit" class="btn btn--danger">Refuser la demande</button>
                                 </div>
                             </div>
@@ -234,12 +236,12 @@
                         <p class="visit-close__trigger" data-close-buttons
                            th:attr="hidden=${close} ? 'hidden' : null">
                             <a class="link-button"
-                               th:href="@{|/visits/${p.id}?close=cancel#close-title-cancel|}"
+                               th:href="@{|/visits/${p.id}?close=cancel${backQuery}#close-title-cancel|}"
                                aria-controls="close-form-cancel" data-close-open="cancel"
                                th:attr="aria-expanded=${close == 'cancel'} ? 'true' : 'false'">Annuler la visite…</a>
                         </p>
                         <form id="close-form-cancel" class="form visit-close__form alert alert--warning" method="post" novalidate
-                              th:action="@{/visits/{id}/cancel(id=${p.id})}"
+                              th:action="@{|/visits/${p.id}/cancel${pageQuery}|}"
                               th:attr="hidden=${close == 'cancel'} ? null : 'hidden'"
                               data-close-form="cancel" data-cancel-form>
                             <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -252,7 +254,7 @@
                                     <textarea class="input input--textarea" id="confirmed-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
                                 </div>
                                 <div class="form__actions">
-                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <a class="btn btn--outline" th:href="@{|/visits/${p.id}${pageQuery}|}" data-close-back>Retour</a>
                                     <button type="submit" class="btn btn--danger">Annuler la visite</button>
                                 </div>
                             </div>
@@ -284,7 +286,7 @@
                     </div>
 
                     <form class="form visit-form" method="post" novalidate data-checkin-form th:unless="${checkInLocked}"
-                          th:action="@{/visits/{id}/check-in(id=${p.id})}">
+                          th:action="@{|/visits/${p.id}/check-in${pageQuery}|}">
                         <div class="field">
                             <label class="field__label" for="visit-code">Code du client</label>
                             <p class="field__optional" id="code-hint">
@@ -320,7 +322,7 @@
                                 <a th:href="@{mailto:contact@ndopify.com(subject=${'Visite ' + p.id + ' - code bloqué'})}">Contactez le support</a>
                                 pour débloquer la visite.</p>
                             <p>Client absent&nbsp;?<th:block th:if="${p.canNoShow}"> <a
-                                    th:href="@{|/visits/${p.id}?close=no-show#close-title-noshow|}"
+                                    th:href="@{|/visits/${p.id}?close=no-show${backQuery}#close-title-noshow|}"
                                     data-locked-noshow>Déclarez-le</a>.</th:block><span th:unless="${p.canNoShow}">
                                 Déclarable dès <strong th:text="${p.noShowFrom}">jeu. 5 novembre 2026 à 10:45</strong>.</span></p>
                         </div>
@@ -335,14 +337,14 @@
                         <div class="visit-problem" data-close-buttons
                              th:attr="hidden=${close == 'cancel' or close == 'no-show'} ? 'hidden' : null">
                             <a class="btn btn--outline visit-problem__toggle"
-                               th:href="@{|/visits/${p.id}?close=problem#visit-problem-options|}"
+                               th:href="@{|/visits/${p.id}?close=problem${backQuery}#visit-problem-options|}"
                                aria-controls="visit-problem-options" data-problem-toggle
                                th:attr="aria-expanded=${close == 'problem'} ? 'true' : 'false'">Un problème avec cette visite&nbsp;?</a>
                             <div class="visit-problem__options" id="visit-problem-options" data-problem-options
                                  th:attr="hidden=${close == 'problem'} ? null : 'hidden'">
                                 <div class="visit-problem__choice" th:if="${p.canNoShow}">
                                     <a class="visit-problem__option"
-                                       th:href="@{|/visits/${p.id}?close=no-show#close-title-noshow|}"
+                                       th:href="@{|/visits/${p.id}?close=no-show${backQuery}#close-title-noshow|}"
                                        aria-controls="close-form-no-show" data-close-open="no-show"
                                        th:attr="aria-expanded=${close == 'no-show'} ? 'true' : 'false'"><span
                                             th:if="${p.type.name() == 'ON_SITE'}">Le client est absent ou ne répond pas</span><span
@@ -351,7 +353,7 @@
                                 </div>
                                 <div class="visit-problem__choice">
                                     <a class="visit-problem__option"
-                                       th:href="@{|/visits/${p.id}?close=cancel#close-title-cancel|}"
+                                       th:href="@{|/visits/${p.id}?close=cancel${backQuery}#close-title-cancel|}"
                                        aria-controls="close-form-cancel" data-close-open="cancel"
                                        th:attr="aria-expanded=${close == 'cancel'} ? 'true' : 'false'">Je ne peux pas assurer cette visite</a>
                                     <p class="visit-problem__consequence">La visite sera annulée&nbsp;; le client est prévenu par e-mail.</p>
@@ -361,7 +363,7 @@
 
                         <form id="close-form-no-show" class="form visit-close__form alert alert--warning" method="post" novalidate
                               th:if="${p.canNoShow}"
-                              th:action="@{/visits/{id}/no-show(id=${p.id})}"
+                              th:action="@{|/visits/${p.id}/no-show${pageQuery}|}"
                               th:attr="hidden=${close == 'no-show'} ? null : 'hidden'"
                               data-close-form="no-show" data-noshow-form>
                             <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -389,14 +391,14 @@
                                     <button type="button" class="link-button" hidden data-position-retry>Relever à nouveau</button>
                                 </div>
                                 <div class="form__actions">
-                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <a class="btn btn--outline" th:href="@{|/visits/${p.id}${pageQuery}|}" data-close-back>Retour</a>
                                     <button type="submit" class="btn btn--danger">Déclarer l'absence</button>
                                 </div>
                             </div>
                         </form>
 
                         <form id="close-form-cancel" class="form visit-close__form alert alert--warning" method="post" novalidate
-                              th:action="@{/visits/{id}/cancel(id=${p.id})}"
+                              th:action="@{|/visits/${p.id}/cancel${pageQuery}|}"
                               th:attr="hidden=${close == 'cancel'} ? null : 'hidden'"
                               data-close-form="cancel" data-cancel-form>
                             <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -409,7 +411,7 @@
                                     <textarea class="input input--textarea" id="window-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
                                 </div>
                                 <div class="form__actions">
-                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <a class="btn btn--outline" th:href="@{|/visits/${p.id}${pageQuery}|}" data-close-back>Retour</a>
                                     <button type="submit" class="btn btn--danger">Annuler la visite</button>
                                 </div>
                             </div>
@@ -436,7 +438,7 @@
                     <p class="visit-distance" th:unless="${p.distanceKnown}" data-distance-none>Votre position n'a pas pu être relevée au démarrage.</p>
 
                     <form class="form visit-form" method="post" novalidate data-checkout-form
-                          th:action="@{/visits/{id}/check-out(id=${p.id})}">
+                          th:action="@{|/visits/${p.id}/check-out${pageQuery}|}">
                         <h3 class="visit-form__title">Terminer la visite</h3>
                         <div class="field">
                             <label class="field__label" for="visit-comment">Compte rendu de la visite</label>

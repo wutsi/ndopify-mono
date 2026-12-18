@@ -9,6 +9,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.visit.dto.Visit
@@ -37,10 +38,12 @@ import java.time.Clock
  * keeps the card with the *Photo indisponible* placeholder — never failing the page.
  * Only the visit itself is required; a 403 (another agent's visit), a 404 or an unreadable one is the locked page.
  *
- * Every action is a form posting here, then back to the visit page with the [OUTCOME] flash attribute, except a
- * successful confirmation submitted from the visit page (not the home queue): it redirects to the visit's mandate page
- * `/mandates/{mandateId}` with that page's `visitOutcome` flash `confirmed`. The home queue's inline confirmation
- * returns to the Espace agent home with its confirmation text. The page works without JavaScript. The visit is read
+ * The page's top back link follows the validated `back` origin (the Espace agent home or a mandate page; anything else
+ * falls back to the home visits section), and every action returning to the page keeps that origin. Every action is a
+ * form posting here, then back to the visit page with the [OUTCOME] flash attribute, except a successful confirmation
+ * submitted from the visit page (not the home queue): it still redirects to the visit's mandate page
+ * `/mandates/{mandateId}` (no `back`) with that page's `visitOutcome` flash `confirmed`. The home queue's inline
+ * confirmation returns to the Espace agent home with its confirmation text. The page works without JavaScript. The visit is read
  * first and its status checked before the call, so a double post (or a page left open) is [CHANGED] without a second
  * call or e-mail; so are ndopify-server's 403, 404 and 409. The agent never receives the code; after
  * `VISIT_CODE_LOCKED`, the session remembers it for this agent ([SESSION_CODE_LOCKED]) so the check-in form stays
@@ -108,11 +111,19 @@ class VisitController(
     fun show(
         @PathVariable id: String,
         @RequestParam(required = false) close: String?,
+        @RequestParam(required = false) back: String?,
         model: Model,
         session: HttpSession,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
+        val origin = OriginRules.of(back)
+        val backUrl = origin?.url ?: OriginRules.HOME_VISITS
+        val backLabel = if (origin?.kind == OriginRules.Kind.MANDATE) OriginRules.MANDAT else OriginRules.ACCUEIL
+        model.addAttribute("back", backUrl)
+        model.addAttribute("backLabel", backLabel)
+        model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
+        model.addAttribute("backQuery", OriginRules.suffix(origin?.url, '&'))
 
         val visitId = id.toLongOrNull() ?: return locked(LOCKED_UNAVAILABLE, model)
         val visit =
@@ -146,7 +157,18 @@ class VisitController(
         val tenant = tenantContext.getTenant()
         val formatter = TenantFormatter(tenant)
 
-        val page = VisitViews.of(visit, customer, listing, images, locations, clock.millis(), tenant, formatter, listingAgent)
+        val page = VisitViews.of(
+            visit,
+            customer,
+            listing,
+            images,
+            locations,
+            clock.millis(),
+            tenant,
+            formatter,
+            listingAgent,
+            visitUrl = OriginRules.withBack("/visits/$visitId", origin?.url),
+        )
         model.addAttribute("page", page)
         model.addAttribute(CLOSE, closeFor(page, close))
         model.addAttribute(CHECK_IN_LOCKED, session.getAttribute(SESSION_CODE_LOCKED + visitId) == true)
@@ -176,17 +198,23 @@ class VisitController(
         }
 
     @PostMapping("/{id}/schedule")
-    fun schedule(@PathVariable id: String, @ModelAttribute form: VisitScheduleForm, redirect: RedirectAttributes): String {
+    fun schedule(
+        @PathVariable id: String,
+        @ModelAttribute form: VisitScheduleForm,
+        @RequestParam(required = false) back: String?,
+        redirect: RedirectAttributes,
+    ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
+        val origin = OriginRules.of(back)?.url
         // The home page's inline confirmation comes back to the queue, not to the visit page.
         val fromHome = form.from == "home"
         val returnUrl = if (fromHome) "redirect:/#visits-title" else null
         val visit = current(agent, visitId, redirect) { it.status == VisitStatus.REQUESTED }
-            ?: return returnUrl ?: back(visitId)
+            ?: return returnUrl ?: back(visitId, origin)
 
         val request = form.toRequest(tenantContext.getTenant(), visit.type)
-            ?: return flashed(visitId, INVALID_SLOT, redirect, returnUrl)
+            ?: return flashed(visitId, INVALID_SLOT, redirect, returnUrl, origin)
         val confirmation = if (fromHome) {
             val tenant = tenantContext.getTenant()
             val customer = lookup("customer ${visit.customerId} of visit $visitId") {
@@ -202,6 +230,7 @@ class VisitController(
             CONFIRMED,
             returnUrl = returnUrl,
             successUrl = if (fromHome) null else "redirect:/mandates/${visit.mandateId}",
+            origin = origin,
             flash = confirmation?.let { mapOf(OUTCOME_TEXT to it) }.orEmpty(),
             map = { ex ->
                 when (errorCode(ex)) {
@@ -214,35 +243,44 @@ class VisitController(
     }
 
     @PostMapping("/{id}/cancel")
-    fun cancel(@PathVariable id: String, @ModelAttribute form: VisitCancelForm, redirect: RedirectAttributes): String {
+    fun cancel(
+        @PathVariable id: String,
+        @ModelAttribute form: VisitCancelForm,
+        @RequestParam(required = false) back: String?,
+        redirect: RedirectAttributes,
+    ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
-        val visit = current(agent, visitId, redirect) { VisitRules.canCancel(it) } ?: return back(visitId)
+        val origin = OriginRules.of(back)?.url
+        val visit = current(agent, visitId, redirect) { VisitRules.canCancel(it) } ?: return back(visitId, origin)
 
         val outcome = if (visit.status == VisitStatus.REQUESTED) REFUSED else CANCELLED
-        return perform(visitId, redirect, outcome) { visitClient.cancel(visitId, form.toRequest()) }
+        return perform(visitId, redirect, outcome, origin = origin) { visitClient.cancel(visitId, form.toRequest()) }
     }
 
     @PostMapping("/{id}/check-in")
     fun checkIn(
         @PathVariable id: String,
         @ModelAttribute form: VisitCheckInForm,
+        @RequestParam(required = false) back: String?,
         redirect: RedirectAttributes,
         session: HttpSession,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
+        val origin = OriginRules.of(back)?.url
         val now = clock.millis()
-        current(agent, visitId, redirect) { VisitRules.canCheckIn(it, now) } ?: return back(visitId)
+        current(agent, visitId, redirect) { VisitRules.canCheckIn(it, now) } ?: return back(visitId, origin)
 
         if (session.getAttribute(SESSION_CODE_LOCKED + visitId) == true) {
-            return flashed(visitId, CODE_LOCKED, redirect)
+            return flashed(visitId, CODE_LOCKED, redirect, origin = origin)
         }
-        val request = form.toRequest() ?: return flashed(visitId, CODE_MISSING, redirect)
+        val request = form.toRequest() ?: return flashed(visitId, CODE_MISSING, redirect, origin = origin)
         return perform(
             visitId,
             redirect,
             CHECKED_IN,
+            origin = origin,
             map = { ex ->
                 when (errorCode(ex)) {
                     "VISIT_CODE_INVALID" -> CODE_INVALID
@@ -259,33 +297,46 @@ class VisitController(
     }
 
     @PostMapping("/{id}/no-show")
-    fun noShow(@PathVariable id: String, @ModelAttribute form: VisitNoShowForm, redirect: RedirectAttributes): String {
+    fun noShow(
+        @PathVariable id: String,
+        @ModelAttribute form: VisitNoShowForm,
+        @RequestParam(required = false) back: String?,
+        redirect: RedirectAttributes,
+    ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
+        val origin = OriginRules.of(back)?.url
         val now = clock.millis()
-        current(agent, visitId, redirect) { VisitRules.canNoShow(it, now) } ?: return back(visitId)
+        current(agent, visitId, redirect) { VisitRules.canNoShow(it, now) } ?: return back(visitId, origin)
 
-        val request = form.toRequest() ?: return flashed(visitId, REASON_MISSING, redirect)
-        return perform(visitId, redirect, NO_SHOW) { visitClient.noShow(visitId, request) }
+        val request = form.toRequest() ?: return flashed(visitId, REASON_MISSING, redirect, origin = origin)
+        return perform(visitId, redirect, NO_SHOW, origin = origin) { visitClient.noShow(visitId, request) }
     }
 
     @PostMapping("/{id}/check-out")
-    fun checkOut(@PathVariable id: String, @ModelAttribute form: VisitCheckOutForm, redirect: RedirectAttributes): String {
+    fun checkOut(
+        @PathVariable id: String,
+        @ModelAttribute form: VisitCheckOutForm,
+        @RequestParam(required = false) back: String?,
+        redirect: RedirectAttributes,
+    ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
+        val origin = OriginRules.of(back)?.url
         val now = clock.millis()
-        val visit = current(agent, visitId, redirect) { it.status == VisitStatus.CHECKED_IN } ?: return back(visitId)
+        val visit = current(agent, visitId, redirect) { it.status == VisitStatus.CHECKED_IN } ?: return back(visitId, origin)
 
         val comment = form.comment?.trim().orEmpty()
-        if (comment.isEmpty()) return flashed(visitId, COMMENT_MISSING, redirect)
-        if (comment.length > 2000) return flashed(visitId, COMMENT_TOO_LONG, redirect)
-        if (!VisitRules.checkOutReady(visit, now)) return flashed(visitId, TOO_EARLY, redirect)
+        if (comment.isEmpty()) return flashed(visitId, COMMENT_MISSING, redirect, origin = origin)
+        if (comment.length > 2000) return flashed(visitId, COMMENT_TOO_LONG, redirect, origin = origin)
+        if (!VisitRules.checkOutReady(visit, now)) return flashed(visitId, TOO_EARLY, redirect, origin = origin)
 
-        val request = form.toRequest() ?: return flashed(visitId, FAILED, redirect)
+        val request = form.toRequest() ?: return flashed(visitId, FAILED, redirect, origin = origin)
         return perform(
             visitId,
             redirect,
             COMPLETED,
+            origin = origin,
             map = { ex ->
                 when (errorCode(ex)) {
                     "VISIT_OUTSIDE_WINDOW" -> TOO_EARLY
@@ -362,7 +413,8 @@ class VisitController(
     /**
      * Runs the action and flashes its outcome; ndopify-server's 403, 404 and 409 are [CHANGED], a network or 5xx
      * [FAILED]. [successUrl] overrides the destination only when `call()` succeeds; [returnUrl] is the failure
-     * destination (and the success destination when [successUrl] is null).
+     * destination (and the success destination when [successUrl] is null); otherwise the redirect returns to the
+     * visit page keeping the validated [origin].
      */
     private fun perform(
         id: Long,
@@ -370,6 +422,7 @@ class VisitController(
         outcome: String,
         returnUrl: String? = null,
         successUrl: String? = null,
+        origin: String? = null,
         flash: Map<String, Any> = emptyMap(),
         map: (HttpClientErrorException) -> String = { changed(it) },
         call: () -> Unit,
@@ -389,7 +442,7 @@ class VisitController(
                 FAILED
             }
         redirect.addFlashAttribute(OUTCOME, result)
-        return if (succeeded) successUrl ?: returnUrl ?: back(id) else returnUrl ?: back(id)
+        return if (succeeded) successUrl ?: returnUrl ?: back(id, origin) else returnUrl ?: back(id, origin)
     }
 
     private fun changed(ex: HttpClientErrorException): String =
@@ -407,12 +460,14 @@ class VisitController(
         outcome: String,
         redirect: RedirectAttributes,
         returnUrl: String? = null,
+        origin: String? = null,
     ): String {
         redirect.addFlashAttribute(OUTCOME, outcome)
-        return returnUrl ?: back(id)
+        return returnUrl ?: back(id, origin)
     }
 
-    private fun back(id: Long): String = "redirect:/visits/$id"
+    private fun back(id: Long, back: String? = null): String =
+        "redirect:" + OriginRules.withBack("/visits/$id", back)
 
     private fun locked(reason: String, model: Model): String {
         model.addAttribute("locked", reason)
