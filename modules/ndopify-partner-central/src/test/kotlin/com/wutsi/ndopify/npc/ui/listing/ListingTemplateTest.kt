@@ -840,4 +840,24 @@ class ListingTemplateTest {
     fun `the owner's listing shows no co-brokerage line`() {
         assertNull(render().selectFirst("[data-listing-co-brokerage]"))
     }
+
+    @Test
+    fun `AC2 - the listing sections are section blocks in section lists`() {
+        val page = render()
+        assertTrue(page.select(".home-section").isEmpty())
+        val send = page.selectFirst("[data-listing-send]")!!
+        assertTrue(send.hasClass("section"))
+        assertEquals("section-list", send.parent()?.className())
+        val verification = page.selectFirst("[data-listing-verification]")!!
+        assertNotNull(verification.selectFirst(".section-list > section.section"))
+        val published = render(
+            listing = LISTING.copy(
+                status = ListingStatus.PUBLISHED,
+                publishedAt = SENT,
+                description = "Texte public",
+            ),
+        )
+        assertTrue(published.selectFirst("[data-listing-about]")?.hasClass("section") == true)
+        assertTrue(published.selectFirst("[data-listing-details]")?.hasClass("section") == true)
+    }
 }

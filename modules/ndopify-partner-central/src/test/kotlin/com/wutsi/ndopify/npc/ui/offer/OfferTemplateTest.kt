@@ -198,6 +198,31 @@ class OfferTemplateTest {
     }
 
     @Test
+    fun `AC2 - the offer sheets and danger zones are sections in one section list`() {
+        withOffer(OfferFixtures.SIGNED_OFFER)
+        val page = render(get("/offers/8002"))
+        val list = page.selectFirst("[data-offer-parties]")!!.parent()!!
+        assertTrue(list.hasClass("section-list"))
+        assertTrue(page.select(".home-section").isEmpty())
+        assertEquals(
+            listOf("Les parties", "Conditions de l'offre", "Documents", "L'annonce"),
+            list.select("section.section.offer-sheet > h2").map { it.text() },
+        )
+    }
+
+    @Test
+    fun `AC5 - the empty documents state is a section-empty box`() {
+        doReturn(offer.copy(documents = emptyList(), documentIds = emptyList())).whenever(offerClient).get(8002)
+
+        val page = render(get("/offers/8002"))
+
+        val section = page.selectFirst("[data-offer-documents-section]")!!
+        val empty = section.selectFirst("[data-offer-no-documents]")!!
+        assertTrue(empty.hasClass("section-empty"))
+        assertEquals("Aucun document transmis.", plain(empty))
+    }
+
+    @Test
     fun `the offer page renders conditions, documents and the listing`() {
         val page = render(get("/offers/8002"))
 
@@ -234,8 +259,9 @@ class OfferTemplateTest {
         val page = render(get("/offers/8002"))
 
         val zone = page.selectFirst("section[data-offer-danger]")!!
-        assertTrue(zone.hasClass("home-section"))
+        assertTrue(zone.hasClass("section"))
         assertTrue(zone.hasClass("mandate-close"))
+        assertEquals("section-list", zone.parent()?.className())
         assertEquals("delete-title", zone.attr("aria-labelledby"))
         assertEquals("Supprimer le brouillon", zone.selectFirst("h2#delete-title")?.text())
         assertEquals("Le brouillon et ses conditions seront supprimés, sans retour possible.", plain(zone.selectFirst("p")))
@@ -422,6 +448,8 @@ class OfferTemplateTest {
         assertFalse(page.text().contains("Envoyer au client"))
 
         val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertTrue(zone.hasClass("section"))
+        assertEquals("section-list", zone.parent()?.className())
         assertTrue(zone.previousElementSibling()!!.hasClass("offer-sheet"))
         assertEquals("withdraw-title", zone.attr("aria-labelledby"))
         assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
@@ -442,6 +470,8 @@ class OfferTemplateTest {
         val page = render(get("/offers/8002").param("withdraw", "1"))
 
         val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertTrue(zone.hasClass("section"))
+        assertEquals("section-list", zone.parent()?.className())
         assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
         assertNull(zone.selectFirst("a[data-offer-withdraw]"))
         val form = zone.selectFirst("form[data-offer-withdraw-form]")!!
@@ -850,6 +880,8 @@ class OfferTemplateTest {
         val page = render(get("/offers/8002"))
 
         val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertTrue(zone.hasClass("section"))
+        assertEquals("section-list", zone.parent()?.className())
         assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
         assertEquals("/offers/8002?withdraw=1#withdraw-title", zone.selectFirst("a[data-offer-withdraw]")?.attr("href"))
         assertTrue(plain(page.selectFirst("[data-offer-panel]"))!!.contains("Vous pouvez encore la retirer"))

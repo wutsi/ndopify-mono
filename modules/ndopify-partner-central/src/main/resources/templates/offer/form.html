@@ -193,11 +193,12 @@
                         </div>
                     </div>
 
-                    <section class="offer-form__section">
-                        <h2 class="offer-form__section-title">Le bien</h2>
-                        <p class="offer-form__section-value" th:text="${property.label}">Appartement meublé 2 chambres ·
-                            Bonapriso, Douala</p>
-                    </section>
+                    <div class="section-list">
+                        <section class="section">
+                            <h2>Le bien</h2>
+                            <p th:text="${property.label}">Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                        </section>
+                    </div>
 
                     <fieldset class="choices">
                         <legend class="choices__legend" th:text="${sale} ? 'Conditions de la vente'
@@ -337,7 +338,7 @@
                                         FCFA</span></span>
                             </label>
                         </div>
-                        <div class="assignments__empty" th:if="${#lists.isEmpty(documents)}"
+                        <div class="section-empty" th:if="${#lists.isEmpty(documents)}"
                              data-offer-no-documents>
                             <p>Aucun document dans ce mandat : vous pouvez enregistrer l'offre, votre client présentera ses justificatifs
                                 au propriétaire.</p>
