@@ -93,7 +93,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         assertEquals(INITIAL_CUSTOMER_COUNT, countTableForTenant("T_CUSTOMER", 1L))
         assertEquals(0, countTableForTenant("T_MANDATE", 1L))
         assertEquals(0, countTableForTenant("T_LISTING", 1L))
-        assertEquals(2, countTableForTenant("T_PARTY", 2L))
+        assertEquals(INITIAL_TENANT2_PARTY_COUNT + 1, countTableForTenant("T_PARTY", 2L))
         assertEquals(1, countTableForTenant("T_CUSTOMER", 2L))
         assertEquals(1, countTableForTenant("T_MANDATE", 2L))
         assertEquals(1, countTableForTenant("T_LISTING", 2L))
@@ -165,8 +165,12 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             OWNER_EMAIL,
             OWNER_WHATSAPP,
             OWNER_WHATSAPP_E164,
+            "6 90 00 00 42",
             "3 pièces, 2 salles de bain, 120 m²",
             "120 m²",
+            "150K FCFA",
+            "2 mois",
+            "12 mois",
             "15/01/2027",
             CHAT_ID.toString(),
         )

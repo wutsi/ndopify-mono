@@ -437,6 +437,13 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         stored = assertNotNull(draft(20L))
         assertEquals(24, stored.securityDeposit)
         assertEquals(OnboardingStep.ADVANCE, stored.step)
+        val atAdvance = stored
+
+        for (input in listOf("25", "-1", "2,5")) {
+            val reply = sendText(CHAT_ID, input)
+            assertEquals("Indiquez un nombre de mois entre 0 et 24.", reply.single().text)
+            assertEquals(atAdvance, draft(20L))
+        }
 
         val advance = sendText(CHAT_ID, "24")
         assertEquals(leasePromptText, advance.single().text)

@@ -132,6 +132,55 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
         awaitAsyncTasks()
         assertFalse(smtp.waitForIncomingEmail(500, 1), "no e-mail must be sent on onboarding confirmation")
         assertEquals(0, smtp.receivedMessages.size)
+
+        val restarted = tap(CHAT_ID, "onb:start", messageId = 52L, text = handoff.single().text)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, 52L, handoff.single().text, emptyList())
+        assertEquals(2, restarted.size)
+        assertEquals(
+            "Ajouter un bien\n" +
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+            restarted[0].text,
+        )
+        assertTrue(restarted[0].buttons.isEmpty())
+        assertEquals("Étape 1 sur 6 · Type de bien\nQuel type de bien ?", restarted[1].text)
+        assertEquals(
+            listOf(
+                "onb:type:APARTMENT",
+                "onb:type:HOUSE",
+                "onb:type:VILLA",
+                "onb:type:STUDIO",
+                "onb:type:LAND",
+                "onb:type-more",
+            ),
+            restarted[1].buttons.map { it.callbackData },
+        )
+
+        val resetDraft = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_TYPE, resetDraft.step)
+        assertFalse(resetDraft.editing)
+        assertNull(resetDraft.propertyType)
+        assertNull(resetDraft.cityId)
+        assertNull(resetDraft.neighborhoodId)
+        assertNull(resetDraft.rooms)
+        assertNull(resetDraft.bathrooms)
+        assertNull(resetDraft.area)
+        assertNull(resetDraft.price)
+        assertNull(resetDraft.securityDeposit)
+        assertNull(resetDraft.advanceRent)
+        assertNull(resetDraft.leaseTerm)
+        assertNull(resetDraft.availableFrom)
+        assertNull(resetDraft.ownerFirstName)
+        assertNull(resetDraft.ownerLastName)
+        assertNull(resetDraft.ownerEmail)
+        assertNull(resetDraft.ownerWhatsapp)
+        assertEquals(FIXED_DATE, resetDraft.createdAt)
+        assertEquals(FIXED_DATE, resetDraft.modifiedAt)
+        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        assertEquals(1, countTable("T_MANDATE"))
+        assertEquals(1, countTable("T_LISTING"))
+        assertEquals(INITIAL_PARTY_COUNT + 1, countTable("T_PARTY"))
+        assertEquals(INITIAL_CUSTOMER_COUNT + 1, countTable("T_CUSTOMER"))
     }
 
     @Test

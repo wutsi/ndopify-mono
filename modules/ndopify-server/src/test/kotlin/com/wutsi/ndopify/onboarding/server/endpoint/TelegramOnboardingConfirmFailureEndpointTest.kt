@@ -54,6 +54,7 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             failed.single().buttons,
         )
         assertNoConversationCreation()
+        assertEquals(0, countTable("T_MANDATE_NEIGHBORHOOD"))
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertEquals(draftBefore, draft(20L))
 
@@ -85,6 +86,7 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
         assertEquals(ListingStatus.DRAFT, listingDao.findAll().single().status)
         assertEquals(1, countTable("T_MANDATE"))
         assertEquals(1, countTable("T_LISTING"))
+        assertEquals(1, countTable("T_MANDATE_NEIGHBORHOOD"))
         assertEquals(INITIAL_PARTY_COUNT + 1, countTable("T_PARTY"))
         assertEquals(INITIAL_CUSTOMER_COUNT + 1, countTable("T_CUSTOMER"))
         assertEquals(0, countTable("T_ASSIGNMENT"))

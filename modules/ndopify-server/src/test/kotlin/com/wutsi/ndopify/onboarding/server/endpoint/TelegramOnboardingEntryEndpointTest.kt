@@ -86,6 +86,16 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
             unverified.single().buttons,
         )
 
+        val unverifiedWithoutUrl = sendText(OTHER_TENANT_UNVERIFIED_CHAT_ID, "/ajouter")
+        assertEquals(1, unverifiedWithoutUrl.size)
+        assertEquals(OTHER_TENANT_UNVERIFIED_CHAT_ID, unverifiedWithoutUrl.single().chatId)
+        assertEquals(
+            "Votre compte agent doit être vérifié pour ajouter un bien.\n" +
+                "Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation.",
+            unverifiedWithoutUrl.single().text,
+        )
+        assertTrue(unverifiedWithoutUrl.single().buttons.isEmpty())
+
         val group = sendText(CHAT_ID, "/ajouter", type = "group")
         assertEquals(1, group.size)
         assertEquals(CHAT_ID, group.single().chatId)
@@ -107,6 +117,7 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
         assertNull(draft(20L))
         assertNull(draft(21L))
+        assertNull(draft(91L, 2L))
         assertNoConversationCreation()
     }
 

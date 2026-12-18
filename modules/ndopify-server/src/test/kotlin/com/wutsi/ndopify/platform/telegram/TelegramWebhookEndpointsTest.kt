@@ -16,7 +16,7 @@ class TelegramWebhookEndpointsTest {
         .standaloneSetup(TelegramWebhookEndpoints(handler, "secret"))
         .build()
 
-    private val body = """{"update_id":1,"message":{"message_id":2,"chat":{"id":123},"text":"hello"}}"""
+    private val body = """{"update_id":1,"message":{"message_id":2,"chat":{"id":123,"type":"private"},"text":"hello"}}"""
 
     @Test
     fun `a valid secret replies OK`() {
