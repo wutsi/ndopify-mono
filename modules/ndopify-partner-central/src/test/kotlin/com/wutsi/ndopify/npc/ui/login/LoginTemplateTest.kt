@@ -87,6 +87,14 @@ class LoginTemplateTest {
     }
 
     @Test
+    fun `AC2 - the join section is a section block inside a section list`() {
+        val page = render(get("/login"))
+        val join = page.selectFirst("#join-title")!!.parent()!!
+        assertTrue(join.hasClass("section"))
+        assertEquals("section-list", join.parent()?.className())
+    }
+
+    @Test
     fun codeStepHasNoFragmentField() {
         session.setAttribute(PendingLogin.SESSION_ATTRIBUTE, pending)
         session.setAttribute(SignInTarget.SESSION_ATTRIBUTE, SignInTarget("/mandates/42", fragment = "match-7"))

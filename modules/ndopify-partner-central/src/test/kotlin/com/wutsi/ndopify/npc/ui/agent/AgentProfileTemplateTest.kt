@@ -339,7 +339,8 @@ class AgentProfileTemplateTest {
         assertEquals(listOf("/agent?id=30", "/agent?id=30&period=all"), nav.select("a").map { it.attr("href") })
         assertEquals("page", nav.select("a").first()?.attr("aria-current"))
         assertFalse(nav.select("a").last()!!.hasAttr("aria-current"))
-        assertTrue(section.elementSiblingIndex() < page.selectFirst("#listings")!!.elementSiblingIndex())
+        val html = page.html()
+        assertTrue(html.indexOf("id=\"performance\"") < html.indexOf("id=\"listings\""))
         assertTrue(page.selectFirst("main .column")!!.hasClass("column--wide"))
         assertNull(page.selectFirst("[data-screen-state]"))
         assertFalse(page.html().contains("prototype.js"))
@@ -374,10 +375,9 @@ class AgentProfileTemplateTest {
         val page = render()
 
         val section = page.selectFirst("#performance")!!
-        val hero = page.selectFirst("header.agent-hero")!!
-        val listings = page.selectFirst("#listings")!!
-        assertTrue(hero.elementSiblingIndex() < section.elementSiblingIndex())
-        assertTrue(section.elementSiblingIndex() < listings.elementSiblingIndex())
+        val html = page.html()
+        assertTrue(html.indexOf("header class=\"agent-hero\"") < html.indexOf("id=\"performance\""))
+        assertTrue(html.indexOf("id=\"performance\"") < html.indexOf("id=\"listings\""))
         assertEquals("Performance", section.selectFirst("h2")?.text())
         val nav = section.selectFirst("nav.period-nav")!!
         assertEquals(listOf("12 derniers mois", "Tout le temps"), nav.select("a").map { it.text() })
@@ -516,7 +516,9 @@ class AgentProfileTemplateTest {
         val partialCards = partial.select("#performance .performance-types section.card.performance-card")
         assertEquals(listOf("Location", "Vente"), partialCards.map { it.selectFirst("h2")!!.text() })
         assertEquals(5, partialCards[0].select(".review__item").size)
-        assertEquals("Aucune activité", partialCards[1].selectFirst("p")?.text())
+        val emptySale = partialCards[1].selectFirst("p")!!
+        assertEquals("Aucune activité", emptySale.text())
+        assertTrue(emptySale.hasClass("section-empty"))
         assertTrue(partialCards[1].select(".review__item").isEmpty())
         assertFalse(partialCards[1].text().contains("0\u00A0%"))
 
@@ -535,13 +537,30 @@ class AgentProfileTemplateTest {
         )
         val emptyCards = empty.select("#performance .performance-types section.card.performance-card")
         assertEquals(listOf("Location", "Vente"), emptyCards.map { it.selectFirst("h2")!!.text() })
-        assertEquals(listOf("Aucune activité", "Aucune activité"), emptyCards.map { it.selectFirst("p")?.text() })
+        val emptyParagraphs = emptyCards.map { it.selectFirst("p")!! }
+        assertEquals(listOf("Aucune activité", "Aucune activité"), emptyParagraphs.map { it.text() })
+        assertTrue(emptyParagraphs.all { it.hasClass("section-empty") })
         assertTrue(emptyCards.all { it.select(".review__item").isEmpty() })
         assertFalse(empty.selectFirst("#performance")!!.text().contains("0\u00A0%"))
         val nav = empty.selectFirst("#performance .period-nav")!!
         assertEquals("/agent?id=30", nav.select("a").first()?.attr("href"))
         assertEquals("page", nav.select("a").first()?.attr("aria-current"))
         assertFalse(nav.select("a").last()!!.hasAttr("aria-current"))
+    }
+
+    @Test
+    fun `AC2 - the agent profile sections are section blocks in one section list`() {
+        val page = render()
+
+        val list = page.selectFirst(".section-list")!!
+        val sections = list.select("> section.section")
+        assertEquals(3, sections.size)
+        assertEquals("performance", sections[0].id())
+        assertEquals("listings", sections[1].id())
+        assertEquals("about-title", sections[2].selectFirst("h2")?.id())
+        assertTrue(page.select(".home-section").isEmpty())
+        assertNull(list.selectFirst(".agent-hero"))
+        assertNotNull(page.selectFirst("article[data-agent] > header.agent-hero"))
     }
 
     @Test

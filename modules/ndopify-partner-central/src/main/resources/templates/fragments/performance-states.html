@@ -5,7 +5,7 @@
   The shared performance states, used by both Ma performance and the agent profile's compact Performance section:
   "unavailable(retryUrl)" (warning alert; the Retry button appears only when retryUrl is given),
   "emptyPeriod(line)" (info alert; line adds the own-page explanation under the title) and "noActivity" (the
-  inactive type's sentence).
+  inactive type's "Aucune activité" section-empty box).
 */-->
 <div th:fragment="unavailable(retryUrl)" class="alert alert--warning">
     <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -21,6 +21,6 @@
         <p th:if="${line}">Les statistiques apparaissent après avoir accepté et clos des mandats et réalisé des visites.</p>
     </div>
 </div>
-<p th:fragment="noActivity">Aucune activité</p>
+<p th:fragment="noActivity" class="section-empty">Aucune activité</p>
 </body>
 </html>
