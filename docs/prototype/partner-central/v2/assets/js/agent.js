@@ -408,7 +408,8 @@
         var back = new URLSearchParams(window.location.search).get("back");
         if (!back || back.indexOf(":") !== -1 || back.indexOf("//") === 0 || back.indexOf("\\") !== -1) return;
         link.href = back;
-        link.textContent = "← Retour";
+        // #754: the short label names the origin (production's AgentProfileController.BACK_TO_LISTING).
+        link.textContent = "← Annonce";
     }
 
     document.addEventListener("DOMContentLoaded", function () {

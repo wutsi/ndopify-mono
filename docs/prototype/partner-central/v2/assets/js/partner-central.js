@@ -6231,7 +6231,10 @@
                 title.id = titleId;
                 title.textContent = matchTitle(match);
                 $("[data-match-ref]", item).textContent = match.listingId;
-                listingLink.href = "listing.html?id=" + encodeURIComponent(match.listingId);
+                // #754: a co-brokerage match card carries ?match= (production's MatchViews listingUrl), so the
+                // read-only listing page returns to the search's *Suivi des correspondances*.
+                listingLink.href = "listing.html?id=" + encodeURIComponent(match.listingId) +
+                    (match.coBrokerage ? "&match=" + encodeURIComponent(match.id) : "");
             }
             var tag = $("[data-match-tag]", item);
             var answer = answerOf(match);
@@ -6933,7 +6936,11 @@
             document.title = (title || "Offre indisponible") + " — Ndopify Partner Central";
             if (title) $("[data-offer-locked-title]").textContent = title;
             if (text) $("[data-offer-locked-text]").textContent = text;
-            $("[data-back-link]").href = "../index.html#mandates-title";
+            // #754: production renders no top back link on an unknown / denied offer; this prototype repoints it
+            // to the Espace agent, so its short label follows the destination.
+            var backLink = $("[data-back-link]");
+            backLink.href = "../index.html#mandates-title";
+            backLink.textContent = "← Accueil";
         }
 
         if (!record) {
@@ -9892,22 +9899,38 @@
             $("[data-listing-locked]").hidden = false;
             // The static markup is ?id=706's render (#375): the locked view replaces it, as the script does everywhere.
             $("[data-listing]").hidden = true;
+            // #754: the locked / unavailable view keeps production's fallback (a link to the Espace agent's mandates).
+            $all("[data-mandate-link]").forEach(function (a) {
+                a.href = "index.html#mandates-title";
+                a.textContent = "← Accueil";
+            });
             return;
         }
         // Another agent's listing belongs to another agent's mandate: never link to it. ?match= (a co-brokerage
         // match) returns to the search it came from; a ?back= (the profile's card) returns there; else the Espace agent.
+        // #754: the short labels match production's ListingController (match > back > read-only > own listing).
         var back = params.get("back");
         // A same-origin path only: no scheme (`:`), no protocol-relative host, no backslash (the server's rule).
         var sameOrigin = back && back.indexOf(":") < 0 && back.indexOf("//") !== 0 && back.charAt(0) !== "\\" ? back : null;
-        var mandateLink = sameOrigin
-            ? sameOrigin
-            : readOnly
-                ? "mandate.html?id=204#match-9009-title"
-                : "mandate.html?id=" + encodeURIComponent(listing.mandateId);
+        var matchId = readOnly ? params.get("match") : null;
+        var mandateLink;
+        var mandateLabel;
+        if (matchId) {
+            mandateLink = "mandate.html?id=204#match-9009-title";
+            mandateLabel = "← Suivi des correspondances";
+        } else if (sameOrigin) {
+            mandateLink = sameOrigin;
+            mandateLabel = "← Agent";
+        } else if (readOnly) {
+            mandateLink = "index.html";
+            mandateLabel = "← Accueil";
+        } else {
+            mandateLink = "mandate.html?id=" + encodeURIComponent(listing.mandateId);
+            mandateLabel = "← Mandat";
+        }
         $all("[data-mandate-link]").forEach(function (a) {
             a.href = mandateLink;
-            if (sameOrigin) a.textContent = "← Retour";
-            else if (readOnly) a.textContent = "← Retour au suivi des correspondances";
+            a.textContent = mandateLabel;
         });
         if (readOnly) {
             var listingUrl = "listing.html?id=" + encodeURIComponent(id) +
@@ -10643,9 +10666,19 @@
         $all("[data-back-link]").forEach(function (a) {
             a.href = back;
         });
+        // #754: only the top back link is shortened; the form's own Annuler / Terminé / Retour à l'annonce keeps
+        // its wording. A locked or unavailable listing falls back to the Espace agent (production's template).
+        $all(".back-link [data-back-link]").forEach(function (a) {
+            a.href = back;
+            a.textContent = "← Annonce";
+        });
         var locked = $("[data-section-locked]");
         if (!listing || !ownsMandate(listing.mandateId)) {
             locked.hidden = false;
+            $all(".back-link [data-back-link]").forEach(function (a) {
+                a.href = "../index.html#mandates-title";
+                a.textContent = "← Accueil";
+            });
             return;
         }
         // v2 (#274): a building's checklist has no "Eau, électricité, accès" row, so its section page is not part of

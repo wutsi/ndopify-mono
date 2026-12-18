@@ -1565,6 +1565,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#738) | **A listing mandate keeps its proposal history after approval** (port of the approved design baseline `docs/superpowers/specs/2026-12-17-listing-proposal-history-design.md`; no new component, variant, token or CSS). A LISTING mandate approved at least once shows *Suivi des correspondances* whenever it has a listing, whatever its later status (`APPROVED`, `UNDER_OFFER`, `CLOSED`, `CANCELLED`) and its listing's status (published, draft, rented, sold, cancelled, expired); no listing yet or cancelled before approval renders no section. On an active mandate every sent proposal is a card: `PROPOSED` *En attente* (neutral), `ACCEPTED` *Intéressé*, `REJECTED` *Refusé* (neutral) and `EXPIRED` *Expirée* (warning); the section's outcomes line is gone. `REJECTED` and `EXPIRED` group in a final **Terminés** group after the live groups, newest answer first; a refused card reads `Refusé le <date>` from its answer date, else `Envoyé le <date>`, and an expired one keeps `Envoyé le <date>, sans réponse`. Other agents' clients keep their agent card for every shown sent status, remain unlinked and are named only by a received offer's buyer or *Client d'un autre agent*. On a `CLOSED` or `CANCELLED` mandate the section is read-only history: only `ACCEPTED` and `REJECTED` cards, `PROPOSED` and `EXPIRED` omitted and not counted, no *Confirmer la visite* (nor its countdown), no *Ouvrir et transmettre* and no scheduling CTA, while the visit, offer and own search-mandate links remain; a cancelled mandate still shows its cards' offer box and a closed one keeps its slim *Offres reçues* list unchanged. An ended mandate with nothing shown reads the history-neutral empty sentence *Ce mandat s'est terminé sans proposition acceptée ou refusée.*; an active approved pre-publication listing keeps the existing active empty sentence until a proposal is sent. Failed offers/visits reads keep the cards and show the existing section warnings. Fixtures: 319 (cancelled, listing 14 cancelled — the observed shape of three accepted matches and an expired offer) and 314 (closed, listing 4025) carry the read-only histories; 320 is cancelled before approval; 231–233 are the new own search clients; offers 8050–8051 feed 319; 203 gains proposed/refused/expired cards (own and another agent's). Review switches: `?proposals=none`, `?proposals=unanswered`. |
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#741) | **The empty offer fragment leaves cards that cannot take an offer.** The offer fragment renders only when it carries an offer or a new-offer action, reusing the shipped `.match__offer.match-fragment` markup, hooks and tokens (no new component, variant, token or CSS, no visual redesign). On a listing proposal card the signed-in agent never makes an offer, so a card without a received offer has no offer fragment at all — no « Aucune offre » text, no offer box, no CTA; the rest of the card (title, sent/interest line, co-brokerage block, visit, agent card) is unchanged. A listing card with a received offer keeps its filled fragment (linked number, B's badge, compact price, date) and *Ouvrir et transmettre* only on a `WITH_AGENT` offer of an active mandate; read-only history (319's accepted matches 19/20, 314's 9020) keeps the filled fragment without a CTA. On a search match card an accepted match with no offer keeps the empty « Aucune offre » fragment (decorative offer icon) with *Faire une offre* only when a new offer can be made — an approved search; an under-offer search (`?offers=under-offer`, now read by the card's new-offer CTA as that state is never saved) or a stayed card (#731) with no offer renders no offer fragment at all. Cards with an offer — open, ended or accepted, on a live or stayed card — keep the filled fragment and the CTA they had before (refused/expired stayed offers and re-offerable closed offers keep *Faire une offre*; withdrawn, closed-by-acceptance and open offers keep none; under offer no card offers a new one). A failed offers read still leaves the cards without offer fragments and shows the section warning, never « Aucune offre »; a non-accepted match and a sent, unanswered listing client still show no fragment; the visit fragment (« Aucune visite ») is unchanged. |
 | all page templates and stylesheets (#743) | **One section block across the three web apps.** `.home-section` and the per-page `.section` spacing overrides are gone: every section block is a `.section` inside a `.section-list` (`display: flex; flex-direction: column; gap: var(--space-5)`); a `.section` has no margin, padding or border, so a `[hidden]` section leaves no gap. Inside a section the `> * + *` rhythm rises to `--space-3`. `h2` is the section label at `--step-h3` and `h3` a sub-block title at `--step-h4` (Lora), set once in `partner-central.css`; the agent profile, agent home, listing publication, offer form, offer sheet, performance card, visit group/panel and group-title overrides are removed, while alert titles (`.alert__title`) and the state panel titles (`.mandate-panel__title`, `.visit-contact__title`) keep their body-face rule. The four home intros (*Mandats proposés*, *Offres*, *Visites d'autres agents*, *Mes mandats*) are removed; state panels keep their paragraph. `.assignments__empty` is replaced by the shared `.section-empty` light box (`--space-4` inset, `--color-surface-alt` fill, centred text) on the home empties, mandate matches/proposals/listing/offers/documents, received-offer and offer-sheet documents, and performance's *Aucune activité*; `.match-fragment--empty` stays a fragment label. The offer form's *Le bien* block and the document page's *Données lues* / *Pages* blocks are `.section` blocks in a `.section-list`; the page containers of mandate, offer show/received and login take the existing `.stack` rhythm where a list follows a panel. Copy and JavaScript behaviour are unchanged (scripts only switch `[hidden]`, and the `data-*` hooks stay). |
+| `mandate.html`, `visit.html`, `telegram.html`, `offer/{show,new,received}.html`, `listing.html`, `listing/*.html`, `agent.html`, `mandate/{contract,co-brokerage,document,document-new,edit,visit}.html`, `assets/css/home.css`, `assets/js/partner-central.js`, `assets/js/agent.js`, `README.md` (#754) | **Short top back links, inline mandate toolbar on mobile.** Every page's top back link drops its repeated « Retour à … »: « ← Accueil », « ← Mandat », « ← Suivi des correspondances », « ← Offres reçues », « ← Annonce », « ← Agent » (Telegram gains the arrow; the agent profile with a back path and the listing with a back path take « ← Annonce » and « ← Agent »). Labels are the ones the controllers/view models build; each link keeps its context's destination, lower-page buttons and alert links are unchanged. The mandate page's `.page-toolbar` keeps « ← Accueil » and « Modifier le mandat » on one line and on the same vertical centre at every width from 320 px up (back link's bottom margin moved to the toolbar; compact `btn--secondary btn--compact` reused). |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2176,6 +2177,94 @@ listing-verification sections of the served `listing.html` become a nested `.sec
 `details.listing-verification` (#743 AC2); the v2 listing prototype keeps its one checklist section. The offer form's
 and document page's blocks are aligned to `.section` / `.section-list` rather than recorded as exceptions. No copy
 changed except the four removed home intros; fixtures remain synthetic (PRIV-19).
+
+## To review #754 — short top back links, inline mandate toolbar on mobile
+
+Every page's top back link now lets the arrow carry the back meaning: « ← Accueil », « ← Mandat », « ← Suivi des
+correspondances », « ← Offres reçues », « ← Annonce », « ← Agent ». The mandate page's toolbar keeps « ← Accueil » and
+« Modifier le mandat » on one line and vertically aligned at every width from 320 px up. Only the top back links
+change: lower-page buttons, alert links, public-wizard and error-page buttons keep their wording, and each link
+keeps its destination for its context (production's routes; the prototype's read-only listing now distinguishes the
+match and home contexts with `?match=`, as production already does). One URL per state:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=201` | Assigné (editable): « ← Accueil » to `index.html#mandates-title` beside « Modifier le mandat », both 44 px tall on one line, centred on the same axis and fitting inside the 288 px content width at 320 px. |
+| `mandate.html?id=202` | En approbation (editable): the same inline toolbar. |
+| `mandate.html?id=204` | Actif (not editable): « ← Accueil » alone, « Modifier le mandat » hidden. |
+| `mandate.html?id=999` | Existing locked/denied view: « ← Accueil » alone; its alert link unchanged. |
+| `visit.html?id=7010` | « ← Accueil » to `index.html#visits-title`; locked view `visit.html?id=999` keeps the same top link and its alert text. |
+| `offer/show.html?id=8002` | « ← Mandat » to the search's match cards. An unknown offer (`offer/show.html?id=999`) repoints the top link to the Espace agent, so it reads « ← Accueil » like production's alert link. |
+| `offer/new.html?mandate=204&match=9011` | « ← Suivi des correspondances » to mandate 204 `#matches-title`; the locked form (`?mandate=999&match=9001`) keeps its top label and its alert link « Retour à l'espace agent ». |
+| `offer/received.html` | « ← Offres reçues » to mandate 203 `#offers-title`. |
+| `listing.html?id=706` | Own listing: « ← Mandat » to mandate 312. |
+| `listing.html?id=5001` | Another agent's listing opened from the Espace agent (no match, no back path): « ← Accueil » to `index.html`. |
+| `listing.html?id=5001&match=9009` | Opened from a match (the co-brokerage match card now carries `?match=`, as production's MatchViews link does): « ← Suivi des correspondances » to mandate 204 `#match-9009-title`. |
+| `listing.html?id=5001&back=agent.html%3Fid%3D1001` | Opened from an agent profile: « ← Agent » to that profile; the profile's back link then reads « ← Annonce » to this listing. |
+| `listing.html?id=999` / `listing.html?id=5002&back=…` | Locked / unavailable fallback: « ← Accueil » to `index.html#mandates-title`. |
+| `listing/bien.html?id=706`, `listing/photos.html?id=706` (and the other section pages) | Loaded: « ← Annonce » to the listing; the lower buttons (`Annuler`, `Terminé`, `Retour à l'annonce`) keep their wording. |
+| `listing/bien.html?id=999`, `listing/photos.html?id=999` | Locked / unavailable fallback: « ← Accueil » to `index.html#mandates-title`, alert unchanged. |
+| `agent.html?id=1001` | No back path (Espace agent or account menu): « ← Accueil » to `index.html`; the missing-agent alert link stays « Retour à l'espace agent ». |
+| `agent.html?id=1001&back=listing.html%3Fid%3D5001` | Opened from a listing: « ← Annonce » to that listing. |
+| `telegram.html` | « ← Accueil » (the arrow added) to `index.html`. |
+| `mandate/contract.html?id=201`, `mandate/co-brokerage.html?id=301`, `mandate/document.html?id=301&document=3103`, `mandate/document-new.html?id=301`, `mandate/edit.html?id=201`, `mandate/visit.html?id=204` | « ← Mandat » to the mandate (the document pages return to `#documents-title`); lower `Annuler`, alert links (`Revenir au mandat`, `Supprimez-en un`) unchanged. |
+
+Journey (UX-1). The module's journey map (revision 2026-10-11) maps onboarding only and fixes the audience: field
+agents on Android phones, short French sentences in the vouvoiement, whose core fear is being bypassed. The flow is
+the agent moving between the Espace agent, a mandate, a visit, an offer, a listing, an agent profile and Telegram on a
+one-handed phone. The risk points this story removes: on a phone the top back links repeat « Retour à … » and spend
+width on words the arrow already carries; on the mandate page « Modifier le mandat » wraps under the back link and
+the two controls do not share a vertical centre, so the toolbar reads as two rows and the edit action sits lower than
+the way back; and a generic « ← Retour » hides where the link returns (answered by naming the origin in one word). The
+map owner should record this navigation extension from this note.
+
+States (UX-2). Default: each affected page with its shortened top back link (table above). Mandate editable state
+(201, 202: both controls inline and vertically aligned at 320/390/768/1440 px) and non-editable/locked state (204,
+999: back link alone). Listing contexts: own (706), other agent from the Espace agent (5001), from a match
+(5001&match=9009), from an agent profile (5001&back=…); section and photos pages loaded (706) vs locked/unavailable
+fallback (999, 5001 on a section page). Agent profile with and without back path; Telegram; mandate sub-pages. Empty,
+loading, error and denied: no new state beyond the existing page mockups — the existing locked/denied views,
+unavailable alerts and empty states are untouched, only the top back link follows the table; loading: none
+(server-rendered pages); the prototype keeps its existing script-rendered baseline (production renders every label
+server-side). Narrow: 320 px for the mandate toolbar, then 390, 768 and 1440 px, no horizontal scroll.
+
+Critique (UX-4). Rendered with Playwright Chromium (headless shell, `--single-process`) at 390×844, 768×1024 and
+1440×900, plus the mandate page at 320×720, with the real Montserrat 400/600 and Lora 700 fonts served from the
+Google Fonts TTFs (the sandbox Chromium cannot resolve the host's DNS, so the font requests were fulfilled from the
+downloaded files; `document.fonts` reports them loaded and CDP `CSS.getPlatformFontsForNode` reports
+`Montserrat-SemiBold` on both toolbar items). Mandate toolbar at 320 px: content width 288 px; « ← Accueil » is
+74.5 px wide and « Modifier le mandat » 163.3 px (`btn--secondary btn--compact`), with a 12 px minimum gap they need
+249.8 px (38.2 px spare); both boxes are 44 px tall and share the same top and centre (y 89–133, centre 111) at 320,
+390, 768 and 1440 px; the page scrolls nowhere (`scrollWidth == clientWidth` at every width); at 204 and 999 the
+button is hidden and the toolbar shows « ← Accueil » alone with the same 56 px rhythm (44 px line + `--space-3`
+margin). `scrollWidth == clientWidth`
+on every URL in the table at 390 px (plus 768/1440 on mandate 201/204/999, listing 706/5001, section 706/999, agent
+1001, telegram), and no page-script error is raised; the only console messages are pre-existing resource failures
+outside this story (the five `listing-*.jpg` 404s on the photos sample and the slim-select CDN unreachable on
+`mandate/edit.html`; Google Fonts is served locally for the render). `impeccable detect` on the rendered pages
+at 390/768/1440 returns no new finding: only the project-wide white on `--primary` at 4.1:1 (DESIGN.md's brand token),
+the pre-existing long-line finding on `agent.html` at 768/1440 (~90 characters on the existing profile copy), and
+pre-existing `straggler` advisories in unchanged copy (*paie.*, *attendue.*, *propriétaire.*, *conversation.*,
+*transaction.*, *vous.*, *l'original.*, *définitivement.*). Static `impeccable detect` on `mandate.html` returns the
+same 16 baseline findings recorded under #743 (src-less images, cramped `.review__item` / `.status-tag` insets,
+Montserrat). Checked: labels spelled exactly as in the story; links are real anchors with their 44 px target and the
+shipped focus ring, the button keeps its anchor role, reading order and accessible name; the toolbar's
+`flex-wrap: nowrap` keeps both controls on one line and `.page-toolbar .back-link { margin-bottom: 0 }` with the
+toolbar's own `--space-3` bottom margin preserves the earlier spacing; lower-page buttons (*Retour*, *Retour à
+l'annonce*, *Annuler*, *Terminé*) and alert links (*Retour à l'espace agent*, *Revenir au mandat*, *Supprimez-en un*)
+are unchanged. Left standing: the project-wide brand finding and the pre-existing findings above.
+
+Assumptions. The prototype mirrors production's label rules: another agent's read-only listing takes « ← Suivi des
+correspondances » from `?match=`, « ← Agent » from a same-origin `?back=`, else « ← Accueil »; the prototype's own
+listing keeps « ← Mandat »; the locked/unavailable fallback of the listing and section pages is « ← Accueil » to the
+Espace agent's mandates section (production's template fallback); the co-brokerage match card now passes `?match=` so
+the "from a match" context is reachable from `mandate.html?id=204`, as production's `MatchViews` already does. An
+unknown offer (`offer/show.html?id=999`) repoints its top link to the Espace agent, so its label is « ← Accueil ».
+The prototype-only pages without a production route in this story's list (`mandate/close.html`,
+`mandate/customer-edit.html`, `agent-own.html`) are left unchanged. No new component, variant or token is added: the
+toolbar reuses `.page-toolbar`, `.back-link`, `.btn--secondary.btn--compact` and the existing spacing tokens; the only
+CSS added is `.page-toolbar`'s own bottom margin, `nowrap`, and the back link's zero bottom margin inside the toolbar.
+Fixtures are synthetic (PRIV-19) and all states remain review switches / samples, not routes.
 
 ## Out of scope, never promised here
 

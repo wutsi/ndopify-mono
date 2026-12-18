@@ -54,8 +54,8 @@
     Co-brokerage: ?id=5001 opens another agent's published listing, matched to search 204. It is read-only, hides the
     other agent's mandate and customer, and shows that agent's card (photo, name, WhatsApp, link to agent.html).
     Any agent: ?id=5001&back=… opens that same read-only sheet from the page named by back (an agent profile's
-    card), with "← Retour"; ?id=5001 alone keeps the co-brokerage demo, with "← Retour au suivi des correspondances"
-    to the search. Own listings keep their mandate's back link.
+    card), with "← Agent"; ?id=5001&match=9009 opens it from a match card, with "← Suivi des correspondances" to the
+    search; ?id=5001 alone opens it from the Espace agent, with "← Accueil" (#754). Own listings keep "← Mandat".
     #427: the same read-only sheet adds one line to the "Bien d'un autre agent" block, under its sentence: the
     listing agent's co-brokerage share and its estimated amount ("Co-courtage de l'agent du bien : 50 % — 150K
     FCFA"), or the share alone when its mandate's figure isn't computable. It belongs to the listing's mandate, so it
@@ -92,7 +92,7 @@
     </header>
     <main id="main" class="page">
         <div class="column column--wide">
-            <p class="back-link"><a href="index.html#mandates-title" data-mandate-link>← Retour au mandat</a></p>
+            <p class="back-link"><a href="index.html#mandates-title" data-mandate-link>← Mandat</a></p>
 
             <!-- Locked: no such listing, or not one of the agent's mandates. -->
             <div class="alert alert--warning" hidden data-listing-locked>
