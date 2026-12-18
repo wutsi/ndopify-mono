@@ -148,7 +148,7 @@ class ListingSectionTemplateTest {
             page.selectFirst("[data-section-instruction]")?.text(),
         )
         assertEquals("/listings/501", page.selectFirst(".back-link a")?.attr("href"))
-        assertEquals("← Retour à l'annonce", page.selectFirst(".back-link a")?.text())
+        assertEquals("← Annonce", page.selectFirst(".back-link a")?.text())
         assertNotNull(page.selectFirst("nav.user-menu"))
         assertNull(page.selectFirst("[data-section-readonly]"))
 
@@ -608,7 +608,17 @@ class ListingSectionTemplateTest {
             page.selectFirst("[data-section-locked] h1")?.nextElementSibling()?.text(),
         )
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
         assertNull(page.selectFirst("form[data-section-form]"))
+    }
+
+    @Test
+    fun `AC3 - a listing section's top back link reads Annonce, or Accueil without a listing`() {
+        assertEquals("← Annonce", render("location").selectFirst(".back-link a")?.text())
+        doReturn(LISTING.copy(agentId = 999)).whenever(listingClient).get(501)
+        val locked = render(get("/listings/501/gps"))
+        assertEquals("/#mandates-title", locked.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Accueil", locked.selectFirst(".back-link a")?.text())
     }
 
     @Test

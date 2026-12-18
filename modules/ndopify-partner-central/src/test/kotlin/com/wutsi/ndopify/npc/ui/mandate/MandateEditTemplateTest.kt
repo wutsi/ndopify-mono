@@ -148,6 +148,14 @@ class MandateEditTemplateTest {
     }
 
     @Test
+    fun `AC5 - the edit page's top back link reads Mandat`() {
+        val page = render(MANDATE.copy(version = 3))
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/mandates/201", back.attr("href"))
+        assertEquals("← Mandat", back.text())
+    }
+
+    @Test
     fun form() {
         val page = render(MANDATE.copy(waterWell = true, version = 3))
 

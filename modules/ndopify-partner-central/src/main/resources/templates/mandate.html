@@ -64,7 +64,7 @@
     <main id="main" class="page">
         <div class="column column--wide">
             <div class="page-toolbar">
-                <p class="back-link"><a th:href="@{/#mandates-title}">← Retour à l'espace agent</a></p>
+                <p class="back-link"><a th:href="@{/#mandates-title}">← Accueil</a></p>
                 <a class="btn btn--secondary btn--compact" th:if="${mandate != null and mandate.editable}"
                    th:href="@{/mandates/{id}/edit(id=${mandate.id})}" data-edit-link>Modifier le mandat</a>
             </div>

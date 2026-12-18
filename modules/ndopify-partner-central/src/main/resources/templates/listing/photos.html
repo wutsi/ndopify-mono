@@ -17,7 +17,7 @@
     <main id="main" class="page">
         <div class="column">
             <p class="back-link"><a th:href="${section} ? @{/listings/{id}(id=${section.listingId})} : @{/#mandates-title}"
-                                    th:text="${section} ? '← Retour à l\'annonce' : '← Retour à l\'espace agent'">← Retour à l'annonce</a></p>
+                                    th:text="${section} ? '← Annonce' : '← Accueil'">← Annonce</a></p>
 
             <!--/* Locked: not the agent's listing, or not found. */-->
             <div class="alert alert--warning" th:if="${locked}" data-section-locked>

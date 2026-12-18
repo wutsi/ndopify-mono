@@ -157,6 +157,17 @@ class MandateDocumentTemplateTest {
     }
 
     @Test
+    fun `AC5 - the document pages' top back link reads Mandat`() {
+        val detail = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID"))
+        assertEquals("/mandates/301#documents-title", detail.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Mandat", detail.selectFirst(".back-link a")?.text())
+
+        val add = render(get("/mandates/$MANDATE_ID/documents/new"))
+        assertEquals("/mandates/301#documents-title", add.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Mandat", add.selectFirst(".back-link a")?.text())
+    }
+
+    @Test
     fun `add form`() {
         val page = render(get("/mandates/$MANDATE_ID/documents/new"))
         ScriptFixtures.write("mandate-document-new", page)

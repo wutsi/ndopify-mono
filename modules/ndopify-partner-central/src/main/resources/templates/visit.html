@@ -23,7 +23,7 @@
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
-            <p class="back-link"><a th:href="@{/#visits-title}">← Retour à l'espace agent</a></p>
+            <p class="back-link"><a th:href="@{/#visits-title}">← Accueil</a></p>
 
             <!--/* Locked: another agent's visit, gone, or unreadable. */-->
             <div class="alert alert--warning" th:if="${locked != null}" data-visit-locked>

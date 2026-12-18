@@ -207,6 +207,14 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC1 - the mandate page's top back link reads Accueil`() {
+        val page = render(get("/mandates/201"))
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/#mandates-title", back.attr("href"))
+        assertEquals("← Accueil", back.text())
+    }
+
+    @Test
     fun `pending approval`() {
         val page = render(get("/mandates/201"))
 
