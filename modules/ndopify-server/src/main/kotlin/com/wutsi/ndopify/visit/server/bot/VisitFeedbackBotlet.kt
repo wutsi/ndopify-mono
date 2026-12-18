@@ -2,8 +2,8 @@ package com.wutsi.ndopify.visit.server.bot
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.visit.dto.VisitInterest
@@ -28,16 +28,15 @@ import java.util.Locale
 class VisitFeedbackBotlet(
     private val tenantService: TenantService,
     private val labels: VisitTelegramLabels,
-    private val sender: ListingTelegramSender,
+    private val client: TelegramClient,
 ) {
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity, chatId: Long) {
         val tenant = tenantService.findById(visit.tenantId!!)
         val formatter = TenantFormatter(tenant)
         val organizer = labels.organizer(visit, listing)
         val slot = labels.slot(visit.scheduledAt ?: visit.requestedAt, formatter)
-        sender.send(
+        client.sendMessage(
             chatId,
-            listing,
             text(visit, slot, listing, organizer, formatter),
             labels.buttons(visit, listing, customer, tenant),
         )
