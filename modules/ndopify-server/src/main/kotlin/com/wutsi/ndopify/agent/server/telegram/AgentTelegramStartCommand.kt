@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.server.service.AgentTelegramLinkResult
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.agent.server.service.TelegramTokenGenerator
 import com.wutsi.ndopify.platform.telegram.TelegramCommand
+import com.wutsi.ndopify.platform.telegram.TelegramReply
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
 import org.springframework.stereotype.Component
 import java.time.Clock
@@ -67,7 +68,7 @@ class AgentTelegramStartCommand(
         }
     }
 
-    override fun replyTo(message: TelegramMessage): String? {
+    override fun replyTo(message: TelegramMessage): TelegramReply? {
         val text = message.text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val parts = text.split(WHITESPACE, limit = 2)
         val head = parts[0].lowercase()
@@ -77,18 +78,20 @@ class AgentTelegramStartCommand(
 
         val payload = parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
         if (payload == null) {
-            return if (service.isLinked(message.chat.id)) ALREADY_CONNECTED else WELCOME
+            return TelegramReply.of(if (service.isLinked(message.chat.id)) ALREADY_CONNECTED else WELCOME)
         }
         if (!generator.isToken(payload)) {
-            return INVALID
+            return TelegramReply.of(INVALID)
         }
 
-        return when (val result = service.connect(payload, message.chat.id)) {
-            AgentTelegramLinkResult.Connected -> CONNECTED
-            AgentTelegramLinkResult.InvalidLink -> INVALID
-            AgentTelegramLinkResult.AlreadyConnected -> ALREADY_CONNECTED
-            AgentTelegramLinkResult.ChatAlreadyLinked -> CHAT_LINKED
-            is AgentTelegramLinkResult.Locked -> locked(result.retryAt, Date(clock.millis()))
-        }
+        return TelegramReply.of(
+            when (val result = service.connect(payload, message.chat.id)) {
+                AgentTelegramLinkResult.Connected -> CONNECTED
+                AgentTelegramLinkResult.InvalidLink -> INVALID
+                AgentTelegramLinkResult.AlreadyConnected -> ALREADY_CONNECTED
+                AgentTelegramLinkResult.ChatAlreadyLinked -> CHAT_LINKED
+                is AgentTelegramLinkResult.Locked -> locked(result.retryAt, Date(clock.millis()))
+            },
+        )
     }
 }

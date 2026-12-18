@@ -1,0 +1,588 @@
+package com.wutsi.ndopify.onboarding.server.conversation
+
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class OnboardingCopyTest {
+    private val tenant = TenantEntity(
+        id = 1L,
+        name = "Ndopify",
+        countryCode = "CM",
+        currencyCode = "XAF",
+        currencySymbol = "FCFA",
+        locales = listOf("fr-CM"),
+        numberFormat = "#,##0",
+        monetaryFormat = "#,##0 FCFA",
+        dateFormat = "dd MMM yyyy",
+        timeFormat = "HH:mm",
+        timeZone = "Africa/Douala",
+        partnerCentralUrl = "https://npc.example",
+    )
+    private val formatter = TenantFormatter(tenant)
+    private val yaounde = LocationEntity(id = 10L, name = "Yaoundé", country = "CM")
+    private val douala = LocationEntity(id = 11L, name = "Douala", country = "CM")
+    private val bastos = LocationEntity(id = 100L, name = "Bastos", country = "CM", parentId = 10L)
+    private val biyemAssi = LocationEntity(id = 101L, name = "Biyem-Assi", country = "CM", parentId = 10L)
+    private val nlongkak = LocationEntity(id = 102L, name = "Nlongkak", country = "CM", parentId = 10L)
+    private val anguissa = LocationEntity(id = 103L, name = "Anguissa", country = "CM", parentId = 10L)
+
+    private fun draft(
+        rooms: String? = "3",
+        bathrooms: Int? = 2,
+        area: Int? = 120,
+        securityDeposit: Int? = 2,
+        advanceRent: Int? = 1,
+    ) = OnboardingDraftEntity(
+        id = 1L,
+        step = OnboardingStep.RECAP,
+        propertyType = PropertyType.APARTMENT,
+        cityId = 10L,
+        neighborhoodId = 100L,
+        rooms = rooms,
+        bathrooms = bathrooms,
+        area = area,
+        price = 150_000L,
+        securityDeposit = securityDeposit,
+        advanceRent = advanceRent,
+        leaseTerm = 12,
+        availableFrom = LocalDate.of(2027, 1, 15),
+        ownerFirstName = "Étienne",
+        ownerLastName = "Nkoulou",
+        ownerEmail = "etienne.nkoulou@exemple.test",
+        ownerWhatsapp = "+237690000042",
+    )
+
+    @Test
+    fun `AC1 - access and entry copy matches the approved prototype without deferred lines`() {
+        val intro = OnboardingCopy.intro()
+        assertEquals(
+            "Ajouter un bien\nEnregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+            intro.text,
+        )
+        assertTrue(intro.buttons.isEmpty())
+
+        val entry = OnboardingCopy.entry()
+        assertEquals(2, entry.messages.size)
+        assertEquals(
+            "Étape 1 sur 6 · Type de bien\nQuel type de bien ?",
+            entry.messages[1].text,
+        )
+        assertEquals(
+            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            entry.messages[1].buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.type(PropertyType.APARTMENT),
+                OnboardingActions.type(PropertyType.HOUSE),
+                OnboardingActions.type(PropertyType.VILLA),
+                OnboardingActions.type(PropertyType.STUDIO),
+                OnboardingActions.type(PropertyType.LAND),
+                OnboardingActions.TYPE_MORE,
+            ),
+            entry.messages[1].buttons.map { it.action },
+        )
+
+        val unlinked = OnboardingCopy.unlinked()
+        assertEquals(
+            "Ajouter un bien est réservé aux comptes agents liés à Ndopify.\n" +
+                "Pour lier ce compte :\n" +
+                "1. Dans votre espace agent, ouvrez la page Telegram et demandez votre lien.\n" +
+                "2. Ouvrez le lien reçu par e-mail depuis l'appareil où Telegram est installé.\n" +
+                "3. Appuyez sur Démarrer.",
+            unlinked.messages.single().text,
+        )
+        assertTrue(unlinked.messages.single().buttons.isEmpty())
+
+        val unverified = OnboardingCopy.unverified("https://npc.example/")
+        assertEquals(
+            "Votre compte agent doit être vérifié pour ajouter un bien.\n" +
+                "Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation.",
+            unverified.messages.single().text,
+        )
+        assertEquals(
+            listOf(ChatButton("Vérifier mon identité", url = "https://npc.example/kyc")),
+            unverified.messages.single().buttons,
+        )
+        assertTrue(OnboardingCopy.unverified(null).messages.single().buttons.isEmpty())
+        assertTrue(OnboardingCopy.unverified("  ").messages.single().buttons.isEmpty())
+
+        val group = OnboardingCopy.group("@ndopify_bot")
+        assertEquals(
+            "Ajouter un bien se fait en conversation privée avec le bot. Ouvrez une discussion privée pour continuer.",
+            group.messages.single().text,
+        )
+        assertEquals(
+            listOf(ChatButton("Ouvrir la discussion privée", url = "https://t.me/ndopify_bot")),
+            group.messages.single().buttons,
+        )
+    }
+
+    @Test
+    fun `AC2 - type, city and neighbourhood copy matches the approved prototype`() {
+        val more = OnboardingCopy.typeMorePrompt().messages.single()
+        assertEquals("Étape 1 sur 6 · Type de bien\nAutres types de bien :", more.text)
+        assertEquals(
+            listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
+            more.buttons.map { it.label },
+        )
+        assertEquals(OnboardingActions.TYPE_BACK, more.buttons.last().action)
+        assertEquals(
+            listOf(
+                OnboardingActions.type(PropertyType.ROOM),
+                OnboardingActions.type(PropertyType.DUPLEX),
+                OnboardingActions.type(PropertyType.BUILDING),
+                OnboardingActions.type(PropertyType.RETAIL),
+                OnboardingActions.type(PropertyType.OFFICE),
+                OnboardingActions.type(PropertyType.INDUSTRIAL),
+            ),
+            more.buttons.dropLast(1).map { it.action },
+        )
+        assertEquals("Choisissez le type de bien dans la liste.", OnboardingCopy.INVALID_TYPE)
+
+        val invalidMain = OnboardingCopy.typeInvalidPrompt()
+        assertEquals(2, invalidMain.messages.size)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMain.messages[0].text)
+        assertEquals(OnboardingCopy.typePrompt().messages.single(), invalidMain.messages[1])
+
+        val invalidMore = OnboardingCopy.typeInvalidPrompt(more = true)
+        assertEquals(2, invalidMore.messages.size)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMore.messages[0].text)
+        assertEquals(OnboardingCopy.typeMorePrompt().messages.single(), invalidMore.messages[1])
+
+        val city = OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single()
+        assertEquals(
+            "Étape 2 sur 6 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            city.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Yaoundé", action = OnboardingActions.city(10L)),
+                ChatButton("Autre ville", action = OnboardingActions.CITY_OTHER),
+            ),
+            city.buttons,
+        )
+
+        val cityList = OnboardingCopy.cityListPrompt(listOf(yaounde, douala)).messages.single()
+        assertEquals(
+            "Étape 2 sur 6 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
+            cityList.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Yaoundé", action = OnboardingActions.city(10L)),
+                ChatButton("Douala", action = OnboardingActions.city(11L)),
+            ),
+            cityList.buttons,
+        )
+        assertEquals("Aucune ville ne correspond. Essayez un autre nom.", OnboardingCopy.CITY_NO_MATCH)
+
+        val covered = listOf(bastos, biyemAssi, nlongkak)
+        val sector = OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", covered).messages.single()
+        assertEquals("Étape 2 sur 6 · Quartier\nVotre secteur à Yaoundé :", sector.text)
+        assertEquals(
+            listOf(
+                ChatButton("Bastos", action = OnboardingActions.neighbourhood(100L)),
+                ChatButton("Biyem-Assi", action = OnboardingActions.neighbourhood(101L)),
+                ChatButton("Nlongkak", action = OnboardingActions.neighbourhood(102L)),
+                ChatButton("Autre quartier", action = OnboardingActions.NEIGHBOURHOOD_OTHER),
+            ),
+            sector.buttons,
+        )
+
+        val other = OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 81, listOf(anguissa)).messages.single()
+        assertEquals(
+            "Étape 2 sur 6 · Quartier\nTous les quartiers de Yaoundé (81). Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
+            other.text,
+        )
+        assertEquals(listOf(ChatButton("Anguissa", action = OnboardingActions.neighbourhood(103L))), other.buttons)
+
+        val otherCity = OnboardingCopy.neighbourhoodCityPrompt("Douala", 117, listOf(LocationEntity(id = 200L, name = "Akwa")))
+            .messages.single()
+        assertEquals(
+            "Étape 2 sur 6 · Quartier\nChoisissez le quartier à Douala (117 quartiers). Écrivez son nom ou choisissez dans la liste :",
+            otherCity.text,
+        )
+        assertEquals(listOf(ChatButton("Akwa", action = OnboardingActions.neighbourhood(200L))), otherCity.buttons)
+
+        val search = OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ek", listOf(LocationEntity(id = 104L, name = "Ekié")))
+            .messages.single()
+        assertEquals("Étape 2 sur 6 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.text)
+        assertEquals(listOf(ChatButton("Ekié", action = OnboardingActions.neighbourhood(104L))), search.buttons)
+
+        val invalid = OnboardingCopy.neighbourhoodInvalid("Yaoundé", covered).messages.single()
+        assertEquals(
+            "Choisissez un quartier dans la liste, ou Autre quartier pour tous les quartiers de Yaoundé.",
+            invalid.text,
+        )
+        assertEquals(sector.buttons, invalid.buttons)
+        assertEquals("Aucun quartier ne correspond. Essayez un autre nom.", OnboardingCopy.NEIGHBOURHOOD_NO_MATCH)
+    }
+
+    @Test
+    fun `AC3 - facts and rental terms copy matches the approved prototype`() {
+        val facts = OnboardingCopy.factsPrompt().messages.single()
+        assertEquals(
+            "Étape 3 sur 6 · Informations clés (optionnel)\n" +
+                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
+            facts.text,
+        )
+        assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), facts.buttons)
+
+        assertEquals(
+            "Étape 4 sur 6 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
+            OnboardingCopy.rentPrompt(formatter).messages.single().text,
+        )
+        assertEquals(
+            "Indiquez un loyer en chiffres, par exemple 150K FCFA.",
+            OnboardingCopy.rentInvalidMessage(formatter),
+        )
+        assertEquals(
+            "Indiquez le montant en FCFA, ou sans devise.",
+            OnboardingCopy.rentForeignCurrencyMessage(formatter),
+        )
+        assertEquals(
+            "Indiquez un loyer d'au moins 5K FCFA par mois.",
+            OnboardingCopy.rentBelowMinimumMessage(formatter),
+        )
+        assertEquals(
+            "Étape 4 sur 6 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)",
+            OnboardingCopy.depositPrompt().messages.single().text,
+        )
+        assertEquals(
+            "Étape 4 sur 6 · Avance\nCombien de mois ? (0 pour aucune)",
+            OnboardingCopy.advancePrompt().messages.single().text,
+        )
+        assertEquals(
+            "Étape 4 sur 6 · Durée du bail\nCombien de mois ? Ex. : 12 mois",
+            OnboardingCopy.leaseTermPrompt().messages.single().text,
+        )
+        assertEquals("Indiquez un nombre de mois entre 0 et 24.", OnboardingCopy.MONTHS_INVALID)
+        assertEquals("Indiquez une durée du bail entre 1 et 12 mois.", OnboardingCopy.LEASE_TERM_INVALID)
+        assertEquals("Aucun", OnboardingCopy.DEPOSIT_NONE)
+        assertEquals("Aucune", OnboardingCopy.ADVANCE_NONE)
+        assertEquals("Non renseignées", OnboardingCopy.FACTS_NONE)
+    }
+
+    @Test
+    fun `AC4 - availability copy matches the approved prototype`() {
+        val availability = OnboardingCopy.availabilityPrompt().messages.single()
+        assertEquals(
+            "Étape 4 sur 6 · Disponible à partir du\nQuand le bien est-il disponible ?",
+            availability.text,
+        )
+        assertEquals(
+            listOf("Maintenant", "1 mois", "3 mois", "Autre date"),
+            availability.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.availability(AvailabilityChoice.NOW),
+                OnboardingActions.availability(AvailabilityChoice.ONE_MONTH),
+                OnboardingActions.availability(AvailabilityChoice.THREE_MONTHS),
+                OnboardingActions.availability(AvailabilityChoice.OTHER),
+            ),
+            availability.buttons.map { it.action },
+        )
+        assertEquals(
+            "Étape 4 sur 6 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
+            OnboardingCopy.availabilityDatePrompt().messages.single().text,
+        )
+        assertEquals(
+            "Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.",
+            OnboardingCopy.DATE_INVALID,
+        )
+        assertEquals(
+            "Choisissez une date entre aujourd'hui et dans 12 mois.",
+            OnboardingCopy.DATE_OUT_OF_RANGE,
+        )
+        assertEquals(
+            "Disponible à partir du 15 janv. 2027.",
+            OnboardingCopy.availabilityConfirmation(LocalDate.of(2027, 1, 15), formatter),
+        )
+        assertEquals(
+            "Étape 5 sur 6 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
+            OnboardingCopy.ownerFirstNamePrompt(formatter, LocalDate.of(2027, 1, 15)).text,
+        )
+        assertEquals(
+            "Étape 5 sur 6 · Propriétaire\nPrénom du propriétaire :",
+            OnboardingCopy.ownerFirstNamePrompt(formatter).text,
+        )
+    }
+
+    @Test
+    fun `AC5 - owner copy matches the prototype and authored additions`() {
+        assertEquals(
+            "Étape 5 sur 6 · Propriétaire\nNom du propriétaire :",
+            OnboardingCopy.ownerLastNamePrompt().text,
+        )
+        assertEquals(
+            "Étape 5 sur 6 · Propriétaire\nE-mail du propriétaire :",
+            OnboardingCopy.ownerEmailPrompt().text,
+        )
+        assertEquals(
+            "Étape 5 sur 6 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
+            OnboardingCopy.ownerWhatsappPrompt(formatter).text,
+        )
+        assertEquals(
+            "Ce champ est obligatoire. Envoyez le prénom du propriétaire.",
+            OnboardingCopy.requiredField(OnboardingCopy.FIRST_NAME_LABEL),
+        )
+        assertEquals(
+            "Ce champ est obligatoire. Envoyez le nom du propriétaire.",
+            OnboardingCopy.requiredField(OnboardingCopy.LAST_NAME_LABEL),
+        )
+        assertEquals(
+            "Ce champ est obligatoire. Envoyez l'e-mail du propriétaire.",
+            OnboardingCopy.EMAIL_REQUIRED,
+        )
+        assertEquals(
+            "Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire.",
+            OnboardingCopy.WHATSAPP_REQUIRED,
+        )
+        assertEquals(
+            "Utilisez uniquement des lettres, des espaces, des tirets ou des apostrophes.",
+            OnboardingCopy.NAME_INVALID,
+        )
+        assertEquals(
+            "Adresse e-mail invalide. Exemple : nom@exemple.test.",
+            OnboardingCopy.EMAIL_INVALID,
+        )
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42",
+            OnboardingCopy.WHATSAPP_INVALID,
+        )
+        assertEquals(
+            "Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; renvoyez-la dans un instant.",
+            OnboardingCopy.unavailable().messages.single().text,
+        )
+        assertEquals(
+            listOf(ChatButton("Réessayer", action = OnboardingActions.RETRY)),
+            OnboardingCopy.unavailable().messages.single().buttons,
+        )
+    }
+
+    @Test
+    fun `AC6 - recap, edit picker, handoff and failure copy match`() {
+        val recap = OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter)
+        assertEquals(2, recap.messages.size)
+        assertEquals(
+            listOf(
+                "Récapitulatif",
+                "Bien",
+                "Transaction : Location",
+                "Type de bien : Appartement",
+                "Ville : Yaoundé",
+                "Quartier : Bastos",
+                "Pièces : 3",
+                "Salles de bain : 2",
+                "Surface : 120 m²",
+                "Loyer : 150K FCFA / mois",
+                "Dépôt de garantie : 2 mois",
+                "Avance : 1 mois",
+                "Durée du bail : 12 mois",
+                "Disponible à partir du : 15 janv. 2027",
+                "Propriétaire",
+                "Prénom : Étienne",
+                "Nom : Nkoulou",
+                "E-mail : etienne.nkoulou@exemple.test",
+                "Numéro WhatsApp : +237 6 90 00 00 42",
+            ).joinToString("\n"),
+            recap.messages[0].text,
+        )
+        assertTrue(recap.messages[0].buttons.isEmpty())
+        assertEquals(
+            "En appuyant sur Confirmer, vous attestez :\nJe confirme avoir l'accord de mon client pour enregistrer ce mandat.",
+            recap.messages[1].text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
+                ChatButton("Modifier", action = OnboardingActions.MODIFY),
+            ),
+            recap.messages[1].buttons,
+        )
+        assertEquals("Je confirme avoir l'accord de mon client pour enregistrer ce mandat.", OnboardingCopy.ATTESTATION)
+
+        val emptyRecap = OnboardingCopy.recap(
+            draft(rooms = null, bathrooms = null, area = null, securityDeposit = null, advanceRent = null),
+            "Yaoundé",
+            "Bastos",
+            formatter,
+        ).messages[0].text
+        assertTrue(emptyRecap.contains("Informations clés : Non renseignées"))
+        assertTrue(emptyRecap.contains("Dépôt de garantie : Aucun"))
+        assertTrue(emptyRecap.contains("Avance : Aucune"))
+        assertFalse(emptyRecap.contains("Pièces :"))
+        assertFalse(emptyRecap.contains("Salles de bain :"))
+        assertFalse(emptyRecap.contains("Surface :"))
+
+        val partialRecap = OnboardingCopy.recap(
+            draft(bathrooms = null, area = null),
+            "Yaoundé",
+            "Bastos",
+            formatter,
+        ).messages[0].text
+        assertTrue(partialRecap.contains("Pièces : 3"))
+        assertFalse(partialRecap.contains("Salles de bain :"))
+        assertFalse(partialRecap.contains("Surface :"))
+        assertFalse(partialRecap.contains("Non renseignées"))
+
+        val picker = OnboardingCopy.editPickerPrompt().messages.single()
+        assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
+        assertEquals(
+            listOf(
+                "Type de bien",
+                "Ville",
+                "Quartier",
+                "Informations clés",
+                "Loyer",
+                "Dépôt de garantie",
+                "Avance",
+                "Durée du bail",
+                "Disponible à partir du",
+                "Propriétaire",
+                "Retour au récapitulatif",
+            ),
+            picker.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.edit(OnboardingEdit.TYPE),
+                OnboardingActions.edit(OnboardingEdit.CITY),
+                OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
+                OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.RENT),
+                OnboardingActions.edit(OnboardingEdit.DEPOSIT),
+                OnboardingActions.edit(OnboardingEdit.ADVANCE),
+                OnboardingActions.edit(OnboardingEdit.LEASE_TERM),
+                OnboardingActions.edit(OnboardingEdit.AVAILABILITY),
+                OnboardingActions.edit(OnboardingEdit.OWNER),
+                OnboardingActions.RECAP,
+            ),
+            picker.buttons.map { it.action },
+        )
+        assertEquals(
+            "Étape 4 sur 6 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            OnboardingCopy.editRentPrompt(150_000L, formatter).messages.single().text,
+        )
+        assertEquals("Loyer mis à jour.", OnboardingCopy.RENT_UPDATED)
+        assertEquals("Réponse mise à jour.", OnboardingCopy.UPDATED)
+
+        val handoff = OnboardingCopy.handoff(
+            PropertyType.APARTMENT,
+            "Bastos",
+            203L,
+            "https://npc.example/",
+        ).messages.single()
+        assertEquals(
+            "Mandat créé.\nAppartement, Bastos · Location\n" +
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.",
+            handoff.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Voir le mandat", url = "https://npc.example/mandates/203"),
+                ChatButton("Ajouter un autre bien", action = OnboardingActions.START),
+            ),
+            handoff.buttons,
+        )
+        assertEquals(
+            listOf(ChatButton("Ajouter un autre bien", action = OnboardingActions.START)),
+            OnboardingCopy.handoff(PropertyType.HOUSE, "Bastos", 203L, null).messages.single().buttons,
+        )
+
+        val failed = OnboardingCopy.confirmFailed().messages.single()
+        assertEquals(
+            "L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un instant.",
+            failed.text,
+        )
+        assertEquals(listOf(ChatButton("Réessayer", action = OnboardingActions.CONFIRM)), failed.buttons)
+    }
+
+    @Test
+    fun `AC6 - slice-deferred copy never appears`() {
+        val all = allCopy()
+        val deferred = listOf("48 h", "/annuler", "/position", "Photos", "Vente", "Annuler")
+        for (text in all) {
+            for (word in deferred) {
+                assertFalse(text.contains(word, ignoreCase = true), "copy must not contain '$word': $text")
+            }
+        }
+    }
+
+    private fun allCopy(): List<String> {
+        val messages = buildList {
+            add(OnboardingCopy.intro())
+            addAll(OnboardingCopy.entry().messages)
+            addAll(OnboardingCopy.unlinked().messages)
+            addAll(OnboardingCopy.unverified("https://npc.example").messages)
+            addAll(OnboardingCopy.unverified(null).messages)
+            addAll(OnboardingCopy.group("ndopify_bot").messages)
+            addAll(OnboardingCopy.typePrompt().messages)
+            addAll(OnboardingCopy.typeMorePrompt().messages)
+            addAll(OnboardingCopy.typeInvalidPrompt().messages)
+            addAll(OnboardingCopy.typeInvalidPrompt(more = true).messages)
+            addAll(OnboardingCopy.cityPrompt(10L, "Yaoundé").messages)
+            addAll(OnboardingCopy.cityListPrompt(listOf(yaounde, douala)).messages)
+            addAll(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", listOf(bastos)).messages)
+            addAll(OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 81, listOf(anguissa)).messages)
+            addAll(OnboardingCopy.neighbourhoodCityPrompt("Douala", 117, listOf(douala)).messages)
+            addAll(OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ek", listOf(anguissa)).messages)
+            addAll(OnboardingCopy.neighbourhoodInvalid("Yaoundé", listOf(bastos)).messages)
+            addAll(OnboardingCopy.factsPrompt().messages)
+            addAll(OnboardingCopy.rentPrompt(formatter).messages)
+            addAll(OnboardingCopy.depositPrompt().messages)
+            addAll(OnboardingCopy.advancePrompt().messages)
+            addAll(OnboardingCopy.leaseTermPrompt().messages)
+            addAll(OnboardingCopy.availabilityPrompt().messages)
+            addAll(OnboardingCopy.availabilityDatePrompt().messages)
+            add(OnboardingCopy.ownerFirstNamePrompt(formatter, LocalDate.of(2027, 1, 15)))
+            add(OnboardingCopy.ownerLastNamePrompt())
+            add(OnboardingCopy.ownerEmailPrompt())
+            add(OnboardingCopy.ownerWhatsappPrompt(formatter))
+            addAll(OnboardingCopy.editPickerPrompt().messages)
+            addAll(OnboardingCopy.editRentPrompt(150_000L, formatter).messages)
+            addAll(OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter).messages)
+            addAll(OnboardingCopy.recap(draft(rooms = null, bathrooms = null, area = null), "Yaoundé", "Bastos", formatter).messages)
+            addAll(OnboardingCopy.handoff(PropertyType.APARTMENT, "Bastos", 203L, "https://npc.example").messages)
+            addAll(OnboardingCopy.confirmFailed().messages)
+            addAll(OnboardingCopy.unavailable().messages)
+        }
+        return messages.flatMap { message -> listOf(message.text) + message.buttons.map { it.label } } + listOf(
+            OnboardingCopy.INVALID_TYPE,
+            OnboardingCopy.CITY_NO_MATCH,
+            OnboardingCopy.NEIGHBOURHOOD_NO_MATCH,
+            OnboardingCopy.MONTHS_INVALID,
+            OnboardingCopy.LEASE_TERM_INVALID,
+            OnboardingCopy.EMAIL_REQUIRED,
+            OnboardingCopy.EMAIL_INVALID,
+            OnboardingCopy.WHATSAPP_REQUIRED,
+            OnboardingCopy.WHATSAPP_INVALID,
+            OnboardingCopy.NAME_INVALID,
+            OnboardingCopy.DATE_INVALID,
+            OnboardingCopy.DATE_OUT_OF_RANGE,
+            OnboardingCopy.UPDATED,
+            OnboardingCopy.RENT_UPDATED,
+            OnboardingCopy.DEPOSIT_NONE,
+            OnboardingCopy.ADVANCE_NONE,
+            OnboardingCopy.FACTS_NONE,
+            OnboardingCopy.CONFIRM_FAILED,
+            OnboardingCopy.UNAVAILABLE,
+            OnboardingCopy.rentInvalidMessage(formatter),
+            OnboardingCopy.rentForeignCurrencyMessage(formatter),
+            OnboardingCopy.rentBelowMinimumMessage(formatter),
+            OnboardingCopy.requiredField(OnboardingCopy.FIRST_NAME_LABEL),
+            OnboardingCopy.requiredField(OnboardingCopy.LAST_NAME_LABEL),
+        )
+    }
+}

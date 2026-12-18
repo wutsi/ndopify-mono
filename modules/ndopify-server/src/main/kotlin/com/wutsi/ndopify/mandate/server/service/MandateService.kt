@@ -38,6 +38,7 @@ import com.wutsi.ndopify.party.dto.UpdatePartyRequest
 import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
@@ -404,6 +405,51 @@ class MandateService(
             )
         }
         return mandate
+    }
+
+    /**
+     * Creates an already active LISTING mandate from the property an agent onboarded over Telegram: the mandate is
+     * APPROVED on the agent's attestation, with no dispatch, contract or signature, and publishes no event. An invalid
+     * rental term is refused first with 400 `HTTP_INVALID_PARAMETER` on `securityDeposit`/`advanceRent` and writes
+     * nothing; a sale is priced once (`NONE`), a rental monthly.
+     */
+    @Transactional
+    fun createOnboarded(request: OnboardedMandate, now: Date = Date(clock.millis())): MandateEntity {
+        validateRentalTerms(request.securityDeposit, request.advanceRent)
+        return dao.save(
+            MandateEntity(
+                customerId = request.customerId,
+                agentId = request.agentId,
+                contractId = null,
+                coBrokerageRate = coBrokerageRate,
+                propertyCategory = request.propertyCategory,
+                status = MandateStatus.APPROVED,
+                mandateType = MandateType.LISTING,
+                listingType = request.listingType,
+                cityId = request.cityId,
+                neighborhoodIds = request.neighborhoodIds,
+                propertyType = request.propertyType,
+                rooms = request.rooms,
+                area = request.area,
+                price = request.price,
+                pricePeriodicityType = if (request.listingType == ListingType.SALE) {
+                    PeriodicityType.NONE
+                } else {
+                    PeriodicityType.MONTHLY
+                },
+                currencyCode = request.currencyCode,
+                securityDeposit = request.securityDeposit,
+                advanceRent = request.advanceRent,
+                leaseTerm = request.leaseTerm,
+                availableFrom = request.availableFrom,
+                attestationText = request.attestationText,
+                attestedAt = now,
+                attestationSource = request.attestationSource,
+                approvedAt = now,
+                createdAt = now,
+                modifiedAt = now,
+            )
+        )
     }
 
     /**
