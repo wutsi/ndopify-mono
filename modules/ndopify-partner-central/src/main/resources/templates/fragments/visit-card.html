@@ -8,7 +8,7 @@
         <article th:attr="aria-labelledby=|visit-${v.id}-title|">
             <div class="assignment__head">
                 <h4 th:id="|visit-${v.id}-title|" class="assignment__type">
-                    <a class="mandate-card__link" data-visit-link th:href="@{/visits/{id}(id=${v.id})}"
+                    <a class="mandate-card__link" data-visit-link th:href="${v.visitUrl}"
                        th:text="${v.customerName}">Sandrine Eboa</a>
                 </h4>
                 <p th:if="${v.tag != null}" th:class="|status-tag status-tag--${v.tag.style}|"
@@ -37,7 +37,7 @@
         <article th:attr="aria-labelledby=|visit-${v.id}-title|">
             <div class="assignment__head">
                 <h4 th:id="|visit-${v.id}-title|" class="assignment__type">
-                    <a class="mandate-card__link" data-visit-link th:href="@{/visits/{id}(id=${v.id})}"
+                    <a class="mandate-card__link" data-visit-link th:href="${v.visitUrl}"
                        th:text="${v.customerName}">Sandrine Eboa</a>
                 </h4>
                 <p th:if="${v.tag != null}" th:class="|status-tag status-tag--${v.tag.style}|"

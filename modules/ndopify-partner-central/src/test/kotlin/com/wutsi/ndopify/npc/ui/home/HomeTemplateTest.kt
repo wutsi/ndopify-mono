@@ -933,7 +933,7 @@ class HomeTemplateTest {
         val requested = page.selectFirst("[data-visit-group=requested]")!!
         assertEquals(1, requested.select("[data-visit-card]").size)
         val card = requested.selectFirst("[data-visit-card]")!!
-        assertEquals("/visits/7001", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("/visits/7001?back=/%23visits-title", card.selectFirst("[data-visit-link]")?.attr("href"))
         assertEquals("Sandrine Eboa", card.selectFirst("[data-visit-link]")?.text())
         assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("[data-visit-when]")?.text())
         assertEquals("Sur place · Appartement 3 chambres · Bonapriso", card.selectFirst("[data-visit-listing]")?.text())
@@ -1232,7 +1232,7 @@ class HomeTemplateTest {
         assertEquals("Expirées", page.selectFirst("[data-visit-group=expired] .visit-group__title")?.text())
         val card = page.selectFirst("[data-visit-group=expired] [data-visit-card]")!!
         assertEquals("7002", card.attr("data-visit-id"))
-        assertEquals("/visits/7002", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("/visits/7002?back=/%23visits-title", card.selectFirst("[data-visit-link]")?.attr("href"))
         assertEquals("Sandrine Eboa", card.selectFirst("[data-visit-link]")?.text())
         assertEquals("Expirée", card.selectFirst("[data-visit-tag]")?.text())
         assertEquals("status-tag status-tag--neutral", card.selectFirst("[data-visit-tag]")?.className())
@@ -1253,7 +1253,7 @@ class HomeTemplateTest {
         val page = render(get("/"))
         assertEquals("Terminées", page.selectFirst("[data-visit-group=completed] .visit-group__title")?.text())
         val card = page.selectFirst("[data-visit-group=completed] [data-visit-card]")!!
-        assertEquals("/visits/7003", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("/visits/7003?back=/%23visits-title", card.selectFirst("[data-visit-link]")?.attr("href"))
         assertEquals("Terminée", card.selectFirst("[data-visit-tag]")?.text())
         assertEquals("status-tag status-tag--success", card.selectFirst("[data-visit-tag]")?.className())
         assertEquals("Aujourd'hui · 10:30", card.selectFirst("[data-visit-when]")?.text())
@@ -1359,7 +1359,7 @@ class HomeTemplateTest {
 
         val card = render(get("/")).selectFirst("[data-visit-group=expired] [data-visit-card]")!!
         assertEquals(1, card.select("a").size)
-        assertEquals("/visits/7002", card.selectFirst("a")?.attr("href"))
+        assertEquals("/visits/7002?back=/%23visits-title", card.selectFirst("a")?.attr("href"))
         assertTrue(card.select("button, form, details, select").isEmpty())
         assertEquals("Expirée", card.selectFirst("[data-visit-tag]")?.text())
     }

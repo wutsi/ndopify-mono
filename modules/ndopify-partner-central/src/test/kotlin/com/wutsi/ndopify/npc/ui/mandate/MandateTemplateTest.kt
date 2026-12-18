@@ -913,14 +913,14 @@ class MandateTemplateTest {
         assertNotNull(card.selectFirst("[data-proposal-visit]"))
         assertNull(card.selectFirst("[data-proposal-tag]"))
         assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("a.match-fragment__title [data-visit-when]")?.text())
-        assertEquals("/visits/7001", card.selectFirst("a.match-fragment__title")?.attr("href"))
+        assertEquals("/visits/7001?back=/mandates/203%23proposals-title", card.selectFirst("a.match-fragment__title")?.attr("href"))
         assertNotNull(card.selectFirst(".match-fragment__head .match-fragment__icon svg"))
         assertEquals("À confirmer", card.selectFirst(".match-fragment .status-tag--warning")?.text())
         assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
         assertNull(card.selectFirst("[data-visit-kind]"))
         assertEquals("Il reste 47 h pour confirmer", card.selectFirst("[data-visit-timer]")?.text())
         assertEquals("Confirmer la visite", card.selectFirst("[data-visit-link]")?.text())
-        assertEquals("/visits/7001", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("/visits/7001?back=/mandates/203%23proposals-title", card.selectFirst("[data-visit-link]")?.attr("href"))
         assertEquals(
             "btn btn--secondary btn--compact match-fragment__cta",
             card.selectFirst("[data-visit-link]")?.className(),
@@ -2068,6 +2068,27 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC1 - a mandate visit link returns to its mandate`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListing()
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+
+        val page = render(listingMandate())
+
+        val card = page.selectFirst("#proposal-9002")!!
+        assertEquals(
+            "/visits/7001?back=/mandates/203%23proposals-title",
+            card.selectFirst("[data-proposal-visit] a.match-fragment__title")?.attr("href"),
+        )
+    }
+
+    @Test
     fun `visits - a requested visit stays in its match card`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
@@ -2077,7 +2098,7 @@ class MandateTemplateTest {
         val card = page.selectFirst("[data-match-id=9001]")!!
         assertNull(card.selectFirst("[data-match-tag]"))
         assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("a.match-fragment__title [data-visit-when]")?.text())
-        assertEquals("/visits/7001", card.selectFirst("a.match-fragment__title")?.attr("href"))
+        assertEquals("/visits/7001?back=/mandates/201%23matches-title", card.selectFirst("a.match-fragment__title")?.attr("href"))
         assertNotNull(card.selectFirst(".match-fragment__head .match-fragment__icon svg"))
         assertEquals("À confirmer", card.selectFirst(".match-fragment .status-tag--warning")?.text())
         assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
@@ -2088,7 +2109,7 @@ class MandateTemplateTest {
             "btn btn--secondary btn--compact match-fragment__cta",
             card.selectFirst("[data-visit-link]")?.className(),
         )
-        assertEquals("/visits/7001", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("/visits/7001?back=/mandates/201%23matches-title", card.selectFirst("[data-visit-link]")?.attr("href"))
         assertEquals("Envoyé le 28 oct. 2026", card.selectFirst("[data-match-answer]")?.text())
 
         // The only actionable card's send button is secondary while a visit waits for an answer.
@@ -2115,7 +2136,7 @@ class MandateTemplateTest {
 
         val card = page.selectFirst("[data-match-id=9001]")!!
         assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("a.match-fragment__title [data-visit-when]")?.text())
-        assertEquals("/visits/7001", card.selectFirst("a.match-fragment__title")?.attr("href"))
+        assertEquals("/visits/7001?back=/mandates/201%23matches-title", card.selectFirst("a.match-fragment__title")?.attr("href"))
         assertEquals("Confirmée", card.selectFirst(".match-fragment .status-tag--success")?.text())
         assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
         assertNull(card.selectFirst("[data-visit-kind]"))
@@ -4220,7 +4241,10 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
         val card = page.selectFirst("#proposal-9002")!!
 
-        assertEquals("/visits/7001", card.selectFirst("[data-proposal-visit] a.match-fragment__title")?.attr("href"))
+        assertEquals(
+            "/visits/7001?back=/mandates/203%23proposals-title",
+            card.selectFirst("[data-proposal-visit] a.match-fragment__title")?.attr("href"),
+        )
         assertEquals("À confirmer", card.selectFirst("[data-proposal-visit] [data-visit-tag]")?.text())
         assertNull(card.selectFirst("[data-visit-link]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
