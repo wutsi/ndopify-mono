@@ -12,8 +12,9 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Tells the agent over Telegram that its own inventory was proposed to its customer without it acting: the customer's
- * name and how many properties, then each property's one line (`{title} - {price}`, no type word, no `Prix :`).
+ * Tells the agent over Telegram, as plain text through [TelegramClient], that its own inventory was proposed to its
+ * customer without it acting: the customer's name and how many properties, then each property's one line
+ * (`{title} - {price}`, no type word, no `Prix :`).
  *
  * The buttons contact the customer on WhatsApp when it has a number, then open the mandate on Partner Central.
  *

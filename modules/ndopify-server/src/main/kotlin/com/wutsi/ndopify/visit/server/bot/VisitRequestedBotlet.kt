@@ -10,9 +10,9 @@ import com.wutsi.ndopify.visit.server.domain.VisitEntity
 import org.springframework.stereotype.Service
 
 /**
- * Tells the agent over Telegram that its customer asked to visit a listing: a `📅 Demande de visite` line with the
- * requested slot, the listing's property line and its type, `Agent : <B>` on a co-brokerage visit, then the customer's
- * note in guillemets. The buttons open the visit on Partner Central, then contact the customer — or B, the co-agent of
+ * Tells the agent over Telegram, as plain text through [TelegramClient], that its customer asked to visit a listing: a
+ * `📅 Demande de visite` line with the requested slot, the listing's property line and its type, `Agent : <B>` on a
+ * co-brokerage visit, then the customer's note in guillemets. The buttons open the visit on Partner Central, then contact the customer — or B, the co-agent of
  * a co-brokerage visit — on WhatsApp.
  *
  * The text never carries the customer's number. [send]'s recipient is the agent's chat, from #135's link

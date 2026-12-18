@@ -11,9 +11,9 @@ import org.springframework.stereotype.Service
 import java.time.Clock
 
 /**
- * Reminds the agent over Telegram of a confirmed visit 24 h ahead: a `⏰ Rappel de visite` line with the day in the
- * tenant's `timeZone` (`aujourd'hui` / `demain`) and the time, the listing's property line and its type, `Agent : <B>`
- * on a co-brokerage visit. No video-call note: agents know how to hold a visit by video. The buttons open the visit on
+ * Reminds the agent over Telegram, as plain text through [TelegramClient], of a confirmed visit 24 h ahead: a
+ * `⏰ Rappel de visite` line with the day in the tenant's `timeZone` (`aujourd'hui` / `demain`) and the time, the
+ * listing's property line and its type, `Agent : <B>` on a co-brokerage visit. No video-call note: agents know how to hold a visit by video. The buttons open the visit on
  * Partner Central, then contact the customer — or B on a co-brokerage visit — on WhatsApp.
  *
  * It never carries the visit's 4-digit code nor the exact address: only the customer's copy has the code.

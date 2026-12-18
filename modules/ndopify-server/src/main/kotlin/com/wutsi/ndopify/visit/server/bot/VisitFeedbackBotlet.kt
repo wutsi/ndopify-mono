@@ -13,9 +13,10 @@ import org.springframework.stereotype.Service
 import java.util.Locale
 
 /**
- * Tells the agent over Telegram that its customer answered the visit feedback form: a `⭐ Avis de visite` line with the
- * slot, the listing's property line and its type, `Agent : <B>` on a co-brokerage visit, then the answer — with
- * `· Raison : …` when the property doesn't interest it, and the comment in guillemets.
+ * Tells the agent over Telegram, as plain text through [TelegramClient], that its customer answered the visit feedback
+ * form: a `⭐ Avis de visite` line with the slot, the listing's property line and its type, `Agent : <B>` on a
+ * co-brokerage visit, then the answer — with `· Raison : …` when the property doesn't interest it, and the comment in
+ * guillemets.
  *
  * The buttons open the visit on Partner Central, then contact the customer — or B on a co-brokerage visit — on
  * WhatsApp. The reason is capitalised here, for Telegram only: the shared [VisitFeedbackLabels] keep their lowercase

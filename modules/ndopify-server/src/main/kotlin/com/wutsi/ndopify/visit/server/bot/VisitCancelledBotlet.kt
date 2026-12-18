@@ -10,10 +10,10 @@ import com.wutsi.ndopify.visit.server.domain.VisitEntity
 import org.springframework.stereotype.Service
 
 /**
- * Tells the agent over Telegram that its customer cancelled a scheduled visit: a `❌ Visite annulée` line with the slot
- * (the scheduled one, or the requested one for a visit cancelled before it was confirmed), the listing's property line
- * and its type, `Agent : <B>` on a co-brokerage visit, then `Annulée par le client · Motif : …` so that the agent frees
- * the slot instead of waiting on it.
+ * Tells the agent over Telegram, as plain text through [TelegramClient], that its customer cancelled a scheduled visit:
+ * a `❌ Visite annulée` line with the slot (the scheduled one, or the requested one for a visit cancelled before it was
+ * confirmed), the listing's property line and its type, `Agent : <B>` on a co-brokerage visit, then
+ * `Annulée par le client · Motif : …` so that the agent frees the slot instead of waiting on it.
  *
  * The message never carries the customer's check-in code, exact address nor public-portal token: those are the
  * customer's alone. The buttons open the visit on Partner Central, then contact the customer — or B on a co-brokerage
