@@ -17,6 +17,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.AgentConversation
 import com.wutsi.ndopify.mandate.server.service.AgentConversationService
+import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -77,6 +78,7 @@ class MatchInterestMailetTest {
         currencyCode = "XAF",
         pricePeriodicityType = PeriodicityType.MONTHLY,
     )
+    private val match = MatchEntity(id = 1L, tenantId = 1L, mandate = mandate, listing = listing, agentId = 20L)
 
     @BeforeTest
     fun setUp() {
@@ -97,8 +99,8 @@ class MatchInterestMailetTest {
     }
 
     @Test
-    fun send() {
-        mailet.send(agent, customer, mandate, listing)
+    fun `AC7 - send`() {
+        mailet.send(listOf(match), customer, agent)
 
         assertEquals(
             mapOf(
@@ -106,14 +108,18 @@ class MatchInterestMailetTest {
                 "tenant_name" to "Ndopify",
                 "recipient_name" to "Kim Possible",
                 "customer_name" to "Ray Sponsible",
-                "listing_title" to "Nice apartment",
-                "image_url" to "https://ik.imagekit.io/key/tr:w-1200,h-800,f-jpg,q-75/7.jpg",
-                "price" to "175 000 FCFA / mois",
-                "place" to "Bonapriso, Douala",
+                "asset" to "un logement",
+                "listings" to listOf(
+                    mapOf(
+                        "listing_title" to "Nice apartment",
+                        "image_url" to "https://ik.imagekit.io/key/tr:w-1200,h-800,f-jpg,q-75/7.jpg",
+                        "price_label" to "Loyer",
+                        "price" to "175 000 FCFA / mois",
+                        "place" to "Bonapriso, Douala",
+                    ),
+                ),
                 "mandate_url" to "https://partner.ndopify.com/mandates/1",
                 "whatsapp_url" to "https://wa.me/237600000001",
-                "asset" to "un logement",
-                "price_label" to "Loyer",
             ),
             context(),
         )
@@ -127,15 +133,33 @@ class MatchInterestMailetTest {
     }
 
     @Test
-    fun `a sale listing's interest mail speaks of a bien and its price`() {
+    fun `AC2 - several liked listings are listed in one mail`() {
+        val studio = listing.copy(id = 102L, title = "Studio", price = 75_000)
+        val second = match.copy(id = 2L, listing = studio)
+
+        mailet.send(listOf(match, second), customer, agent)
+
+        val context = context()
+        assertEquals("plusieurs logements", context["asset"])
+        val listings = context["listings"] as List<*>
+        assertEquals(2, listings.size)
+        assertEquals("Nice apartment", (listings[0] as Map<*, *>)["listing_title"])
+        assertEquals("175 000 FCFA / mois", (listings[0] as Map<*, *>)["price"])
+        assertEquals("Studio", (listings[1] as Map<*, *>)["listing_title"])
+        assertEquals("75 000 FCFA / mois", (listings[1] as Map<*, *>)["price"])
+    }
+
+    @Test
+    fun `AC7 - a sale listing's interest mail speaks of a bien and its price`() {
         val sale = listing.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.NONE)
 
-        mailet.send(agent, customer, mandate.copy(listingType = ListingType.SALE), sale)
+        mailet.send(listOf(match.copy(listing = sale)), customer, agent)
 
         val context = context()
         assertEquals("un bien", context["asset"])
-        assertEquals("Prix", context["price_label"])
-        assertEquals("175 000 FCFA", context["price"])
+        val listingContext = (context["listings"] as List<*>).single() as Map<*, *>
+        assertEquals("Prix", listingContext["price_label"])
+        assertEquals("175 000 FCFA", listingContext["price"])
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
@@ -143,8 +167,21 @@ class MatchInterestMailetTest {
     }
 
     @Test
+    fun `AC2 - several sale listings speak of plusieurs biens`() {
+        val sale = listing.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.NONE)
+        val secondSale = sale.copy(id = 102L, title = "Terrain", price = 25_000_000)
+
+        mailet.send(listOf(match.copy(listing = sale), match.copy(id = 2L, listing = secondSale)), customer, agent)
+
+        val context = context()
+        assertEquals("plusieurs biens", context["asset"])
+        val listings = context["listings"] as List<*>
+        assertEquals(listOf("Prix", "Prix"), listings.map { (it as Map<*, *>)["price_label"] })
+    }
+
+    @Test
     fun `the interest opens the agent's conversation`() {
-        mailet.send(agent, customer, mandate, listing)
+        mailet.send(listOf(match), customer, agent)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
@@ -166,7 +203,7 @@ class MatchInterestMailetTest {
             ),
         ).whenever(conversationService).of(20L, 1L)
 
-        mailet.send(agent, customer, mandate, listing)
+        mailet.send(listOf(match), customer, agent)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
@@ -178,23 +215,24 @@ class MatchInterestMailetTest {
 
     @Test
     fun `listing without title`() {
-        mailet.send(agent, customer, mandate, listing.copy(title = null))
+        mailet.send(listOf(match.copy(listing = listing.copy(title = null))), customer, agent)
 
-        assertEquals("Bien n° 101", context()["listing_title"])
+        val listingContext = (context()["listings"] as List<*>).single() as Map<*, *>
+        assertEquals("Bien n° 101", listingContext["listing_title"])
     }
 
     @Test
     fun `no partner central - no link`() {
         doReturn(tenant.copy(partnerCentralUrl = null)).whenever(tenantService).findById(1L)
 
-        mailet.send(agent, customer, mandate, listing)
+        mailet.send(listOf(match), customer, agent)
 
         assertNull(context()["mandate_url"])
     }
 
     @Test
     fun `no whatsapp number - no WhatsApp link`() {
-        mailet.send(agent, customer.copy(whatsappNumber = null), mandate, listing)
+        mailet.send(listOf(match), customer.copy(whatsappNumber = null), agent)
 
         assertNull(context()["whatsapp_url"])
     }

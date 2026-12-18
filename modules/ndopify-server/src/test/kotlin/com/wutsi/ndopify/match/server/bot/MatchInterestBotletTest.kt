@@ -14,6 +14,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -57,6 +58,7 @@ class MatchInterestBotletTest {
         currencyCode = "XAF",
         pricePeriodicityType = PeriodicityType.MONTHLY,
     )
+    private val match = MatchEntity(id = 1L, tenantId = 1L, mandate = mandate, listing = listing, agentId = 20L)
 
     @BeforeTest
     fun setUp() {
@@ -65,16 +67,16 @@ class MatchInterestBotletTest {
     }
 
     @Test
-    fun `AC1 - the interest is sent as a plain text message, never a photo`() {
-        botlet.send(agent, customer, mandate, listing, 1000L)
+    fun `AC7 - the nudge is sent as a plain text message, never a photo`() {
+        botlet.send(listOf(match), customer, agent, 1000L)
 
         verify(client).sendMessage(eq(1000L), any(), any())
         verifyNoMoreInteractions(client)
     }
 
     @Test
-    fun `AC3 - the interest sends the event line then the property line`() {
-        botlet.send(agent, customer, mandate, listing, 1000L)
+    fun `AC7 - one listing sends the event line then the property line`() {
+        botlet.send(listOf(match), customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
@@ -90,10 +92,25 @@ class MatchInterestBotletTest {
     }
 
     @Test
+    fun `AC2 - every liked listing of the search is listed in one message`() {
+        val studio = listing.copy(id = 102L, title = "Studio", price = 75000)
+        val second = match.copy(id = 2L, listing = studio)
+
+        botlet.send(listOf(match, second), customer, agent, 1000L)
+
+        val text = argumentCaptor<String>()
+        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        assertEquals(
+            "👀 Ray Sponsible s'intéresse à 2 annonces\nNice apartment - 150K/mois\nStudio - 75K/mois",
+            text.firstValue,
+        )
+    }
+
+    @Test
     fun `a sale listing is named by its property line alone`() {
         val sale = listing.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.NONE)
 
-        botlet.send(agent, customer, mandate.copy(listingType = ListingType.SALE), sale, 1000L)
+        botlet.send(listOf(match.copy(listing = sale)), customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
         verify(client).sendMessage(eq(1000L), text.capture(), any())
@@ -110,7 +127,7 @@ class MatchInterestBotletTest {
     fun `a blank title falls back to the usage and the neighbourhood`() {
         val withoutTitle = listing.copy(title = null)
 
-        botlet.send(agent, customer, mandate, withoutTitle, 1000L)
+        botlet.send(listOf(match.copy(listing = withoutTitle)), customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
         verify(client).sendMessage(eq(1000L), text.capture(), any())
@@ -121,8 +138,8 @@ class MatchInterestBotletTest {
     }
 
     @Test
-    fun `AC1 - a customer with a WhatsApp number gets the contact button after the mandate`() {
-        botlet.send(agent, customer.copy(whatsappNumber = "+237600000001"), mandate, listing, 1000L)
+    fun `AC7 - a customer with a WhatsApp number gets the contact button after the mandate`() {
+        botlet.send(listOf(match), customer.copy(whatsappNumber = "+237600000001"), agent, 1000L)
 
         verify(client).sendMessage(
             eq(1000L),
@@ -138,7 +155,7 @@ class MatchInterestBotletTest {
 
     @Test
     fun `no WhatsApp number, no WhatsApp button`() {
-        botlet.send(agent, customer, mandate, listing, 1000L)
+        botlet.send(listOf(match), customer, agent, 1000L)
 
         verify(client).sendMessage(
             eq(1000L),
@@ -151,7 +168,7 @@ class MatchInterestBotletTest {
     fun `no partner central, only the WhatsApp button`() {
         doReturn(tenant.copy(partnerCentralUrl = null)).whenever(tenantService).findById(1L)
 
-        botlet.send(agent, customer.copy(whatsappNumber = "+237600000001"), mandate, listing, 1000L)
+        botlet.send(listOf(match), customer.copy(whatsappNumber = "+237600000001"), agent, 1000L)
 
         verify(client).sendMessage(
             eq(1000L),
