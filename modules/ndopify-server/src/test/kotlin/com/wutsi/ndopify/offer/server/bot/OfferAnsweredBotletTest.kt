@@ -7,13 +7,13 @@ import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.bot.ListingTelegramLabels
-import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -23,6 +23,7 @@ import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredOutcome
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -38,9 +39,9 @@ import kotlin.test.assertFalse
 class OfferAnsweredBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
-    private val sender = mock<ListingTelegramSender>()
+    private val client = mock<TelegramClient>()
     private val labels = ListingTelegramLabels(locationService)
-    private val botlet = OfferAnsweredBotlet(tenantService, labels, sender)
+    private val botlet = OfferAnsweredBotlet(tenantService, labels, client)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -87,10 +88,18 @@ class OfferAnsweredBotletTest {
     }
 
     @Test
-    fun `a signature`() {
+    fun `AC1 - the offer answer is sent as a plain text message, never a photo`() {
         botlet.send(offer, OfferAnswerOutcome.SIGNED, customer, agent, 1000L)
 
-        assertEquals("✅ Ray Sponsible a signé l'offre n° OFF-2026-000100 : Small apartment", text())
+        verify(client).sendMessage(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
+    }
+
+    @Test
+    fun `AC3 - a signature`() {
+        botlet.send(offer, OfferAnswerOutcome.SIGNED, customer, agent, 1000L)
+
+        assertEquals("✅ Ray Sponsible a signé l'offre n° OFF-2026-000100\nSmall apartment", text())
         assertEquals(
             listOf(
                 TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
@@ -104,7 +113,7 @@ class OfferAnsweredBotletTest {
     fun `a refusal - never the buyer's comment`() {
         botlet.send(offer, OfferAnswerOutcome.REFUSED, customer, agent, 1000L)
 
-        assertEquals("❌ Ray Sponsible a refusé l'offre n° OFF-2026-000100 : Small apartment", text())
+        assertEquals("❌ Ray Sponsible a refusé l'offre n° OFF-2026-000100\nSmall apartment", text())
     }
 
     @Test
@@ -112,7 +121,7 @@ class OfferAnsweredBotletTest {
         botlet.send(offer, OfferAnswerOutcome.EXPIRED, customer, agent, 1000L)
 
         assertEquals(
-            "⌛ Ray Sponsible n'a pas répondu à temps à l'offre n° OFF-2026-000100 : Small apartment",
+            "⌛ Ray Sponsible n'a pas répondu à temps à l'offre n° OFF-2026-000100\nSmall apartment",
             text(),
         )
     }
@@ -121,7 +130,7 @@ class OfferAnsweredBotletTest {
     fun `an owner approval to the search agent`() {
         botlet.send(offer, OfferOwnerOutcome.OWNER_APPROVED, customer, agent, 1000L)
 
-        assertEquals("✅ Le propriétaire a accepté l'offre n° OFF-2026-000100 : Small apartment", text())
+        assertEquals("✅ Le propriétaire a accepté l'offre n° OFF-2026-000100\nSmall apartment", text())
         // No WhatsApp button: A does not contact the owner on the phone
         assertEquals(
             listOf(TelegramButton("Voir l'offre", url = "https://partner.ndopify.com/offers/5001")),
@@ -134,7 +143,7 @@ class OfferAnsweredBotletTest {
         botlet.send(offer, OfferOwnerOutcome.OWNER_REFUSED, customer, agent, 1000L, relayed = true)
 
         assertEquals(
-            "❌ Le propriétaire a refusé l'offre n° OFF-2026-000100 : Small apartment " +
+            "❌ Le propriétaire a refusé l'offre n° OFF-2026-000100\nSmall apartment\n" +
                 "(refus relayé par l'agent du bien)",
             text(),
         )
@@ -144,7 +153,7 @@ class OfferAnsweredBotletTest {
     fun `an owner approval to the listing agent links his received offers`() {
         botlet.send(offer, OfferOwnerOutcome.OWNER_APPROVED, customer, listingAgent, 1000L, OfferAnswerSide.LISTING)
 
-        assertEquals("✅ Votre client a accepté l'offre n° OFF-2026-000100 : Small apartment", text())
+        assertEquals("✅ Votre client a accepté l'offre n° OFF-2026-000100\nSmall apartment", text())
         assertEquals(
             listOf(
                 TelegramButton(
@@ -160,7 +169,7 @@ class OfferAnsweredBotletTest {
     fun `an owner refusal to the listing agent`() {
         botlet.send(offer, OfferOwnerOutcome.OWNER_REFUSED, customer, listingAgent, 1000L, OfferAnswerSide.LISTING)
 
-        assertEquals("❌ Votre client a refusé l'offre n° OFF-2026-000100 : Small apartment", text())
+        assertEquals("❌ Votre client a refusé l'offre n° OFF-2026-000100\nSmall apartment", text())
     }
 
     @Test
@@ -168,17 +177,17 @@ class OfferAnsweredBotletTest {
         botlet.send(offer, OfferOwnerOutcome.OWNER_EXPIRED, customer, agent, 1000L)
 
         assertEquals(
-            "⌛ Le propriétaire n'a pas répondu à temps à l'offre n° OFF-2026-000100 : Small apartment",
+            "⌛ Le propriétaire n'a pas répondu à temps à l'offre n° OFF-2026-000100\nSmall apartment",
             text(),
         )
     }
 
     @Test
-    fun `the owner's expiry to the listing agent`() {
+    fun `AC4 - the listing-side owner expiry names the client`() {
         botlet.send(offer, OfferOwnerOutcome.OWNER_EXPIRED, customer, listingAgent, 1000L, OfferAnswerSide.LISTING)
 
         assertEquals(
-            "⌛ Votre propriétaire n'a pas répondu à temps à l'offre n° OFF-2026-000100 : Small apartment",
+            "⌛ Votre client n'a pas répondu à temps à l'offre n° OFF-2026-000100\nSmall apartment",
             text(),
         )
     }
@@ -191,7 +200,7 @@ class OfferAnsweredBotletTest {
         }
 
         val captor = argumentCaptor<String>()
-        verify(sender, times(outcomes.size)).send(eq(1000L), eq(listing), captor.capture(), any())
+        verify(client, times(outcomes.size)).sendMessage(eq(1000L), captor.capture(), any())
         captor.allValues.forEach { message ->
             listOf("150", "180", "K/mois", "FCFA", "Offre synthetique", "+237").forEach { word ->
                 assertFalse(message.contains(word), "no '$word' in: $message")
@@ -208,8 +217,8 @@ class OfferAnsweredBotletTest {
         botlet.send(offer.copy(listing = listing.copy(title = " ")), OfferAnswerOutcome.SIGNED, customer, agent, 1000L)
 
         assertEquals(
-            "✅ Ray Sponsible a signé l'offre n° OFF-2026-000100 : Appartement à louer, Yaounde",
-            text(listing.copy(title = " ")),
+            "✅ Ray Sponsible a signé l'offre n° OFF-2026-000100\nAppartement à louer, Yaounde",
+            text(),
         )
     }
 
@@ -222,15 +231,15 @@ class OfferAnsweredBotletTest {
         assertEquals(emptyList(), buttons())
     }
 
-    private fun text(expectedListing: ListingEntity = listing): String {
+    private fun text(): String {
         val captor = argumentCaptor<String>()
-        verify(sender).send(eq(1000L), eq(expectedListing), captor.capture(), any())
+        verify(client).sendMessage(eq(1000L), captor.capture(), any())
         return captor.firstValue
     }
 
     private fun buttons(): List<TelegramButton> {
         val captor = argumentCaptor<List<TelegramButton>>()
-        verify(sender).send(eq(1000L), eq(listing), any(), captor.capture())
+        verify(client).sendMessage(eq(1000L), any(), captor.capture())
         return captor.firstValue
     }
 }
