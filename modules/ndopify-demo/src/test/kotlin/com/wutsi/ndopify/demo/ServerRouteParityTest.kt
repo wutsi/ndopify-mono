@@ -16,10 +16,10 @@ class ServerRouteParityTest : DemoTest() {
     fun `AC8 - every route the mock serves is a server route`() {
         val served = mapping.handlerMethods.keys.flatMap { info ->
             info.methodsCondition.methods.flatMap { method ->
-                info.directPaths.map { path -> Routes.normalise(method.name, path) }
+                info.patternValues.map { path -> Routes.normalise(method.name, path) }
             }
         }.filterNot { it.substringAfter(' ').startsWith("/demo/") }
-        assertTrue(served.isNotEmpty())
+        assertTrue("GET /v1/agents/{}" in served, "The check must see the routes with a path variable: $served")
 
         val orphans = served - Routes.serverRoutes()
         assertEquals(emptyList(), orphans, "Routes the mock serves but ndopify-server does not: $orphans")
