@@ -3,7 +3,6 @@ package com.wutsi.ndopify.onboarding.server.conversation
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
-import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.time.LocalDate
 
@@ -11,7 +10,7 @@ import java.time.LocalDate
  * Every French string of the rental onboarding conversation, in one place, built verbatim from the approved
  * prototype's slice states (location-only, no transaction question, no photos, no 48 h//annuler line, no Annuler
  * buttons, no `/position` reminder) plus the authored validation and unavailable messages. Dates, amounts, currency
- * and phone display go through [TenantFormatter] / the tenant row, never a hard-coded pattern or currency.
+ * and phone display go through [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -65,17 +64,13 @@ object OnboardingCopy {
     /** The required-field message for an owner name field whose French label is [fieldLabel] ("prénom", "nom"). */
     fun requiredField(fieldLabel: String): String = "Ce champ est obligatoire. Envoyez le $fieldLabel du propriétaire."
 
-    /** The tenant's currency as its users read it: its symbol when configured, its ISO code otherwise. */
-    fun currency(tenant: TenantEntity): String =
-        tenant.currencySymbol.trim().ifEmpty { tenant.currencyCode.trim() }
-
     /** The unreadable-rent refusal, its example compact-formatted for the tenant (`150K FCFA`). */
     fun rentInvalidMessage(formatter: TenantFormatter): String =
         "Indiquez un loyer en chiffres, par exemple ${formatter.compactMoney(RENT_EXAMPLE)}."
 
     /** The foreign-currency refusal naming the tenant's currency (`FCFA`). */
-    fun rentForeignCurrencyMessage(tenant: TenantEntity): String =
-        "Indiquez le montant en ${currency(tenant)}, ou sans devise."
+    fun rentForeignCurrencyMessage(formatter: TenantFormatter): String =
+        "Indiquez le montant en ${formatter.currency()}, ou sans devise."
 
     /** The below-floor refusal showing the compact minimum (`5K FCFA`). */
     fun rentBelowMinimumMessage(formatter: TenantFormatter): String =

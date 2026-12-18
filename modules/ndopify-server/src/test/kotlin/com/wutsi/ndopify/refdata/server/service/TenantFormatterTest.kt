@@ -121,6 +121,16 @@ class TenantFormatterTest {
     }
 
     @Test
+    fun `currency label is the tenant symbol for its own currency or the ISO code`() {
+        val formatter = TenantFormatter(tenant.copy(currencySymbol = "FCFA"))
+
+        assertEquals("FCFA", formatter.currency())
+        assertEquals("FCFA", formatter.currency("XAF"))
+        assertEquals("EUR", formatter.currency("EUR"))
+        assertEquals("XAF", TenantFormatter(tenant.copy(currencySymbol = " ")).currency())
+    }
+
+    @Test
     fun `compact number - the smallest unit that reads under 1000`() {
         val formatter = TenantFormatter(tenant)
 

@@ -31,7 +31,7 @@ object OnboardingAvailability {
 
     /** Today's calendar date in [tenant]'s time zone, as [clock] reads it. */
     fun today(tenant: TenantEntity, clock: Clock): LocalDate =
-        LocalDate.now(clock.withZone(ZoneId.of(tenant.timeZone.ifBlank { "Africa/Douala" })))
+        LocalDate.now(clock.withZone(ZoneId.of(tenant.timeZone)))
 
     /** The date [kind] resolves to from [today]; null only for [AvailabilityChoice.OTHER], which asks a typed date. */
     fun choice(kind: AvailabilityChoice, today: LocalDate): LocalDate? = when (kind) {

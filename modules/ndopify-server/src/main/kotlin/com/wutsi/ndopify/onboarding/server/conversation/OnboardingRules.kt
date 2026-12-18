@@ -6,6 +6,7 @@ import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
 import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.server.service.RentalTerms
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import java.util.Locale
 
@@ -22,7 +23,9 @@ sealed interface AnswerResult<out T> {
  */
 object OnboardingRules {
     const val MIN_MONTHLY_RENT = 5_000L
-    const val MAX_MONTHS = 24
+
+    /** The mandate domain's deposit/advance bound, shared so onboarding accepts exactly what confirmation stores. */
+    const val MAX_MONTHS = RentalTerms.MAX_MONTHS
     const val MIN_LEASE_MONTHS = 1
     const val MAX_LEASE_MONTHS = 12
     const val LIST_LIMIT = 10

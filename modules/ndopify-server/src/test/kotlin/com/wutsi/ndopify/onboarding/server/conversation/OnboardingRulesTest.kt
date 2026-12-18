@@ -2,6 +2,7 @@ package com.wutsi.ndopify.onboarding.server.conversation
 
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.server.service.RentalTerms
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,7 +64,7 @@ class OnboardingRulesTest {
         assertEquals(PropertyCategory.UNKNOWN, OnboardingRules.category(PropertyType.UNKNOWN))
 
         assertEquals(5_000L, OnboardingRules.MIN_MONTHLY_RENT)
-        assertEquals(24, OnboardingRules.MAX_MONTHS)
+        assertEquals(RentalTerms.MAX_MONTHS, OnboardingRules.MAX_MONTHS)
         assertEquals(1, OnboardingRules.MIN_LEASE_MONTHS)
         assertEquals(12, OnboardingRules.MAX_LEASE_MONTHS)
         assertEquals(10, OnboardingRules.LIST_LIMIT)

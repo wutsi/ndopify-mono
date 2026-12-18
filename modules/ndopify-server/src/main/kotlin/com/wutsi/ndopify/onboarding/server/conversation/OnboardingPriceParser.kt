@@ -53,7 +53,7 @@ object OnboardingPriceParser {
             token.uppercase() in CURRENCY_SYMBOLS && token.lowercase() !in accepted
         }
         if (foreignCode || foreignSymbol || foreignNamed) {
-            return AnswerResult.Invalid(OnboardingCopy.rentForeignCurrencyMessage(tenant))
+            return AnswerResult.Invalid(OnboardingCopy.rentForeignCurrencyMessage(formatter))
         }
 
         value = stripAcceptedCurrency(value, accepted)

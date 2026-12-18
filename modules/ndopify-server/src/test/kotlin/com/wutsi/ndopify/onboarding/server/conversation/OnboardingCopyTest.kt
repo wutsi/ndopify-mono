@@ -248,7 +248,7 @@ class OnboardingCopyTest {
         )
         assertEquals(
             "Indiquez le montant en FCFA, ou sans devise.",
-            OnboardingCopy.rentForeignCurrencyMessage(tenant),
+            OnboardingCopy.rentForeignCurrencyMessage(formatter),
         )
         assertEquals(
             "Indiquez un loyer d'au moins 5K FCFA par mois.",
@@ -579,7 +579,7 @@ class OnboardingCopyTest {
             OnboardingCopy.CONFIRM_FAILED,
             OnboardingCopy.UNAVAILABLE,
             OnboardingCopy.rentInvalidMessage(formatter),
-            OnboardingCopy.rentForeignCurrencyMessage(tenant),
+            OnboardingCopy.rentForeignCurrencyMessage(formatter),
             OnboardingCopy.rentBelowMinimumMessage(formatter),
             OnboardingCopy.requiredField(OnboardingCopy.FIRST_NAME_LABEL),
             OnboardingCopy.requiredField(OnboardingCopy.LAST_NAME_LABEL),
