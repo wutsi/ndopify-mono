@@ -770,6 +770,31 @@ class VisitControllerTest {
     }
 
     @Test
+    fun `AC4 - a wrong or locked check-in keeps the origin`() {
+        val back = "/mandates/204#matches-title"
+        val expected = "/visits/7001?back=/mandates/204%23matches-title"
+        doReturn(window()).whenever(visitClient).get(7001)
+
+        doThrow(error(HttpStatus.CONFLICT, "VISIT_CODE_INVALID")).whenever(visitClient).checkIn(eq(7001), any())
+        var result = mvc.perform(post("/visits/7001/check-in").param("code", "0000").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CODE_INVALID, outcome(result))
+
+        doThrow(error(HttpStatus.CONFLICT, "VISIT_CODE_LOCKED")).whenever(visitClient).checkIn(eq(7001), any())
+        result = mvc.perform(post("/visits/7001/check-in").param("code", "4827").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CODE_LOCKED, outcome(result))
+
+        val session = MockHttpSession()
+        session.setAttribute(VisitController.SESSION_CODE_LOCKED + 7001L, true)
+        result = mvc.perform(
+            post("/visits/7001/check-in").param("code", "4827").param("back", back).session(session),
+        ).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CODE_LOCKED, outcome(result))
+    }
+
+    @Test
     fun `AC4 - the visit page keeps the origin on its close confirmation`() {
         val result = mvc.perform(
             get("/visits/7001").param("close", "refuse").param("back", "/mandates/204#matches-title"),
