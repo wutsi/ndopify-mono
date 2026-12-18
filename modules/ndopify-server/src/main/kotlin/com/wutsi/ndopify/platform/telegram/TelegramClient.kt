@@ -46,7 +46,7 @@ open class TelegramClient(
      * each button its own row; this method keeps a caller's grouping, ex: a digest labels its buttons per listing.
      */
     open fun sendMessageRows(chatId: Long, text: String, rows: List<List<TelegramButton>>) {
-        val keyboard = rows.filter { row -> row.isNotEmpty() }
+        val keyboard = TelegramButtons.rows(rows)
             .map { row -> row.map { button -> button.toPayload() } }
         val payload = buildMap<String, Any> {
             put("chat_id", chatId)
@@ -179,7 +179,7 @@ open class TelegramClient(
 
     /** One button per keyboard row: Telegram truncates a caption that shares its row with another button. */
     private fun List<TelegramButton>.toKeyboard(): List<List<Map<String, String>>> =
-        map { button -> listOf(button.toPayload()) }
+        TelegramButtons.keyboard(this).map { button -> listOf(button.toPayload()) }
 
     private fun TelegramButton.toPayload(): Map<String, String> = buildMap {
         put("text", text)
