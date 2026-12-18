@@ -691,7 +691,8 @@
             $("article", item).setAttribute("aria-labelledby", titleId);
             $("h4", item).id = titleId;
             var link = $("[data-visit-link]", item);
-            link.href = "visit.html?id=" + encodeURIComponent(v.id);
+            // #765: the visit page returns to the Espace agent home's Visites section.
+            link.href = npc().withBack("visit.html?id=" + encodeURIComponent(v.id), "index.html#visits-title");
             link.textContent = customer ? customer.name : "Client";
             var tag = $("[data-visit-tag]", item);
             var timer = $("[data-visit-timer]", item);
@@ -862,6 +863,15 @@
         var $ = N.$;
         var $all = N.$all;
         var params = new URLSearchParams(window.location.search);
+        // #765: the top back link returns to the origin (?back=) — the Espace agent home or the mandate page — and
+        // the visit page's own links keep it; an absent or invalid origin keeps the page's fixed default (Accueil).
+        var origin = N.backOrigin(params.get("back"));
+        var backQuery = origin ? "&back=" + encodeURIComponent(origin.value) : "";
+        if (origin) {
+            var backLink = $(".back-link [data-back-link]");
+            backLink.href = origin.value;
+            backLink.textContent = origin.kind === "home" ? "← Accueil" : "← Mandat";
+        }
         var id = params.get("id") || "7001";
         var v = visitOf(id);
         var content = $("[data-visit]");
@@ -1048,7 +1058,7 @@
                     var agent = v.agent;
                     var names = [agent.firstName, agent.lastName].filter(Boolean);
                     var name = names.join(" ");
-                    var back = "visit.html?id=" + encodeURIComponent(v.id);
+                    var back = "visit.html?id=" + encodeURIComponent(v.id) + backQuery;
                     var profile = "agent.html?id=" + encodeURIComponent(agent.id) +
                         "&back=" + encodeURIComponent(back);
                     $all("[data-visit-agent-profile]").forEach(function (a) {
@@ -1455,7 +1465,7 @@
         // PROTOTYPE: back to the fixtures' states.
         $("[data-visit-reset]").addEventListener("click", function () {
             npc().store.remove(KEY);
-            window.location.href = "visit.html?id=" + encodeURIComponent(id);
+            window.location.href = "visit.html?id=" + encodeURIComponent(id) + backQuery;
         });
 
         content.hidden = false;

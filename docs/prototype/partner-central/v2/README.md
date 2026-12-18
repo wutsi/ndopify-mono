@@ -1567,6 +1567,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | all page templates and stylesheets (#743) | **One section block across the three web apps.** `.home-section` and the per-page `.section` spacing overrides are gone: every section block is a `.section` inside a `.section-list` (`display: flex; flex-direction: column; gap: var(--space-5)`); a `.section` has no margin, padding or border, so a `[hidden]` section leaves no gap. Inside a section the `> * + *` rhythm rises to `--space-3`. `h2` is the section label at `--step-h3` and `h3` a sub-block title at `--step-h4` (Lora), set once in `partner-central.css`; the agent profile, agent home, listing publication, offer form, offer sheet, performance card, visit group/panel and group-title overrides are removed, while alert titles (`.alert__title`) and the state panel titles (`.mandate-panel__title`, `.visit-contact__title`) keep their body-face rule. The four home intros (*Mandats proposés*, *Offres*, *Visites d'autres agents*, *Mes mandats*) are removed; state panels keep their paragraph. `.assignments__empty` is replaced by the shared `.section-empty` light box (`--space-4` inset, `--color-surface-alt` fill, centred text) on the home empties, mandate matches/proposals/listing/offers/documents, received-offer and offer-sheet documents, and performance's *Aucune activité*; `.match-fragment--empty` stays a fragment label. The offer form's *Le bien* block and the document page's *Données lues* / *Pages* blocks are `.section` blocks in a `.section-list`; the page containers of mandate, offer show/received and login take the existing `.stack` rhythm where a list follows a panel. Copy and JavaScript behaviour are unchanged (scripts only switch `[hidden]`, and the `data-*` hooks stay). |
 | `mandate.html`, `visit.html`, `telegram.html`, `offer/{show,new,received}.html`, `listing.html`, `listing/*.html`, `agent.html`, `mandate/{contract,co-brokerage,document,document-new,edit,visit}.html`, `assets/css/home.css`, `assets/js/partner-central.js`, `assets/js/agent.js`, `README.md` (#754) | **Short top back links, inline mandate toolbar on mobile.** Every page's top back link drops its repeated « Retour à … »: « ← Accueil », « ← Mandat », « ← Suivi des correspondances », « ← Offres reçues », « ← Annonce », « ← Agent » (Telegram gains the arrow; the agent profile with a back path and the listing with a back path take « ← Annonce » and « ← Agent »). Labels are the ones the controllers/view models build; each link keeps its context's destination, lower-page buttons and alert links are unchanged. The mandate page's `.page-toolbar` keeps « ← Accueil » and « Modifier le mandat » on one line and on the same vertical centre at every width from 320 px up (back link's bottom margin moved to the toolbar; compact `btn--secondary btn--compact` reused). |
 | `visit.html`, `mandate.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#756) | **Confirming a requested visit from the visit page lands on the visit's mandate page with its success flash.** On `visit.html`'s REQUESTED panel, « Confirmer » still posts the same visit, slot and type; on success it no longer stays on the visit page: production redirects `/visits/{id}/schedule` (not `from=home`) to `/mandates/{mandateId}` with the mandate page's existing top outcome flash (`MandateController.VISIT_OUTCOME`), and this prototype redirects to `mandate.html?id=<mandateId>&visitConfirmed=<visitId>`. The mandate page renders the flash in its existing `[data-mandate-flash]` alert (`alert--success`, `role="status"`, `tabindex="-1"`, focused, success icon) — *Visite confirmée : le client a reçu date, adresse et code par e-mail.* (69 characters, 13 words, two lines at 390 px, one line from 768 px) — for an on-site and a video visit alike, and consumes the `visitConfirmed` switch on render (`history.replaceState`), so a reload shows no flash. The video call reminder (« À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien. ») stays on the visit page's CONFIRMED panel rather than crowding the flash; the card in *Suivi des correspondances* reads *Visite vidéo*. A cold review URL seeds the confirmation at the requested slot when the visit is still requested; a flow click keeps the agent's chosen slot and type. Failed confirmations (invalid or unavailable slot, missing WhatsApp, changed visit, server failure) still return to `/visits/{id}` with the existing warning/error flash; the home page's inline `from=home` confirmation, every other visit action and flash, and the mandate page's `?visit=` plan-visit flash, warning and error flashes are unchanged. No new component, variant, token, CSS or template change: production renders the existing outcome flash server-side, so the flow works without JavaScript. |
+| `visit.html`, `offer/{show,received}.html`, `index.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#765) | **The visit, offer and received-offer pages' top back link returns to the page the agent came from, and keeps it while acting.** The origin travels as an encoded same-origin `back` path (the convention of `listing.html` and `agent.html`): every entry link from the Espace agent home (*Visites* cards → `index.html#visits-title`; *Offres* Reçues and Envoyées cards → `index.html#home-offers-title`) and from the mandate page (visit fragments and offer lines → `#matches-title` / `#proposals-title`; proposal received-offer cards and *Ouvrir et transmettre*, under-offer links, the closed listing's *Offres reçues* list → `#proposals-title` / `#offers-title`; closed-deal offer links) carries it. On the three pages a valid origin sets the short label — « ← Accueil » for the home, « ← Mandat » for a mandate on the visit and offer pages, « ← Offres reçues » for a mandate on the received-offer page — and its destination; an absent, invalid, hand-edited or off-site value (scheme, `//host`, backslash, other page) falls back to the page's default (visit: « ← Accueil » to `/#visits-title`; offer: « ← Mandat » to the offer's mandate; received: « ← Offres reçues » to the listing's mandate; unknown/locked offer: the #754 fallback). In-page confirmations, POST outcomes and error re-renders keep the origin on all three pages; #756's confirmed visit landing on the mandate and a draft deletion returning to the mandate are unchanged, as are the lower-page buttons and alert links. No new component, variant, token or CSS. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2355,6 +2356,149 @@ requested slot for a visit still REQUESTED and drops itself on the landing rende
 chosen slot and type first. Failed confirmations keep today's visit-page flash and redirect unchanged; a stale or
 unknown `visitConfirmed` shows nothing. Fixtures are synthetic (PRIV-19); no empty, loading or error state is added
 because no new read, list or error path exists.
+
+## To review #765 — the visit and offer back links return to the page the agent came from
+
+The three pages a visit, an offer and a received offer are reached from two places — the Espace agent home and a
+mandate page — and their top back link now follows that origin, before and after acting on the page. The origin is
+carried as an encoded, same-origin `back` path on the page's URL (the convention of `listing.html` and `agent.html`):
+`index.html%23visits-title` / `index.html%23home-offers-title` from the home, a `mandate.html` URL with its section
+anchor from a mandate. On the page, a valid origin sets the short label and destination: « ← Accueil » for the home;
+« ← Mandat » for a mandate on `visit.html` and `offer/show.html`; « ← Offres reçues » for a mandate on
+`offer/received.html`. An absent, invalid, hand-edited or off-site value (a scheme, `//host`, a backslash, another
+page) is ignored and the page keeps its existing default: visit « ← Accueil » to `index.html#visits-title`; offer
+« ← Mandat » to the offer's mandate; received offer « ← Offres reçues » to the listing's mandate. No off-site URL or
+script scheme is ever rendered in the link. The prototype's `back` value names the origin page relative to the
+prototype root; an `offer/` page prefixes it with `../`. One URL per state:
+
+| URL | State |
+|---|---|
+| `visit.html?id=7001&back=index.html%23visits-title` | Visit opened from the Espace agent home's *Visites*: « ← Accueil » to `index.html#visits-title` (44 px). Refuse, cancel, check-in (wrong or locked code), no-show, check-out and their confirmations keep it; the home's inline `from=home` confirmation is unchanged. |
+| `visit.html?id=7001&back=mandate.html%3Fid%3D204%23matches-title` | Visit opened from mandate 204's match card (visits 7001, 7019, 7004 in *Suivi des correspondances*): « ← Mandat » to `mandate.html?id=204#matches-title`. « Refuser la demande… » opens in place and the outcome keeps the link; the agent-profile detour and *Réinitialiser* keep the origin; « Confirmer » still lands on `mandate.html?id=204` with the #756 flash and no `back` (unchanged). |
+| `visit.html?id=7004&back=mandate.html%3Fid%3D204%23matches-title` | CONFIRMED visit: « Annuler la visite… » confirmation and outcome keep « ← Mandat » to mandate 204. |
+| `visit.html?id=7007&error=invalid&back=mandate.html%3Fid%3D204%23matches-title` | Wrong code (or submit `0000` on 7007): the check-in stays on the visit page with its error and keeps « ← Mandat ». |
+| `visit.html?id=7007&error=locked&back=mandate.html%3Fid%3D204%23matches-title` | Locked code (5 tries): « ← Mandat » kept. |
+| `visit.html?id=7008&back=mandate.html%3Fid%3D204%23matches-title` | CHECKED_IN (check-out form): « ← Mandat » kept; submitting the report keeps it. |
+| `visit.html?id=7017&back=index.html%23visits-title` | NO_SHOW from the home: « ← Accueil » kept. |
+| `visit.html?id=999&back=mandate.html%3Fid%3D204%23matches-title` | Locked/denied visit with an origin: « ← Mandat » to mandate 204. |
+| `visit.html?id=999` | Locked/denied visit without an origin: the default « ← Accueil » to `index.html#visits-title`. |
+| `visit.html?id=7001&back=https%3A%2F%2Fevil.example%2Fx` | Off-site origin ignored: default « ← Accueil » to `index.html#visits-title` (same for `javascript%3A…`, `%2F%2Fevil`, `listing.html%3Fid%3D706`, `mandate.html%3Fid%3Dabc`). |
+| `offer/show.html?id=8002&back=index.html%23home-offers-title` | Draft offer opened from the home's *Offres*: « ← Accueil » to `../index.html#home-offers-title`; « Envoyer au client » opens its confirmation and its outcome (`?outcome=sent&back=…`) keeps the link. |
+| `offer/show.html?id=8002&send=1&back=index.html%23home-offers-title` | In-page send confirmation: « ← Accueil »; its *Retour* keeps `back`. |
+| `offer/show.html?id=8006&back=mandate.html%3Fid%3D204%23matches-title` | Offer opened from mandate 204's match card: « ← Mandat » to `../mandate.html?id=204#matches-title`. |
+| `offer/show.html?state=with-b&withdraw=1&back=mandate.html%3Fid%3D204%23matches-title` | Withdraw confirmation and outcome keep « ← Mandat ». |
+| `offer/show.html?id=8002&state=close-confirm&back=index.html%23home-offers-title` | Close confirmation and closed outcome (`?state=closed&flash=closed&back=…`) keep « ← Accueil ». |
+| `offer/show.html?id=8002&state=sans-suite-form&back=mandate.html%3Fid%3D204%23matches-title` | Fall-through confirmation, its two validation re-renders (`sans-suite-form-error`, `sans-suite-form-too-long`) and its outcome (`?state=sans-suite&flash=sans-suite&back=…`) keep « ← Mandat ». |
+| `offer/show.html?state=forward-confirm&back=index.html%23home-offers-title` | Forward confirmation: « ← Accueil »; its *Retour* and in-place outcome keep `back`. |
+| `offer/show.html?id=8002&outcome=send-unpublished&back=index.html%23home-offers-title` | Refused send (warning flash with its link): « ← Accueil » kept. |
+| `offer/show.html?id=8003&state=with-b&error=OFFER_NOT_OPEN&back=mandate.html%3Fid%3D204%23matches-title` | Refused action error: « ← Mandat » kept. |
+| `offer/show.html?id=999&back=mandate.html%3Fid%3D204%23matches-title` | Unknown/locked offer with an origin: « ← Mandat » to mandate 204. |
+| `offer/show.html?id=999` | Unknown/locked offer without an origin: the existing #754 fallback « ← Accueil » to `../index.html#mandates-title`. |
+| `offer/show.html?id=8002&back=javascript%3Aalert(1)` | Script scheme ignored: default « ← Mandat » to `../mandate.html?id=204#matches-title`. |
+| `offer/show.html?id=8002` → « Supprimer le brouillon » | Draft deletion unchanged: lands on `mandate.html?id=204` (the `offer=deleted` flash is consumed, no `back`). |
+| `offer/received.html?id=8010&state=to-send&back=index.html%23home-offers-title` | Received offer opened from the home's *Offres*: « ← Accueil » to `../index.html#home-offers-title`; « Transmettre au propriétaire » lands on `?id=8010&state=with-owner&flash=forwarded&back=…`. |
+| `offer/received.html?id=8010&state=to-send&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposals-title` | Received offer opened from mandate 203's proposal card: « ← Offres reçues » to `../mandate.html?id=203&listing=published#proposals-title`; transmitting keeps it. |
+| `offer/received.html?id=8010&state=with-owner&flash=forwarded&back=index.html%23home-offers-title` | Transmitted outcome from the home: « ← Accueil » kept. |
+| `offer/received.html?id=8010&state=forward-error&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposals-title` | Transmit error: « ← Offres reçues » kept. |
+| `offer/received.html?id=8010&state=to-send&error=OFFER_NOT_WITH_AGENT&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposals-title` | Changed/moved-on offer error: « ← Offres reçues » kept. |
+| `offer/received.html?id=8007&state=closed&back=mandate.html%3Fid%3D314%23offers-title` | Received offer opened from closed listing 314's *Offres reçues* list: « ← Offres reçues » to `../mandate.html?id=314#offers-title`. |
+| `offer/received.html?id=8011` | No origin: default « ← Offres reçues » to the listing's mandate `../mandate.html?id=203&listing=published#offers-title`. |
+| `offer/received.html?id=999&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposals-title` | Unknown/locked received offer with an origin: « ← Offres reçues » to that mandate. |
+| `offer/received.html?id=8011&back=https%3A%2F%2Fevil.example%2Fx` | Off-site origin ignored: default « ← Offres reçues » to mandate 203. |
+| `index.html` | Entry links: *Visites* cards → `visit.html?id=…&back=index.html%23visits-title` (static HTML and script-rendered cards); *Offres* Reçues → `offer/received.html?back=index.html%23home-offers-title&state=…`; Envoyées → `offer/show.html?back=index.html%23home-offers-title&state=…` (or `?id=8003&status=…`). Empty and unavailable states carry no entry link and are unchanged. |
+| `mandate.html?id=204` | Search entry links in *Suivi des correspondances*: match visits (e.g. `#match-9001`, `#match-9006`) → `visit.html?id=…&back=mandate.html%3Fid%3D204%23matches-title`; offer lines (e.g. 8001, 8002, 8006) → `offer/show.html?id=…&back=mandate.html%3Fid%3D204%23matches-title`. |
+| `mandate.html?id=203&listing=published` | Listing entry links: proposal visits (7301, 7302) and received offers (8010, 8012, 8011, 8007) including *Ouvrir et transmettre* → `back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposals-title`. |
+| `mandate.html?id=203&listing=published&offers=under-offer` | Under-offer notice's *Suivre l'offre…* → `offer/received.html?id=8010&state=approved&back=mandate.html%3Fid%3D203%26listing%3Dpublished%26offers%3Dunder-offer%23proposals-title`. |
+| `mandate.html?id=204&offers=under-offer` | Under-offer notice's *Suivre l'offre…* → `offer/show.html?id=8001&state=accepted&back=mandate.html%3Fid%3D204%26offers%3Dunder-offer%23matches-title`. |
+| `mandate.html?id=314` | Closed listing's slim *Offres reçues*: 8007 → `offer/received.html?id=8007&state=closed&back=mandate.html%3Fid%3D314%23offers-title`; the closed-deal offer link → `offer/show.html?id=8007&state=closed&back=mandate.html%3Fid%3D314`. |
+| `mandate.html?id=313&state=closed` / `mandate.html?id=304&state=closed-sale` | Closed-deal offer links carry `back=mandate.html%3Fid%3D313%26state%3Dclosed` / `back=mandate.html%3Fid%3D304%26state%3Dclosed-sale`. |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) maps onboarding only; its *Context that shapes every screen* fixes the audience: field agents /
+démarcheurs on Android phones, short French sentences in the vouvoiement, whose core fear is being bypassed and who
+work between two entry points — the Espace agent home and a mandate page. The flow: the agent opens a visit, an offer
+or a received offer from the home's *Visites* / *Offres* section or from a mandate's *Suivi des correspondances* (or
+*Offres reçues* on a closed listing), opens an in-page confirmation or submits an action, reads its outcome and goes
+back to where they came from. The risk points this story removes: a back link that always leads to the fixed place
+sends an agent who opened a card from the other entry point to a different list than the one they left, so they must
+find their card again (answered by the origin label and destination); acting on the page (opening a confirmation or
+returning with an outcome) drops or rewrites that origin (answered by carrying `back` on every confirmation link,
+self-navigation and post-redirect outcome, with the existing default when there is none); and a client-supplied
+`back` value turning the back link into an open redirect or a script link (answered by same-origin validation and the
+page's fallback). The map owner should record this navigation extension from this note.
+
+States (UX-2). Default with both origins on each of the three pages (visit from home and from a mandate; offer from
+home and from a mandate; received offer from home and from a mandate); after actions: visit refuse/cancel/no-show/
+check-in/check-out outcomes, wrong and locked code, confirmed-visit landing on the mandate (#756 unchanged); offer
+send, forward, withdraw, close and fall-through confirmations and outcomes, send blocked and refused-action errors,
+fall-through validation re-renders, draft deletion to the mandate (unchanged); received transmit outcome, transmit
+error and changed/moved-on offer; fallback with no origin, invalid, hand-edited or off-site value; denied/locked
+(`visit.html?id=999`, `offer/show.html?id=999`, `offer/received.html?id=999`, with and without an origin); empty
+(no new list: the home's and mandates' empty states carry no entry link and their back links are unchanged); partial
+(visit unavailable listing/images and offer unavailable listing keep the same top back link); loading: none (the
+pages are server-rendered; production renders the back link server-side, and the prototype's script sets it from
+`?back=` on load); narrow 320 px, 390 px, tablet 768 px and desktop 1440 px. No-JavaScript: production renders the
+label and href from the server-validated `back`; the prototype's static HTML carries each page's default link and its
+script follows a valid `?back=`. Narrow: 320 px first, then 390, 768 and 1440 px, no horizontal scroll on the changed
+pages.
+
+Critique (UX-4). Rendered with Playwright Chromium (headless shell, `--single-process`) at 390×844, 768×1024 and
+1440×900, plus 320×720, with the real Montserrat 400/600 and Lora 700 fonts served from downloaded woff2 files (the
+sandbox browser cannot resolve the Google Fonts host, so the requests were fulfilled locally; `document.fonts`
+reports 3 faces loaded). 112 state × width checks on the three changed pages (28 states from the table above at 320,
+390, 768 and 1440 px): no console error, no failed HTTP request, `scrollWidth == clientWidth` everywhere, the top
+back link is present with the expected label and href and is 44 px tall, and at 320 px its labels fit one line
+(« ← Accueil » 79 px, « ← Mandat » 82 px, « ← Offres reçues » 128 px). Entry pages: `index.html`, `mandate.html?id=204`
+and `mandate.html?id=314` have no horizontal scroll at 390, 768 and 1440 px and also fit 320 px; the untouched
+`mandate.html?id=203&listing=published` is 4 px wider than the viewport at 320 px (`scrollWidth` 324 vs 320), a
+pre-existing overflow on that page whose only change here is the `back` value of its links (recorded, not
+introduced). `impeccable detect` on the rendered `visit.html` (from a mandate), `offer/show.html` (from the home) and
+`offer/received.html` (from the home) at 390, 768 and 1440 px returns only the project-wide white on `primary`
+(#1d7edf) at 4.1:1 (DESIGN.md's brand button token) and, at 390 px on `visit.html`, the pre-existing `straggler`
+"adapter." advisory in unchanged copy; no new finding. Static `impeccable detect` on the changed HTML files returns
+the baseline findings already recorded (cramped `.review__item` / `.listing-facts` insets, `tight-leading` 1.25× on
+existing copy, Montserrat `overused-font`, white on `primary` 4.1:1, one `design-system-color` advisory on `visit.html`'s
+existing field background); left standing, none from the top back link. Checked: labels spelled exactly as in the
+story; each link is the same first anchor with its 44 px target, shipped focus ring and reading order; every entry
+link from the home (static and script-rendered) and from the mandate page (visit fragments, offer lines, proposal
+received-offer cards and *Ouvrir et transmettre*, closed *Offres reçues* list, under-offer and closed-deal links)
+carries the encoded origin, and following it lands on a page whose top back link returns to the block the agent
+left; invalid and off-site values (`https://`, `javascript:`, `//host`, `data:`, `../..`, another page,
+`mandate.html?id=abc`) render the page's default and never an off-site or script href; locked and unknown views keep
+their top link (a valid origin wins, else the #754 fallback). Walked as Sam (keyboard / screen reader: the top back
+link stays the first focusable element with its name « ← Accueil » / « ← Mandat » / « ← Offres reçues » and arrow),
+Serge (one-handed phone: a 44 px target, labels fit at 320 px, and the same link stays after every action without an
+extra tap), Casey (interrupted: the origin survives in-page confirmations, in-place outcomes and post-redirect
+results, and reloads show the same link) and Riley (a hand-edited or foreign `back` falls back to the default; no
+open redirect or script scheme). Left standing: the project-wide white on `primary` and Montserrat brand findings,
+the pre-existing static findings above, and the 4 px overflow of `mandate.html?id=203&listing=published` at 320 px.
+
+Assumptions. The prototype's `back` value names the origin page relative to the prototype root (`index.html#…` or
+`mandate.html?id=…#…`, URL-encoded in the query); a page under `offer/` prefixes it with `../` when applying it,
+where production's equivalent paths are root-absolute (`/#home-offers-title`, `/#visits-title`,
+`/mandates/{id}#…`). Besides the same-origin checks (no scheme, no protocol-relative host, no backslash), a value must
+name one of the two origin shapes — the Espace agent home with no query and an optional section anchor, or a mandate
+page with a numeric `id` and optional review switches and anchor; anything else (including a same-origin path to
+another page or a hand-edited value) is treated as an invalid origin and falls back to the page's default. The
+mandate origin keeps the page's current review switches (`listing=published`, `offers=under-offer`, `state=closed`,
+`matches=…`), minus the one-shot outcomes the mandate page consumes on arrival (`outcome`, `saved`, `coBrokerage`,
+`customer`, `visit`, `visitConfirmed`, `closed`, `offer`), so a return shows the same prototype state; its anchor is
+`#matches-title` on a search and `#proposals-title` on a listing (visits and offers), `#offers-title` for the closed
+listing's *Offres reçues* list, and none for a closed-deal offer link. Defaults stay the pages' existing ones: visit
+« ← Accueil » to `index.html#visits-title`; offer « ← Mandat » to the reader's mandate as before; received offer
+« ← Offres reçues » to the offer's listing mandate (`203` published for 8010–8012, `301` published for the sale 8021,
+`#offers-title` without `listing=published` for a closed listing such as 314), with the static markup keeping 203's
+render for no JavaScript. The prototype's locked/unknown offer keeps its top link (production renders none there):
+a valid origin wins, otherwise the #754 fallback « ← Accueil » to the Espace agent's mandates; locked/denied visits
+and received offers keep their top link the same way. The visit page's agent-profile detour and its prototype reset
+button keep the origin; the prototype's *Autres visites (prototype)* switcher links are unchanged. #756's confirmed
+visit redirect (no `back`) and the home's inline `from=home` confirmation, and deleting a draft to the mandate (no
+`back`), are unchanged. Pre-existing and out of scope: the home's sent cards `?state=draft` and
+`?state=awaiting-buyer` have no matching `?state=` alias in this prototype's offer page on `main` and already open
+*Offre introuvable* (their links now carry the home origin, and that view returns to the home's *Offres*); review
+URLs use `?id=8002` / `?id=8003`. Production renders the top back link server-side; the prototype's script updates
+the existing anchor from `?back=` (a `data-back-link` hook added to `visit.html`'s top link only). No new component,
+variant, token, CSS or JavaScript file; no new data (fixtures are synthetic, PRIV-19).
 
 ## Out of scope, never promised here
 
