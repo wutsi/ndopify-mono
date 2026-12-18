@@ -5,12 +5,12 @@ Guidance for every coding agent working in this repository. Claude Code reads it
 
 **Scope and budget** (`DOC-3`, `DOC-7`): this file holds only conventions and cross-cutting rules.
 A line stays only if it is a rule an agent could break and no test or KDoc enforces; a feature's behaviour goes in its
-KDoc, its tests and its plan, never here. Budget: 12,000 B; an edit that would
+KDoc, its tests and its plan, never here. Budget: 15,000 B; an edit that would
 exceed it replaces or prunes text in the same PR.
 
 ## Project Status
 
-`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all seven modules are in the root `pom.xml` reactor:
+`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all eight modules are in the root `pom.xml` reactor:
 
 - `ndopify-dto` — shared DTOs/contracts, `com.wutsi.ndopify.<domain>.dto`, no business logic.
 - `ndopify-server` — the REST API (Spring Boot), port 8080.
@@ -23,8 +23,10 @@ exceed it replaces or prunes text in the same PR.
   beans in `config/WebCoreConfiguration`.
 - `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
   as an executable jar.
+- `ndopify-demo` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` only;
+  `demo.sh`), `com.wutsi.ndopify.demo`, port 8090. No module depends on it and no other declares a `/demo/` route.
 
-The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps deploy to Heroku and each module has
+The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps but `ndopify-demo` deploy to Heroku and each module has
 its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
@@ -99,6 +101,7 @@ No RabbitMQ or messaging broker is wired in `ndopify-server` — don't assume on
 ```
 ndopify-dto  →  ndopify-server
 ndopify-dto  →  ndopify-web-core
+ndopify-dto  →  ndopify-demo   (never a dependency of another module)
 ndopify-dto, ndopify-web-core  →  ndopify-partner-central  ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtime)──▶  ndopify-server

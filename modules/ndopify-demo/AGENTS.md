@@ -1,0 +1,58 @@
+# AGENTS.md — ndopify-demo
+
+Rules for the demo backend (PRD-005). The root `AGENTS.md` holds the cross-module rules; this file only what is
+specific here. Budget: 6,000 B (`DOC-3`, `DOC-7`).
+
+## What it is
+
+- A local mock of `ndopify-server` that the web apps call unchanged, for demos and acceptance checks on a branch.
+  **Never deployed**: no deploy workflow, no Heroku app, no profile for a deployed environment.
+- **Loopback only**: `server.address: 127.0.0.1`, port `8090`. Never bind it to another interface.
+- Depends on `ndopify-dto` only, and no module depends on it (`DemoIsolationTest`). Payloads are the real DTO
+  classes; never redeclare a wire type here, so a DTO change it does not follow stops its compile.
+- No other module declares a `/demo/` route. The sign-in link (`/demo/sign-in`) and the demo tokens exist only here.
+- Demo tokens are signed with a key made at each start, held in memory only: never a property, a file or a log line.
+
+## The world
+
+The world is in code (`world/`), built at start from the DTOs. A write answers what the server answers on success
+and changes nothing; a restart rebuilds the same world.
+
+- **Add, never change**: a story adds the entities it needs; it never changes an existing persona's state, which
+  another story's demo relies on. Attach a new entity to the persona it fits.
+- **One persona per whole account**: a new persona only for a wholly different account (a busy agent, an admin), never
+  for one more state of an existing one.
+- **Synthetic data only**: names marked "(démo)", e-mails at `@demo.invalid`, phones `+23769900000x`. Place names are
+  reference data and stay real. French for every user-facing text.
+- **Dates through `DemoWorld`** (`daysAgo`), relative to the start: never a fixed date.
+- Fixed, readable ids (`1001`, `kyc-1002`); the demo tenant `9999` exists in no seed (`DemoIsolationTest`).
+
+## Routes
+
+- Serve only a route a persona's page calls, in the server's path shape, from the matching Partner Central client
+  (`client/ndopify/Nd*Client.kt`) for its query parameters and response type. Everything else answers `501`
+  `DEMO_NOT_IMPLEMENTED` (`NotImplementedAdvice`), which logs the method and path only.
+- Every route the mock serves must be a server route: `ServerRouteParityTest` compares them with
+  `modules/ndopify-server/src/test/resources/openapi/routes.txt`. Never edit that list by hand; when the server's
+  routes change, refresh it with
+  `mvn -pl modules/ndopify-server -am test -Dtest=OpenApiRoutesTest -Dopenapi.routes.write=true -Dsurefire.failIfNoSpecifiedTests=false`
+  and commit it in the same PR.
+- Public routes (no demo token): the sign-in link, `GET /v1/tenants`, `GET /v1/locations[/{id}]` and
+  `POST /v1/auth/refresh`, which checks its own bearer (`DemoAuthenticationFilter`).
+
+## Couplings
+
+- The sign-in cookie mirrors Partner Central's (`WebCoreConfiguration.ACCESS_TOKEN_COOKIE`, `__npc_access_token`), and
+  the tenant's portal URLs the apps' local ports (`8081`, `8082`, `8083`). Change both sides together.
+- The token claims mirror the server's `AccessTokenService`: change them when it changes.
+
+## Review rule: business-rule drift
+
+A PR that changes what the server returns for a state, or which states exist (a status, an error code, a rule that
+decides what a page shows), updates the world in the same PR. The reviewer checks that the world shows no state the
+server no longer produces.
+
+## Tests
+
+`@SpringBootTest(RANDOM_PORT)` through `DemoTest` (sign-in, bearer calls); no MySQL, no SMTP. Each acceptance test
+starts with its label (`AC2 - …`).

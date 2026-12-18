@@ -112,6 +112,11 @@ components:
     kind: cli
     title_prefix: cli
     depends_on: [dto]
+  - name: demo
+    path: modules/ndopify-demo
+    kind: service              # never deployed: a local mock of the server
+    title_prefix: demo
+    depends_on: [dto]
   - name: partner-central
     path: modules/ndopify-partner-central
     kind: web
