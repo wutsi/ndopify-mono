@@ -1,7 +1,7 @@
 /* PRD-001, story #514 — the mandate's Offres thread, the accepted match's offer fragment and the offer form's document rows.
    Ported from the approved prototype (docs/prd/001-offer-process/prototype/assets/css/app.css): the same tokens, no
    new colour, size, radius or spacing value. The match cards, the empty state and the alerts reuse the shipped
-   components (.card, .match__facts, .assignments__empty, .alert, .status-tag, .btn). */
+   components (.card, .match__facts, .section-empty, .alert, .status-tag, .btn). */
 
 /* ---------- The mandate's Offres thread ---------- */
 
@@ -96,24 +96,12 @@
     font-size: var(--step-hint);
 }
 
-/* The status panel stands apart from the property line (#527), as the sheet does. */
+/* The status panel stands apart from the property line (#527). */
 .offer-meta + .mandate-panel {
     margin-top: var(--space-4);
 }
 
-.offer-sheet {
-    margin-top: var(--space-4);
-}
-
-.offer-sheet h2 {
-    margin-bottom: var(--space-2);
-}
-
-.offer-sheet h3 {
-    margin-top: var(--space-4);
-    font-size: var(--step-h4);
-}
-
+/* The offer sheets are shared .section blocks inside a .section-list (partner-central.css): no page margin. */
 .offer-sheet .review__value {
     font-variant-numeric: tabular-nums;
 }
@@ -179,12 +167,6 @@
 
 /* The status panel stands apart from the property line (#527); the hidden flash and error alerts may sit between. */
 .offer-meta ~ .offer-state {
-    margin-top: var(--space-4);
-}
-
-/* A step away from the state panel above, not glued to it; B's received page keeps the same rhythm. */
-[data-page="offer"] .offer-sheet,
-[data-page="offer-received"] .offer-sheet {
     margin-top: var(--space-4);
 }
 

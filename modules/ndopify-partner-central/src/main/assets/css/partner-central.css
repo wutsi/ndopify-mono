@@ -161,12 +161,13 @@ h1 {
     font-size: var(--step-h1);
 }
 
+/* DESIGN.md › Sections: h2 is a section label (one size, --step-h3); h3 is a sub-block title (--step-h4). */
 h2 {
-    font-size: var(--step-h2);
+    font-size: var(--step-h3);
 }
 
 h3 {
-    font-size: var(--step-h3);
+    font-size: var(--step-h4);
 }
 
 h4 {
@@ -423,14 +424,41 @@ button.user-menu__item:hover {
     margin-top: var(--space-3);
 }
 
+/*
+ * Section block (DESIGN.md › Sections): a section has no margin, padding or border of its own; the gap between
+ * sections belongs to their .section-list container, so a [hidden] section leaves no gap and no separator. The
+ * direct-child rhythm stays (a flex column would stretch buttons and lone links to full width).
+ */
 .section {
-    margin-top: var(--space-6);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--color-border);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.section-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
 }
 
 .section > * + * {
     margin-top: var(--space-3);
+}
+
+/* Empty state of a section (DESIGN.md › Sections; copy rule: patterns.md › Empty states): one light box. */
+.section-empty {
+    max-width: none;
+    padding: var(--space-4);
+    background: var(--color-surface-alt);
+    text-align: center;
+}
+
+.section-empty > * + * {
+    margin-top: var(--space-2);
+}
+
+.section-empty p {
+    margin-inline: auto;
 }
 
 .cta-row {
@@ -586,19 +614,14 @@ button.user-menu__item:hover {
     color: var(--color-success-fg);
 }
 
-/* #591 / page-level exception: the offer form's three section titles (Le bien, Conditions, Documents) read as
-   section titles, not field labels. Scoped to the offer form, so other pages' .review / .choices legends are
-   untouched; the design system has no section-title variant for a legend. */
-[data-page="offer-form"] .offer-form__section-title,
+/* #591 / page-level exception: the offer form's fieldset legends (Conditions, Documents) read as sub-block titles,
+   not field labels. Scoped to the offer form, so other pages' legends are untouched; the section h2 ("Le bien")
+   uses the shared section heading scale. */
 [data-page="offer-form"] .choices__legend {
     font-family: var(--font-heading);
     font-size: var(--step-h4);
     font-weight: 700;
     line-height: 1.3;
-}
-
-[data-page="offer-form"] .offer-form__section-value {
-    margin-top: var(--space-2);
 }
 
 .field__optional {
@@ -1532,12 +1555,10 @@ h1.mandate-title .mandate-title__icon .icon {
 
 /* ---------- confirm-mandate: page-scoped heading hierarchy (story #733) ---------- */
 /*
- * Page-level exception (DS-2): the page's H1 (--step-h1, 40px at desktop) and state H2 (--step-h2, 38.4px)
- * read as one size, and both wrapped in the 34rem column. Here only, the column widens to 42rem so the H1
- * (609px natural) stays on one line, and the state H2 takes the h3 scale, fluid down to h4 on phones; the
- * H1 keeps at least the h3 step so the hierarchy holds on a 320px phone. The H1 is at least 1.3× the H2 at
- * every width. Shared tokens and every other page are unchanged; the alert titles of the
- * expired/invalid/unavailable states are not matched and keep their body size.
+ * Page-level exception (DS-2): the page's H1 sits in a column widened here to 42rem so it (609px natural)
+ * stays on one line, and on the narrowest phones the H1 keeps at least the h3 step so it stays at least as
+ * large as the section's h2. Shared tokens, the shared h2 scale and every other page are unchanged; the alert
+ * titles of the expired/invalid/unavailable states are not matched and keep their body size.
  */
 body[data-page="confirm-mandate"] .column {
     max-width: 42rem;
@@ -1545,8 +1566,4 @@ body[data-page="confirm-mandate"] .column {
 
 body[data-page="confirm-mandate"] .page-intro h1 {
     font-size: max(var(--step-h1), var(--step-h3));
-}
-
-body[data-page="confirm-mandate"] [data-confirm-state] > h2 {
-    font-size: clamp(var(--step-h4), 0.95rem + 1vw, var(--step-h3));
 }
