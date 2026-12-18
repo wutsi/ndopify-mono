@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
@@ -8,13 +9,14 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * then the highest id), so that a closed offer followed by a new one shows the new one. The match cards read these
  * summaries, so a match with no offer is simply absent. [reoffer] false (a search under offer) leaves *Faire une
  * offre* out of every card; an accepted or a competing-closed offer never reopens it, except an accepted one whose
- * deal fell through.
+ * deal fell through. When given, [back] is the origin carried by each offer's link so the offer page returns there.
  */
 object MatchOfferViews {
     fun byMatch(
         offers: List<OfferSummary>,
         formatter: TenantFormatter,
         reoffer: Boolean = true,
+        back: String? = null,
     ): Map<Long, MatchOfferCardView> =
         offers
             .filter { it.matchId > 0 }
@@ -25,7 +27,7 @@ object MatchOfferViews {
                 MatchOfferCardView(
                     offerId = offer.id,
                     number = offer.number,
-                    href = "/offers/${offer.id}",
+                    href = OriginRules.withBack("/offers/${offer.id}", back),
                     tag = OfferRules.tag(offer.status, fallThrough = fellThrough),
                     status = offer.status,
                     price = OfferLabels.price(offer, formatter),

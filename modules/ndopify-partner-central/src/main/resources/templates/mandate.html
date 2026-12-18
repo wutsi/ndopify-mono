@@ -58,6 +58,8 @@
   read model like the home card; null for any other mandate, when the stats can't be read or when all counts are zero.
   A visit read is secondary: failing, the cards still render without their visit block and the section says the
   visits are unavailable. Past visits are never shown.
+  The visit, offer and received-offer links carry this page as their `back` origin so their pages return here (#765);
+  the closed deal's offer link carries `?back=/mandates/{id}`.
 */-->
 <body data-page="mandate" th:attr="data-currency=${currency}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -225,16 +227,17 @@
                                 <strong th:text="${m.finalPrice}">240 000 FCFA / mois</strong>, <span th:text="${m.age}">12 jours</span>
                                 après son approbation.</p>
                             <!--/* The deal's offer: its number, the frozen price, both approval dates and the close
-                                 date. A legacy close has no offer and keeps its price and date. */-->
+                                 date; its link carries this mandate as `back` (#765). A legacy close has no offer and
+                                 keeps its price and date. */-->
                             <dl class="review review--reference" data-closed-deal>
                                 <div class="review__item" th:if="${m.dealOfferNumber != null}">
                                     <dt class="review__term">Offre</dt>
                                     <dd class="review__value">
                                         <a th:if="${m.owner}" data-closed-offer-link
-                                           th:href="@{/mandates/{id}/offers-received/{offerId}(id=${m.id}, offerId=${m.dealOfferId})}"
+                                           th:href="@{|/mandates/${m.id}/offers-received/${m.dealOfferId}?back=/mandates/${m.id}|}"
                                            th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
                                         <a th:unless="${m.owner}" data-closed-offer-link
-                                           th:href="@{/offers/{id}(id=${m.dealOfferId})}"
+                                           th:href="@{|/offers/${m.dealOfferId}?back=/mandates/${m.id}|}"
                                            th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
                                     </dd>
                                 </div>

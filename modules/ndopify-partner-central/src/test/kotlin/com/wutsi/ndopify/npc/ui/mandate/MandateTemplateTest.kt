@@ -1216,7 +1216,7 @@ class MandateTemplateTest {
         assertEquals("Location conclue", panel.selectFirst(".alert__title")?.text())
         val rows = panel.select("[data-closed-deal] .review__item").map { it.text() }
         assertEquals("Offre OFF-2026-000042", rows[0])
-        assertEquals("/offers/8007", panel.selectFirst("[data-closed-offer-link]")?.attr("href"))
+        assertEquals("/offers/8007?back=/mandates/201", panel.selectFirst("[data-closed-offer-link]")?.attr("href"))
         assertEquals("Loyer de clôture 235 000 FCFA / mois", rows[1].replace('\u00a0', ' '))
         assertEquals("Accord de votre client 10 déc. 2026", rows[2])
         assertEquals("Accord du propriétaire 13 déc. 2026", rows[3])
@@ -1255,7 +1255,26 @@ class MandateTemplateTest {
         val panel = page.selectFirst("[data-panel=CLOSED]")!!
         assertEquals("Accord de l'acquéreur", panel.select("[data-closed-deal] .review__term")[2].text())
         // B follows the offer on the received-offer page, not A's offer page.
-        assertEquals("/mandates/201/offers-received/8007", panel.selectFirst("[data-closed-offer-link]")?.attr("href"))
+        assertEquals(
+            "/mandates/201/offers-received/8007?back=/mandates/201",
+            panel.selectFirst("[data-closed-offer-link]")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `closed-deal offer links return to the mandate`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            dealOfferId = 8007,
+            finalPrice = 235000,
+        )
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
+
+        val search = render(closed).selectFirst("[data-closed-offer-link]")
+        val listing = render(closed.copy(mandateType = MandateType.LISTING)).selectFirst("[data-closed-offer-link]")
+
+        assertEquals("/offers/8007?back=/mandates/201", search?.attr("href"))
+        assertEquals("/mandates/201/offers-received/8007?back=/mandates/201", listing?.attr("href"))
     }
 
     @Test
@@ -2806,7 +2825,10 @@ class MandateTemplateTest {
         assertTrue(head.hasClass("match-fragment__head"))
         assertTrue(facts.hasClass("match-fragment__facts"))
         assertEquals("Offre n° OFF-2026-000042", plain(head.selectFirst("[data-match-offer-link]")))
-        assertEquals("/offers/8002", head.selectFirst("[data-match-offer-link]")?.attr("href"))
+        assertEquals(
+            "/offers/8002?back=/mandates/201%23matches-title",
+            head.selectFirst("[data-match-offer-link]")?.attr("href"),
+        )
         assertEquals("Brouillon", plain(head.selectFirst("[data-match-offer-tag]")))
         assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
         assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
@@ -2824,6 +2846,34 @@ class MandateTemplateTest {
         assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
         assertEquals("· modifiée le 09 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
         assertEquals("Chez le propriétaire", plain(line.selectFirst("[data-match-offer-tag]")))
+    }
+
+    @Test
+    fun `AC2 - a mandate offer link returns to the mandate`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary(status = OfferStatus.DRAFT))).whenever(offerClient).search(201L)
+
+        val link = render(APPROVED).selectFirst("[data-match-id=9001] [data-match-offer-link]")
+
+        assertEquals("/offers/8002?back=/mandates/201%23matches-title", link?.attr("href"))
+    }
+
+    @Test
+    fun `AC3 - a listing's received-offer link returns to the mandate`() {
+        publishedListing()
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val card = render(listingMandate()).selectFirst("#proposal-9002")!!
+
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            card.selectFirst("[data-match-offer-link]")?.attr("href"),
+        )
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            card.selectFirst("[data-proposal-offer-send]")?.attr("href"),
+        )
     }
 
     @Test
@@ -2913,7 +2963,10 @@ class MandateTemplateTest {
 
         val box = render(APPROVED).selectFirst("[data-match-id=9001] [data-match-offer]")!!
 
-        assertEquals("/offers/8002", box.selectFirst("[data-match-offer-link]")?.attr("href"))
+        assertEquals(
+            "/offers/8002?back=/mandates/201%23matches-title",
+            box.selectFirst("[data-match-offer-link]")?.attr("href"),
+        )
     }
 
     @Test
@@ -3772,7 +3825,10 @@ class MandateTemplateTest {
         assertTrue(line.hasClass("match__offer"))
         assertTrue(line.hasClass("match-fragment"))
         assertFalse(line.hasClass("match-fragment--empty"))
-        assertEquals("/mandates/201/offers-received/8010", head.selectFirst("[data-match-offer-link]")?.attr("href"))
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            head.selectFirst("[data-match-offer-link]")?.attr("href"),
+        )
         assertEquals("Attente du propriétaire", plain(head.selectFirst("[data-match-offer-tag]")))
         assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
         assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
@@ -3790,7 +3846,10 @@ class MandateTemplateTest {
         val card = page.selectFirst("#proposal-9002")!!
         val action = card.selectFirst("[data-proposal-offer-send]")!!
         assertEquals("Ouvrir et transmettre", action.text())
-        assertEquals("/mandates/201/offers-received/8010", action.attr("href"))
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            action.attr("href"),
+        )
         assertEquals("Ouvrir et transmettre l'offre n° OFF-2026-000042", action.attr("aria-label"))
         assertTrue(action.hasClass("btn--secondary"))
         assertTrue(action.hasClass("btn--compact"))
@@ -3830,6 +3889,10 @@ class MandateTemplateTest {
         assertTrue(page.select(".assignments__group-title").any { it.text() == "Sous offre" })
         assertEquals("Terminés", page.select(".assignments__group-title").last()?.text())
         assertEquals("Refusée", plain(page.selectFirst("#proposal-9003 [data-match-offer-tag]")))
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            page.selectFirst("[data-under-offer-link]")?.attr("href"),
+        )
     }
 
     @Test
@@ -4029,7 +4092,10 @@ class MandateTemplateTest {
         assertTrue(plain(alert)!!.contains("Offre n° OFF-2026-000042"))
         assertTrue(plain(alert)!!.contains("accord de l'acheteur le 10 déc. 2026"))
         assertTrue(plain(alert)!!.contains("accord du propriétaire le 11 déc. 2026"))
-        assertEquals("/offers/8010", alert.selectFirst("[data-under-offer-link]")?.attr("href"))
+        assertEquals(
+            "/offers/8010?back=/mandates/201%23matches-title",
+            alert.selectFirst("[data-under-offer-link]")?.attr("href"),
+        )
         assertEquals(
             "Le propriétaire a accepté une offre : l'annonce reste visible et visitable sans accepter d'autres offres.",
             plain(alert.selectFirst("[data-under-offer-text]")),
@@ -4190,7 +4256,7 @@ class MandateTemplateTest {
         assertNull(page.selectFirst("[data-proposal-outcomes]"))
         val card = section.selectFirst("#proposal-9002")!!
         assertEquals(
-            "/mandates/201/offers-received/8010",
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
@@ -4249,7 +4315,7 @@ class MandateTemplateTest {
         assertNull(card.selectFirst("[data-visit-link]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
         assertEquals(
-            "/mandates/201/offers-received/8010",
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))

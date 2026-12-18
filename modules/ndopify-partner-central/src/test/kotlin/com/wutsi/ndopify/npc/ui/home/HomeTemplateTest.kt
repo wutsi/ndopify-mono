@@ -1442,7 +1442,7 @@ class HomeTemplateTest {
             ).replace('\u00A0', ' ').replace('\u202F', ' ')
 
     private fun cardIn(cards: List<Element>, id: Long): Element =
-        cards.first { it.selectFirst(".offer-row__title a")!!.attr("href").endsWith("/$id") }
+        cards.first { it.selectFirst(".offer-row__title a")!!.attr("href").substringBefore("?").endsWith("/$id") }
 
     private fun offerListing(id: Long, mandateId: Long): ListingSummary = ListingSummary(
         id = id,
@@ -1622,12 +1622,15 @@ class HomeTemplateTest {
         assertEquals(8, sentCards.size)
 
         // Every live card precedes every ended card in its group.
-        assertEquals("/mandates/301/offers-received/8300", receivedCards.first()!!.selectFirst("a")!!.attr("href"))
-        assertEquals("/offers/8301", sentCards.first()!!.selectFirst("a")!!.attr("href"))
+        assertEquals(
+            "/mandates/301/offers-received/8300?back=/%23home-offers-title",
+            receivedCards.first()!!.selectFirst("a")!!.attr("href"),
+        )
+        assertEquals("/offers/8301?back=/%23home-offers-title", sentCards.first()!!.selectFirst("a")!!.attr("href"))
         val receivedHrefs = receivedCards.map { it.selectFirst("a")!!.attr("href") }
-        assertEquals(0, receivedHrefs.indexOf("/mandates/301/offers-received/8300"))
+        assertEquals(0, receivedHrefs.indexOf("/mandates/301/offers-received/8300?back=/%23home-offers-title"))
         val sentHrefs = sentCards.map { it.selectFirst("a")!!.attr("href") }
-        assertEquals(0, sentHrefs.indexOf("/offers/8301"))
+        assertEquals(0, sentHrefs.indexOf("/offers/8301?back=/%23home-offers-title"))
 
         val receivedExpired = cardIn(receivedCards, 8310)
         assertEquals(
@@ -1635,7 +1638,7 @@ class HomeTemplateTest {
             receivedExpired.selectFirst(".offer-row__title a")!!.text().replace('\u00A0', ' ').replace('\u202F', ' '),
         )
         assertEquals(
-            "/mandates/301/offers-received/8310",
+            "/mandates/301/offers-received/8310?back=/%23home-offers-title",
             receivedExpired.selectFirst(".offer-row__title a")!!.attr("href"),
         )
         assertEquals("Expirée", receivedExpired.selectFirst(".status-tag")!!.text())
@@ -1687,7 +1690,7 @@ class HomeTemplateTest {
             offerTitle(8320),
             sentBuyerRefused.selectFirst(".offer-row__title a")!!.text().replace('\u00A0', ' ').replace('\u202F', ' '),
         )
-        assertEquals("/offers/8320", sentBuyerRefused.selectFirst(".offer-row__title a")!!.attr("href"))
+        assertEquals("/offers/8320?back=/%23home-offers-title", sentBuyerRefused.selectFirst(".offer-row__title a")!!.attr("href"))
         assertEquals("Refusée par votre client", sentBuyerRefused.selectFirst(".status-tag")!!.text())
         assertEquals("status-tag status-tag--warning", sentBuyerRefused.selectFirst(".status-tag")!!.className())
         assertEquals(
@@ -1840,8 +1843,32 @@ class HomeTemplateTest {
             assertTrue(card.hasClass("offer-row") && card.hasClass("mandate-card"), card.className())
             assertTrue(card.selectFirst(".offer-row__title a")!!.hasClass("mandate-card__link"))
         }
-        assertEquals("/mandates/301/offers-received/8100", cards[0].selectFirst("a.mandate-card__link")!!.attr("href"))
-        assertEquals("/offers/8101", cards[2].selectFirst("a.mandate-card__link")!!.attr("href"))
+        assertEquals(
+            "/mandates/301/offers-received/8100?back=/%23home-offers-title",
+            cards[0].selectFirst("a.mandate-card__link")!!.attr("href"),
+        )
+        assertEquals(
+            "/offers/8101?back=/%23home-offers-title",
+            cards[2].selectFirst("a.mandate-card__link")!!.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC2 and AC3 - the home offer cards return to the home Offres section`() {
+        stubThreeLiveOffers()
+        val section = render(get("/")).selectFirst("[data-home-offers-section]")!!
+
+        val received = section.select("[data-home-offers-group=received] .offer-row a.mandate-card__link")
+        val sent = section.select("[data-home-offers-group=sent] .offer-row a.mandate-card__link")
+
+        assertEquals(
+            listOf(
+                "/mandates/301/offers-received/8100?back=/%23home-offers-title",
+                "/mandates/301/offers-received/8102?back=/%23home-offers-title",
+            ),
+            received.map { it.attr("href") },
+        )
+        assertEquals(listOf("/offers/8101?back=/%23home-offers-title"), sent.map { it.attr("href") })
     }
 
     @Test

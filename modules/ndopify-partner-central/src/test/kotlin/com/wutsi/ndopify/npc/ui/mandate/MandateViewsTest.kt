@@ -21,6 +21,8 @@ import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -98,6 +100,7 @@ class MandateViewsTest {
         dealOfferUnavailable: Boolean = false,
         coBrokerage: CoBrokerage? = null,
         listingPublished: Boolean = false,
+        acceptedOffer: OfferSummary? = null,
     ) = MandateViews.of(
         mandate,
         contract,
@@ -110,6 +113,7 @@ class MandateViewsTest {
         dealOfferUnavailable = dealOfferUnavailable,
         coBrokerage = coBrokerage,
         listingPublished = listingPublished,
+        acceptedOffer = acceptedOffer,
     )
 
     @Test
@@ -659,4 +663,40 @@ class MandateViewsTest {
         assertFalse(view.titleDocumentsRequired)
         assertFalse((view.keyCriteria + view.moreCriteria).any { it.label == "Documents exigés" })
     }
+
+    @Test
+    fun `AC2 - the under-offer search offer link returns to the mandate`() {
+        val view = view(
+            APPROVED.copy(status = MandateStatus.UNDER_OFFER),
+            acceptedOffer = acceptedOffer(),
+        )
+
+        assertEquals("/offers/8010?back=/mandates/201%23matches-title", view.underOffer?.href)
+    }
+
+    @Test
+    fun `AC3 - the under-offer listing offer link returns to the mandate`() {
+        val view = view(
+            APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER),
+            acceptedOffer = acceptedOffer(),
+        )
+
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            view.underOffer?.href,
+        )
+    }
+
+    private fun acceptedOffer() = OfferSummary(
+        id = 8010,
+        number = "OFF-2026-000042",
+        mandateId = 201,
+        matchId = 9001,
+        listingId = 501,
+        status = OfferStatus.OWNER_APPROVED,
+        listingType = ListingType.RENTAL,
+        price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+        createdAt = date("2026-12-10T09:14:00Z"),
+        modifiedAt = date("2026-12-10T09:14:00Z"),
+    )
 }

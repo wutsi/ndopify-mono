@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -16,7 +17,8 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * *Envoyées* is ranked to send (a draft), the own-inventory buyer-signed offer to transmit, accepted, the rest, then
  * ended — most recent first within a rank, with the live cards ahead of every ended card. A received ended card is
  * kept only for the outcomes the listing's agent received (owner-stage expiry, owner refusal, competing closure and
- * an ended accepted deal); a buyer refusal, a withdrawal or a buyer-stage expiry stays off *Reçues*.
+ * an ended accepted deal); a buyer refusal, a withdrawal or a buyer-stage expiry stays off *Reçues*. Each card's link
+ * carries the home's Offres origin ([OriginRules.HOME_OFFERS]) so the offer page returns there (#765).
  */
 object HomeOfferViews {
     private const val ENDED_RANK = 4
@@ -102,7 +104,10 @@ object HomeOfferViews {
         val listing = listings[offer.listingId]
         return HomeOfferView(
             id = offer.id,
-            href = listing?.let { "/mandates/${it.mandateId}/offers-received/${offer.id}" } ?: "/offers/${offer.id}",
+            href = OriginRules.withBack(
+                listing?.let { "/mandates/${it.mandateId}/offers-received/${offer.id}" } ?: "/offers/${offer.id}",
+                OriginRules.HOME_OFFERS,
+            ),
             title = title(offer, formatter),
             tag = tag(offer, received = true),
             facts = receivedFacts(offer, formatter),
@@ -120,7 +125,7 @@ object HomeOfferViews {
         val listing = listings[offer.listingId]
         return HomeOfferView(
             id = offer.id,
-            href = "/offers/${offer.id}",
+            href = OriginRules.withBack("/offers/${offer.id}", OriginRules.HOME_OFFERS),
             title = title(offer, formatter),
             tag = tag(offer, received = false),
             facts = sentFacts(offer, listing, agentId, formatter),

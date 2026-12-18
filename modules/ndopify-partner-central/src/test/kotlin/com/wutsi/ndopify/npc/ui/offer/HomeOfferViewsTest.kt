@@ -127,7 +127,7 @@ class HomeOfferViewsTest {
         val result = view(sent = listOf(closed, refused, draft, withdrawn, expired))
 
         assertEquals(listOf(8100L, 8104L, 8103L, 8102L, 8101L), result.sent.map { it.id })
-        assertEquals("/offers/8100", result.sent.first().href)
+        assertEquals("/offers/8100?back=/%23home-offers-title", result.sent.first().href)
         assertTrue(result.sent.first().title.startsWith("Offre n° OFF-2026-000042 · "))
         assertEquals("Sandrine Eboa · Appartement · Bonapriso", result.sent.first().context)
 
@@ -142,7 +142,7 @@ class HomeOfferViewsTest {
                 ),
             ),
         ).received.single()
-        assertEquals("/mandates/302/offers-received/8110", received.href)
+        assertEquals("/mandates/302/offers-received/8110?back=/%23home-offers-title", received.href)
         assertEquals("Sandrine Eboa · Appartement · Bonapriso", received.context)
 
         val missing = view(
@@ -157,7 +157,7 @@ class HomeOfferViewsTest {
             ),
             listings = emptyMap(),
         ).received.single()
-        assertEquals("/offers/8111", missing.href)
+        assertEquals("/offers/8111?back=/%23home-offers-title", missing.href)
         assertEquals("Sandrine Eboa", missing.context)
     }
 
@@ -536,7 +536,7 @@ class HomeOfferViewsTest {
         ).received.single()
 
         assertEquals("Sandrine Eboa", card.context)
-        assertEquals("/offers/8002", card.href)
+        assertEquals("/offers/8002?back=/%23home-offers-title", card.href)
         assertTrue(card.title.startsWith("Offre n° OFF-2026-000042"))
     }
 
@@ -552,14 +552,35 @@ class HomeOfferViewsTest {
     }
 
     @Test
+    fun `AC2 - the home's sent offer card returns to the home's Offres section`() {
+        val sent = view(sent = listOf(summary(OfferStatus.DRAFT, id = 8100))).sent.single()
+        val missing = view(
+            received = listOf(summary(OfferStatus.WITH_AGENT, id = 8111, listingId = 9999)),
+            listings = emptyMap(),
+        ).received.single()
+
+        assertEquals("/offers/8100?back=/%23home-offers-title", sent.href)
+        assertEquals("/offers/8111?back=/%23home-offers-title", missing.href)
+    }
+
+    @Test
+    fun `AC3 - the home's received offer card returns to the home's Offres section`() {
+        val received = view(
+            received = listOf(summary(OfferStatus.WITH_AGENT, id = 8110, listingId = otherListing.id)),
+        ).received.single()
+
+        assertEquals("/mandates/302/offers-received/8110?back=/%23home-offers-title", received.href)
+    }
+
+    @Test
     fun `the received href uses the listing mandate and the sent href the offer page`() {
         val result = view(
             received = listOf(summary(OfferStatus.WITH_AGENT, id = 8070, listingId = otherListing.id)),
             sent = listOf(summary(OfferStatus.DRAFT, id = 8071)),
         )
 
-        assertEquals("/mandates/302/offers-received/8070", result.received.single().href)
-        assertEquals("/offers/8071", result.sent.single().href)
+        assertEquals("/mandates/302/offers-received/8070?back=/%23home-offers-title", result.received.single().href)
+        assertEquals("/offers/8071?back=/%23home-offers-title", result.sent.single().href)
     }
 
     @Test
