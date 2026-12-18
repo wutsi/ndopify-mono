@@ -1,0 +1,180 @@
+package com.wutsi.ndopify.onboarding.server.endpoint
+
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.party.dto.KycStatus
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import org.mockito.Mockito.verify
+import org.springframework.test.context.jdbc.Sql
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
+class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpointTest() {
+    @Test
+    fun `AC7 and AC8 - confirming creates the customer, active mandate and draft listing and hands off`() {
+        walkToRecap()
+
+        assertNoConversationCreation()
+        val recapDraft = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.RECAP, recapDraft.step)
+        assertFalse(recapDraft.editing)
+
+        val attestationMessage = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
+        val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList())
+
+        assertEquals(1, handoff.size)
+        assertEquals(CHAT_ID, handoff.single().chatId)
+
+        val mandate = mandateDao.findAll().single()
+        val mandateId = assertNotNull(mandate.id)
+        val listing = listingDao.findAll().single()
+        val party = assertNotNull(partyDao.findByEmail(OWNER_EMAIL))
+        val customer = assertNotNull(customerDao.findByParty(party))
+
+        assertEquals(
+            "Mandat créé.\n" +
+                "Appartement, Bastos · Location\n" +
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
+                "jusqu'à sa soumission pour vérification.",
+            handoff.single().text,
+        )
+        assertEquals(
+            listOf(
+                TelegramButton("Voir le mandat", url = "https://npc.example/mandates/$mandateId"),
+                TelegramButton("Ajouter un autre bien", callbackData = "onb:start"),
+            ),
+            handoff.single().buttons,
+        )
+        assertFalse(handoff.single().text.contains("/position"))
+
+        val mandateWithNeighborhoods = assertNotNull(mandateDao.findWithNeighborhoodsById(mandateId))
+        assertEquals(MandateStatus.APPROVED, mandate.status)
+        assertEquals(MandateType.LISTING, mandate.mandateType)
+        assertEquals(ListingType.RENTAL, mandate.listingType)
+        assertEquals(20L, mandate.agentId)
+        assertNull(mandate.contractId)
+        assertEquals(customer.id, mandate.customerId)
+        assertEquals(PropertyCategory.RESIDENTIAL, mandate.propertyCategory)
+        assertEquals(PropertyType.APARTMENT, mandate.propertyType)
+        assertEquals(2370101L, mandate.cityId)
+        assertEquals(listOf(237010101L), mandateWithNeighborhoods.neighborhoodIds)
+        assertEquals("3", mandate.rooms)
+        assertEquals(120, mandate.area)
+        assertEquals(150_000L, mandate.price)
+        assertEquals("XAF", mandate.currencyCode)
+        assertEquals(PeriodicityType.MONTHLY, mandate.pricePeriodicityType)
+        assertEquals(2, mandate.securityDeposit)
+        assertEquals(1, mandate.advanceRent)
+        assertEquals(12, mandate.leaseTerm)
+        assertEquals(LocalDate.of(2027, 1, 15), mandate.availableFrom)
+        assertEquals(ATTESTATION, mandate.attestationText)
+        assertEquals(FIXED_DATE, mandate.attestedAt)
+        assertEquals("TELEGRAM", mandate.attestationSource)
+        assertEquals(FIXED_DATE, mandate.approvedAt)
+        assertEquals(FIXED_DATE, mandate.createdAt)
+        assertEquals(FIXED_DATE, mandate.modifiedAt)
+
+        assertEquals(ListingStatus.DRAFT, listing.status)
+        assertEquals(mandateId, listing.mandate.id)
+        assertEquals(20L, listing.agent.id)
+        assertEquals(PropertyCategory.RESIDENTIAL, listing.propertyCategory)
+        assertEquals(ListingType.RENTAL, listing.listingType)
+        assertEquals(2370101L, listing.cityId)
+        assertEquals(237010101L, listing.neighborhoodId)
+        assertEquals(PropertyType.APARTMENT, listing.propertyType)
+        assertEquals(3, listing.rooms)
+        assertEquals(2, listing.bathrooms)
+        assertEquals(120, listing.area)
+        assertEquals(150_000L, listing.price)
+        assertEquals("XAF", listing.currencyCode)
+        assertEquals(PeriodicityType.MONTHLY, listing.pricePeriodicityType)
+        assertEquals(2, listing.securityDeposit)
+        assertEquals(1, listing.advanceRent)
+        assertEquals(12, listing.leaseTerm)
+        assertEquals(LocalDate.of(2027, 1, 15), listing.availableFrom)
+        assertEquals(FIXED_DATE, listing.createdAt)
+        assertEquals(FIXED_DATE, listing.modifiedAt)
+        assertNull(listing.publishedAt)
+        assertNull(listing.verifiedAt)
+
+        assertEquals(OWNER_FIRST_NAME, party.firstName)
+        assertEquals(OWNER_LAST_NAME, party.lastName)
+        assertEquals(OWNER_EMAIL, party.email)
+        assertEquals(KycStatus.PENDING_VERIFICATION, party.kycStatus)
+        assertEquals(party.id, customer.party.id)
+        assertEquals(OWNER_WHATSAPP_E164, customer.whatsappNumber)
+
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertEquals(INITIAL_PARTY_COUNT + 1, countTable("T_PARTY"))
+        assertEquals(INITIAL_CUSTOMER_COUNT + 1, countTable("T_CUSTOMER"))
+        assertEquals(1, countTable("T_MANDATE"))
+        assertEquals(1, countTable("T_LISTING"))
+        assertEquals(0, countTable("T_ASSIGNMENT"))
+        assertEquals(0, countTable("T_CONTRACT"))
+        assertEquals(0, assignmentDao.count())
+        assertEquals(0, contractDao.count())
+
+        awaitAsyncTasks()
+        assertFalse(smtp.waitForIncomingEmail(500, 1), "no e-mail must be sent on onboarding confirmation")
+        assertEquals(0, smtp.receivedMessages.size)
+    }
+
+    @Test
+    fun `AC7 - confirming with an existing owner email reuses the customer and creates no duplicate party`() {
+        walkToRecap(ownerEmail = "  Owner.Existing@Exemple.TEST  ")
+
+        val recapDraft = assertNotNull(draft(20L))
+        assertEquals("owner.existing@exemple.test", recapDraft.ownerEmail)
+        assertEquals(OnboardingStep.RECAP, recapDraft.step)
+
+        val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
+
+        val mandate = mandateDao.findAll().single()
+        val mandateId = assertNotNull(mandate.id)
+        val listing = listingDao.findAll().single()
+        val existingParty = assertNotNull(partyDao.findByEmail("owner.existing@exemple.test"))
+        val existingCustomer = customerDao.findById(30L).get()
+
+        assertEquals(300L, existingParty.id)
+        assertEquals("Propriétaire", existingParty.firstName)
+        assertEquals("Existant", existingParty.lastName)
+        assertEquals(300L, existingCustomer.party.id)
+        assertNull(existingCustomer.whatsappNumber)
+        assertEquals(30L, mandate.customerId)
+        assertEquals(INITIAL_PARTY_COUNT, countTable("T_PARTY"))
+        assertEquals(INITIAL_CUSTOMER_COUNT, countTable("T_CUSTOMER"))
+        assertEquals(1, countTable("T_MANDATE"))
+        assertEquals(1, countTable("T_LISTING"))
+        assertEquals(0, countTable("T_ASSIGNMENT"))
+        assertEquals(0, countTable("T_CONTRACT"))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertNull(draft(20L))
+        assertEquals(ListingStatus.DRAFT, listing.status)
+        assertEquals(mandateId, listing.mandate.id)
+        assertEquals(
+            listOf(
+                TelegramButton("Voir le mandat", url = "https://npc.example/mandates/$mandateId"),
+                TelegramButton("Ajouter un autre bien", callbackData = "onb:start"),
+            ),
+            handoff.single().buttons,
+        )
+        awaitAsyncTasks()
+        assertFalse(smtp.waitForIncomingEmail(500, 1), "no e-mail must be sent on onboarding confirmation")
+        assertEquals(0, smtp.receivedMessages.size)
+    }
+}

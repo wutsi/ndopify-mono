@@ -1,0 +1,131 @@
+package com.wutsi.ndopify.onboarding.server.endpoint
+
+import com.wutsi.ndopify.config.platform.TelegramConfiguration
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import org.springframework.test.context.jdbc.Sql
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
+class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTest() {
+    @Test
+    fun `AC1 - ajouter from a linked verified agent starts with intro and type question and keeps a draft`() {
+        val sent = sendText(CHAT_ID, "/ajouter")
+
+        assertEquals(2, sent.size)
+        assertTrue(sent.all { it.chatId == CHAT_ID })
+        assertEquals(
+            "Ajouter un bien\n" +
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+            sent[0].text,
+        )
+        assertTrue(sent[0].buttons.isEmpty())
+        assertEquals("Étape 1 sur 6 · Type de bien\nQuel type de bien ?", sent[1].text)
+        assertEquals(
+            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            sent[1].buttons.map { it.text },
+        )
+        assertEquals(
+            listOf(
+                "onb:type:APARTMENT",
+                "onb:type:HOUSE",
+                "onb:type:VILLA",
+                "onb:type:STUDIO",
+                "onb:type:LAND",
+                "onb:type-more",
+            ),
+            sent[1].buttons.map { it.callbackData },
+        )
+
+        val draft = assertNotNull(draft(20L))
+        assertNotNull(draft.id)
+        assertEquals(20L, draft.agentId)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+        assertFalse(draft.editing)
+        assertNull(draft.propertyType)
+        assertNull(draft.cityId)
+        assertNull(draft.neighborhoodId)
+        assertNull(draft.ownerEmail)
+        assertEquals(FIXED_DATE, draft.createdAt)
+        assertEquals(FIXED_DATE, draft.modifiedAt)
+        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC1 - unlinked, unverified and group chats get their guidance and create nothing`() {
+        val unlinked = sendText(9999L, "/ajouter")
+        assertEquals(1, unlinked.size)
+        assertEquals(9999L, unlinked.single().chatId)
+        assertEquals(
+            "Ajouter un bien est réservé aux comptes agents liés à Ndopify.\n" +
+                "Pour lier ce compte :\n" +
+                "1. Dans votre espace agent, ouvrez la page Telegram et demandez votre lien.\n" +
+                "2. Ouvrez le lien reçu par e-mail depuis l'appareil où Telegram est installé.\n" +
+                "3. Appuyez sur Démarrer.",
+            unlinked.single().text,
+        )
+        assertTrue(unlinked.single().buttons.isEmpty())
+
+        val unverified = sendText(UNVERIFIED_CHAT_ID, "/ajouter")
+        assertEquals(1, unverified.size)
+        assertEquals(UNVERIFIED_CHAT_ID, unverified.single().chatId)
+        assertEquals(
+            "Votre compte agent doit être vérifié pour ajouter un bien.\n" +
+                "Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation.",
+            unverified.single().text,
+        )
+        assertEquals(
+            listOf(TelegramButton("Vérifier mon identité", url = "https://npc.example/kyc")),
+            unverified.single().buttons,
+        )
+
+        val group = sendText(CHAT_ID, "/ajouter", type = "group")
+        assertEquals(1, group.size)
+        assertEquals(CHAT_ID, group.single().chatId)
+        assertEquals(
+            "Ajouter un bien se fait en conversation privée avec le bot. " +
+                "Ouvrez une discussion privée pour continuer.",
+            group.single().text,
+        )
+        assertEquals(
+            listOf(TelegramButton("Ouvrir la discussion privée", url = "https://t.me/qa-bot")),
+            group.single().buttons,
+        )
+
+        val plainUnlinked = sendText(9999L, "Bonjour")
+        assertEquals(1, plainUnlinked.size)
+        assertEquals("OK", plainUnlinked.single().text)
+        assertTrue(plainUnlinked.single().buttons.isEmpty())
+
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertNull(draft(20L))
+        assertNull(draft(21L))
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC1 - the bot menu registers only ajouter as Ajouter un bien`() {
+        assertEquals(
+            listOf(TelegramBotCommand("ajouter", "Ajouter un bien")),
+            TelegramConfiguration.MENU_COMMANDS,
+        )
+        assertEquals(1, TelegramConfiguration.MENU_COMMANDS.size)
+        assertFalse(TelegramConfiguration.MENU_COMMANDS.any { it.command.contains("position") })
+        assertFalse(TelegramConfiguration.MENU_COMMANDS.any { it.description.contains("/position") })
+        assertTrue(TelegramConfiguration.MENU_COMMANDS.none { it.command.startsWith("/") })
+
+        val position = sendText(CHAT_ID, "/position")
+        assertEquals(1, position.size)
+        assertEquals("OK", position.single().text)
+        assertTrue(position.single().buttons.isEmpty())
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+    }
+}

@@ -1,0 +1,213 @@
+package com.wutsi.ndopify.onboarding.server.endpoint
+
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doAnswer
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.TenantAwareEndpointIntegrationTest
+import com.wutsi.ndopify.contract.server.dao.ContractRepository
+import com.wutsi.ndopify.customer.server.dao.CustomerRepository
+import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
+import com.wutsi.ndopify.mandate.server.dao.MandateRepository
+import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.party.server.dao.PartyRepository
+import com.wutsi.ndopify.platform.telegram.TelegramClient
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import org.junit.jupiter.api.BeforeEach
+import org.mockito.Mockito.atLeast
+import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito.verify
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpEntity
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.TestPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Date
+import kotlin.test.assertEquals
+
+internal const val CHAT_ID = 1000L
+internal const val UNVERIFIED_CHAT_ID = 1001L
+internal const val OTHER_TENANT_CHAT_ID = 2000L
+internal const val SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
+internal const val WEBHOOK_SECRET = "test-secret"
+internal const val OWNER_EMAIL = "etienne.nkoulou@exemple.test"
+internal const val OWNER_FIRST_NAME = "Étienne"
+internal const val OWNER_LAST_NAME = "Nkoulou"
+internal const val OWNER_WHATSAPP = "+237 6 90 00 00 42"
+internal const val OWNER_WHATSAPP_E164 = "+237690000042"
+internal const val ATTESTATION = "Je confirme avoir l'accord de mon client pour enregistrer ce mandat."
+internal const val INITIAL_PARTY_COUNT = 4
+internal const val INITIAL_TENANT1_PARTY_COUNT = 3
+internal const val INITIAL_CUSTOMER_COUNT = 1
+internal val FIXED_INSTANT: Instant = Instant.parse("2026-12-18T10:00:00Z")
+internal val FIXED_DATE: Date = Date(FIXED_INSTANT.toEpochMilli())
+
+data class SentMessage(
+    val chatId: Long,
+    val text: String,
+    val buttons: List<TelegramButton>,
+)
+
+@TestPropertySource(
+    properties = [
+        "ndopify.telegram.transport=webhook",
+        "ndopify.telegram.webhook.url=https://test.example/telegram/webhook",
+        "ndopify.telegram.webhook.secret=$WEBHOOK_SECRET",
+    ],
+)
+abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointIntegrationTest() {
+    @MockitoBean
+    protected lateinit var client: TelegramClient
+
+    @MockitoBean
+    protected lateinit var clock: Clock
+
+    @Autowired
+    protected lateinit var draftDao: OnboardingDraftRepository
+
+    @Autowired
+    protected lateinit var partyDao: PartyRepository
+
+    @Autowired
+    protected lateinit var customerDao: CustomerRepository
+
+    @Autowired
+    protected lateinit var mandateDao: MandateRepository
+
+    @Autowired
+    protected lateinit var listingDao: ListingRepository
+
+    @Autowired
+    protected lateinit var assignmentDao: AssignmentRepository
+
+    @Autowired
+    protected lateinit var contractDao: ContractRepository
+
+    @Autowired
+    protected lateinit var jdbc: JdbcTemplate
+
+    @BeforeEach
+    fun stubClock() {
+        doReturn(FIXED_INSTANT).whenever(clock).instant()
+        doReturn(FIXED_INSTANT.toEpochMilli()).whenever(clock).millis()
+        doReturn(ZoneOffset.UTC).whenever(clock).zone
+        doAnswer { invocation ->
+            Clock.fixed(FIXED_INSTANT, invocation.getArgument<ZoneId>(0))
+        }.whenever(clock).withZone(any())
+    }
+
+    protected fun onboardingUrl(): String = "/telegram/webhook"
+
+    protected fun postUpdate(body: String): ResponseEntity<String> {
+        val headers = HttpHeaders().apply {
+            contentType = MediaType.APPLICATION_JSON
+            set(SECRET_HEADER, WEBHOOK_SECRET)
+        }
+        return rest.postForEntity(onboardingUrl(), HttpEntity(body, headers), String::class.java)
+    }
+
+    protected fun sendText(chatId: Long, text: String, type: String = "private"): List<SentMessage> {
+        clearInvocations(client)
+        val body = """
+            {"update_id":1,"message":{"message_id":2,"chat":{"id":$chatId,"type":"$type"},"text":"${escape(text)}"}}
+        """.trimIndent()
+        assertEquals(HttpStatus.OK, postUpdate(body).statusCode)
+        return sentMessages()
+    }
+
+    protected fun tap(
+        chatId: Long,
+        action: String,
+        messageId: Long = 50L,
+        text: String = "…",
+        type: String = "private",
+    ): List<SentMessage> {
+        clearInvocations(client)
+        val body = """
+            {"update_id":1,"callback_query":{"id":"cb-1","data":"${escape(action)}",
+             "message":{"message_id":$messageId,"chat":{"id":$chatId,"type":"$type"},"text":"${escape(text)}"}}}
+        """.trimIndent()
+        assertEquals(HttpStatus.OK, postUpdate(body).statusCode)
+        return sentMessages()
+    }
+
+    protected fun sentMessages(): List<SentMessage> {
+        val chats = argumentCaptor<Long>()
+        val texts = argumentCaptor<String>()
+        val buttons = argumentCaptor<List<TelegramButton>>()
+        verify(client, atLeast(0)).sendMessage(chats.capture(), texts.capture(), buttons.capture())
+        return chats.allValues.indices.map {
+            SentMessage(chats.allValues[it], texts.allValues[it], buttons.allValues[it])
+        }
+    }
+
+    protected fun draft(agentId: Long = 20L, tenantId: Long = TENANT_ID): OnboardingDraftEntity? =
+        inTenant(tenantId) { draftDao.findByAgentId(agentId) }
+
+    protected fun <T> inTenant(tenantId: Long, block: () -> T): T {
+        val previous = TenantContext.get()
+        TenantContext.set(tenantId)
+        return try {
+            block()
+        } finally {
+            if (previous == null) {
+                TenantContext.remove()
+            } else {
+                TenantContext.set(previous)
+            }
+        }
+    }
+
+    protected fun countTable(table: String): Int =
+        jdbc.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java) ?: 0
+
+    protected fun countTableForTenant(table: String, tenantId: Long): Int =
+        jdbc.queryForObject("SELECT COUNT(*) FROM $table WHERE tenant_id = ?", Int::class.java, tenantId) ?: 0
+
+    protected fun assertNoConversationCreation() {
+        assertEquals(INITIAL_PARTY_COUNT, countTable("T_PARTY"))
+        assertEquals(INITIAL_CUSTOMER_COUNT, countTable("T_CUSTOMER"))
+        assertEquals(0, countTable("T_MANDATE"))
+        assertEquals(0, countTable("T_LISTING"))
+        assertEquals(0, countTable("T_ASSIGNMENT"))
+        assertEquals(0, countTable("T_CONTRACT"))
+    }
+
+    protected fun walkToRecap(
+        chatId: Long = CHAT_ID,
+        ownerEmail: String = OWNER_EMAIL,
+        ownerFirstName: String = OWNER_FIRST_NAME,
+        ownerLastName: String = OWNER_LAST_NAME,
+    ): List<SentMessage> {
+        sendText(chatId, "/ajouter")
+        tap(chatId, "onb:type:APARTMENT")
+        tap(chatId, "onb:city:2370101")
+        tap(chatId, "onb:neighbourhood:237010101")
+        sendText(chatId, "3 pièces, 2 salles de bain, 120 m²")
+        sendText(chatId, "150K FCFA")
+        sendText(chatId, "2 mois")
+        sendText(chatId, "1 mois")
+        sendText(chatId, "12 mois")
+        tap(chatId, "onb:availability:other")
+        sendText(chatId, "15/01/2027")
+        sendText(chatId, ownerFirstName)
+        sendText(chatId, ownerLastName)
+        sendText(chatId, ownerEmail)
+        return sendText(chatId, OWNER_WHATSAPP)
+    }
+
+    private fun escape(value: String): String =
+        value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+}
