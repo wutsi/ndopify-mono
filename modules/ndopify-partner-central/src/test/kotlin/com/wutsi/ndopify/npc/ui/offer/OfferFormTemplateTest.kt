@@ -178,11 +178,11 @@ class OfferFormTemplateTest {
     }
 
     @Test
-    fun `the form returns to the search's Suivi des correspondances`() {
+    fun `AC2 - the offer form's top back link reads Suivi des correspondances`() {
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))
 
         val back = page.selectFirst("[data-back-link]")!!
-        assertEquals("← Retour au suivi des correspondances", back.text())
+        assertEquals("← Suivi des correspondances", back.text())
         assertEquals("/mandates/204#matches-title", back.attr("href"))
     }
 
@@ -413,7 +413,7 @@ class OfferFormTemplateTest {
     }
 
     @Test
-    fun `a match not accepted is the locked view, returning to the Suivi des correspondances`() {
+    fun `AC6 - a match not accepted is the locked view and keeps its Retour button`() {
         doReturn(match.copy(status = MatchStatus.PROPOSED)).whenever(matchClient).get(9008)
 
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))

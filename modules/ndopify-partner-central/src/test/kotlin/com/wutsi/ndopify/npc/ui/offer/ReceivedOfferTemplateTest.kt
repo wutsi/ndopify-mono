@@ -184,6 +184,21 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
+    fun `AC2 - the received offer page's top back link reads Offres reçues`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+        val back = page.selectFirst("[data-back-link]")!!
+        assertEquals("/mandates/203#offers-title", back.attr("href"))
+        assertEquals("← Offres reçues", back.text())
+    }
+
+    @Test
+    fun `AC6 - the received offer's alert link keeps Retour à l'espace agent`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
+        val page = render(get("/mandates/203/offers-received/999"))
+        assertEquals("Retour à l'espace agent", page.selectFirst("[data-received-unknown] a")?.text())
+    }
+
+    @Test
     fun `no relay danger zone, even with relay=1`() {
         val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
 

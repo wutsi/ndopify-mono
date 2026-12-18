@@ -309,6 +309,30 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun `AC7 - the mandate toolbar keeps its two controls inline and vertically aligned`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val toolbar = Regex("(?<![\\w.-])\\.page-toolbar\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(toolbar.contains("flex-wrap:nowrap"), "the toolbar never wraps its two controls")
+        assertTrue(toolbar.contains("align-items:center"), "the controls share one vertical centre")
+        assertTrue(
+            toolbar.contains("justify-content:space-between") &&
+                toolbar.contains("gap:var(--space-2) var(--space-3)") &&
+                toolbar.contains("margin-bottom:var(--space-3)"),
+            "the back link's bottom margin moves to the toolbar",
+        )
+        assertTrue(Regex("\\.page-toolbar \\.back-link\\{margin-bottom:0\\}").containsMatchIn(css))
+        assertTrue(
+            Regex("\\.page-toolbar \\.back-link a,\\.page-toolbar \\.btn\\{white-space:nowrap\\}").containsMatchIn(css),
+            "the back link and the button never wrap",
+        )
+        assertFalse(css.contains(".page-toolbar .back-link, .btn"), "no unscoped rule")
+        assertTrue(
+            Regex("(?<![\\w.-])\\.back-link\\{margin-bottom:var\\(--space-3\\)\\}").containsMatchIn(css),
+            "other pages keep the back link's own margin",
+        )
+    }
+
+    @Test
     fun `AC3 - the confirm-mandate heading treatment is page-scoped and keeps the shared tokens`() {
         val css = resource("public/assets/dist/app.min.css")
         assertTrue(

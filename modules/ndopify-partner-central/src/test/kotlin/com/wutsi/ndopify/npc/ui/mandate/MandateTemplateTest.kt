@@ -207,6 +207,27 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC1 - the mandate page's top back link reads Accueil`() {
+        val page = render(get("/mandates/201"))
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/#mandates-title", back.attr("href"))
+        assertEquals("← Accueil", back.text())
+    }
+
+    @Test
+    fun `AC7 - the mandate toolbar carries the back link and the compact edit action`() {
+        val page = render(get("/mandates/201"))
+        val toolbar = page.selectFirst(".page-toolbar")!!
+        val back = toolbar.selectFirst(".back-link a")!!
+        assertEquals("← Accueil", back.text())
+        assertEquals("/#mandates-title", back.attr("href"))
+        val edit = toolbar.selectFirst("a[data-edit-link]")!!
+        assertEquals("Modifier le mandat", edit.text())
+        assertEquals("btn btn--secondary btn--compact", edit.className())
+        assertTrue(toolbar.select(".back-link a, a[data-edit-link]").size == 2)
+    }
+
+    @Test
     fun `pending approval`() {
         val page = render(get("/mandates/201"))
 
@@ -1366,6 +1387,23 @@ class MandateTemplateTest {
             page.selectFirst("[data-mandate-flash-text]")?.text(),
         )
         assertEquals("alert alert--success", page.selectFirst("[data-mandate-flash]")?.className())
+    }
+
+    @Test
+    fun `AC2 - a visit confirmed from the visit page shows its success flash`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED, proposedAt = proposedAt))
+        doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+
+        val page = render(get("/mandates/201").flashAttr("visitOutcome", "confirmed"))
+
+        assertEquals(
+            "Visite confirmée : le client a reçu date, adresse et code par e-mail.",
+            page.selectFirst("[data-mandate-flash-text]")?.text(),
+        )
+        assertEquals("alert alert--success", page.selectFirst("[data-mandate-flash]")?.className())
+        assertEquals("status", page.selectFirst("[data-mandate-flash]")?.attr("role"))
+        assertEquals("-1", page.selectFirst("[data-mandate-flash]")?.attr("tabindex"))
+        assertNull(render(get("/mandates/201")).selectFirst("[data-mandate-flash]"))
     }
 
     @Test

@@ -126,6 +126,14 @@ class VisitTemplateTest {
     private fun panel(page: Document, name: String) = page.selectFirst("[data-panel=$name]")
 
     @Test
+    fun `AC1 - the visit page's top back link reads Accueil`() {
+        val page = render(requested())
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/#visits-title", back.attr("href"))
+        assertEquals("← Accueil", back.text())
+    }
+
+    @Test
     fun `requested panel`() {
         val page = render(requested())
         val panel = panel(page, "REQUESTED")!!
@@ -354,16 +362,6 @@ class VisitTemplateTest {
             "Réessayez dans quelques instants.",
             page.selectFirst("[data-visit-locked] .alert__title")?.nextElementSibling()?.text(),
         )
-    }
-
-    @Test
-    fun flash() {
-        doReturn(confirmed()).whenever(visitClient).get(7001)
-
-        val page = render(get("/visits/7001").flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED))
-
-        val alert = page.selectFirst(".alert--success")!!
-        assertTrue(alert.text().startsWith("Visite confirmée pour Sandrine Eboa le sam. 7 novembre 2026 à 10:30 :"))
     }
 
     @Test

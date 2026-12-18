@@ -27,7 +27,7 @@
     <main id="main" class="page">
         <div class="column">
             <p class="back-link">
-                <a th:href="@{/mandates/{id}(id=${mandate.id})}" data-back-link>← Retour au mandat</a>
+                <a th:href="@{/mandates/{id}(id=${mandate.id})}" data-back-link>← Mandat</a>
             </p>
 
             <div class="page-intro">
@@ -35,7 +35,7 @@
                 <p>Confirmez les conditions que le client acceptera en signant.</p>
             </div>
 
-            <!--/* What the customer signs, read-only, as the contract prints it; the "← Retour au mandat" link above
+            <!--/* What the customer signs, read-only, as the contract prints it; the "← Mandat" link above
                  covers the rest of the mandate (amenities, rooms, remarks…). */-->
             <section class="contract-preview" aria-labelledby="contract-preview-title" data-contract-preview>
                 <h2 class="contract-preview__title" id="contract-preview-title">Ce que le client signera</h2>

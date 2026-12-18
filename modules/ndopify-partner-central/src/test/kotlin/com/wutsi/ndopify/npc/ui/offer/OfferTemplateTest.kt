@@ -167,6 +167,26 @@ class OfferTemplateTest {
     }
 
     @Test
+    fun `AC2 - the offer page's top back link reads Mandat`() {
+        val page = render(get("/offers/8002"))
+        val back = page.selectFirst("[data-back-link]")!!
+        assertEquals("/mandates/204#matches-title", back.attr("href"))
+        assertEquals("← Mandat", back.text())
+    }
+
+    @Test
+    fun `AC6 - the offer page's lower Retour buttons keep their wording`() {
+        assertEquals(
+            "Retour",
+            render(get("/offers/8002").param("delete", "1")).selectFirst(".form__actions a.btn--outline")?.text(),
+        )
+        assertEquals(
+            "Retour",
+            render(get("/offers/8002").param("send", "1")).selectFirst(".form__actions a.btn--outline")?.text(),
+        )
+    }
+
+    @Test
     fun `the sheet shows the full terms and the announced documents' figures`() {
         val page = render(get("/offers/8002"))
 

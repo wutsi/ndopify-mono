@@ -1240,7 +1240,7 @@ class ListingViewsTest {
         val view = ListingViews.of(
             listing, IMAGES, locations, formatter, "https://ndopify.com", ListingStats(501, 2, 1, 2),
             readOnly = true, agent = agent, backUrl = "/mandates/204#matches-title",
-            backLabel = "← Retour au suivi des correspondances",
+            backLabel = "← Suivi des correspondances",
         )
 
         assertEquals("Appartement, Bonapriso", view.title)
@@ -1254,7 +1254,12 @@ class ListingViewsTest {
         assertNull(view.published?.privateLocation)
         assertEquals(agent, view.agent)
         assertEquals("/mandates/204#matches-title", view.backUrl)
-        assertEquals("← Retour au suivi des correspondances", view.backLabel)
+        assertEquals("← Suivi des correspondances", view.backLabel)
+    }
+
+    @Test
+    fun `AC3 - the listing view defaults to the Mandat back label`() {
+        assertEquals("← Mandat", ListingViews.of(COMPLETE, IMAGES, locations, formatter).backLabel)
     }
 
     @Test
