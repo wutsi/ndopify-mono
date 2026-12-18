@@ -2,6 +2,7 @@ package com.wutsi.ndopify.platform.telegram
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
@@ -95,5 +96,37 @@ class TelegramUpdateHandlerTest {
         verify(client).sendMessage(123L, "reçu", emptyList())
         verify(client).sendMessage(123L, "à bientôt", listOf(button))
         verify(client, never()).sendMessage(123L, "OK")
+    }
+
+    @Test
+    fun `a failing send is contained and the other messages are still sent`() {
+        val command = mock<TelegramCommand>()
+        val message = TelegramMessage(chat = TelegramChat(id = 123L), text = "hello")
+        doReturn(
+            TelegramReply(
+                listOf(
+                    TelegramOutgoing("premier"),
+                    TelegramOutgoing("second"),
+                ),
+            ),
+        ).whenever(command).replyTo(message)
+        doThrow(IllegalStateException("Telegram down"))
+            .whenever(client).sendMessage(123L, "premier", emptyList())
+        val handler = TelegramUpdateHandler(client, listOf(command))
+
+        handler.handle(TelegramUpdate(updateId = 1L, message = message))
+
+        verify(client).sendMessage(123L, "premier", emptyList())
+        verify(client).sendMessage(123L, "second", emptyList())
+    }
+
+    @Test
+    fun `a failing OK send is contained`() {
+        doThrow(IllegalStateException("Telegram down"))
+            .whenever(client).sendMessage(123L, "OK", emptyList())
+
+        handler.handle(TelegramUpdate(updateId = 1L, message = TelegramMessage(chat = TelegramChat(id = 123L), text = "hello")))
+
+        verify(client).sendMessage(123L, "OK", emptyList())
     }
 }

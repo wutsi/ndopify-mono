@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.endpoint
 
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -799,6 +801,27 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(3, stored.securityDeposit)
         assertEquals(OnboardingStep.RECAP, stored.step)
         assertFalse(stored.editing)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC3 - a failed Telegram send on a plain-text answer is contained and the draft advances once`() {
+        toDeposit()
+        val before = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.DEPOSIT, before.step)
+
+        doThrow(IllegalStateException("Telegram down"))
+            .whenever(client).sendMessage(CHAT_ID, advancePromptText, emptyList())
+
+        val sent = sendText(CHAT_ID, "2 mois")
+
+        assertEquals(1, sent.size)
+        assertEquals(advancePromptText, sent.single().text)
+        val after = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.ADVANCE, after.step)
+        assertEquals(2, after.securityDeposit)
+        assertNull(after.advanceRent)
+        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertNoConversationCreation()
     }
 
