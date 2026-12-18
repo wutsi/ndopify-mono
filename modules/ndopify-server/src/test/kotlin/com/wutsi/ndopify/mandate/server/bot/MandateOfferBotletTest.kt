@@ -6,6 +6,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -51,7 +52,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `a search offer carries its criteria, its deadline and the two callbacks`() {
+    fun `AC3 - a mandate offer sends the event line, the mandate line, the purchase detail and the expiry`() {
         val assignment = assignment(
             99L,
             MandateEntity(
@@ -65,13 +66,31 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat : Location - Appartement (Bastos) - 150K/mois
+            📋 Nouveau mandat
+            Location - Appartement (Bastos) - 150K/mois
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
             text(),
         )
         assertEquals(listOf(listOf("Accepter", "Refuser")), rows().map { row -> row.map { it.text } })
         assertEquals(listOf(listOf("accept:99", "decline:99")), rows().map { row -> row.map { it.callbackData } })
+    }
+
+    @Test
+    fun `AC1 - the mandate offer stays a plain text message with its callback rows`() {
+        val assignment = assignment(
+            99L,
+            MandateEntity(
+                id = 1L, tenantId = 1L, cityId = 2370201L, neighborhoodIds = listOf(111L),
+                listingType = ListingType.RENTAL, propertyType = PropertyType.APARTMENT, rooms = "2",
+                price = 150000, currencyCode = "XAF", pricePeriodicityType = PeriodicityType.MONTHLY,
+            ),
+        )
+
+        botlet.send(assignment, agent, 1000L)
+
+        verify(client).sendMessageRows(eq(1000L), any(), any())
+        verifyNoMoreInteractions(client)
     }
 
     @Test
@@ -108,7 +127,9 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat : Achat - Terrain (Bastos) - 10M · Financement : Comptant · Documents : Titre foncier · Plan de bornage
+            📋 Nouveau mandat
+            Achat - Terrain (Bastos) - 10M
+            Financement : Comptant · Documents : Titre foncier · Plan de bornage
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
             text(),
@@ -129,8 +150,8 @@ class MandateOfferBotletTest {
         botlet.send(assignment, agent, 1000L)
 
         val text = text()
-        assertTrue(text.startsWith("📋 Nouveau mandat : Achat - Appartement"))
-        assertTrue(text.contains(" - 250M"))
+        assertTrue(text.startsWith("📋 Nouveau mandat\nAchat - Appartement"))
+        assertTrue(text.contains("\nAchat - Appartement (Bastos) - 250M\n"))
         assertNoRentalWord(text)
     }
 
@@ -148,7 +169,7 @@ class MandateOfferBotletTest {
         botlet.send(assignment, agent, 1000L)
 
         val text = text()
-        assertTrue(text.startsWith("📋 Nouveau mandat : Vente - Villa"))
+        assertTrue(text.startsWith("📋 Nouveau mandat\nVente - Villa"))
         assertTrue(text.contains(" - 250M"))
         assertNoRentalWord(text)
     }
@@ -176,7 +197,8 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat : Vente - Villa (Bastos) - 25M
+            📋 Nouveau mandat
+            Vente - Villa (Bastos) - 25M
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
             text(),
@@ -204,7 +226,8 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat : Vente - Immeuble (Bastos) - 240M
+            📋 Nouveau mandat
+            Vente - Immeuble (Bastos) - 240M
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
             text(),
@@ -225,7 +248,7 @@ class MandateOfferBotletTest {
 
         botlet.send(assignment, agent, 1000L)
 
-        assertTrue(text().startsWith("📋 Nouveau mandat : Location - Appartement - 150K/mois"))
+        assertTrue(text().startsWith("📋 Nouveau mandat\nLocation - Appartement - 150K/mois"))
         assertFalse(text().contains("()"))
     }
 
