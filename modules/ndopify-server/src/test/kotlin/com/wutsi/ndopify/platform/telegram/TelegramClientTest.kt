@@ -8,6 +8,7 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.platform.telegram.model.TelegramBooleanResponse
+import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
@@ -299,6 +300,26 @@ class TelegramClientTest {
         verify(http).post(
             eq("$base/deleteWebhook"),
             eq(emptyMap<String, Any>()),
+            eq(TelegramBooleanResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
+
+    @Test
+    fun `AC1 - setMyCommands posts the bot menu`() {
+        doReturn(TelegramBooleanResponse(ok = true))
+            .whenever(http).post(
+                eq("$base/setMyCommands"),
+                eq(mapOf("commands" to listOf(mapOf("command" to "ajouter", "description" to "Ajouter un bien")))),
+                eq(TelegramBooleanResponse::class.java),
+                eq(emptyMap()),
+            )
+
+        client.setMyCommands(listOf(TelegramBotCommand("ajouter", "Ajouter un bien")))
+
+        verify(http).post(
+            eq("$base/setMyCommands"),
+            eq(mapOf("commands" to listOf(mapOf("command" to "ajouter", "description" to "Ajouter un bien")))),
             eq(TelegramBooleanResponse::class.java),
             eq(emptyMap()),
         )

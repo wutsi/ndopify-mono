@@ -3,24 +3,28 @@ package com.wutsi.ndopify.platform.telegram
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
 
 /**
- * Answers a Telegram update: a `callback_query` (the tap on an inline button) goes to the [TelegramCallbackHandler];
- * a `message` gets the reply of the first [TelegramCommand] that recognizes it, or `OK` when none does; every other
- * update type (`edited_message`, ...) is ignored.
- *
- * @param callbackHandler null when no bot message has buttons yet: a `callback_query` is then ignored
+ * Answers a Telegram update: a `callback_query` (the tap on an inline button) goes to the first [TelegramCallbackHandler]
+ * whose `handles(data)` accepts it and is ignored when none does; a `message` gets the reply of the first
+ * [TelegramCommand] that recognizes it, every message of its [TelegramReply] being sent in order, or `OK` when none
+ * does; every other update type (`edited_message`, ...) is ignored.
  */
 class TelegramUpdateHandler(
     private val client: TelegramClient,
     private val commands: List<TelegramCommand>,
-    private val callbackHandler: TelegramCallbackHandler? = null,
+    private val callbackHandlers: List<TelegramCallbackHandler> = emptyList(),
 ) {
     fun handle(update: TelegramUpdate) {
         update.callbackQuery?.let { callback ->
-            callbackHandler?.handle(callback)
+            callbackHandlers.firstOrNull { it.handles(callback.data) }?.handle(callback)
             return
         }
 
         val message = update.message ?: return
-        client.sendMessage(message.chat.id, commands.firstNotNullOfOrNull { it.replyTo(message) } ?: "OK")
+        val reply = commands.firstNotNullOfOrNull { it.replyTo(message) }
+        if (reply == null) {
+            client.sendMessage(message.chat.id, "OK")
+            return
+        }
+        reply.messages.forEach { outgoing -> client.sendMessage(message.chat.id, outgoing.text, outgoing.buttons) }
     }
 }

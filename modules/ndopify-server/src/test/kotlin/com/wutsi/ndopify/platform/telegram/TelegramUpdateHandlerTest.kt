@@ -1,9 +1,12 @@
 package com.wutsi.ndopify.platform.telegram
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
@@ -37,29 +40,60 @@ class TelegramUpdateHandlerTest {
     }
 
     @Test
-    fun `a callback goes to the callback handler, not to OK`() {
+    fun `a callback goes to the first handler that handles its data, not to OK`() {
+        val skipped = mock<TelegramCallbackHandler>()
         val callbacks = mock<TelegramCallbackHandler>()
-        val routed = TelegramUpdateHandler(client, emptyList(), callbacks)
+        val later = mock<TelegramCallbackHandler>()
+        doReturn(false).whenever(skipped).handles("accept:9")
+        doReturn(true).whenever(callbacks).handles("accept:9")
+        doReturn(true).whenever(later).handles("accept:9")
+        val routed = TelegramUpdateHandler(client, emptyList(), listOf(skipped, callbacks, later))
+        val callback = TelegramCallbackQuery(id = "cb-1", data = "accept:9")
 
-        routed.handle(TelegramUpdate(updateId = 1L, callbackQuery = TelegramCallbackQuery(id = "cb-1", data = "accept:9")))
+        routed.handle(TelegramUpdate(updateId = 1L, callbackQuery = callback))
 
-        verify(callbacks).handle(TelegramCallbackQuery(id = "cb-1", data = "accept:9", message = null))
+        verify(skipped).handles("accept:9")
+        verify(callbacks).handle(callback)
+        verifyNoInteractions(later)
         verifyNoInteractions(client)
     }
 
     @Test
-    fun `the first command that answers wins`() {
+    fun `a callback that no handler handles is ignored`() {
+        val callbacks = mock<TelegramCallbackHandler>()
+        doReturn(false).whenever(callbacks).handles("open:9")
+        val routed = TelegramUpdateHandler(client, emptyList(), listOf(callbacks))
+
+        routed.handle(TelegramUpdate(updateId = 1L, callbackQuery = TelegramCallbackQuery(id = "cb-1", data = "open:9")))
+
+        verify(callbacks).handles("open:9")
+        verify(callbacks, never()).handle(any())
+        verifyNoInteractions(client)
+    }
+
+    @Test
+    fun `the first command that answers wins and every message of its reply is sent`() {
         val ignored = mock<TelegramCommand>()
         val command = mock<TelegramCommand>()
         val message = TelegramMessage(chat = TelegramChat(id = 123L), text = "/connect 123456")
+        val button = TelegramButton("Ouvrir", url = "https://npc.example")
         doReturn(null).whenever(ignored).replyTo(message)
-        doReturn("reçu").whenever(command).replyTo(message)
+        doReturn(
+            TelegramReply(
+                listOf(
+                    TelegramOutgoing("reçu"),
+                    TelegramOutgoing("à bientôt", listOf(button)),
+                ),
+            ),
+        ).whenever(command).replyTo(message)
         val handler = TelegramUpdateHandler(client, listOf(ignored, command))
 
         handler.handle(TelegramUpdate(updateId = 1L, message = message))
 
         verify(ignored).replyTo(message)
         verify(command).replyTo(message)
-        verify(client).sendMessage(123L, "reçu")
+        verify(client).sendMessage(123L, "reçu", emptyList())
+        verify(client).sendMessage(123L, "à bientôt", listOf(button))
+        verify(client, never()).sendMessage(123L, "OK")
     }
 }

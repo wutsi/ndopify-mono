@@ -39,24 +39,24 @@ class AgentTelegramStartCommandTest {
     fun `start without a payload welcomes an unlinked chat`() {
         doReturn(false).whenever(service).isLinked(777L)
 
-        assertEquals(AgentTelegramStartCommand.WELCOME, command.replyTo(message("/start")))
+        assertEquals(AgentTelegramStartCommand.WELCOME, command.replyTo(message("/start"))?.messages?.single()?.text)
     }
 
     @Test
     fun `start without a payload tells a linked chat it is connected`() {
         doReturn(true).whenever(service).isLinked(777L)
 
-        assertEquals(AgentTelegramStartCommand.ALREADY_CONNECTED, command.replyTo(message("/start")))
+        assertEquals(AgentTelegramStartCommand.ALREADY_CONNECTED, command.replyTo(message("/start"))?.messages?.single()?.text)
     }
 
     @Test
     fun `start with a token links the chat`() {
         doReturn(AgentTelegramLinkResult.Connected).whenever(service).connect(token, 777L)
 
-        assertEquals(AgentTelegramStartCommand.CONNECTED, command.replyTo(message("/start $token")))
+        assertEquals(AgentTelegramStartCommand.CONNECTED, command.replyTo(message("/start $token"))?.messages?.single()?.text)
         assertEquals(
             AgentTelegramStartCommand.CONNECTED,
-            command.replyTo(message("/start@ndopify_bot $token")),
+            command.replyTo(message("/start@ndopify_bot $token"))?.messages?.single()?.text,
         )
     }
 
@@ -64,21 +64,21 @@ class AgentTelegramStartCommandTest {
     fun `a connected chat is told it is already connected`() {
         doReturn(AgentTelegramLinkResult.AlreadyConnected).whenever(service).connect(token, 777L)
 
-        assertEquals(AgentTelegramStartCommand.ALREADY_CONNECTED, command.replyTo(message("/start $token")))
+        assertEquals(AgentTelegramStartCommand.ALREADY_CONNECTED, command.replyTo(message("/start $token"))?.messages?.single()?.text)
 
         verify(service, never()).isLinked(any())
     }
 
     @Test
     fun `a malformed payload is refused without a lookup`() {
-        assertEquals(AgentTelegramStartCommand.INVALID, command.replyTo(message("/start 123456")))
+        assertEquals(AgentTelegramStartCommand.INVALID, command.replyTo(message("/start 123456"))?.messages?.single()?.text)
         assertEquals(
             AgentTelegramStartCommand.INVALID,
-            command.replyTo(message("/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEF")),
+            command.replyTo(message("/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEF"))?.messages?.single()?.text,
         )
         assertEquals(
             AgentTelegramStartCommand.INVALID,
-            command.replyTo(message("/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEF+")),
+            command.replyTo(message("/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEF+"))?.messages?.single()?.text,
         )
 
         verify(service, never()).connect(any(), any())
@@ -89,14 +89,14 @@ class AgentTelegramStartCommandTest {
     fun `an invalid link says so`() {
         doReturn(AgentTelegramLinkResult.InvalidLink).whenever(service).connect(token, 777L)
 
-        assertEquals(AgentTelegramStartCommand.INVALID, command.replyTo(message("/start $token")))
+        assertEquals(AgentTelegramStartCommand.INVALID, command.replyTo(message("/start $token"))?.messages?.single()?.text)
     }
 
     @Test
     fun `a chat linked elsewhere is refused`() {
         doReturn(AgentTelegramLinkResult.ChatAlreadyLinked).whenever(service).connect(token, 777L)
 
-        assertEquals(AgentTelegramStartCommand.CHAT_LINKED, command.replyTo(message("/start $token")))
+        assertEquals(AgentTelegramStartCommand.CHAT_LINKED, command.replyTo(message("/start $token"))?.messages?.single()?.text)
     }
 
     @Test
@@ -105,19 +105,19 @@ class AgentTelegramStartCommandTest {
             .whenever(service).connect(token, 777L)
         assertEquals(
             "Trop de tentatives. Réessayez dans 2 minutes.",
-            command.replyTo(message("/start $token")),
+            command.replyTo(message("/start $token"))?.messages?.single()?.text,
         )
 
         doReturn(AgentTelegramLinkResult.Locked(Date(now.toEpochMilli() + 30_000)))
             .whenever(service).connect(token, 777L)
         assertEquals(
             "Trop de tentatives. Réessayez dans 1 minute.",
-            command.replyTo(message("/start $token")),
+            command.replyTo(message("/start $token"))?.messages?.single()?.text,
         )
 
         doReturn(AgentTelegramLinkResult.Locked(Date(now.toEpochMilli() - 1)))
             .whenever(service).connect(token, 777L)
-        assertEquals(AgentTelegramStartCommand.LOCKED_LATER, command.replyTo(message("/start $token")))
+        assertEquals(AgentTelegramStartCommand.LOCKED_LATER, command.replyTo(message("/start $token"))?.messages?.single()?.text)
     }
 
     @Test
@@ -133,7 +133,10 @@ class AgentTelegramStartCommandTest {
     fun `the command is case-insensitive and tolerates spaces`() {
         doReturn(AgentTelegramLinkResult.Connected).whenever(service).connect(token, 777L)
 
-        assertEquals(AgentTelegramStartCommand.CONNECTED, command.replyTo(message("  /START  $token ")))
+        assertEquals(
+            AgentTelegramStartCommand.CONNECTED,
+            command.replyTo(message("  /START  $token "))?.messages?.single()?.text,
+        )
     }
 
     private fun message(text: String?) = TelegramMessage(chat = TelegramChat(id = 777L), text = text)

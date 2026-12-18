@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.platform.telegram
 
 import com.wutsi.ndopify.platform.telegram.model.TelegramBooleanResponse
+import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramResponse
@@ -12,7 +13,7 @@ import com.wutsi.ndopify.platform.util.http.Http
 import com.wutsi.ndopify.platform.util.http.HttpFile
 
 /**
- * The five Bot API calls ndopify-server makes, over [Http].
+ * The Bot API calls ndopify-server makes, over [Http].
  *
  * The bot token is part of every URL: it is never logged, and no exception carries the URL (only Telegram's
  * `description`).
@@ -170,6 +171,19 @@ open class TelegramClient(
         http.post(
             url("deleteWebhook"),
             emptyMap<String, Any>(),
+            TelegramBooleanResponse::class.java,
+            emptyMap(),
+        ).check()
+    }
+
+    /** Publishes the bot's command menu, replacing the previous one. */
+    open fun setMyCommands(commands: List<TelegramBotCommand>) {
+        val payload = mapOf(
+            "commands" to commands.map { mapOf("command" to it.command, "description" to it.description) },
+        )
+        http.post(
+            url("setMyCommands"),
+            payload,
             TelegramBooleanResponse::class.java,
             emptyMap(),
         ).check()
