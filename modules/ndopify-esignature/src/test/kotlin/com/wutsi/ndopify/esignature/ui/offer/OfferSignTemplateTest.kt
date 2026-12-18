@@ -177,6 +177,23 @@ class OfferSignTemplateTest {
     }
 
     @Test
+    fun `AC2 - the offer sheet is a section block inside a section list`() {
+        val page = sign()
+        val sheet = page.selectFirst("[data-offer-sheet]")!!
+        assertTrue(sheet.hasClass("section"))
+        assertEquals("section-list", sheet.parent()?.className())
+        assertTrue(page.select(".home-section").isEmpty())
+    }
+
+    @Test
+    fun `AC5 - the no-documents message is a section-empty box`() {
+        val page = render(views.build(SALE, LISTING.copy(listingType = ListingType.SALE), LOCATIONS, null))
+        val empty = page.selectFirst("[data-offer-no-documents]")!!
+        assertTrue(empty.hasClass("section-empty"))
+        assertTrue(empty.text().replace(Regex("\\s+"), " ").contains("Aucun document annoncé."))
+    }
+
+    @Test
     fun `one form, two submits, the consent label and hint verbatim`() {
         val page = sign()
 
