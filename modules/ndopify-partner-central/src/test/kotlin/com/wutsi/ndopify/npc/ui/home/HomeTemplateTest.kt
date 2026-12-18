@@ -177,6 +177,24 @@ class HomeTemplateTest {
     private fun render(mockMvc: MockMvc, request: AbstractMockHttpServletRequestBuilder<*>): Document =
         Jsoup.parse(mockMvc.perform(request).andReturn().response.contentAsString)
 
+    private fun stubCoBrokerageVisit() {
+        doReturn(
+            listOf(
+                CoBrokerageVisitSummary(
+                    id = 8001,
+                    listingId = 501,
+                    agentId = VisitFixtures.OTHER_AGENT_ID,
+                    status = VisitStatus.CONFIRMED,
+                    type = VisitType.ON_SITE,
+                    scheduledAt = Date(VisitFixtures.NOW),
+                ),
+            ),
+        ).whenever(visitClient).coBrokerage()
+        doReturn(listOf(VisitFixtures.listingSummary().copy(id = 501)))
+            .whenever(listingClient).searchOwnByIds(listOf(501L), AGENT.id)
+        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
+    }
+
     private fun stubVisits(visits: List<VisitSummary>, now: Long = VisitFixtures.NOW) {
         doReturn(visits).whenever(visitClient).search(
             AGENT.id,
@@ -1922,22 +1940,7 @@ class HomeTemplateTest {
         doReturn(AGENT.copy(party = AGENT.party.copy(photoUrl = null), biography = null))
             .whenever(currentAgent).get()
         stubThreeLiveOffers()
-        doReturn(VisitFixtures.NOW).whenever(clock).millis()
-        doReturn(
-            listOf(
-                CoBrokerageVisitSummary(
-                    id = 8001,
-                    listingId = 501,
-                    agentId = VisitFixtures.OTHER_AGENT_ID,
-                    status = VisitStatus.CONFIRMED,
-                    type = VisitType.ON_SITE,
-                    scheduledAt = Date(VisitFixtures.NOW),
-                ),
-            ),
-        ).whenever(visitClient).coBrokerage()
-        doReturn(listOf(VisitFixtures.listingSummary().copy(id = 501)))
-            .whenever(listingClient).searchOwnByIds(listOf(501L), AGENT.id)
-        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
+        stubCoBrokerageVisit()
 
         val page = render(get("/"))
         val sections = page.select("main .section-list > section.section")
@@ -1949,7 +1952,11 @@ class HomeTemplateTest {
 
     @Test
     fun `AC4 - the home sections have no intro paragraph under their headings`() {
-        val text = render(get("/")).text().replace('\u00A0', ' ')
+        stubCoBrokerageVisit()
+
+        val page = render(get("/"))
+        assertNotNull(page.selectFirst("[data-co-brokerage-visits]"))
+        val text = page.text().replace('\u00A0', ' ')
 
         listOf(
             "Mandat exclusif : acceptez ou refusez avant la fin du délai.",

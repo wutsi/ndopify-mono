@@ -293,7 +293,9 @@ class PerformanceTemplateTest {
         assertEquals("0\u00A0FCFA", total.wholeText())
 
         val sale = page.selectFirst("#performance-SALE-card")!!
-        assertEquals("Aucune activité", sale.selectFirst("p")?.text())
+        val emptySale = sale.selectFirst("p")!!
+        assertEquals("Aucune activité", emptySale.text())
+        assertTrue(emptySale.hasClass("section-empty"))
         assertNull(sale.selectFirst("dd.performance-total"))
         assertFalse(sale.text().contains("Total des"))
     }

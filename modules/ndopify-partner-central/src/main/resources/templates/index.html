@@ -235,7 +235,8 @@
                  Reçues carries only ended outcomes that reached the listing's agent (owner-stage expiry, owner refusal,
                  competing closure, ended accepted deal); buyer refusal, withdrawal and buyer-stage expiry stay in
                  Envoyées; own inventory appears once in Envoyées. "liveOfferCount" counts every card shown.
-                 #743: the section has no intro paragraph; "endedDays" still bounds the ended offers' grace window. */-->
+                 #743: the section has no intro paragraph; "endedDays" still bounds the ended mandates and visits
+                 window, while offers follow the server's window. */-->
             <section class="section" aria-labelledby="home-offers-title" data-home-offers-section
                      th:if="${offers != null and (offers.unavailable or !offers.empty)}">
                 <h2 id="home-offers-title">Offres</h2>
