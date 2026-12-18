@@ -9,6 +9,7 @@ import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
@@ -177,18 +178,21 @@ object MandateViews {
         )
     }
 
-    /** The accepted offer that parked the mandate, when the page's offer thread carries it; null otherwise. */
+    /**
+     * The accepted offer that parked the mandate, when the page's offer thread carries it; null otherwise. Its link
+     * carries the mandate origin: *proposals-title* on a listing, *matches-title* on a search (#765).
+     */
     private fun underOffer(
         mandate: Mandate,
         acceptedOffer: OfferSummary?,
         formatter: TenantFormatter,
     ): UnderOfferView? {
         if (mandate.status != MandateStatus.UNDER_OFFER || acceptedOffer == null) return null
-        val href = if (mandate.mandateType == MandateType.LISTING) {
-            "/mandates/${mandate.id}/offers-received/${acceptedOffer.id}"
-        } else {
-            "/offers/${acceptedOffer.id}"
-        }
+        val listing = mandate.mandateType == MandateType.LISTING
+        val href = OriginRules.withBack(
+            if (listing) "/mandates/${mandate.id}/offers-received/${acceptedOffer.id}" else "/offers/${acceptedOffer.id}",
+            OriginRules.mandate(mandate.id, if (listing) "proposals-title" else "matches-title"),
+        )
         return UnderOfferView(
             offerId = acceptedOffer.id,
             number = acceptedOffer.number,

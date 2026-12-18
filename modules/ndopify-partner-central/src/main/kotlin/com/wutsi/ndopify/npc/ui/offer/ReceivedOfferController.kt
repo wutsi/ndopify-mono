@@ -13,6 +13,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
@@ -43,6 +44,10 @@ import org.springframework.web.client.RestClientException
  * (`?relay=1` is ignored, the relay route is gone) — the owner decides from his e-mail; a refusal relayed before
  * still reads as relayed. B never accepts for the owner and never edits the terms; an admin reads, and the page
  * offers him no action.
+ *
+ * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the listing
+ * mandate's Offres reçues thread; anything else falls back to `/mandates/{id}#offers-title`, `← Offres reçues`), and
+ * the transmit action keeps that origin in its redirect. Unknown / denied / unavailable views have no top back link.
  */
 @Controller
 class ReceivedOfferController(
@@ -79,14 +84,16 @@ class ReceivedOfferController(
         @PathVariable id: String,
         @PathVariable offerId: String,
         @RequestParam(required = false) outcome: String?,
+        @RequestParam(required = false) back: String?,
         model: Model,
-    ): String = showPage(id, offerId, outcome, model)
+    ): String = showPage(id, offerId, outcome, model, back)
 
     private fun showPage(
         id: String,
         offerId: String,
         outcome: String?,
         model: Model,
+        back: String? = null,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
@@ -129,10 +136,16 @@ class ReceivedOfferController(
             buyerAgent = agentView(offer.buyerAgentId),
             agentId = agent.id,
         )
+        val origin = OriginRules.of(back)
+        val backUrl = origin?.url ?: BACK.format(mandate.id)
+        val backLabel = if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else OriginRules.OFFRES_RECUES
         model.addAttribute("listingMandateId", mandate.id)
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("received", view)
-        model.addAttribute("back", BACK.format(mandate.id))
+        model.addAttribute("back", backUrl)
+        model.addAttribute("backLabel", backLabel)
+        model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
+        model.addAttribute("backQuery", OriginRules.suffix(origin?.url, '&'))
         model.addAttribute("outcomeTitle", outcomeTitle(outcome))
         model.addAttribute("outcomeText", outcomeText(outcome))
         model.addAttribute("outcomeStyle", outcomeStyle(outcome))
@@ -145,23 +158,25 @@ class ReceivedOfferController(
         @PathVariable id: String,
         @PathVariable offerId: String,
         @RequestParam(required = false) version: String?,
+        @RequestParam(required = false) back: String?,
     ): String {
         currentAgent.get() ?: throw SignInRequiredException()
         val mandateId = id.toLongOrNull() ?: return "redirect:/"
         val offer = offerId.toLongOrNull() ?: return "redirect:/mandates/$mandateId"
+        val origin = OriginRules.of(back)?.url
         return try {
             offerClient.transmit(offer, version?.trim()?.toLongOrNull() ?: -1)
-            "redirect:/mandates/$mandateId/offers-received/$offer?outcome=$TRANSMITTED"
+            back(mandateId, offer, TRANSMITTED, origin)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offer not transmitted: ${ex.statusCode} ${errorCode(ex)}")
             when (ex.statusCode.value()) {
-                403, 404 -> back(mandateId, offer)
-                409 -> back(mandateId, offer, CHANGED)
-                else -> back(mandateId, offer, ERROR)
+                403, 404 -> back(mandateId, offer, originUrl = origin)
+                409 -> back(mandateId, offer, CHANGED, origin)
+                else -> back(mandateId, offer, ERROR, origin)
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offer not transmitted", ex)
-            back(mandateId, offer, ERROR)
+            back(mandateId, offer, ERROR, origin)
         }
     }
 
@@ -188,8 +203,12 @@ class ReceivedOfferController(
             OfferRead.Unavailable
         }
 
-    private fun back(mandateId: Long, offerId: Long, outcome: String? = null): String =
-        "redirect:/mandates/$mandateId/offers-received/$offerId" + (outcome?.let { "?outcome=$it" } ?: "")
+    /** The received-offer page after an action, keeping the validated [originUrl] in its query string. */
+    private fun back(mandateId: Long, offerId: Long, outcome: String? = null, originUrl: String? = null): String =
+        "redirect:" + OriginRules.withBack(
+            "/mandates/$mandateId/offers-received/$offerId" + (outcome?.let { "?outcome=$it" } ?: ""),
+            originUrl,
+        )
 
     private fun denied(model: Model): String {
         model.addAttribute("pageTitle", "Offre non disponible — Ndopify Partner Central")

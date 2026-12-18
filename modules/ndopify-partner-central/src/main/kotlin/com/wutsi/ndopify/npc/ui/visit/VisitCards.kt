@@ -5,6 +5,7 @@ import com.wutsi.ndopify.customer.dto.CustomerSummary
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.refdata.dto.Location
@@ -25,7 +26,8 @@ import java.util.Date
  * visits at or after [endedFrom] form two more groups, newest ended first: the expired requests, labelled with their
  * requested slot, and the completed visits, labelled with their scheduled slot; a null [endedFrom] builds no grace
  * group (the mandate and listing pages). A requested visit past its expiry and a confirmed one past its `+ 4 h`
- * window are dropped even when ndopify-server's job hasn't moved them yet.
+ * window are dropped even when ndopify-server's job hasn't moved them yet. Each card's page link carries [back] as
+ * its encoded origin (`?back=...`), and its agent's profile link returns there too.
  * [listings] and [customers] are secondary: null or a missing entry only leaves that line out.
  */
 object VisitCards {
@@ -64,8 +66,10 @@ object VisitCards {
                 val dayValid = days.any { it.value == requestedDay }
                 val timeValid = times.any { it.first == requestedTime }
                 val listingAgent = coBrokerage(visit, listings)
+                val visitUrl = OriginRules.withBack("/visits/${visit.id}", back)
                 VisitCardView(
                     id = visit.id,
+                    visitUrl = visitUrl,
                     matchId = visit.matchId,
                     customerName = name(customers[visit.customerId]),
                     coBrokerage = listingAgent,
@@ -98,8 +102,10 @@ object VisitCards {
             .map { visit ->
                 val label = whenLabel(visit, today, tenant, formatter)
                 val listingAgent = coBrokerage(visit, listings)
+                val visitUrl = OriginRules.withBack("/visits/${visit.id}", back)
                 VisitCardView(
                     id = visit.id,
+                    visitUrl = visitUrl,
                     matchId = visit.matchId,
                     customerName = name(customers[visit.customerId]),
                     coBrokerage = listingAgent,
@@ -200,8 +206,10 @@ object VisitCards {
     ): VisitCardView {
         val tag = VisitRules.tag(panel)
         val listingAgent = coBrokerage(visit, listings)
+        val visitUrl = OriginRules.withBack("/visits/${visit.id}", back)
         return VisitCardView(
             id = visit.id,
+            visitUrl = visitUrl,
             matchId = visit.matchId,
             customerName = name(customers[visit.customerId]),
             coBrokerage = listingAgent,

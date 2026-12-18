@@ -512,4 +512,31 @@ class VisitCardsTest {
         assertEquals("Clarisse Mbarga", card.agent?.name)
         assertEquals("/agent?id=30&back=/%23visits-title", card.agent?.profileUrl)
     }
+
+    @Test
+    fun `AC1 - a visit card's link returns to its origin`() {
+        val cards = VisitCards.of(
+            listOf(VisitFixtures.summary(requested())),
+            emptyMap(),
+            emptyMap(),
+            LOCATIONS,
+            NOW,
+            TENANT,
+            VisitFixtures.FORMATTER,
+            back = "/mandates/204#matches-title",
+        )
+        assertEquals("/visits/7001?back=/mandates/204%23matches-title", cards.requested.single().visitUrl)
+        assertEquals(
+            "/visits/7001?back=/%23visits-title",
+            VisitCards.of(
+                listOf(VisitFixtures.summary(requested())), emptyMap(), emptyMap(), LOCATIONS, NOW, TENANT,
+                VisitFixtures.FORMATTER, back = "/#visits-title",
+            ).requested.single().visitUrl,
+        )
+        assertEquals(
+            "/visits/7001",
+            VisitCards.of(listOf(VisitFixtures.summary(requested())), emptyMap(), emptyMap(), LOCATIONS, NOW, TENANT,
+                VisitFixtures.FORMATTER).requested.single().visitUrl,
+        )
+    }
 }

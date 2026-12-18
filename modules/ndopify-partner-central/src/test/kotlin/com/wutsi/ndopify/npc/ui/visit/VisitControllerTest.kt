@@ -700,4 +700,133 @@ class VisitControllerTest {
         assertEquals("/visits/7001", result.response.redirectedUrl)
         assertEquals(VisitController.COMPLETED, outcome(result))
     }
+
+    @Test
+    fun `AC1 - the visit page opened from a mandate returns to that mandate`() {
+        val result = mvc.perform(get("/visits/7001").param("back", "/mandates/204#matches-title")).andReturn()
+
+        assertEquals("/mandates/204#matches-title", model(result)["back"])
+        assertEquals("← Mandat", model(result)["backLabel"])
+    }
+
+    @Test
+    fun `AC1 - the visit page opened from the home returns to the home visits section`() {
+        val home = mvc.perform(get("/visits/7001").param("back", "/#visits-title")).andReturn()
+        assertEquals("/#visits-title", model(home)["back"])
+        assertEquals("← Accueil", model(home)["backLabel"])
+
+        val absent = mvc.perform(get("/visits/7001")).andReturn()
+        assertEquals("/#visits-title", model(absent)["back"])
+        assertEquals("← Accueil", model(absent)["backLabel"])
+    }
+
+    @Test
+    fun `AC7 - an invalid visit origin falls back to the home visits section`() {
+        listOf(
+            "https://evil.example/x",
+            "javascript:alert(1)",
+            "//evil",
+            "/listings/501",
+            "/mandates/abc",
+        ).forEach { back ->
+            val result = mvc.perform(get("/visits/7001").param("back", back)).andReturn()
+
+            assertEquals("/#visits-title", model(result)["back"], back)
+            assertEquals("← Accueil", model(result)["backLabel"], back)
+        }
+    }
+
+    @Test
+    fun `AC4 - the visit actions keep the origin they were opened from`() {
+        val back = "/mandates/204#matches-title"
+        val expected = "/visits/7001?back=/mandates/204%23matches-title"
+
+        var result = mvc.perform(post("/visits/7001/cancel").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.REFUSED, outcome(result))
+
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+        result = mvc.perform(post("/visits/7001/cancel").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CANCELLED, outcome(result))
+
+        doReturn(window()).whenever(visitClient).get(7001)
+        result = mvc.perform(post("/visits/7001/check-in").param("code", "4827").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CHECKED_IN, outcome(result))
+
+        result = mvc.perform(
+            post("/visits/7001/no-show").param("reason", "CUSTOMER_ABSENT").param("back", back),
+        ).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.NO_SHOW, outcome(result))
+
+        doReturn(checkedIn().copy(checkedInAt = Date(VisitFixtures.NOW - 20 * 60_000))).whenever(visitClient).get(7001)
+        result = mvc.perform(
+            post("/visits/7001/check-out").param("comment", "Client intéressé.").param("back", back),
+        ).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.COMPLETED, outcome(result))
+    }
+
+    @Test
+    fun `AC4 - a wrong or locked check-in keeps the origin`() {
+        val back = "/mandates/204#matches-title"
+        val expected = "/visits/7001?back=/mandates/204%23matches-title"
+        doReturn(window()).whenever(visitClient).get(7001)
+
+        doThrow(error(HttpStatus.CONFLICT, "VISIT_CODE_INVALID")).whenever(visitClient).checkIn(eq(7001), any())
+        var result = mvc.perform(post("/visits/7001/check-in").param("code", "0000").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CODE_INVALID, outcome(result))
+
+        doThrow(error(HttpStatus.CONFLICT, "VISIT_CODE_LOCKED")).whenever(visitClient).checkIn(eq(7001), any())
+        result = mvc.perform(post("/visits/7001/check-in").param("code", "4827").param("back", back)).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CODE_LOCKED, outcome(result))
+
+        val session = MockHttpSession()
+        session.setAttribute(VisitController.SESSION_CODE_LOCKED + 7001L, true)
+        result = mvc.perform(
+            post("/visits/7001/check-in").param("code", "4827").param("back", back).session(session),
+        ).andReturn()
+        assertEquals(expected, result.response.redirectedUrl)
+        assertEquals(VisitController.CODE_LOCKED, outcome(result))
+    }
+
+    @Test
+    fun `AC4 - the visit page keeps the origin on its close confirmation`() {
+        val result = mvc.perform(
+            get("/visits/7001").param("close", "refuse").param("back", "/mandates/204#matches-title"),
+        ).andReturn()
+
+        assertEquals(VisitController.CLOSE_REFUSE, model(result)[VisitController.CLOSE])
+        assertEquals("/mandates/204#matches-title", model(result)["back"])
+        assertEquals("← Mandat", model(result)["backLabel"])
+    }
+
+    @Test
+    fun `AC4 - a failed schedule from the visit page keeps the origin`() {
+        val result = mvc.perform(
+            post("/visits/7001/schedule")
+                .param("date", "x").param("time", "10:30").param("type", "ON_SITE")
+                .param("back", "/mandates/204#matches-title"),
+        ).andReturn()
+
+        assertEquals("/visits/7001?back=/mandates/204%23matches-title", result.response.redirectedUrl)
+        assertEquals(VisitController.INVALID_SLOT, outcome(result))
+        verify(visitClient, never()).schedule(any(), any())
+    }
+
+    @Test
+    fun `AC4 - the successful confirmation from the visit page still lands on the mandate without a back`() {
+        val result = mvc.perform(
+            post("/visits/7001/schedule")
+                .param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE")
+                .param("back", "/mandates/204#matches-title"),
+        ).andReturn()
+
+        assertEquals("/mandates/204", result.response.redirectedUrl)
+        assertEquals("confirmed", result.flashMap["visitOutcome"])
+    }
 }
