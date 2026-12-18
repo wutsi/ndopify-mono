@@ -7,6 +7,7 @@ import com.wutsi.ndopify.platform.telegram.TelegramHealthIndicator
 import com.wutsi.ndopify.platform.telegram.TelegramPollingTransport
 import com.wutsi.ndopify.platform.telegram.TelegramUpdateHandler
 import com.wutsi.ndopify.platform.telegram.TelegramWebhookTransport
+import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.util.http.Http
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -37,6 +38,11 @@ class TelegramConfiguration(
     private val objectMapper: JsonMapper,
     private val httpClientSettings: HttpClientSettings,
 ) {
+    companion object {
+        /** The bot menu published at startup; only `/ajouter` is registered in this slice. */
+        val MENU_COMMANDS: List<TelegramBotCommand> = listOf(TelegramBotCommand("ajouter", "Ajouter un bien"))
+    }
+
     @Bean
     fun telegramClient(): TelegramClient = TelegramClient(token, telegramHttp())
 
@@ -44,8 +50,8 @@ class TelegramConfiguration(
     fun telegramUpdateHandler(
         client: TelegramClient,
         commands: List<TelegramCommand>,
-        callbackHandler: TelegramCallbackHandler,
-    ): TelegramUpdateHandler = TelegramUpdateHandler(client, commands, callbackHandler)
+        callbackHandlers: List<TelegramCallbackHandler>,
+    ): TelegramUpdateHandler = TelegramUpdateHandler(client, commands, callbackHandlers)
 
     @Bean
     fun telegramPollingTransport(
@@ -56,11 +62,12 @@ class TelegramConfiguration(
         handler,
         pollingEnabled && transport == "polling",
         pollingTimeoutSeconds,
+        MENU_COMMANDS,
     )
 
     @Bean
     fun telegramWebhookTransport(client: TelegramClient): TelegramWebhookTransport =
-        TelegramWebhookTransport(client, transport, webhookUrl, webhookSecret)
+        TelegramWebhookTransport(client, transport, webhookUrl, webhookSecret, MENU_COMMANDS)
 
     /**
      * The `telegram` health indicator is a plain `HealthIndicator` bean: Spring Boot registers every such bean in the

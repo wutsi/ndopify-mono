@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/home.css?v=20261218a">
     <link rel="stylesheet" href="../assets/css/offers.css?v=20261218a">
-    <script src="../assets/js/partner-central.js?v=20261205c" defer></script>
+    <script src="../assets/js/partner-central.js?v=20261218b" defer></script>
 </head>
 <!--
     The offer page, agent B (#516): the offer received on the listing's mandate — ported from the approved
@@ -41,6 +41,11 @@
     the terms, L'annonce always renders (unavailable sentence when the listing can't be read), a closed-by-
     acceptance keeps its parties between the panel and L'annonce, and there is no Signature section nor relayed
     refusal. The dates list keeps only the offer's own dates.
+    #779: on an ended LISTING mandate (CLOSED, or CANCELLED approved before cancellation) the page is consult-only:
+    no Transmettre au propriétaire action, every state panel reworded in the past/neutral, the with-owner deadline
+    row reads Échéance de réponse, and the approved state's link reads Voir l'annonce. The active (APPROVED /
+    UNDER_OFFER) page keeps its copy and action unchanged. PROTOTYPE switches: ?mandate= (denied view for another
+    mandate or a mandate cancelled before approval, e.g. 320), ?listing=unavailable (L'annonce unavailable sentence).
 -->
 <body data-page="offer-received">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -114,6 +119,7 @@
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-received-state-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-received-state-icon="info" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-received-state-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-received-state-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     </div>
                     <div class="offer-state__content">
                         <h2 class="mandate-panel__title" id="received-state-title" data-received-state-title>Offre à

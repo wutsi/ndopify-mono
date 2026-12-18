@@ -1,0 +1,81 @@
+package com.wutsi.ndopify.onboarding.server.telegram
+
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.platform.telegram.TelegramOutgoing
+import com.wutsi.ndopify.platform.telegram.TelegramReply
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+class TelegramOnboardingMappingTest {
+    @Test
+    fun `AC9 - mapping encodes semantic actions with onb prefix and keeps URL buttons`() {
+        val reply = ChatReply.of(
+            ChatMessage(
+                text = "Quel type de bien ?",
+                buttons = listOf(
+                    ChatButton("Maison", action = OnboardingActions.type(PropertyType.HOUSE)),
+                    ChatButton("Voir le mandat", url = "https://npc.example/mandates/10"),
+                ),
+            ),
+            ChatMessage(text = "Confirmez-vous ?", buttons = listOf(ChatButton("Confirmer", action = OnboardingActions.CONFIRM))),
+        )
+
+        val mapped = TelegramOnboardingMapping.toReply(reply)
+
+        assertEquals(
+            TelegramReply(
+                listOf(
+                    TelegramOutgoing(
+                        "Quel type de bien ?",
+                        listOf(
+                            TelegramButton("Maison", callbackData = "onb:type:HOUSE"),
+                            TelegramButton("Voir le mandat", url = "https://npc.example/mandates/10"),
+                        ),
+                    ),
+                    TelegramOutgoing(
+                        "Confirmez-vous ?",
+                        listOf(TelegramButton("Confirmer", callbackData = "onb:confirm")),
+                    ),
+                ),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `AC9 - an action whose callback data exceeds 64 UTF-8 bytes is rejected`() {
+        val tooLong = "x".repeat(61) // 4 bytes of prefix + 61 = 65 bytes
+        val atLimit = "x".repeat(60) // 64 bytes exactly
+
+        assertFailsWith<IllegalArgumentException> { TelegramOnboardingMapping.encodeAction(tooLong) }
+        assertEquals("onb:${"x".repeat(60)}", TelegramOnboardingMapping.encodeAction(atLimit))
+
+        val forged = ChatReply.one(
+            ChatMessage(
+                "Forgé",
+                buttons = listOf(ChatButton("Forgé", action = "é".repeat(31))), // 4 + 62 bytes
+            ),
+        )
+        assertFailsWith<IllegalArgumentException> { TelegramOnboardingMapping.toReply(forged) }
+    }
+
+    @Test
+    fun `AC9 - parseAction strips the onb prefix and rejects foreign or empty data`() {
+        assertEquals("confirm", TelegramOnboardingMapping.parseAction("onb:confirm"))
+        assertEquals("type:HOUSE", TelegramOnboardingMapping.parseAction("onb:type:HOUSE"))
+        assertEquals("confirm", TelegramOnboardingMapping.parseAction(TelegramOnboardingMapping.encodeAction("confirm")))
+
+        assertNull(TelegramOnboardingMapping.parseAction(null))
+        assertNull(TelegramOnboardingMapping.parseAction(""))
+        assertNull(TelegramOnboardingMapping.parseAction("onb:"))
+        assertNull(TelegramOnboardingMapping.parseAction("accept:99"))
+        assertNull(TelegramOnboardingMapping.parseAction("ONB:confirm"))
+    }
+}

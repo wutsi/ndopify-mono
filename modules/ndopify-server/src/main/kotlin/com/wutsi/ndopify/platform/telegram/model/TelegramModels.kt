@@ -24,6 +24,12 @@ data class TelegramCallbackQuery(
     @get:JsonProperty("message") val message: TelegramMessage? = null,
 )
 
+/** A bot menu entry: [command] is the slash command without its slash, [description] its menu label. */
+data class TelegramBotCommand(
+    val command: String,
+    val description: String,
+)
+
 /** An inline keyboard button: either a callback ([callbackData]) or a link ([url]), never both. */
 data class TelegramButton(
     @get:JsonProperty("text") val text: String,
@@ -37,8 +43,10 @@ data class TelegramMessage(
     @get:JsonProperty("text") val text: String? = null,
 )
 
+/** [type] is Telegram's chat kind: `private`, `group`, `supergroup` or `channel`; older payloads default to private. */
 data class TelegramChat(
     @get:JsonProperty("id") val id: Long = 0,
+    @get:JsonProperty("type") val type: String = "private",
 )
 
 data class TelegramUser(

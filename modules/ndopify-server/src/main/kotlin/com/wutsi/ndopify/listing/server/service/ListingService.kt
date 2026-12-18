@@ -40,7 +40,10 @@ import java.time.Clock
 import java.time.LocalDate
 import java.util.Date
 
-/** The changes are checked by [ListingAccessService] (the reads by `ListingEndpoints`): an admin, or the agent. */
+/**
+ * The changes are checked by [ListingAccessService] (the reads by `ListingEndpoints`): an admin, or the agent.
+ * [createForOnboarded] is system-internal and checks no caller access.
+ */
 @Service
 class ListingService(
     private val dao: ListingRepository,
@@ -177,6 +180,20 @@ class ListingService(
     fun create(request: CreateListingRequest): ListingEntity {
         val mandate = mandateService.findById(request.mandateId)
         accessService.ensureCanCreate(mandate)
+        return createDraft(mandate, bathrooms = null)
+    }
+
+    /**
+     * Creates the DRAFT listing of a mandate its agent onboarded over Telegram, with the bathrooms the agent gave.
+     * System-internal: the onboarding already authorized it, so no [ListingAccessService] check. 409
+     * MANDATE_NOT_ASSIGNED for a mandate without agent, 409 LISTING_ALREADY_EXISTS if it already has one.
+     */
+    @Transactional
+    fun createForOnboarded(mandate: MandateEntity, bathrooms: Int?): ListingEntity {
+        return createDraft(mandate, bathrooms)
+    }
+
+    private fun createDraft(mandate: MandateEntity, bathrooms: Int?): ListingEntity {
         val agentId = mandate.agentId
             ?: throw ConflictException(Error(ErrorCode.MANDATE_NOT_ASSIGNED))
         if (dao.existsByMandate(mandate)) {
@@ -197,6 +214,7 @@ class ListingService(
                 propertyType = mandate.propertyType,
                 furnitureType = mandate.furnitureType,
                 rooms = count(mandate.rooms),
+                bathrooms = bathrooms,
                 parkings = count(mandate.parkings),
                 area = mandate.area,
                 levels = mandate.levels,

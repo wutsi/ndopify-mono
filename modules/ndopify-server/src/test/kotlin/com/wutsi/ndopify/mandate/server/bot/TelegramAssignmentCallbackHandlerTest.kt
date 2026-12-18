@@ -39,6 +39,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TelegramAssignmentCallbackHandlerTest {
     companion object {
@@ -94,6 +95,20 @@ class TelegramAssignmentCallbackHandlerTest {
         logger.detachAppender(appender)
         logger.level = previousLevel
         TenantContext.remove()
+    }
+
+    @Test
+    fun `handles the accept and decline callbacks`() {
+        assertTrue(handler.handles("accept:99"))
+        assertTrue(handler.handles("decline:99"))
+    }
+
+    @Test
+    fun `does not handle unknown or malformed data`() {
+        assertFalse(handler.handles("open:99"))
+        assertFalse(handler.handles("accept:abc"))
+        assertFalse(handler.handles(""))
+        assertFalse(handler.handles(null))
     }
 
     @Test
