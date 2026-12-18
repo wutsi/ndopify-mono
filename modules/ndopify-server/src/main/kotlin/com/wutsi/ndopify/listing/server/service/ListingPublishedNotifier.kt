@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service
  * otherwise.
  *
  * The e-mail is also the fallback of a failed Telegram text send (a blocked bot, a deleted chat, Telegram down), so
- * that a publication is never lost. A failed photo is already handled inside the botlet, which still sends the text.
+ * that a publication is never lost. The publication sender handles a failed photo by still sending the text.
  * The failure is logged without the bot token nor the Telegram URL.
  */
 @Service

@@ -21,7 +21,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class ListingPublishedBotletTest {
     private val tenantService = mock<TenantService>()
@@ -61,8 +60,7 @@ class ListingPublishedBotletTest {
         party = PartyEntity(id = 200L, firstName = "Kim", lastName = "Possible"),
     )
 
-    private val caption =
-        "🏠 Votre annonce est publiée : Appartement à louer, 3 chambres - 150K/mois"
+    private val caption = "🏠 Votre annonce est publiée\nAppartement à louer, 3 chambres - 150K/mois"
     private val button = TelegramButton(
         "Voir l'annonce",
         url = "https://www.ndopify.com/yaounde/bastos/listing/1/appartement-a-louer-3-chambres-yaounde-bastos",
@@ -76,7 +74,7 @@ class ListingPublishedBotletTest {
     }
 
     @Test
-    fun `the message is sent with the listing and its button`() {
+    fun `AC3 - the publication sends the event line then the property line with its button`() {
         botlet.send(listing, customer, agent, 1000L)
 
         verify(sender).send(1000L, listing, caption, listOf(button))
@@ -99,7 +97,7 @@ class ListingPublishedBotletTest {
 
         verify(sender).send(eq(1000L), any(), text.capture(), any())
         assertEquals(
-            "🏠 Votre annonce est publiée : Bien à louer, Yaounde (Bastos) - 150K/mois",
+            "🏠 Votre annonce est publiée\nBien à louer, Yaounde (Bastos) - 150K/mois",
             text.firstValue,
         )
     }
@@ -121,7 +119,7 @@ class ListingPublishedBotletTest {
         botlet.send(listing.copy(price = -1), customer, agent, 1000L)
 
         verify(sender).send(eq(1000L), any(), text.capture(), any())
-        assertEquals("🏠 Votre annonce est publiée : Appartement à louer, 3 chambres", text.firstValue)
+        assertEquals("🏠 Votre annonce est publiée\nAppartement à louer, 3 chambres", text.firstValue)
         assertFalse(text.firstValue.contains(" - "))
     }
 
@@ -132,6 +130,7 @@ class ListingPublishedBotletTest {
         botlet.send(listing, customer, agent, 1000L)
 
         verify(sender).send(eq(1000L), any(), text.capture(), any())
-        assertTrue(text.firstValue.startsWith("🏠 "))
+        assertEquals("🏠 Votre annonce est publiée", text.firstValue.lines()[0])
+        assertEquals(2, text.firstValue.lines().size)
     }
 }

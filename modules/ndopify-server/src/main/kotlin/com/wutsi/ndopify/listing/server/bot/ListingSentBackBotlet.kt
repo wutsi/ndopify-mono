@@ -10,10 +10,12 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Tells the agent of a listing sent back to DRAFT for correction, over Telegram: the generic wording of
- * [ListingSentBackCopy], the property's label, and a `Corriger l'annonce` button to its Partner Central page.
+ * Tells the agent of a listing sent back to DRAFT for correction, over Telegram: the event line from
+ * [ListingSentBackCopy], the property line `n° {id} — {place}`, the next step, and a `Corriger l'annonce` button to
+ * its Partner Central page.
  *
- * The recipient is the agent's chat, from #135's link (`AgentTelegramService.chatId`), never its e-mail.
+ * The message is plain text through [TelegramClient], never the listing photo. The recipient is the agent's chat,
+ * from #135's link (`AgentTelegramService.chatId`), never its e-mail.
  */
 @Service
 class ListingSentBackBotlet(
@@ -34,10 +36,8 @@ class ListingSentBackBotlet(
             ?.ifBlank { null }
 
         val lines = listOf(
-            "${ListingSentBackCopy.HEADLINE} " +
-                "${ListingSentBackCopy.property(listing.id!!, city, neighbourhood)} " +
-                ListingSentBackCopy.STATUS,
-            "",
+            "${ListingSentBackCopy.HEADLINE} ${ListingSentBackCopy.STATUS}",
+            ListingSentBackCopy.property(listing.id!!, city, neighbourhood),
             ListingSentBackCopy.NEXT_STEP,
         )
         val buttons = ListingUrls.fixUrl(tenant, listing)

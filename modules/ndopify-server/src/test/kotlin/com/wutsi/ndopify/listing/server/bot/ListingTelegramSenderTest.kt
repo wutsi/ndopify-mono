@@ -58,7 +58,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a cover is uploaded as the photo with the text and the buttons`() {
+    fun `AC2 - a cover is uploaded as the photo with the text and the buttons`() {
         sender.send(1000L, listing, "Nice apartment, 2 chambres", buttons)
 
         verify(client).sendPhoto(
@@ -73,7 +73,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `no cover sends the text`() {
+    fun `AC2 - no cover sends the text`() {
         doReturn(null).whenever(listingImageService).cover(listing)
 
         sender.send(1000L, listing, "Nice apartment, 2 chambres", buttons)
@@ -83,7 +83,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a text over 1024 characters is sent as text without reading the image`() {
+    fun `AC2 - a text over 1024 characters is sent as text without reading the image`() {
         val text = "x".repeat(1025)
 
         sender.send(1000L, listing, text, buttons)
@@ -93,7 +93,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a text of exactly 1024 characters fits the caption`() {
+    fun `AC2 - a text of exactly 1024 characters fits the caption`() {
         val text = "x".repeat(1024)
 
         sender.send(1000L, listing, text, buttons)
@@ -102,7 +102,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a storage failure sends the text`() {
+    fun `AC2 - a storage failure sends the text`() {
         doThrow(IllegalStateException("no such object")).whenever(storage).get(eq("listings/101/7.jpg"), any())
 
         sender.send(1000L, listing, "Nice apartment, 2 chambres")
@@ -111,7 +111,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a refused photo sends the text`() {
+    fun `AC2 - a refused photo sends the text`() {
         doThrow(TelegramException("wrong file identifier/HTTP URL specified"))
             .whenever(client).sendPhoto(any(), any(), any(), any(), any(), any())
 
@@ -121,7 +121,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a refused text still throws`() {
+    fun `AC2 - a refused text still throws`() {
         doReturn(null).whenever(listingImageService).cover(listing)
         doThrow(TelegramException("Forbidden: bot was blocked by the user"))
             .whenever(client).sendMessage(any(), any(), any())
@@ -132,7 +132,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a resized cover is given to Telegram as a URL`() {
+    fun `AC2 - a resized cover is given to Telegram as a URL`() {
         val resized = "https://ik.imagekit.io/key/tr:w-1280,h-1280,f-jpg,c-at_max,q-80/7.jpg"
         doReturn(resized).whenever(imageService).transform(eq(cover.url), any())
 
@@ -145,7 +145,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a refused resized cover sends the text without reading the storage`() {
+    fun `AC2 - a refused resized cover sends the text without reading the storage`() {
         val resized = "https://ik.imagekit.io/key/tr:w-1280,h-1280,f-jpg,c-at_max,q-80/7.jpg"
         doReturn(resized).whenever(imageService).transform(eq(cover.url), any())
         doThrow(TelegramException("wrong file identifier/HTTP URL specified"))
@@ -158,7 +158,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `a failed resize sends the text without reading the storage`() {
+    fun `AC2 - a failed resize sends the text without reading the storage`() {
         doThrow(IllegalStateException("bad origin")).whenever(imageService).transform(eq(cover.url), any())
 
         sender.send(1000L, listing, "Nice apartment, 2 chambres")
@@ -168,7 +168,7 @@ class ListingTelegramSenderTest {
     }
 
     @Test
-    fun `the photo transformation fits 1280 by 1280 as a JPEG at quality 80`() {
+    fun `AC2 - the photo transformation fits 1280 by 1280 as a JPEG at quality 80`() {
         assertEquals(
             Transformation(
                 dimension = Dimension(1280, 1280),
