@@ -725,6 +725,28 @@ class MatchServiceTest {
     }
 
     @Test
+    fun `AC1 - acceptInterest records when the customer liked the listing`() {
+        givenInterest(score(0.9), null)
+
+        service.acceptInterest(MANDATE_ID, LISTING_ID)
+
+        val saved = argumentCaptor<MatchEntity>()
+        verify(matchDao).save(saved.capture())
+        assertEquals(Date(clock.millis()), saved.firstValue.interestAt)
+    }
+
+    @Test
+    fun `AC1 - proposeInterest does not mark an accepted like`() {
+        givenInterest(score(0.9), null)
+
+        service.proposeInterest(MANDATE_ID, LISTING_ID)
+
+        val saved = argumentCaptor<MatchEntity>()
+        verify(matchDao).save(saved.capture())
+        assertNull(saved.firstValue.interestAt)
+    }
+
+    @Test
     fun `acceptInterest reopens an ACTIVE match`() {
         givenInterest(score(0.9), MatchEntity(id = 9L, mandate = search, listing = listing1, status = MatchStatus.ACTIVE))
 
@@ -735,6 +757,7 @@ class MatchServiceTest {
         verify(matchDao).save(captor.capture())
         assertEquals(MatchStatus.ACCEPTED, captor.firstValue.status)
         assertNotNull(captor.firstValue.answeredAt)
+        assertEquals(Date(clock.millis()), captor.firstValue.interestAt)
     }
 
     @Test
