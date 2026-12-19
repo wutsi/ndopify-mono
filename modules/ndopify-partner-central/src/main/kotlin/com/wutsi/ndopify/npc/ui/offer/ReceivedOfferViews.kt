@@ -7,6 +7,7 @@ import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
@@ -23,10 +24,11 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * now. The owner's answer adds its date, its reason and its *Précisions*; the dates list keeps the handoff, the
  * owner's decision, the refusal and the close. B follows the owner's answer and transmits a fallback offer (one
  * still with the listing's agent because the automatic hand-off failed); he never accepts for him and never edits
- * (an admin only reads). The thread keeps the received offers newest first, names the buyer, and leaves the next
- * action to each match card's offer ([byMatch]). [section] null is *unavailable*, never an empty thread. Both a card's
- * and a thread row's link carry the listing mandate origin as `back` (#765): *proposals-title* from [byMatch], *Offres
- * reçues*' *offers-title* from [section].
+ * (an admin only reads). An ended listing mandate's page (`readOnly`, #779) is consult-only: it keeps its past/neutral
+ * tags and never offers the transmission, while the active page is unchanged. The thread keeps the received offers
+ * newest first, names the buyer, and leaves the next action to each match card's offer ([byMatch]). [section] null is
+ * *unavailable*, never an empty thread. Both a card's and a thread row's link carry the listing mandate origin as
+ * `back` (#765): *proposals-title* from [byMatch], *Offres reçues*' *offers-title* from [section].
  */
 object ReceivedOfferViews {
     fun of(
@@ -38,6 +40,7 @@ object ReceivedOfferViews {
         sellerAgent: AgentCardView? = null,
         buyerAgent: AgentCardView? = null,
         agentId: Long = -1,
+        readOnly: Boolean = false,
     ): ReceivedOfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val buyer = offer.signatures.filter { it.role == OfferSignatureRole.BUYER }
@@ -53,7 +56,7 @@ object ReceivedOfferViews {
         return ReceivedOfferView(
             id = offer.id,
             number = offer.number,
-            tag = tag(offer.status, closed, fellThrough),
+            tag = tag(offer.status, closed, fellThrough, readOnly),
             state = when {
                 fellThrough -> "sans-suite"
                 closed -> "closed"
@@ -82,7 +85,8 @@ object ReceivedOfferViews {
             closeReasonLabel = closeReasonLabel(offer.closeReason),
             fallThroughReasonLabel = if (fellThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
             fallThroughComment = if (fellThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
-            transmittable = actor && offer.status == OfferStatus.WITH_AGENT,
+            transmittable = actor && !readOnly && offer.status == OfferStatus.WITH_AGENT,
+            readOnly = readOnly,
         )
     }
 
@@ -199,15 +203,20 @@ object ReceivedOfferViews {
     /**
      * B's badge ([OfferRules.receivedTag]): an offer with the listing's agent is B's next move (*À transmettre*,
      * warning), where A's thread reads *Chez l'agent du bien* (info); a closed deal reads *Clôturée* `success`
-     * and a fallen-through one *Annulée* `error` (#629).
+     * and a fallen-through one *Annulée* `error` (#629). On an ended mandate's read-only page (#779) a
+     * `WITH_AGENT` offer reads *Non transmise* (neutral) and a `WITH_OWNER` one *Transmise* (info); every other
+     * state keeps its label.
      */
     private fun tag(
         status: OfferStatus,
         closed: Boolean = false,
         fallThrough: Boolean = false,
-    ): com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag = when {
+        readOnly: Boolean = false,
+    ): MandateRules.Tag = when {
         fallThrough -> OfferRules.tag(status, forListing = true, fallThrough = true)
         closed -> OfferRules.tag(status, forListing = true, closed = true)
+        readOnly && status == OfferStatus.WITH_AGENT -> MandateRules.Tag("Non transmise", "neutral")
+        readOnly && status == OfferStatus.WITH_OWNER -> MandateRules.Tag("Transmise", "info")
         else -> OfferRules.receivedTag(status)
     }
 
