@@ -1,39 +1,66 @@
 #!/usr/bin/env bash
-# Starts the demo: the ndopify-demo mock on 127.0.0.1:8090 and one web app against it, then prints one sign-in link
-# per persona of that app:
-#   demo.sh partner-central   Partner Central on http://localhost:8081
-#   demo.sh esignature        the e-signature portal on http://localhost:8083
-# Ctrl-C stops both. See modules/ndopify-demo/README.md.
+# Starts the demo: the ndopify-demo mock on 127.0.0.1:8090 and the web apps of a mode against it, then prints their
+# URLs and the mode's links:
+#   demo.sh partner-central   Partner Central on http://localhost:8081, and one sign-in link per persona
+#   demo.sh esignature        the e-signature portal on http://localhost:8083, its persona's sign-in link and the offer
+#   demo.sh web               the public site on http://localhost:8082 and Partner Central (its public wizards), and
+#                             one URL per public listing of the world, with its state; no account
+# Ctrl-C stops them all. See modules/ndopify-demo/README.md.
 set -euo pipefail
 
 MOCK_PORT=8090
 MOCK_URL="http://127.0.0.1:${MOCK_PORT}"
 
 usage() {
-  echo "Usage: demo.sh partner-central|esignature" >&2
+  echo "Usage: demo.sh partner-central|esignature|web" >&2
   exit 2
 }
 
 [[ $# -eq 1 ]] || usage
 
-# The app table: its label, module (and jar), port, the URL that answers once it has started, its personas, and the
-# extra links to print.
+# The app table: an app's label, module (and jar), port and the URL that answers once it has started.
+app() {
+  case "$1" in
+    partner-central)
+      APP_LABEL="Partner Central"
+      APP_MODULE=ndopify-partner-central
+      APP_PORT=8081
+      APP_READY_URL="http://localhost:8081/"
+      ;;
+    esignature)
+      APP_LABEL="E-signature portal"
+      APP_MODULE=ndopify-esignature
+      APP_PORT=8083
+      APP_READY_URL="http://localhost:8083/actuator/health"
+      ;;
+    web)
+      APP_LABEL="Public site"
+      APP_MODULE=ndopify-web
+      APP_PORT=8082
+      APP_READY_URL="http://localhost:8082/actuator/health"
+      ;;
+  esac
+}
+
+# The mode table: its apps (the first is the one shown first), its personas, its extra links, and whether it prints
+# the public listings.
+PUBLIC_LISTINGS=false
 case "$1" in
   partner-central)
-    APP_LABEL="Partner Central"
-    APP_MODULE=ndopify-partner-central
-    APP_PORT=8081
-    APP_READY_URL="http://localhost:8081/"
+    APPS=(partner-central)
     PERSONAS=(new-agent rejected-agent busy-agent)
     LINKS=()
     ;;
   esignature)
-    APP_LABEL="E-signature portal"
-    APP_MODULE=ndopify-esignature
-    APP_PORT=8083
-    APP_READY_URL="http://localhost:8083/actuator/health"
+    APPS=(esignature)
     PERSONAS=(contract-party)
     LINKS=("Offer: http://localhost:8083/offers/00000000-0000-4000-8000-000000009002")
+    ;;
+  web)
+    APPS=(web partner-central)
+    PERSONAS=()
+    LINKS=()
+    PUBLIC_LISTINGS=true
     ;;
   *)
     usage
@@ -42,19 +69,27 @@ esac
 
 cd "$(dirname "$0")/../.."
 
+PORTS=("$MOCK_PORT")
+MODULES="modules/ndopify-demo"
+for name in "${APPS[@]}"; do
+  app "$name"
+  PORTS+=("$APP_PORT")
+  MODULES="${MODULES},modules/${APP_MODULE}"
+done
+
 if ! command -v lsof >/dev/null 2>&1; then
-  echo "lsof is required to check that ports ${MOCK_PORT} and ${APP_PORT} are free: install it, then run demo.sh again." >&2
+  echo "lsof is required to check that ports ${PORTS[*]} are free: install it, then run demo.sh again." >&2
   exit 1
 fi
 
-for port in "$MOCK_PORT" "$APP_PORT"; do
+for port in "${PORTS[@]}"; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "Port ${port} is in use: stop the process using it, then run demo.sh again." >&2
     exit 1
   fi
 done
 
-if ! mvn -q -Pfast -DskipTests -Dspring-boot.repackage.skip=false -pl "modules/ndopify-demo,modules/${APP_MODULE}" -am install; then
+if ! mvn -q -Pfast -DskipTests -Dspring-boot.repackage.skip=false -pl "$MODULES" -am install; then
   echo "Build failed: see the Maven output above." >&2
   exit 1
 fi
@@ -68,40 +103,51 @@ stop() {
 }
 trap stop EXIT INT TERM
 
-java -jar modules/ndopify-demo/target/ndopify-demo.jar &
-PIDS+=($!)
+# start <label> <ready URL> <seconds> <command...>: starts the command in the background, then waits until the URL
+# answers; stops the demo, naming the label, if it does not within the given seconds.
+start() {
+  local label="$1" url="$2" seconds="$3"
+  shift 3
+  "$@" &
+  PIDS+=($!)
+  for _ in $(seq 1 "$seconds"); do
+    curl -s -o /dev/null "$url" && return 0
+    sleep 1
+  done
+  if ! curl -s -o /dev/null "$url"; then
+    echo "${label} did not start within ${seconds} s: see its output above." >&2
+    exit 1
+  fi
+}
 
-for _ in $(seq 1 60); do
-  curl -sf "${MOCK_URL}/v1/tenants" >/dev/null && break
-  sleep 1
+start "The demo backend" "${MOCK_URL}/v1/tenants" 60 java -jar modules/ndopify-demo/target/ndopify-demo.jar
+
+for name in "${APPS[@]}"; do
+  app "$name"
+  start "$APP_LABEL" "$APP_READY_URL" 90 \
+    java -jar "modules/${APP_MODULE}/target/${APP_MODULE}.jar" --ndopify.server.api.base-url="${MOCK_URL}"
 done
-if ! curl -sf "${MOCK_URL}/v1/tenants" >/dev/null; then
-  echo "The demo backend did not start within 60 s: see its output above." >&2
-  exit 1
-fi
-
-java -jar "modules/${APP_MODULE}/target/${APP_MODULE}.jar" \
-  --ndopify.server.api.base-url="${MOCK_URL}" &
-PIDS+=($!)
-
-for _ in $(seq 1 90); do
-  curl -s -o /dev/null "$APP_READY_URL" && break
-  sleep 1
-done
-if ! curl -s -o /dev/null "$APP_READY_URL"; then
-  echo "${APP_LABEL} did not start within 90 s: see its output above." >&2
-  exit 1
-fi
 
 echo
-echo "${APP_LABEL}: http://localhost:${APP_PORT}"
-echo "Sign in as:"
-for persona in "${PERSONAS[@]}"; do
-  printf '  %-15s http://localhost:%s/demo/sign-in?persona=%s\n' "$persona" "$MOCK_PORT" "$persona"
+for name in "${APPS[@]}"; do
+  app "$name"
+  echo "${APP_LABEL}: http://localhost:${APP_PORT}"
 done
+if [[ ${#PERSONAS[@]} -gt 0 ]]; then
+  echo "Sign in as:"
+  for persona in "${PERSONAS[@]}"; do
+    printf '  %-15s http://localhost:%s/demo/sign-in?persona=%s\n' "$persona" "$MOCK_PORT" "$persona"
+  done
+fi
 for link in "${LINKS[@]:-}"; do
   if [[ -n "$link" ]]; then echo "$link"; fi
 done
+if [[ "$PUBLIC_LISTINGS" == true ]]; then
+  echo "Public listings:"
+  curl -sf "${MOCK_URL}/demo/public-listings" | while read -r state url; do
+    printf '  %-12s %s\n' "$state" "$url"
+  done
+fi
 echo "Stop: Ctrl-C"
 
 wait
