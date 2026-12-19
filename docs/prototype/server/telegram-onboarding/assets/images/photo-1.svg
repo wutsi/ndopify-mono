@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Photo de démonstration : séjour">
+  <rect width="400" height="300" fill="#e4edf7"/>
+  <rect x="0" y="214" width="400" height="86" fill="#f8f8f8"/>
+  <rect x="34" y="38" width="126" height="98" fill="#ffffff" stroke="#dfdfdf" stroke-width="3"/>
+  <rect x="94" y="38" width="3" height="98" fill="#dfdfdf"/>
+  <rect x="34" y="85" width="126" height="3" fill="#dfdfdf"/>
+  <rect x="70" y="168" width="260" height="62" rx="10" fill="#ffffff" stroke="#dfdfdf" stroke-width="3"/>
+  <rect x="86" y="150" width="228" height="26" rx="8" fill="#dbeafe"/>
+  <rect x="172" y="168" width="3" height="62" fill="#dfdfdf"/>
+  <rect x="216" y="92" width="86" height="64" rx="6" fill="#1d7edf" opacity="0.14"/>
+  <rect x="224" y="100" width="70" height="48" rx="4" fill="#1d7edf" opacity="0.22"/>
+  <text x="24" y="280" font-family="Montserrat, Arial, sans-serif" font-size="15" font-weight="600" fill="#040404">Photo de démonstration · Séjour</text>
+</svg>

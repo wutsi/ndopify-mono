@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -7,10 +8,10 @@ import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.time.LocalDate
 
 /**
- * Every French string of the rental onboarding conversation, in one place, built verbatim from the approved
- * prototype's slice states (location-only, no transaction question, no photos, no 48 h//annuler line, no Annuler
- * buttons, no `/position` reminder) plus the authored validation and unavailable messages. Dates, amounts, currency
- * and phone display go through [TenantFormatter], never a hard-coded pattern or currency.
+ * Every French string of the property onboarding conversation (rental and sale), in one place, built verbatim from
+ * the approved prototype's slice states (no photos, no 48 h//annuler line, no Annuler buttons, no `/position`
+ * reminder) plus the authored validation and unavailable messages. Dates, amounts, currency and phone display go
+ * through [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -18,16 +19,19 @@ import java.time.LocalDate
 object OnboardingCopy {
     const val ATTESTATION = "Je confirme avoir l'accord de mon client pour enregistrer ce mandat."
 
-    const val TYPE_META = "Étape 1 sur 6 · Type de bien"
-    const val CITY_META = "Étape 2 sur 6 · Ville"
-    const val NEIGHBOURHOOD_META = "Étape 2 sur 6 · Quartier"
-    const val FACTS_META = "Étape 3 sur 6 · Informations clés (optionnel)"
-    const val RENT_META = "Étape 4 sur 6 · Loyer"
-    const val DEPOSIT_META = "Étape 4 sur 6 · Dépôt de garantie"
-    const val ADVANCE_META = "Étape 4 sur 6 · Avance"
-    const val LEASE_TERM_META = "Étape 4 sur 6 · Durée du bail"
-    const val AVAILABILITY_META = "Étape 4 sur 6 · Disponible à partir du"
-    const val OWNER_META = "Étape 5 sur 6 · Propriétaire"
+    const val TRANSACTION_META = "Étape 1 sur 7 · Transaction"
+    const val TRANSACTION_PROMPT = "Location ou vente ?"
+    const val TYPE_META = "Étape 2 sur 7 · Type de bien"
+    const val CITY_META = "Étape 3 sur 7 · Ville"
+    const val NEIGHBOURHOOD_META = "Étape 3 sur 7 · Quartier"
+    const val FACTS_META = "Étape 4 sur 7 · Informations clés (optionnel)"
+    const val SALE_PRICE_META = "Étape 5 sur 7 · Prix de vente"
+    const val RENT_META = "Étape 5 sur 7 · Loyer"
+    const val DEPOSIT_META = "Étape 5 sur 7 · Dépôt de garantie"
+    const val ADVANCE_META = "Étape 5 sur 7 · Avance"
+    const val LEASE_TERM_META = "Étape 5 sur 7 · Durée du bail"
+    const val AVAILABILITY_META = "Étape 5 sur 7 · Disponible à partir du"
+    const val OWNER_META = "Étape 6 sur 7 · Propriétaire"
     const val RECAP_META = "Récapitulatif"
 
     const val FIRST_NAME_LABEL = "prénom"
@@ -47,6 +51,7 @@ object OnboardingCopy {
     const val DATE_OUT_OF_RANGE = "Choisissez une date entre aujourd'hui et dans 12 mois."
     const val UPDATED = "Réponse mise à jour."
     const val RENT_UPDATED = "Loyer mis à jour."
+    const val SALE_PRICE_UPDATED = "Prix de vente mis à jour."
     const val DEPOSIT_NONE = "Aucun"
     const val ADVANCE_NONE = "Aucune"
     const val FACTS_NONE = "Non renseignées"
@@ -56,6 +61,7 @@ object OnboardingCopy {
         "Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; renvoyez-la dans un instant."
 
     private const val RENT_EXAMPLE = 150_000L
+    private const val SALE_PRICE_EXAMPLE = 45_000_000L
     private const val PHONE_EXAMPLE = "+237690000042"
     private const val CONFIRM = "Confirmer"
     private const val MODIFY = "Modifier"
@@ -79,6 +85,20 @@ object OnboardingCopy {
     /** A monthly rent in the tenant's compact format (`150K FCFA / mois`). */
     fun compactRent(amount: Long, formatter: TenantFormatter): String = "${formatter.compactMoney(amount)} / mois"
 
+    /** The French label of [listingType] shown on the transaction buttons, the recap and the handoff. */
+    fun transactionLabel(listingType: ListingType): String = when (listingType) {
+        ListingType.SALE -> "Vente"
+        ListingType.RENTAL, ListingType.UNKNOWN -> "Location"
+    }
+
+    /** The unreadable-sale-price refusal, its example compact-formatted for the tenant (`45M FCFA`). */
+    fun salePriceInvalid(formatter: TenantFormatter): String =
+        "Indiquez un prix de vente en chiffres, par exemple ${formatter.compactMoney(SALE_PRICE_EXAMPLE)}."
+
+    /** The below-floor sale refusal showing the compact minimum (`1M FCFA`). */
+    fun salePriceBelowMinimum(formatter: TenantFormatter): String =
+        "Indiquez un prix d'au moins ${formatter.compactMoney(OnboardingRules.MIN_SALE_PRICE)}."
+
     /** The availability confirmation line shown with the first owner question (`Disponible à partir du … .`). */
     fun availabilityConfirmation(date: LocalDate, formatter: TenantFormatter): String =
         "Disponible à partir du ${formatter.date(date)}."
@@ -93,8 +113,25 @@ object OnboardingCopy {
         ).joinToString("\n"),
     )
 
-    /** The two messages sent when an eligible agent starts: the intro and the property-type question. */
-    fun entry(): ChatReply = ChatReply.of(intro(), typePrompt().messages.single())
+    /** The two messages sent when an eligible agent starts: the intro and the transaction question. */
+    fun entry(): ChatReply = ChatReply.of(intro(), transactionPrompt().messages.single())
+
+    /** The transaction question with *Location* and *Vente*. */
+    fun transactionPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(TRANSACTION_META, TRANSACTION_PROMPT),
+            buttons = listOf(
+                ChatButton(
+                    transactionLabel(ListingType.RENTAL),
+                    action = OnboardingActions.transaction(ListingType.RENTAL),
+                ),
+                ChatButton(
+                    transactionLabel(ListingType.SALE),
+                    action = OnboardingActions.transaction(ListingType.SALE),
+                ),
+            ),
+        ),
+    )
 
     /** The unlinked-chat guidance; no tenant is resolved, so no Partner Central link button is offered. */
     fun unlinked(): ChatReply = ChatReply.one(
@@ -268,6 +305,25 @@ object OnboardingCopy {
         ),
     )
 
+    // --- Sale price ---
+
+    /**
+     * The sale-price question, its example compact-formatted in the tenant's currency (`45M FCFA`), or the edit
+     * question repeating the current price (`Actuel : 45M FCFA`) when [current] is set.
+     */
+    fun salePricePrompt(formatter: TenantFormatter, current: Long? = null): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(
+                SALE_PRICE_META,
+                if (current == null) {
+                    "Quel est le prix de vente ? Ex. : ${formatter.compactMoney(SALE_PRICE_EXAMPLE)}"
+                } else {
+                    "Nouveau prix de vente ? Actuel : ${formatter.compactMoney(current)}"
+                },
+            ),
+        ),
+    )
+
     // --- Rent and terms ---
 
     /** The monthly-rent question, its example compact-formatted in the tenant's currency (`150K FCFA`). */
@@ -338,7 +394,8 @@ object OnboardingCopy {
     /**
      * The recap and attestation pair for [draft], with the city and neighbourhood names resolved by the service.
      * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines, or `Informations clés : Non renseignées`
-     * when none was given; an absent deposit shows `Aucun` and an absent advance `Aucune`. No Photos row is emitted.
+     * when none was given. A sale shows only `Prix de vente` (no rental terms); a rental shows `Loyer`, its terms
+     * (an absent deposit shows `Aucun`, an absent advance `Aucune`) and availability. No Photos row is emitted.
      */
     fun recap(
         draft: OnboardingDraftEntity,
@@ -349,7 +406,7 @@ object OnboardingCopy {
         val lines = mutableListOf(
             RECAP_META,
             "Bien",
-            "Transaction : Location",
+            "Transaction : ${transactionLabel(draft.listingType)}",
             "Type de bien : ${draft.propertyType?.let { OnboardingRules.typeLabel(it) } ?: ""}",
             "Ville : $cityName",
             "Quartier : $neighbourhoodName",
@@ -362,12 +419,16 @@ object OnboardingCopy {
             draft.bathrooms?.let { lines += "Salles de bain : $it" }
             draft.area?.let { lines += "Surface : $it m²" }
         }
-        lines += "Loyer : ${compactRent(draft.price ?: 0L, formatter)}"
-        lines += "Dépôt de garantie : ${draft.securityDeposit?.takeIf { it > 0 }?.let { "$it mois" } ?: DEPOSIT_NONE}"
-        lines += "Avance : ${draft.advanceRent?.takeIf { it > 0 }?.let { "$it mois" } ?: ADVANCE_NONE}"
-        lines += "Durée du bail : ${draft.leaseTerm ?: 0} mois"
-        lines += draft.availableFrom?.let { "Disponible à partir du : ${formatter.date(it)}" }
-            ?: "Disponible à partir du : "
+        if (draft.listingType == ListingType.SALE) {
+            lines += "Prix de vente : ${formatter.compactMoney(draft.price ?: 0L)}"
+        } else {
+            lines += "Loyer : ${compactRent(draft.price ?: 0L, formatter)}"
+            lines += "Dépôt de garantie : ${draft.securityDeposit?.takeIf { it > 0 }?.let { "$it mois" } ?: DEPOSIT_NONE}"
+            lines += "Avance : ${draft.advanceRent?.takeIf { it > 0 }?.let { "$it mois" } ?: ADVANCE_NONE}"
+            lines += "Durée du bail : ${draft.leaseTerm ?: 0} mois"
+            lines += draft.availableFrom?.let { "Disponible à partir du : ${formatter.date(it)}" }
+                ?: "Disponible à partir du : "
+        }
         lines += "Propriétaire"
         lines += "Prénom : ${draft.ownerFirstName.orEmpty()}"
         lines += "Nom : ${draft.ownerLastName.orEmpty()}"
@@ -385,25 +446,36 @@ object OnboardingCopy {
         ),
     )
 
-    /** The Modifier picker: the ten rental answers plus *Retour au récapitulatif* (no Transaction nor Photos). */
-    fun editPickerPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(RECAP_META, "Que voulez-vous modifier ?"),
-            buttons = listOf(
-                ChatButton("Type de bien", action = OnboardingActions.edit(OnboardingEdit.TYPE)),
-                ChatButton("Ville", action = OnboardingActions.edit(OnboardingEdit.CITY)),
-                ChatButton("Quartier", action = OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD)),
-                ChatButton("Informations clés", action = OnboardingActions.edit(OnboardingEdit.FACTS)),
-                ChatButton("Loyer", action = OnboardingActions.edit(OnboardingEdit.RENT)),
-                ChatButton("Dépôt de garantie", action = OnboardingActions.edit(OnboardingEdit.DEPOSIT)),
-                ChatButton("Avance", action = OnboardingActions.edit(OnboardingEdit.ADVANCE)),
-                ChatButton("Durée du bail", action = OnboardingActions.edit(OnboardingEdit.LEASE_TERM)),
-                ChatButton("Disponible à partir du", action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY)),
-                ChatButton("Propriétaire", action = OnboardingActions.edit(OnboardingEdit.OWNER)),
-                ChatButton("Retour au récapitulatif", action = OnboardingActions.RECAP),
+    /**
+     * The Modifier picker: *Transaction*, the shared answers, then the rental terms or the sale price, *Propriétaire*
+     * and *Retour au récapitulatif* (no Photos).
+     */
+    fun editPickerPrompt(listingType: ListingType = ListingType.RENTAL): ChatReply {
+        val buttons = buildList {
+            add(ChatButton("Transaction", action = OnboardingActions.edit(OnboardingEdit.TRANSACTION)))
+            add(ChatButton("Type de bien", action = OnboardingActions.edit(OnboardingEdit.TYPE)))
+            add(ChatButton("Ville", action = OnboardingActions.edit(OnboardingEdit.CITY)))
+            add(ChatButton("Quartier", action = OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD)))
+            add(ChatButton("Informations clés", action = OnboardingActions.edit(OnboardingEdit.FACTS)))
+            if (listingType == ListingType.SALE) {
+                add(ChatButton("Prix de vente", action = OnboardingActions.edit(OnboardingEdit.SALE_PRICE)))
+            } else {
+                add(ChatButton("Loyer", action = OnboardingActions.edit(OnboardingEdit.RENT)))
+                add(ChatButton("Dépôt de garantie", action = OnboardingActions.edit(OnboardingEdit.DEPOSIT)))
+                add(ChatButton("Avance", action = OnboardingActions.edit(OnboardingEdit.ADVANCE)))
+                add(ChatButton("Durée du bail", action = OnboardingActions.edit(OnboardingEdit.LEASE_TERM)))
+                add(ChatButton("Disponible à partir du", action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY)))
+            }
+            add(ChatButton("Propriétaire", action = OnboardingActions.edit(OnboardingEdit.OWNER)))
+            add(ChatButton("Retour au récapitulatif", action = OnboardingActions.RECAP))
+        }
+        return ChatReply.one(
+            ChatMessage(
+                text = lines(RECAP_META, "Que voulez-vous modifier ?"),
+                buttons = buttons,
             ),
-        ),
-    )
+        )
+    }
 
     /** The rent edit question showing the current rent in compact form (`Actuel : 150K FCFA`). */
     fun editRentPrompt(currentPrice: Long, formatter: TenantFormatter): ChatReply = ChatReply.one(
@@ -416,7 +488,7 @@ object OnboardingCopy {
     )
 
     /**
-     * The handoff after a confirmed creation: the created line, `{type}, {neighbourhood} · Location` and the
+     * The handoff after a confirmed creation: the created line, `{type}, {neighbourhood} · {Location|Vente}` and the
      * active/owner/draft line without the deferred position reminder. *Voir le mandat* opens
      * `{partnerCentralUrl}/mandates/{mandateId}` only when a URL is configured; *Ajouter un autre bien* starts over.
      */
@@ -425,6 +497,7 @@ object OnboardingCopy {
         neighbourhoodName: String,
         mandateId: Long,
         partnerCentralUrl: String?,
+        listingType: ListingType = ListingType.RENTAL,
     ): ChatReply {
         val base = partnerCentralUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
         val buttons = buildList {
@@ -435,7 +508,7 @@ object OnboardingCopy {
             ChatMessage(
                 text = listOf(
                     "Mandat créé.",
-                    "${OnboardingRules.typeLabel(type)}, $neighbourhoodName · Location",
+                    "${OnboardingRules.typeLabel(type)}, $neighbourhoodName · ${transactionLabel(listingType)}",
                     "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
                         "jusqu'à sa soumission pour vérification.",
                 ).joinToString("\n"),

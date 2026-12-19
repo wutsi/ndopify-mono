@@ -247,6 +247,8 @@ class OnboardingConversationService(
         edit: OnboardingEdit,
     ): ChatReply {
         val step = when (edit) {
+            // Placeholder: the sale story's transaction and sale-price edits are implemented in later tasks.
+            OnboardingEdit.TRANSACTION, OnboardingEdit.SALE_PRICE -> return OnboardingCopy.editPickerPrompt()
             OnboardingEdit.TYPE -> OnboardingStep.PROPERTY_TYPE
             OnboardingEdit.CITY ->
                 if (registeredCity(agent, tenant) != null) OnboardingStep.CITY else OnboardingStep.CITY_LIST

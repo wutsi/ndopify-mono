@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-label="Carte de démonstration : nouvelle position relevée dans le quartier Bonapriso, à Douala">
+  <rect width="640" height="400" fill="#f8f8f8"/>
+  <g fill="#e4edf7" stroke="#dfdfdf" stroke-width="2">
+    <rect x="24" y="24" width="150" height="104"/>
+    <rect x="202" y="24" width="178" height="104"/>
+    <rect x="408" y="24" width="208" height="104"/>
+    <rect x="24" y="156" width="150" height="96"/>
+    <rect x="202" y="156" width="178" height="96"/>
+    <rect x="408" y="156" width="208" height="96"/>
+    <rect x="24" y="280" width="150" height="96"/>
+    <rect x="202" y="280" width="178" height="96"/>
+    <rect x="408" y="280" width="208" height="96"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="16" fill="none">
+    <path d="M0 140 H640"/>
+    <path d="M0 268 H640"/>
+    <path d="M188 0 V400"/>
+    <path d="M392 0 V400"/>
+  </g>
+  <g stroke="#dfdfdf" stroke-width="2" fill="none">
+    <path d="M0 132 H640 M0 148 H640"/>
+    <path d="M0 260 H640 M0 276 H640"/>
+    <path d="M180 0 V400 M196 0 V400"/>
+    <path d="M384 0 V400 M400 0 V400"/>
+  </g>
+  <g transform="translate(472 212)">
+    <path d="M0 52 C-4 44 -30 26 -30 0 A30 30 0 1 1 30 0 C30 26 4 44 0 52 Z" fill="#1d7edf"/>
+    <circle cx="0" cy="0" r="11" fill="#ffffff"/>
+  </g>
+  <rect x="16" y="356" width="196" height="30" rx="15" fill="#ffffff" stroke="#dfdfdf" stroke-width="2"/>
+  <text x="30" y="376" font-family="Montserrat, Arial, sans-serif" font-size="14" font-weight="600" fill="#040404">Carte de démonstration</text>
+</svg>

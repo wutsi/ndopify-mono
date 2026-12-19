@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 
 /**
@@ -8,6 +9,9 @@ import com.wutsi.ndopify.listing.dto.PropertyType
  */
 object OnboardingActions {
     const val START = "start"
+
+    fun transaction(listingType: ListingType) = "transaction:${listingType.name}"
+
     const val TYPE_MORE = "type-more"
     const val TYPE_BACK = "type-back"
 
@@ -35,10 +39,12 @@ object OnboardingActions {
 
 /** The answers the recap's Modifier picker can edit, each with the stable key in its `edit:` action. */
 enum class OnboardingEdit(val key: String) {
+    TRANSACTION("transaction"),
     TYPE("type"),
     CITY("city"),
     NEIGHBOURHOOD("neighbourhood"),
     FACTS("facts"),
+    SALE_PRICE("sale-price"),
     RENT("rent"),
     DEPOSIT("deposit"),
     ADVANCE("advance"),
