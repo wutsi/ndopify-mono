@@ -50,8 +50,7 @@ docs/reviews/
 
 # bir's records (PRDs, plans, specs, sprints, demos): published to the bir branch, never committed with the code
 .bir/
-# Sprint files from before bir 0.4.0 (now .bir/sprints/)
-docs/superpowers/sprints/
+docs/superpowers/
 
 .superpowers/
 __pycache__/
