@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpointTest() {
     @Test
-    fun `AC7 and AC8 - confirming creates the customer, active mandate and draft listing and hands off`() {
+    fun `AC8 - the Location path still creates its rental mandate and handoff after the transaction step`() {
         walkToRecap()
 
         assertNoConversationCreation()
