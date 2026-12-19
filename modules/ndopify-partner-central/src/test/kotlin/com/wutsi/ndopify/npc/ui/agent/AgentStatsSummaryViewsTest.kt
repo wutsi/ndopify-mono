@@ -21,17 +21,15 @@ class AgentStatsSummaryViewsTest {
 
     private fun summary(
         period: AgentStatsPeriod = AgentStatsPeriod.LAST_12_MONTHS,
-        own: Boolean = false,
         performances: List<AgentStats>? = PERFORMANCES,
         page: Int = 1,
         back: String? = null,
-    ) = AgentStatsSummaryViews.of(30, page, back, period, own, performances, formatter)
+    ) = AgentStatsSummaryViews.of(30, page, back, period, performances, formatter)
 
     @Test
-    fun `AC1 - a peer profile is headed Performance while the own profile is headed Ma performance`() {
+    fun `AC3 - the summary carries the period links for the default and all-time periods`() {
         val peer = summary()
 
-        assertEquals("Performance", peer.heading)
         assertEquals(
             listOf(
                 PerformancePeriodLinkView("12 derniers mois", "/agent?id=30", true),
@@ -40,8 +38,7 @@ class AgentStatsSummaryViewsTest {
             peer.periods,
         )
 
-        val own = summary(period = AgentStatsPeriod.ALL_TIME, own = true, page = 2, back = "/listings/501")
-        assertEquals("Ma performance", own.heading)
+        val allTime = summary(period = AgentStatsPeriod.ALL_TIME, page = 2, back = "/listings/501")
         assertEquals(
             listOf(
                 PerformancePeriodLinkView("12 derniers mois", "/agent?id=30&page=2&back=/listings/501", false),
@@ -51,7 +48,7 @@ class AgentStatsSummaryViewsTest {
                     true,
                 ),
             ),
-            own.periods,
+            allTime.periods,
         )
     }
 
@@ -206,23 +203,12 @@ class AgentStatsSummaryViewsTest {
     }
 
     @Test
-    fun `AC5 - null performances produce the unavailable view with the heading preserved and no periods or cards`() {
-        val peer = summary(performances = null)
-        assertEquals("Performance", peer.heading)
-        assertTrue(peer.unavailable)
-        assertEquals(emptyList(), peer.periods)
-        assertEquals(emptyList(), peer.types)
-        assertFalse(peer.emptyPeriod)
+    fun `AC5 - null performances produce the unavailable view with no periods or cards`() {
+        val view = summary(performances = null)
 
-        val own = summary(
-            period = AgentStatsPeriod.ALL_TIME,
-            own = true,
-            performances = null,
-        )
-        assertEquals("Ma performance", own.heading)
-        assertTrue(own.unavailable)
-        assertEquals(emptyList(), own.periods)
-        assertEquals(emptyList(), own.types)
-        assertFalse(own.emptyPeriod)
+        assertTrue(view.unavailable)
+        assertEquals(emptyList(), view.periods)
+        assertEquals(emptyList(), view.types)
+        assertFalse(view.emptyPeriod)
     }
 }

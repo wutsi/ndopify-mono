@@ -28,13 +28,11 @@ data class AgentStatsTypeView(
 )
 
 /**
- * The compact *Performance* section on the agent profile. [heading] is *Ma performance* for the signed-in agent's
- * own profile and *Performance* for a peer. When [unavailable] is true the section renders only the warning (no
- * periods nor cards). Otherwise [periods] are the two period anchors, [types] are Location then Vente, and
- * [emptyPeriod] is true when neither type is active.
+ * The compact *Performance* section on the agent profile. When [unavailable] is true the section renders only the
+ * warning (no periods nor cards). Otherwise [periods] are the two period anchors, [types] are Location then Vente,
+ * and [emptyPeriod] is true when neither type is active.
  */
 data class AgentStatsSummaryView(
-    val heading: String,
     val unavailable: Boolean,
     val periods: List<PerformancePeriodLinkView>,
     val types: List<AgentStatsTypeView>,

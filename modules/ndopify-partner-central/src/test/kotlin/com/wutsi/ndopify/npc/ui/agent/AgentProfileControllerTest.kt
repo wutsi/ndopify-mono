@@ -40,6 +40,7 @@ import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -222,7 +223,6 @@ class AgentProfileControllerTest {
 
         verify(agentClient).stats(30L, AgentStatsPeriod.LAST_12_MONTHS)
         val defaultView = model(defaultResult)["profile"] as AgentProfileView
-        assertEquals("Performance", defaultView.performance.heading)
         assertEquals("12 derniers mois", defaultView.performance.periods.single { it.current }.label)
 
         val allResult = mvc.perform(get("/agent?id=30&period=all")).andReturn()
@@ -239,14 +239,14 @@ class AgentProfileControllerTest {
     }
 
     @Test
-    fun `AC1 - the own profile is marked own while a peer profile is not`() {
+    fun `AC3 - an own profile builds its performance summary from the viewed agent`() {
         doReturn(ProfileFixtures.AGENT).whenever(agentClient).get(20)
 
         val own = model(mvc.perform(get("/agent?id=20")).andReturn())["profile"] as AgentProfileView
-        val peer = model(mvc.perform(get("/agent?id=30")).andReturn())["profile"] as AgentProfileView
 
-        assertEquals("Ma performance", own.performance.heading)
-        assertEquals("Performance", peer.performance.heading)
+        assertEquals(20L, own.id)
+        verify(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        assertFalse(own.performance.unavailable)
     }
 
     @Test
@@ -265,7 +265,6 @@ class AgentProfileControllerTest {
                 view.listings.map { it.title },
             )
             assertTrue(view.performance.unavailable)
-            assertEquals("Performance", view.performance.heading)
         }
     }
 
@@ -286,7 +285,6 @@ class AgentProfileControllerTest {
         val view = model(mvc.perform(get("/agent?id=30")).andReturn())["profile"] as AgentProfileView
 
         assertEquals(30L, view.id)
-        assertEquals("Performance", view.performance.heading)
         verify(agentClient).stats(30L, AgentStatsPeriod.LAST_12_MONTHS)
         verify(agentClient, never()).stats(eq(20L), any())
     }

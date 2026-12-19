@@ -9,27 +9,23 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
  * Builds the compact *Performance* section of the agent profile from the server's raw counts, reusing
- * [PerformanceRules] and [PerformanceCopy] with *Ma performance* so both surfaces share one definition and one copy.
+ * [PerformanceRules] and the shared [PerformanceCopy] labels.
  *
- * `null` performances mean the performance read failed: the unavailable view, with the heading kept and no period
- * links nor cards. Otherwise [AgentProfileRules.periodUrl] keeps the viewed agent's id, page (above 1) and valid
- * back link in both period anchors.
+ * `null` performances mean the performance read failed: the unavailable view, with no period links nor cards.
+ * Otherwise [AgentProfileRules.periodUrl] keeps the viewed agent's id, page (above 1) and valid back link in both
+ * period anchors.
  */
 object AgentStatsSummaryViews {
-    /** [own] is true only when the viewed agent is the signed-in agent; it selects the *Ma performance* heading. */
     fun of(
         agentId: Long,
         page: Int,
         back: String?,
         period: AgentStatsPeriod,
-        own: Boolean,
         performances: List<AgentStats>?,
         formatter: TenantFormatter,
     ): AgentStatsSummaryView {
-        val heading = if (own) PerformanceCopy.OWN_HEADING else PerformanceCopy.PEER_HEADING
         if (performances == null) {
             return AgentStatsSummaryView(
-                heading = heading,
                 unavailable = true,
                 periods = emptyList(),
                 types = emptyList(),
@@ -39,7 +35,6 @@ object AgentStatsSummaryViews {
 
         val types = PerformanceRules.byType(performances).map { typeView(it, formatter) }
         return AgentStatsSummaryView(
-            heading = heading,
             unavailable = false,
             periods = listOf(
                 PerformancePeriodLinkView(

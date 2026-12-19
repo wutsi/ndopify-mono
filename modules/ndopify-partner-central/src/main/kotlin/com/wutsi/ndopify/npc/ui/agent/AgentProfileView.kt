@@ -2,7 +2,7 @@ package com.wutsi.ndopify.npc.ui.agent
 
 import com.wutsi.ndopify.npc.ui.listing.ListingCardView
 
-/** The agent profile page's model: the identity card, the compact *Performance* section, *Ses annonces* and its pager. */
+/** The agent profile page's model: the identity card, the compact *Performance* section, *Annonces* and its pager. */
 data class AgentProfileView(
     val id: Long,
     val name: String,

@@ -36,7 +36,6 @@ class AgentProfileViewsTest {
         locations: Map<Long, Location> = LOCATIONS,
         performance: List<AgentStats>? = PERFORMANCES,
         period: AgentStatsPeriod = AgentStatsPeriod.LAST_12_MONTHS,
-        own: Boolean = false,
         back: String? = null,
     ): AgentProfileView = AgentProfileViews.of(
         agent,
@@ -45,7 +44,6 @@ class AgentProfileViewsTest {
         locations,
         performance,
         period,
-        own,
         formatter,
         back,
     )
@@ -74,11 +72,9 @@ class AgentProfileViewsTest {
         val view = profile(
             performance = PERFORMANCES_ALL_TIME,
             period = AgentStatsPeriod.ALL_TIME,
-            own = true,
             back = "/listings/501",
         )
 
-        assertEquals("Ma performance", view.performance.heading)
         assertFalse(view.performance.unavailable)
         assertEquals(
             listOf(
@@ -91,7 +87,6 @@ class AgentProfileViewsTest {
 
         val unavailable = profile(performance = null)
         assertTrue(unavailable.performance.unavailable)
-        assertEquals("Performance", unavailable.performance.heading)
         assertEquals(emptyList(), unavailable.performance.types)
     }
 
