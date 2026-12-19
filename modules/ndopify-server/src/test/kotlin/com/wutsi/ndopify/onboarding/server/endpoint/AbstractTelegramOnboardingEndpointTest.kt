@@ -194,6 +194,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         ownerLastName: String = OWNER_LAST_NAME,
     ): List<SentMessage> {
         sendText(chatId, "/ajouter")
+        tap(chatId, "onb:transaction:RENTAL")
         tap(chatId, "onb:type:APARTMENT")
         tap(chatId, "onb:city:2370101")
         tap(chatId, "onb:neighbourhood:237010101")
@@ -208,6 +209,27 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         sendText(chatId, ownerLastName)
         sendText(chatId, ownerEmail)
         return sendText(chatId, OWNER_WHATSAPP)
+    }
+
+    protected fun walkToSaleRecap(
+        chatId: Long = CHAT_ID,
+        ownerEmail: String = OWNER_EMAIL,
+        ownerFirstName: String = OWNER_FIRST_NAME,
+        ownerLastName: String = OWNER_LAST_NAME,
+        ownerWhatsapp: String = OWNER_WHATSAPP,
+    ): List<SentMessage> {
+        sendText(chatId, "/ajouter")
+        tap(chatId, "onb:transaction:SALE")
+        tap(chatId, "onb:type:HOUSE")
+        tap(chatId, "onb:city-other")
+        tap(chatId, "onb:city:2370201")
+        tap(chatId, "onb:neighbourhood:237020103")
+        sendText(chatId, "3 pièces, 2 salles de bain, 120 m²")
+        sendText(chatId, "45 000 000")
+        sendText(chatId, ownerFirstName)
+        sendText(chatId, ownerLastName)
+        sendText(chatId, ownerEmail)
+        return sendText(chatId, ownerWhatsapp)
     }
 
     private fun escape(value: String): String =

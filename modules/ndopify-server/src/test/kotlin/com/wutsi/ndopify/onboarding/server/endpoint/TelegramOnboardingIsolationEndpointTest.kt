@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -25,7 +26,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
     @Test
     fun `AC10 - tenant 2 chat keys its own draft and creates only in tenant 2`() {
         sendText(CHAT_ID, "/ajouter")
-        assertEquals(OnboardingStep.PROPERTY_TYPE, assertNotNull(draft(20L, 1L)).step)
+        assertEquals(OnboardingStep.TRANSACTION, assertNotNull(draft(20L, 1L)).step)
         assertEquals(0, countTableForTenant("T_ONBOARDING_DRAFT", 2L))
 
         walkToRecap(chatId = OTHER_TENANT_CHAT_ID)
@@ -85,7 +86,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         assertTrue(inTenant(1L) { listingDao.findAll().toList() }.isEmpty())
         assertEquals(listOf(30L), inTenant(1L) { customerDao.findAll().map { it.id } })
         assertNull(inTenant(1L) { partyDao.findByEmail(OWNER_EMAIL) })
-        assertEquals(OnboardingStep.PROPERTY_TYPE, assertNotNull(draft(20L, 1L)).step)
+        assertEquals(OnboardingStep.TRANSACTION, assertNotNull(draft(20L, 1L)).step)
         assertNull(draft(90L, 2L))
         assertEquals(1, countTableForTenant("T_ONBOARDING_DRAFT", 1L))
         assertEquals(0, countTableForTenant("T_ONBOARDING_DRAFT", 2L))
@@ -133,9 +134,9 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
 
         sendText(OTHER_TENANT_CHAT_ID, "/ajouter")
         val tenant2Draft = assertNotNull(draft(90L, 2L))
-        assertEquals(OnboardingStep.PROPERTY_TYPE, tenant2Draft.step)
+        assertEquals(OnboardingStep.TRANSACTION, tenant2Draft.step)
         val wrongTenant2 = tap(OTHER_TENANT_CHAT_ID, "onb:confirm")
-        assertEquals("Étape 1 sur 6 · Type de bien\nQuel type de bien ?", wrongTenant2.single().text)
+        assertEquals("Étape 1 sur 7 · Transaction\nLocation ou vente ?", wrongTenant2.single().text)
         assertEquals(tenant2Draft, draft(90L, 2L))
         assertEquals(tenant1Draft, draft(20L))
         assertNoConversationCreation()
@@ -173,6 +174,118 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             "12 mois",
             "15/01/2027",
             CHAT_ID.toString(),
+        )
+        appender.list.forEach { event ->
+            val message = event.formattedMessage
+            secrets.forEach { secret ->
+                assertFalse(message.contains(secret), "log leaked '$secret': $message")
+            }
+        }
+    }
+
+    @Test
+    fun `AC9 - sale actions and drafts stay tenant and agent scoped and logs exclude personal data`() {
+        val logger = LoggerFactory.getLogger("com.wutsi.ndopify.onboarding") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val previousLevel = logger.level
+        logger.level = Level.DEBUG
+        logger.addAppender(appender)
+        try {
+            sendText(CHAT_ID, "/ajouter")
+            tap(CHAT_ID, "onb:transaction:SALE")
+            tap(CHAT_ID, "onb:type:HOUSE")
+            tap(CHAT_ID, "onb:city-other")
+            tap(CHAT_ID, "onb:city:2370201")
+            tap(CHAT_ID, "onb:neighbourhood:237020103")
+            tap(CHAT_ID, "onb:skip")
+            val tenant1Draft = assertNotNull(draft(20L))
+            assertEquals(OnboardingStep.SALE_PRICE, tenant1Draft.step)
+            assertEquals(ListingType.SALE, tenant1Draft.listingType)
+            assertNull(tenant1Draft.price)
+            assertNull(draft(90L, 2L))
+
+            for (action in listOf("onb:transaction:SALE", "onb:edit:sale-price", "onb:confirm")) {
+                val other = tap(OTHER_TENANT_CHAT_ID, action)
+                assertTrue(other.isEmpty(), "tenant 2 has no draft so '$action' must send nothing")
+                verify(client).answerCallbackQuery("cb-1", "Action impossible.")
+                assertNull(draft(90L, 2L))
+                assertEquals(tenant1Draft, draft(20L))
+            }
+            verify(client, never()).editMessageText(any(), any(), any(), any())
+
+            for (action in listOf(
+                "onb:transaction:RENTAL",
+                "onb:type:VILLA",
+                "onb:edit:sale-price",
+                "onb:confirm",
+                "onb:forged:action",
+            )) {
+                val stale = tap(CHAT_ID, action)
+                assertEquals(1, stale.size, "stale '$action' re-asks the sale price")
+                assertEquals(
+                    "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+                    stale.single().text,
+                )
+                assertEquals(tenant1Draft, draft(20L))
+            }
+            assertEquals(OnboardingStep.SALE_PRICE, assertNotNull(draft(20L)).step)
+            assertEquals(ListingType.SALE, assertNotNull(draft(20L)).listingType)
+            assertNull(assertNotNull(draft(20L)).price)
+            assertNoConversationCreation()
+            assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+
+            val recap = walkToSaleRecap(
+                CHAT_ID,
+                ownerEmail = "mireille.ebongue@exemple.test",
+                ownerFirstName = "Mireille",
+                ownerLastName = "Ebongue",
+                ownerWhatsapp = "+237 6 90 00 01 17",
+            )
+            assertEquals(2, recap.size)
+            assertTrue(recap[0].text.startsWith("Récapitulatif\n"))
+            assertTrue(recap[0].text.contains("Transaction : Vente"))
+            assertTrue(recap[0].text.contains("Prix de vente : 45M FCFA"))
+            assertEquals(
+                "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION",
+                recap[1].text,
+            )
+            val confirmed = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = recap[1].text)
+            assertEquals(1, confirmed.size)
+            assertEquals(CHAT_ID, confirmed.single().chatId)
+            assertTrue(confirmed.single().text.contains("Maison, Bonapriso · Vente"))
+            assertTrue(
+                inTenant(1L) { mandateDao.findAll().toList() }.any { it.listingType == ListingType.SALE },
+            )
+            assertTrue(inTenant(2L) { mandateDao.findAll().toList() }.isEmpty())
+            assertTrue(inTenant(2L) { listingDao.findAll().toList() }.isEmpty())
+            assertNull(draft(20L))
+            assertNull(draft(90L, 2L))
+        } finally {
+            logger.detachAppender(appender)
+            logger.level = previousLevel
+        }
+
+        assertTrue(appender.list.isNotEmpty(), "onboarding logs should have been captured")
+        assertTrue(appender.list.any { it.formattedMessage.contains("TELEGRAM_CALLBACK") })
+        val secrets = listOf(
+            OWNER_FIRST_NAME,
+            OWNER_LAST_NAME,
+            OWNER_EMAIL,
+            OWNER_WHATSAPP,
+            OWNER_WHATSAPP_E164,
+            "6 90 00 00 42",
+            "Mireille",
+            "Ebongue",
+            "mireille.ebongue@exemple.test",
+            "+237 6 90 00 01 17",
+            "+237690000117",
+            "3 pièces, 2 salles de bain, 120 m²",
+            "120 m²",
+            "45 000 000",
+            "45M FCFA",
+            "15/01/2027",
+            CHAT_ID.toString(),
+            OTHER_TENANT_CHAT_ID.toString(),
         )
         appender.list.forEach { event ->
             val message = event.formattedMessage
