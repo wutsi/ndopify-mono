@@ -2,6 +2,7 @@ package com.wutsi.ndopify.onboarding.server.service
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.AnswerResult
 import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
@@ -32,19 +33,20 @@ import java.time.Clock
 import java.util.Date
 
 /**
- * Drives the channel-neutral rental onboarding conversation of one linked agent: entry/access gate, prompts, typed
- * answers, button actions, recap edits and confirmation. Every answer lives in the agent's single draft row, saved
- * after each accepted answer. Editing updates the draft and returns to the recap without creating anything;
+ * Drives the channel-neutral rental and sale onboarding conversation of one linked agent: entry/access gate, prompts,
+ * typed answers, button actions, recap edits and confirmation. Every answer lives in the agent's single draft row,
+ * saved after each accepted answer. Editing updates the draft and returns to the recap without creating anything;
  * confirmation delegates the atomic customer/mandate/listing creation to [creationService] and its failure propagates
  * to the adapter, which replies with [confirmFailed] or [unavailable].
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
  * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
- * property type; the same gate runs on every [onText] and [onAction] turn, so an agent whose party lost VERIFIED
- * after starting the draft cannot answer, edit or confirm and keeps the draft unchanged. Commands (`/...`) stay with
- * the channel handler: [onText] returns null for them and when no draft exists. [onAction] treats any action that does
- * not belong to the current step as stale and re-sends the current prompt without saving; cities and neighbourhoods
- * are always validated against the tenant's country and the chosen city.
+ * transaction choice (rental by default); the same gate runs on every [onText] and [onAction] turn, so an agent whose
+ * party lost VERIFIED after starting the draft cannot answer, edit or confirm and keeps the draft unchanged. Facts flow
+ * into the rent for a rental and into the sale price for a sale, which then skips the rental terms and availability.
+ * Commands (`/...`) stay with the channel handler: [onText] returns null for them and when no draft exists. [onAction]
+ * treats any action that does not belong to the current step as stale and re-sends the current prompt without saving;
+ * cities and neighbourhoods are always validated against the tenant's country and the chosen city.
  */
 @Service
 class OnboardingConversationService(
@@ -66,14 +68,17 @@ class OnboardingConversationService(
         val draft = if (existing == null) {
             OnboardingDraftEntity(
                 agentId = agentId,
-                step = OnboardingStep.PROPERTY_TYPE,
+                step = OnboardingStep.TRANSACTION,
+                listingType = ListingType.RENTAL,
                 createdAt = now,
                 modifiedAt = now,
             )
         } else {
             existing.copy(
-                step = OnboardingStep.PROPERTY_TYPE,
+                step = OnboardingStep.TRANSACTION,
                 editing = false,
+                listingType = ListingType.RENTAL,
+                changingTransaction = false,
                 propertyType = null,
                 cityId = null,
                 neighborhoodId = null,
@@ -107,6 +112,8 @@ class OnboardingConversationService(
         val formatter = TenantFormatter(tenant)
         val current = normalized(draft, agent, tenant)
         return when (current.step) {
+            OnboardingStep.TRANSACTION ->
+                OnboardingCopy.transactionPrompt()
             OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE ->
                 OnboardingCopy.typeInvalidPrompt(more = current.step == OnboardingStep.PROPERTY_TYPE_MORE)
             OnboardingStep.CITY, OnboardingStep.CITY_LIST ->
@@ -117,6 +124,8 @@ class OnboardingConversationService(
                 searchNeighbourhood(current, agent, tenant, formatter, text)
             OnboardingStep.FACTS ->
                 answerFacts(current, tenant, formatter, text)
+            OnboardingStep.SALE_PRICE ->
+                answerSalePrice(current, tenant, formatter, text)
             OnboardingStep.RENT ->
                 answerRent(current, tenant, formatter, text)
             OnboardingStep.DEPOSIT ->
@@ -141,7 +150,7 @@ class OnboardingConversationService(
                 prompt(current, agent, tenant, formatter)
             OnboardingStep.EDIT_PICKER ->
                 OnboardingCopy.editPickerPrompt()
-            OnboardingStep.TRANSACTION, OnboardingStep.SALE_PRICE, OnboardingStep.UNKNOWN ->
+            OnboardingStep.UNKNOWN ->
                 null
         }
     }
@@ -160,6 +169,8 @@ class OnboardingConversationService(
         }
         val current = normalized(draft, agent, tenant)
         return when (current.step) {
+            OnboardingStep.TRANSACTION ->
+                onTransactionAction(current, action)
             OnboardingStep.PROPERTY_TYPE ->
                 onPropertyTypeAction(current, agent, tenant, formatter, action)
             OnboardingStep.PROPERTY_TYPE_MORE ->
@@ -178,8 +189,7 @@ class OnboardingConversationService(
                     if (current.editing) {
                         finishEdit(skipped, tenant, formatter)
                     } else {
-                        save(skipped.copy(step = OnboardingStep.RENT))
-                        OnboardingCopy.rentPrompt(formatter)
+                        advanceFromFacts(skipped, tenant, formatter)
                     }
                 } else {
                     prompt(current, agent, tenant, formatter)
@@ -214,6 +224,7 @@ class OnboardingConversationService(
                 neighbourhoodName,
                 created.mandate.id!!,
                 tenant.partnerCentralUrl,
+                draft.listingType,
             )
         }
         if (action == OnboardingActions.MODIFY && !draft.editing) {
@@ -281,6 +292,16 @@ class OnboardingConversationService(
         val saved = save(draft.copy(editing = false, step = OnboardingStep.RECAP))
         val recap = recapReply(saved, formatter)
         return ChatReply.of(ChatMessage(message), *recap.messages.toTypedArray())
+    }
+
+    // --- Transaction ---
+
+    private fun onTransactionAction(draft: OnboardingDraftEntity, action: String): ChatReply {
+        val listingType = listOf(ListingType.RENTAL, ListingType.SALE)
+            .firstOrNull { OnboardingActions.transaction(it) == action }
+            ?: return OnboardingCopy.transactionPrompt()
+        save(draft.copy(listingType = listingType, step = OnboardingStep.PROPERTY_TYPE))
+        return OnboardingCopy.typePrompt()
     }
 
     // --- Type ---
@@ -488,8 +509,32 @@ class OnboardingConversationService(
         if (draft.editing) {
             return finishEdit(updated, tenant, formatter)
         }
-        save(updated.copy(step = OnboardingStep.RENT))
-        return OnboardingCopy.rentPrompt(formatter)
+        return advanceFromFacts(updated, tenant, formatter)
+    }
+
+    private fun advanceFromFacts(
+        draft: OnboardingDraftEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+    ): ChatReply = if (draft.listingType == ListingType.SALE) {
+        save(draft.copy(step = OnboardingStep.SALE_PRICE))
+        OnboardingCopy.salePricePrompt(formatter)
+    } else {
+        save(draft.copy(step = OnboardingStep.RENT))
+        OnboardingCopy.rentPrompt(formatter)
+    }
+
+    private fun answerSalePrice(
+        draft: OnboardingDraftEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        text: String,
+    ): ChatReply = when (val result = OnboardingPriceParser.parseSalePrice(text, tenant, formatter)) {
+        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Valid -> {
+            save(draft.copy(price = result.value, step = OnboardingStep.OWNER_FIRST_NAME))
+            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter))
+        }
     }
 
     private fun answerRent(
@@ -667,6 +712,7 @@ class OnboardingConversationService(
         tenant: TenantEntity,
         formatter: TenantFormatter,
     ): ChatReply? = when (draft.step) {
+        OnboardingStep.TRANSACTION -> OnboardingCopy.transactionPrompt()
         OnboardingStep.PROPERTY_TYPE -> OnboardingCopy.typePrompt()
         OnboardingStep.PROPERTY_TYPE_MORE -> OnboardingCopy.typeMorePrompt()
         OnboardingStep.CITY ->
@@ -682,6 +728,7 @@ class OnboardingConversationService(
                 }
             }
         OnboardingStep.FACTS -> OnboardingCopy.factsPrompt()
+        OnboardingStep.SALE_PRICE -> OnboardingCopy.salePricePrompt(formatter)
         OnboardingStep.RENT ->
             if (draft.editing) {
                 OnboardingCopy.editRentPrompt(draft.price!!, formatter)
@@ -705,7 +752,7 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
         OnboardingStep.RECAP -> recapReply(draft, formatter)
         OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt()
-        OnboardingStep.TRANSACTION, OnboardingStep.SALE_PRICE, OnboardingStep.UNKNOWN -> null
+        OnboardingStep.UNKNOWN -> null
     }
 
     private fun recapReply(draft: OnboardingDraftEntity, formatter: TenantFormatter): ChatReply {

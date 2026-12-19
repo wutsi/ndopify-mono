@@ -12,6 +12,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
@@ -190,25 +191,34 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
-    fun `AC1 - start sends the intro and type question and keeps a draft`() {
+    fun `AC1 - start sends the intro and transaction question and keeps a draft`() {
         val reply = service.start(AGENT_ID)
 
         assertEquals(OnboardingCopy.entry(), reply)
         assertEquals(2, reply.messages.size)
         assertEquals(OnboardingCopy.intro().text, reply.messages[0].text)
         assertEquals(
-            "Étape 1 sur 6 · Type de bien\nQuel type de bien ?",
+            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
             reply.messages[1].text,
         )
         assertEquals(
-            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            listOf("Location", "Vente"),
             reply.messages[1].buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.transaction(ListingType.RENTAL),
+                OnboardingActions.transaction(ListingType.SALE),
+            ),
+            reply.messages[1].buttons.map { it.action },
         )
 
         val draft = assertNotNull(drafts[AGENT_ID])
         assertNotNull(draft.id)
         assertEquals(AGENT_ID, draft.agentId)
-        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+        assertEquals(OnboardingStep.TRANSACTION, draft.step)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertFalse(draft.changingTransaction)
         assertFalse(draft.editing)
         assertNull(draft.propertyType)
         assertNull(draft.cityId)
@@ -283,13 +293,16 @@ class OnboardingConversationServiceTest {
 
         assertNull(service.onText(AGENT_ID, "/annuler"))
         assertNull(service.onText(AGENT_ID, "/commande"))
+        assertEquals(OnboardingCopy.transactionPrompt(), service.onText(AGENT_ID, "Location"))
+        assertEquals(OnboardingCopy.transactionPrompt(), service.onAction(AGENT_ID, "unknown"))
         assertEquals(saves, saveCount)
-        assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
+        assertEquals(OnboardingStep.TRANSACTION, drafts[AGENT_ID]!!.step)
     }
 
     @Test
-    fun `START action resets an existing draft to the property type`() {
+    fun `START action resets an existing draft to the transaction`() {
         fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(listingType = ListingType.SALE, changingTransaction = true)
         val originalCreatedAt = drafts[AGENT_ID]!!.createdAt
 
         val reply = service.onAction(AGENT_ID, OnboardingActions.START)
@@ -297,14 +310,25 @@ class OnboardingConversationServiceTest {
         assertEquals(OnboardingCopy.entry(), reply)
         val draft = drafts[AGENT_ID]!!
         assertEquals(1L, draft.id)
-        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+        assertEquals(OnboardingStep.TRANSACTION, draft.step)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertFalse(draft.changingTransaction)
         assertFalse(draft.editing)
         assertNull(draft.propertyType)
         assertNull(draft.cityId)
         assertNull(draft.neighborhoodId)
         assertNull(draft.rooms)
+        assertNull(draft.bathrooms)
+        assertNull(draft.area)
         assertNull(draft.price)
+        assertNull(draft.securityDeposit)
+        assertNull(draft.advanceRent)
+        assertNull(draft.leaseTerm)
+        assertNull(draft.availableFrom)
+        assertNull(draft.ownerFirstName)
+        assertNull(draft.ownerLastName)
         assertNull(draft.ownerEmail)
+        assertNull(draft.ownerWhatsapp)
         assertEquals(originalCreatedAt, draft.createdAt)
         assertEquals(now, draft.modifiedAt)
     }
@@ -312,6 +336,10 @@ class OnboardingConversationServiceTest {
     @Test
     fun `AC2 - type, type-more, type-back and valid selection advance to city`() {
         assertEquals(OnboardingCopy.entry(), service.start(AGENT_ID))
+        assertEquals(
+            OnboardingCopy.typePrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
+        )
 
         val more = service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
         assertEquals(OnboardingCopy.typeMorePrompt(), more)
@@ -333,6 +361,7 @@ class OnboardingConversationServiceTest {
         assertEquals(now, draft.modifiedAt)
 
         service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
         service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
         val moreSelected = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.ROOM))
         assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), moreSelected)
@@ -387,7 +416,7 @@ class OnboardingConversationServiceTest {
 
         assertEquals(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde), sector)
         assertEquals(
-            "Étape 2 sur 6 · Quartier\nVotre secteur à Yaoundé :",
+            "Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :",
             sector.messages.single().text,
         )
         assertEquals(
@@ -426,7 +455,7 @@ class OnboardingConversationServiceTest {
 
         assertEquals(OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 8, yaoundeNeighbourhoods), other)
         assertEquals(
-            "Étape 2 sur 6 · Quartier\nTous les quartiers de Yaoundé (8). " +
+            "Étape 3 sur 7 · Quartier\nTous les quartiers de Yaoundé (8). " +
                 "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             other.messages.single().text,
         )
@@ -448,7 +477,7 @@ class OnboardingConversationServiceTest {
             searchReply,
         )
         assertEquals(
-            "Étape 2 sur 6 · Quartier\nQuartiers de Yaoundé pour « ek » :",
+            "Étape 3 sur 7 · Quartier\nQuartiers de Yaoundé pour « ek » :",
             searchReply!!.messages.single().text,
         )
         assertEquals(saves, saveCount)
@@ -481,7 +510,7 @@ class OnboardingConversationServiceTest {
 
         assertEquals(OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods), reply)
         assertEquals(
-            "Étape 2 sur 6 · Quartier\nChoisissez le quartier à Douala (3 quartiers). " +
+            "Étape 3 sur 7 · Quartier\nChoisissez le quartier à Douala (3 quartiers). " +
                 "Écrivez son nom ou choisissez dans la liste :",
             reply.messages.single().text,
         )
@@ -515,6 +544,7 @@ class OnboardingConversationServiceTest {
     @Test
     fun `AC2 - invalid and no-match answers are re-asked without storing`() {
         service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
         val saves = saveCount
 
         val invalidType = service.onText(AGENT_ID, "Appartement")
@@ -807,7 +837,7 @@ class OnboardingConversationServiceTest {
             oneMonth,
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nDisponible à partir du 18 janv. 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 18 janv. 2027.\nPrénom du propriétaire :",
             oneMonth!!.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -823,7 +853,7 @@ class OnboardingConversationServiceTest {
             threeMonths,
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nDisponible à partir du 18 mars 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 18 mars 2027.\nPrénom du propriétaire :",
             threeMonths!!.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -863,7 +893,7 @@ class OnboardingConversationServiceTest {
             dated,
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
             dated!!.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -1063,6 +1093,7 @@ class OnboardingConversationServiceTest {
         assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
         assertEquals(
             listOf(
+                "Transaction",
                 "Type de bien",
                 "Ville",
                 "Quartier",
@@ -1079,6 +1110,7 @@ class OnboardingConversationServiceTest {
         )
         assertEquals(
             listOf(
+                OnboardingActions.edit(OnboardingEdit.TRANSACTION),
                 OnboardingActions.edit(OnboardingEdit.TYPE),
                 OnboardingActions.edit(OnboardingEdit.CITY),
                 OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
@@ -1131,7 +1163,7 @@ class OnboardingConversationServiceTest {
         val question = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.RENT))!!
         assertEquals(OnboardingCopy.editRentPrompt(150_000L, formatter), question)
         assertEquals(
-            "Étape 4 sur 6 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            "Étape 5 sur 7 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
             question.messages.single().text,
         )
         var draft = drafts[AGENT_ID]!!
@@ -1595,6 +1627,7 @@ class OnboardingConversationServiceTest {
 
     private fun toCity() {
         service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
     }
 

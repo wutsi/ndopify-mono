@@ -1,0 +1,695 @@
+package com.wutsi.ndopify.onboarding.server.service
+
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
+import com.nhaarman.mockitokotlin2.doAnswer
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.times
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.server.domain.AgentEntity
+import com.wutsi.ndopify.agent.server.service.AgentService
+import com.wutsi.ndopify.customer.server.domain.CustomerEntity
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.party.dto.KycStatus
+import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.dto.LocationType
+import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.LocationService
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.mockito.Mockito.verifyNoInteractions
+import java.text.Normalizer
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OnboardingSaleConversationServiceTest {
+    private val tenant = TenantEntity(
+        id = TENANT_ID,
+        name = "Ndopify",
+        countryCode = "CM",
+        currencyCode = "XAF",
+        currencySymbol = "FCFA",
+        locales = listOf("fr-CM"),
+        numberFormat = "#,##0",
+        monetaryFormat = "#,##0 FCFA",
+        dateFormat = "dd MMM yyyy",
+        timeFormat = "HH:mm",
+        timeZone = "Africa/Douala",
+        partnerCentralUrl = "https://npc.example",
+    )
+    private val formatter = TenantFormatter(tenant)
+    private val clock: Clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
+    private val now = Date(clock.millis())
+
+    private val yaounde = city(YAOUNDE_ID, "Yaoundé")
+    private val douala = city(DOUALA_ID, "Douala")
+    private val bastos = neighbourhood(BASTOS_ID, YAOUNDE_ID, "Bastos")
+    private val biyemAssi = neighbourhood(BIYEM_ASSI_ID, YAOUNDE_ID, "Biyem-Assi")
+    private val nlongkak = neighbourhood(NLONGKAK_ID, YAOUNDE_ID, "Nlongkak")
+    private val akwa = neighbourhood(AKWA_ID, DOUALA_ID, "Akwa")
+    private val bonanjo = neighbourhood(BONANJO_ID, DOUALA_ID, "Bonanjo")
+    private val bonapriso = neighbourhood(BONAPRISO_ID, DOUALA_ID, "Bonapriso")
+
+    private val locations = listOf(
+        LocationEntity(id = 1L, type = LocationType.COUNTRY, name = "Cameroun", asciiName = "Cameroun", country = "CM"),
+        yaounde,
+        douala,
+        bastos,
+        biyemAssi,
+        nlongkak,
+        akwa,
+        bonanjo,
+        bonapriso,
+    )
+
+    private val cityList = listOf(douala, yaounde)
+    private val yaoundeNeighbourhoods = listOf(bastos, biyemAssi, nlongkak)
+    private val doualaNeighbourhoods = listOf(akwa, bonanjo, bonapriso)
+    private val coveredYaounde = listOf(bastos, biyemAssi, nlongkak)
+
+    private val verifiedAgent = AgentEntity(
+        id = AGENT_ID,
+        party = PartyEntity(
+            id = 70L,
+            firstName = "Aïcha",
+            lastName = "T.",
+            email = "aicha@example.test",
+            kycStatus = KycStatus.VERIFIED,
+        ),
+        cityId = YAOUNDE_ID,
+        neighborhoodIds = listOf(BASTOS_ID, BIYEM_ASSI_ID, NLONGKAK_ID),
+    )
+
+    private val draftDao = mock<OnboardingDraftRepository>()
+    private val agentService = mock<AgentService>()
+    private val tenantService = mock<TenantService>()
+    private val locationService = mock<LocationService>()
+    private val creationService = mock<OnboardingCreationService>()
+    private val service = OnboardingConversationService(
+        draftDao,
+        agentService,
+        tenantService,
+        locationService,
+        creationService,
+        clock,
+    )
+
+    private val drafts = mutableMapOf<Long, OnboardingDraftEntity>()
+    private var nextId = 1L
+    private var saveCount = 0
+
+    @BeforeTest
+    fun setUp() {
+        TenantContext.set(TENANT_ID)
+        drafts.clear()
+        nextId = 1L
+        saveCount = 0
+        doReturn(tenant).whenever(tenantService).findById(TENANT_ID)
+        doReturn(verifiedAgent).whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+        doAnswer { invocation ->
+            val entity = invocation.getArgument<OnboardingDraftEntity>(0)
+            saveCount++
+            val saved = if (entity.id == null) entity.copy(id = nextId++) else entity
+            drafts[saved.agentId] = saved
+            saved
+        }.whenever(draftDao).save(any())
+        doAnswer { invocation -> drafts[invocation.getArgument<Long>(0)] }.whenever(draftDao).findByAgentId(any())
+        stubLocations()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        TenantContext.remove()
+    }
+
+    @Test
+    fun `AC1 - start asks Location ou vente and keeps a transaction draft`() {
+        val reply = service.start(AGENT_ID)
+
+        assertEquals(OnboardingCopy.entry(), reply)
+        assertEquals(2, reply.messages.size)
+        assertEquals(OnboardingCopy.intro().text, reply.messages[0].text)
+        assertEquals(
+            "Ajouter un bien\n" +
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+            reply.messages[0].text,
+        )
+        assertEquals(
+            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
+            reply.messages[1].text,
+        )
+        assertEquals(
+            listOf("Location", "Vente"),
+            reply.messages[1].buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.transaction(ListingType.RENTAL),
+                OnboardingActions.transaction(ListingType.SALE),
+            ),
+            reply.messages[1].buttons.map { it.action },
+        )
+
+        val draft = assertNotNull(drafts[AGENT_ID])
+        assertNotNull(draft.id)
+        assertEquals(AGENT_ID, draft.agentId)
+        assertEquals(OnboardingStep.TRANSACTION, draft.step)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertFalse(draft.changingTransaction)
+        assertFalse(draft.editing)
+        assertNull(draft.propertyType)
+        assertNull(draft.cityId)
+        assertNull(draft.neighborhoodId)
+        assertNull(draft.price)
+        assertNull(draft.ownerEmail)
+        assertEquals(now, draft.createdAt)
+        assertEquals(now, draft.modifiedAt)
+        assertEquals(1, saveCount)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC1 - tapping Location keeps the rental path and tapping Vente enters the sale path`() {
+        service.start(AGENT_ID)
+        val rental = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))!!
+        assertEquals(OnboardingCopy.typePrompt(), rental)
+        assertEquals("Étape 2 sur 7 · Type de bien\nQuel type de bien ?", rental.messages.single().text)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+
+        service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
+        service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
+        service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        assertEquals(
+            OnboardingCopy.rentPrompt(formatter),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertEquals(OnboardingStep.RENT, draft.step)
+
+        assertEquals(OnboardingCopy.entry(), service.start(AGENT_ID))
+        val sale = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
+        assertEquals(OnboardingCopy.typePrompt(), sale)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+
+        service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
+        service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
+        service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        assertEquals(
+            OnboardingCopy.salePricePrompt(formatter),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC1 - a stale or unknown transaction action re-asks without changing the draft`() {
+        service.start(AGENT_ID)
+        val atStart = drafts[AGENT_ID]!!
+        val saves = saveCount
+
+        for (action in listOf(
+            OnboardingActions.type(PropertyType.APARTMENT),
+            OnboardingActions.city(YAOUNDE_ID),
+            "transaction:UNKNOWN",
+            "transaction:OTHER",
+            OnboardingActions.CONFIRM,
+            "unknown",
+        )) {
+            assertEquals(OnboardingCopy.transactionPrompt(), service.onAction(AGENT_ID, action))
+        }
+        assertEquals(saves, saveCount)
+        assertEquals(atStart, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC2 - the sale branch reuses type, city, neighbourhood and key facts rules`() {
+        service.start(AGENT_ID)
+        assertEquals(
+            OnboardingCopy.typePrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE)),
+        )
+        val atType = saveCount
+        assertEquals(OnboardingCopy.typeInvalidPrompt(), service.onText(AGENT_ID, "Appartement"))
+        assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, "unknown"))
+        assertEquals(atType, saveCount)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
+
+        assertEquals(OnboardingCopy.typeMorePrompt(), service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE))
+        val otherType = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.DUPLEX))!!
+        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), otherType)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(PropertyType.DUPLEX, draft.propertyType)
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(OnboardingStep.CITY, draft.step)
+
+        val atCity = saveCount
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.CITY_NO_MATCH)),
+            service.onText(AGENT_ID, "Garoua"),
+        )
+        assertEquals(atCity, saveCount)
+        assertEquals(OnboardingStep.CITY, drafts[AGENT_ID]!!.step)
+
+        assertEquals(
+            OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde),
+            service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID)),
+        )
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_SECTOR, drafts[AGENT_ID]!!.step)
+        assertEquals(
+            OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 3, yaoundeNeighbourhoods),
+            service.onAction(AGENT_ID, OnboardingActions.NEIGHBOURHOOD_OTHER),
+        )
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, drafts[AGENT_ID]!!.step)
+
+        val atList = saveCount
+        val listPrompt = OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 3, yaoundeNeighbourhoods)
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.NEIGHBOURHOOD_NO_MATCH)),
+            service.onText(AGENT_ID, "zz"),
+        )
+        assertEquals(
+            OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ba", listOf(bastos)),
+            service.onText(AGENT_ID, "ba"),
+        )
+        assertEquals(
+            listPrompt,
+            service.onAction(AGENT_ID, OnboardingActions.neighbourhood(AKWA_ID)),
+        )
+        assertEquals(atList, saveCount)
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, drafts[AGENT_ID]!!.step)
+
+        assertEquals(
+            OnboardingCopy.factsPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(BASTOS_ID, draft.neighborhoodId)
+        assertEquals(OnboardingStep.FACTS, draft.step)
+
+        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))
+        service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
+        service.onAction(AGENT_ID, OnboardingActions.CITY_OTHER)
+        val doualaReply = service.onText(AGENT_ID, " douala ")!!
+        assertEquals(OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods), doualaReply)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(DOUALA_ID, draft.cityId)
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, draft.step)
+        val atDoualaList = saveCount
+        assertEquals(
+            OnboardingCopy.neighbourhoodSearchPrompt("Douala", "bo", listOf(bonanjo, bonapriso)),
+            service.onText(AGENT_ID, "bo"),
+        )
+        assertEquals(atDoualaList, saveCount)
+        assertEquals(
+            OnboardingCopy.factsPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BONAPRISO_ID)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(BONAPRISO_ID, draft.neighborhoodId)
+        assertEquals(OnboardingStep.FACTS, draft.step)
+
+        val atFacts = saveCount
+        assertEquals(OnboardingCopy.factsPrompt(), service.onText(AGENT_ID, "j'ai trois pièces peut-être"))
+        assertEquals(atFacts, saveCount)
+        val saleNext = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")!!
+        assertEquals(OnboardingCopy.salePricePrompt(formatter), saleNext)
+        assertFalse(saleNext == OnboardingCopy.rentPrompt(formatter))
+        assertEquals("Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA", saleNext.messages.single().text)
+        draft = drafts[AGENT_ID]!!
+        assertEquals("3", draft.rooms)
+        assertEquals(2, draft.bathrooms)
+        assertEquals(120, draft.area)
+        assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+        assertEquals(ListingType.SALE, draft.listingType)
+
+        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))
+        service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
+        service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
+        service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        val skipped = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertEquals(OnboardingCopy.salePricePrompt(formatter), skipped)
+        draft = drafts[AGENT_ID]!!
+        assertNull(draft.rooms)
+        assertNull(draft.bathrooms)
+        assertNull(draft.area)
+        assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+        assertEquals(ListingType.SALE, draft.listingType)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC3 - sale price accepts plain, spaced, compact and tenant-currency forms and advances to the owner`() {
+        val forms = listOf(
+            "45 000 000" to 45_000_000L,
+            "45M" to 45_000_000L,
+            "45 000 000 FCFA" to 45_000_000L,
+        )
+        for ((input, expected) in forms) {
+            storeDraft(OnboardingStep.SALE_PRICE)
+            val saves = saveCount
+            val reply = service.onText(AGENT_ID, input)!!
+            assertEquals(ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)), reply)
+            assertEquals(
+                "Étape 6 sur 7 · Propriétaire\nPrénom du propriétaire :",
+                reply.messages.single().text,
+            )
+            val draft = drafts[AGENT_ID]!!
+            assertEquals(expected, draft.price)
+            assertEquals(OnboardingStep.OWNER_FIRST_NAME, draft.step)
+            assertEquals(ListingType.SALE, draft.listingType)
+            assertEquals(now, draft.modifiedAt)
+            assertEquals(saves + 1, saveCount)
+        }
+
+        val invalid = listOf(
+            "45 millions" to OnboardingCopy.salePriceInvalid(formatter),
+            "45 000 000 EUR" to OnboardingCopy.rentForeignCurrencyMessage(formatter),
+            "500 000" to OnboardingCopy.salePriceBelowMinimum(formatter),
+            "0" to OnboardingCopy.salePriceInvalid(formatter),
+        )
+        for ((input, message) in invalid) {
+            storeDraft(OnboardingStep.SALE_PRICE)
+            val draft = drafts[AGENT_ID]!!
+            val saves = saveCount
+            val reply = service.onText(AGENT_ID, input)!!
+            assertEquals(ChatReply.one(ChatMessage(message)), reply)
+            assertEquals(message, reply.messages.single().text)
+            assertTrue(reply.messages.single().buttons.isEmpty())
+            assertEquals(saves, saveCount)
+            assertEquals(draft, drafts[AGENT_ID])
+            assertNull(draft.price)
+            assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+        }
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC4 - the sale recap lists sale answers and the attestation without rental lines and creates nothing`() {
+        saleDraft(
+            OnboardingStep.OWNER_WHATSAPP,
+            rooms = null,
+            bathrooms = null,
+            area = null,
+        )
+
+        val reply = service.onText(AGENT_ID, "+237 6 90 00 00 42")!!
+
+        assertNotNull(reply)
+        assertEquals(2, reply.messages.size)
+        assertEquals(
+            listOf(
+                "Récapitulatif",
+                "Bien",
+                "Transaction : Vente",
+                "Type de bien : Maison",
+                "Ville : Douala",
+                "Quartier : Bonapriso",
+                "Informations clés : Non renseignées",
+                "Prix de vente : 45M FCFA",
+                "Propriétaire",
+                "Prénom : Étienne",
+                "Nom : Nkoulou",
+                "E-mail : etienne.nkoulou@exemple.test",
+                "Numéro WhatsApp : +237 6 90 00 00 42",
+            ).joinToString("\n"),
+            reply.messages[0].text,
+        )
+        assertTrue(reply.messages[0].buttons.isEmpty())
+        assertEquals(
+            "En appuyant sur Confirmer, vous attestez :\n" +
+                "Je confirme avoir l'accord de mon client pour enregistrer ce mandat.",
+            reply.messages[1].text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
+                ChatButton("Modifier", action = OnboardingActions.MODIFY),
+            ),
+            reply.messages[1].buttons,
+        )
+        val fullCopy = reply.messages.joinToString("\n") { it.text } +
+            reply.messages.flatMap { it.buttons }.joinToString("\n") { it.label }
+        for (absent in listOf(
+            "Loyer",
+            "Dépôt de garantie",
+            "Avance",
+            "Durée du bail",
+            "Disponible à partir du",
+            "Photos",
+            "Annuler",
+        )) {
+            assertFalse(fullCopy.contains(absent, ignoreCase = true), "sale recap must not contain '$absent'")
+        }
+
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(45_000_000L, draft.price)
+        assertEquals(now, draft.modifiedAt)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC7 - sale handoff names Vente and keeps the mandate link and add-another button`() {
+        saleDraft(OnboardingStep.RECAP)
+        val created = OnboardingCreationService.Created(
+            customer = CustomerEntity(id = 5L),
+            mandate = MandateEntity(id = 9L),
+            listing = ListingEntity(id = 11L),
+        )
+        doReturn(created)
+            .whenever(creationService)
+            .create(verifiedAgent, tenant, 1L, "TELEGRAM")
+        val saves = saveCount
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.CONFIRM)!!
+
+        assertEquals(
+            OnboardingCopy.handoff(
+                PropertyType.HOUSE,
+                "Bonapriso",
+                9L,
+                tenant.partnerCentralUrl,
+                ListingType.SALE,
+            ),
+            reply,
+        )
+        val message = reply.messages.single()
+        assertEquals(
+            "Mandat créé.\n" +
+                "Maison, Bonapriso · Vente\n" +
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
+                "jusqu'à sa soumission pour vérification.",
+            message.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Voir le mandat", url = "https://npc.example/mandates/9"),
+                ChatButton("Ajouter un autre bien", action = OnboardingActions.START),
+            ),
+            message.buttons,
+        )
+        assertFalse(message.text.contains("position"))
+        verify(creationService).create(verifiedAgent, tenant, 1L, "TELEGRAM")
+        assertEquals(saves, saveCount)
+        assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
+        assertFalse(drafts[AGENT_ID]!!.editing)
+
+        rentalDraft(OnboardingStep.RECAP)
+        val rentalReply = service.onAction(AGENT_ID, OnboardingActions.CONFIRM)!!
+        assertEquals(
+            OnboardingCopy.handoff(
+                PropertyType.APARTMENT,
+                "Bastos",
+                9L,
+                tenant.partnerCentralUrl,
+                ListingType.RENTAL,
+            ),
+            rentalReply,
+        )
+        assertTrue(rentalReply.messages.single().text.contains("Appartement, Bastos · Location"))
+        verify(creationService, times(2)).create(verifiedAgent, tenant, 1L, "TELEGRAM")
+    }
+
+    private fun storeDraft(
+        step: OnboardingStep,
+        listingType: ListingType = ListingType.SALE,
+        transform: OnboardingDraftEntity.() -> OnboardingDraftEntity = { this },
+    ): OnboardingDraftEntity {
+        val draft = OnboardingDraftEntity(
+            id = 1L,
+            agentId = AGENT_ID,
+            step = step,
+            listingType = listingType,
+            propertyType = PropertyType.HOUSE,
+            cityId = DOUALA_ID,
+            neighborhoodId = BONAPRISO_ID,
+            createdAt = Date(0),
+            modifiedAt = Date(0),
+        ).transform()
+        drafts[AGENT_ID] = draft
+        return draft
+    }
+
+    private fun saleDraft(
+        step: OnboardingStep,
+        rooms: String? = "3",
+        bathrooms: Int? = 2,
+        area: Int? = 120,
+    ): OnboardingDraftEntity = storeDraft(step) {
+        copy(
+            rooms = rooms,
+            bathrooms = bathrooms,
+            area = area,
+            price = 45_000_000L,
+            ownerFirstName = "Étienne",
+            ownerLastName = "Nkoulou",
+            ownerEmail = "etienne.nkoulou@exemple.test",
+            ownerWhatsapp = "+237690000042",
+        )
+    }
+
+    private fun rentalDraft(step: OnboardingStep): OnboardingDraftEntity = storeDraft(step, ListingType.RENTAL) {
+        copy(
+            propertyType = PropertyType.APARTMENT,
+            cityId = YAOUNDE_ID,
+            neighborhoodId = BASTOS_ID,
+            rooms = "3",
+            bathrooms = 2,
+            area = 120,
+            price = 150_000L,
+            securityDeposit = 2,
+            advanceRent = 1,
+            leaseTerm = 12,
+            availableFrom = LocalDate.of(2027, 1, 15),
+            ownerFirstName = "Étienne",
+            ownerLastName = "Nkoulou",
+            ownerEmail = "etienne.nkoulou@exemple.test",
+            ownerWhatsapp = "+237690000042",
+        )
+    }
+
+    private fun stubLocations() {
+        doAnswer { invocation ->
+            val id = invocation.getArgument<Long>(0)
+            locations.firstOrNull { it.id == id }
+        }.whenever(locationService).findByIdOrNull(any())
+
+        doAnswer { invocation ->
+            val name = invocation.getArgument<String?>(0)
+            val country = invocation.getArgument<String?>(1)
+            if (name.isNullOrBlank() || country.isNullOrBlank()) return@doAnswer null
+            val wanted = normalize(name)
+            locations.firstOrNull {
+                it.type == LocationType.CITY &&
+                    it.country.equals(country, ignoreCase = true) &&
+                    normalize(it.name) == wanted
+            }
+        }.whenever(locationService).findCity(anyOrNull(), anyOrNull())
+
+        doAnswer { invocation ->
+            val request = invocation.getArgument<SearchLocationRequest>(0)
+            locations
+                .filter { matches(it, request) }
+                .sortedWith(compareBy({ it.name }, { it.id }))
+                .drop(request.offset.coerceAtLeast(0))
+                .take(request.limit.coerceAtLeast(0))
+        }.whenever(locationService).search(any())
+
+        doAnswer { invocation ->
+            val request = invocation.getArgument<SearchLocationRequest>(0)
+            locations.count { matches(it, request) }.toLong()
+        }.whenever(locationService).count(any())
+    }
+
+    private fun matches(location: LocationEntity, request: SearchLocationRequest): Boolean =
+        (request.keyword.isNullOrEmpty() ||
+            location.asciiName.uppercase(Locale.ROOT).startsWith(ascii(request.keyword!!).uppercase(Locale.ROOT))) &&
+            (request.ids.isEmpty() || location.id in request.ids) &&
+            (request.parentId == null || location.parentId == request.parentId) &&
+            (request.types.isEmpty() || location.type in request.types) &&
+            (request.country.isNullOrEmpty() || location.country.equals(request.country, ignoreCase = true))
+
+    private fun city(id: Long, name: String, country: String = "CM") = LocationEntity(
+        id = id,
+        type = LocationType.CITY,
+        name = name,
+        asciiName = ascii(name),
+        country = country,
+    )
+
+    private fun neighbourhood(id: Long, parentId: Long, name: String) = LocationEntity(
+        id = id,
+        parentId = parentId,
+        type = LocationType.NEIGHBORHOOD,
+        name = name,
+        asciiName = ascii(name),
+        country = "CM",
+    )
+
+    companion object {
+        private const val TENANT_ID = 1L
+        private const val AGENT_ID = 7L
+
+        private const val YAOUNDE_ID = 10L
+        private const val DOUALA_ID = 20L
+
+        private const val BASTOS_ID = 100L
+        private const val BIYEM_ASSI_ID = 101L
+        private const val NLONGKAK_ID = 102L
+
+        private const val AKWA_ID = 200L
+        private const val BONANJO_ID = 201L
+        private const val BONAPRISO_ID = 202L
+    }
+}
+
+private fun ascii(value: String): String =
+    Normalizer.normalize(value, Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .replace(" ", "-")
+
+private fun normalize(value: String): String =
+    Normalizer.normalize(value, Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), "")
