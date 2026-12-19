@@ -1,8 +1,7 @@
 # Superpowers records
 
-Story plans (`plans/`) and design specs (`specs/`) live on the `design` branch at these paths
-(<https://github.com/wutsi/ndopify-mono/tree/design/docs/superpowers>), never on `main`.
-`docs/prd/<NNN>-<slug>/plans/` moved the same way.
+Story plans and design specs are bir records on the `bir` branch, never on `main`: plans in `.bir/plans/` (or a PRD's
+`.bir/prd/<NNN>-<slug>/plans/`), specs in `.bir/specs/`
+(<https://github.com/wutsi/ndopify-mono/tree/bir/.bir>). The retired `design` branch held them before.
 
-Read one with `git fetch origin design && git show origin/design:<path>`.
-PRDs and prototypes stay on `main`.
+Read one with `git fetch origin bir && git show origin/bir:<path>`; see `~/.bir/kit/references/records.md`.

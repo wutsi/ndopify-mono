@@ -35,12 +35,11 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
   coverage badge, deploy on `main`); `_pr.yml` / `_main.yml` build everything when the root POM or settings change;
   `.github/badges/` holds the JaCoCo badges.
-- `docs/prd/<NNN>-<slug>/` — a PRD on `main`: `README.md`, `prototype/`, `images/`; its `plans/` lives on the `design`
-  branch, indexed by `docs/prd/README.md`.
-- `docs/superpowers/` — on `main` only the pointer `README.md`; plans (`plans/`) and specs (`specs/`) live on the
-  `design` branch at the same paths, never on `main`: a story with no PRD files `<id>-<title>.md` (see
-  `.agents/project-profile.yaml`), a PRD story under that PRD's `plans/` (`plans.prd_subdir`), an agent change
-  `<YYYY-MM-DD>-<topic>.md`; `docs/reviews/` holds the code reviews (gitignored).
+- `.bir/` (gitignored) — bir's records, on the orphan `bir` branch only, never on `main`: PRDs and their index
+  (`.bir/prd/<NNN>-<slug>/`: `README.md`, `prototype/`, `images/`, `plans/`), plans (`.bir/plans/`: a story with no PRD
+  files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), specs (`.bir/specs/`), sprints and demos; only
+  `~/.bir/kit/scripts/record.py` writes it. `docs/prd/` on `main` is the frozen pre-move copy of PRD-001…005, and
+  `docs/superpowers/` holds only a pointer `README.md`; `docs/reviews/` holds the code reviews (gitignored).
 - `.agents/project-profile.yaml` — this repository's values for the bir agents; `docs/agentic-workflow.md` — the
   board, agents and review loop.
 - `MEMORY.md` — the lessons with no other home (see *Memory*).
@@ -127,7 +126,7 @@ built from source, so a library change ships with its consumers. Shared web code
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
 - **Prototypes**: `docs/prototype/<component>/` is the standing prototype: never serve it,
-  never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
+  never delete or "clean up" anything in it. An approved prototype (`.bir/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.

@@ -6,7 +6,7 @@
 platform: github
 
 kit:
-  min_version: "0.2.0"         # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
+  min_version: "0.4.0"         # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
 
 repository:
   default_branch: main
@@ -42,21 +42,12 @@ sprint:
   # never reported. It is the backstop for a lost subagent notification, so it costs one root step per interval.
   watchdog: 40
 
-design:
-  # Long-lived branch holding the process records: story plans (plans.dir and every PRD's plans/) and design specs
-  # (docs/superpowers/specs). Never merged into repository.default_branch.
-  branch: design
-
 plans:
-  # A story whose epic cites a PRD files its plan under that PRD: docs/prd/<NNN>-<slug>/<prd_subdir>/.
-  # Every other story files it under dir.
-  dir: docs/superpowers/plans
-  prd_subdir: plans
+  # Plans are records on the `bir` branch: .bir/plans/ (no PRD) or .bir/prd/<NNN>-<slug>/plans/.
   naming:
     pattern: "<id>-<title>.md"
     title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
     max_title_length: 60
-  publish: push        # push the plan to design.branch — never the default branch
 
 references:
   # The bir rule sets the agents read and enforce, by ID (~/.bir/kit/references/engineering/<id>-principles.md);

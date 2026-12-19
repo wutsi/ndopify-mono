@@ -48,8 +48,9 @@ chromedriver
 
 docs/reviews/
 
-# Sprint run files (read by the working tree, never committed: the developer
-# stops on a dirty primary checkout)
+# bir's records (PRDs, plans, specs, sprints, demos): published to the bir branch, never committed with the code
+.bir/
+# Sprint files from before bir 0.4.0 (now .bir/sprints/)
 docs/superpowers/sprints/
 
 .superpowers/
