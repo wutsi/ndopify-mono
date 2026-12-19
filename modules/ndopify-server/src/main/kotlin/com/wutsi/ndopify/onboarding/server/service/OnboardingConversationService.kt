@@ -148,6 +148,8 @@ class OnboardingConversationService(
                 answerOwnerEmail(current, formatter, text)
             OnboardingStep.OWNER_WHATSAPP ->
                 answerOwnerWhatsapp(current, agent, tenant, formatter, text)
+            OnboardingStep.PHOTOS ->
+                null
             OnboardingStep.RECAP ->
                 prompt(current, agent, tenant, formatter)
             OnboardingStep.EDIT_PICKER ->
@@ -818,6 +820,7 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_LAST_NAME -> ChatReply.one(OnboardingCopy.ownerLastNamePrompt())
         OnboardingStep.OWNER_EMAIL -> ChatReply.one(OnboardingCopy.ownerEmailPrompt())
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
+        OnboardingStep.PHOTOS -> null
         OnboardingStep.RECAP -> recapReply(draft, formatter)
         OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(draft.listingType)
         OnboardingStep.UNKNOWN -> null

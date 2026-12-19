@@ -189,6 +189,48 @@ class DirectUploadServiceTest {
     }
 
     @Test
+    fun `AC2 - check accepts valid JPEG, PNG and WEBP bytes within the size and pixel limits`() {
+        val png = png()
+        val jpeg = jpeg()
+        val webp = javaClass.getResourceAsStream("/files/identity/cm/passport.webp")!!.readBytes()
+
+        assertEquals("image/png", service.check(png))
+        assertEquals("image/jpeg", service.check(jpeg))
+        assertEquals("image/webp", service.check(webp))
+        assertEquals("image/png", service.check(png, png.size.toLong()))
+        assertEquals("image/jpeg", service.check(jpeg, DirectUploadService.MAX_BYTES))
+    }
+
+    @Test
+    fun `AC3 - check refuses bytes over 5 MB, non-images and over-limit pixels without trusting a declared type`() {
+        val declaredOversize = assertFailsWith<BadRequestException> {
+            service.check(png(), DirectUploadService.MAX_BYTES + 1)
+        }
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, declaredOversize.error.code)
+        assertEquals("file", declaredOversize.error.parameter?.name)
+        assertTrue(declaredOversize.error.message!!.contains("larger than 5 MB"), declaredOversize.error.message)
+
+        val bytesOversize = assertFailsWith<BadRequestException> {
+            service.check(ByteArray((DirectUploadService.MAX_BYTES + 1).toInt()))
+        }
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, bytesOversize.error.code)
+        assertEquals("file", bytesOversize.error.parameter?.name)
+        assertTrue(bytesOversize.error.message!!.contains("larger than 5 MB"), bytesOversize.error.message)
+
+        val notImage = assertFailsWith<BadRequestException> { service.check("%PDF-1.7 not an image".toByteArray()) }
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, notImage.error.code)
+        assertEquals("file", notImage.error.parameter?.name)
+        assertTrue(notImage.error.message!!.contains("not a JPEG, PNG or WEBP"), notImage.error.message)
+
+        val pixels = assertFailsWith<BadRequestException> {
+            service.check(Images.headerOnlyPng(100_000, 100_000))
+        }
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, pixels.error.code)
+        assertEquals("file", pixels.error.parameter?.name)
+        assertTrue(pixels.error.message!!.contains("300000"), pixels.error.message)
+    }
+
+    @Test
     fun `verify - over the pixel cap`() {
         val path = "listings/101/images/0f8fad5b-d9cb-469f-a165-70867728950e.png"
         doReturn(StoredObject("image/png", 71)).whenever(storage).metadata(path)
