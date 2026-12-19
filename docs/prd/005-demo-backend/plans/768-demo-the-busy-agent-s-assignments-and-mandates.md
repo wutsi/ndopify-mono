@@ -17,7 +17,9 @@ paths. The searches bind the server's own request DTOs (`SearchMandateRequest`, 
 filter the signed-in persona's entities by them. The reads check access the way the server does (the mandate's
 agent, or the agent it is offered to). Writes (accept, decline) answer success and change nothing. `/v1/assignments`,
 `/v1/mandates` and `/v1/mandates/stats` move out of `HomeSearchEndpoints`, whose searches answer empty whatever the
-filters. `GET /v1/matches` and `GET /v1/offers` join it as empty lists until #769 and #770.
+filters. `GET /v1/customers` moves out too: it answers the persona's readable customers, so the *Mes mandats* cards
+carry their customers' names as the server's do. `GET /v1/matches` and `GET /v1/offers` join `HomeSearchEndpoints` as
+empty lists until #769 and #770.
 
 **Tech Stack:** Kotlin, Spring Boot web MVC (already in the module), `ndopify-dto`, JUnit 5 + `kotlin.test`,
 `TestRestTemplate` through `DemoTest`.
@@ -45,7 +47,8 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
 - **Access mirrors the server, not a new rule** (`AUTH-2`, `AUTH-3`). A mandate is readable by its agent, and by the
   agent with a `PENDING` assignment on it (server `MandateAccessService.ensureCanRead`). An assignment is readable by
   its agent (`AssignmentAccessService`). A contract is readable by the agent of the mandate that holds it. A customer
-  is readable by the agent of one of its mandates. Another persona gets `403` with the server's code
+  is readable by the agent of one of its mandates (server `CustomerAccessService`: a mandate whose `agentId` is the
+agent, any status, so customer `2001`, behind the unassigned offer `3001`, is not the busy agent's). Another persona gets `403` with the server's code
   (`MANDATE_ACCESS_DENIED`, `ASSIGNMENT_ACCESS_DENIED`, `CONTRACT_ACCESS_DENIED`), and an unknown id `404`
   (`MANDATE_NOT_FOUND`, `ASSIGNMENT_NOT_FOUND`, `CONTRACT_NOT_FOUND`, `CUSTOMER_NOT_FOUND`). The mock copies the
   server's answer, which is why it is a `403` and not `AUTH-4`'s not-found: changing it would show a state the server
@@ -53,7 +56,10 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
   Every new route requires the demo token: none joins `DemoAuthenticationFilter`'s public lists (`AUTH-1`).
 - **Searches are the persona's only.** `GET /v1/mandates` and `GET /v1/assignments` start from the signed-in persona's
   entities, whatever `agent-id` says (the server forces it for an agent), then apply each filter Partner Central sends:
-  `id`, `status`, `mandate-id`, `offered-to`, `closed-from`, `limit`, `offset`. A filter the mock does not apply is a
+  `id`, `status`, `mandate-id`, `offered-to`, `closed-from`, `limit`, `offset`. `GET /v1/customers` binds
+  `SearchCustomerRequest` and does what the server's `CustomerAccessService.restrict` does for an agent: it starts
+  from the customers of the persona's mandates, keeps the `id`s asked among them (all of them when none is asked), and
+  answers an empty list, never a `403`, when none is left. A filter the mock does not apply is a
   filter Partner Central never sends: do not implement it (`YAGNI-1`).
 - **No not-implemented line on the pages in scope.** Every read the Espace agent and the two approved mandates' pages
   make answers (AC6). The writes not in scope (`POST /v1/mandates/{id}/cancel`, `POST /v1/mandates/{id}/co-brokerage`,
@@ -73,6 +79,10 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
 - **A leak into the empty personas.** A search that filters by `agent-id` from the query string instead of by the
   signed-in persona would show the busy agent's mandates to `new-agent` with `?agent-id=1003`. Pinned by Task 2's and
   Task 3's AC7 tests.
+- **The cards' customers.** `HomeController.loadMandateCustomers` titles each *Mes mandats* card with its customer,
+  through `NdCustomerClient.search` (`GET /v1/customers?id=2002&id=2003&limit=2`). An empty answer does not fail: the
+  card falls back to a party-and-type title, a state the server never produces for its agent, so only Task 4's
+  customer-search test shows it. Never leave that search empty for the busy agent.
 - **An `offered-to` search that ignores the caller.** `GET /v1/mandates?offered-to=1003`, sent by `new-agent`, must
   answer empty: the server answers an agent's search with that agent's offers only.
 - **A read the approved mandate's page makes that the mock does not serve.** The page tolerates it (`lookup`), so
@@ -235,15 +245,18 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
 
 **Files:**
 - Create: `.../demo/endpoint/ContractEndpoints.kt` (`GET /v1/contracts/{id}`)
-- Create: `.../demo/endpoint/CustomerEndpoints.kt` (`GET /v1/customers/{id}`); `GET /v1/customers` stays in
-  `HomeSearchEndpoints`, empty
-- Modify: `.../demo/endpoint/HomeSearchEndpoints.kt` — add `GET /v1/matches` (`SearchMatchResponse()`) and
-  `GET /v1/offers` (`SearchOfferResponse()`)
+- Create: `.../demo/endpoint/CustomerEndpoints.kt` (`GET /v1/customers` and `GET /v1/customers/{id}`)
+- Modify: `.../demo/endpoint/HomeSearchEndpoints.kt` — remove `GET /v1/customers`; add `GET /v1/matches`
+  (`SearchMatchResponse()`) and `GET /v1/offers` (`SearchOfferResponse()`)
 - Test: `.../demo/endpoint/ContractEndpointsTest.kt`, `.../demo/endpoint/CustomerEndpointsTest.kt`,
   `.../demo/endpoint/MandatePageReadsTest.kt`
 
 **Interfaces:**
 - `GET /v1/contracts/{id}` → `GetContractResponse`, readable by the agent of the mandate whose `contractId` it is.
+- `GET /v1/customers` binds `SearchCustomerRequest` and answers `SearchCustomerResponse` of `CustomerSummary` (the
+  same-named fields of each `Customer`): the persona's readable customers filtered by `ids`, as in the Global
+  Constraints, then `offset`/`limit`. For `new-agent` and `rejected-agent`, whose mandates are none, it answers
+  `SearchCustomerResponse()`, as #767's search did.
 - `GET /v1/customers/{id}` → `GetCustomerResponse`, readable by the agent of one of the customer's mandates.
   Otherwise `404` `CUSTOMER_NOT_FOUND`: check the server's customer endpoint for its denied answer and copy it, or
   record in the KDoc why it differs.
@@ -258,6 +271,13 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
     `CONTRACT_NOT_FOUND`.
   - `CustomerEndpointsTest` `"AC6 - an approved mandate's customer"`: `2002` → "Claire" / "Propriétaire (démo)".
     `"AC7 - another persona cannot read it"`.
+  - `CustomerEndpointsTest` `"AC5 - Mes mandats titles its cards with their customers"`: as `busy-agent`, the query
+    `HomeController.loadMandateCustomers` sends through `NdCustomerClient.search` for the two approved mandates
+    (`/v1/customers?id=2002&id=2003&limit=2`; name the client method in a comment beside it) → `2002`
+    "Claire Propriétaire (démo)" and `2003` "Marc Locataire (démo)".
+  - `CustomerEndpointsTest` `"AC7 - a customer search answers only the persona's customers"`: as `busy-agent`,
+    `?id=2001&id=2002` → `2002` only, and `?id=2001` → empty (the unassigned offer's customer). As `new-agent` and
+    `rejected-agent`, `?id=2002&id=2003&limit=2` → `SearchCustomerResponse()`, not a `403`.
   - `MandatePageReadsTest` `"AC6 - every read of an approved mandate's page answers"`: as `busy-agent`, for `3002`
     and `3003`, replay the reads `MandateController.render` makes for an `APPROVED` mandate. These are the mandate, its
     documents, ownership (LISTING), stats (SEARCH), matches (`NdMatchClient.search`'s query), visits
@@ -266,7 +286,7 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
     accepted assignment. No status is `501`. Copy each query string from its Partner Central client, and name the
     client method in a comment beside it so that a client change is easy to follow.
   - The same test for the Espace agent: as `busy-agent`, every query `HomeController.show` sends (its clients'
-    queries for agent `1003`) → none `501`.
+    queries for agent `1003`, the customer search included) → none `501`.
 - [ ] **Step 2:** Run `mvn -Pfast -pl modules/ndopify-demo -am test -Dtest='ContractEndpointsTest,CustomerEndpointsTest,MandatePageReadsTest' -Dsurefire.failIfNoSpecifiedTests=false` — FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run the same command — PASS.
