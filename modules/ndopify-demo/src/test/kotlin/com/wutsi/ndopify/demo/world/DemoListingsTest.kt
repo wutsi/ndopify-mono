@@ -1,0 +1,154 @@
+package com.wutsi.ndopify.demo.world
+
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.listing.dto.ImageStatus
+import com.wutsi.ndopify.listing.dto.ListingSectionStatus
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.match.dto.MatchStatus
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class DemoListingsTest {
+    private val clock = Clock.fixed(Instant.parse("2026-03-10T09:00:00Z"), ZoneOffset.UTC)
+    private val world = DemoWorld(clock)
+    private val mandates = DemoMandates(world, Personas(world))
+    private val listings = DemoListings(world, mandates)
+
+    @Test
+    fun `AC8 - the listings are synthetic and dated from the start`() {
+        val agent = listings.otherAgent
+        assertEquals(DemoListings.OTHER_AGENT_ID, agent.id)
+        assertTrue(agent.party.lastName.endsWith("(démo)"), agent.party.lastName)
+        assertTrue(agent.party.email.endsWith("@demo.invalid"), agent.party.email)
+        assertTrue(Regex("^\\+23769900000[0-9]$").matches(agent.whatsappNumber!!), agent.whatsappNumber)
+        assertTrue(Personas(world).all().none { it.agent.id == agent.id }, "the other agent is never a persona")
+
+        val start = world.startedAt
+        val locations = DemoLocations.all.map { it.id }.toSet()
+        listings.listings.forEach { listing ->
+            listOfNotNull(listing.publishedAt, listing.verifiedAt, listing.createdAt, listing.modifiedAt).forEach {
+                assertTrue(it.toInstant().isBefore(start), "${listing.id}")
+            }
+            assertTrue(listing.cityId in locations, "${listing.id}")
+            assertTrue(listing.neighborhoodId in locations, "${listing.id}")
+            listings.images(listing.id).forEach { image ->
+                assertTrue(image.url.startsWith("http://127.0.0.1:8090/demo/images/"), image.url)
+                assertTrue(image.url.substringAfterLast('/') in DemoListings.IMAGE_FILES, image.url)
+                assertTrue(image.variants.all { it.url == image.url }, image.url)
+                assertEquals(image.url, image.socialUrl)
+            }
+        }
+    }
+
+    @Test
+    fun `AC8 - each listing is in a state the server produces`() {
+        val draft = listings.listing(DemoListings.SALE_LISTING)!!
+        assertEquals(ListingStatus.DRAFT, draft.status)
+        assertEquals(listOf(ErrorCode.LISTING_NOT_ENOUGH_IMAGES, ErrorCode.LISTING_OUTSIDE_NEIGHBORHOOD), draft.errorCodes)
+        assertEquals(
+            listOf(ImageStatus.VERIFIED, ImageStatus.REJECTED),
+            listings.images(draft.id).map { it.status },
+        )
+        assertNotNull(listings.images(draft.id).single { it.status == ImageStatus.REJECTED }.errorMessage)
+        assertEquals(
+            listOf("PHOTOS"),
+            draft.sections.filter { it.status == ListingSectionStatus.TO_VERIFY }.map { it.section.name },
+        )
+
+        val published = listings.listings.filter { it.status == ListingStatus.PUBLISHED }
+        assertEquals(listOf(DemoListings.LETTING_LISTING) + DemoListings.OTHER_LISTINGS, published.map { it.id })
+        published.forEach { listing ->
+            val images = listings.images(listing.id)
+            assertEquals(DemoListings.MIN_IMAGES, images.size, "${listing.id}")
+            assertTrue(images.all { it.status == ImageStatus.VERIFIED }, "${listing.id}")
+            assertTrue(images.any { it.id == listing.heroImageId }, "${listing.id}")
+            assertTrue(listing.url!!.startsWith("/douala/"), listing.url)
+            assertNotNull(listing.title)
+            assertTrue(listing.sections.all { it.status == ListingSectionStatus.VERIFIED }, "${listing.id}")
+        }
+
+        listings.listings.forEach { listing ->
+            val mandate = mandates.mandates.single { it.id == listing.mandateId }
+            assertEquals(MandateType.LISTING, mandate.mandateType, "${listing.id}")
+            assertEquals(mandate.agentId, listing.agentId, "${listing.id}")
+        }
+        assertEquals(listings.listings.size, listings.listings.map { it.mandateId }.distinct().size)
+    }
+
+    @Test
+    fun `AC4 - one match per stage, each on a published listing`() {
+        val matches = listings.matches
+        assertEquals(
+            listOf(
+                MatchStatus.ACCEPTED,
+                MatchStatus.ACTIVE,
+                MatchStatus.SHORTLISTED,
+                MatchStatus.PROPOSED,
+                MatchStatus.EXPIRED,
+                MatchStatus.REJECTED,
+            ),
+            matches.map { it.status },
+        )
+        matches.forEach { match ->
+            val listing = listings.listing(match.listingId)!!
+            assertEquals(ListingStatus.PUBLISHED, listing.status, "${match.id}")
+            assertEquals(DemoMandates.APPROVED_RENTAL, match.mandateId)
+            assertEquals(Personas.BUSY_AGENT_ID, match.agentId)
+            assertEquals(listing.price, match.listingPrice)
+            assertEquals(listing.agentId != Personas.BUSY_AGENT_ID, match.coBrokerage, "${match.id}")
+        }
+        val own = matches.single { !it.coBrokerage }
+        assertEquals(DemoListings.PROPOSED_MATCH, own.id)
+        assertEquals(DemoListings.LETTING_LISTING, own.listingId)
+        assertEquals("PRICE", matches.single { it.status == MatchStatus.REJECTED }.rejectionReasonCode!!.name)
+    }
+
+    @Test
+    fun `AC8 - the match dates are before the start`() {
+        val start = world.startedAt
+        listings.matches.forEach { match ->
+            listOfNotNull(match.createdAt, match.modifiedAt, match.proposedAt, match.answeredAt).forEach {
+                assertTrue(it.toInstant().isBefore(start), "${match.id}")
+            }
+        }
+        val sent = setOf(MatchStatus.PROPOSED, MatchStatus.ACCEPTED, MatchStatus.REJECTED, MatchStatus.EXPIRED)
+        listings.matches.forEach { match -> assertEquals(match.status in sent, match.proposedAt != null, "${match.id}") }
+
+        val expired = listings.matches.single { it.status == MatchStatus.EXPIRED }
+        val window = Duration.ofDays(DemoListings.PROPOSAL_EXPIRE_DAYS)
+        assertTrue(expired.proposedAt!!.toInstant().plus(window).isBefore(start.minus(Duration.ofHours(12))))
+        val pending = listings.matches.single { it.status == MatchStatus.PROPOSED }
+        assertTrue(pending.proposedAt!!.toInstant().plus(window).isAfter(start))
+    }
+
+    @Test
+    fun `AC3 - the stats and co-brokerage shares are the server's`() {
+        assertEquals(0, listings.stats(DemoListings.LETTING_LISTING).interested)
+        assertEquals(1, listings.stats(5101L).interested)
+
+        val other = listings.coBrokerage(5101L)
+        assertEquals(DemoListings.CO_BROKERAGE_RATE, other.rate)
+        assertEquals(240_000L * 12, other.base!!.amount)
+        assertEquals(Math.round(DemoListings.OTHER_COMMISSION_RATE * 50 * 240_000L * 12 / 10_000), other.amount!!.amount)
+        assertEquals(mandates.coBrokerage(DemoMandates.APPROVED_LETTING), listings.coBrokerage(DemoListings.LETTING_LISTING))
+        assertEquals(mandates.coBrokerage(DemoMandates.APPROVED_SALE), listings.coBrokerage(DemoListings.SALE_LISTING))
+    }
+
+    @Test
+    fun `the summary copies its listing's fields`() {
+        val listing = listings.listing(DemoListings.LETTING_LISTING)!!
+        val summary = listings.summary(listing)
+        assertEquals(listing.id, summary.id)
+        assertEquals(listing.status, summary.status)
+        assertEquals(listing.price, summary.price)
+        assertEquals(listing.heroImageId, summary.heroImageId)
+        assertEquals(listing.url, summary.url)
+    }
+}

@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component
  * The demo's accounts. Each persona is a whole account in a known state; its user, party and agent share one readable
  * id. The data is synthetic and visibly fictitious: "(démo)" names, `@demo.invalid` e-mails, `+23769900000x` phones.
  * - [NEW_AGENT]: a verified agent who owns nothing, so Partner Central shows its empty states;
- * - [REJECTED_AGENT]: an agent whose identity check was rejected, so it shows the rejected banner and its reason.
+ * - [REJECTED_AGENT]: an agent whose identity check was rejected, so it shows the rejected banner and its reason;
+ * - [BUSY_AGENT]: a verified agent of several months, whose offer, mandates and contracts are in [DemoMandates].
  */
 @Component
 class Personas(world: DemoWorld) {
@@ -25,6 +26,9 @@ class Personas(world: DemoWorld) {
         const val NEW_AGENT_ID = 1001L
         const val REJECTED_AGENT_ID = 1002L
         const val REJECTED_CASE_ID = "kyc-1002"
+        const val BUSY_AGENT = "busy-agent"
+        const val BUSY_AGENT_ID = 1003L
+        const val BUSY_AGENT_JOINED_DAYS_AGO = 180L
     }
 
     private val personas: List<Persona> = listOf(
@@ -68,6 +72,28 @@ class Personas(world: DemoWorld) {
                 updatedAt = world.daysAgo(1),
             )
         },
+        persona(
+            key = BUSY_AGENT,
+            id = BUSY_AGENT_ID,
+            firstName = "Brigitte",
+            lastName = "Occupée (démo)",
+            email = "brigitte.occupee@demo.invalid",
+            whatsapp = "+237699000003",
+            kycStatus = KycStatus.VERIFIED,
+            world = world,
+            joinedDaysAgo = BUSY_AGENT_JOINED_DAYS_AGO,
+            experienceLevel = ExperienceLevel.INTERMEDIATE,
+            neighborhoodIds = listOf(DemoLocations.AKWA, DemoLocations.BONAPRISO, DemoLocations.BONANJO),
+        ) { party ->
+            KycCase(
+                id = "kyc-$BUSY_AGENT_ID",
+                partyId = party.id,
+                identificationType = IdentificationType.NATIONAL_ID,
+                status = KycStatus.VERIFIED,
+                createdAt = world.daysAgo(BUSY_AGENT_JOINED_DAYS_AGO),
+                updatedAt = world.daysAgo(BUSY_AGENT_JOINED_DAYS_AGO - 1),
+            )
+        },
     )
 
     fun all(): List<Persona> = personas
@@ -85,32 +111,36 @@ class Personas(world: DemoWorld) {
         whatsapp: String,
         kycStatus: KycStatus,
         world: DemoWorld,
+        joinedDaysAgo: Long = 2,
+        experienceLevel: ExperienceLevel = ExperienceLevel.NOVICE,
+        neighborhoodIds: List<Long> = listOf(DemoLocations.AKWA),
         kycCase: (Party) -> KycCase,
     ): Persona {
+        val joined = world.daysAgo(joinedDaysAgo)
         val party = Party(
             id = id,
             firstName = firstName,
             lastName = lastName,
             email = email,
             kycStatus = kycStatus,
-            createdAt = world.daysAgo(2),
-            modifiedAt = world.daysAgo(2),
+            createdAt = joined,
+            modifiedAt = joined,
         )
         return Persona(
             key = key,
-            user = User(id = id, email = email, party = party, createdAt = world.daysAgo(2)),
+            user = User(id = id, email = email, party = party, createdAt = joined),
             agent = Agent(
                 id = id,
                 party = party,
                 agentType = AgentType.INDEPENDANT,
                 cityId = DemoLocations.DOUALA,
-                neighborhoodIds = listOf(DemoLocations.AKWA),
-                experienceLevel = ExperienceLevel.NOVICE,
+                neighborhoodIds = neighborhoodIds,
+                experienceLevel = experienceLevel,
                 whatsappNumber = whatsapp,
                 telegramConnected = false,
-                createdAt = world.daysAgo(2),
-                modifiedAt = world.daysAgo(2),
-                joinedAt = world.daysAgo(2),
+                createdAt = joined,
+                modifiedAt = joined,
+                joinedAt = joined,
             ),
             kycCase = kycCase(party),
         )

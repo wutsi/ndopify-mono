@@ -1,0 +1,165 @@
+package com.wutsi.ndopify.demo.endpoint
+
+import com.wutsi.ndopify.demo.DemoTest
+import com.wutsi.ndopify.demo.world.Personas
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
+import com.wutsi.ndopify.offer.dto.SearchOfferResponse
+import com.wutsi.ndopify.offer.dto.SendOfferRequest
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import org.springframework.http.HttpMethod
+import org.springframework.http.ResponseEntity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class OfferEndpointsTest : DemoTest() {
+    // OfferRules.updateRequest of the draft's edit form, its comment changed (OfferController.update)
+    private val update = UpdateOfferRequest(
+        version = 1,
+        price = 240_000,
+        advanceRent = 3,
+        securityDeposit = 2,
+        leaseTerm = 12,
+        comment = "Un autre commentaire",
+    )
+
+    @Test
+    fun `AC1 - the Espace agent's offers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // NdOfferClient.home (HomeController.loadHomeOffers)
+        val home = get("/v1/offers/home?agent-id=1003", token, SearchAgentOffersResponse::class.java).body!!
+        assertEquals(listOf(9001L), home.sent.map { it.id })
+        assertEquals(OfferStatus.DRAFT, home.sent.single().status)
+        assertEquals("Marc Locataire (démo)", home.sent.single().customerName)
+        assertTrue(home.received.isEmpty())
+    }
+
+    @Test
+    fun `AC2 - the search's offers thread`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // NdOfferClient.search (MandateController.render)
+        val thread = get("/v1/offers?mandate-id=3003&limit=100", token, SearchOfferResponse::class.java).body!!
+        assertEquals(listOf(9001L), thread.offers.map { it.id })
+        assertEquals(1L, thread.total)
+        assertEquals(240_000L, thread.offers.single().price.amount)
+        assertTrue(thread.offers.single().number.startsWith("OFF-"))
+
+        // The page after the draft is empty, its total still the thread's
+        val next = get("/v1/offers?mandate-id=3003&offset=1", token, SearchOfferResponse::class.java).body!!
+        assertEquals(SearchOfferResponse(total = 1), next)
+
+        // The letting received nothing (Q4)
+        assertEquals(
+            SearchOfferResponse(),
+            get("/v1/offers?listing-mandate-id=3004&limit=100", token, SearchOfferResponse::class.java).body,
+        )
+        assertError(get("/v1/offers?listing-mandate-id=3003", token, ErrorResponse::class.java), 400, ErrorCode.MANDATE_NOT_LISTING)
+    }
+
+    @Test
+    fun `AC4 - the draft's page read`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // NdOfferClient.get (OfferController.show and edit)
+        val offer = get("/v1/offers/9001", token, GetOfferResponse::class.java).body!!.offer
+        assertEquals(OfferStatus.DRAFT, offer.status)
+        assertEquals(ListingType.RENTAL, offer.listingType)
+        assertEquals(240_000L, offer.price.amount)
+        assertEquals("XAF", offer.price.currency)
+        assertEquals(12, offer.leaseTerm)
+        assertEquals(3, offer.advanceRent)
+        assertEquals(2, offer.securityDeposit)
+        assertTrue(offer.documentIds.isEmpty())
+        assertTrue(offer.documents.isEmpty())
+        assertEquals("Marc Locataire (démo)", offer.customerName)
+        assertEquals(1004L, offer.sellerAgentId)
+        assertEquals(1003L, offer.buyerAgentId)
+    }
+
+    @Test
+    fun `AC5 - the draft's actions answer success and change nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val before = get("/v1/offers/9001", token, GetOfferResponse::class.java).body
+
+        // NdOfferClient.update, send and delete (OfferController.update, send and delete)
+        assertEquals(200, post("/v1/offers/9001", token, update, String::class.java).statusCode.value())
+        assertEquals(200, post("/v1/offers/9001/send", token, SendOfferRequest(version = 1), String::class.java).statusCode.value())
+        assertEquals(204, delete("/v1/offers/9001", token).statusCode.value())
+
+        val after = get("/v1/offers/9001", token, GetOfferResponse::class.java).body
+        assertEquals(before, after)
+        assertEquals(OfferStatus.DRAFT, after!!.offer.status)
+        assertEquals(1L, after.offer.version)
+    }
+
+    @Test
+    fun `AC7 - only its search agent reads or acts on the draft`() {
+        val token = signIn(Personas.NEW_AGENT)
+        val denied = ErrorCode.MANDATE_ACCESS_DENIED
+
+        assertError(get("/v1/offers/9001", token, ErrorResponse::class.java), 403, denied)
+        assertError(post("/v1/offers/9001", token, update, ErrorResponse::class.java), 403, denied)
+        assertError(post("/v1/offers/9001/send", token, SendOfferRequest(1), ErrorResponse::class.java), 403, denied)
+        assertEquals(403, delete("/v1/offers/9001", token).statusCode.value())
+        assertError(get("/v1/offers?mandate-id=3003&limit=100", token, ErrorResponse::class.java), 403, denied)
+        assertError(get("/v1/offers?listing-mandate-id=3004&limit=100", token, ErrorResponse::class.java), 403, denied)
+        assertError(get("/v1/offers/home?agent-id=1003", token, ErrorResponse::class.java), 403, denied)
+
+        val missing = ErrorCode.HTTP_MISSING_PARAMETER
+        assertError(get("/v1/offers/home", token, ErrorResponse::class.java), 400, missing)
+        assertError(get("/v1/offers?limit=100", token, ErrorResponse::class.java), 400, missing)
+        assertError(get("/v1/offers?mandate-id=3003&listing-mandate-id=3004", token, ErrorResponse::class.java), 400, missing)
+
+        assertError(get("/v1/offers/9", token, ErrorResponse::class.java), 404, ErrorCode.OFFER_NOT_FOUND)
+        assertError(post("/v1/offers/9/send", token, SendOfferRequest(1), ErrorResponse::class.java), 404, ErrorCode.OFFER_NOT_FOUND)
+        assertError(get("/v1/offers?mandate-id=9", token, ErrorResponse::class.java), 404, ErrorCode.MANDATE_NOT_FOUND)
+        assertEquals(401, get("/v1/offers/9001", null, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC7 - the personas that own nothing read no offer`() {
+        mapOf(Personas.NEW_AGENT to Personas.NEW_AGENT_ID, Personas.REJECTED_AGENT to Personas.REJECTED_AGENT_ID)
+            .forEach { (persona, agentId) ->
+                val token = signIn(persona)
+                assertEquals(
+                    SearchAgentOffersResponse(),
+                    get("/v1/offers/home?agent-id=$agentId", token, SearchAgentOffersResponse::class.java).body,
+                    persona,
+                )
+            }
+    }
+
+    @Test
+    fun `AC7 - an offer step out of scope is not implemented`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf(
+            "/v1/offers",
+            "/v1/offers/9001/withdraw",
+            "/v1/offers/9001/forward",
+            "/v1/offers/9001/transmit",
+            "/v1/offers/9001/close",
+            "/v1/offers/9001/fall-through",
+            "/v1/offers/9001/relay-refusal",
+            "/v1/offers/links/abc/sign",
+        ).forEach { path ->
+            assertEquals(501, post(path, token, emptyMap<String, Any>(), String::class.java).statusCode.value(), path)
+        }
+        assertEquals(501, get("/v1/offers/links/abc", token, String::class.java).statusCode.value())
+    }
+
+    private fun delete(path: String, token: String): ResponseEntity<String> =
+        rest.exchange(path, HttpMethod.DELETE, bearer(token), String::class.java)
+
+    private fun assertError(response: ResponseEntity<ErrorResponse>, status: Int, code: String) {
+        assertEquals(status, response.statusCode.value())
+        assertEquals(code, response.body!!.error.code)
+    }
+}

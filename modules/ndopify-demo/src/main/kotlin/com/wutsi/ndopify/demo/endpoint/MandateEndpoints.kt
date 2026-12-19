@@ -1,0 +1,135 @@
+package com.wutsi.ndopify.demo.endpoint
+
+import com.wutsi.ndopify.demo.world.DemoListings
+import com.wutsi.ndopify.demo.world.DemoMandates
+import com.wutsi.ndopify.demo.world.DemoVisitsAndOffers
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateResponse
+import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
+import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStats
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.mandate.dto.OwnershipVerification
+import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
+import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
+import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
+import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
+import com.wutsi.ndopify.mandate.dto.SearchMandateStatsRequest
+import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.match.dto.MatchStatus
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+import java.time.Clock
+
+/**
+ * The mandate reads of Partner Central's home (*Mandats proposés*, *Mes mandats*) and mandate page, for the signed-in
+ * persona ([MandateAccess]).
+ *
+ * The search never trusts `agent-id`: without `offered-to` it starts from the persona's own mandates, and with it
+ * from the mandates offered to the persona, only when `offered-to` is the persona's own agent id (any other answers
+ * empty). It then applies the filters Partner Central sends: `id`, `status`, `closed-from` (which only narrows the
+ * `CLOSED` and `CANCELLED` ones), `offset` and `limit`.
+ *
+ * The owner check and the co-brokerage share are a LISTING mandate's (`400 MANDATE_NOT_LISTING` for a SEARCH, after
+ * the access check), and, with the documents, its agent's only: the agent it is only offered to gets a `403`, as on
+ * the server. The stats are one per mandate asked that the persona may read (unknown or foreign ids are left out),
+ * counting its matches as the server's `MandateStatsService` does: `properties` the matched pool (its
+ * `MATCHED_STATUSES`), `interested` the ACCEPTED ones, `upcomingVisits` the open visits still in their window
+ * ([DemoVisitsAndOffers.isUpcoming]) and `offers` every offer of the mandate; the world has no completed visit. A LISTING
+ * mandate the world gives no owner check or share answers the server's state without one: a
+ * `PENDING` check (no document read yet) and the default share.
+ */
+@RestController
+@RequestMapping("/v1/mandates")
+class MandateEndpoints(
+    private val access: MandateAccess,
+    private val world: DemoMandates,
+    private val listings: DemoListings,
+    private val visitsAndOffers: DemoVisitsAndOffers,
+    private val clock: Clock,
+) {
+    companion object {
+        private val ENDED = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+
+        // MandateStatsService.MATCHED_STATUSES
+        private val MATCHED_STATUSES =
+            setOf(MatchStatus.ACTIVE, MatchStatus.PROPOSED, MatchStatus.ACCEPTED, MatchStatus.EXPIRED)
+    }
+
+    @GetMapping
+    fun search(@ModelAttribute request: SearchMandateRequest): SearchMandateResponse {
+        val candidates = when (request.offeredTo) {
+            null -> world.mandates.filter { access.isAgent(it) }
+            access.agentId() -> world.mandates.filter { access.isOffered(it) }
+            else -> emptyList()
+        }
+        val mandates = candidates
+            .filter { request.ids.isEmpty() || it.id in request.ids }
+            .filter { request.statuses.isEmpty() || it.status in request.statuses }
+            .filter { ended(it, request) }
+            .sortedByDescending { it.createdAt }
+            .drop(request.offset)
+            .take(request.limit)
+        return SearchMandateResponse(mandates = mandates.map { world.summary(it) })
+    }
+
+    @GetMapping("/stats")
+    fun stats(@ModelAttribute request: SearchMandateStatsRequest): SearchMandateStatsResponse =
+        SearchMandateStatsResponse(
+            stats = request.mandateIds.distinct()
+                .filter { id -> world.mandates.any { it.id == id && access.isReadable(it) } }
+                .map { stats(it) },
+        )
+
+    @GetMapping("/{id}")
+    fun get(@PathVariable id: Long): GetMandateResponse = GetMandateResponse(access.readMandate(id))
+
+    @GetMapping("/{id}/ownership")
+    fun ownership(@PathVariable id: Long): GetOwnershipVerificationResponse {
+        val mandate = listing(access.ownMandate(id))
+        return GetOwnershipVerificationResponse(
+            world.ownership(mandate.id) ?: OwnershipVerification(status = OwnershipVerificationStatus.PENDING),
+        )
+    }
+
+    @GetMapping("/{id}/co-brokerage")
+    fun coBrokerage(@PathVariable id: Long): GetMandateCoBrokerageResponse {
+        val mandate = listing(access.ownMandate(id))
+        return GetMandateCoBrokerageResponse(world.coBrokerage(mandate.id) ?: CoBrokerage())
+    }
+
+    @GetMapping("/{id}/documents")
+    fun documents(@PathVariable id: Long): SearchMandateDocumentResponse {
+        access.ownMandate(id)
+        return SearchMandateDocumentResponse()
+    }
+
+    private fun stats(mandateId: Long): MandateStats {
+        val matches = listings.matches.filter { it.mandateId == mandateId }
+        val now = clock.instant()
+        return MandateStats(
+            mandateId = mandateId,
+            properties = matches.count { it.status in MATCHED_STATUSES },
+            interested = matches.count { it.status == MatchStatus.ACCEPTED },
+            upcomingVisits = visitsAndOffers.visits.count { it.mandateId == mandateId && visitsAndOffers.isUpcoming(it, now) },
+            offers = visitsAndOffers.offers.count { it.mandateId == mandateId },
+        )
+    }
+
+    private fun listing(mandate: Mandate): Mandate {
+        if (mandate.mandateType != MandateType.LISTING) throw BadRequestException(ErrorCode.MANDATE_NOT_LISTING)
+        return mandate
+    }
+
+    private fun ended(mandate: Mandate, request: SearchMandateRequest): Boolean {
+        val from = request.closedFrom ?: return true
+        if (mandate.status !in ENDED) return true
+        return mandate.closedAt?.toInstant()?.let { !it.isBefore(from) } ?: false
+    }
+}

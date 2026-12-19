@@ -1,0 +1,458 @@
+package com.wutsi.ndopify.demo.world
+
+import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractStatus
+import com.wutsi.ndopify.contract.dto.ContractType
+import com.wutsi.ndopify.customer.dto.Customer
+import com.wutsi.ndopify.listing.dto.FurnitureType
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.MovingPeriod
+import com.wutsi.ndopify.listing.dto.PropertyCategory
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.Assignment
+import com.wutsi.ndopify.mandate.dto.AssignmentStatus
+import com.wutsi.ndopify.mandate.dto.AssignmentSummary
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateSummary
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.mandate.dto.OwnershipLocation
+import com.wutsi.ndopify.mandate.dto.OwnershipLocationStatus
+import com.wutsi.ndopify.mandate.dto.OwnershipVerification
+import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
+import com.wutsi.ndopify.party.dto.KycStatus
+import com.wutsi.ndopify.party.dto.Party
+import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import org.springframework.stereotype.Component
+import java.time.ZoneId
+import java.util.Date
+
+/**
+ * The busy agent's book ([Personas.BUSY_AGENT]): its customers, its mandates, their offers to agents (assignments),
+ * their contracts, the sale's owner check and its co-brokerage share, all in states the server produces today.
+ * - [OFFERED]: a house for sale in Bonapriso, waiting for an agent (`PENDING_ASSIGNMENT`), offered to the busy agent by
+ *   the pending assignment [PENDING_ASSIGNMENT]. As the server shows it to an agent it is only offered to: no agent,
+ *   no contract and no nationality.
+ * - [APPROVED_SALE]: an apartment for sale in Akwa, the busy agent representing the seller, signed ([SALE_CONTRACT]).
+ * - [APPROVED_RENTAL]: an apartment to rent in Bonanjo, the busy agent representing the tenant, signed
+ *   ([RENTAL_CONTRACT]).
+ * - [APPROVED_LETTING]: an apartment for rent in Bonanjo, the busy agent letting it for its owner
+ *   ([LANDLORD_CUSTOMER]), signed ([LETTING_CONTRACT]); its published listing is in [DemoListings].
+ * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
+ *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
+ *
+ * Every date is relative to the start ([DemoWorld]); no request changes this book, so an accept or a decline leaves the
+ * offer pending. Who may read what is decided by the endpoints, as the server does.
+ */
+@Component
+class DemoMandates(private val world: DemoWorld, personas: Personas) {
+    companion object {
+        const val SELLER_CUSTOMER = 2001L
+        const val OWNER_CUSTOMER = 2002L
+        const val TENANT_CUSTOMER = 2003L
+        const val LANDLORD_CUSTOMER = 2004L
+
+        const val OFFERED = 3001L
+        const val APPROVED_SALE = 3002L
+        const val APPROVED_RENTAL = 3003L
+        const val APPROVED_LETTING = 3004L
+        val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L)
+
+        /** The neighbourhood of each of [OTHER_MANDATES], that of its listing. */
+        private val OTHER_NEIGHBORHOODS = listOf(
+            DemoLocations.BONANJO,
+            DemoLocations.BONANJO,
+            DemoLocations.AKWA,
+            DemoLocations.BONAPRISO,
+            DemoLocations.AKWA,
+        )
+
+        const val PENDING_ASSIGNMENT = 4001L
+        const val SALE_ASSIGNMENT = 4002L
+        const val RENTAL_ASSIGNMENT = 4003L
+        const val LETTING_ASSIGNMENT = 4004L
+
+        const val SALE_CONTRACT = "ctr-3002"
+        const val RENTAL_CONTRACT = "ctr-3003"
+        const val LETTING_CONTRACT = "ctr-3004"
+
+        /** The offer's life: it expires within a day of the start, so Partner Central shows it as still open. */
+        const val OFFER_EXPIRES_IN_HOURS = 20L
+
+        private const val CURRENCY = "XAF"
+        private const val DURATION_MONTHS = 6
+        const val SALE_PRICE = 85_000_000L
+
+        /** The new rental's monthly rent, over [LETTING_LEASE_TERM] months. */
+        const val LETTING_RENT = 240_000L
+        private const val LETTING_LEASE_TERM = 12
+        private const val LETTING_COMMISSION_RATE = 10.0
+        private const val SALE_COMMISSION_RATE = 5.0
+        private const val CO_BROKERAGE_RATE = 50
+
+        /**
+         * The sale's co-brokerage estimate, as the server's `CoBrokerageEstimates.of` gives it for [SALE_PRICE],
+         * [SALE_COMMISSION_RATE] and [CO_BROKERAGE_RATE]: 5 % × 50 % × 85 000 000.
+         */
+        private const val CO_BROKERAGE_AMOUNT = 2_125_000L
+
+        /**
+         * The new rental's co-brokerage estimate, as `CoBrokerageEstimates.of` gives it on a rental's rent × lease term:
+         * 10 % × 50 % × 240 000 × 12.
+         */
+        private const val LETTING_CO_BROKERAGE_AMOUNT = 144_000L
+        private val TIME_ZONE: ZoneId = ZoneId.of("Africa/Douala")
+    }
+
+    private val agentParty: Party = personas.byKey(Personas.BUSY_AGENT)!!.agent.party
+
+    val customers: List<Customer> = listOf(
+        customer(SELLER_CUSTOMER, "Paul", "Vendeur (démo)", "paul.vendeur@demo.invalid", "+237699000004", 1),
+        customer(OWNER_CUSTOMER, "Claire", "Propriétaire (démo)", "claire.proprietaire@demo.invalid", "+237699000005", 14),
+        customer(TENANT_CUSTOMER, "Marc", "Locataire (démo)", "marc.locataire@demo.invalid", "+237699000006", 10),
+        customer(LANDLORD_CUSTOMER, "Nadine", "Bailleur (démo)", "nadine.bailleur@demo.invalid", "+237699000007", 30),
+    )
+
+    val mandates: List<Mandate> = listOf(
+        Mandate(
+            id = OFFERED,
+            customerId = SELLER_CUSTOMER,
+            agentId = null,
+            status = MandateStatus.PENDING_ASSIGNMENT,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.HOUSE,
+            cityId = DemoLocations.DOUALA,
+            neighborhoodIds = listOf(DemoLocations.BONAPRISO),
+            rooms = "4",
+            parkings = "2",
+            area = 220,
+            waterMeter = true,
+            electricityMeter = true,
+            securedFenced = true,
+            price = Money(120_000_000L, CURRENCY, PeriodicityType.NONE),
+            movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
+            comments = "Maison familiale avec jardin, proche des écoles.",
+            createdAt = world.daysAgo(1),
+            modifiedAt = world.hoursAgo(2),
+        ),
+        Mandate(
+            id = APPROVED_SALE,
+            customerId = OWNER_CUSTOMER,
+            agentId = Personas.BUSY_AGENT_ID,
+            contractId = SALE_CONTRACT,
+            visitFee = Money(0, CURRENCY),
+            status = MandateStatus.APPROVED,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.APARTMENT,
+            furnitureType = FurnitureType.UNFURNISHED,
+            cityId = DemoLocations.DOUALA,
+            neighborhoodIds = listOf(DemoLocations.AKWA),
+            rooms = "3",
+            parkings = "1",
+            area = 110,
+            waterMeter = true,
+            dedicatedWaterMeter = true,
+            electricityMeter = true,
+            dedicatedElectricityMeter = true,
+            securityGuard = true,
+            price = Money(SALE_PRICE, CURRENCY, PeriodicityType.NONE),
+            movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
+            nationality = "CM",
+            comments = "Appartement au 3e étage avec ascenseur.",
+            createdAt = world.daysAgo(14),
+            modifiedAt = world.daysAgo(12),
+            approvedAt = world.daysAgo(12),
+        ),
+        Mandate(
+            id = APPROVED_RENTAL,
+            customerId = TENANT_CUSTOMER,
+            agentId = Personas.BUSY_AGENT_ID,
+            contractId = RENTAL_CONTRACT,
+            visitFee = Money(5_000L, CURRENCY),
+            status = MandateStatus.APPROVED,
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.APARTMENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            cityId = DemoLocations.DOUALA,
+            neighborhoodIds = listOf(DemoLocations.BONANJO),
+            rooms = "2",
+            parkings = "1",
+            waterMeter = true,
+            electricityMeter = true,
+            generatorSet = true,
+            price = Money(250_000L, CURRENCY, PeriodicityType.MONTHLY),
+            leaseTerm = 12,
+            movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            nationality = "CM",
+            comments = "Proche du centre des affaires, pour un couple.",
+            createdAt = world.daysAgo(10),
+            modifiedAt = world.daysAgo(8),
+            approvedAt = world.daysAgo(8),
+        ),
+        Mandate(
+            id = APPROVED_LETTING,
+            customerId = LANDLORD_CUSTOMER,
+            agentId = Personas.BUSY_AGENT_ID,
+            contractId = LETTING_CONTRACT,
+            visitFee = Money(5_000L, CURRENCY),
+            status = MandateStatus.APPROVED,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.APARTMENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            cityId = DemoLocations.DOUALA,
+            neighborhoodIds = listOf(DemoLocations.BONANJO),
+            rooms = "2",
+            parkings = "1",
+            area = 95,
+            waterMeter = true,
+            dedicatedWaterMeter = true,
+            electricityMeter = true,
+            dedicatedElectricityMeter = true,
+            generatorSet = true,
+            securityGuard = true,
+            price = Money(LETTING_RENT, CURRENCY, PeriodicityType.MONTHLY),
+            leaseTerm = LETTING_LEASE_TERM,
+            movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            nationality = "CM",
+            comments = "Appartement meublé, propriétaire résidant à l'étranger.",
+            createdAt = world.daysAgo(30),
+            modifiedAt = world.daysAgo(28),
+            approvedAt = world.daysAgo(28),
+        ),
+    ) + OTHER_MANDATES.zip(OTHER_NEIGHBORHOODS).mapIndexed { index, (id, neighborhoodId) ->
+        otherMandate(id, neighborhoodId, approvedDaysAgo = 60L + index * 5)
+    }
+
+    val assignments: List<Assignment> = listOf(
+        Assignment(
+            id = PENDING_ASSIGNMENT,
+            mandateId = OFFERED,
+            agentId = Personas.BUSY_AGENT_ID,
+            status = AssignmentStatus.PENDING,
+            score = 0.92,
+            createdAt = world.hoursAgo(2),
+            modifiedAt = world.hoursAgo(2),
+            expiresAt = world.hoursFromNow(OFFER_EXPIRES_IN_HOURS),
+        ),
+        accepted(SALE_ASSIGNMENT, APPROVED_SALE, offeredDaysAgo = 14),
+        accepted(RENTAL_ASSIGNMENT, APPROVED_RENTAL, offeredDaysAgo = 10),
+        accepted(LETTING_ASSIGNMENT, APPROVED_LETTING, offeredDaysAgo = 30),
+    )
+
+    val contracts: List<Contract> = listOf(
+        contract(
+            id = SALE_CONTRACT,
+            sequence = APPROVED_SALE,
+            type = ContractType.SALE_LISTING,
+            customerId = OWNER_CUSTOMER,
+            commissionRate = SALE_COMMISSION_RATE,
+            visitFee = Money(0, CURRENCY),
+            signedDaysAgo = 12,
+        ),
+        contract(
+            id = RENTAL_CONTRACT,
+            sequence = APPROVED_RENTAL,
+            type = ContractType.SEARCH,
+            customerId = TENANT_CUSTOMER,
+            commissionRate = 10.0,
+            visitFee = Money(5_000L, CURRENCY),
+            signedDaysAgo = 8,
+        ),
+        contract(
+            id = LETTING_CONTRACT,
+            sequence = APPROVED_LETTING,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            visitFee = Money(5_000L, CURRENCY),
+            signedDaysAgo = 28,
+        ),
+    )
+
+    private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
+        OwnershipVerification(
+            status = OwnershipVerificationStatus.VERIFIED,
+            location = OwnershipLocation(
+                mandateCity = "Douala",
+                documentLocality = "Douala",
+                status = OwnershipLocationStatus.MATCH,
+            ),
+        )
+    }
+
+    private val coBrokerages: Map<Long, CoBrokerage> = mapOf(
+        APPROVED_SALE to CoBrokerage(
+            rate = CO_BROKERAGE_RATE,
+            amount = Money(CO_BROKERAGE_AMOUNT, CURRENCY),
+            base = Money(SALE_PRICE, CURRENCY),
+        ),
+        APPROVED_LETTING to CoBrokerage(
+            rate = CO_BROKERAGE_RATE,
+            amount = Money(LETTING_CO_BROKERAGE_AMOUNT, CURRENCY),
+            base = Money(LETTING_RENT * LETTING_LEASE_TERM, CURRENCY),
+        ),
+    )
+
+    /** The owner check of a LISTING mandate; null for any other. */
+    fun ownership(mandateId: Long): OwnershipVerification? = ownerships[mandateId]
+
+    /** The co-brokerage share of a LISTING mandate; null for any other. */
+    fun coBrokerage(mandateId: Long): CoBrokerage? = coBrokerages[mandateId]
+
+    fun summary(mandate: Mandate): MandateSummary = MandateSummary(
+        id = mandate.id,
+        customerId = mandate.customerId,
+        agentId = mandate.agentId,
+        status = mandate.status,
+        mandateType = mandate.mandateType,
+        listingType = mandate.listingType,
+        propertyCategory = mandate.propertyCategory,
+        propertyType = mandate.propertyType,
+        cityId = mandate.cityId,
+        neighborhoodIds = mandate.neighborhoodIds,
+        furnitureType = mandate.furnitureType,
+        rooms = mandate.rooms,
+        parkings = mandate.parkings,
+        area = mandate.area,
+        waterMeter = mandate.waterMeter,
+        dedicatedWaterMeter = mandate.dedicatedWaterMeter,
+        waterTank = mandate.waterTank,
+        waterWell = mandate.waterWell,
+        electricityMeter = mandate.electricityMeter,
+        dedicatedElectricityMeter = mandate.dedicatedElectricityMeter,
+        generatorSet = mandate.generatorSet,
+        solarPanel = mandate.solarPanel,
+        roadPaved = mandate.roadPaved,
+        trackAccessibleByCar = mandate.trackAccessibleByCar,
+        trackInaccessibleByCar = mandate.trackInaccessibleByCar,
+        securedFenced = mandate.securedFenced,
+        securityGuard = mandate.securityGuard,
+        videoSurveillance = mandate.videoSurveillance,
+        price = mandate.price,
+        movingPeriod = mandate.movingPeriod,
+        availableFrom = mandate.availableFrom,
+        expat = mandate.expat,
+        contractId = mandate.contractId,
+        closedAt = mandate.closedAt,
+        createdAt = mandate.createdAt,
+        modifiedAt = mandate.modifiedAt,
+    )
+
+    fun summary(assignment: Assignment): AssignmentSummary = AssignmentSummary(
+        id = assignment.id,
+        mandateId = assignment.mandateId,
+        agentId = assignment.agentId,
+        status = assignment.status,
+        score = assignment.score,
+        createdAt = assignment.createdAt,
+        modifiedAt = assignment.modifiedAt,
+        expiresAt = assignment.expiresAt,
+    )
+
+    private fun customer(
+        id: Long,
+        firstName: String,
+        lastName: String,
+        email: String,
+        whatsapp: String,
+        createdDaysAgo: Long,
+    ) = Customer(
+        id = id,
+        party = Party(
+            id = id,
+            firstName = firstName,
+            lastName = lastName,
+            email = email,
+            kycStatus = KycStatus.UNKNOWN,
+            createdAt = world.daysAgo(createdDaysAgo),
+            modifiedAt = world.daysAgo(createdDaysAgo),
+        ),
+        whatsappNumber = whatsapp,
+        createdAt = world.daysAgo(createdDaysAgo),
+        modifiedAt = world.daysAgo(createdDaysAgo),
+    )
+
+    /** One of the other agent's approved rental listing mandates in Douala: no customer, no contract in the world. */
+    private fun otherMandate(id: Long, neighborhoodId: Long, approvedDaysAgo: Long) = Mandate(
+        id = id,
+        agentId = DemoListings.OTHER_AGENT_ID,
+        status = MandateStatus.APPROVED,
+        mandateType = MandateType.LISTING,
+        listingType = ListingType.RENTAL,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        propertyType = PropertyType.APARTMENT,
+        cityId = DemoLocations.DOUALA,
+        neighborhoodIds = listOf(neighborhoodId),
+        createdAt = world.daysAgo(approvedDaysAgo + 2),
+        modifiedAt = world.daysAgo(approvedDaysAgo),
+        approvedAt = world.daysAgo(approvedDaysAgo),
+    )
+
+    /** The offer the mandate was assigned through, accepted the day after it was made. */
+    private fun accepted(id: Long, mandateId: Long, offeredDaysAgo: Long) = Assignment(
+        id = id,
+        mandateId = mandateId,
+        agentId = Personas.BUSY_AGENT_ID,
+        status = AssignmentStatus.ACCEPTED,
+        score = 0.88,
+        createdAt = world.daysAgo(offeredDaysAgo),
+        modifiedAt = world.daysAgo(offeredDaysAgo - 1),
+        expiresAt = world.daysAgo(offeredDaysAgo - 1),
+    )
+
+    /** A mandate's signed contract: the customer (the mandator) and the busy agent signed it [signedDaysAgo]. */
+    private fun contract(
+        id: String,
+        sequence: Long,
+        type: ContractType,
+        customerId: Long,
+        commissionRate: Double,
+        visitFee: Money,
+        signedDaysAgo: Long,
+    ): Contract {
+        val customer = customers.first { it.id == customerId }.party
+        val signedAt = world.daysAgo(signedDaysAgo)
+        val year = signedAt.toInstant().atZone(TIME_ZONE).year
+        return Contract(
+            id = id,
+            number = "MNDT-%d-%06d".format(year, sequence),
+            type = type,
+            status = ContractStatus.SIGNED,
+            parties = listOf(
+                party("$id-mandator", ContractPartyRole.MANDATOR, customer, signedAt),
+                party("$id-agent", ContractPartyRole.AGENT, agentParty, signedAt),
+            ),
+            createdAt = world.daysAgo(signedDaysAgo + 1),
+            durationMonths = DURATION_MONTHS,
+            visitFee = visitFee,
+            commissionRate = commissionRate,
+            signatureRequestedAt = world.daysAgo(signedDaysAgo + 1),
+            signatureDeadline = world.daysAgo(signedDaysAgo - 6),
+            validFrom = signedAt,
+            validUntil = Date.from(signedAt.toInstant().atZone(TIME_ZONE).plusMonths(DURATION_MONTHS.toLong()).toInstant()),
+            signedAt = signedAt,
+        )
+    }
+
+    private fun party(id: String, role: ContractPartyRole, party: Party, signedAt: Date) = ContractParty(
+        id = id,
+        role = role,
+        partyId = party.id,
+        legalName = "${party.firstName} ${party.lastName}",
+        legalEmail = party.email,
+        signed = true,
+        signedAt = signedAt,
+    )
+}

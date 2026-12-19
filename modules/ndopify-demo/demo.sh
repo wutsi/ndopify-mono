@@ -6,7 +6,7 @@ set -euo pipefail
 MOCK_PORT=8090
 NPC_PORT=8081
 MOCK_URL="http://127.0.0.1:${MOCK_PORT}"
-PERSONAS=(new-agent rejected-agent)
+PERSONAS=(new-agent rejected-agent busy-agent)
 
 usage() {
   echo "Usage: demo.sh partner-central" >&2
