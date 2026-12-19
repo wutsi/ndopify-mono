@@ -65,8 +65,10 @@ plans are the baseline for every existing interface:
   `restart`, `cancel`) are plain strings in `OnboardingActions`; the adapter keeps owning the `onb:` prefix, command
   parsing and Telegram mapping.
 - **One draft per agent and expiry policy (DATA-1, DATA-2, DATA-3, API-3, KISS-1, TEN-8):** one new forward
-  migration `V45_3__property-onboarding-draft-ttl.sql` adds only a nullable-free column with default `48` to
-  `T_TENANT` (`onboarding_draft_ttl_hours INT NOT NULL DEFAULT 48`), expand-only, no existing migration edited. The
+  migration `V49_0__property-onboarding-draft-ttl.sql` (the next version after `main`'s head
+  `V47_0__property-onboarding-sale.sql` and `#751`'s `V48_0__property-onboarding-photos.sql`, Flyway out-of-order
+  off) adds only a nullable-free column with default `48` to `T_TENANT` (`onboarding_draft_ttl_hours INT NOT NULL
+  DEFAULT 48`), expand-only, no existing migration edited. The
   existing `UNIQUE (tenant_id, agent_id)` on `T_ONBOARDING_DRAFT` remains the one-active-draft guarantee. A single
   `OnboardingDraftPolicy` owns the cutoff/expiry rule used by both conversation interactions and the cleanup job;
   `ndopify.onboarding.draft.ttl-hours` is removed from `application.yml` so the tenant row is the single source.
@@ -149,7 +151,7 @@ plans are the baseline for every existing interface:
 - `onboarding/server/telegram/OnboardingTelegramCommand.kt` — handles `/annuler` with the same chat gate.
 - `onboarding/server/telegram/OnboardingTelegramCallbackHandler.kt` — verify draft-action routing/empty handling as
   needed (`onb:resume`, `onb:restart`, `onb:cancel`).
-- `src/main/resources/db/migration/common/V45_3__property-onboarding-draft-ttl.sql`.
+- `src/main/resources/db/migration/common/V49_0__property-onboarding-draft-ttl.sql`.
 - `src/main/resources/application.yml` — remove the global `ndopify.onboarding.draft.ttl-hours` key; keep the cron.
 
 **Tests (under `modules/ndopify-server/src/test/`):**
@@ -263,7 +265,7 @@ plans are the baseline for every existing interface:
 ### Task 2: Per-tenant expiry window, draft discard and cleanup job
 
 **Files:**
-- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V45_3__property-onboarding-draft-ttl.sql`
+- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V49_0__property-onboarding-draft-ttl.sql`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/refdata/server/domain/TenantEntity.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftPolicy.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingDraftDiscardService.kt`
@@ -282,7 +284,7 @@ plans are the baseline for every existing interface:
   `OnboardingPhotoService.list/deleteStored` from `#751`, `TenantService`, `TenantContext`, `DefaultKVLogger`/
   `KVLoggerThreadLocal`, the `#749` cleanup + job classes, and the `#751` file-deletion semantics.
 - Produces:
-  - Migration `V45_3__property-onboarding-draft-ttl.sql`:
+  - Migration `V49_0__property-onboarding-draft-ttl.sql`:
     ```sql
     ALTER TABLE T_TENANT
         ADD COLUMN onboarding_draft_ttl_hours INT NOT NULL DEFAULT 48;
@@ -352,7 +354,7 @@ plans are the baseline for every existing interface:
   `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='OnboardingDraftPolicyTest,OnboardingDraftRepositoryTest,OnboardingDraftDiscardServiceTest,OnboardingDraftCleanupServiceTest,OnboardingJobsTest' -Dsurefire.failIfNoSpecifiedTests=false`;
   expected: FAIL — column/class/policy/tenant field/signatures absent.
 - [ ] **Step 2: Add the migration, tenant field, policy, discard service and cleanup/job/config changes.**
-  Keep the migration expand-only; never edit `V45_0`–`V45_2` or an older migration; ensure `clean.sql` still deletes
+  Keep the migration expand-only; never edit an existing migration (`V48_0` or older); ensure `clean.sql` still deletes
   `T_ONBOARDING_DRAFT_PHOTO` before `T_ONBOARDING_DRAFT` (already true from `#751`).
 - [ ] **Step 3: Run the focused tests and expect PASS** (same command), then
   `mvn -Pfast -pl modules/ndopify-server -am test-compile`.
@@ -585,7 +587,7 @@ plans are the baseline for every existing interface:
   `mvn -pl modules/ndopify-server antrun:run@ktlint-format` if ktlint complains); expect BUILD SUCCESS including
   the JaCoCo gate.
 - [ ] **Step 4: Scope and copy audit.** `git status --short` and `git diff --stat origin/main` show only
-  `modules/ndopify-server` (onboarding, refdata tenant entity, migration `V45_3`, `application.yml`, tests) and any
+  `modules/ndopify-server` (onboarding, refdata tenant entity, migration `V49_0`, `application.yml`, tests) and any
   verified standing-prototype files; no `ndopify-dto`, web app, PRD `README.md`/index, `AGENTS.md`, `pom.xml` or
   CLI change; grep that `onboarding/server/{domain,dao,conversation,service,job}` imports no
   `platform.telegram` class; grep for `/position`/proactive-reminder copy and confirm none appear; grep logs for
