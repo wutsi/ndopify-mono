@@ -426,8 +426,6 @@ class AgentProfileTemplateTest {
         assertNull(page.selectFirst("#performance [hidden]"))
     }
 
-
-
     @Test
     fun `AC1 - the all-time period marks Tout le temps current`() {
         val page = render(period = "all")
