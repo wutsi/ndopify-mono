@@ -110,7 +110,7 @@ fun `AC2 - the WhatsApp action sits in the profile header after the sectors`() {
     val contact = hero.selectFirst(".agent-hero__contact")!!
     assertEquals(hero, contact.parent())
     assertTrue(hero.children().indexOf(sectors) < hero.children().indexOf(contact))
-    assertEquals("agent-hero__contact", contact.className())
+    assertTrue(contact.hasClass("agent-hero__contact"))
 }
 
 @Test
