@@ -55,6 +55,13 @@ confirmation and signs him out, but changes nothing: after signing in again, the
 effect (the signed PDF, the e-mails, the owner's side) is checked on TEST. The same mandate and offer show in Partner
 Central as `busy-agent`.
 
+## Run everything at once
+
+`modules/ndopify-demo/demo.sh all` starts the mock and the three apps together (ports `8090`, `8081`, `8082` and
+`8083` free), and prints every persona's sign-in link, the offer link and the public listings. It is the set-up step
+of bir's `story demo <id>` (the `demo` block of `.agents/project-profile.yaml`), which replays a story's manual QA
+scripts against the mock and posts the screenshots on the story.
+
 ## Call the API as a persona
 
 `GET /demo/access-token?persona=<key>` answers a persona's demo token as plain text, so a shell, a script or an agent

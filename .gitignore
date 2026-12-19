@@ -54,3 +54,6 @@ docs/superpowers/sprints/
 
 .superpowers/
 __pycache__/
+
+# bir demo runs: published to the bir branch, never committed with the code
+.bir/demos/
