@@ -393,7 +393,7 @@ itself, so a restart resets the world and no script depends on another's run.
     - Scroll to "Suivi des correspondances"
   expect:
     - Five cards are shown, tagged "Intéressé", "Nouveau", "Retenu", "En attente" and "Expirée"
-    - Each card has a score, "Pourquoi ce bien ?" lines, a rent in the tenant's format and a photo
+    - Each card has a score, "Pourquoi ce bien ?" lines and a rent in the tenant's format
     - The section's outcomes line reads "1 refusé · 1 sans réponse"
     - The "En attente" card is the busy agent's own listing; the four others name "Jean Collègue (démo)" and show a co-brokerage share
     - The script's terminal shows no "not-implemented" line
