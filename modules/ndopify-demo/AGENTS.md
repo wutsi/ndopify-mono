@@ -44,6 +44,8 @@ and changes nothing; a restart rebuilds the same world.
 
 - The sign-in cookie mirrors Partner Central's (`WebCoreConfiguration.ACCESS_TOKEN_COOKIE`, `__npc_access_token`), and
   the tenant's portal URLs the apps' local ports (`8081`, `8082`, `8083`). Change both sides together.
+- The e-signature persona's cookie mirrors the portal's (`__nes_access_token`), and its token's `application` the one
+  its `JwtDecoder` accepts (`e-signature`).
 - The token claims mirror the server's `AccessTokenService`: change them when it changes.
 
 ## Review rule: business-rule drift

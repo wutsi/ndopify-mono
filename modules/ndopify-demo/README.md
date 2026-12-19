@@ -4,8 +4,8 @@
 [![pull_request](https://github.com/wutsi/ndopify-mono/actions/workflows/ndopify-demo-pr.yml/badge.svg)](https://github.com/wutsi/ndopify-mono/actions/workflows/ndopify-demo-pr.yml)
 [![JaCoCo](https://github.com/wutsi/ndopify-mono/blob/main/.github/badges/ndopify-demo-jacoco.svg)](https://github.com/wutsi/ndopify-mono/blob/main/.github/badges/ndopify-demo-jacoco.svg)
 
-A local mock of `ndopify-server` for demos and acceptance checks (PRD-005). Partner Central runs unchanged against it,
-and you sign in as a demo persona without an e-mail code. It is never deployed and listens on `127.0.0.1` only.
+A local mock of `ndopify-server` for demos and acceptance checks (PRD-005). Partner Central and the e-signature
+portal run unchanged against it, and you sign in as a demo persona without an e-mail code. It is never deployed and listens on `127.0.0.1` only.
 
 ## Run the demo
 
@@ -21,7 +21,7 @@ The script builds the mock and Partner Central, starts both, and prints one sign
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `new-agent`      | A verified agent who owns nothing: every page's empty state                                                                                                                                                                              |
 | `rejected-agent` | An agent whose identity check was rejected                                                                                                                                                                                               |
-| `busy-agent`     | A verified agent with an offer to answer, three signed mandates, a listing to fix, a published listing and a search with matches at every stage, and an upcoming visit and a draft offer on its interested match; the sales-demo persona |
+| `busy-agent`     | A verified agent with an offer to answer, three signed mandates, a mandate awaiting its client's signature, a listing to fix, a published listing and a search with matches at every stage, an upcoming visit, a draft offer and a sent offer; the sales-demo persona |
 
 The busy agent's matches also show another agent's listings, "Jean Collègue (démo)": he is data, not a persona you
 can sign in as. The search's interested match, on his listing, carries a confirmed on-site visit two days after the
@@ -31,6 +31,29 @@ real property or person.
 
 Open a link (a private window keeps your own session apart), then use Partner Central on `http://localhost:8081`.
 Saves answer as if they worked but change nothing; a restart brings back the same world. `Ctrl-C` stops both.
+
+## Run the e-signature portal
+
+From a checkout, with nothing on ports `8090` and `8083`:
+
+```bash
+modules/ndopify-demo/demo.sh esignature
+```
+
+The script builds the mock and the e-signature portal, starts both, and prints the persona's sign-in link and the
+offer link:
+
+| Persona          | Account                                                                                                                                                  |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `contract-party` | The busy agent's tenant customer, Marc Locataire (démo), in the e-signature portal: a mandate contract to sign, a signed one and an offer to answer |
+
+The sign-in link sets the portal's own cookie and lands on `/sign/ctr-3005-mandator`, the purchase search's contract
+to sign (its text is the synthetic `src/main/resources/static/demo/contracts/ctr-3005.html`); `/sign/ctr-3003-mandator`
+shows the rental search's already signed contract. The offer link opens the rental offer the busy agent sent him on
+the other agent's listing in Bonanjo. Signing the contract, or signing or refusing the offer, shows the portal's
+confirmation and signs him out, but changes nothing: after signing in again, they are still to answer. Their real
+effect (the signed PDF, the e-mails, the owner's side) is checked on TEST. The same mandate and offer show in Partner
+Central as `busy-agent`.
 
 A page that needs a route the mock does not serve shows its usual error state, and the script's output shows a
 `not-implemented method=… path=…` line naming the route.
