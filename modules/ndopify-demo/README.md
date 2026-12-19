@@ -55,6 +55,21 @@ confirmation and signs him out, but changes nothing: after signing in again, the
 effect (the signed PDF, the e-mails, the owner's side) is checked on TEST. The same mandate and offer show in Partner
 Central as `busy-agent`.
 
+## Call the API as a persona
+
+`GET /demo/access-token?persona=<key>` answers a persona's demo token as plain text, so a shell, a script or an agent
+calls the mock's API as that persona with no browser. `demo.sh partner-central` and `demo.sh esignature` print the
+command after their sign-in links:
+
+```bash
+curl -H "Authorization: Bearer $(curl -fsS 'http://127.0.0.1:8090/demo/access-token?persona=busy-agent')" http://127.0.0.1:8090/v1/users/1003
+```
+
+Any persona key of the tables above works; an unknown one answers `404` with the list of keys. The token is the one
+the sign-in link sets as the cookie, so it works in its persona's own portal only (the contract party's in the
+e-signature portal, an agent's in Partner Central). It is valid 12 hours, or until the mock restarts: the mock signs
+it with a key made at each start, and no real server accepts it. The mock never logs it.
+
 ## Run the public site
 
 From a checkout, with nothing on ports `8090`, `8081` and `8082`:
