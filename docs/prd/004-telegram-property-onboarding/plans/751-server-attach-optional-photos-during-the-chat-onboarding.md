@@ -84,8 +84,9 @@ are the baseline for all existing interfaces:
   deleted on confirmation, on a `/ajouter` restart and by the retention purge. Created listing images are existing
   `T_LISTING_IMAGE` rows, `PENDING_VERIFICATION`, ordered, with `url = storage.publicUrl(path)`.
 - **Atomic confirmation without storage I/O under a lock (DATA-1, DATA-2, DATA-3, DATA-5, TDD-1, TDD-2, TDD-8,
-  SOC-4):** one new forward migration `V45_2__property-onboarding-photos.sql` adds only the new table/index/FK (no
-  existing migration edited). Confirmation keeps `#749`'s all-or-nothing transaction and pessimistic draft lock, but
+  SOC-4):** one new forward migration `V48_0__property-onboarding-photos.sql`, above `main`'s current head
+  `V47_0__property-onboarding-sale.sql` (Flyway out-of-order off), adds only the new table/index/FK (no existing
+  migration edited). Confirmation keeps `#749`'s all-or-nothing transaction and pessimistic draft lock, but
   copies accepted photos from the draft prefix to their public listing image paths **before** the transaction
   (`ListingImageService.prepareForOnboarded`), then inside the locked `@Transactional` creation re-checks the draft and
   its ordered photo set, creates/reuses customer + mandate + listing, records the prepared `T_LISTING_IMAGE` rows
@@ -174,7 +175,7 @@ are the baseline for all existing interfaces:
   `TelegramFileResponse`; `TelegramMessage.photo/document/caption`.
 - `platform/telegram/TelegramClient.kt` — `getFile`, bounded `downloadFile`.
 - `platform/util/http/Http.kt` — bounded `getBytes` binary GET.
-- `src/main/resources/db/migration/common/V45_2__property-onboarding-photos.sql` — new draft photo table/index/FKs.
+- `src/main/resources/db/migration/common/V48_0__property-onboarding-photos.sql` — new draft photo table/index/FKs.
 - `src/test/resources/db/test/clean.sql` — adds `DELETE FROM T_ONBOARDING_DRAFT_PHOTO;` before
   `T_ONBOARDING_DRAFT`.
 - `docs/prototype/server/telegram-onboarding/` — standing mirror verified/updated from the approved PRD prototype (no
@@ -263,8 +264,9 @@ are the baseline for all existing interfaces:
 ### Task 2: Draft photo storage, photo validation overload and migration
 
 **Files:**
-- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V45_2__property-onboarding-photos.sql`
-  (confirm the next version after `#749`'s `V45_0` and `#750`'s `V45_1` before creating it)
+- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V48_0__property-onboarding-photos.sql`
+  (the next version after `main`'s current head `V47_0__property-onboarding-sale.sql` — confirm `common/` still ends
+  at `V47_0` before creating it, never a lower version with Flyway out-of-order off)
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftPhotoEntity.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/dao/OnboardingDraftPhotoRepository.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingStep.kt` (add
@@ -279,7 +281,7 @@ are the baseline for all existing interfaces:
   `platform/storage/upload/DirectUploadServiceTest.kt`
 
 **Interfaces:**
-- Produces migration `V45_2__property-onboarding-photos.sql`:
+- Produces migration `V48_0__property-onboarding-photos.sql`:
   ```sql
   CREATE TABLE T_ONBOARDING_DRAFT_PHOTO (
       id BIGINT NOT NULL AUTO_INCREMENT,
