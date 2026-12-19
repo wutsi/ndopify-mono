@@ -13,6 +13,8 @@ import com.wutsi.ndopify.platform.util.MimeUtils
 import jakarta.transaction.Transactional
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Clock
 import java.util.Date
 import java.util.UUID
@@ -99,12 +101,24 @@ class OnboardingPhotoService(
         return PhotoOutcome.Accepted(current + 1)
     }
 
-    /** Deletes the draft's photo rows and their stored files (best-effort for the files). */
+    /**
+     * Deletes the draft's photo rows and then their stored files best-effort, only once the delete has committed so a
+     * rolled-back transaction keeps the files and no storage I/O runs while the row locks are held.
+     */
     @Transactional
     fun clear(draftId: Long) {
         val paths = draftPhotoDao.findByDraftIdOrderById(draftId).map { it.path }
         draftPhotoDao.deleteByDraftId(draftId)
-        deleteStored(paths)
+        val deleteFiles = { deleteStored(paths) }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun afterCommit() {
+                    deleteFiles()
+                }
+            })
+        } else {
+            deleteFiles()
+        }
         LOGGER.info("Cleared {} onboarding draft photo(s) for draft#{}", paths.size, draftId)
     }
 

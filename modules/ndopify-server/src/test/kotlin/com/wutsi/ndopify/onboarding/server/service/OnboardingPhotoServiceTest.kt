@@ -28,6 +28,8 @@ import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import org.mockito.Mockito.clearInvocations
 import org.slf4j.LoggerFactory
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.io.InputStream
 import java.time.Clock
 import java.time.Instant
@@ -245,6 +247,53 @@ class OnboardingPhotoServiceTest {
             for (secret in listOf("secret-first", "secret-second", "onboarding/drafts", ".png", ".jpg")) {
                 assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
             }
+        }
+    }
+
+    @Test
+    fun `F1 - clear deletes stored files only after commit and keeps them on rollback`() {
+        val committed = OnboardingDraftPhotoEntity(
+            id = 1L,
+            draftId = DRAFT_ID,
+            path = "onboarding/drafts/$DRAFT_ID/committed.png",
+            mimeType = "image/png",
+            sizeBytes = 3,
+        )
+        val rolledBack = OnboardingDraftPhotoEntity(
+            id = 2L,
+            draftId = DRAFT_ID,
+            path = "onboarding/drafts/$DRAFT_ID/rolled-back.png",
+            mimeType = "image/png",
+            sizeBytes = 4,
+        )
+        doReturn(storage).whenever(storageProvider).get()
+
+        doReturn(listOf(committed)).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            service.clear(DRAFT_ID)
+
+            verify(draftPhotoDao).deleteByDraftId(DRAFT_ID)
+            verify(storage, never()).delete(committed.path)
+            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+            verify(storage).delete(committed.path)
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+
+        clearInvocations(storage, draftPhotoDao)
+        doReturn(listOf(rolledBack)).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            service.clear(DRAFT_ID)
+
+            verify(draftPhotoDao).deleteByDraftId(DRAFT_ID)
+            TransactionSynchronizationManager.getSynchronizations().forEach {
+                it.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK)
+            }
+            verify(storage, never()).delete(rolledBack.path)
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
         }
     }
 
