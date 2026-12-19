@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.demo.endpoint
 
-import com.wutsi.ndopify.customer.dto.SearchCustomerResponse
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.listing.dto.SearchListingStatsResponse
 import com.wutsi.ndopify.match.dto.SearchMatchResponse
@@ -15,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController
  * The searches of Partner Central's home (Espace agent) and mandate page that no persona has data for yet: each answers
  * an empty list for every persona, whatever its filters, so the pages show their empty states. A story that gives one
  * of them data moves it to its own controller, which filters by the signed-in persona ([MandateEndpoints],
- * [AssignmentEndpoints]).
+ * [AssignmentEndpoints], [CustomerEndpoints]).
  */
 @RestController
 class HomeSearchEndpoints {
@@ -39,7 +38,4 @@ class HomeSearchEndpoints {
 
     @GetMapping("/v1/offers/home")
     fun offers() = SearchAgentOffersResponse()
-
-    @GetMapping("/v1/customers")
-    fun customers() = SearchCustomerResponse()
 }

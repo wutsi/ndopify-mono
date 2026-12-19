@@ -1,6 +1,10 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.demo.DemoTest
+import com.wutsi.ndopify.demo.world.DemoLocations.AKWA
+import com.wutsi.ndopify.demo.world.DemoLocations.BONANJO
+import com.wutsi.ndopify.demo.world.DemoLocations.BONAPRISO
+import com.wutsi.ndopify.demo.world.DemoLocations.DOUALA
 import com.wutsi.ndopify.demo.world.Personas
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -30,7 +34,7 @@ class MandatePageReadsTest : DemoTest() {
             "/v1/contracts/ctr-3002", // NdContractClient.get
             "/v1/customers/2002", // NdCustomerClient.get
             "/v1/assignments?mandate-id=3002&status=ACCEPTED", // NdAssignmentClient.accepted
-            "/v1/locations?id=${2232593}&id=${9100001}", // NdLocationClient, through the page's sector lookup
+            "/v1/locations?id=$DOUALA&id=$AKWA", // NdLocationClient, through the page's sector lookup
         )
         // MandateController.render for the APPROVED rental search 3003 (MatchRules.tracked and matched)
         val rental = listOf(
@@ -69,11 +73,12 @@ class MandatePageReadsTest : DemoTest() {
             "/v1/listings?mandate-id=3002&mandate-id=3003&agent-id=1003&limit=2", // NdListingClient.searchByMandates
             "/v1/mandates/stats?mandate-id=3002&mandate-id=3003", // NdMandateClient.stats
             "/v1/offers/home?agent-id=1003", // NdOfferClient.home
+            "/v1/customers?id=2002&id=2003&limit=2", // NdCustomerClient.search, HomeController.loadMandateCustomers
             // NdVisitClient.search, VisitRules.HOME
             "/v1/visits?agent-id=1003&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&status=EXPIRED" +
                 "&status=COMPLETED&ended-from=$since&limit=20",
             "/v1/visits/co-brokerage", // NdVisitClient.coBrokerage
-            "/v1/locations?id=${2232593}&id=${9100001}&id=${9100002}&id=${9100003}", // NdLocationClient
+            "/v1/locations?id=$DOUALA&id=$AKWA&id=$BONAPRISO&id=$BONANJO", // NdLocationClient
         ).forEach { path -> assertAnswered(path, token) }
     }
 

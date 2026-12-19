@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.customer.dto.GetCustomerResponse
+import com.wutsi.ndopify.customer.dto.SearchCustomerResponse
 import com.wutsi.ndopify.demo.DemoTest
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.error.dto.ErrorCode
@@ -41,5 +42,37 @@ class CustomerEndpointsTest : DemoTest() {
         val unknown = get("/v1/customers/9", token, ErrorResponse::class.java)
         assertEquals(404, unknown.statusCode.value())
         assertEquals(ErrorCode.CUSTOMER_NOT_FOUND, unknown.body!!.error.code)
+    }
+
+    @Test
+    fun `AC5 - Mes mandats titles its cards with their customers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // HomeController.loadMandateCustomers, through NdCustomerClient.search, for the two approved mandates
+        val response = get("/v1/customers?id=2002&id=2003&limit=2", token, SearchCustomerResponse::class.java)
+        assertEquals(200, response.statusCode.value())
+        val customers = response.body!!.customers
+        assertEquals(listOf(2002L, 2003L), customers.map { it.id })
+        assertEquals("Claire", customers[0].party.firstName)
+        assertEquals("Marc", customers[1].party.firstName)
+    }
+
+    @Test
+    fun `AC7 - a customer search answers only the persona's customers`() {
+        val busy = signIn(Personas.BUSY_AGENT)
+        assertEquals(
+            listOf(2002L),
+            get("/v1/customers?id=2001&id=2002", busy, SearchCustomerResponse::class.java).body!!.customers.map { it.id },
+        )
+        assertEquals(
+            SearchCustomerResponse(),
+            get("/v1/customers?id=2001", busy, SearchCustomerResponse::class.java).body,
+        )
+
+        listOf(Personas.NEW_AGENT, Personas.REJECTED_AGENT).forEach { persona ->
+            val response = get("/v1/customers?id=2002&id=2003&limit=2", signIn(persona), SearchCustomerResponse::class.java)
+            assertEquals(200, response.statusCode.value(), persona)
+            assertEquals(SearchCustomerResponse(), response.body, persona)
+        }
     }
 }
