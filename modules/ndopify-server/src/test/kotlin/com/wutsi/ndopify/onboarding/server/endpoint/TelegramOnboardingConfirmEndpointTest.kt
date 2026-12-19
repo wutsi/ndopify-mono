@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpointTest() {
     @Test
-    fun `AC7 and AC8 - confirming creates the customer, active mandate and draft listing and hands off`() {
+    fun `AC8 - the Location path still creates its rental mandate and handoff after the transaction step`() {
         walkToRecap()
 
         assertNoConversationCreation()
@@ -143,21 +143,19 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
             restarted[0].text,
         )
         assertTrue(restarted[0].buttons.isEmpty())
-        assertEquals("Étape 1 sur 6 · Type de bien\nQuel type de bien ?", restarted[1].text)
+        assertEquals("Étape 1 sur 7 · Transaction\nLocation ou vente ?", restarted[1].text)
         assertEquals(
             listOf(
-                "onb:type:APARTMENT",
-                "onb:type:HOUSE",
-                "onb:type:VILLA",
-                "onb:type:STUDIO",
-                "onb:type:LAND",
-                "onb:type-more",
+                "onb:transaction:RENTAL",
+                "onb:transaction:SALE",
             ),
             restarted[1].buttons.map { it.callbackData },
         )
 
         val resetDraft = assertNotNull(draft(20L))
-        assertEquals(OnboardingStep.PROPERTY_TYPE, resetDraft.step)
+        assertEquals(OnboardingStep.TRANSACTION, resetDraft.step)
+        assertEquals(ListingType.RENTAL, resetDraft.listingType)
+        assertFalse(resetDraft.changingTransaction)
         assertFalse(resetDraft.editing)
         assertNull(resetDraft.propertyType)
         assertNull(resetDraft.cityId)

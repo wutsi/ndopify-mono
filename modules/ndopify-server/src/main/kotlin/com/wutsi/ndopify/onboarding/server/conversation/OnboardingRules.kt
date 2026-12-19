@@ -24,6 +24,12 @@ sealed interface AnswerResult<out T> {
 object OnboardingRules {
     const val MIN_MONTHLY_RENT = 5_000L
 
+    /**
+     * The sale price floor of Partner Central's sale form (`OfferPropertyRules.MIN_SALE_PRICE` on the web app), kept
+     * in sync here because the server cannot depend on the web app.
+     */
+    const val MIN_SALE_PRICE = 1_000_000L
+
     /** The mandate domain's deposit/advance bound, shared so onboarding accepts exactly what confirmation stores. */
     const val MAX_MONTHS = RentalTerms.MAX_MONTHS
     const val MIN_LEASE_MONTHS = 1

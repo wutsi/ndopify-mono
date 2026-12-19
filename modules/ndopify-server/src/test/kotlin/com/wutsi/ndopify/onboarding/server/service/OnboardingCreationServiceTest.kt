@@ -141,6 +141,93 @@ class OnboardingCreationServiceTest {
     }
 
     @Test
+    fun `AC6 - create saves a SALE mandate with NONE periodicity and no rental terms and its DRAFT sale listing`() {
+        val draft = draft().copy(listingType = ListingType.SALE)
+        val customer = CustomerEntity(id = 5L)
+        val mandate = MandateEntity(id = 9L)
+        val listing = ListingEntity(id = 11L)
+        doReturn(draft).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doReturn(listing).whenever(listingService).createForOnboarded(mandate, 2)
+
+        val created = service.create(agent, tenant, DRAFT_ID, "TELEGRAM")
+
+        assertEquals(OnboardingCreationService.Created(customer, mandate, listing), created)
+
+        val customerRequest = argumentCaptor<CreateCustomerRequest>()
+        verify(customerService).findOrCreate(customerRequest.capture())
+        assertEquals(
+            CreateCustomerRequest(
+                firstName = "Étienne",
+                lastName = "Nkoulou",
+                email = "etienne.nkoulou@exemple.test",
+                whatsappNumber = "+237690000042",
+            ),
+            customerRequest.firstValue,
+        )
+
+        val mandateRequest = argumentCaptor<OnboardedMandate>()
+        val mandateNow = argumentCaptor<Date>()
+        verify(mandateService).createOnboarded(mandateRequest.capture(), mandateNow.capture())
+        assertEquals(Date(clock.millis()), mandateNow.firstValue)
+        assertEquals(
+            OnboardedMandate(
+                agentId = 7L,
+                customerId = 5L,
+                propertyCategory = PropertyCategory.RESIDENTIAL,
+                listingType = ListingType.SALE,
+                cityId = 10L,
+                neighborhoodIds = listOf(100L),
+                propertyType = PropertyType.APARTMENT,
+                rooms = "3",
+                area = 120,
+                price = 150_000L,
+                currencyCode = "XAF",
+                securityDeposit = null,
+                advanceRent = null,
+                leaseTerm = null,
+                availableFrom = null,
+                attestationText = OnboardingCopy.ATTESTATION,
+                attestationSource = "TELEGRAM",
+            ),
+            mandateRequest.firstValue,
+        )
+        verify(listingService).createForOnboarded(mandate, 2)
+        verify(draftDao).deleteById(DRAFT_ID)
+
+        val order = inOrder(draftDao, customerService, mandateService, listingService)
+        order.verify(draftDao).findByIdForUpdate(DRAFT_ID)
+        order.verify(customerService).findOrCreate(any())
+        order.verify(mandateService).createOnboarded(any(), any())
+        order.verify(listingService).createForOnboarded(mandate, 2)
+        order.verify(draftDao).deleteById(DRAFT_ID)
+        verifyNoMoreInteractions(draftDao, customerService, mandateService, listingService)
+    }
+
+    @Test
+    fun `AC6 - a sale listing failure propagates and keeps the draft`() {
+        val draft = draft().copy(listingType = ListingType.SALE)
+        val customer = CustomerEntity(id = 5L)
+        val mandate = MandateEntity(id = 9L)
+        doReturn(draft).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doThrow(IllegalStateException("boom")).whenever(listingService).createForOnboarded(mandate, 2)
+
+        val exception = assertFailsWith<IllegalStateException> {
+            service.create(agent, tenant, DRAFT_ID, "TELEGRAM")
+        }
+
+        assertEquals("boom", exception.message)
+        verify(draftDao).findByIdForUpdate(DRAFT_ID)
+        verify(customerService).findOrCreate(any())
+        verify(mandateService).createOnboarded(any(), any())
+        verify(listingService).createForOnboarded(mandate, 2)
+        verify(draftDao, never()).deleteById(any())
+    }
+
+    @Test
     fun `AC7 - a listing failure propagates and does not delete the draft`() {
         val draft = draft()
         val customer = CustomerEntity(id = 5L)

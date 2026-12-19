@@ -5,10 +5,11 @@ import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.math.BigDecimal
 
 /**
- * Parses the monthly rent typed by the agent into a whole amount in the tenant's currency. Accepts plain or grouped
- * digits (`150 000`, `150.000`, `150'000`), compact K/M/G with comma or dot decimals (`152,5K`), an optional trailing
- * tenant symbol or ISO code (case-insensitive) and an optional trailing `/ mois` or `par mois`. Refuses a foreign
- * currency, unreadable or negative input, and amounts below [OnboardingRules.MIN_MONTHLY_RENT] with the copy built by
+ * Parses the amount typed by the agent into a whole amount in the tenant's currency. Accepts plain or grouped digits
+ * (`150 000`, `150.000`, `150'000`), compact K/M/G with comma or dot decimals (`152,5K`), an optional trailing tenant
+ * symbol or ISO code (case-insensitive) and, for a rent only, an optional trailing `/ mois` or `par mois`. Refuses a
+ * foreign currency, unreadable or negative input, and amounts below the floor of the price kind ([parseRent] uses
+ * [OnboardingRules.MIN_MONTHLY_RENT], [parseSalePrice] uses [OnboardingRules.MIN_SALE_PRICE]) with the copy built by
  * [OnboardingCopy] through [TenantFormatter.compactMoney].
  */
 object OnboardingPriceParser {
@@ -33,10 +34,54 @@ object OnboardingPriceParser {
     )
     private val CURRENCY_SYMBOLS = setOf("FCFA", "CFA")
 
-    fun parseRent(text: String, tenant: TenantEntity, formatter: TenantFormatter): AnswerResult<Long> {
+    /**
+     * Parses a monthly rent, stripping an optional `/ mois` or `par mois` suffix; `0` is positive-but-below-floor and
+     * gets the below-minimum rent message. See [OnboardingPriceParser] for the accepted forms.
+     */
+    fun parseRent(text: String, tenant: TenantEntity, formatter: TenantFormatter): AnswerResult<Long> =
+        when (val outcome = readAmount(text, tenant, stripMonthSuffix = true)) {
+            PriceOutcome.ForeignCurrency ->
+                AnswerResult.Invalid(OnboardingCopy.rentForeignCurrencyMessage(formatter))
+            PriceOutcome.Unreadable ->
+                AnswerResult.Invalid(OnboardingCopy.rentInvalidMessage(formatter))
+            is PriceOutcome.Amount ->
+                if (outcome.value < OnboardingRules.MIN_MONTHLY_RENT) {
+                    AnswerResult.Invalid(OnboardingCopy.rentBelowMinimumMessage(formatter))
+                } else {
+                    AnswerResult.Valid(outcome.value)
+                }
+        }
+
+    /**
+     * Parses a sale price with the same forms as [parseRent] except that a trailing `/ mois` or `par mois` is refused
+     * as unreadable instead of stripped. Zero or a negative/unreadable amount gets the invalid-price message; a
+     * positive amount below [OnboardingRules.MIN_SALE_PRICE] gets the below-minimum message. See [OnboardingPriceParser]
+     * for the accepted forms.
+     */
+    fun parseSalePrice(text: String, tenant: TenantEntity, formatter: TenantFormatter): AnswerResult<Long> =
+        when (val outcome = readAmount(text, tenant, stripMonthSuffix = false)) {
+            PriceOutcome.ForeignCurrency ->
+                AnswerResult.Invalid(OnboardingCopy.rentForeignCurrencyMessage(formatter))
+            PriceOutcome.Unreadable ->
+                AnswerResult.Invalid(OnboardingCopy.salePriceInvalid(formatter))
+            is PriceOutcome.Amount -> when {
+                outcome.value <= 0 -> AnswerResult.Invalid(OnboardingCopy.salePriceInvalid(formatter))
+                outcome.value < OnboardingRules.MIN_SALE_PRICE ->
+                    AnswerResult.Invalid(OnboardingCopy.salePriceBelowMinimum(formatter))
+                else -> AnswerResult.Valid(outcome.value)
+            }
+        }
+
+    private sealed interface PriceOutcome {
+        data class Amount(val value: Long) : PriceOutcome
+        data object ForeignCurrency : PriceOutcome
+        data object Unreadable : PriceOutcome
+    }
+
+    private fun readAmount(text: String, tenant: TenantEntity, stripMonthSuffix: Boolean): PriceOutcome {
         val collapsed = text.replace(SPACES, " ").trim()
-        var value = collapsed.replace(MONTH_SUFFIX, "").trim()
-        if (value.isEmpty()) return unreadable(formatter)
+        var value = if (stripMonthSuffix) collapsed.replace(MONTH_SUFFIX, "").trim() else collapsed
+        if (value.isEmpty()) return PriceOutcome.Unreadable
 
         val accepted = listOf(tenant.currencyCode, tenant.currencySymbol)
             .map { it.trim().lowercase() }
@@ -53,20 +98,14 @@ object OnboardingPriceParser {
             token.uppercase() in CURRENCY_SYMBOLS && token.lowercase() !in accepted
         }
         if (foreignCode || foreignSymbol || foreignNamed) {
-            return AnswerResult.Invalid(OnboardingCopy.rentForeignCurrencyMessage(formatter))
+            return PriceOutcome.ForeignCurrency
         }
 
         value = stripAcceptedCurrency(value, accepted)
-        if (value.isEmpty()) return unreadable(formatter)
-        val amount = parseAmount(value) ?: return unreadable(formatter)
-        if (amount < OnboardingRules.MIN_MONTHLY_RENT) {
-            return AnswerResult.Invalid(OnboardingCopy.rentBelowMinimumMessage(formatter))
-        }
-        return AnswerResult.Valid(amount)
+        if (value.isEmpty()) return PriceOutcome.Unreadable
+        val amount = parseAmount(value) ?: return PriceOutcome.Unreadable
+        return PriceOutcome.Amount(amount)
     }
-
-    private fun unreadable(formatter: TenantFormatter) =
-        AnswerResult.Invalid(OnboardingCopy.rentInvalidMessage(formatter))
 
     private fun stripAcceptedCurrency(value: String, accepted: List<String>): String {
         val lower = value.lowercase()

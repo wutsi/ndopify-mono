@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.endpoint
 
 import com.wutsi.ndopify.config.platform.TelegramConfiguration
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -15,7 +16,7 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTest() {
     @Test
-    fun `AC1 - ajouter from a linked verified agent starts with intro and type question and keeps a draft`() {
+    fun `AC1 - ajouter from a linked verified agent starts with intro and transaction question and keeps a draft`() {
         val sent = sendText(CHAT_ID, "/ajouter")
 
         assertEquals(2, sent.size)
@@ -26,19 +27,15 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
             sent[0].text,
         )
         assertTrue(sent[0].buttons.isEmpty())
-        assertEquals("Étape 1 sur 6 · Type de bien\nQuel type de bien ?", sent[1].text)
+        assertEquals("Étape 1 sur 7 · Transaction\nLocation ou vente ?", sent[1].text)
         assertEquals(
-            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            listOf("Location", "Vente"),
             sent[1].buttons.map { it.text },
         )
         assertEquals(
             listOf(
-                "onb:type:APARTMENT",
-                "onb:type:HOUSE",
-                "onb:type:VILLA",
-                "onb:type:STUDIO",
-                "onb:type:LAND",
-                "onb:type-more",
+                "onb:transaction:RENTAL",
+                "onb:transaction:SALE",
             ),
             sent[1].buttons.map { it.callbackData },
         )
@@ -46,11 +43,14 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         val draft = assertNotNull(draft(20L))
         assertNotNull(draft.id)
         assertEquals(20L, draft.agentId)
-        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+        assertEquals(OnboardingStep.TRANSACTION, draft.step)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertFalse(draft.changingTransaction)
         assertFalse(draft.editing)
         assertNull(draft.propertyType)
         assertNull(draft.cityId)
         assertNull(draft.neighborhoodId)
+        assertNull(draft.price)
         assertNull(draft.ownerEmail)
         assertEquals(FIXED_DATE, draft.createdAt)
         assertEquals(FIXED_DATE, draft.modifiedAt)

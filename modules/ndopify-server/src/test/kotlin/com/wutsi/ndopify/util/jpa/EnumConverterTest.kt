@@ -47,12 +47,16 @@ class EnumConverterTest {
     @Test
     fun convertOnboardingStepToDatabaseColumn() {
         assertEquals("PROPERTY_TYPE", step.convertToDatabaseColumn(OnboardingStep.PROPERTY_TYPE))
+        assertEquals("TRANSACTION", step.convertToDatabaseColumn(OnboardingStep.TRANSACTION))
+        assertEquals("SALE_PRICE", step.convertToDatabaseColumn(OnboardingStep.SALE_PRICE))
         assertNull(step.convertToDatabaseColumn(null))
     }
 
     @Test
     fun convertOnboardingStepToEntityAttribute() {
         assertEquals(OnboardingStep.RECAP, step.convertToEntityAttribute("RECAP"))
+        assertEquals(OnboardingStep.TRANSACTION, step.convertToEntityAttribute("TRANSACTION"))
+        assertEquals(OnboardingStep.SALE_PRICE, step.convertToEntityAttribute("SALE_PRICE"))
         assertEquals(OnboardingStep.UNKNOWN, step.convertToEntityAttribute(null))
         assertEquals(OnboardingStep.UNKNOWN, step.convertToEntityAttribute("GALAXY"))
     }

@@ -997,4 +997,52 @@ class MandateServiceTest {
 
         assertEquals(PeriodicityType.NONE, saved.pricePeriodicityType)
     }
+
+    @Test
+    fun `AC6 - createOnboarded stores a SALE LISTING mandate with NONE periodicity and null rental terms`() {
+        var captured: MandateEntity? = null
+        doAnswer { inv ->
+            captured = inv.getArgument<MandateEntity>(0)
+            captured
+        }.whenever(dao).save(any())
+        val request = onboarded().copy(
+            listingType = ListingType.SALE,
+            securityDeposit = null,
+            advanceRent = null,
+            leaseTerm = null,
+            availableFrom = null,
+        )
+        val at = Date(now)
+
+        val saved = service.createOnboarded(request, at)
+
+        assertEquals(captured, saved)
+        assertEquals(MandateStatus.APPROVED, saved.status)
+        assertEquals(MandateType.LISTING, saved.mandateType)
+        assertEquals(ListingType.SALE, saved.listingType)
+        assertEquals(20L, saved.agentId)
+        assertEquals(10L, saved.customerId)
+        assertEquals(PropertyCategory.RESIDENTIAL, saved.propertyCategory)
+        assertEquals(PropertyType.VILLA, saved.propertyType)
+        assertEquals(2370201L, saved.cityId)
+        assertEquals(listOf(11L, 12L), saved.neighborhoodIds)
+        assertEquals("3", saved.rooms)
+        assertEquals(120, saved.area)
+        assertEquals(350_000L, saved.price)
+        assertEquals("XAF", saved.currencyCode)
+        assertEquals(PeriodicityType.NONE, saved.pricePeriodicityType)
+        assertNull(saved.securityDeposit)
+        assertNull(saved.advanceRent)
+        assertNull(saved.leaseTerm)
+        assertNull(saved.availableFrom)
+        assertNull(saved.contractId)
+        assertEquals(at, saved.approvedAt)
+        assertEquals("Je certifie être propriétaire du bien.", saved.attestationText)
+        assertEquals(at, saved.attestedAt)
+        assertEquals("TELEGRAM", saved.attestationSource)
+        assertEquals(at, saved.createdAt)
+        assertEquals(at, saved.modifiedAt)
+        assertEquals(50, saved.coBrokerageRate)
+        verifyNoInteractions(eventPublisher, contractService, mandateContractService, dispatcher)
+    }
 }

@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capturer la position d'un bien — prototype PRD-004</title>
+  <meta name="description" content="Prototype statique PRD-004 : capture de la position GPS d'un bien en brouillon depuis le bot Ndopify.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/images/icon.png" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/partner-central.css">
+  <link rel="stylesheet" href="assets/css/chat.css">
+  <script src="assets/js/prototype.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-header__brand" href="index.html">
+        <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+      </a>
+      <div class="site-header__side">
+        <a class="proto-link" href="index.html">Hub</a>
+        <a class="proto-link proto-link--flow" href="onboarding.html">Ajouter un bien</a>
+        <a class="proto-link proto-link--flow" href="position.html" aria-current="page">Position</a>
+        <a class="proto-link" href="README.md">Note de conception</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="proto-wrap">
+      <div class="page-intro">
+        <h1>Capturer la position d'un bien</h1>
+        <p>Conversation du bot Ndopify dans Telegram, plus tard, sur place : choisir un bien en brouillon et
+          envoyer sa position. Chaque état est pré-rendu ; le lien <code>?state=…</code> en affiche un, et l'état
+          par défaut reste lisible sans JavaScript. Données synthétiques.</p>
+      </div>
+
+      <div class="proto-layout">
+        <div class="proto-stage">
+<section class="state" data-screen-state="menu" aria-labelledby="menu-title" data-state-label="Menu du bot — Capturer la position d'un bien" data-title="Menu du bot — Capturer la position d'un bien — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="menu-title"><span>Menu du bot — Capturer la position d'un bien</span> <code>menu</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+
+  </ol>
+<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="onboarding.html?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/ajouter</span></a></li><li><a class="menu-item" href="?state=entry"><span class="menu-item__name">Capturer la position d'un bien</span><span class="menu-item__cmd">/position</span></a></li></ul></div>
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="entry" data-default aria-labelledby="entry-title" data-state-label="Entrée par /position — choisir le bien" data-title="Entrée par /position — choisir le bien — Capturer la position d'un bien (prototype PRD-004)">
+  <h2 class="state__caption" id="entry-title"><span>Entrée par /position — choisir le bien</span> <code>entry</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/position</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Capturer la position d'un bien</p>
+<p>Choisissez le bien parmi tous vos biens en brouillon :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=pin-request">Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — position non enregistrée</a>
+<a class="btn btn--secondary" href="?state=pin-request-similar">Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois — position non enregistrée</a>
+<a class="btn btn--secondary" href="?state=pin-request-replace">Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — position enregistrée</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="one-listing" aria-labelledby="one-listing-title" data-state-label="Un seul bien en brouillon, offert directement" data-title="Un seul bien en brouillon, offert directement — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="one-listing-title"><span>Un seul bien en brouillon, offert directement</span> <code>one-listing</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/position</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Capturer la position d'un bien</p>
+<p>Choisissez le bien :</p><p>Un seul bien en brouillon — Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=pin-request">Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — position non enregistrée</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="no-eligible" aria-labelledby="no-eligible-title" data-state-label="Aucune annonce en brouillon" data-title="Aucune annonce en brouillon — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="no-eligible-title"><span>Aucune annonce en brouillon</span> <code>no-eligible</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/position</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Capturer la position d'un bien</p>
+<p>Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans Partner Central.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/listing/position.html?id=706">Ouvrir Partner Central</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="pin-request" aria-labelledby="pin-request-title" data-state-label="Demande de position — bien sans position" data-title="Demande de position — bien sans position — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="pin-request-title"><span>Demande de position — bien sans position</span> <code>pin-request</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 203</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="pin-request-similar" aria-labelledby="pin-request-similar-title" data-state-label="Demande de position — bien similaire dans le même quartier" data-title="Demande de position — bien similaire dans le même quartier — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="pin-request-similar-title"><span>Demande de position — bien similaire dans le même quartier</span> <code>pin-request-similar</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 208</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="pin-request-replace" aria-labelledby="pin-request-replace-title" data-state-label="Demande de nouvelle position — remplacement" data-title="Demande de nouvelle position — remplacement — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="pin-request-replace-title"><span>Demande de nouvelle position — remplacement</span> <code>pin-request-replace</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Maison, Bonapriso · mandat n° 197</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA (position enregistrée).</p><p>Envoyez la nouvelle position du bien : elle remplacera la position enregistrée.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="saved" aria-labelledby="saved-title" data-state-label="Position enregistrée" data-title="Position enregistrée — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="saved-title"><span>Position enregistrée</span> <code>saved</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 203</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-bastos.svg" alt="Carte de démonstration : position relevée dans le quartier Bastos, à Yaoundé" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 3.8925, 11.5114</p></div></li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Position du bien enregistrée pour Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="saved-similar" aria-labelledby="saved-similar-title" data-state-label="Position enregistrée — bien similaire dans le même quartier" data-title="Position enregistrée — bien similaire dans le même quartier — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="saved-similar-title"><span>Position enregistrée — bien similaire dans le même quartier</span> <code>saved-similar</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 208</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-bastos.svg" alt="Carte de démonstration : position relevée dans le quartier Bastos, à Yaoundé" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 3.8925, 11.5114</p></div></li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Position du bien enregistrée pour Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="saved-outside" aria-labelledby="saved-outside-title" data-state-label="Position enregistrée hors du quartier" data-title="Position enregistrée hors du quartier — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="saved-outside-title"><span>Position enregistrée hors du quartier</span> <code>saved-outside</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-biyem.svg" alt="Carte de démonstration : position relevée hors du quartier Bastos, vers Biyem-Assi" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 3.8480, 11.4990</p></div></li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Position du bien enregistrée pour Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois.</p><p>La position est hors du quartier : elle est enregistrée telle quelle et signalée à la vérification.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="replaced" aria-labelledby="replaced-title" data-state-label="Position remplacée" data-title="Position remplacée — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="replaced-title"><span>Position remplacée</span> <code>replaced</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Maison, Bonapriso · mandat n° 197</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA (position enregistrée).</p><p>Envoyez la nouvelle position du bien : elle remplacera la position enregistrée.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-bonapriso.svg" alt="Carte de démonstration : nouvelle position relevée dans le quartier Bonapriso, à Douala" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 4.0471, 9.7032</p></div></li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Position du bien remplacée pour Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="unsolicited-pin" aria-labelledby="unsolicited-pin-title" data-state-label="Position envoyée sans bien choisi" data-title="Position envoyée sans bien choisi — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="unsolicited-pin-title"><span>Position envoyée sans bien choisi</span> <code>unsolicited-pin</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-bastos.svg" alt="Carte de démonstration : position relevée dans le quartier Bastos, à Yaoundé" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 3.8925, 11.5114</p></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Aucune position n'a été enregistrée. Sélectionnez d'abord un bien avec Capturer la position d'un bien.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=entry">Capturer la position d'un bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="save-failed" aria-labelledby="save-failed-title" data-state-label="Échec d'enregistrement de la position" data-title="Échec d'enregistrement de la position — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="save-failed-title"><span>Échec d'enregistrement de la position</span> <code>save-failed</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 203</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-bastos.svg" alt="Carte de démonstration : position relevée dans le quartier Bastos, à Yaoundé" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 3.8925, 11.5114</p></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>La position n'a pas pu être enregistrée. Renvoyez la position du bien pour réessayer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="cancelled" aria-labelledby="cancelled-title" data-state-label="Sélection annulée (/annuler)" data-title="Sélection annulée (/annuler) — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="cancelled-title"><span>Sélection annulée (/annuler)</span> <code>cancelled</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/annuler</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Sélection annulée. Aucune position n'a été modifiée. Envoyez /position pour recommencer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=entry">Capturer la position d'un bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="expired" aria-labelledby="expired-title" data-state-label="Sélection expirée (48 h)" data-title="Sélection expirée (48 h) — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="expired-title"><span>Sélection expirée (48 h)</span> <code>expired</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Il y a 3 jours</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p><p>Envoyez la position du bien : pièce jointe › Position.</p></div>
+</li>
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--pin"><img class="msg__pin-map" src="assets/images/map-bastos.svg" alt="Carte de démonstration : position relevée dans le quartier Bastos, à Yaoundé" width="640" height="400" loading="lazy"><p class="msg__pin-text">Position · 3.8925, 11.5114</p></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez /position pour recommencer.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=entry">Capturer la position d'un bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="unsupported" aria-labelledby="unsupported-title" data-state-label="Canal sans position — la commande /position explique" data-title="Canal sans position — la commande /position explique — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="unsupported-title"><span>Canal sans position — la commande /position explique</span> <code>unsupported</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/position</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>La capture de position n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/listing/position.html?id=706">Ouvrir Partner Central</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="unsupported-menu" aria-labelledby="unsupported-menu-title" data-state-label="Canal sans position — l'action est omise du menu" data-title="Canal sans position — l'action est omise du menu — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="unsupported-menu-title"><span>Canal sans position — l'action est omise du menu</span> <code>unsupported-menu</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+
+  </ol>
+<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="onboarding.html?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/ajouter</span></a></li></ul></div>
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+        </div>
+
+        <aside class="proto-aside" aria-label="États du prototype">
+          <nav class="state-index" aria-label="États de l'écran">
+            <h2 class="state-index__title">États</h2>
+<div class="state-index__group">
+  <h3>Entrée et sélection du bien</h3>
+  <ul class="state-index__list">
+<li><a href="?state=menu">Menu du bot</a></li>
+<li><a href="?state=entry">Entrée — /position, tous les biens en brouillon (similaires distingués)</a></li>
+<li><a href="?state=one-listing">Un seul bien — offre directe</a></li>
+<li><a href="?state=no-eligible">Aucune annonce en brouillon</a></li>
+  </ul>
+</div>
+<div class="state-index__group">
+  <h3>Demande et capture de la position</h3>
+  <ul class="state-index__list">
+<li><a href="?state=pin-request">Demande de position</a></li>
+<li><a href="?state=pin-request-similar">Demande de position — bien similaire</a></li>
+<li><a href="?state=pin-request-replace">Demande de nouvelle position</a></li>
+<li><a href="?state=saved">Position enregistrée</a></li>
+<li><a href="?state=saved-similar">Position enregistrée — bien similaire</a></li>
+<li><a href="?state=saved-outside">Position hors quartier (conservée)</a></li>
+<li><a href="?state=replaced">Position remplacée</a></li>
+  </ul>
+</div>
+<div class="state-index__group">
+  <h3>Cas particuliers et sortie</h3>
+  <ul class="state-index__list">
+<li><a href="?state=unsolicited-pin">Position sans bien choisi</a></li>
+<li><a href="?state=save-failed">Échec d'enregistrement</a></li>
+<li><a href="?state=cancelled">Sélection annulée</a></li>
+<li><a href="?state=expired">Sélection expirée</a></li>
+<li><a href="?state=unsupported">Canal sans position — commande</a></li>
+<li><a href="?state=unsupported-menu">Canal sans position — menu</a></li>
+  </ul>
+</div>
+          </nav>
+          <p class="proto-aside__note">Le lien <code>?state=…</code> affiche un état pré-rendu ; sans JavaScript, l'état par défaut reste lisible. Les boutons de la conversation mènent à l'état suivant de l'échantillon ; les autres choix sont les pastilles statiques de l'instantané.</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="proto-footer">
+    <div class="proto-footer__inner">
+      <p>Prototype PRD-004 · Bot Ndopify · données synthétiques</p>
+      <p><a href="index.html">Hub</a> · <a href="README.md">Note de conception</a></p>
+    </div>
+  </footer>
+</body>
+</html>

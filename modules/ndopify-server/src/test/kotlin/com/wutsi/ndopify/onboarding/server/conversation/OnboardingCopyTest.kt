@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
@@ -36,29 +37,52 @@ class OnboardingCopyTest {
     private val anguissa = LocationEntity(id = 103L, name = "Anguissa", country = "CM", parentId = 10L)
 
     private fun draft(
+        listingType: ListingType = ListingType.RENTAL,
+        propertyType: PropertyType = PropertyType.APARTMENT,
         rooms: String? = "3",
         bathrooms: Int? = 2,
         area: Int? = 120,
+        price: Long = 150_000L,
         securityDeposit: Int? = 2,
         advanceRent: Int? = 1,
+        leaseTerm: Int? = 12,
+        availableFrom: LocalDate? = LocalDate.of(2027, 1, 15),
     ) = OnboardingDraftEntity(
         id = 1L,
         step = OnboardingStep.RECAP,
-        propertyType = PropertyType.APARTMENT,
+        listingType = listingType,
+        propertyType = propertyType,
         cityId = 10L,
         neighborhoodId = 100L,
         rooms = rooms,
         bathrooms = bathrooms,
         area = area,
-        price = 150_000L,
+        price = price,
         securityDeposit = securityDeposit,
         advanceRent = advanceRent,
-        leaseTerm = 12,
-        availableFrom = LocalDate.of(2027, 1, 15),
+        leaseTerm = leaseTerm,
+        availableFrom = availableFrom,
         ownerFirstName = "Étienne",
         ownerLastName = "Nkoulou",
         ownerEmail = "etienne.nkoulou@exemple.test",
         ownerWhatsapp = "+237690000042",
+    )
+
+    private fun saleDraft(
+        rooms: String? = null,
+        bathrooms: Int? = null,
+        area: Int? = null,
+    ) = draft(
+        listingType = ListingType.SALE,
+        propertyType = PropertyType.HOUSE,
+        rooms = rooms,
+        bathrooms = bathrooms,
+        area = area,
+        price = 45_000_000L,
+        securityDeposit = null,
+        advanceRent = null,
+        leaseTerm = null,
+        availableFrom = null,
     )
 
     @Test
@@ -70,27 +94,31 @@ class OnboardingCopyTest {
         )
         assertTrue(intro.buttons.isEmpty())
 
-        val entry = OnboardingCopy.entry()
-        assertEquals(2, entry.messages.size)
+        assertEquals("Location ou vente ?", OnboardingCopy.TRANSACTION_PROMPT)
+        assertEquals("Étape 1 sur 7 · Transaction", OnboardingCopy.TRANSACTION_META)
+        assertEquals("Location", OnboardingCopy.transactionLabel(ListingType.RENTAL))
+        assertEquals("Vente", OnboardingCopy.transactionLabel(ListingType.SALE))
+
+        val transaction = OnboardingCopy.transactionPrompt().messages.single()
         assertEquals(
-            "Étape 1 sur 6 · Type de bien\nQuel type de bien ?",
-            entry.messages[1].text,
+            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
+            transaction.text,
         )
-        assertEquals(
-            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
-            entry.messages[1].buttons.map { it.label },
-        )
+        assertEquals(listOf("Location", "Vente"), transaction.buttons.map { it.label })
         assertEquals(
             listOf(
-                OnboardingActions.type(PropertyType.APARTMENT),
-                OnboardingActions.type(PropertyType.HOUSE),
-                OnboardingActions.type(PropertyType.VILLA),
-                OnboardingActions.type(PropertyType.STUDIO),
-                OnboardingActions.type(PropertyType.LAND),
-                OnboardingActions.TYPE_MORE,
+                ChatButton("Location", action = OnboardingActions.transaction(ListingType.RENTAL)),
+                ChatButton("Vente", action = OnboardingActions.transaction(ListingType.SALE)),
             ),
-            entry.messages[1].buttons.map { it.action },
+            transaction.buttons,
         )
+        assertEquals("transaction:RENTAL", OnboardingActions.transaction(ListingType.RENTAL))
+        assertEquals("transaction:SALE", OnboardingActions.transaction(ListingType.SALE))
+
+        val entry = OnboardingCopy.entry()
+        assertEquals(2, entry.messages.size)
+        assertEquals(intro, entry.messages[0])
+        assertEquals(transaction, entry.messages[1])
 
         val unlinked = OnboardingCopy.unlinked()
         assertEquals(
@@ -130,7 +158,7 @@ class OnboardingCopyTest {
     @Test
     fun `AC2 - type, city and neighbourhood copy matches the approved prototype`() {
         val more = OnboardingCopy.typeMorePrompt().messages.single()
-        assertEquals("Étape 1 sur 6 · Type de bien\nAutres types de bien :", more.text)
+        assertEquals("Étape 2 sur 7 · Type de bien\nAutres types de bien :", more.text)
         assertEquals(
             listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
             more.buttons.map { it.label },
@@ -161,7 +189,7 @@ class OnboardingCopyTest {
 
         val city = OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single()
         assertEquals(
-            "Étape 2 sur 6 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            "Étape 3 sur 7 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
             city.text,
         )
         assertEquals(
@@ -174,7 +202,7 @@ class OnboardingCopyTest {
 
         val cityList = OnboardingCopy.cityListPrompt(listOf(yaounde, douala)).messages.single()
         assertEquals(
-            "Étape 2 sur 6 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
+            "Étape 3 sur 7 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
             cityList.text,
         )
         assertEquals(
@@ -188,7 +216,7 @@ class OnboardingCopyTest {
 
         val covered = listOf(bastos, biyemAssi, nlongkak)
         val sector = OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", covered).messages.single()
-        assertEquals("Étape 2 sur 6 · Quartier\nVotre secteur à Yaoundé :", sector.text)
+        assertEquals("Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :", sector.text)
         assertEquals(
             listOf(
                 ChatButton("Bastos", action = OnboardingActions.neighbourhood(100L)),
@@ -201,7 +229,7 @@ class OnboardingCopyTest {
 
         val other = OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 81, listOf(anguissa)).messages.single()
         assertEquals(
-            "Étape 2 sur 6 · Quartier\nTous les quartiers de Yaoundé (81). Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
+            "Étape 3 sur 7 · Quartier\nTous les quartiers de Yaoundé (81). Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             other.text,
         )
         assertEquals(listOf(ChatButton("Anguissa", action = OnboardingActions.neighbourhood(103L))), other.buttons)
@@ -209,14 +237,14 @@ class OnboardingCopyTest {
         val otherCity = OnboardingCopy.neighbourhoodCityPrompt("Douala", 117, listOf(LocationEntity(id = 200L, name = "Akwa")))
             .messages.single()
         assertEquals(
-            "Étape 2 sur 6 · Quartier\nChoisissez le quartier à Douala (117 quartiers). Écrivez son nom ou choisissez dans la liste :",
+            "Étape 3 sur 7 · Quartier\nChoisissez le quartier à Douala (117 quartiers). Écrivez son nom ou choisissez dans la liste :",
             otherCity.text,
         )
         assertEquals(listOf(ChatButton("Akwa", action = OnboardingActions.neighbourhood(200L))), otherCity.buttons)
 
         val search = OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ek", listOf(LocationEntity(id = 104L, name = "Ekié")))
             .messages.single()
-        assertEquals("Étape 2 sur 6 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.text)
+        assertEquals("Étape 3 sur 7 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.text)
         assertEquals(listOf(ChatButton("Ekié", action = OnboardingActions.neighbourhood(104L))), search.buttons)
 
         val invalid = OnboardingCopy.neighbourhoodInvalid("Yaoundé", covered).messages.single()
@@ -232,14 +260,14 @@ class OnboardingCopyTest {
     fun `AC3 - facts and rental terms copy matches the approved prototype`() {
         val facts = OnboardingCopy.factsPrompt().messages.single()
         assertEquals(
-            "Étape 3 sur 6 · Informations clés (optionnel)\n" +
+            "Étape 4 sur 7 · Informations clés (optionnel)\n" +
                 "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
             facts.text,
         )
         assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), facts.buttons)
 
         assertEquals(
-            "Étape 4 sur 6 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
+            "Étape 5 sur 7 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
             OnboardingCopy.rentPrompt(formatter).messages.single().text,
         )
         assertEquals(
@@ -255,15 +283,15 @@ class OnboardingCopyTest {
             OnboardingCopy.rentBelowMinimumMessage(formatter),
         )
         assertEquals(
-            "Étape 4 sur 6 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)",
+            "Étape 5 sur 7 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)",
             OnboardingCopy.depositPrompt().messages.single().text,
         )
         assertEquals(
-            "Étape 4 sur 6 · Avance\nCombien de mois ? (0 pour aucune)",
+            "Étape 5 sur 7 · Avance\nCombien de mois ? (0 pour aucune)",
             OnboardingCopy.advancePrompt().messages.single().text,
         )
         assertEquals(
-            "Étape 4 sur 6 · Durée du bail\nCombien de mois ? Ex. : 12 mois",
+            "Étape 5 sur 7 · Durée du bail\nCombien de mois ? Ex. : 12 mois",
             OnboardingCopy.leaseTermPrompt().messages.single().text,
         )
         assertEquals("Indiquez un nombre de mois entre 0 et 24.", OnboardingCopy.MONTHS_INVALID)
@@ -277,7 +305,7 @@ class OnboardingCopyTest {
     fun `AC4 - availability copy matches the approved prototype`() {
         val availability = OnboardingCopy.availabilityPrompt().messages.single()
         assertEquals(
-            "Étape 4 sur 6 · Disponible à partir du\nQuand le bien est-il disponible ?",
+            "Étape 5 sur 7 · Disponible à partir du\nQuand le bien est-il disponible ?",
             availability.text,
         )
         assertEquals(
@@ -294,7 +322,7 @@ class OnboardingCopyTest {
             availability.buttons.map { it.action },
         )
         assertEquals(
-            "Étape 4 sur 6 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
+            "Étape 5 sur 7 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
             OnboardingCopy.availabilityDatePrompt().messages.single().text,
         )
         assertEquals(
@@ -310,11 +338,11 @@ class OnboardingCopyTest {
             OnboardingCopy.availabilityConfirmation(LocalDate.of(2027, 1, 15), formatter),
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
             OnboardingCopy.ownerFirstNamePrompt(formatter, LocalDate.of(2027, 1, 15)).text,
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nPrénom du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nPrénom du propriétaire :",
             OnboardingCopy.ownerFirstNamePrompt(formatter).text,
         )
     }
@@ -322,15 +350,15 @@ class OnboardingCopyTest {
     @Test
     fun `AC5 - owner copy matches the prototype and authored additions`() {
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nNom du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nNom du propriétaire :",
             OnboardingCopy.ownerLastNamePrompt().text,
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nE-mail du propriétaire :",
+            "Étape 6 sur 7 · Propriétaire\nE-mail du propriétaire :",
             OnboardingCopy.ownerEmailPrompt().text,
         )
         assertEquals(
-            "Étape 5 sur 6 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
+            "Étape 6 sur 7 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
             OnboardingCopy.ownerWhatsappPrompt(formatter).text,
         )
         assertEquals(
@@ -441,6 +469,7 @@ class OnboardingCopyTest {
         assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
         assertEquals(
             listOf(
+                "Transaction",
                 "Type de bien",
                 "Ville",
                 "Quartier",
@@ -457,6 +486,7 @@ class OnboardingCopyTest {
         )
         assertEquals(
             listOf(
+                OnboardingActions.edit(OnboardingEdit.TRANSACTION),
                 OnboardingActions.edit(OnboardingEdit.TYPE),
                 OnboardingActions.edit(OnboardingEdit.CITY),
                 OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
@@ -472,7 +502,7 @@ class OnboardingCopyTest {
             picker.buttons.map { it.action },
         )
         assertEquals(
-            "Étape 4 sur 6 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            "Étape 5 sur 7 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
             OnboardingCopy.editRentPrompt(150_000L, formatter).messages.single().text,
         )
         assertEquals("Loyer mis à jour.", OnboardingCopy.RENT_UPDATED)
@@ -510,9 +540,184 @@ class OnboardingCopyTest {
     }
 
     @Test
+    fun `AC3 - sale price copy matches the approved prototype`() {
+        assertEquals("Étape 5 sur 7 · Prix de vente", OnboardingCopy.SALE_PRICE_META)
+        assertEquals("Prix de vente mis à jour.", OnboardingCopy.SALE_PRICE_UPDATED)
+
+        val prompt = OnboardingCopy.salePricePrompt(formatter).messages.single()
+        assertEquals(
+            "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+            prompt.text,
+        )
+        assertTrue(prompt.buttons.isEmpty())
+
+        val edit = OnboardingCopy.salePricePrompt(formatter, 45_000_000L).messages.single()
+        assertEquals(
+            "Étape 5 sur 7 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA",
+            edit.text,
+        )
+        assertTrue(edit.buttons.isEmpty())
+
+        assertEquals(
+            "Indiquez un prix de vente en chiffres, par exemple 45M FCFA.",
+            OnboardingCopy.salePriceInvalid(formatter),
+        )
+        assertEquals(
+            "Indiquez un prix d'au moins 1M FCFA.",
+            OnboardingCopy.salePriceBelowMinimum(formatter),
+        )
+        assertEquals(
+            "Indiquez le montant en FCFA, ou sans devise.",
+            OnboardingCopy.rentForeignCurrencyMessage(formatter),
+        )
+        assertEquals(1_000_000L, OnboardingRules.MIN_SALE_PRICE)
+    }
+
+    @Test
+    fun `AC5 - sale recap and edit picker match the approved prototype`() {
+        val saleRecap = OnboardingCopy.recap(saleDraft(), "Douala", "Bonapriso", formatter)
+        assertEquals(2, saleRecap.messages.size)
+        assertEquals(
+            listOf(
+                "Récapitulatif",
+                "Bien",
+                "Transaction : Vente",
+                "Type de bien : Maison",
+                "Ville : Douala",
+                "Quartier : Bonapriso",
+                "Informations clés : Non renseignées",
+                "Prix de vente : 45M FCFA",
+                "Propriétaire",
+                "Prénom : Étienne",
+                "Nom : Nkoulou",
+                "E-mail : etienne.nkoulou@exemple.test",
+                "Numéro WhatsApp : +237 6 90 00 00 42",
+            ).joinToString("\n"),
+            saleRecap.messages[0].text,
+        )
+        val saleRecapText = saleRecap.messages[0].text
+        for (forbidden in listOf(
+            "Loyer",
+            "Dépôt de garantie",
+            "Avance",
+            "Durée du bail",
+            "Disponible à partir du",
+            "Photos",
+            "Annuler",
+        )) {
+            assertFalse(saleRecapText.contains(forbidden), "sale recap must not contain '$forbidden'")
+        }
+        assertTrue(saleRecap.messages[0].buttons.isEmpty())
+        assertEquals(
+            "En appuyant sur Confirmer, vous attestez :\nJe confirme avoir l'accord de mon client pour enregistrer ce mandat.",
+            saleRecap.messages[1].text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
+                ChatButton("Modifier", action = OnboardingActions.MODIFY),
+            ),
+            saleRecap.messages[1].buttons,
+        )
+
+        val saleWithFacts = OnboardingCopy.recap(
+            saleDraft(rooms = "3", bathrooms = 2, area = 120),
+            "Yaoundé",
+            "Bastos",
+            formatter,
+        ).messages[0].text
+        assertTrue(saleWithFacts.contains("Pièces : 3"))
+        assertTrue(saleWithFacts.contains("Salles de bain : 2"))
+        assertTrue(saleWithFacts.contains("Surface : 120 m²"))
+        assertTrue(saleWithFacts.contains("Prix de vente : 45M FCFA"))
+        assertFalse(saleWithFacts.contains("Non renseignées"))
+        assertFalse(saleWithFacts.contains("Loyer"))
+
+        val picker = OnboardingCopy.editPickerPrompt(ListingType.SALE).messages.single()
+        assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
+        assertEquals(
+            listOf(
+                "Transaction",
+                "Type de bien",
+                "Ville",
+                "Quartier",
+                "Informations clés",
+                "Prix de vente",
+                "Propriétaire",
+                "Retour au récapitulatif",
+            ),
+            picker.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.edit(OnboardingEdit.TRANSACTION),
+                OnboardingActions.edit(OnboardingEdit.TYPE),
+                OnboardingActions.edit(OnboardingEdit.CITY),
+                OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
+                OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.SALE_PRICE),
+                OnboardingActions.edit(OnboardingEdit.OWNER),
+                OnboardingActions.RECAP,
+            ),
+            picker.buttons.map { it.action },
+        )
+        val salePickerText = picker.buttons.joinToString("\n") { it.label }
+        for (forbidden in listOf(
+            "Loyer",
+            "Dépôt de garantie",
+            "Avance",
+            "Durée du bail",
+            "Disponible à partir du",
+            "Photos",
+        )) {
+            assertFalse(salePickerText.contains(forbidden), "sale picker must not contain '$forbidden'")
+        }
+    }
+
+    @Test
+    fun `AC7 - handoff names the transaction`() {
+        val saleHandoff = OnboardingCopy.handoff(
+            PropertyType.HOUSE,
+            "Bonapriso",
+            203L,
+            "https://npc.example/",
+            ListingType.SALE,
+        ).messages.single()
+        assertEquals(
+            "Mandat créé.\nMaison, Bonapriso · Vente\n" +
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.",
+            saleHandoff.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Voir le mandat", url = "https://npc.example/mandates/203"),
+                ChatButton("Ajouter un autre bien", action = OnboardingActions.START),
+            ),
+            saleHandoff.buttons,
+        )
+
+        val rentalHandoff = OnboardingCopy.handoff(
+            PropertyType.APARTMENT,
+            "Bastos",
+            203L,
+            null,
+            ListingType.RENTAL,
+        ).messages.single()
+        assertEquals(
+            "Mandat créé.\nAppartement, Bastos · Location\n" +
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.",
+            rentalHandoff.text,
+        )
+        assertEquals(
+            listOf(ChatButton("Ajouter un autre bien", action = OnboardingActions.START)),
+            rentalHandoff.buttons,
+        )
+    }
+
+    @Test
     fun `AC6 - slice-deferred copy never appears`() {
         val all = allCopy()
-        val deferred = listOf("48 h", "/annuler", "/position", "Photos", "Vente", "Annuler")
+        val deferred = listOf("48 h", "/annuler", "/position", "Photos", "Annuler")
         for (text in all) {
             for (word in deferred) {
                 assertFalse(text.contains(word, ignoreCase = true), "copy must not contain '$word': $text")
@@ -524,6 +729,7 @@ class OnboardingCopyTest {
         val messages = buildList {
             add(OnboardingCopy.intro())
             addAll(OnboardingCopy.entry().messages)
+            addAll(OnboardingCopy.transactionPrompt().messages)
             addAll(OnboardingCopy.unlinked().messages)
             addAll(OnboardingCopy.unverified("https://npc.example").messages)
             addAll(OnboardingCopy.unverified(null).messages)
@@ -541,6 +747,8 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.neighbourhoodInvalid("Yaoundé", listOf(bastos)).messages)
             addAll(OnboardingCopy.factsPrompt().messages)
             addAll(OnboardingCopy.rentPrompt(formatter).messages)
+            addAll(OnboardingCopy.salePricePrompt(formatter).messages)
+            addAll(OnboardingCopy.salePricePrompt(formatter, 45_000_000L).messages)
             addAll(OnboardingCopy.depositPrompt().messages)
             addAll(OnboardingCopy.advancePrompt().messages)
             addAll(OnboardingCopy.leaseTermPrompt().messages)
@@ -551,10 +759,14 @@ class OnboardingCopyTest {
             add(OnboardingCopy.ownerEmailPrompt())
             add(OnboardingCopy.ownerWhatsappPrompt(formatter))
             addAll(OnboardingCopy.editPickerPrompt().messages)
+            addAll(OnboardingCopy.editPickerPrompt(ListingType.SALE).messages)
             addAll(OnboardingCopy.editRentPrompt(150_000L, formatter).messages)
             addAll(OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter).messages)
             addAll(OnboardingCopy.recap(draft(rooms = null, bathrooms = null, area = null), "Yaoundé", "Bastos", formatter).messages)
+            addAll(OnboardingCopy.recap(saleDraft(), "Douala", "Bonapriso", formatter).messages)
+            addAll(OnboardingCopy.recap(saleDraft(rooms = "3", bathrooms = 2, area = 120), "Yaoundé", "Bastos", formatter).messages)
             addAll(OnboardingCopy.handoff(PropertyType.APARTMENT, "Bastos", 203L, "https://npc.example").messages)
+            addAll(OnboardingCopy.handoff(PropertyType.HOUSE, "Bonapriso", 203L, "https://npc.example", ListingType.SALE).messages)
             addAll(OnboardingCopy.confirmFailed().messages)
             addAll(OnboardingCopy.unavailable().messages)
         }
@@ -573,6 +785,8 @@ class OnboardingCopyTest {
             OnboardingCopy.DATE_OUT_OF_RANGE,
             OnboardingCopy.UPDATED,
             OnboardingCopy.RENT_UPDATED,
+            OnboardingCopy.SALE_PRICE_META,
+            OnboardingCopy.SALE_PRICE_UPDATED,
             OnboardingCopy.DEPOSIT_NONE,
             OnboardingCopy.ADVANCE_NONE,
             OnboardingCopy.FACTS_NONE,
@@ -581,6 +795,8 @@ class OnboardingCopyTest {
             OnboardingCopy.rentInvalidMessage(formatter),
             OnboardingCopy.rentForeignCurrencyMessage(formatter),
             OnboardingCopy.rentBelowMinimumMessage(formatter),
+            OnboardingCopy.salePriceInvalid(formatter),
+            OnboardingCopy.salePriceBelowMinimum(formatter),
             OnboardingCopy.requiredField(OnboardingCopy.FIRST_NAME_LABEL),
             OnboardingCopy.requiredField(OnboardingCopy.LAST_NAME_LABEL),
         )
