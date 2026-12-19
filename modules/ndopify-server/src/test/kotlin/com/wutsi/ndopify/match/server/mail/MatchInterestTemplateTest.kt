@@ -17,23 +17,27 @@ class MatchInterestTemplateTest {
         filters = listOf(MailFilterNull()),
     )
 
+    private val listing = mapOf(
+        "listing_title" to "Nice apartment",
+        "image_url" to "https://cdn.ndopify.com/7.jpg",
+        "price" to "175 000 FCFA / mois",
+        "place" to "Bonapriso, Douala",
+        "price_label" to "Loyer",
+    )
+
     private val context = mapOf(
         "tenant_logo_url" to "https://cdn.ndopify.com/logo.png",
         "tenant_name" to "Ndopify",
         "recipient_name" to "Kim Possible",
         "customer_name" to "Ray Sponsible",
-        "listing_title" to "Nice apartment",
-        "image_url" to "https://cdn.ndopify.com/7.jpg",
-        "price" to "175 000 FCFA / mois",
-        "place" to "Bonapriso, Douala",
+        "listings" to listOf(listing),
         "mandate_url" to "https://partner.ndopify.com/mandates/1",
         "whatsapp_url" to "https://wa.me/237600000001",
         "asset" to "un logement",
-        "price_label" to "Loyer",
     )
 
     @Test
-    fun `names the customer and the listing`() {
+    fun `AC7 - names the customer and the listing`() {
         val html = resolver.resolve(MatchInterestMailet.TEMPLATE, context)
 
         assertTrue(html.contains("Kim Possible"))
@@ -54,10 +58,37 @@ class MatchInterestTemplateTest {
     }
 
     @Test
-    fun `a sale listing's interest speaks of a bien and its price`() {
+    fun `AC2 - lists every liked listing with its title, price and place`() {
+        val studio = mapOf(
+            "listing_title" to "Studio",
+            "image_url" to "https://cdn.ndopify.com/8.jpg",
+            "price" to "75 000 FCFA / mois",
+            "place" to "Akwa, Douala",
+            "price_label" to "Loyer",
+        )
+
         val html = resolver.resolve(
             MatchInterestMailet.TEMPLATE,
-            context + mapOf("asset" to "un bien", "price_label" to "Prix", "price" to "25 000 000 FCFA"),
+            context + mapOf("asset" to "plusieurs logements", "listings" to listOf(listing, studio)),
+        )
+
+        assertTrue(html.contains("s'intéresse à plusieurs logements"))
+        assertTrue(html.contains("Nice apartment"))
+        assertTrue(html.contains("175 000 FCFA / mois"))
+        assertTrue(html.contains("Bonapriso, Douala"))
+        assertTrue(html.contains("src=\"https://cdn.ndopify.com/7.jpg\""))
+        assertTrue(html.contains("Studio"))
+        assertTrue(html.contains("75 000 FCFA / mois"))
+        assertTrue(html.contains("Akwa, Douala"))
+        assertTrue(html.contains("src=\"https://cdn.ndopify.com/8.jpg\""))
+    }
+
+    @Test
+    fun `AC7 - a sale listing's interest speaks of a bien and its price`() {
+        val saleListing = listing + mapOf("price_label" to "Prix", "price" to "25 000 000 FCFA")
+        val html = resolver.resolve(
+            MatchInterestMailet.TEMPLATE,
+            context + mapOf("asset" to "un bien", "listings" to listOf(saleListing)),
         )
 
         assertTrue(html.contains("s'intéresse à un bien"))
@@ -77,7 +108,10 @@ class MatchInterestTemplateTest {
 
     @Test
     fun `no photo, no mandate page - neither`() {
-        val html = resolver.resolve(MatchInterestMailet.TEMPLATE, context - "image_url" - "mandate_url")
+        val html = resolver.resolve(
+            MatchInterestMailet.TEMPLATE,
+            context - "mandate_url" + mapOf("listings" to listOf(listing - "image_url")),
+        )
 
         assertFalse(html.contains("cdn.ndopify.com/7.jpg"))
         assertFalse(html.contains("Voir le mandat"))

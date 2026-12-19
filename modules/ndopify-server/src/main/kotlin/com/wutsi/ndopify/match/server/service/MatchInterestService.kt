@@ -1,9 +1,6 @@
 package com.wutsi.ndopify.match.server.service
 
-import com.wutsi.ndopify.agent.server.service.AgentService
-import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.mandate.server.service.MandateService
-import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.match.server.event.MatchInterestAcceptedEvent
 import com.wutsi.ndopify.match.server.event.MatchProposedEvent
 import com.wutsi.ndopify.platform.logger.KVLogger
@@ -14,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional
 /**
  * A customer's interest in a listing, asked for on the listing's public page, on a search it already has. When the
  * request proves it speaks for the customer, records the match ACCEPTED (see [MatchService.acceptInterest]; a search
- * that isn't approved yet is accepted at once too) and tells the search's agent once, when the row moved to ACCEPTED.
- * When it doesn't, records the pair PROPOSED (see [MatchService.proposeInterest]) and e-mails the customer the
- * proposal ([MatchProposedEvent]): the agent learns nothing until the customer answers it (`MatchAnsweredNotifier`).
+ * that isn't approved yet is accepted at once too) and e-mails it its booking link once the interest changed. The
+ * search's agent is told nothing immediately: `MatchInterestNudgeService` nudges it once after the configured delay
+ * when the liked listings still have no visit. When it doesn't, records the pair PROPOSED (see
+ * [MatchService.proposeInterest]) and e-mails the customer the proposal ([MatchProposedEvent]): the agent learns
+ * nothing until the customer answers it (`MatchAnsweredNotifier`).
  *
  * Returns null when nothing can be recorded (a search without an agent yet, a listing no longer published, the
  * customer's own property). A trusted search without an agent keeps the listing as its `originListingId`
@@ -26,10 +25,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class MatchInterestService(
     private val matchService: MatchService,
-    private val agentService: AgentService,
-    private val customerService: CustomerService,
     private val mandateService: MandateService,
-    private val notifier: MatchInterestNotifier,
     private val eventPublisher: ApplicationEventPublisher,
     private val logger: KVLogger,
 ) {
@@ -44,7 +40,6 @@ class MatchInterestService(
         logger.add("match_id", match.id)
         logger.add("match_changed", interest.changed)
         if (interest.changed) {
-            notify(match)
             eventPublisher.publishEvent(MatchInterestAcceptedEvent(match.id!!, match.tenantId!!))
         }
         return match.id
@@ -70,8 +65,9 @@ class MatchInterestService(
 
     /**
      * The mandate an approval just made APPROVED had a search seeded from a listing: accepts the match of that listing
-     * (no agent notification, the approval's own message is enough) and e-mails the customer its booking link. Null
-     * when it has no origin, the listing is gone or no longer published, or it's the customer's own property.
+     * (no immediate agent message: the 24-hour interest nudge owns it when the listing still has no visit) and e-mails
+     * the customer its booking link. Null when it has no origin, the listing is gone or no longer published, or it's
+     * the customer's own property.
      */
     @Transactional
     fun proposeOrigin(mandateId: Long): Long? {
@@ -85,19 +81,5 @@ class MatchInterestService(
             eventPublisher.publishEvent(MatchInterestAcceptedEvent(match.id!!, match.tenantId!!))
         }
         return match.id
-    }
-
-    // A failed notification never fails the interest: the row is accepted, and the agent sees it on its search
-    private fun notify(match: MatchEntity) {
-        try {
-            notifier.send(
-                agent = agentService.findById(match.mandate.agentId!!),
-                customer = customerService.findById(match.mandate.customerId),
-                mandate = match.mandate,
-                listing = match.listing,
-            )
-        } catch (ex: Exception) {
-            logger.setException(ex)
-        }
     }
 }

@@ -18,10 +18,11 @@ import java.util.Date
 /**
  * Nudges the agents whose customers accepted a match but still have no visit: one message per ACCEPTED match with no
  * open visit ([MatchVisitReminderService.OPEN_VISIT_STATUSES]) answered at least `delay-hours` ago, whose mandate is
- * APPROVED and listing PUBLISHED, oldest answer first, at most `batch-size` per run. The row is marked
- * (`agentVisitNudgedAt`) only after the notifier returns, so a failure retries on the next run; an agent without a
- * channel is marked too, so it can't clog the batch. A match answered, closed or visited meanwhile fails the re-check or
- * its `@Version` and is skipped. One nudge per match.
+ * APPROVED and listing PUBLISHED, oldest answer first, at most `batch-size` per run. A public-page like (`interestAt`)
+ * is excluded: [MatchInterestNudgeService] nudges it once at 24 h. The row is marked (`agentVisitNudgedAt`) only after
+ * the notifier returns, so a failure retries on the next run; an agent without a channel is marked too, so it can't clog
+ * the batch. A match answered, closed or visited meanwhile fails the re-check or its `@Version` and is skipped. One
+ * nudge per match.
  */
 @Service
 class MatchVisitAgentNudgeService(

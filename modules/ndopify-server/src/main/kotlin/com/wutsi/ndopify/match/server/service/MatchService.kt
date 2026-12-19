@@ -430,11 +430,12 @@ class MatchService(
 
     /**
      * The match of (mandate, listing) the customer asked for on the listing's public page: recorded ACCEPTED,
-     * `answeredAt` = now, whatever the row's prior status (ACTIVE, PROPOSED, SHORTLISTED, EXPIRED, DISMISSED,
-     * REJECTED: the old rejection reason is cleared). An already-ACCEPTED row is left as is (`changed = false`). The
-     * explicit interest bypasses `min-score` and every Matcher rule but the customer's own property. [changed] tells
-     * the caller to notify the agent and e-mail the customer once. Null when the mandate isn't a SEARCH with an agent,
-     * the listing isn't PUBLISHED, or it's the customer's own property.
+     * `answeredAt` and `interestAt` = now, whatever the row's prior status (ACTIVE, PROPOSED, SHORTLISTED, EXPIRED,
+     * DISMISSED, REJECTED: the old rejection reason is cleared). An already-ACCEPTED row is left as is
+     * (`changed = false`) and keeps its `interestAt`. The explicit interest bypasses `min-score` and every Matcher rule
+     * but the customer's own property. [changed] tells the caller to e-mail the customer once and lets the 24-hour
+     * interest nudge pick the like up. Null when the mandate isn't a SEARCH with an agent, the listing isn't
+     * PUBLISHED, or it's the customer's own property.
      */
     @Transactional
     fun acceptInterest(mandateId: Long, listingId: Long): Interest? {
@@ -549,6 +550,7 @@ class MatchService(
             coBrokerage = listing.agent.id != match.mandate.agentId,
             status = MatchStatus.ACCEPTED,
             answeredAt = now,
+            interestAt = now,
             rejectionReasonCode = null,
             rejectionReason = null,
             score = score.total,

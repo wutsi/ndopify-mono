@@ -77,6 +77,8 @@ ndopify:
             cron: "-" # Never on its own: tests call MatchJobs
         agent-visit-nudge:
             cron: "-" # Never on its own: tests call MatchJobs
+        interest-nudge:
+            cron: "-" # Never on its own: tests call MatchJobs
     visit:
         expire:
             cron: "-" # Never on its own: tests call VisitJobs
