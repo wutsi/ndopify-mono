@@ -68,7 +68,7 @@ this slice's copy as `#749` did. The previous slice's plan is the baseline for a
   Informations clés (optionnel)`, `Étape 5 sur 7 · Loyer / Prix de vente`, `Étape 6 sur 7 · Propriétaire`, recap
   meta `Récapitulatif`); `#751` adds photos and restores the prototype's eight-step labels (`sur 8`).
 - **Transaction data integrity (DATA-1, DATA-3, API-3, TDD-1, TDD-2, TDD-8):** one new forward migration
-  `V45_1__property-onboarding-sale.sql` adds only columns with safe defaults to `T_ONBOARDING_DRAFT` (no existing
+  `V47_0__property-onboarding-sale.sql` adds only columns with safe defaults to `T_ONBOARDING_DRAFT` (no existing
   migration edited, old `#749` rows read as `RENTAL` and `changing_transaction = false`). A sale is stored with
   `listingType = SALE`, `pricePeriodicityType = NONE`, `securityDeposit = advanceRent = leaseTerm = availableFrom =
   null`, and no financing/documents; a rental keeps `RENTAL`/`MONTHLY` and its rental terms. Changing transaction at
@@ -138,7 +138,7 @@ this slice's copy as `#749` did. The previous slice's plan is the baseline for a
   sale edit picker, sale price edit, transaction change both ways and location rental-terms re-ask.
 - `onboarding/server/service/OnboardingCreationService.kt` — passes the draft transaction and clears rental fields
   for `SALE`.
-- `src/main/resources/db/migration/common/V45_1__property-onboarding-sale.sql` — adds `listing_type` and
+- `src/main/resources/db/migration/common/V47_0__property-onboarding-sale.sql` — adds `listing_type` and
   `changing_transaction` columns.
 - `docs/prototype/server/telegram-onboarding/` — mirrored approved PRD-004 prototype (not served; `mail/` untouched).
 
@@ -228,7 +228,7 @@ this slice's copy as `#749` did. The previous slice's plan is the baseline for a
 ### Task 2: Store the transaction and transaction-change state on the draft
 
 **Files:**
-- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V45_1__property-onboarding-sale.sql`
+- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V47_0__property-onboarding-sale.sql`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftEntity.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingStep.kt`
 - Modify tests: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/dao/OnboardingDraftRepositoryTest.kt`,
@@ -239,7 +239,7 @@ this slice's copy as `#749` did. The previous slice's plan is the baseline for a
 - Consumes: `T_ONBOARDING_DRAFT` and `OnboardingStepConverter` from `#749`; `ListingType` enum and its existing
   `ListingTypeConverter`.
 - Produces:
-  - Migration `V45_1__property-onboarding-sale.sql`:
+  - Migration `V47_0__property-onboarding-sale.sql`:
     ```sql
     ALTER TABLE T_ONBOARDING_DRAFT
         ADD COLUMN listing_type VARCHAR(30) NOT NULL DEFAULT 'RENTAL',
