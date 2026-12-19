@@ -707,7 +707,7 @@ class OnboardingCopyTest {
             OnboardingCopy.PHOTOS_PROMPT,
         )
         assertEquals("Aucune photo ajoutée. Vous pourrez en ajouter dans Partner Central.", OnboardingCopy.PHOTOS_NONE)
-        assertEquals("Passer", OnboardingCopy.PHOTOS_SKIP)
+        assertEquals("Passer", OnboardingCopy.SKIP_LABEL)
         assertEquals("Continuer", OnboardingCopy.CONTINUE_LABEL)
     }
 
@@ -889,7 +889,7 @@ class OnboardingCopyTest {
             OnboardingCopy.PHOTOS_NONE,
             OnboardingCopy.PHOTOS_INVALID,
             OnboardingCopy.PHOTOS_LIMIT,
-            OnboardingCopy.PHOTOS_SKIP,
+            OnboardingCopy.SKIP_LABEL,
             OnboardingCopy.CONTINUE_LABEL,
             OnboardingCopy.photoCount(1),
             OnboardingCopy.photoCount(2),

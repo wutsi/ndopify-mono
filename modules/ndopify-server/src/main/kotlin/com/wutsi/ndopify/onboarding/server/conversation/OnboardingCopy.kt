@@ -45,7 +45,6 @@ object OnboardingCopy {
         "Vous avez atteint la limite de ${OnboardingRules.MAX_PHOTOS} photos. " +
             "Continuez ; vous pourrez compléter dans Partner Central."
     const val SKIP_LABEL = "Passer"
-    const val PHOTOS_SKIP = SKIP_LABEL
     const val CONTINUE_LABEL = "Continuer"
 
     const val FIRST_NAME_LABEL = "prénom"
@@ -120,7 +119,7 @@ object OnboardingCopy {
     fun photosPrompt(): ChatReply = ChatReply.one(
         ChatMessage(
             text = lines(PHOTOS_META, PHOTOS_PROMPT),
-            buttons = listOf(ChatButton(PHOTOS_SKIP, action = OnboardingActions.SKIP)),
+            buttons = listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
         ),
     )
 
@@ -144,7 +143,7 @@ object OnboardingCopy {
     fun photosInvalidPrompt(): ChatReply = ChatReply.one(
         ChatMessage(
             text = PHOTOS_INVALID,
-            buttons = listOf(ChatButton(PHOTOS_SKIP, action = OnboardingActions.SKIP)),
+            buttons = listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
         ),
     )
 
