@@ -7,6 +7,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -152,12 +153,14 @@ class OnboardingConversationServiceTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
     private val creationService = mock<OnboardingCreationService>()
+    private val photoService = mock<OnboardingPhotoService>()
     private val service = OnboardingConversationService(
         draftDao,
         agentService,
         tenantService,
         locationService,
         creationService,
+        photoService,
         clock,
     )
 
@@ -198,7 +201,7 @@ class OnboardingConversationServiceTest {
         assertEquals(2, reply.messages.size)
         assertEquals(OnboardingCopy.intro().text, reply.messages[0].text)
         assertEquals(
-            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
+            "Étape 1 sur 8 · Transaction\nLocation ou vente ?",
             reply.messages[1].text,
         )
         assertEquals(
@@ -416,7 +419,7 @@ class OnboardingConversationServiceTest {
 
         assertEquals(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde), sector)
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :",
+            "Étape 3 sur 8 · Quartier\nVotre secteur à Yaoundé :",
             sector.messages.single().text,
         )
         assertEquals(
@@ -455,7 +458,7 @@ class OnboardingConversationServiceTest {
 
         assertEquals(OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 8, yaoundeNeighbourhoods), other)
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nTous les quartiers de Yaoundé (8). " +
+            "Étape 3 sur 8 · Quartier\nTous les quartiers de Yaoundé (8). " +
                 "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             other.messages.single().text,
         )
@@ -477,7 +480,7 @@ class OnboardingConversationServiceTest {
             searchReply,
         )
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nQuartiers de Yaoundé pour « ek » :",
+            "Étape 3 sur 8 · Quartier\nQuartiers de Yaoundé pour « ek » :",
             searchReply!!.messages.single().text,
         )
         assertEquals(saves, saveCount)
@@ -510,7 +513,7 @@ class OnboardingConversationServiceTest {
 
         assertEquals(OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods), reply)
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nChoisissez le quartier à Douala (3 quartiers). " +
+            "Étape 3 sur 8 · Quartier\nChoisissez le quartier à Douala (3 quartiers). " +
                 "Écrivez son nom ou choisissez dans la liste :",
             reply.messages.single().text,
         )
@@ -756,10 +759,15 @@ class OnboardingConversationServiceTest {
             ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)),
             service.onText(AGENT_ID, "etienne.nkoulou@exemple.test"),
         )
-        val recap = service.onText(AGENT_ID, "+237 6 90 00 00 42")!!
+        val photoPrompt = service.onText(AGENT_ID, "+237 6 90 00 00 42")!!
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+        val recap = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.RECAP, draft.step)
-        assertTrue(recap.messages[0].text.contains("Loyer : 150K FCFA / mois"))
+        assertTrue(recap.messages[1].text.contains("Loyer : 150K FCFA / mois"))
+        assertTrue(recap.messages[1].text.contains("Photos\nPhotos : Aucune"))
     }
 
     @Test
@@ -837,7 +845,7 @@ class OnboardingConversationServiceTest {
             oneMonth,
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 18 janv. 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nDisponible à partir du 18 janv. 2027.\nPrénom du propriétaire :",
             oneMonth!!.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -853,7 +861,7 @@ class OnboardingConversationServiceTest {
             threeMonths,
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 18 mars 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nDisponible à partir du 18 mars 2027.\nPrénom du propriétaire :",
             threeMonths!!.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -893,7 +901,7 @@ class OnboardingConversationServiceTest {
             dated,
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
             dated!!.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -943,17 +951,25 @@ class OnboardingConversationServiceTest {
         assertEquals(OnboardingStep.OWNER_WHATSAPP, draft.step)
         assertEquals(now, draft.modifiedAt)
 
-        val recap = service.onText(AGENT_ID, "6 90 00 00 42")
+        val photoPrompt = service.onText(AGENT_ID, "6 90 00 00 42")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
         draft = drafts[AGENT_ID]!!
         assertEquals("+237690000042", draft.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+        assertEquals(now, draft.modifiedAt)
+
+        val recap = service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.RECAP, draft.step)
         assertEquals(now, draft.modifiedAt)
         assertNotNull(recap)
-        assertEquals(2, recap.messages.size)
-        assertTrue(recap.messages[0].text.contains("Prénom : Étienne"))
-        assertTrue(recap.messages[0].text.contains("Nom : Nkoulou"))
-        assertTrue(recap.messages[0].text.contains("E-mail : etienne.nkoulou@exemple.test"))
-        assertTrue(recap.messages[0].text.contains("Numéro WhatsApp : +237 6 90 00 00 42"))
+        assertEquals(3, recap.messages.size)
+        assertEquals(ChatMessage(OnboardingCopy.PHOTOS_NONE), recap.messages[0])
+        assertTrue(recap.messages[1].text.contains("Prénom : Étienne"))
+        assertTrue(recap.messages[1].text.contains("Nom : Nkoulou"))
+        assertTrue(recap.messages[1].text.contains("E-mail : etienne.nkoulou@exemple.test"))
+        assertTrue(recap.messages[1].text.contains("Numéro WhatsApp : +237 6 90 00 00 42"))
+        assertTrue(recap.messages[1].text.contains("Photos\nPhotos : Aucune"))
     }
 
     @Test
@@ -1003,10 +1019,14 @@ class OnboardingConversationServiceTest {
     fun `AC6 - recap lists every answer and the attestation with Confirmer and Modifier and creates nothing`() {
         fullDraft(OnboardingStep.OWNER_WHATSAPP)
 
-        val reply = service.onText(AGENT_ID, "+237 6 90 00 00 42")
+        val photoPrompt = service.onText(AGENT_ID, "+237 6 90 00 00 42")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+        val reply = service.onAction(AGENT_ID, OnboardingActions.SKIP)
 
         assertNotNull(reply)
-        assertEquals(2, reply.messages.size)
+        assertEquals(3, reply.messages.size)
+        assertEquals(ChatMessage(OnboardingCopy.PHOTOS_NONE), reply.messages[0])
         assertEquals(
             listOf(
                 "Récapitulatif",
@@ -1028,25 +1048,27 @@ class OnboardingConversationServiceTest {
                 "Nom : Nkoulou",
                 "E-mail : etienne.nkoulou@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 00 42",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
-            reply.messages[0].text,
+            reply.messages[1].text,
         )
-        assertTrue(reply.messages[0].buttons.isEmpty())
+        assertTrue(reply.messages[1].buttons.isEmpty())
         assertEquals(
             "En appuyant sur Confirmer, vous attestez :\n" +
                 "Je confirme avoir l'accord de mon client pour enregistrer ce mandat.",
-            reply.messages[1].text,
+            reply.messages[2].text,
         )
         assertEquals(
             listOf(
                 ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
                 ChatButton("Modifier", action = OnboardingActions.MODIFY),
             ),
-            reply.messages[1].buttons,
+            reply.messages[2].buttons,
         )
         val fullCopy = reply.messages.joinToString("\n") { it.text } +
             reply.messages.flatMap { it.buttons }.joinToString("\n") { it.label }
-        for (absent in listOf("Annuler", "Photos", "/position", "position", "48 h")) {
+        for (absent in listOf("Annuler", "/position", "position", "48 h")) {
             assertFalse(fullCopy.contains(absent, ignoreCase = true), "recap must not contain '$absent'")
         }
 
@@ -1054,8 +1076,8 @@ class OnboardingConversationServiceTest {
         assertEquals(OnboardingStep.RECAP, draft.step)
         assertEquals("+237690000042", draft.ownerWhatsapp)
         assertEquals(now, draft.modifiedAt)
-        verify(draftDao).findByAgentId(AGENT_ID)
-        verify(draftDao).save(any())
+        verify(draftDao, times(2)).findByAgentId(AGENT_ID)
+        verify(draftDao, times(2)).save(any())
         verifyNoMoreInteractions(draftDao)
 
         fullDraft(
@@ -1066,17 +1088,21 @@ class OnboardingConversationServiceTest {
             securityDeposit = null,
             advanceRent = null,
         )
-        val emptyReply = service.onText(AGENT_ID, "+237 6 90 00 00 42")!!
-        val emptyRecap = emptyReply.messages[0].text
+        assertEquals(
+            OnboardingCopy.photosPrompt(),
+            service.onText(AGENT_ID, "+237 6 90 00 00 42")!!,
+        )
+        val emptyReply = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        val emptyRecap = emptyReply.messages[1].text
         assertTrue(emptyRecap.contains("Informations clés : Non renseignées"))
         assertTrue(emptyRecap.contains("Dépôt de garantie : Aucun"))
         assertTrue(emptyRecap.contains("Avance : Aucune"))
         assertTrue(emptyRecap.contains("Loyer : 150K FCFA / mois"))
         assertTrue(emptyRecap.contains("Disponible à partir du : 15 janv. 2027"))
+        assertTrue(emptyRecap.contains("Photos\nPhotos : Aucune"))
         assertFalse(emptyRecap.contains("Pièces :"))
         assertFalse(emptyRecap.contains("Salles de bain :"))
         assertFalse(emptyRecap.contains("Surface :"))
-        assertFalse(emptyRecap.contains("Photos"))
         assertFalse(emptyRecap.contains("/position"))
         assertFalse(emptyRecap.contains("Annuler"))
     }
@@ -1104,6 +1130,7 @@ class OnboardingConversationServiceTest {
                 "Durée du bail",
                 "Disponible à partir du",
                 "Propriétaire",
+                "Photos",
                 "Retour au récapitulatif",
             ),
             picker.buttons.map { it.label },
@@ -1121,6 +1148,7 @@ class OnboardingConversationServiceTest {
                 OnboardingActions.edit(OnboardingEdit.LEASE_TERM),
                 OnboardingActions.edit(OnboardingEdit.AVAILABILITY),
                 OnboardingActions.edit(OnboardingEdit.OWNER),
+                OnboardingActions.edit(OnboardingEdit.PHOTOS),
                 OnboardingActions.RECAP,
             ),
             picker.buttons.map { it.action },
@@ -1163,7 +1191,7 @@ class OnboardingConversationServiceTest {
         val question = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.RENT))!!
         assertEquals(OnboardingCopy.editRentPrompt(150_000L, formatter), question)
         assertEquals(
-            "Étape 5 sur 7 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            "Étape 5 sur 8 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
             question.messages.single().text,
         )
         var draft = drafts[AGENT_ID]!!

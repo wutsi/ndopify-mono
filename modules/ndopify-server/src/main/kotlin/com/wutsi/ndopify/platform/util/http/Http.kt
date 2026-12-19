@@ -2,6 +2,7 @@ package com.wutsi.ndopify.platform.util.http
 
 import tools.jackson.databind.json.JsonMapper
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -40,6 +41,45 @@ open class Http(
             .build()
 
         return handle(responseType, request)
+    }
+
+    /**
+     * GETs a binary body, reading at most [maxBytes] bytes (streaming, never trusting only `Content-Length`) and
+     * failing when the status is non-2xx or the body exceeds the cap. The URI may carry a secret (a Telegram bot
+     * token), so neither it nor a body excerpt ever enters an exception or a log.
+     */
+    open fun getBytes(uri: String, headers: Map<String, String?>, maxBytes: Int): ByteArray {
+        val request = newRequest(uri, headers)
+            .GET()
+            .build()
+        val response = try {
+            client.send(request, HttpResponse.BodyHandlers.ofInputStream())
+        } catch (ex: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IOException("HTTP GET failed")
+        } catch (ex: Exception) {
+            throw IOException("HTTP GET failed")
+        }
+        if (response.statusCode() / 100 != 2) {
+            response.body().close()
+            throw HttpException(response.statusCode(), "HTTP GET failed")
+        }
+        response.body().use { stream ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (total <= maxBytes) {
+                val remaining = maxBytes + 1 - total
+                val read = stream.read(buffer, 0, minOf(buffer.size, remaining))
+                if (read < 0) break
+                out.write(buffer, 0, read)
+                total += read
+            }
+            if (out.size() > maxBytes) {
+                throw HttpException(0, "Response exceeds $maxBytes bytes")
+            }
+            return out.toByteArray()
+        }
     }
 
     /**

@@ -9,9 +9,9 @@ import java.time.LocalDate
 
 /**
  * Every French string of the property onboarding conversation (rental and sale), in one place, built verbatim from
- * the approved prototype's slice states (no photos, no 48 h//annuler line, no Annuler buttons, no `/position`
- * reminder) plus the authored validation and unavailable messages. Dates, amounts, currency and phone display go
- * through [TenantFormatter], never a hard-coded pattern or currency.
+ * the approved prototype's slice states (with the optional photo step; no 48 h//annuler line, no Annuler buttons, no
+ * `/position` reminder) plus the authored validation and unavailable messages. Dates, amounts, currency and phone
+ * display go through [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -19,20 +19,34 @@ import java.time.LocalDate
 object OnboardingCopy {
     const val ATTESTATION = "Je confirme avoir l'accord de mon client pour enregistrer ce mandat."
 
-    const val TRANSACTION_META = "Étape 1 sur 7 · Transaction"
+    const val TRANSACTION_META = "Étape 1 sur 8 · Transaction"
     const val TRANSACTION_PROMPT = "Location ou vente ?"
-    const val TYPE_META = "Étape 2 sur 7 · Type de bien"
-    const val CITY_META = "Étape 3 sur 7 · Ville"
-    const val NEIGHBOURHOOD_META = "Étape 3 sur 7 · Quartier"
-    const val FACTS_META = "Étape 4 sur 7 · Informations clés (optionnel)"
-    const val SALE_PRICE_META = "Étape 5 sur 7 · Prix de vente"
-    const val RENT_META = "Étape 5 sur 7 · Loyer"
-    const val DEPOSIT_META = "Étape 5 sur 7 · Dépôt de garantie"
-    const val ADVANCE_META = "Étape 5 sur 7 · Avance"
-    const val LEASE_TERM_META = "Étape 5 sur 7 · Durée du bail"
-    const val AVAILABILITY_META = "Étape 5 sur 7 · Disponible à partir du"
-    const val OWNER_META = "Étape 6 sur 7 · Propriétaire"
+    const val TYPE_META = "Étape 2 sur 8 · Type de bien"
+    const val CITY_META = "Étape 3 sur 8 · Ville"
+    const val NEIGHBOURHOOD_META = "Étape 3 sur 8 · Quartier"
+    const val FACTS_META = "Étape 4 sur 8 · Informations clés (optionnel)"
+    const val SALE_PRICE_META = "Étape 5 sur 8 · Prix de vente"
+    const val RENT_META = "Étape 5 sur 8 · Loyer"
+    const val DEPOSIT_META = "Étape 5 sur 8 · Dépôt de garantie"
+    const val ADVANCE_META = "Étape 5 sur 8 · Avance"
+    const val LEASE_TERM_META = "Étape 5 sur 8 · Durée du bail"
+    const val AVAILABILITY_META = "Étape 5 sur 8 · Disponible à partir du"
+    const val OWNER_META = "Étape 6 sur 8 · Propriétaire"
+    const val PHOTOS_META = "Étape 7 sur 8 · Photos (optionnel)"
     const val RECAP_META = "Récapitulatif"
+
+    val PHOTOS_PROMPT =
+        "Envoyez les photos du bien. Images uniquement, ${OnboardingRules.MAX_PHOTO_MB} Mo au plus chacune, " +
+            "${OnboardingRules.MAX_PHOTOS} photos au plus."
+    const val PHOTOS_NONE = "Aucune photo ajoutée. Vous pourrez en ajouter dans Partner Central."
+    val PHOTOS_INVALID =
+        "Photo refusée : envoyez une image de ${OnboardingRules.MAX_PHOTO_MB} Mo au plus, ou passez."
+    val PHOTOS_LIMIT =
+        "Vous avez atteint la limite de ${OnboardingRules.MAX_PHOTOS} photos. " +
+            "Continuez ; vous pourrez compléter dans Partner Central."
+    const val SKIP_LABEL = "Passer"
+    const val PHOTOS_SKIP = SKIP_LABEL
+    const val CONTINUE_LABEL = "Continuer"
 
     const val FIRST_NAME_LABEL = "prénom"
     const val LAST_NAME_LABEL = "nom"
@@ -84,6 +98,55 @@ object OnboardingCopy {
 
     /** A monthly rent in the tenant's compact format (`150K FCFA / mois`). */
     fun compactRent(amount: Long, formatter: TenantFormatter): String = "${formatter.compactMoney(amount)} / mois"
+
+    /**
+     * The acknowledgement after an accepted photo with the updated [count]: singular for the first photo, plural
+     * otherwise (`2 photos sur 20 enregistrées. Envoyez d'autres photos ou continuez.`).
+     */
+    fun photoCount(count: Int): String = if (count == 1) {
+        "1 photo sur ${OnboardingRules.MAX_PHOTOS} enregistrée. Envoyez d'autres photos ou continuez."
+    } else {
+        "$count photos sur ${OnboardingRules.MAX_PHOTOS} enregistrées. Envoyez d'autres photos ou continuez."
+    }
+
+    /** The recap's photo value: `Aucune` for none, `1 photo` for one, `N photos` otherwise. */
+    fun photoRecap(count: Int): String = when (count) {
+        0 -> "Aucune"
+        1 -> "1 photo"
+        else -> "$count photos"
+    }
+
+    /** The optional photo prompt with its progress line and *Passer*. */
+    fun photosPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(PHOTOS_META, PHOTOS_PROMPT),
+            buttons = listOf(ChatButton(PHOTOS_SKIP, action = OnboardingActions.SKIP)),
+        ),
+    )
+
+    /** The acknowledgement after an accepted photo: [photoCount] and *Continuer*. */
+    fun photosCountPrompt(count: Int): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = photoCount(count),
+            buttons = listOf(ChatButton(CONTINUE_LABEL, action = OnboardingActions.CONTINUE)),
+        ),
+    )
+
+    /** The cap notice at 20 photos with *Continuer*. */
+    fun photosLimitPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = PHOTOS_LIMIT,
+            buttons = listOf(ChatButton(CONTINUE_LABEL, action = OnboardingActions.CONTINUE)),
+        ),
+    )
+
+    /** The refusal of an invalid photo with *Passer*. */
+    fun photosInvalidPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = PHOTOS_INVALID,
+            buttons = listOf(ChatButton(PHOTOS_SKIP, action = OnboardingActions.SKIP)),
+        ),
+    )
 
     /** The French label of [listingType] shown on the transaction buttons, the recap and the handoff. */
     fun transactionLabel(listingType: ListingType): String = when (listingType) {
@@ -301,7 +364,7 @@ object OnboardingCopy {
                 FACTS_META,
                 "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
             ),
-            buttons = listOf(ChatButton("Passer", action = OnboardingActions.SKIP)),
+            buttons = listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
         ),
     )
 
@@ -395,13 +458,15 @@ object OnboardingCopy {
      * The recap and attestation pair for [draft], with the city and neighbourhood names resolved by the service.
      * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines, or `Informations clés : Non renseignées`
      * when none was given. A sale shows only `Prix de vente` (no rental terms); a rental shows `Loyer`, its terms
-     * (an absent deposit shows `Aucun`, an absent advance `Aucune`) and availability. No Photos row is emitted.
+     * (an absent deposit shows `Aucun`, an absent advance `Aucune`) and availability. The Photos block follows the
+     * owner block and shows `Photos : {photoRecap(photoCount)}` (`Aucune` when none was kept or the step was skipped).
      */
     fun recap(
         draft: OnboardingDraftEntity,
         cityName: String,
         neighbourhoodName: String,
         formatter: TenantFormatter,
+        photoCount: Int = 0,
     ): ChatReply {
         val lines = mutableListOf(
             RECAP_META,
@@ -434,6 +499,8 @@ object OnboardingCopy {
         lines += "Nom : ${draft.ownerLastName.orEmpty()}"
         lines += "E-mail : ${draft.ownerEmail.orEmpty()}"
         lines += "Numéro WhatsApp : ${formatter.phone(draft.ownerWhatsapp).orEmpty()}"
+        lines += "Photos"
+        lines += "Photos : ${photoRecap(photoCount)}"
         return ChatReply.of(ChatMessage(lines.joinToString("\n")), confirmationPrompt())
     }
 
@@ -447,8 +514,8 @@ object OnboardingCopy {
     )
 
     /**
-     * The Modifier picker: *Transaction*, the shared answers, then the rental terms or the sale price, *Propriétaire*
-     * and *Retour au récapitulatif* (no Photos).
+     * The Modifier picker: *Transaction*, the shared answers, then the rental terms or the sale price, *Propriétaire*,
+     * *Photos* and *Retour au récapitulatif*.
      */
     fun editPickerPrompt(listingType: ListingType = ListingType.RENTAL): ChatReply {
         val buttons = buildList {
@@ -467,6 +534,7 @@ object OnboardingCopy {
                 add(ChatButton("Disponible à partir du", action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY)))
             }
             add(ChatButton("Propriétaire", action = OnboardingActions.edit(OnboardingEdit.OWNER)))
+            add(ChatButton("Photos", action = OnboardingActions.edit(OnboardingEdit.PHOTOS)))
             add(ChatButton("Retour au récapitulatif", action = OnboardingActions.RECAP))
         }
         return ChatReply.one(

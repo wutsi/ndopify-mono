@@ -5,20 +5,30 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
+import com.wutsi.ndopify.platform.telegram.TelegramClient
+import com.wutsi.ndopify.platform.telegram.TelegramException
 import com.wutsi.ndopify.platform.telegram.TelegramReply
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
+import com.wutsi.ndopify.platform.telegram.model.TelegramDocument
+import com.wutsi.ndopify.platform.telegram.model.TelegramFile
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.telegram.model.TelegramPhotoSize
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.platform.tenant.jpa.TenantSessionScope
 import org.mockito.Mockito.verifyNoInteractions
@@ -29,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class OnboardingTelegramCommandTest {
     companion object {
@@ -41,7 +52,8 @@ class OnboardingTelegramCommandTest {
     private val conversation = mock<OnboardingConversationService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
-    private val command = OnboardingTelegramCommand(conversation, telegramService, tenantSession, BOT_USERNAME)
+    private val client = mock<TelegramClient>()
+    private val command = OnboardingTelegramCommand(conversation, telegramService, tenantSession, client, BOT_USERNAME)
 
     private val link = AgentTelegramEntity(id = 9L, tenantId = TENANT_ID, agentId = AGENT_ID, chatId = CHAT_ID)
 
@@ -50,6 +62,20 @@ class OnboardingTelegramCommandTest {
         chatId: Long = CHAT_ID,
         type: String = "private",
     ) = TelegramMessage(chat = TelegramChat(id = chatId, type = type), text = text)
+
+    private fun photoMessage(
+        photos: List<TelegramPhotoSize>,
+        chatId: Long = CHAT_ID,
+        type: String = "private",
+        caption: String? = null,
+    ) = TelegramMessage(chat = TelegramChat(id = chatId, type = type), photo = photos, caption = caption)
+
+    private fun documentMessage(
+        document: TelegramDocument,
+        chatId: Long = CHAT_ID,
+        type: String = "private",
+        caption: String? = null,
+    ) = TelegramMessage(chat = TelegramChat(id = chatId, type = type), document = document, caption = caption)
 
     @AfterTest
     fun tearDown() {
@@ -250,6 +276,224 @@ class OnboardingTelegramCommandTest {
             TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
             command.replyTo(message("/ajouter")),
         )
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - a photo message maps the largest PhotoSize to a neutral IncomingPhoto and maps the reply`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        val bytes = byteArrayOf(1, 2, 3, 4)
+        doReturn(TelegramFile(fileId = "large-b", fileSize = 300L, filePath = "photos/big.jpg"))
+            .whenever(client).getFile("large-b")
+        doReturn(bytes).whenever(client).downloadFile("photos/big.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            OnboardingCopy.photosCountPrompt(1)
+        }.whenever(conversation).onPhoto(any(), any())
+
+        val response = command.replyTo(
+            photoMessage(
+                listOf(
+                    TelegramPhotoSize("small", 100L, 640, 480),
+                    TelegramPhotoSize("large-a", 200L, 1280, 720),
+                    TelegramPhotoSize("large-b", 300L, 1280, 720),
+                ),
+            ),
+        )
+
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.photosCountPrompt(1)), response)
+        assertEquals(listOf("onb:continue"), response?.messages?.single()?.buttons?.map { it.callbackData })
+        val captor = argumentCaptor<IncomingPhoto>()
+        verify(conversation).onPhoto(eq(AGENT_ID), captor.capture())
+        val photo = captor.firstValue
+        assertTrue(photo.bytes!!.contentEquals(bytes))
+        assertEquals(300L, photo.declaredSize)
+        assertNull(photo.fileName)
+        verify(client).getFile("large-b")
+        verify(client).downloadFile("photos/big.jpg", DirectUploadService.MAX_BYTES.toInt())
+        verify(client, never()).getFile("small")
+        verify(client, never()).getFile("large-a")
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - a document message maps its file id size name and downloads within the cap`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        val bytes = byteArrayOf(9, 8)
+        doReturn(TelegramFile(fileId = "doc-1", fileSize = 123L, filePath = "/docs/dossier.pdf"))
+            .whenever(client).getFile("doc-1")
+        doReturn(bytes).whenever(client).downloadFile("/docs/dossier.pdf", DirectUploadService.MAX_BYTES.toInt())
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            OnboardingCopy.photosInvalidPrompt()
+        }.whenever(conversation).onPhoto(any(), any())
+
+        val response = command.replyTo(
+            documentMessage(
+                TelegramDocument(
+                    fileId = "doc-1",
+                    fileSize = 123L,
+                    fileName = "dossier.pdf",
+                    mimeType = "application/pdf",
+                ),
+                caption = "ignored caption",
+            ),
+        )
+
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.photosInvalidPrompt()), response)
+        val captor = argumentCaptor<IncomingPhoto>()
+        verify(conversation).onPhoto(eq(AGENT_ID), captor.capture())
+        val photo = captor.firstValue
+        assertTrue(photo.bytes!!.contentEquals(bytes))
+        assertEquals(123L, photo.declaredSize)
+        assertEquals("dossier.pdf", photo.fileName)
+        verify(client).getFile("doc-1")
+        verify(client).downloadFile("/docs/dossier.pdf", DirectUploadService.MAX_BYTES.toInt())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - a declared oversize photo or document is refused without getFile or download`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.photosInvalidPrompt()).whenever(conversation).onPhoto(any(), any())
+        val oversize = DirectUploadService.MAX_BYTES + 1
+
+        val photoReply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("big-photo", oversize, 100, 100))))
+        val documentReply = command.replyTo(
+            documentMessage(TelegramDocument(fileId = "big-doc", fileSize = oversize, fileName = "big.pdf")),
+        )
+
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.photosInvalidPrompt()), photoReply)
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.photosInvalidPrompt()), documentReply)
+        val captor = argumentCaptor<IncomingPhoto>()
+        verify(conversation, times(2)).onPhoto(eq(AGENT_ID), captor.capture())
+        val instances = captor.allValues
+        assertEquals(oversize, instances[0].declaredSize)
+        assertNull(instances[0].bytes)
+        assertNull(instances[0].fileName)
+        assertEquals(oversize, instances[1].declaredSize)
+        assertNull(instances[1].bytes)
+        assertEquals("big.pdf", instances[1].fileName)
+        verify(client, never()).getFile(any())
+        verify(client, never()).downloadFile(any(), any())
+        verify(tenantSession, times(2)).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - a getFile file_path failure or download failure replies unavailable and clears TenantContext`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val unavailable = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable())
+        doThrow(TelegramException("getFile failed")).whenever(client).getFile("f1")
+
+        assertEquals(
+            unavailable,
+            command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 10L, 10, 10)))),
+        )
+        assertNull(TenantContext.get())
+
+        doReturn(TelegramFile(fileId = "f2", fileSize = 10L, filePath = null)).whenever(client).getFile("f2")
+        assertEquals(
+            unavailable,
+            command.replyTo(photoMessage(listOf(TelegramPhotoSize("f2", 10L, 10, 10)))),
+        )
+        assertNull(TenantContext.get())
+
+        doReturn(TelegramFile(fileId = "f3", fileSize = 10L, filePath = "photos/x.jpg")).whenever(client).getFile("f3")
+        doThrow(TelegramException("download failed"))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        assertEquals(
+            unavailable,
+            command.replyTo(photoMessage(listOf(TelegramPhotoSize("f3", 10L, 10, 10)))),
+        )
+        assertNull(TenantContext.get())
+        verify(conversation, never()).onPhoto(any(), any())
+        verify(tenantSession, times(3)).reopen()
+    }
+
+    @Test
+    fun `AC6 - a media message in a group is ignored and stores nothing`() {
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 10L, 10, 10)), type = "group"))
+
+        assertNull(reply)
+        verifyNoInteractions(telegramService, conversation, tenantSession, client)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - a media message in an unlinked chat is ignored and stores nothing`() {
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 10L, 10, 10))))
+
+        assertNull(reply)
+        verify(telegramService).findByChatId(CHAT_ID)
+        verifyNoInteractions(conversation, tenantSession, client)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - a media message with no draft returns null and stores nothing`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4)).whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(null).whenever(conversation).onPhoto(any(), any())
+
+        assertNull(command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10)))))
+
+        verify(tenantSession).reopen()
+        verify(conversation).onPhoto(any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - logs contain no file id path name bytes or chat id during a photo flow`() {
+        val fileId = "secret-file-id"
+        val filePath = "photos/secret-path.jpg"
+        val fileName = "secret-name.pdf"
+        val bytes = byteArrayOf(65, 66, 67)
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = fileId, fileSize = bytes.size.toLong(), filePath = filePath))
+            .whenever(client).getFile(fileId)
+        doReturn(bytes).whenever(client).downloadFile(filePath, DirectUploadService.MAX_BYTES.toInt())
+        doThrow(RuntimeException("storage failure $filePath $fileName $fileId"))
+            .whenever(conversation).onPhoto(any(), any())
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val previousLevel = logger.level
+        logger.level = Level.DEBUG
+        logger.addAppender(appender)
+        try {
+            val reply = command.replyTo(
+                documentMessage(
+                    TelegramDocument(fileId = fileId, fileSize = bytes.size.toLong(), fileName = fileName),
+                ),
+            )
+
+            assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()), reply)
+        } finally {
+            logger.detachAppender(appender)
+            logger.level = previousLevel
+        }
+
+        assertTrue(appender.list.isNotEmpty())
+        appender.list.forEach { event ->
+            for (secret in listOf(
+                fileId,
+                filePath,
+                fileName,
+                "secret-path",
+                "secret-name",
+                bytes.joinToString(","),
+                CHAT_ID.toString(),
+            )) {
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
         assertNull(TenantContext.get())
     }
 }
