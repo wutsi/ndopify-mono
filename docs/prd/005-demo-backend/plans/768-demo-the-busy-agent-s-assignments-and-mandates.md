@@ -83,7 +83,8 @@ and the base is #767's plan, [767-demo-sign-in-to-partner-central-as-a-demo-agen
   (`MandateRules.ACTIVE`), and not have the binding loosened to fit it.
 - **The offered mandate's view.** Mandate `3001` is `PENDING_ASSIGNMENT` with no agent and no nationality, as the
   server returns it to an offered agent. Do not "fix" it to `ASSIGNED` after an accept: writes are not kept (story
-  assumption).
+  assumption). After the accept redirect Partner Central therefore shows its locked view ("Mandat non accepté"), which
+  is what AC3 expects: never add in-memory state, nor change Partner Central, to show the acceptance message.
 - **Dates.** An expiry before the start (`daysAgo`) hides the offer: Partner Central drops expired offers. The offer
   expires `hoursFromNow(20)`.
 
@@ -326,7 +327,7 @@ itself, so a restart resets the world and no script depends on another's run.
 
 - ac: AC3
   type: manual
-  title: Accepting the offer answers as if it worked and changes nothing
+  title: Accepting the offer lands on the offered mandate's locked page and changes nothing
   as: the busy-agent persona
   start: "web: http://localhost:8081/, signed in as busy-agent through a fresh demo.sh run"
   steps:
@@ -334,9 +335,9 @@ itself, so a restart resets the world and no script depends on another's run.
     - Note the page you land on
     - Open http://localhost:8081/
   expect:
-    - The landing page's URL is http://localhost:8081/mandates/3001 and it shows Partner Central's acceptance message
+    - The landing page's URL is http://localhost:8081/mandates/3001 and it shows the locked view "Mandat non accepté", with no error page
     - Back on the Espace agent, the same offered mandate is still shown with its "Accepter" and "Décliner" buttons
-  note: The mandate page shows mandate 3001 as the world holds it, still waiting for an agent, because writes are not kept (story assumption). An accepted mandate that stays assigned is checked on TEST.
+  note: The mandate page shows mandate 3001 as the world holds it, still waiting for an agent, because writes are not kept (PRD-005 §5.5), so Partner Central shows its locked view, not its acceptance message. The acceptance message and an accepted mandate that stays assigned are checked on TEST.
 
 - ac: AC4
   type: manual
