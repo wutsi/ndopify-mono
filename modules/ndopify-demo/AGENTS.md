@@ -38,7 +38,8 @@ and changes nothing; a restart rebuilds the same world.
   `mvn -pl modules/ndopify-server -am test -Dtest=OpenApiRoutesTest -Dopenapi.routes.write=true -Dsurefire.failIfNoSpecifiedTests=false`
   and commit it in the same PR.
 - A route skips the demo token only through `DemoAuthenticationFilter`'s public lists, and only when it is public on
-  the server.
+  the server. A public route a signed-in page also calls goes in its optional-token lists instead: a valid token
+  keeps the persona, none or a foreign one reads as an anonymous visitor.
 
 ## Couplings
 

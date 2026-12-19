@@ -6,15 +6,19 @@ import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.ListingSectionStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DemoListingsTest {
@@ -65,7 +69,11 @@ class DemoListingsTest {
         )
 
         val published = listings.listings.filter { it.status == ListingStatus.PUBLISHED }
-        assertEquals(listOf(DemoListings.LETTING_LISTING) + DemoListings.OTHER_LISTINGS, published.map { it.id })
+        assertEquals(
+            listOf(DemoListings.LETTING_LISTING) + DemoListings.OTHER_LISTINGS +
+                listOf(DemoListings.PUBLISHED_SALE_LISTING, DemoListings.UNDER_OFFER_LISTING),
+            published.map { it.id },
+        )
         published.forEach { listing ->
             val images = listings.images(listing.id)
             assertEquals(DemoListings.MIN_IMAGES, images.size, "${listing.id}")
@@ -188,5 +196,68 @@ class DemoListingsTest {
             mapOf(6001L to 5101L, 6002L to 5102L, 6003L to 5103L, 6004L to 5004L, 6005L to 5104L, 6006L to 5105L),
             listings.matches.filter { it.id != DemoListings.SENT_OFFER_MATCH }.associate { it.id to it.listingId },
         )
+    }
+
+    @Test
+    fun `AC10 - the public site's listings are the other agent's, in the server's states`() {
+        val expected = mapOf(
+            DemoListings.PUBLISHED_SALE_LISTING to (ListingStatus.PUBLISHED to MandateStatus.APPROVED),
+            DemoListings.UNDER_OFFER_LISTING to (ListingStatus.PUBLISHED to MandateStatus.UNDER_OFFER),
+            DemoListings.SOLD_LISTING to (ListingStatus.SOLD to MandateStatus.CLOSED),
+            DemoListings.RENTED_LISTING to (ListingStatus.RENTED to MandateStatus.CLOSED),
+        )
+        assertEquals(expected.keys.toList(), DemoListings.PUBLIC_SITE_LISTINGS)
+
+        expected.forEach { (id, states) ->
+            val listing = listings.listing(id)!!
+            val mandate = mandates.mandates.single { it.id == listing.mandateId }
+            assertEquals(states.first, listing.status, "$id")
+            assertEquals(states.second, mandate.status, "$id")
+            assertEquals(mandate.status == MandateStatus.UNDER_OFFER, listing.underOffer, "$id")
+            assertEquals(DemoListings.OTHER_AGENT_ID, listing.agentId, "$id")
+            assertEquals(DemoListings.OTHER_AGENT_ID, mandate.agentId, "$id")
+            assertEquals(MandateType.LISTING, mandate.mandateType, "$id")
+            assertEquals(mandate.listingType, listing.listingType, "$id")
+            assertNull(mandate.contractId, "$id")
+            assertTrue(mandates.customers.none { it.id == mandate.customerId }, "$id")
+            assertTrue(mandate.id in DemoMandates.PUBLIC_SITE_MANDATES, "$id")
+            assertFalse(mandate.id in DemoMandates.OTHER_MANDATES, "$id")
+            assertTrue(listings.matches.none { it.listingId == id }, "$id")
+            assertTrue(Regex("^/douala/(akwa|bonanjo|bonapriso)/listing/$id/[a-z0-9-]+$").matches(listing.url!!), listing.url)
+
+            val images = listings.images(id)
+            assertEquals(DemoListings.MIN_IMAGES, images.size, "$id")
+            assertTrue(images.all { it.status == ImageStatus.VERIFIED }, "$id")
+            assertTrue(images.any { it.id == listing.heroImageId }, "$id")
+
+            val start = world.startedAt
+            assertTrue(listing.publishedAt!!.toInstant().isBefore(start), "$id")
+            if (listing.status == ListingStatus.PUBLISHED) {
+                assertNull(listing.closedAt, "$id")
+                assertNull(mandate.closedAt, "$id")
+            } else {
+                assertTrue(listing.closedAt!!.after(listing.publishedAt), "$id")
+                assertTrue(listing.closedAt!!.toInstant().isBefore(start), "$id")
+                assertEquals(listing.closedAt, mandate.closedAt, "$id")
+            }
+        }
+
+        // A sale has no monthly period and no lease
+        listOf(DemoListings.PUBLISHED_SALE_LISTING, DemoListings.UNDER_OFFER_LISTING, DemoListings.SOLD_LISTING).forEach { id ->
+            val sale = listings.listing(id)!!
+            assertEquals(ListingType.SALE, sale.listingType, "$id")
+            assertEquals(PeriodicityType.NONE, sale.pricePeriodicityType, "$id")
+            assertNull(sale.leaseTerm, "$id")
+            assertNull(sale.securityDeposit, "$id")
+        }
+        val rented = listings.listing(DemoListings.RENTED_LISTING)!!
+        assertEquals(ListingType.RENTAL, rented.listingType)
+        assertEquals(PeriodicityType.MONTHLY, rented.pricePeriodicityType)
+    }
+
+    @Test
+    fun `AC10 - no image id is shared between listings`() {
+        val ids = listings.listings.flatMap { listings.images(it.id) }.map { it.id }
+        assertEquals(ids.size, ids.distinct().size)
     }
 }

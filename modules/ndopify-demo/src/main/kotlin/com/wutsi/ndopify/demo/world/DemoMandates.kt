@@ -53,6 +53,12 @@ import java.util.HexFormat
  *   [CONTRACT_CONTENT_FILE], whose hash ([contractContentHash]) is computed from the same bytes the mock serves.
  * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
  *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
+ * - [PUBLIC_SITE_MANDATES]: four more listing mandates of the other agent, for the public site's states only (a sale
+ *   published, a sale under offer, a sale sold and a rental let), in their own list so that no busy-agent read that
+ *   iterates [OTHER_MANDATES] meets them. They are the other agent's because the public site shows listings to
+ *   visitors, never to a persona, and the busy agent's pages must not change. As on the server, under offer is an
+ *   `UNDER_OFFER` mandate whose listing stays PUBLISHED, and a sold or let listing's mandate is `CLOSED` at the
+ *   listing's `closedAt` (`ListingService.onMandateClosed`). No customer, no contract, no match.
  *
  * Every date is relative to the start ([DemoWorld]); no request changes this book, so an accept or a decline leaves the
  * offer pending. Who may read what is decided by the endpoints, as the server does.
@@ -81,6 +87,16 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             DemoLocations.AKWA,
             DemoLocations.BONANJO,
         )
+
+        const val PUBLISHED_SALE_MANDATE = 3107L
+        const val UNDER_OFFER_MANDATE = 3108L
+        const val SOLD_MANDATE = 3109L
+        const val RENTED_MANDATE = 3110L
+        val PUBLIC_SITE_MANDATES = listOf(PUBLISHED_SALE_MANDATE, UNDER_OFFER_MANDATE, SOLD_MANDATE, RENTED_MANDATE)
+
+        /** When each of [PUBLIC_SITE_MANDATES] was closed, in days before the start; its listing closed with it. */
+        const val SOLD_DAYS_AGO = 10L
+        const val RENTED_DAYS_AGO = 6L
 
         const val PENDING_ASSIGNMENT = 4001L
         const val SALE_ASSIGNMENT = 4002L
@@ -284,7 +300,39 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         ),
     ) + OTHER_MANDATES.zip(OTHER_NEIGHBORHOODS).mapIndexed { index, (id, neighborhoodId) ->
         otherMandate(id, neighborhoodId, approvedDaysAgo = 60L + index * 5)
-    }
+    } + listOf(
+        otherMandate(
+            PUBLISHED_SALE_MANDATE,
+            DemoLocations.BONAPRISO,
+            approvedDaysAgo = 25,
+            listingType = ListingType.SALE,
+            propertyType = PropertyType.HOUSE,
+        ),
+        otherMandate(
+            UNDER_OFFER_MANDATE,
+            DemoLocations.AKWA,
+            approvedDaysAgo = 50,
+            listingType = ListingType.SALE,
+            status = MandateStatus.UNDER_OFFER,
+            modifiedDaysAgo = 4,
+        ),
+        otherMandate(
+            SOLD_MANDATE,
+            DemoLocations.BONAPRISO,
+            approvedDaysAgo = 90,
+            listingType = ListingType.SALE,
+            propertyType = PropertyType.HOUSE,
+            status = MandateStatus.CLOSED,
+            closedDaysAgo = SOLD_DAYS_AGO,
+        ),
+        otherMandate(
+            RENTED_MANDATE,
+            DemoLocations.BONANJO,
+            approvedDaysAgo = 80,
+            status = MandateStatus.CLOSED,
+            closedDaysAgo = RENTED_DAYS_AGO,
+        ),
+    )
 
     val assignments: List<Assignment> = listOf(
         Assignment(
@@ -465,20 +513,33 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         modifiedAt = world.daysAgo(createdDaysAgo),
     )
 
-    /** One of the other agent's approved rental listing mandates in Douala: no customer, no contract in the world. */
-    private fun otherMandate(id: Long, neighborhoodId: Long, approvedDaysAgo: Long) = Mandate(
+    /**
+     * One of the other agent's listing mandates in Douala, approved [approvedDaysAgo], an apartment to rent unless
+     * given: no customer, no contract in the world. A closed one was closed [closedDaysAgo], its last change.
+     */
+    private fun otherMandate(
+        id: Long,
+        neighborhoodId: Long,
+        approvedDaysAgo: Long,
+        listingType: ListingType = ListingType.RENTAL,
+        propertyType: PropertyType = PropertyType.APARTMENT,
+        status: MandateStatus = MandateStatus.APPROVED,
+        modifiedDaysAgo: Long = approvedDaysAgo,
+        closedDaysAgo: Long? = null,
+    ) = Mandate(
         id = id,
         agentId = DemoListings.OTHER_AGENT_ID,
-        status = MandateStatus.APPROVED,
+        status = status,
         mandateType = MandateType.LISTING,
-        listingType = ListingType.RENTAL,
+        listingType = listingType,
         propertyCategory = PropertyCategory.RESIDENTIAL,
-        propertyType = PropertyType.APARTMENT,
+        propertyType = propertyType,
         cityId = DemoLocations.DOUALA,
         neighborhoodIds = listOf(neighborhoodId),
         createdAt = world.daysAgo(approvedDaysAgo + 2),
-        modifiedAt = world.daysAgo(approvedDaysAgo),
+        modifiedAt = world.daysAgo(closedDaysAgo ?: modifiedDaysAgo),
         approvedAt = world.daysAgo(approvedDaysAgo),
+        closedAt = closedDaysAgo?.let { world.daysAgo(it) },
     )
 
     /** The offer the mandate was assigned through, accepted the day after it was made. */

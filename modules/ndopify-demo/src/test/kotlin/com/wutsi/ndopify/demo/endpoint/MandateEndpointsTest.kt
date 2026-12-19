@@ -1,14 +1,20 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.demo.DemoTest
+import com.wutsi.ndopify.demo.world.DemoLocations
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.MovingPeriod
+import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
+import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
 import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
 import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
@@ -205,4 +211,70 @@ class MandateEndpointsTest : DemoTest() {
             }
         }
     }
+
+    @Test
+    fun `AC6 - the interest form's mandate is answered as waiting for its confirmation`() {
+        // ListingInterestForm.toRequest: a SEARCH seeded from the listing
+        val request = createRequest(MandateType.SEARCH, ListingType.RENTAL, "visiteur@demo.invalid", originListingId = 5101L)
+
+        val response = post("/v1/mandates", null, request, CreateMandateResponse::class.java)
+
+        assertEquals(200, response.statusCode.value())
+        assertEquals(
+            CreateMandateResponse(
+                mandateId = MandateEndpoints.CREATED_MANDATE_ID,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "vi•••@demo.invalid",
+            ),
+            response.body,
+        )
+    }
+
+    @Test
+    fun `AC7 - a wizard's mandate is answered the same way`() {
+        listOf(MandateType.LISTING to ListingType.SALE, MandateType.SEARCH to ListingType.RENTAL).forEach { (type, listingType) ->
+            val response = post(
+                "/v1/mandates",
+                null,
+                createRequest(type, listingType, "Visiteur@Demo.invalid"),
+                CreateMandateResponse::class.java,
+            ).body!!
+            assertEquals(MandateEndpoints.CREATED_MANDATE_ID, response.mandateId, "$type")
+            assertEquals(true, response.confirmationRequired, "$type")
+            assertEquals(72, response.confirmationTtlHours, "$type")
+            assertEquals("vi•••@demo.invalid", response.maskedEmail, "$type")
+        }
+
+        val short = post("/v1/mandates", null, createRequest(MandateType.SEARCH, ListingType.SALE, "ab@demo.invalid"), CreateMandateResponse::class.java)
+        assertEquals("a•••@demo.invalid", short.body!!.maskedEmail)
+        val single = post("/v1/mandates", null, createRequest(MandateType.SEARCH, ListingType.SALE, "a@demo.invalid"), CreateMandateResponse::class.java)
+        assertEquals("•••@demo.invalid", single.body!!.maskedEmail)
+    }
+
+    @Test
+    fun `AC6 - nothing is kept`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val before = get("/v1/mandates?limit=100", token, SearchMandateResponse::class.java).body
+
+        post("/v1/mandates", null, createRequest(MandateType.SEARCH, ListingType.RENTAL, "visiteur@demo.invalid"), CreateMandateResponse::class.java)
+        post("/v1/mandates", token, createRequest(MandateType.LISTING, ListingType.SALE, "visiteur@demo.invalid"), CreateMandateResponse::class.java)
+
+        assertEquals(before, get("/v1/mandates?limit=100", token, SearchMandateResponse::class.java).body)
+        assertEquals(404, get("/v1/mandates/${MandateEndpoints.CREATED_MANDATE_ID}", token, String::class.java).statusCode.value())
+    }
+
+    private fun createRequest(type: MandateType, listingType: ListingType, email: String, originListingId: Long? = null) =
+        CreateMandateRequest(
+            mandateType = type,
+            listingType = listingType,
+            originListingId = originListingId,
+            cityId = DemoLocations.DOUALA,
+            neighbourhoodIds = listOf(DemoLocations.BONANJO),
+            movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            firstName = "Visiteur",
+            lastName = "(démo)",
+            email = email,
+            whatsappNumber = "+237699000009",
+        )
 }

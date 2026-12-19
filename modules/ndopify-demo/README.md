@@ -4,8 +4,8 @@
 [![pull_request](https://github.com/wutsi/ndopify-mono/actions/workflows/ndopify-demo-pr.yml/badge.svg)](https://github.com/wutsi/ndopify-mono/actions/workflows/ndopify-demo-pr.yml)
 [![JaCoCo](https://github.com/wutsi/ndopify-mono/blob/main/.github/badges/ndopify-demo-jacoco.svg)](https://github.com/wutsi/ndopify-mono/blob/main/.github/badges/ndopify-demo-jacoco.svg)
 
-A local mock of `ndopify-server` for demos and acceptance checks (PRD-005). Partner Central and the e-signature
-portal run unchanged against it, and you sign in as a demo persona without an e-mail code. It is never deployed and listens on `127.0.0.1` only.
+A local mock of `ndopify-server` for demos and acceptance checks (PRD-005). Partner Central, the e-signature
+portal and the public site run unchanged against it, and you sign in as a demo persona without an e-mail code. It is never deployed and listens on `127.0.0.1` only.
 
 ## Run the demo
 
@@ -55,5 +55,33 @@ confirmation and signs him out, but changes nothing: after signing in again, the
 effect (the signed PDF, the e-mails, the owner's side) is checked on TEST. The same mandate and offer show in Partner
 Central as `busy-agent`.
 
-A page that needs a route the mock does not serve shows its usual error state, and the script's output shows a
-`not-implemented method=… path=…` line naming the route.
+## Run the public site
+
+From a checkout, with nothing on ports `8090`, `8081` and `8082`:
+
+```bash
+modules/ndopify-demo/demo.sh web
+```
+
+The script builds the mock, the public site and Partner Central, starts the three, and prints the public site's URL
+(`http://localhost:8082`), Partner Central's (`http://localhost:8081`, whose public wizards the site's buttons open)
+and one line per public listing of the world, its state then its URL (read from the mock's `/demo/public-listings`):
+
+| State         | What the listing's page shows                                                         |
+|---------------|---------------------------------------------------------------------------------------|
+| `rental`      | A published rental: its monthly rent, photos, conditions and "Contacter l'agent"      |
+| `sale`        | A published sale (a house in Bonapriso): its price with no monthly period              |
+| `under-offer` | A sale whose owner accepted an offer: "Sous offre" beside the price, still contactable |
+| `sold`        | "Vendu", its last published price, no conditions and no call to action                 |
+| `rented`      | "Loué", in the same way                                                                |
+
+No account is needed: open the URLs in a private window. Every listing but the busy agent's own rental is Jean
+Collègue's, and none shows in the busy agent's Partner Central. The listing's "Contacter l'agent" form and the
+wizards *Trouver un bien*, *Proposer un bien* and *Rejoindre Ndopify* answer as a first-time visitor's would ("check
+your e-mail", the address masked, a 72-hour window) and keep nothing. The e-mails, their confirmation links, the
+sign-in after joining, and the match and visit link pages are not in the demo: they are checked on TEST.
+
+## A route the mock does not serve
+
+In every mode, a page that needs a route the mock does not serve shows its usual error state, and the script's
+output shows a `not-implemented method=… path=…` line naming the route.

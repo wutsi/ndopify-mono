@@ -1,0 +1,40 @@
+package com.wutsi.ndopify.demo.endpoint
+
+import com.wutsi.ndopify.demo.DemoTest
+import org.springframework.http.MediaType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class DemoPublicListingEndpointsTest : DemoTest() {
+    @Test
+    fun `AC1 - the public listings route lists every public listing's URL`() {
+        val response = get("/demo/public-listings", null, String::class.java)
+
+        assertEquals(200, response.statusCode.value())
+        assertTrue(MediaType.TEXT_PLAIN.isCompatibleWith(response.headers.contentType!!), "${response.headers.contentType}")
+        val lines = response.body!!.lines().filter { it.isNotBlank() }
+        lines.forEach { line ->
+            assertTrue(Regex("^(rental|sale|under-offer|sold|rented) http://localhost:8082/douala/[a-z]+/listing/\\d+/[a-z0-9-]+$").matches(line), line)
+        }
+
+        val states = lines.associate { line -> line.substringAfter("/listing/").substringBefore('/').toLong() to line.substringBefore(' ') }
+        assertEquals(
+            mapOf(
+                5004L to "rental",
+                5101L to "rental",
+                5102L to "rental",
+                5103L to "rental",
+                5104L to "rental",
+                5105L to "rental",
+                5106L to "rental",
+                5107L to "sale",
+                5108L to "under-offer",
+                5109L to "sold",
+                5110L to "rented",
+            ),
+            states,
+        )
+        assertEquals(states.keys.sorted(), states.keys.toList())
+    }
+}

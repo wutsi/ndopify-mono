@@ -12,6 +12,8 @@ import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingImageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.listing.dto.SearchListingStatsResponse
+import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
+import com.wutsi.ndopify.match.dto.SearchMatchResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -123,7 +125,8 @@ class ListingEndpointsTest : DemoTest() {
         assertError(token, "/v1/listings/co-brokerage", 400, ErrorCode.HTTP_MISSING_PARAMETER)
         assertError(token, "/v1/listings/co-brokerage?listing-id=9", 404, ErrorCode.LISTING_NOT_FOUND)
         assertError(token, "/v1/listings/co-brokerage?listing-id=5002", 404, ErrorCode.LISTING_NOT_FOUND)
-        assertEquals(401, get("/v1/listings/5004", null, String::class.java).statusCode.value())
+        // The listing itself is public (AC9 of #772); its stats still need a token
+        assertEquals(401, get("/v1/listings/stats?listing-id=5004", null, String::class.java).statusCode.value())
     }
 
     @Test
@@ -150,5 +153,51 @@ class ListingEndpointsTest : DemoTest() {
         val response = get(path, token, ErrorResponse::class.java)
         assertEquals(status, response.statusCode.value(), path)
         assertEquals(code, response.body!!.error.code, path)
+    }
+
+    @Test
+    fun `AC3 - AC4 - AC5 - the sale, under-offer, sold and rented listings are read without a token`() {
+        val statuses = (5107L..5110L).associateWith { id ->
+            val listing = get("/v1/listings/$id", null, GetListingResponse::class.java)
+            assertEquals(200, listing.statusCode.value(), "$id")
+            assertNull(listing.body!!.listing.accessDirections, "$id")
+            assertNull(listing.body!!.listing.latitude, "$id")
+            assertNull(listing.body!!.listing.longitude, "$id")
+            val images = get("/v1/listings/$id/images", null, SearchListingImageResponse::class.java)
+            assertEquals(200, images.statusCode.value(), "$id")
+            assertEquals(5, images.body!!.images.size, "$id")
+            listing.body!!.listing.status to listing.body!!.listing.underOffer
+        }
+        assertEquals(
+            mapOf(
+                5107L to (ListingStatus.PUBLISHED to false),
+                5108L to (ListingStatus.PUBLISHED to true),
+                5109L to (ListingStatus.SOLD to false),
+                5110L to (ListingStatus.RENTED to false),
+            ),
+            statuses,
+        )
+    }
+
+    @Test
+    fun `AC10 - the new listings reach no busy-agent read`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val newListings = (5107L..5110L).toSet()
+        val newMandates = (3107L..3110L).toSet()
+
+        val own = get("/v1/listings?agent-id=1003&limit=100", token, SearchListingResponse::class.java).body!!
+        assertTrue(own.listings.none { it.id in newListings }, "${own.listings.map { it.id }}")
+
+        val mandates = get("/v1/mandates?limit=100", token, SearchMandateResponse::class.java).body!!
+        assertTrue(mandates.mandates.none { it.id in newMandates }, "${mandates.mandates.map { it.id }}")
+        val offered = get("/v1/mandates?offered-to=1003&limit=100", token, SearchMandateResponse::class.java).body!!
+        assertTrue(offered.mandates.none { it.id in newMandates })
+
+        val matches = get("/v1/matches?mandate-id=3003&limit=100", token, SearchMatchResponse::class.java).body!!
+        assertTrue(matches.matches.none { it.listingId in newListings })
+
+        newMandates.forEach { id ->
+            assertEquals(403, get("/v1/mandates/$id", token, String::class.java).statusCode.value(), "$id")
+        }
     }
 }
