@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.domain
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
@@ -35,6 +36,12 @@ data class OnboardingDraftEntity(
 
     val step: OnboardingStep = OnboardingStep.UNKNOWN,
     val editing: Boolean = false,
+
+    /** The draft's transaction (a draft from before the column reads as [ListingType.RENTAL]). */
+    val listingType: ListingType = ListingType.RENTAL,
+
+    /** Whether a transaction change picked from the recap is being walked. */
+    val changingTransaction: Boolean = false,
 
     val propertyType: PropertyType? = null,
     val cityId: Long? = null,

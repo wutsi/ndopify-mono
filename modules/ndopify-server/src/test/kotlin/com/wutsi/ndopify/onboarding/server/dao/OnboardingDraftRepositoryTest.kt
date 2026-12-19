@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.dao
 
 import com.wutsi.ndopify.TenantAwareEndpointIntegrationTest
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
@@ -81,6 +82,48 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
         assertEquals("Ngo", row?.ownerLastName)
         assertEquals("marie.ngo@example.test", row?.ownerEmail)
         assertEquals("+237670000123", row?.ownerWhatsapp)
+    }
+
+    @Test
+    fun `AC1 - a draft stores its listing type and reads back by agent`() {
+        TenantContext.set(TENANT_ID)
+        transactionTemplate.execute {
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 20,
+                    step = OnboardingStep.RECAP,
+                    listingType = ListingType.SALE,
+                    changingTransaction = true,
+                )
+            )
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 30,
+                    step = OnboardingStep.PROPERTY_TYPE,
+                )
+            )
+        }
+        TenantContext.set(2L)
+        transactionTemplate.execute {
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 90,
+                    step = OnboardingStep.RECAP,
+                    listingType = ListingType.SALE,
+                    changingTransaction = true,
+                )
+            )
+        }
+        TenantContext.set(TENANT_ID)
+
+        val sale = transactionTemplate.execute { dao.findByAgentId(20) }
+        val rental = transactionTemplate.execute { dao.findByAgentId(30) }
+
+        assertEquals(ListingType.SALE, sale?.listingType)
+        assertEquals(true, sale?.changingTransaction)
+        assertEquals(ListingType.RENTAL, rental?.listingType)
+        assertEquals(false, rental?.changingTransaction)
+        assertNull(transactionTemplate.execute { dao.findByAgentId(90) })
     }
 
     @Test

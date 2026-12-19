@@ -141,7 +141,7 @@ class OnboardingConversationService(
                 prompt(current, agent, tenant, formatter)
             OnboardingStep.EDIT_PICKER ->
                 OnboardingCopy.editPickerPrompt()
-            OnboardingStep.UNKNOWN ->
+            OnboardingStep.TRANSACTION, OnboardingStep.SALE_PRICE, OnboardingStep.UNKNOWN ->
                 null
         }
     }
@@ -703,7 +703,7 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
         OnboardingStep.RECAP -> recapReply(draft, formatter)
         OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt()
-        OnboardingStep.UNKNOWN -> null
+        OnboardingStep.TRANSACTION, OnboardingStep.SALE_PRICE, OnboardingStep.UNKNOWN -> null
     }
 
     private fun recapReply(draft: OnboardingDraftEntity, formatter: TenantFormatter): ChatReply {
