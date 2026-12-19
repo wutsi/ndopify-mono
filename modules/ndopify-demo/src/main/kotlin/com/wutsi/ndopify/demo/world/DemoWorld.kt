@@ -16,4 +16,10 @@ class DemoWorld(clock: Clock) {
     val startedAt: Instant = clock.instant()
 
     fun daysAgo(n: Long): Date = Date.from(startedAt.minus(Duration.ofDays(n)))
+
+    fun hoursAgo(n: Long): Date = Date.from(startedAt.minus(Duration.ofHours(n)))
+
+    fun hoursFromNow(n: Long): Date = Date.from(startedAt.plus(Duration.ofHours(n)))
+
+    fun daysFromNow(n: Long): Date = Date.from(startedAt.plus(Duration.ofDays(n)))
 }
