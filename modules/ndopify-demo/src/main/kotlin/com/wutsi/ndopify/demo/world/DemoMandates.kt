@@ -40,6 +40,10 @@ import java.util.Date
  * - [APPROVED_SALE]: an apartment for sale in Akwa, the busy agent representing the seller, signed ([SALE_CONTRACT]).
  * - [APPROVED_RENTAL]: an apartment to rent in Bonanjo, the busy agent representing the tenant, signed
  *   ([RENTAL_CONTRACT]).
+ * - [APPROVED_LETTING]: an apartment for rent in Bonanjo, the busy agent letting it for its owner
+ *   ([LANDLORD_CUSTOMER]), signed ([LETTING_CONTRACT]); its published listing is in [DemoListings].
+ * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
+ *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
  *
  * Every date is relative to the start ([DemoWorld]); no request changes this book, so an accept or a decline leaves the
  * offer pending. Who may read what is decided by the endpoints, as the server does.
@@ -50,24 +54,43 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val SELLER_CUSTOMER = 2001L
         const val OWNER_CUSTOMER = 2002L
         const val TENANT_CUSTOMER = 2003L
+        const val LANDLORD_CUSTOMER = 2004L
 
         const val OFFERED = 3001L
         const val APPROVED_SALE = 3002L
         const val APPROVED_RENTAL = 3003L
+        const val APPROVED_LETTING = 3004L
+        val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L)
+
+        /** The neighbourhood of each of [OTHER_MANDATES], that of its listing. */
+        private val OTHER_NEIGHBORHOODS = listOf(
+            DemoLocations.BONANJO,
+            DemoLocations.BONANJO,
+            DemoLocations.AKWA,
+            DemoLocations.BONAPRISO,
+            DemoLocations.AKWA,
+        )
 
         const val PENDING_ASSIGNMENT = 4001L
         const val SALE_ASSIGNMENT = 4002L
         const val RENTAL_ASSIGNMENT = 4003L
+        const val LETTING_ASSIGNMENT = 4004L
 
         const val SALE_CONTRACT = "ctr-3002"
         const val RENTAL_CONTRACT = "ctr-3003"
+        const val LETTING_CONTRACT = "ctr-3004"
 
         /** The offer's life: it expires within a day of the start, so Partner Central shows it as still open. */
         const val OFFER_EXPIRES_IN_HOURS = 20L
 
         private const val CURRENCY = "XAF"
         private const val DURATION_MONTHS = 6
-        private const val SALE_PRICE = 85_000_000L
+        const val SALE_PRICE = 85_000_000L
+
+        /** The new rental's monthly rent, over [LETTING_LEASE_TERM] months. */
+        const val LETTING_RENT = 240_000L
+        private const val LETTING_LEASE_TERM = 12
+        private const val LETTING_COMMISSION_RATE = 10.0
         private const val SALE_COMMISSION_RATE = 5.0
         private const val CO_BROKERAGE_RATE = 50
 
@@ -76,6 +99,12 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
          * [SALE_COMMISSION_RATE] and [CO_BROKERAGE_RATE]: 5 % × 50 % × 85 000 000.
          */
         private const val CO_BROKERAGE_AMOUNT = 2_125_000L
+
+        /**
+         * The new rental's co-brokerage estimate, as `CoBrokerageEstimates.of` gives it on a rental's rent × lease term:
+         * 10 % × 50 % × 240 000 × 12.
+         */
+        private const val LETTING_CO_BROKERAGE_AMOUNT = 144_000L
         private val TIME_ZONE: ZoneId = ZoneId.of("Africa/Douala")
     }
 
@@ -85,6 +114,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         customer(SELLER_CUSTOMER, "Paul", "Vendeur (démo)", "paul.vendeur@demo.invalid", "+237699000004", 1),
         customer(OWNER_CUSTOMER, "Claire", "Propriétaire (démo)", "claire.proprietaire@demo.invalid", "+237699000005", 14),
         customer(TENANT_CUSTOMER, "Marc", "Locataire (démo)", "marc.locataire@demo.invalid", "+237699000006", 10),
+        customer(LANDLORD_CUSTOMER, "Nadine", "Bailleur (démo)", "nadine.bailleur@demo.invalid", "+237699000007", 30),
     )
 
     val mandates: List<Mandate> = listOf(
@@ -169,7 +199,41 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             modifiedAt = world.daysAgo(8),
             approvedAt = world.daysAgo(8),
         ),
-    )
+        Mandate(
+            id = APPROVED_LETTING,
+            customerId = LANDLORD_CUSTOMER,
+            agentId = Personas.BUSY_AGENT_ID,
+            contractId = LETTING_CONTRACT,
+            visitFee = Money(5_000L, CURRENCY),
+            status = MandateStatus.APPROVED,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.APARTMENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            cityId = DemoLocations.DOUALA,
+            neighborhoodIds = listOf(DemoLocations.BONANJO),
+            rooms = "2",
+            parkings = "1",
+            area = 95,
+            waterMeter = true,
+            dedicatedWaterMeter = true,
+            electricityMeter = true,
+            dedicatedElectricityMeter = true,
+            generatorSet = true,
+            securityGuard = true,
+            price = Money(LETTING_RENT, CURRENCY, PeriodicityType.MONTHLY),
+            leaseTerm = LETTING_LEASE_TERM,
+            movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            nationality = "CM",
+            comments = "Appartement meublé, propriétaire résidant à l'étranger.",
+            createdAt = world.daysAgo(30),
+            modifiedAt = world.daysAgo(28),
+            approvedAt = world.daysAgo(28),
+        ),
+    ) + OTHER_MANDATES.zip(OTHER_NEIGHBORHOODS).mapIndexed { index, (id, neighborhoodId) ->
+        otherMandate(id, neighborhoodId, approvedDaysAgo = 60L + index * 5)
+    }
 
     val assignments: List<Assignment> = listOf(
         Assignment(
@@ -184,6 +248,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         ),
         accepted(SALE_ASSIGNMENT, APPROVED_SALE, offeredDaysAgo = 14),
         accepted(RENTAL_ASSIGNMENT, APPROVED_RENTAL, offeredDaysAgo = 10),
+        accepted(LETTING_ASSIGNMENT, APPROVED_LETTING, offeredDaysAgo = 30),
     )
 
     val contracts: List<Contract> = listOf(
@@ -205,24 +270,38 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             visitFee = Money(5_000L, CURRENCY),
             signedDaysAgo = 8,
         ),
+        contract(
+            id = LETTING_CONTRACT,
+            sequence = APPROVED_LETTING,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            visitFee = Money(5_000L, CURRENCY),
+            signedDaysAgo = 28,
+        ),
     )
 
-    private val ownerships: Map<Long, OwnershipVerification> = mapOf(
-        APPROVED_SALE to OwnershipVerification(
+    private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
+        OwnershipVerification(
             status = OwnershipVerificationStatus.VERIFIED,
             location = OwnershipLocation(
                 mandateCity = "Douala",
                 documentLocality = "Douala",
                 status = OwnershipLocationStatus.MATCH,
             ),
-        ),
-    )
+        )
+    }
 
     private val coBrokerages: Map<Long, CoBrokerage> = mapOf(
         APPROVED_SALE to CoBrokerage(
             rate = CO_BROKERAGE_RATE,
             amount = Money(CO_BROKERAGE_AMOUNT, CURRENCY),
             base = Money(SALE_PRICE, CURRENCY),
+        ),
+        APPROVED_LETTING to CoBrokerage(
+            rate = CO_BROKERAGE_RATE,
+            amount = Money(LETTING_CO_BROKERAGE_AMOUNT, CURRENCY),
+            base = Money(LETTING_RENT * LETTING_LEASE_TERM, CURRENCY),
         ),
     )
 
@@ -303,6 +382,22 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         whatsappNumber = whatsapp,
         createdAt = world.daysAgo(createdDaysAgo),
         modifiedAt = world.daysAgo(createdDaysAgo),
+    )
+
+    /** One of the other agent's approved rental listing mandates in Douala: no customer, no contract in the world. */
+    private fun otherMandate(id: Long, neighborhoodId: Long, approvedDaysAgo: Long) = Mandate(
+        id = id,
+        agentId = DemoListings.OTHER_AGENT_ID,
+        status = MandateStatus.APPROVED,
+        mandateType = MandateType.LISTING,
+        listingType = ListingType.RENTAL,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        propertyType = PropertyType.APARTMENT,
+        cityId = DemoLocations.DOUALA,
+        neighborhoodIds = listOf(neighborhoodId),
+        createdAt = world.daysAgo(approvedDaysAgo + 2),
+        modifiedAt = world.daysAgo(approvedDaysAgo),
+        approvedAt = world.daysAgo(approvedDaysAgo),
     )
 
     /** The offer the mandate was assigned through, accepted the day after it was made. */

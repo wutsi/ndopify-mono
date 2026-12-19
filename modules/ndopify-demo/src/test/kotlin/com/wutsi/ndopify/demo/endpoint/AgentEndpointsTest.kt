@@ -87,4 +87,15 @@ class AgentEndpointsTest : DemoTest() {
         assertEquals(404, user.statusCode.value())
         assertEquals(ErrorCode.USER_NOT_FOUND, user.body!!.error.code)
     }
+
+    @Test
+    fun `AC6 - the agent held as data is readable by any persona, and only his profile`() {
+        val token = signIn(Personas.NEW_AGENT)
+
+        val agent = get("/v1/agents/1004", token, GetAgentResponse::class.java).body!!.agent
+        assertEquals(1004L, agent.id)
+        assertEquals("Collègue (démo)", agent.party.lastName)
+        assertEquals(404, get("/v1/agents/1004/stats", token, String::class.java).statusCode.value())
+        assertEquals(401, get("/v1/agents/1004", null, String::class.java).statusCode.value())
+    }
 }

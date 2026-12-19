@@ -28,6 +28,19 @@ class ContractEndpointsTest : DemoTest() {
     }
 
     @Test
+    fun `AC3 - the new rental's signed contract`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val contract = get("/v1/contracts/ctr-3004", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.SIGNED, contract.status)
+        assertEquals(6, contract.durationMonths)
+        assertEquals(10.0, contract.commissionRate)
+
+        val other = get("/v1/contracts/ctr-3004", signIn(Personas.NEW_AGENT), ErrorResponse::class.java)
+        assertEquals(403, other.statusCode.value())
+    }
+
+    @Test
     fun `AC7 - another persona cannot read them`() {
         val token = signIn(Personas.NEW_AGENT)
 

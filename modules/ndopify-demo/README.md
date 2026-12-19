@@ -17,11 +17,15 @@ modules/ndopify-demo/demo.sh partner-central
 
 The script builds the mock and Partner Central, starts both, and prints one sign-in link per persona:
 
-| Persona          | Account                                                                                         |
-|------------------|-------------------------------------------------------------------------------------------------|
-| `new-agent`      | A verified agent who owns nothing: every page's empty state                                     |
-| `rejected-agent` | An agent whose identity check was rejected                                                      |
-| `busy-agent`     | A verified agent with an offer to answer and two signed mandates; the sales-demo persona        |
+| Persona          | Account                                                                                                                                                                     |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `new-agent`      | A verified agent who owns nothing: every page's empty state                                                                                                                 |
+| `rejected-agent` | An agent whose identity check was rejected                                                                                                                                  |
+| `busy-agent`     | A verified agent with an offer to answer, three signed mandates, a listing to fix, a published listing and a search with matches at every stage; the sales-demo persona |
+
+The busy agent's matches also show another agent's listings, "Jean Collègue (démo)": he is data, not a persona you
+can sign in as. The listing photos (`src/main/resources/static/demo/images/`) are generated illustrations and show no
+real property or person.
 
 Open a link (a private window keeps your own session apart), then use Partner Central on `http://localhost:8081`.
 Saves answer as if they worked but change nothing; a restart brings back the same world. `Ctrl-C` stops both.

@@ -2,8 +2,10 @@ package com.wutsi.ndopify.demo.world
 
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -55,8 +57,11 @@ class DemoMandatesTest {
 
     @Test
     fun `AC8 - each approved mandate has a signed contract and an accepted assignment`() {
-        val approved = mandates.mandates.filter { it.status == MandateStatus.APPROVED }
-        assertEquals(listOf(DemoMandates.APPROVED_SALE, DemoMandates.APPROVED_RENTAL), approved.map { it.id })
+        val approved = mandates.mandates.filter { it.status == MandateStatus.APPROVED && it.agentId == Personas.BUSY_AGENT_ID }
+        assertEquals(
+            listOf(DemoMandates.APPROVED_SALE, DemoMandates.APPROVED_RENTAL, DemoMandates.APPROVED_LETTING),
+            approved.map { it.id },
+        )
 
         approved.forEach { mandate ->
             assertEquals(Personas.BUSY_AGENT_ID, mandate.agentId)
@@ -111,6 +116,45 @@ class DemoMandatesTest {
         assertEquals(sale.price.amount, share.base!!.amount)
         assertEquals(Math.round(rate * share.rate * sale.price.amount / 10_000), share.amount!!.amount)
         assertNull(mandates.coBrokerage(DemoMandates.APPROVED_RENTAL))
+    }
+
+    @Test
+    fun `AC8 - the new rental is signed and nothing of #768 changed`() {
+        val letting = mandates.mandates.single { it.id == DemoMandates.APPROVED_LETTING }
+        assertEquals(MandateStatus.APPROVED, letting.status)
+        assertEquals(MandateType.LISTING, letting.mandateType)
+        assertEquals(ListingType.RENTAL, letting.listingType)
+        assertEquals(listOf(DemoLocations.BONANJO), letting.neighborhoodIds)
+        assertEquals(DemoMandates.LANDLORD_CUSTOMER, letting.customerId)
+        assertEquals(ContractStatus.SIGNED, mandates.contracts.single { it.id == DemoMandates.LETTING_CONTRACT }.status)
+        assertEquals(
+            AssignmentStatus.ACCEPTED,
+            mandates.assignments.single { it.id == DemoMandates.LETTING_ASSIGNMENT }.status,
+        )
+
+        // #768's entities, as its tests pinned them
+        assertEquals(listOf(2001L, 2002L, 2003L), mandates.customers.take(3).map { it.id })
+        assertEquals(listOf(3001L, 3002L, 3003L), mandates.mandates.take(3).map { it.id })
+        assertEquals(listOf(4001L, 4002L, 4003L), mandates.assignments.take(3).map { it.id })
+        assertEquals(listOf("ctr-3002", "ctr-3003"), mandates.contracts.take(2).map { it.id })
+        val sale = mandates.mandates[1]
+        assertEquals(DemoMandates.OWNER_CUSTOMER, sale.customerId)
+        assertEquals(world.daysAgo(12), sale.approvedAt)
+        val rental = mandates.mandates[2]
+        assertEquals(250_000L, rental.price.amount)
+        assertEquals(world.daysAgo(8), rental.approvedAt)
+    }
+
+    @Test
+    fun `AC8 - the other agent's mandates have no customer nor contract`() {
+        val others = mandates.mandates.filter { it.id in DemoMandates.OTHER_MANDATES }
+        assertEquals(DemoMandates.OTHER_MANDATES, others.map { it.id })
+        others.forEach { mandate ->
+            assertEquals(DemoListings.OTHER_AGENT_ID, mandate.agentId)
+            assertEquals(MandateStatus.APPROVED, mandate.status)
+            assertNull(mandate.contractId)
+            assertTrue(mandates.customers.none { it.id == mandate.customerId }, "${mandate.id}")
+        }
     }
 
     @Test

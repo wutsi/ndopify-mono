@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.agent.dto.GetAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
+import com.wutsi.ndopify.demo.world.DemoListings
 import com.wutsi.ndopify.demo.world.Persona
 import com.wutsi.ndopify.error.dto.ErrorCode
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -17,16 +18,27 @@ import org.springframework.web.bind.annotation.RestController
 
 /**
  * The agent routes Partner Central's profile, performance, Telegram and agent pages call, for the signed-in persona
- * only: another id is a `404`. A write answers what the server answers on success and changes nothing.
+ * only: another persona's id is a `404`. The one exception is the agent held as data ([DemoListings.otherAgent]),
+ * whose profile any persona reads, as the server answers any agent: his listings' cards and pages show it. A write
+ * answers what the server answers on success and changes nothing.
  */
 @RestController
 @RequestMapping("/v1/agents")
-class AgentEndpoints(private val current: CurrentPersona) {
+class AgentEndpoints(
+    private val current: CurrentPersona,
+    private val listings: DemoListings,
+) {
     @GetMapping("/me")
     fun me(): GetAgentResponse = GetAgentResponse(agent = current.get().agent)
 
     @GetMapping("/{id}")
-    fun get(@PathVariable id: Long): GetAgentResponse = GetAgentResponse(agent = own(id).agent)
+    fun get(@PathVariable id: Long): GetAgentResponse =
+        if (id == DemoListings.OTHER_AGENT_ID) {
+            current.get()
+            GetAgentResponse(agent = listings.otherAgent)
+        } else {
+            GetAgentResponse(agent = own(id).agent)
+        }
 
     @GetMapping("/{id}/stats")
     fun stats(
