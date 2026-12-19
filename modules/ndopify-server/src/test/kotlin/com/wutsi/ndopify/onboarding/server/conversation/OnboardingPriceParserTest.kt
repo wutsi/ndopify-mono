@@ -85,12 +85,80 @@ class OnboardingPriceParserTest {
         assertEquals("150K FCFA / mois", OnboardingCopy.compactRent(150_000L, formatter))
         assertEquals("152,5K FCFA", formatter.compactMoney(152_500L))
         assertEquals(
-            "Étape 4 sur 6 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
+            "Étape 5 sur 7 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
             OnboardingCopy.rentPrompt(formatter).messages.single().text,
         )
         val parsed = OnboardingPriceParser.parseRent("152,5K FCFA", tenant, formatter)
         assertTrue(parsed is AnswerResult.Valid)
         assertEquals("152,5K FCFA / mois", OnboardingCopy.compactRent(parsed.value, formatter))
+    }
+
+    @Test
+    fun `AC3 - sale price accepts plain, spaced, compact and tenant-currency amounts`() {
+        val accepted = mapOf(
+            "45 000 000" to 45_000_000L,
+            "45000000" to 45_000_000L,
+            "45M" to 45_000_000L,
+            "45 000 000 FCFA" to 45_000_000L,
+            "45M FCFA" to 45_000_000L,
+            "45 000 000 XAF" to 45_000_000L,
+            "1,5M" to 1_500_000L,
+            "1M" to 1_000_000L,
+            "45m fcfa" to 45_000_000L,
+            "45.000.000" to 45_000_000L,
+            "45,000,000" to 45_000_000L,
+            "45'000'000" to 45_000_000L,
+            "45\u00A0000\u00A0000\u00A0FCFA" to 45_000_000L,
+        )
+        for ((input, expected) in accepted) {
+            assertEquals(
+                AnswerResult.Valid(expected),
+                OnboardingPriceParser.parseSalePrice(input, tenant, formatter),
+                "sale price $input",
+            )
+        }
+    }
+
+    @Test
+    fun `AC3 - sale price refuses foreign currency, unreadable amounts and amounts below 1M FCFA`() {
+        assertEquals(
+            AnswerResult.Invalid("Indiquez le montant en FCFA, ou sans devise."),
+            OnboardingPriceParser.parseSalePrice("45 000 000 EUR", tenant, formatter),
+        )
+        assertEquals(
+            AnswerResult.Invalid("Indiquez le montant en FCFA, ou sans devise."),
+            OnboardingPriceParser.parseSalePrice("45M USD", tenant, formatter),
+        )
+        assertEquals(
+            AnswerResult.Invalid("Indiquez le montant en FCFA, ou sans devise."),
+            OnboardingPriceParser.parseSalePrice("45 000 000 $", tenant, formatter),
+        )
+
+        val unreadable = AnswerResult.Invalid("Indiquez un prix de vente en chiffres, par exemple 45M FCFA.")
+        assertEquals(unreadable, OnboardingPriceParser.parseSalePrice("45 millions", tenant, formatter))
+        assertEquals(unreadable, OnboardingPriceParser.parseSalePrice("45 000 000 / mois", tenant, formatter))
+        assertEquals(unreadable, OnboardingPriceParser.parseSalePrice("45 000 000 par mois", tenant, formatter))
+        assertEquals(unreadable, OnboardingPriceParser.parseSalePrice("0", tenant, formatter))
+        assertEquals(unreadable, OnboardingPriceParser.parseSalePrice("-1", tenant, formatter))
+        assertEquals(unreadable, OnboardingPriceParser.parseSalePrice("", tenant, formatter))
+
+        val belowMinimum = AnswerResult.Invalid("Indiquez un prix d'au moins 1M FCFA.")
+        assertEquals(belowMinimum, OnboardingPriceParser.parseSalePrice("999 999", tenant, formatter))
+        assertEquals(belowMinimum, OnboardingPriceParser.parseSalePrice("500K", tenant, formatter))
+        assertEquals(AnswerResult.Valid(1_000_000L), OnboardingPriceParser.parseSalePrice("1 000 000", tenant, formatter))
+    }
+
+    @Test
+    fun `AC3 - sale price compact display uses the tenant formatter`() {
+        assertEquals("45M FCFA", formatter.compactMoney(45_000_000L))
+        assertEquals(
+            "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+            OnboardingCopy.salePricePrompt(formatter).messages.single().text,
+        )
+        assertEquals(
+            "Étape 5 sur 7 · Prix de vente\nNouveau prix de vente ? Actuel : 50M FCFA",
+            OnboardingCopy.salePricePrompt(formatter, 50_000_000L).messages.single().text,
+        )
     }
 
     @Test

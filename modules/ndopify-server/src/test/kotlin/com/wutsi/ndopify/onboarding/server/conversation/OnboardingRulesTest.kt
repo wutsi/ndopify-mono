@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.server.service.RentalTerms
@@ -155,5 +156,16 @@ class OnboardingRulesTest {
 
         assertEquals("Indiquez un nombre de mois entre 0 et 24.", OnboardingCopy.MONTHS_INVALID)
         assertEquals("Indiquez une durée du bail entre 1 et 12 mois.", OnboardingCopy.LEASE_TERM_INVALID)
+    }
+
+    @Test
+    fun `AC3 - the sale floor is 1M FCFA`() {
+        assertEquals(1_000_000L, OnboardingRules.MIN_SALE_PRICE)
+    }
+
+    @Test
+    fun `AC1 - transaction labels are Location and Vente`() {
+        assertEquals("Location", OnboardingCopy.transactionLabel(ListingType.RENTAL))
+        assertEquals("Vente", OnboardingCopy.transactionLabel(ListingType.SALE))
     }
 }
