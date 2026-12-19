@@ -1569,6 +1569,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `visit.html`, `mandate.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#756) | **Confirming a requested visit from the visit page lands on the visit's mandate page with its success flash.** On `visit.html`'s REQUESTED panel, « Confirmer » still posts the same visit, slot and type; on success it no longer stays on the visit page: production redirects `/visits/{id}/schedule` (not `from=home`) to `/mandates/{mandateId}` with the mandate page's existing top outcome flash (`MandateController.VISIT_OUTCOME`), and this prototype redirects to `mandate.html?id=<mandateId>&visitConfirmed=<visitId>`. The mandate page renders the flash in its existing `[data-mandate-flash]` alert (`alert--success`, `role="status"`, `tabindex="-1"`, focused, success icon) — *Visite confirmée : le client a reçu date, adresse et code par e-mail.* (69 characters, 13 words, two lines at 390 px, one line from 768 px) — for an on-site and a video visit alike, and consumes the `visitConfirmed` switch on render (`history.replaceState`), so a reload shows no flash. The video call reminder (« À l'heure prévue, appelez le client en vidéo sur WhatsApp depuis le bien. ») stays on the visit page's CONFIRMED panel rather than crowding the flash; the card in *Suivi des correspondances* reads *Visite vidéo*. A cold review URL seeds the confirmation at the requested slot when the visit is still requested; a flow click keeps the agent's chosen slot and type. Failed confirmations (invalid or unavailable slot, missing WhatsApp, changed visit, server failure) still return to `/visits/{id}` with the existing warning/error flash; the home page's inline `from=home` confirmation, every other visit action and flash, and the mandate page's `?visit=` plan-visit flash, warning and error flashes are unchanged. No new component, variant, token, CSS or template change: production renders the existing outcome flash server-side, so the flow works without JavaScript. |
 | `visit.html`, `offer/{show,received}.html`, `index.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `README.md` (#765) | **The visit, offer and received-offer pages' top back link returns to the page the agent came from, and keeps it while acting.** The origin travels as an encoded same-origin `back` path (the convention of `listing.html` and `agent.html`): every entry link from the Espace agent home (*Visites* cards → `index.html#visits-title`; *Offres* Reçues and Envoyées cards → `index.html#home-offers-title`) and from the mandate page (visit fragments and offer lines → `#matches-title` / `#proposals-title`; proposal received-offer cards and *Ouvrir et transmettre*, under-offer links, the closed listing's *Offres reçues* list → `#proposals-title` / `#offers-title`; closed-deal offer links) carries it. On the three pages a valid origin sets the short label — « ← Accueil » for the home, « ← Mandat » for a mandate on the visit and offer pages, « ← Offres reçues » for a mandate on the received-offer page — and its destination; an absent, invalid, hand-edited or off-site value (scheme, `//host`, backslash, other page) falls back to the page's default (visit: « ← Accueil » to `/#visits-title`; offer: « ← Mandat » to the offer's mandate; received: « ← Offres reçues » to the listing's mandate; unknown/locked offer: the #754 fallback). In-page confirmations, POST outcomes and error re-renders keep the origin on all three pages; #756's confirmed visit landing on the mandate and a draft deletion returning to the mandate are unchanged, as are the lower-page buttons and alert links. No new component, variant, token or CSS. |
 | `offer/received.html`, `assets/js/partner-central.js`, `README.md` (#779) | **An ended listing mandate's received offer opens read-only, never unavailable.** On a `CLOSED` listing mandate or a `CANCELLED` one approved before cancellation (`approvedAt` set), the received-offer page is consult-only: no *Transmettre au propriétaire* action even for a `WITH_AGENT` offer, while the offer's number, type and status tag, parties, terms, documents, *L'annonce* and the owner's answer/dates stay readable; the top back link keeps #765's origin (mandate's *Suivi des correspondances* / closed listing's *Offres reçues* / home's *Offres*). The active (`APPROVED` / `UNDER_OFFER`) page keeps its copy and action unchanged. Another mandate's offer, a `CANCELLED` mandate never signed, a search mandate, an unknown offer or a failed read keep the existing denied / unknown / unavailable views. Each ended state's panel and live-step facts are reworded in the past/neutral, distinct per state (no shared notice): `to-send`/`to-send-own`/`with-agent` -> tag *Non transmise* (`neutral`), *Offre non transmise*, *Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire.*; `with-owner`/`with-owner-sale` -> tag *Transmise* (`info`), *Offre transmise*, *Le mandat s'est terminé avant la réponse de votre propriétaire.*, deadline row *Échéance de réponse* (date kept); `expired` -> *Votre propriétaire n'a pas répondu avant la fin du délai.*; `approved` -> *Offre acceptée*, *Le mandat s'est terminé après l'acceptation du propriétaire.*, link *Voir l'annonce* (was *Voir l'annonce sous offre*); `refused` -> *Refus du propriétaire* (relayed *Refus relayé*), *L'agent de l'acheteur a été prévenu de ce refus.*; `closed-by-acceptance` -> *Offre fermée*, *Votre propriétaire avait accepté une autre offre : cette offre a été fermée par cette acceptation.*; `closed` / `closed-sale` keep their already-past *Location conclue* / *Vente conclue* and *Le mandat d'annonce a été clôturé le … et l'annonce retirée du marché.*; `sans-suite` -> *L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé.* Sale states say *vendeur*. Fixtures: 321 (closed LISTING · SALE mandate) and offer 8052 (own-inventory sale, closed at 230M) carry the `closed-sale` and own-inventory states; 319's 8050/8051 and 314's 8007 carry the cancelled/closed rental states. Review switches (prototype only): `?mandate=<id>` opens the page under another mandate (denied: another mandate's offer, `320` cancelled before approval); `?listing=unavailable` renders *L'annonce*'s unavailable sentence. Fixes the received page's SVG state icons (the `hidden` attribute plus the existing close icon for error panels) and the missing transit-date fallback that crashed the active `?state=approved` sample. No new component, variant, token, CSS or DTO. |
+| `agent.html`, `agent-own.html`, `assets/css/agent.css`, `assets/js/agent.js`, `README.md` (#803) | **The agent profile's WhatsApp action and section headings.** The profile header's WhatsApp action reads exactly « WhatsApp » (WhatsApp icon kept, `https://wa.me/<digits>`, `target="_blank" rel="noopener"`, still absent without a WhatsApp number). It sits in the identity column (column 2, beside the avatar), below the sector chips: full width of that column on mobile (below 640 px) and left-aligned at its natural width from 640 px; the avatar column stays as is. Long names, meta and wrapping sector chips stay above it in the same column (`minmax(0, 1fr)`; sector chips and « Membre depuis » wrap anywhere), and the action follows them without overlapping or truncating them; the page does not scroll sideways at 320, 390, 639, 640, 641, 768 and 1440 px. Both profile section headings are fixed French copy: **Performance** (peer and own profile, including its unavailable state) and **Annonces** (listings present or unavailable; the section stays absent when the read succeeded with no listings). `.agent-listings` no longer sets `margin: 0` (which suppressed the section rhythm): it takes `margin-top: var(--space-3)` (12 px) like `.section > * + *`, so the « Annonces » heading has a 12 px gap before the first listing card on both profile pages at every width, while the pager keeps its 12 px gap. `agent-own.html` follows production's same template: it now shows the WhatsApp action (own synthetic number) and an « Annonces » section (own verified listing 706, `status-tag--warning` *Vérifiée*, linking to `listing.html?id=706&back=agent-own.html`). The standalone `performance.html` and the account-menu *Ma performance* entry are unchanged. Review switches: `?listings=unavailable` shows the production failed-read alert *Annonces indisponibles pour le moment. Réessayez plus tard.* under « Annonces » (with or without listings); `?id=1003` is a synthetic long-name / many-sector fixture for the hero wrapping. No new component, variant or token: the shipped `.btn.btn--primary`, the existing `.agent-hero` grid, the `.alert.alert--warning` and the Listing card are reused. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2614,6 +2615,110 @@ true on a closed mandate. Fixtures 321 and 8052 are synthetic (PRIV-19), closed 
 the home's active or 7-day *Terminés* groups; the prototype's *L'annonce* facts remain the existing static sample
 (unchanged), with the unavailable sentence shown by `?listing=unavailable`. No production template, controller,
 DTO, server rule or migration is changed by this prototype note.
+
+## To review #803 — the agent profile's WhatsApp action and section headings
+
+The agent profile (`agent.html`, and `agent-own.html` for the signed-in agent's own profile) changes three things and
+nothing else: the header's WhatsApp action reads « WhatsApp » and sits in the identity column (column 2, beside the
+avatar), below the sector chips — full width of that column on mobile, left-aligned at its natural width from 640 px;
+the performance heading reads « Performance » for a peer and for oneself (its unavailable state included); and the
+listings heading reads « Annonces » (listings present or unavailable; the section stays absent after an empty
+successful read), now with a 12 px gap between the heading and the first listing card (`--space-3`, the section
+rhythm). One URL per state:
+
+| URL | State |
+|---|---|
+| `agent.html` / `agent.html?id=1001` | Default peer (Clarisse Mbarga, WhatsApp number): label exactly « WhatsApp » with its icon, `href="https://wa.me/237699123456"`, `target="_blank" rel="noopener"`; the action is the identity column's last row, under the sectors: full width of that column below 640 px (491.1 × 46 px at x 115.9–607.1 at 639, 267 × 46 px at x 103.5–370.5 at 390, 204 × 46 px at x 100–304 at 320) and left-aligned at its natural width from 640 px (165.8 × 46 px at x 452–617.8 at 1440, 122.4–288.2 at 768, 116–281.8 at 640 and 641); « Performance » and « Annonces » headings with a 12 px gap before the first card; three listing cards and the pager 12 px under the list. |
+| `agent.html?id=1002` | Peer with no WhatsApp number and no listings: no WhatsApp action; « Performance »; no « Annonces » section (empty, read succeeded). |
+| `agent.html?id=1003` | #803's synthetic long-content peer (`Jean-Baptiste Fotso Mballa Nkoulou`, *Agent immobilier · Yaoundé*, seven wrapping sector chips, WhatsApp number): the name, meta, since line and chips wrap in the identity column; the action follows the last sector row at the identity column's left edge, full width below 640 px and natural width from 640 px (165.8 × 46 px at y 399.3 after sectors bottom 387.3 at 1440; 165.8 × 46 at y 346.3 after 334.3 at 768; 165.8 × 46 at 641 and 640; 491.1 × 46 at x 115.9–607.1 at 639; 267 × 46 at y 404.2 after 392.2 at 390; 204 × 46 at y 490.4 after 478.4 at 320), never overlaps or truncates them; no horizontal scroll at 320/390/639/640/641/768/1440. |
+| `agent.html?id=1001&listings=unavailable` | Failed listings read: « Annonces » kept and the production warning alert *Annonces indisponibles pour le moment. Réessayez plus tard.* in place of the cards and pager; performance and hero intact. |
+| `agent.html?id=1002&listings=unavailable` | No listings and a failed read: the same alert under « Annonces » (no WhatsApp action). |
+| `agent.html?id=999` | Unknown agent: the *Agent introuvable* panel unchanged. |
+| `agent.html?period=all`, `?state=inactive-type`, `?state=no-activity`, `?state=unavailable` | The performance states with their heading « Performance » (including the unavailable warning); the rest of the profile unchanged. |
+| `agent-own.html`, `agent-own.html?period=all` | Signed-in agent's own profile, the same template as production renders: WhatsApp action in the identity column below the sectors — full width on mobile, left-aligned at its natural width from 640 px (synthetic own number `237699000111`; 165.8 × 46 px at 1440, 204 × 46 at 320), heading « Performance » on both periods, and an « Annonces » section with a 12 px gap before its card, own verified listing 706 (*Villa, Bonamoussadi*, 4 chambres · 300 m², 180M FCFA, *Vérifiée*) linking to `listing.html?id=706&back=agent-own.html`; back link and *À propos* unchanged. |
+| `performance.html` | Standalone *Ma performance* page unchanged: `h1` « Ma performance », period links and cards as before. |
+| Account menu (open on `agent.html`, `agent-own.html`, `performance.html`) | The entry still reads « Ma performance » (AC5). |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) maps onboarding only and fixes the audience: field agents on Android phones, at ease with
+WhatsApp, short French sentences, whose core fear is being bypassed. The flow this story serves: a signed-in agent
+opens another agent's profile from one of that agent's listings (or their own profile from the account menu), reads
+the identity, taps WhatsApp to reach the agent (wa.me opens in a new tab), then reads *Performance*, *Annonces* and
+*À propos*. The risk points this story removes: the long label *Contacter sur WhatsApp* reading like ad copy and the action
+sitting outside the identity column; the action competing for width with long names and wrapping sector chips, or
+truncating them; the same performance section reading *Ma performance* on one's own profile and *Performance* on a
+peer's, and *Ses annonces* everywhere, so the same block appears to be two different things; the « Annonces » heading
+sitting flush against the first listing card (no gap); and the own-profile sample disagreeing with production by
+showing neither the WhatsApp action nor the listings section. The map owner
+should record this profile-heading / contact extension from this note.
+
+States (UX-2): default peer with WhatsApp and listings (1001); peer with no WhatsApp number and no listings (1002);
+long name, meta and wrapping sector chips (1003); listings present, unavailable with data and without
+(`?listings=unavailable`) and empty/hidden (1002); performance last-12-months (default), all-time (`?period=all`),
+inactive-type (`?state=inactive-type`), no-activity (`?state=no-activity`) and unavailable (`?state=unavailable`), all
+under the heading « Performance »; own profile in both periods with the WhatsApp action and the « Annonces » section;
+unknown/missing agent (999, *Agent introuvable*) unchanged; loading does not apply (server-rendered); denied/error
+states unchanged. Narrow: 320, 390, 639, 640, 641, 768 and 1440 px — the identity-column action is full width below
+640 px and left-aligned at its natural width from 640 px, and the « Annonces » heading-to-first-card gap is 12 px at
+every width — plus 360 and 480 px checked on the long-content fixture; no horizontal scroll
+(`scrollWidth == clientWidth`) and the action never overlaps the name, meta, since line or sectors. No-JavaScript:
+both pages were rendered with JavaScript disabled at all seven widths — the static markup carries the « WhatsApp »
+label, its link, the identity-column action, the 12 px « Annonces » gap and the heading and listing states, and the
+layout is identical (the `?id=`, `?state=`, `?period=` and `?listings=` switches are prototype-only; production
+renders those states server-side).
+
+Critique (UX-4). Rendered with Playwright Chromium (headless shell) at 390×844, 768×1024 and 1440×900, plus
+320×720 and the 639/640/641/360/480 px edge widths, with the real Lora 700 and Montserrat 400/600 fonts served
+locally (`document.fonts` reports all three loaded): 14 URLs × 7 widths (1440, 768, 641, 640, 639, 390, 320) with
+script, and the no-JavaScript context on `agent.html` and `agent-own.html` at the same seven widths. Measured on the
+default page: the contact box sits in the identity column below the sectors, 46 px tall (44 px target kept), and is
+left-aligned with the name at its natural width from 640 px — 165.8 × 46 px at 1440 (x 452–617.8; identity column
+452–1072; avatar 368–440; sectors bottom 272.3, action y 284.3), 165.8 × 46 at 768 (x 122.4–288.2; sectors bottom
+263.5, y 275.5), 165.8 × 46 at 641 and 640 (x 116–281.8, y 273.3 after sectors 261.3) — and full width of the
+identity column below 640 px: 491.1 × 46 at 639 (x 115.9–607.1), 267 × 46 at 390 (x 103.5–370.5, y 340.4 after
+sectors 328.4), 204 × 46 at 320 (x 100–304, y 340.4 after sectors 328.4). The long-content fixture 1003 grows the
+column (sectors wrapping to 60.8–129.6 px) and the action follows the last sector row: 165.8 × 46 at y 399.3 after
+sectors bottom 387.3 at 1440, 165.8 × 46 at y 346.3 after 334.3 at 768, 165.8 × 46 at 641 and 640, 491.1 × 46 at 639,
+267 × 46 at y 404.2 after 392.2 at 390, 204 × 46 at y 490.4 after 478.4 at 320. The « Annonces » heading-to-first-card
+gap measures 12 px (`--space-3`) at every width on `agent.html` and `agent-own.html`; the unavailable alert sits
+12 px under the heading in place of the list, and the pager 12 px under the last card (before #803 the
+`.agent-listings { margin: 0 }` override suppressed the `.section > * + *` rhythm and the first card sat flush
+against the heading). On every profile URL and width the action stays inside the identity column (x equal to the
+heading's left edge), below the sectors, covering neither the avatar nor the name/heading/meta/since/sectors, is not
+clipped, and `scrollWidth == clientWidth` with no console or page error; the no-JavaScript render gives the same
+boxes and 12 px gaps. `impeccable detect` on the rendered pages at 390/768/1440 returns only the standing project
+findings: white on `--primary` at 4.1:1 (the brand token DESIGN.md documents, no silent fix) and Montserrat as the
+primary face (DESIGN.md's brand face); `?id=1002` shows only the Montserrat finding. Static `impeccable detect` on
+`agent.html`, `agent-own.html` and `agent.css` returns only pre-existing categories (white-on-primary, the src-less
+agent-photo placeholder, cramped `.review__item` / `.listing-facts` insets, Montserrat) and the pre-existing
+*organisées.* straggler in the unchanged biography at 390 px — none introduced by this story. Walked as Sam (real
+anchor with the visible text « WhatsApp » and a decorative `aria-hidden` icon, DOM order after the identity, 46 px
+target, the global focus ring, h1→h2 order unchanged), Casey (phone: full-width action in the thumb zone; desktop:
+compact pill aligned with the name), Riley (long names/chips, no number, empty and failed listings reads: no
+overlap, no truncation, no sideways scroll at every width, 12 px heading gap everywhere) and Jordan (the one-word
+label with the WhatsApp icon is recognisable at a glance; the headings are the short French nouns). Left standing:
+the brand contrast and font findings above; the unchanged `performance.html` keeps its pre-existing two-card
+horizontal overflow at 639–641 px (outside this story, not edited). No new component, variant, token or CSS file:
+the shipped `.btn.btn--primary`, `.agent-hero` grid, `.alert.alert--warning` and `.listing-card` are reused; the only
+CSS touched is `agent.css` (the action's identity-column row with its 640 px width/alignment switch, the
+`.agent-listings` top margin and the chip/since wrap guard).
+
+Assumptions. The WhatsApp action sits in the identity column (column 2) row 5 at every width, below the sectors. The
+**640 px** threshold (the app's content breakpoint) switches only its width and alignment: below 640 px it stretches
+to the full width of the identity column; from 640 px it is left-aligned with the name at its natural width
+(165.8 px). The avatar column stays as is. The « Annonces » gap is `--space-3` (12 px), set as
+`.agent-listings { margin: var(--space-3) 0 0 }` in `agent.css`, restoring the section's `> * + *` rhythm that the old
+`margin: 0` suppressed without touching any other section; the unavailable alert keeps its own 12 px section gap and
+the pager its 12 px top margin. The own-profile sample now includes the WhatsApp action and an « Annonces » section
+because production renders the same template for one's own profile — the own listing sample is 706 (all statuses are
+visible to the agent itself on `GET /v1/listings?agent-id=<own>`), with a synthetic own number and a
+`status-tag--warning` *Vérifiée* tag. The listings-unavailable state reuses production's existing warning alert
+markup (sentence only, no icon added: the story does not redesign the unavailable state); `?listings=unavailable` and
+fixture 1003 are review switches / synthetic data (PRIV-19). The standalone *Ma performance* page and the account-menu
+entry were not edited. For the implementation (outside this prototype tree): the production template/CSS KDoc and
+comments and the *Where* bullet of `docs/references/design/components.md` (Listing card, still quoting *Ses annonces*)
+are updated in the same change (DOC-3), and production `agent.css` carries the same `.agent-listings` top-margin fix so
+the heading gap is ported.
 
 ## Out of scope, never promised here
 

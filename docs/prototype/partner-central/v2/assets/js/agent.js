@@ -2,7 +2,8 @@
  * Ndopify Partner Central — another agent's profile (static prototype): agent.html.
  * Loaded after partner-central.js (which only initialises the account menu here).
  * PROTOTYPE: the fixtures stand in for GET /v1/agents/{id} and the agent's published listings; ?id= picks one,
- * ?back= points the back link at the listing the agent came from. Server calls are simulated.
+ * ?back= points the back link at the listing the agent came from, ?listings=unavailable shows the failed-read
+ * alert with the « Annonces » heading (production renders that state server-side). Server calls are simulated.
  */
 (function () {
     "use strict";
@@ -56,6 +57,17 @@
             agentType: "REAL_ESTATE_AGENT", city: "Yaoundé",
             neighborhoods: ["Bastos", "Biyem-Assi"],
             joinedAt: "2024-09-02", whatsappNumber: null, biography: "",
+            listings: []
+        },
+        // PROTOTYPE (#803): a long name, meta and many wrapping sector chips, with a WhatsApp number, to check the
+        // hero (identity left, action right; own right-aligned row on phones) at 320, 390, 768 and 1440 px.
+        "1003": {
+            firstName: "Jean-Baptiste", lastName: "Fotso Mballa Nkoulou", verified: true,
+            agentType: "REAL_ESTATE_AGENT", city: "Yaoundé",
+            neighborhoods: ["Bastos", "Biyem-Assi", "Mendong", "Nkolbisson", "Emana", "Odza", "Mvog-Betsi"],
+            joinedAt: "2021-11-08", whatsappNumber: "+237690123987",
+            biography: "Agent immobilier à Yaoundé, je connais Bastos, Biyem-Assi et Mendong rue par rue. " +
+                "J'accompagne les familles et les investisseurs de la recherche à la signature du bail.",
             listings: []
         }
     };
@@ -321,9 +333,14 @@
         var pager = $("[data-agent-pagination]");
         if (!section || !list || !pager) return 1;
         var listings = agent.listings || [];
-        section.hidden = listings.length === 0;
+        // PROTOTYPE: production renders its listingsUnavailable alert server-side when the read failed; the empty
+        // result after a successful read keeps the section absent.
+        var unavailable = new URLSearchParams(window.location.search).get("listings") === "unavailable";
+        section.hidden = listings.length === 0 && !unavailable;
+        show("[data-agent-listings-unavailable]", unavailable);
+        list.hidden = unavailable;
         list.textContent = "";
-        if (!listings.length) {
+        if (unavailable || !listings.length) {
             pager.hidden = true;
             return 1;
         }
