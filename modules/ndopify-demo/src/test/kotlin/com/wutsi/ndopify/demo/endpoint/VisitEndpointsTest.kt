@@ -119,6 +119,11 @@ class VisitEndpointsTest : DemoTest() {
                 listOf("/v1/visits?agent-id=$agentId", "/v1/visits", "/v1/visits?mandate-id=3003").forEach { path ->
                     assertEquals(SearchVisitResponse(), get(path, own, SearchVisitResponse::class.java).body, "$persona $path")
                 }
+                assertEquals(
+                    SearchCoBrokerageVisitResponse(),
+                    get("/v1/visits/co-brokerage", own, SearchCoBrokerageVisitResponse::class.java).body,
+                    persona,
+                )
             }
 
         assertEquals(401, get("/v1/visits/8001", null, String::class.java).statusCode.value())

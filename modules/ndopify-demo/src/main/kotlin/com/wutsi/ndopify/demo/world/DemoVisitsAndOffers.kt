@@ -10,6 +10,8 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.visit.dto.VisitType
 import org.springframework.stereotype.Component
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -47,6 +49,10 @@ class DemoVisitsAndOffers(
         private const val ADVANCE_RENT = 3
         private const val SECURITY_DEPOSIT = 2
 
+        // VisitPolicyProperties.checkInAfter and expireAfter, the server's defaults
+        private val CHECK_IN_AFTER: Duration = Duration.ofHours(4)
+        private val EXPIRE_AFTER: Duration = Duration.ofHours(48)
+
         // OfferService's number: OFF-<year>-<6 digits>
         private const val NUMBER_FORMAT = "OFF-%d-%06d"
         private const val OFFER_SEQUENCE = 1
@@ -65,6 +71,20 @@ class DemoVisitsAndOffers(
     fun visit(id: Long): Visit? = visits.firstOrNull { it.id == id }
 
     fun offer(id: Long): Offer? = offers.firstOrNull { it.id == id }
+
+    /**
+     * Whether [visit] counts as upcoming at [now], as the server's `VisitRepository.countUpcomingByMandateIds` counts it
+     * for a mandate's activity: a REQUESTED one not yet expired, a CONFIRMED one not past its check-in window, and a
+     * CHECKED_IN one.
+     */
+    fun isUpcoming(visit: Visit, now: Instant): Boolean =
+        when (visit.status) {
+            VisitStatus.REQUESTED ->
+                visit.createdAt.toInstant().isAfter(now.minus(EXPIRE_AFTER)) || visit.requestedAt.toInstant().isAfter(now)
+            VisitStatus.CONFIRMED -> visit.scheduledAt?.toInstant()?.let { !it.isBefore(now.minus(CHECK_IN_AFTER)) } == true
+            VisitStatus.CHECKED_IN -> true
+            else -> false
+        }
 
     fun summary(visit: Visit): VisitSummary = VisitSummary(
         id = visit.id,

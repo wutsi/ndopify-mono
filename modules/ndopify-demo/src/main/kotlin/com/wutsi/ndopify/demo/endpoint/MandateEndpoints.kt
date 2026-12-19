@@ -2,6 +2,7 @@ package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.demo.world.DemoListings
 import com.wutsi.ndopify.demo.world.DemoMandates
+import com.wutsi.ndopify.demo.world.DemoVisitsAndOffers
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.Clock
 
 /**
  * The mandate reads of Partner Central's home (*Mandats proposés*, *Mes mandats*) and mandate page, for the signed-in
@@ -38,7 +40,9 @@ import org.springframework.web.bind.annotation.RestController
  * the access check), and, with the documents, its agent's only: the agent it is only offered to gets a `403`, as on
  * the server. The stats are one per mandate asked that the persona may read (unknown or foreign ids are left out),
  * counting its matches as the server's `MandateStatsService` does: `properties` the matched pool (its
- * `MATCHED_STATUSES`), `interested` the ACCEPTED ones; the visits and offers stay zero. A LISTING mandate the world gives no owner check or share answers the server's state without one: a
+ * `MATCHED_STATUSES`), `interested` the ACCEPTED ones, `upcomingVisits` the open visits still in their window
+ * ([DemoVisitsAndOffers.isUpcoming]) and `offers` every offer of the mandate; the world has no completed visit. A LISTING
+ * mandate the world gives no owner check or share answers the server's state without one: a
  * `PENDING` check (no document read yet) and the default share.
  */
 @RestController
@@ -47,6 +51,8 @@ class MandateEndpoints(
     private val access: MandateAccess,
     private val world: DemoMandates,
     private val listings: DemoListings,
+    private val visitsAndOffers: DemoVisitsAndOffers,
+    private val clock: Clock,
 ) {
     companion object {
         private val ENDED = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
@@ -106,10 +112,13 @@ class MandateEndpoints(
 
     private fun stats(mandateId: Long): MandateStats {
         val matches = listings.matches.filter { it.mandateId == mandateId }
+        val now = clock.instant()
         return MandateStats(
             mandateId = mandateId,
             properties = matches.count { it.status in MATCHED_STATUSES },
             interested = matches.count { it.status == MatchStatus.ACCEPTED },
+            upcomingVisits = visitsAndOffers.visits.count { it.mandateId == mandateId && visitsAndOffers.isUpcoming(it, now) },
+            offers = visitsAndOffers.offers.count { it.mandateId == mandateId },
         )
     }
 

@@ -156,4 +156,24 @@ class DemoVisitsAndOffersTest {
         assertEquals(offer.customerName, offerSummary.customerName)
         assertNull(offerSummary.buyerSignedAt)
     }
+
+    @Test
+    fun `a visit is upcoming as the server counts it`() {
+        val world = world("2026-12-18T22:30:00Z")
+        val visit = world.visits.single()
+        val slot = visit.scheduledAt!!.toInstant()
+
+        assertTrue(world.isUpcoming(visit, slot.minus(Duration.ofDays(1))), "confirmed, ahead")
+        assertTrue(world.isUpcoming(visit, slot.plus(Duration.ofHours(4))), "confirmed, at the window's end")
+        assertTrue(!world.isUpcoming(visit, slot.plus(Duration.ofHours(5))), "confirmed, past its window")
+
+        val requested = visit.copy(status = VisitStatus.REQUESTED, scheduledAt = null)
+        val created = requested.createdAt.toInstant()
+        assertTrue(world.isUpcoming(requested, created.plus(Duration.ofHours(47))), "requested, young")
+        assertTrue(world.isUpcoming(requested, slot.minus(Duration.ofHours(1))), "requested, its slot ahead")
+        assertTrue(!world.isUpcoming(requested, slot.plus(Duration.ofHours(1))), "requested, expired")
+
+        assertTrue(world.isUpcoming(visit.copy(status = VisitStatus.CHECKED_IN), slot.plus(Duration.ofDays(9))))
+        assertTrue(!world.isUpcoming(visit.copy(status = VisitStatus.COMPLETED), slot))
+    }
 }

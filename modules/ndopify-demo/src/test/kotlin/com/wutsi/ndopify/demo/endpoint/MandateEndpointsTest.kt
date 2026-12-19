@@ -86,13 +86,22 @@ class MandateEndpointsTest : DemoTest() {
     }
 
     @Test
-    fun `AC1 - the search's activity`() {
+    fun `AC1 - the search's activity counts the visit and the draft`() {
         val token = signIn(Personas.BUSY_AGENT)
 
-        // MandateStatsService: the matched pool is ACTIVE, PROPOSED, ACCEPTED and EXPIRED; the interested ACCEPTED
-        val stats = get("/v1/mandates/stats?mandate-id=3003&mandate-id=3004", token, SearchMandateStatsResponse::class.java)
+        // MandateStatsService: the matched pool is ACTIVE, PROPOSED, ACCEPTED and EXPIRED; the interested ACCEPTED;
+        // the upcoming visits the open ones still in their window; the offers every offer of the mandate
+        val stats = get(
+            "/v1/mandates/stats?mandate-id=3002&mandate-id=3003&mandate-id=3004",
+            token,
+            SearchMandateStatsResponse::class.java,
+        )
         assertEquals(
-            listOf(MandateStats(mandateId = 3003, properties = 4, interested = 1), MandateStats(mandateId = 3004)),
+            listOf(
+                MandateStats(mandateId = 3002),
+                MandateStats(mandateId = 3003, properties = 4, interested = 1, upcomingVisits = 1, offers = 1),
+                MandateStats(mandateId = 3004),
+            ),
             stats.body!!.stats,
         )
     }

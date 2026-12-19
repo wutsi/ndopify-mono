@@ -23,9 +23,10 @@ import org.springframework.web.bind.annotation.RestController
  *
  * The search is the persona's own, then filtered on what Partner Central sends: `mandate-id`, `match-id`,
  * `listing-id`, `status`, `offset` and `limit`, newest first. `ended-from` is accepted and not applied: it only narrows
- * the EXPIRED and COMPLETED visits (as the DTO says), and the world holds none. The co-brokerage visits, those other agents organize on the persona's listings, are none
- * in the world: an empty list, after the server's checks of a `listing-id` (`400 HTTP_INVALID_PARAMETER` for a blank or
- * non-positive one, then `404 LISTING_NOT_FOUND`, then `403 VISIT_ACCESS_DENIED`).
+ * the EXPIRED and COMPLETED visits (as the DTO says), and the world holds none. The co-brokerage visits, those other
+ * agents organize on the persona's listings, are none in the world: an empty list, after the server's checks of a
+ * `listing-id` (`400 HTTP_INVALID_PARAMETER` for a blank or non-positive one, then `404 LISTING_NOT_FOUND`, then
+ * `403 VISIT_ACCESS_DENIED`).
  *
  * The cancel Partner Central offers is the mandate's agent's only and answers an empty `200` that changes nothing: the
  * server's `409`s are not copied, since the world never moves. Every other visit action answers `501`.
