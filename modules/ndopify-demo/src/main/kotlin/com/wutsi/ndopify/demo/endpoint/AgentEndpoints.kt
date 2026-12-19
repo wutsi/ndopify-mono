@@ -2,6 +2,8 @@ package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
+import com.wutsi.ndopify.agent.dto.CreateAgentRequest
+import com.wutsi.ndopify.agent.dto.CreateAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
@@ -21,6 +23,10 @@ import org.springframework.web.bind.annotation.RestController
  * only: another persona's id is a `404`. The one exception is the agent held as data ([DemoListings.otherAgent]),
  * whose profile any persona reads, as the server answers any agent: his listings' cards and pages show it. A write
  * answers what the server answers on success and changes nothing.
+ *
+ * The creation (`POST /v1/agents`) is Partner Central's *Rejoindre Ndopify*, public on the server, so any caller: it
+ * always succeeds under [CREATED_AGENT_ID] and keeps nothing; the server's refusals (an existing account, an invalid
+ * Mobile Money number) are not simulated. The request holds a visitor's contact, so it is never logged.
  */
 @RestController
 @RequestMapping("/v1/agents")
@@ -28,6 +34,14 @@ class AgentEndpoints(
     private val current: CurrentPersona,
     private val listings: DemoListings,
 ) {
+    companion object {
+        /** The id every creation answers: no agent of the world has it, since nothing is kept. */
+        const val CREATED_AGENT_ID = 1999L
+    }
+
+    @PostMapping
+    fun create(@RequestBody request: CreateAgentRequest): CreateAgentResponse = CreateAgentResponse(agentId = CREATED_AGENT_ID)
+
     @GetMapping("/me")
     fun me(): GetAgentResponse = GetAgentResponse(agent = current.agent())
 

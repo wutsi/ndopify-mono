@@ -5,6 +5,8 @@ import com.wutsi.ndopify.demo.world.DemoMandates
 import com.wutsi.ndopify.demo.world.DemoVisitsAndOffers
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
+import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
@@ -23,6 +25,8 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.time.Clock
@@ -44,6 +48,14 @@ import java.time.Clock
  * ([DemoVisitsAndOffers.isUpcoming]) and `offers` every offer of the mandate; the world has no completed visit. A LISTING
  * mandate the world gives no owner check or share answers the server's state without one: a
  * `PENDING` check (no document read yet) and the default share.
+ *
+ * The creation (`POST /v1/mandates`) is the public forms': the listing's "Contacter l'agent" and Partner Central's
+ * *Trouver un bien* and *Proposer un bien*, public on the server, so any caller, signed in or not. It always answers
+ * what the server answers a first-time visitor: a mandate waiting for its e-mail confirmation
+ * (`confirmationRequired`, the server's [CONFIRMATION_TTL_HOURS] window, the address masked as the server's
+ * `EmailAddress.mask` does), under [CREATED_MANDATE_ID]. Nothing is kept and nothing beyond Spring's binding is
+ * checked: the forms validate on the web side, and the server's rules (an existing customer, the daily cap) are not
+ * simulated. The request holds a visitor's contact, so it is never logged.
  */
 @RestController
 @RequestMapping("/v1/mandates")
@@ -55,6 +67,14 @@ class MandateEndpoints(
     private val clock: Clock,
 ) {
     companion object {
+        /** The id every creation answers: no mandate of the world has it, since nothing is kept. */
+        const val CREATED_MANDATE_ID = 3999L
+
+        /** The server's `ndopify.mandate.confirmation.ttl-hours` default. */
+        const val CONFIRMATION_TTL_HOURS = 72
+
+        private const val MASK = "•••"
+
         private val ENDED = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
 
         // MandateStatsService.MATCHED_STATUSES
@@ -78,6 +98,15 @@ class MandateEndpoints(
             .take(request.limit)
         return SearchMandateResponse(mandates = mandates.map { world.summary(it) })
     }
+
+    @PostMapping
+    fun create(@RequestBody request: CreateMandateRequest): CreateMandateResponse =
+        CreateMandateResponse(
+            mandateId = CREATED_MANDATE_ID,
+            confirmationRequired = true,
+            confirmationTtlHours = CONFIRMATION_TTL_HOURS,
+            maskedEmail = mask(request.email),
+        )
 
     @GetMapping("/stats")
     fun stats(@ModelAttribute request: SearchMandateStatsRequest): SearchMandateStatsResponse =
@@ -120,6 +149,18 @@ class MandateEndpoints(
             upcomingVisits = visitsAndOffers.visits.count { it.mandateId == mandateId && visitsAndOffers.isUpcoming(it, now) },
             offers = visitsAndOffers.offers.count { it.mandateId == mandateId },
         )
+    }
+
+    /**
+     * The server's `EmailAddress.mask`, copied: the normalized address's first characters, at most two and half the
+     * local part's so that a short one is never shown whole, then [MASK] and the domain.
+     */
+    private fun mask(email: String): String {
+        val normalized = email.trim().lowercase()
+        val at = normalized.lastIndexOf('@')
+        if (at < 0) return MASK
+        val local = normalized.substring(0, at)
+        return local.take((local.length / 2).coerceAtMost(2)) + MASK + normalized.substring(at)
     }
 
     private fun listing(mandate: Mandate): Mandate {

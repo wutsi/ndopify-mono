@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.demo.endpoint
 
+import com.wutsi.ndopify.agent.dto.CreateAgentRequest
+import com.wutsi.ndopify.agent.dto.CreateAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
@@ -114,5 +116,27 @@ class AgentEndpointsTest : DemoTest() {
         listOf("/v1/mandates", "/v1/offers/home?agent-id=1003", "/v1/offers/9002").forEach { path ->
             assertEquals(403, get(path, token, ErrorResponse::class.java).statusCode.value(), path)
         }
+    }
+
+    @Test
+    fun `AC8 - the join wizard's agent is answered`() {
+        val request = CreateAgentRequest(
+            firstName = "Nouvel",
+            lastName = "Agent (démo)",
+            email = "nouvel.agent@demo.invalid",
+            whatsappNumber = "+237699000009",
+            mobileMoneyNumber = "+237699000009",
+        )
+
+        val response = post("/v1/agents", null, request, CreateAgentResponse::class.java)
+
+        assertEquals(200, response.statusCode.value())
+        assertEquals(CreateAgentResponse(agentId = AgentEndpoints.CREATED_AGENT_ID), response.body)
+
+        // Nothing is kept: the answer's id is no persona's agent
+        val token = signIn(Personas.BUSY_AGENT)
+        val created = get("/v1/agents/${AgentEndpoints.CREATED_AGENT_ID}", token, ErrorResponse::class.java)
+        assertEquals(404, created.statusCode.value())
+        assertEquals(ErrorCode.AGENT_NOT_FOUND, created.body!!.error.code)
     }
 }
