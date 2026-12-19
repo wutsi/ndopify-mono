@@ -106,24 +106,53 @@ class DirectUploadService(
     )
 
     /**
-     * Checks a file posted as multipart before it's stored and returns its MIME type, detected from its bytes. Errors,
-     * in order, all 400 `HTTP_INVALID_PARAMETER` (`file`): more than [MAX_BYTES]; bytes that aren't JPEG/PNG/WEBP; an
-     * image over [ImagePixelLimit.maxPixels]. The pixels are read from the header, never decoded.
+     * Checks image [bytes] whose declared size is [declaredSize] (defaults to the array's size) and returns the MIME
+     * type detected from its bytes. Errors, in order, all 400 `HTTP_INVALID_PARAMETER` (`file`): more than
+     * [MAX_BYTES]; bytes that aren't JPEG/PNG/WEBP; an image over [ImagePixelLimit.maxPixels]. The pixels are read
+     * from the header, never decoded.
+     */
+    fun check(bytes: ByteArray, declaredSize: Long = bytes.size.toLong()): String =
+        checkBytes(bytes, declaredSize) { message -> invalidBytes(message) }
+
+    /**
+     * Checks a file posted as multipart before it's stored and returns its MIME type, detected from its bytes:
+     * delegates to the byte check with the file's bytes and size. Errors, in order, all 400
+     * `HTTP_INVALID_PARAMETER` (`file`): more than [MAX_BYTES]; bytes that aren't JPEG/PNG/WEBP; an image over
+     * [ImagePixelLimit.maxPixels]. The pixels are read from the header, never decoded.
      */
     fun check(file: MultipartFile): String {
-        if (file.size > MAX_BYTES) {
-            throw invalidFile(file, "The file is larger than ${MAX_BYTES / (1024 * 1024)} MB.")
-        }
         val bytes = file.bytes
+        return checkBytes(bytes, file.size) { message -> invalidFile(file, message) }
+    }
+
+    private inline fun checkBytes(
+        bytes: ByteArray,
+        declaredSize: Long,
+        fail: (String) -> BadRequestException,
+    ): String {
+        if (declaredSize > MAX_BYTES) {
+            throw fail("The file is larger than ${MAX_BYTES / (1024 * 1024)} MB.")
+        }
         val mimeType = TIKA.detect(bytes)
         if (mimeType !in IMAGE_MIME_TYPES) {
-            throw invalidFile(file, "The file is not a JPEG, PNG or WEBP image.")
+            throw fail("The file is not a JPEG, PNG or WEBP image.")
         }
         if (!pixelLimit.isWithinLimit(bytes)) {
-            throw invalidFile(file, "The image is larger than ${pixelLimit.maxPixels} pixels.")
+            throw fail("The image is larger than ${pixelLimit.maxPixels} pixels.")
         }
         return mimeType
     }
+
+    private fun invalidBytes(message: String) = BadRequestException(
+        error = Error(
+            code = ErrorCode.HTTP_INVALID_PARAMETER,
+            message = message,
+            parameter = Parameter(
+                name = "file",
+                type = ParameterType.PARAMETER_TYPE_PAYLOAD,
+            ),
+        )
+    )
 
     private fun invalidFile(file: MultipartFile, message: String) = BadRequestException(
         error = Error(

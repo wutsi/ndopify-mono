@@ -108,12 +108,14 @@ class OnboardingSaleEditTransactionTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
     private val creationService = mock<OnboardingCreationService>()
+    private val photoService = mock<OnboardingPhotoService>()
     private val service = OnboardingConversationService(
         draftDao,
         agentService,
         tenantService,
         locationService,
         creationService,
+        photoService,
         clock,
     )
 
@@ -164,6 +166,7 @@ class OnboardingSaleEditTransactionTest {
                 "Informations clés",
                 "Prix de vente",
                 "Propriétaire",
+                "Photos",
                 "Retour au récapitulatif",
             ),
             picker.buttons.map { it.label },
@@ -177,6 +180,7 @@ class OnboardingSaleEditTransactionTest {
                 OnboardingActions.edit(OnboardingEdit.FACTS),
                 OnboardingActions.edit(OnboardingEdit.SALE_PRICE),
                 OnboardingActions.edit(OnboardingEdit.OWNER),
+                OnboardingActions.edit(OnboardingEdit.PHOTOS),
                 OnboardingActions.RECAP,
             ),
             picker.buttons.map { it.action },
@@ -187,7 +191,6 @@ class OnboardingSaleEditTransactionTest {
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Photos",
         )) {
             assertFalse(
                 picker.buttons.any { it.label.contains(absent, ignoreCase = true) },
@@ -213,7 +216,7 @@ class OnboardingSaleEditTransactionTest {
         val question = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.SALE_PRICE))!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter, 45_000_000L), question)
         assertEquals(
-            "Étape 5 sur 7 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA",
+            "Étape 5 sur 8 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA",
             question.messages.single().text,
         )
         var draft = drafts[AGENT_ID]!!
@@ -388,7 +391,7 @@ class OnboardingSaleEditTransactionTest {
         val transactionQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))!!
         assertEquals(OnboardingCopy.transactionPrompt(), transactionQuestion)
         assertEquals(
-            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
+            "Étape 1 sur 8 · Transaction\nLocation ou vente ?",
             transactionQuestion.messages.single().text,
         )
         assertEquals(
@@ -404,7 +407,7 @@ class OnboardingSaleEditTransactionTest {
         val rentQuestion = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))!!
         assertEquals(OnboardingCopy.rentPrompt(formatter), rentQuestion)
         assertEquals(
-            "Étape 5 sur 7 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
+            "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
             rentQuestion.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!
@@ -526,7 +529,7 @@ class OnboardingSaleEditTransactionTest {
         val salePriceQuestion = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter), salePriceQuestion)
         assertEquals(
-            "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+            "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
             salePriceQuestion.messages.single().text,
         )
         draft = drafts[AGENT_ID]!!

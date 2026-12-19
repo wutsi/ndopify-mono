@@ -113,12 +113,14 @@ class OnboardingSaleConversationServiceTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
     private val creationService = mock<OnboardingCreationService>()
+    private val photoService = mock<OnboardingPhotoService>()
     private val service = OnboardingConversationService(
         draftDao,
         agentService,
         tenantService,
         locationService,
         creationService,
+        photoService,
         clock,
     )
 
@@ -163,7 +165,7 @@ class OnboardingSaleConversationServiceTest {
             reply.messages[0].text,
         )
         assertEquals(
-            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
+            "Étape 1 sur 8 · Transaction\nLocation ou vente ?",
             reply.messages[1].text,
         )
         assertEquals(
@@ -201,7 +203,7 @@ class OnboardingSaleConversationServiceTest {
         service.start(AGENT_ID)
         val rental = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))!!
         assertEquals(OnboardingCopy.typePrompt(), rental)
-        assertEquals("Étape 2 sur 7 · Type de bien\nQuel type de bien ?", rental.messages.single().text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", rental.messages.single().text)
         var draft = drafts[AGENT_ID]!!
         assertEquals(ListingType.RENTAL, draft.listingType)
         assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
@@ -352,7 +354,7 @@ class OnboardingSaleConversationServiceTest {
         val saleNext = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter), saleNext)
         assertFalse(saleNext == OnboardingCopy.rentPrompt(formatter))
-        assertEquals("Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA", saleNext.messages.single().text)
+        assertEquals("Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA", saleNext.messages.single().text)
         draft = drafts[AGENT_ID]!!
         assertEquals("3", draft.rooms)
         assertEquals(2, draft.bathrooms)
@@ -389,7 +391,7 @@ class OnboardingSaleConversationServiceTest {
             val reply = service.onText(AGENT_ID, input)!!
             assertEquals(ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)), reply)
             assertEquals(
-                "Étape 6 sur 7 · Propriétaire\nPrénom du propriétaire :",
+                "Étape 6 sur 8 · Propriétaire\nPrénom du propriétaire :",
                 reply.messages.single().text,
             )
             val draft = drafts[AGENT_ID]!!
@@ -431,10 +433,14 @@ class OnboardingSaleConversationServiceTest {
             area = null,
         )
 
-        val reply = service.onText(AGENT_ID, "+237 6 90 00 00 42")!!
+        val photoPrompt = service.onText(AGENT_ID, "+237 6 90 00 00 42")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+        val reply = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
 
         assertNotNull(reply)
-        assertEquals(2, reply.messages.size)
+        assertEquals(3, reply.messages.size)
+        assertEquals(ChatMessage(OnboardingCopy.PHOTOS_NONE), reply.messages[0])
         assertEquals(
             listOf(
                 "Récapitulatif",
@@ -450,21 +456,23 @@ class OnboardingSaleConversationServiceTest {
                 "Nom : Nkoulou",
                 "E-mail : etienne.nkoulou@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 00 42",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
-            reply.messages[0].text,
+            reply.messages[1].text,
         )
-        assertTrue(reply.messages[0].buttons.isEmpty())
+        assertTrue(reply.messages[1].buttons.isEmpty())
         assertEquals(
             "En appuyant sur Confirmer, vous attestez :\n" +
                 "Je confirme avoir l'accord de mon client pour enregistrer ce mandat.",
-            reply.messages[1].text,
+            reply.messages[2].text,
         )
         assertEquals(
             listOf(
                 ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
                 ChatButton("Modifier", action = OnboardingActions.MODIFY),
             ),
-            reply.messages[1].buttons,
+            reply.messages[2].buttons,
         )
         val fullCopy = reply.messages.joinToString("\n") { it.text } +
             reply.messages.flatMap { it.buttons }.joinToString("\n") { it.label }
@@ -474,7 +482,6 @@ class OnboardingSaleConversationServiceTest {
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Photos",
             "Annuler",
         )) {
             assertFalse(fullCopy.contains(absent, ignoreCase = true), "sale recap must not contain '$absent'")

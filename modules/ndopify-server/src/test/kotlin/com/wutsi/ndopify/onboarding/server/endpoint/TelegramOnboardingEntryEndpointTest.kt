@@ -27,7 +27,7 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
             sent[0].text,
         )
         assertTrue(sent[0].buttons.isEmpty())
-        assertEquals("Étape 1 sur 7 · Transaction\nLocation ou vente ?", sent[1].text)
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", sent[1].text)
         assertEquals(
             listOf("Location", "Vente"),
             sent[1].buttons.map { it.text },

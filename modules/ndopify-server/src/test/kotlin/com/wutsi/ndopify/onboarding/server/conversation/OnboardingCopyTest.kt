@@ -95,13 +95,13 @@ class OnboardingCopyTest {
         assertTrue(intro.buttons.isEmpty())
 
         assertEquals("Location ou vente ?", OnboardingCopy.TRANSACTION_PROMPT)
-        assertEquals("Étape 1 sur 7 · Transaction", OnboardingCopy.TRANSACTION_META)
+        assertEquals("Étape 1 sur 8 · Transaction", OnboardingCopy.TRANSACTION_META)
         assertEquals("Location", OnboardingCopy.transactionLabel(ListingType.RENTAL))
         assertEquals("Vente", OnboardingCopy.transactionLabel(ListingType.SALE))
 
         val transaction = OnboardingCopy.transactionPrompt().messages.single()
         assertEquals(
-            "Étape 1 sur 7 · Transaction\nLocation ou vente ?",
+            "Étape 1 sur 8 · Transaction\nLocation ou vente ?",
             transaction.text,
         )
         assertEquals(listOf("Location", "Vente"), transaction.buttons.map { it.label })
@@ -158,7 +158,7 @@ class OnboardingCopyTest {
     @Test
     fun `AC2 - type, city and neighbourhood copy matches the approved prototype`() {
         val more = OnboardingCopy.typeMorePrompt().messages.single()
-        assertEquals("Étape 2 sur 7 · Type de bien\nAutres types de bien :", more.text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", more.text)
         assertEquals(
             listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
             more.buttons.map { it.label },
@@ -189,7 +189,7 @@ class OnboardingCopyTest {
 
         val city = OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single()
         assertEquals(
-            "Étape 3 sur 7 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
             city.text,
         )
         assertEquals(
@@ -202,7 +202,7 @@ class OnboardingCopyTest {
 
         val cityList = OnboardingCopy.cityListPrompt(listOf(yaounde, douala)).messages.single()
         assertEquals(
-            "Étape 3 sur 7 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
+            "Étape 3 sur 8 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
             cityList.text,
         )
         assertEquals(
@@ -216,7 +216,7 @@ class OnboardingCopyTest {
 
         val covered = listOf(bastos, biyemAssi, nlongkak)
         val sector = OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", covered).messages.single()
-        assertEquals("Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :", sector.text)
+        assertEquals("Étape 3 sur 8 · Quartier\nVotre secteur à Yaoundé :", sector.text)
         assertEquals(
             listOf(
                 ChatButton("Bastos", action = OnboardingActions.neighbourhood(100L)),
@@ -229,7 +229,7 @@ class OnboardingCopyTest {
 
         val other = OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 81, listOf(anguissa)).messages.single()
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nTous les quartiers de Yaoundé (81). Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
+            "Étape 3 sur 8 · Quartier\nTous les quartiers de Yaoundé (81). Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             other.text,
         )
         assertEquals(listOf(ChatButton("Anguissa", action = OnboardingActions.neighbourhood(103L))), other.buttons)
@@ -237,14 +237,14 @@ class OnboardingCopyTest {
         val otherCity = OnboardingCopy.neighbourhoodCityPrompt("Douala", 117, listOf(LocationEntity(id = 200L, name = "Akwa")))
             .messages.single()
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nChoisissez le quartier à Douala (117 quartiers). Écrivez son nom ou choisissez dans la liste :",
+            "Étape 3 sur 8 · Quartier\nChoisissez le quartier à Douala (117 quartiers). Écrivez son nom ou choisissez dans la liste :",
             otherCity.text,
         )
         assertEquals(listOf(ChatButton("Akwa", action = OnboardingActions.neighbourhood(200L))), otherCity.buttons)
 
         val search = OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ek", listOf(LocationEntity(id = 104L, name = "Ekié")))
             .messages.single()
-        assertEquals("Étape 3 sur 7 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.text)
+        assertEquals("Étape 3 sur 8 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.text)
         assertEquals(listOf(ChatButton("Ekié", action = OnboardingActions.neighbourhood(104L))), search.buttons)
 
         val invalid = OnboardingCopy.neighbourhoodInvalid("Yaoundé", covered).messages.single()
@@ -260,14 +260,14 @@ class OnboardingCopyTest {
     fun `AC3 - facts and rental terms copy matches the approved prototype`() {
         val facts = OnboardingCopy.factsPrompt().messages.single()
         assertEquals(
-            "Étape 4 sur 7 · Informations clés (optionnel)\n" +
+            "Étape 4 sur 8 · Informations clés (optionnel)\n" +
                 "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
             facts.text,
         )
         assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), facts.buttons)
 
         assertEquals(
-            "Étape 5 sur 7 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
+            "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
             OnboardingCopy.rentPrompt(formatter).messages.single().text,
         )
         assertEquals(
@@ -283,15 +283,15 @@ class OnboardingCopyTest {
             OnboardingCopy.rentBelowMinimumMessage(formatter),
         )
         assertEquals(
-            "Étape 5 sur 7 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)",
+            "Étape 5 sur 8 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)",
             OnboardingCopy.depositPrompt().messages.single().text,
         )
         assertEquals(
-            "Étape 5 sur 7 · Avance\nCombien de mois ? (0 pour aucune)",
+            "Étape 5 sur 8 · Avance\nCombien de mois ? (0 pour aucune)",
             OnboardingCopy.advancePrompt().messages.single().text,
         )
         assertEquals(
-            "Étape 5 sur 7 · Durée du bail\nCombien de mois ? Ex. : 12 mois",
+            "Étape 5 sur 8 · Durée du bail\nCombien de mois ? Ex. : 12 mois",
             OnboardingCopy.leaseTermPrompt().messages.single().text,
         )
         assertEquals("Indiquez un nombre de mois entre 0 et 24.", OnboardingCopy.MONTHS_INVALID)
@@ -305,7 +305,7 @@ class OnboardingCopyTest {
     fun `AC4 - availability copy matches the approved prototype`() {
         val availability = OnboardingCopy.availabilityPrompt().messages.single()
         assertEquals(
-            "Étape 5 sur 7 · Disponible à partir du\nQuand le bien est-il disponible ?",
+            "Étape 5 sur 8 · Disponible à partir du\nQuand le bien est-il disponible ?",
             availability.text,
         )
         assertEquals(
@@ -322,7 +322,7 @@ class OnboardingCopyTest {
             availability.buttons.map { it.action },
         )
         assertEquals(
-            "Étape 5 sur 7 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
+            "Étape 5 sur 8 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
             OnboardingCopy.availabilityDatePrompt().messages.single().text,
         )
         assertEquals(
@@ -338,11 +338,11 @@ class OnboardingCopyTest {
             OnboardingCopy.availabilityConfirmation(LocalDate.of(2027, 1, 15), formatter),
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nDisponible à partir du 15 janv. 2027.\nPrénom du propriétaire :",
             OnboardingCopy.ownerFirstNamePrompt(formatter, LocalDate.of(2027, 1, 15)).text,
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nPrénom du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nPrénom du propriétaire :",
             OnboardingCopy.ownerFirstNamePrompt(formatter).text,
         )
     }
@@ -350,15 +350,15 @@ class OnboardingCopyTest {
     @Test
     fun `AC5 - owner copy matches the prototype and authored additions`() {
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nNom du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nNom du propriétaire :",
             OnboardingCopy.ownerLastNamePrompt().text,
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nE-mail du propriétaire :",
+            "Étape 6 sur 8 · Propriétaire\nE-mail du propriétaire :",
             OnboardingCopy.ownerEmailPrompt().text,
         )
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
             OnboardingCopy.ownerWhatsappPrompt(formatter).text,
         )
         assertEquals(
@@ -424,6 +424,8 @@ class OnboardingCopyTest {
                 "Nom : Nkoulou",
                 "E-mail : etienne.nkoulou@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 00 42",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
             recap.messages[0].text,
         )
@@ -480,6 +482,7 @@ class OnboardingCopyTest {
                 "Durée du bail",
                 "Disponible à partir du",
                 "Propriétaire",
+                "Photos",
                 "Retour au récapitulatif",
             ),
             picker.buttons.map { it.label },
@@ -497,12 +500,13 @@ class OnboardingCopyTest {
                 OnboardingActions.edit(OnboardingEdit.LEASE_TERM),
                 OnboardingActions.edit(OnboardingEdit.AVAILABILITY),
                 OnboardingActions.edit(OnboardingEdit.OWNER),
+                "edit:photos",
                 OnboardingActions.RECAP,
             ),
             picker.buttons.map { it.action },
         )
         assertEquals(
-            "Étape 5 sur 7 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            "Étape 5 sur 8 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
             OnboardingCopy.editRentPrompt(150_000L, formatter).messages.single().text,
         )
         assertEquals("Loyer mis à jour.", OnboardingCopy.RENT_UPDATED)
@@ -541,19 +545,19 @@ class OnboardingCopyTest {
 
     @Test
     fun `AC3 - sale price copy matches the approved prototype`() {
-        assertEquals("Étape 5 sur 7 · Prix de vente", OnboardingCopy.SALE_PRICE_META)
+        assertEquals("Étape 5 sur 8 · Prix de vente", OnboardingCopy.SALE_PRICE_META)
         assertEquals("Prix de vente mis à jour.", OnboardingCopy.SALE_PRICE_UPDATED)
 
         val prompt = OnboardingCopy.salePricePrompt(formatter).messages.single()
         assertEquals(
-            "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+            "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
             prompt.text,
         )
         assertTrue(prompt.buttons.isEmpty())
 
         val edit = OnboardingCopy.salePricePrompt(formatter, 45_000_000L).messages.single()
         assertEquals(
-            "Étape 5 sur 7 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA",
+            "Étape 5 sur 8 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA",
             edit.text,
         )
         assertTrue(edit.buttons.isEmpty())
@@ -592,6 +596,8 @@ class OnboardingCopyTest {
                 "Nom : Nkoulou",
                 "E-mail : etienne.nkoulou@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 00 42",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
             saleRecap.messages[0].text,
         )
@@ -602,7 +608,6 @@ class OnboardingCopyTest {
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Photos",
             "Annuler",
         )) {
             assertFalse(saleRecapText.contains(forbidden), "sale recap must not contain '$forbidden'")
@@ -644,6 +649,7 @@ class OnboardingCopyTest {
                 "Informations clés",
                 "Prix de vente",
                 "Propriétaire",
+                "Photos",
                 "Retour au récapitulatif",
             ),
             picker.buttons.map { it.label },
@@ -657,6 +663,7 @@ class OnboardingCopyTest {
                 OnboardingActions.edit(OnboardingEdit.FACTS),
                 OnboardingActions.edit(OnboardingEdit.SALE_PRICE),
                 OnboardingActions.edit(OnboardingEdit.OWNER),
+                "edit:photos",
                 OnboardingActions.RECAP,
             ),
             picker.buttons.map { it.action },
@@ -668,9 +675,99 @@ class OnboardingCopyTest {
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Photos",
         )) {
             assertFalse(salePickerText.contains(forbidden), "sale picker must not contain '$forbidden'")
+        }
+    }
+
+    @Test
+    fun `AC1 - all progress labels use the approved eight steps`() {
+        assertEquals("Étape 1 sur 8 · Transaction", OnboardingCopy.TRANSACTION_META)
+        assertEquals("Étape 2 sur 8 · Type de bien", OnboardingCopy.TYPE_META)
+        assertEquals("Étape 3 sur 8 · Ville", OnboardingCopy.CITY_META)
+        assertEquals("Étape 3 sur 8 · Quartier", OnboardingCopy.NEIGHBOURHOOD_META)
+        assertEquals("Étape 4 sur 8 · Informations clés (optionnel)", OnboardingCopy.FACTS_META)
+        assertEquals("Étape 5 sur 8 · Loyer", OnboardingCopy.RENT_META)
+        assertEquals("Étape 5 sur 8 · Dépôt de garantie", OnboardingCopy.DEPOSIT_META)
+        assertEquals("Étape 5 sur 8 · Avance", OnboardingCopy.ADVANCE_META)
+        assertEquals("Étape 5 sur 8 · Durée du bail", OnboardingCopy.LEASE_TERM_META)
+        assertEquals("Étape 5 sur 8 · Disponible à partir du", OnboardingCopy.AVAILABILITY_META)
+        assertEquals("Étape 5 sur 8 · Prix de vente", OnboardingCopy.SALE_PRICE_META)
+        assertEquals("Étape 6 sur 8 · Propriétaire", OnboardingCopy.OWNER_META)
+        assertEquals("Étape 7 sur 8 · Photos (optionnel)", OnboardingCopy.PHOTOS_META)
+        assertEquals("Récapitulatif", OnboardingCopy.RECAP_META)
+        assertTrue(allCopy().none { it.contains("sur 7") })
+    }
+
+    @Test
+    fun `AC1 - photo prompts and skip copy match the prototype`() {
+        assertEquals("Étape 7 sur 8 · Photos (optionnel)", OnboardingCopy.PHOTOS_META)
+        assertEquals(
+            "Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.",
+            OnboardingCopy.PHOTOS_PROMPT,
+        )
+        assertEquals("Aucune photo ajoutée. Vous pourrez en ajouter dans Partner Central.", OnboardingCopy.PHOTOS_NONE)
+        assertEquals("Passer", OnboardingCopy.SKIP_LABEL)
+        assertEquals("Continuer", OnboardingCopy.CONTINUE_LABEL)
+    }
+
+    @Test
+    fun `AC2 - the photo count line agrees singular and plural`() {
+        assertEquals(
+            "1 photo sur 20 enregistrée. Envoyez d'autres photos ou continuez.",
+            OnboardingCopy.photoCount(1),
+        )
+        assertEquals(
+            "2 photos sur 20 enregistrées. Envoyez d'autres photos ou continuez.",
+            OnboardingCopy.photoCount(2),
+        )
+        assertEquals(
+            "20 photos sur 20 enregistrées. Envoyez d'autres photos ou continuez.",
+            OnboardingCopy.photoCount(20),
+        )
+    }
+
+    @Test
+    fun `AC3 - the photo refusal and cap copy match the prototype`() {
+        assertEquals("Photo refusée : envoyez une image de 5 Mo au plus, ou passez.", OnboardingCopy.PHOTOS_INVALID)
+        assertEquals(
+            "Vous avez atteint la limite de 20 photos. Continuez ; vous pourrez compléter dans Partner Central.",
+            OnboardingCopy.PHOTOS_LIMIT,
+        )
+    }
+
+    @Test
+    fun `AC4 - both recaps show the Photos section for 0, 1, 2 and 20 photos`() {
+        for ((count, label) in listOf(0 to "Aucune", 1 to "1 photo", 2 to "2 photos", 20 to "20 photos")) {
+            val rental = OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter, count).messages[0].text
+            assertTrue(rental.contains("Photos\nPhotos : $label"), "rental recap with $count photos: $rental")
+            assertTrue(
+                rental.indexOf("Photos\nPhotos :") > rental.indexOf("Numéro WhatsApp"),
+                "rental Photos block must follow the owner block",
+            )
+            val sale = OnboardingCopy.recap(saleDraft(), "Douala", "Bonapriso", formatter, count).messages[0].text
+            assertTrue(sale.contains("Photos\nPhotos : $label"), "sale recap with $count photos: $sale")
+            assertTrue(
+                sale.indexOf("Photos\nPhotos :") > sale.indexOf("Numéro WhatsApp"),
+                "sale Photos block must follow the owner block",
+            )
+        }
+        assertEquals("Aucune", OnboardingCopy.photoRecap(0))
+        assertEquals("1 photo", OnboardingCopy.photoRecap(1))
+        assertEquals("2 photos", OnboardingCopy.photoRecap(2))
+        assertEquals("20 photos", OnboardingCopy.photoRecap(20))
+    }
+
+    @Test
+    fun `AC4 - both pickers offer Photos before Retour au récapitulatif`() {
+        for (type in listOf(ListingType.RENTAL, ListingType.SALE)) {
+            val picker = OnboardingCopy.editPickerPrompt(type).messages.single()
+            val labels = picker.buttons.map { it.label }
+            val actions = picker.buttons.map { it.action }
+            val photosIndex = labels.indexOf("Photos")
+            assertTrue(photosIndex in 0 until labels.indexOf("Retour au récapitulatif"), "picker $type")
+            assertEquals("edit:photos", actions[photosIndex])
+            assertEquals(OnboardingActions.RECAP, actions.last())
         }
     }
 
@@ -715,9 +812,9 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC6 - slice-deferred copy never appears`() {
+    fun `AC8 - deferred copy stays absent`() {
         val all = allCopy()
-        val deferred = listOf("48 h", "/annuler", "/position", "Photos", "Annuler")
+        val deferred = listOf("48 h", "/annuler", "/position", "Annuler")
         for (text in all) {
             for (word in deferred) {
                 assertFalse(text.contains(word, ignoreCase = true), "copy must not contain '$word': $text")
@@ -787,6 +884,18 @@ class OnboardingCopyTest {
             OnboardingCopy.RENT_UPDATED,
             OnboardingCopy.SALE_PRICE_META,
             OnboardingCopy.SALE_PRICE_UPDATED,
+            OnboardingCopy.PHOTOS_META,
+            OnboardingCopy.PHOTOS_PROMPT,
+            OnboardingCopy.PHOTOS_NONE,
+            OnboardingCopy.PHOTOS_INVALID,
+            OnboardingCopy.PHOTOS_LIMIT,
+            OnboardingCopy.SKIP_LABEL,
+            OnboardingCopy.CONTINUE_LABEL,
+            OnboardingCopy.photoCount(1),
+            OnboardingCopy.photoCount(2),
+            OnboardingCopy.photoRecap(0),
+            OnboardingCopy.photoRecap(1),
+            OnboardingCopy.photoRecap(2),
             OnboardingCopy.DEPOSIT_NONE,
             OnboardingCopy.ADVANCE_NONE,
             OnboardingCopy.FACTS_NONE,

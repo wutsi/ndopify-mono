@@ -11,10 +11,12 @@ import com.wutsi.ndopify.listing.dto.SearchListingImageRequest
 import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
+import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.util.MimeUtils
 import jakarta.transaction.Transactional
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.web.multipart.MultipartFile
 import java.time.Clock
@@ -32,8 +34,104 @@ class ListingImageService(
     private val clock: Clock,
 ) {
     companion object {
+        private val LOGGER = LoggerFactory.getLogger(ListingImageService::class.java)
+
         /** The folder of a listing's photos: the multipart upload and the direct upload share it. */
         fun prefix(listingId: Long) = "listings/$listingId/images"
+
+        /** The folder of the listing images copied from an onboarding draft's temporary files. */
+        const val ONBOARDED_PREFIX = "listings/onboarded"
+    }
+
+    /** One temporary onboarding photo to copy from the draft's non-public prefix. */
+    data class StoredImage(val path: String, val mimeType: String)
+
+    /** One copied listing image, ready to be recorded in the creation transaction. */
+    data class PreparedImage(
+        val sourcePath: String,
+        val path: String,
+        val url: String,
+        val mimeType: String,
+    )
+
+    /**
+     * Copies each temporary onboarding photo in [images], in order, from its draft prefix to a new public
+     * `listings/onboarded/<uuid>.<ext>` path and returns the prepared images. No database write and no access check:
+     * confirmation calls this outside the draft lock, then records the returned images in its transaction. On any
+     * failure every object already copied (and the current one when its store had started) is deleted best-effort,
+     * then the failure propagates.
+     */
+    fun prepareForOnboarded(images: List<StoredImage>): List<PreparedImage> {
+        val storage = storageProvider.get()
+        val prepared = mutableListOf<PreparedImage>()
+        for (image in images) {
+            val path = "${ONBOARDED_PREFIX}/${UUID.randomUUID()}.${MimeUtils.getExtensionFromMimeType(image.mimeType)}"
+            var stored = false
+            try {
+                val bytes = storage.readPrefix(image.path, DirectUploadService.MAX_BYTES.toInt())
+                storage.store(path, bytes.inputStream(), image.mimeType)
+                stored = true
+                val url = storage.publicUrl(path).toString()
+                prepared += PreparedImage(image.path, path, url, image.mimeType)
+            } catch (ex: Exception) {
+                if (stored) bestEffortDelete(storage, path)
+                prepared.forEach { bestEffortDelete(storage, it.path) }
+                throw ex
+            }
+        }
+        return prepared
+    }
+
+    /**
+     * Records [images] as [ImageStatus.PENDING_VERIFICATION] rows of the listing in order, without any access check:
+     * the confirmation transaction already owns the listing it just created.
+     */
+    @Transactional
+    fun recordForOnboarded(listingId: Long, images: List<PreparedImage>): List<ListingImageEntity> {
+        val now = Date(clock.millis())
+        return images.map { image ->
+            dao.save(
+                ListingImageEntity(
+                    listingId = listingId,
+                    path = image.path,
+                    url = image.url,
+                    mimeType = image.mimeType,
+                    status = ImageStatus.PENDING_VERIFICATION,
+                    createdAt = now,
+                    modifiedAt = now,
+                ),
+            )
+        }
+    }
+
+    /** Deletes the copied files best-effort, logging only counts (never a path or URL). */
+    fun discardPrepared(images: List<PreparedImage>) {
+        if (images.isEmpty()) return
+        val storage = try {
+            storageProvider.get()
+        } catch (_: Exception) {
+            LOGGER.warn("Failed to discard {} prepared onboarding listing image(s)", images.size)
+            return
+        }
+        var failed = 0
+        images.forEach { image ->
+            try {
+                storage.delete(image.path)
+            } catch (_: Exception) {
+                failed++
+            }
+        }
+        if (failed > 0) {
+            LOGGER.warn("Failed to discard {} of {} prepared onboarding listing image(s)", failed, images.size)
+        }
+    }
+
+    private fun bestEffortDelete(storage: StorageService, path: String) {
+        try {
+            storage.delete(path)
+        } catch (_: Exception) {
+            // The original failure is the one that must propagate; the orphan is only best-effort cleanup.
+        }
     }
 
     /**

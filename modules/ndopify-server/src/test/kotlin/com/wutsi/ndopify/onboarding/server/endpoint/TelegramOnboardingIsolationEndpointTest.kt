@@ -136,7 +136,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         val tenant2Draft = assertNotNull(draft(90L, 2L))
         assertEquals(OnboardingStep.TRANSACTION, tenant2Draft.step)
         val wrongTenant2 = tap(OTHER_TENANT_CHAT_ID, "onb:confirm")
-        assertEquals("Étape 1 sur 7 · Transaction\nLocation ou vente ?", wrongTenant2.single().text)
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", wrongTenant2.single().text)
         assertEquals(tenant2Draft, draft(90L, 2L))
         assertEquals(tenant1Draft, draft(20L))
         assertNoConversationCreation()
@@ -223,7 +223,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
                 val stale = tap(CHAT_ID, action)
                 assertEquals(1, stale.size, "stale '$action' re-asks the sale price")
                 assertEquals(
-                    "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+                    "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
                     stale.single().text,
                 )
                 assertEquals(tenant1Draft, draft(20L))

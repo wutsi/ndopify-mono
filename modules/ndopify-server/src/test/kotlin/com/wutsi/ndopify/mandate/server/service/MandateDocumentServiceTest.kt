@@ -42,6 +42,7 @@ import org.springframework.mock.web.MockMultipartFile
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionStatus
 import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.web.multipart.MultipartFile
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.time.Clock
@@ -414,7 +415,7 @@ class MandateDocumentServiceTest {
     fun `upload - images only is an image document`() {
         writable()
         doReturn(0L).whenever(documentDao).countByMandateId(100L)
-        doReturn("image/png").whenever(directUpload).check(any())
+        doReturn("image/png").whenever(directUpload).check(any<MultipartFile>())
         doReturn(MandateDocumentEntity(id = 2000L, mandateId = 100L)).whenever(documentDao).save(any())
         doAnswer { it.getArgument<MandateDocumentPageEntity>(0) }.whenever(pageDao).save(any())
 
@@ -491,7 +492,7 @@ class MandateDocumentServiceTest {
     fun `upload - 11 images is the page cap, and the pages already stored are deleted`() {
         writable()
         doReturn(0L).whenever(documentDao).countByMandateId(100L)
-        doReturn("image/png").whenever(directUpload).check(any())
+        doReturn("image/png").whenever(directUpload).check(any<MultipartFile>())
 
         val exception = assertFailsWith<BadRequestException> {
             service.upload(100, DocumentType.LAND_TITLE, null, List(MandateDocumentService.MAX_PAGES + 1) { imageFile() })
@@ -963,7 +964,7 @@ class MandateDocumentServiceTest {
         writable()
         doReturn(Optional.of(document)).whenever(documentDao).findById(2000L)
         doReturn(Optional.of(page)).whenever(pageDao).findById(3000L)
-        doReturn("image/png").whenever(directUpload).check(any())
+        doReturn("image/png").whenever(directUpload).check(any<MultipartFile>())
         doReturn(listOf(preview)).whenever(pdfRasterizer).rasterize(any(), eq(1))
         doAnswer { it.getArgument<MandateDocumentPageEntity>(0) }.whenever(pageDao).save(any())
         doReturn(document).whenever(documentDao).save(any())
@@ -979,7 +980,7 @@ class MandateDocumentServiceTest {
         writable()
         doReturn(Optional.of(document)).whenever(documentDao).findById(2000L)
         doReturn(Optional.of(page)).whenever(pageDao).findById(3000L)
-        doReturn("image/png").whenever(directUpload).check(any())
+        doReturn("image/png").whenever(directUpload).check(any<MultipartFile>())
         doReturn(List(11) { index -> pageFixture(index.toLong()) }).whenever(pageDao)
             .findByDocumentIdOrderByPageIndex(2000L)
         doAnswer { it.getArgument<MandateDocumentPageEntity>(0) }.whenever(pageDao).save(any())

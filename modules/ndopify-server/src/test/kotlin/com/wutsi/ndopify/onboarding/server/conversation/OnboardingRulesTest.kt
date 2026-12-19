@@ -4,10 +4,12 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.server.service.RentalTerms
+import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class OnboardingRulesTest {
     private val tenant = TenantEntity(
@@ -161,6 +163,17 @@ class OnboardingRulesTest {
     @Test
     fun `AC3 - the sale floor is 1M FCFA`() {
         assertEquals(1_000_000L, OnboardingRules.MIN_SALE_PRICE)
+    }
+
+    @Test
+    fun `AC2 - the photo cap is 20 and the size copy follows the upload limit`() {
+        assertEquals(20, OnboardingRules.MAX_PHOTOS)
+        assertEquals((DirectUploadService.MAX_BYTES / (1024 * 1024)).toInt(), OnboardingRules.MAX_PHOTO_MB)
+        assertEquals(5, OnboardingRules.MAX_PHOTO_MB)
+        assertTrue(OnboardingCopy.PHOTOS_PROMPT.contains("${OnboardingRules.MAX_PHOTO_MB} Mo"))
+        assertTrue(OnboardingCopy.PHOTOS_PROMPT.contains("${OnboardingRules.MAX_PHOTOS} photos"))
+        assertTrue(OnboardingCopy.PHOTOS_INVALID.contains("${OnboardingRules.MAX_PHOTO_MB} Mo"))
+        assertTrue(OnboardingCopy.PHOTOS_LIMIT.contains("${OnboardingRules.MAX_PHOTOS} photos"))
     }
 
     @Test

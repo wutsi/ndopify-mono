@@ -49,6 +49,7 @@ class EnumConverterTest {
         assertEquals("PROPERTY_TYPE", step.convertToDatabaseColumn(OnboardingStep.PROPERTY_TYPE))
         assertEquals("TRANSACTION", step.convertToDatabaseColumn(OnboardingStep.TRANSACTION))
         assertEquals("SALE_PRICE", step.convertToDatabaseColumn(OnboardingStep.SALE_PRICE))
+        assertEquals("PHOTOS", step.convertToDatabaseColumn(OnboardingStep.PHOTOS))
         assertNull(step.convertToDatabaseColumn(null))
     }
 
@@ -57,6 +58,7 @@ class EnumConverterTest {
         assertEquals(OnboardingStep.RECAP, step.convertToEntityAttribute("RECAP"))
         assertEquals(OnboardingStep.TRANSACTION, step.convertToEntityAttribute("TRANSACTION"))
         assertEquals(OnboardingStep.SALE_PRICE, step.convertToEntityAttribute("SALE_PRICE"))
+        assertEquals(OnboardingStep.PHOTOS, step.convertToEntityAttribute("PHOTOS"))
         assertEquals(OnboardingStep.UNKNOWN, step.convertToEntityAttribute(null))
         assertEquals(OnboardingStep.UNKNOWN, step.convertToEntityAttribute("GALAXY"))
     }

@@ -9,6 +9,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.DateResult
+import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAvailability
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
@@ -34,21 +35,26 @@ import java.util.Date
 
 /**
  * Drives the channel-neutral rental and sale onboarding conversation of one linked agent: entry/access gate, prompts,
- * typed answers, button actions, recap edits and confirmation. Every answer lives in the agent's single draft row,
- * saved after each accepted answer. Editing updates the draft and returns to the recap without creating anything; the
- * picker offers only the current transaction's answers, and changing the transaction clears its branch-specific
- * answers before walking the new branch back to the recap. Confirmation delegates the atomic customer/mandate/listing
- * creation to [creationService] and its failure propagates to the adapter, which replies with [confirmFailed] or
- * [unavailable].
+ * typed answers, button actions, optional photos, recap edits and confirmation. Every answer lives in the agent's
+ * single draft row, saved after each accepted answer. After the owner's WhatsApp answer the conversation enters the
+ * optional photo step: [onPhoto] validates and keeps an [IncomingPhoto] with the draft through [OnboardingPhotoService]
+ * and replies with the count, the cap notice or the refusal; *Passer* or *Continuer* moves to the recap, which shows
+ * the kept count. Editing updates the draft and returns to the recap without creating anything; the picker offers the
+ * current transaction's answers (including Photos), and changing the transaction clears its branch-specific answers
+ * before walking the new branch back to the recap while preserving the draft's photos. Confirmation delegates the
+ * atomic customer/mandate/listing and image creation to [creationService] and its failure propagates to the adapter,
+ * which replies with [confirmFailed] or [unavailable].
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
  * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
- * transaction choice (rental by default); the same gate runs on every [onText] and [onAction] turn, so an agent whose
- * party lost VERIFIED after starting the draft cannot answer, edit or confirm and keeps the draft unchanged. Facts flow
- * into the rent for a rental and into the sale price for a sale, which then skips the rental terms and availability.
- * Commands (`/...`) stay with the channel handler: [onText] returns null for them and when no draft exists. [onAction]
- * treats any action that does not belong to the current step as stale and re-sends the current prompt without saving;
- * cities and neighbourhoods are always validated against the tenant's country and the chosen city.
+ * transaction choice (rental by default), clearing an existing draft's photos and stored files; the same gate runs on
+ * every [onText], [onAction] and [onPhoto] turn, so an agent whose party lost VERIFIED after starting the draft cannot
+ * answer, send a photo, edit or confirm and keeps the draft and its photos unchanged. Facts flow into the rent for a
+ * rental and into the sale price for a sale, which then skips the rental terms and availability. Commands (`/...`)
+ * stay with the channel handler: [onText] returns null for them and when no draft exists; [onPhoto] returns null
+ * without a draft and stores nothing outside the photo step. [onAction] treats any action that does not belong to the
+ * current step as stale and re-sends the current prompt without saving; cities and neighbourhoods are always
+ * validated against the tenant's country and the chosen city.
  */
 @Service
 class OnboardingConversationService(
@@ -57,6 +63,7 @@ class OnboardingConversationService(
     private val tenantService: TenantService,
     private val locationService: LocationService,
     private val creationService: OnboardingCreationService,
+    private val photoService: OnboardingPhotoService,
     private val clock: Clock,
 ) {
     fun start(agentId: Long): ChatReply {
@@ -76,6 +83,7 @@ class OnboardingConversationService(
                 modifiedAt = now,
             )
         } else {
+            existing.id?.let { photoService.clear(it) }
             existing.copy(
                 step = OnboardingStep.TRANSACTION,
                 editing = false,
@@ -147,7 +155,9 @@ class OnboardingConversationService(
             OnboardingStep.OWNER_EMAIL ->
                 answerOwnerEmail(current, formatter, text)
             OnboardingStep.OWNER_WHATSAPP ->
-                answerOwnerWhatsapp(current, agent, tenant, formatter, text)
+                answerOwnerWhatsapp(current, tenant, formatter, text)
+            OnboardingStep.PHOTOS ->
+                prompt(current, agent, tenant, formatter)
             OnboardingStep.RECAP ->
                 prompt(current, agent, tenant, formatter)
             OnboardingStep.EDIT_PICKER ->
@@ -198,12 +208,78 @@ class OnboardingConversationService(
                 }
             OnboardingStep.AVAILABILITY ->
                 onAvailabilityAction(current, agent, tenant, formatter, action)
+            OnboardingStep.PHOTOS ->
+                onPhotosAction(current, formatter, action)
             OnboardingStep.RECAP ->
                 onRecapAction(current, agent, tenant, formatter, action)
             OnboardingStep.EDIT_PICKER ->
                 onEditPickerAction(current, agent, tenant, formatter, action)
             else ->
                 prompt(current, agent, tenant, formatter)
+        }
+    }
+
+    /**
+     * Handles an incoming channel-neutral photo: null without a draft; when the draft is not at the photo step it
+     * stores nothing and re-sends the current prompt; at the photo step it validates and keeps the photo through
+     * [OnboardingPhotoService] and replies with the count and *Continuer*, the cap notice, or the refusal and
+     * *Passer*. A storage failure propagates to the adapter's unavailable path.
+     */
+    fun onPhoto(agentId: Long, photo: IncomingPhoto): ChatReply? {
+        val draft = draftDao.findByAgentId(agentId) ?: return null
+        val tenant = tenant()
+        val agent = agentService.findWithNeighborhoodsById(agentId)
+        if (agent.party.kycStatus != KycStatus.VERIFIED) {
+            return OnboardingCopy.unverified(tenant.partnerCentralUrl)
+        }
+        val formatter = TenantFormatter(tenant)
+        val current = normalized(draft, agent, tenant)
+        if (current.step != OnboardingStep.PHOTOS) {
+            return prompt(current, agent, tenant, formatter)
+        }
+        return when (val outcome = photoService.accept(current, photo)) {
+            is PhotoOutcome.Accepted -> {
+                save(current)
+                if (outcome.count >= OnboardingRules.MAX_PHOTOS) {
+                    OnboardingCopy.photosLimitPrompt()
+                } else {
+                    OnboardingCopy.photosCountPrompt(outcome.count)
+                }
+            }
+            PhotoOutcome.Limit -> OnboardingCopy.photosLimitPrompt()
+            PhotoOutcome.Invalid -> OnboardingCopy.photosInvalidPrompt()
+        }
+    }
+
+    // --- Photos ---
+
+    private fun onPhotosAction(
+        draft: OnboardingDraftEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val count = draft.id?.let { photoService.count(it) } ?: 0
+        if (action == OnboardingActions.SKIP || action == OnboardingActions.CONTINUE) {
+            if (action == OnboardingActions.CONTINUE && count < 1) {
+                return photosPromptReply(draft)
+            }
+            val saved = save(draft.copy(step = OnboardingStep.RECAP, editing = false, changingTransaction = false))
+            val recap = recapReply(saved, formatter)
+            return if (action == OnboardingActions.SKIP && count == 0) {
+                ChatReply.of(ChatMessage(OnboardingCopy.PHOTOS_NONE), *recap.messages.toTypedArray())
+            } else {
+                recap
+            }
+        }
+        return photosPromptReply(draft)
+    }
+
+    private fun photosPromptReply(draft: OnboardingDraftEntity): ChatReply {
+        val count = draft.id?.let { photoService.count(it) } ?: 0
+        return when {
+            count <= 0 -> OnboardingCopy.photosPrompt()
+            count >= OnboardingRules.MAX_PHOTOS -> OnboardingCopy.photosLimitPrompt()
+            else -> OnboardingCopy.photosCountPrompt(count)
         }
     }
 
@@ -288,6 +364,7 @@ class OnboardingConversationService(
             OnboardingEdit.LEASE_TERM -> OnboardingStep.LEASE_TERM
             OnboardingEdit.AVAILABILITY -> OnboardingStep.AVAILABILITY
             OnboardingEdit.OWNER -> OnboardingStep.OWNER_FIRST_NAME
+            OnboardingEdit.PHOTOS -> OnboardingStep.PHOTOS
         }
         val saved = save(draft.copy(editing = true, changingTransaction = false, step = step))
         return prompt(saved, agent, tenant, formatter)!!
@@ -750,7 +827,6 @@ class OnboardingConversationService(
 
     private fun answerOwnerWhatsapp(
         draft: OnboardingDraftEntity,
-        agent: AgentEntity,
         tenant: TenantEntity,
         formatter: TenantFormatter,
         text: String,
@@ -761,8 +837,8 @@ class OnboardingConversationService(
             if (draft.editing) {
                 finishEdit(updated, tenant, formatter)
             } else {
-                val saved = save(updated.copy(step = OnboardingStep.RECAP))
-                prompt(saved, agent, tenant, formatter)!!
+                save(updated.copy(step = OnboardingStep.PHOTOS))
+                OnboardingCopy.photosPrompt()
             }
         }
     }
@@ -818,6 +894,7 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_LAST_NAME -> ChatReply.one(OnboardingCopy.ownerLastNamePrompt())
         OnboardingStep.OWNER_EMAIL -> ChatReply.one(OnboardingCopy.ownerEmailPrompt())
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
+        OnboardingStep.PHOTOS -> photosPromptReply(draft)
         OnboardingStep.RECAP -> recapReply(draft, formatter)
         OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(draft.listingType)
         OnboardingStep.UNKNOWN -> null
@@ -826,7 +903,8 @@ class OnboardingConversationService(
     private fun recapReply(draft: OnboardingDraftEntity, formatter: TenantFormatter): ChatReply {
         val cityName = draft.cityId?.let { locationService.findByIdOrNull(it) }?.name.orEmpty()
         val neighbourhoodName = draft.neighborhoodId?.let { locationService.findByIdOrNull(it) }?.name.orEmpty()
-        return OnboardingCopy.recap(draft, cityName, neighbourhoodName, formatter)
+        val photoCount = draft.id?.let { photoService.count(it) } ?: 0
+        return OnboardingCopy.recap(draft, cityName, neighbourhoodName, formatter, photoCount)
     }
 
     /** The reply after a failed confirmation: the draft is kept and *Réessayer* retries the confirmation. */
@@ -941,6 +1019,7 @@ class OnboardingConversationService(
             OnboardingEdit.FACTS,
             OnboardingEdit.SALE_PRICE,
             OnboardingEdit.OWNER,
+            OnboardingEdit.PHOTOS,
         )
         private val RENTAL_EDITS = setOf(
             OnboardingEdit.TRANSACTION,
@@ -954,6 +1033,7 @@ class OnboardingConversationService(
             OnboardingEdit.LEASE_TERM,
             OnboardingEdit.AVAILABILITY,
             OnboardingEdit.OWNER,
+            OnboardingEdit.PHOTOS,
         )
     }
 }

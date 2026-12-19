@@ -26,6 +26,7 @@ object OnboardingActions {
     fun neighbourhood(id: Long) = "neighbourhood:$id"
 
     const val SKIP = "skip"
+    const val CONTINUE = "continue"
 
     fun availability(choice: AvailabilityChoice) = "availability:${choice.name.lowercase()}"
 
@@ -51,4 +52,5 @@ enum class OnboardingEdit(val key: String) {
     LEASE_TERM("lease-term"),
     AVAILABILITY("availability"),
     OWNER("owner"),
+    PHOTOS("photos"),
 }
