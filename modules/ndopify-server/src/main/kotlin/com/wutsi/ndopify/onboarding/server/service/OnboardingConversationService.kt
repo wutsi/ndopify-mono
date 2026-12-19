@@ -35,9 +35,11 @@ import java.util.Date
 /**
  * Drives the channel-neutral rental and sale onboarding conversation of one linked agent: entry/access gate, prompts,
  * typed answers, button actions, recap edits and confirmation. Every answer lives in the agent's single draft row,
- * saved after each accepted answer. Editing updates the draft and returns to the recap without creating anything;
- * confirmation delegates the atomic customer/mandate/listing creation to [creationService] and its failure propagates
- * to the adapter, which replies with [confirmFailed] or [unavailable].
+ * saved after each accepted answer. Editing updates the draft and returns to the recap without creating anything; the
+ * picker offers only the current transaction's answers, and changing the transaction clears its branch-specific
+ * answers before walking the new branch back to the recap. Confirmation delegates the atomic customer/mandate/listing
+ * creation to [creationService] and its failure propagates to the adapter, which replies with [confirmFailed] or
+ * [unavailable].
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
  * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
@@ -149,7 +151,7 @@ class OnboardingConversationService(
             OnboardingStep.RECAP ->
                 prompt(current, agent, tenant, formatter)
             OnboardingStep.EDIT_PICKER ->
-                OnboardingCopy.editPickerPrompt()
+                OnboardingCopy.editPickerPrompt(current.listingType)
             OnboardingStep.UNKNOWN ->
                 null
         }
@@ -170,7 +172,7 @@ class OnboardingConversationService(
         val current = normalized(draft, agent, tenant)
         return when (current.step) {
             OnboardingStep.TRANSACTION ->
-                onTransactionAction(current, action)
+                onTransactionAction(current, formatter, action)
             OnboardingStep.PROPERTY_TYPE ->
                 onPropertyTypeAction(current, agent, tenant, formatter, action)
             OnboardingStep.PROPERTY_TYPE_MORE ->
@@ -214,7 +216,7 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         action: String,
     ): ChatReply {
-        if (action == OnboardingActions.CONFIRM && !draft.editing) {
+        if (action == OnboardingActions.CONFIRM && !draft.editing && !draft.changingTransaction) {
             // Every fallible read happens before the creation transaction commits, so a lookup error keeps the draft.
             val propertyType = draft.propertyType!!
             val neighbourhoodName = draft.neighborhoodId?.let { locationService.findByIdOrNull(it) }?.name.orEmpty()
@@ -229,7 +231,7 @@ class OnboardingConversationService(
         }
         if (action == OnboardingActions.MODIFY && !draft.editing) {
             save(draft.copy(editing = false, step = OnboardingStep.EDIT_PICKER))
-            return OnboardingCopy.editPickerPrompt()
+            return OnboardingCopy.editPickerPrompt(draft.listingType)
         }
         return prompt(draft, agent, tenant, formatter)!!
     }
@@ -246,9 +248,14 @@ class OnboardingConversationService(
             return recapReply(saved, formatter)
         }
         val edit = OnboardingEdit.entries.firstOrNull { OnboardingActions.edit(it) == action }
-            ?: return OnboardingCopy.editPickerPrompt()
+            ?: return OnboardingCopy.editPickerPrompt(draft.listingType)
+        if (!allowsEdit(draft, edit)) return OnboardingCopy.editPickerPrompt(draft.listingType)
         return startEdit(draft, agent, tenant, formatter, edit)
     }
+
+    /** Whether [edit] is offered by the picker of the draft's current transaction. */
+    private fun allowsEdit(draft: OnboardingDraftEntity, edit: OnboardingEdit): Boolean =
+        edit in if (draft.listingType == ListingType.SALE) SALE_EDITS else RENTAL_EDITS
 
     private fun startEdit(
         draft: OnboardingDraftEntity,
@@ -258,13 +265,16 @@ class OnboardingConversationService(
         edit: OnboardingEdit,
     ): ChatReply {
         val step = when (edit) {
-            // Placeholder: the sale story's transaction and sale-price edits are implemented in later tasks.
-            OnboardingEdit.TRANSACTION, OnboardingEdit.SALE_PRICE -> return OnboardingCopy.editPickerPrompt()
+            OnboardingEdit.TRANSACTION -> {
+                save(draft.copy(editing = false, changingTransaction = true, step = OnboardingStep.TRANSACTION))
+                return OnboardingCopy.transactionPrompt()
+            }
+            OnboardingEdit.SALE_PRICE -> OnboardingStep.SALE_PRICE
             OnboardingEdit.TYPE -> OnboardingStep.PROPERTY_TYPE
             OnboardingEdit.CITY ->
                 if (registeredCity(agent, tenant) != null) OnboardingStep.CITY else OnboardingStep.CITY_LIST
             OnboardingEdit.NEIGHBOURHOOD -> {
-                val city = cityOf(draft, tenant) ?: return OnboardingCopy.editPickerPrompt()
+                val city = cityOf(draft, tenant) ?: return OnboardingCopy.editPickerPrompt(draft.listingType)
                 if (coveredNeighbourhoods(agent, city.id, tenant).isNotEmpty()) {
                     OnboardingStep.NEIGHBOURHOOD_SECTOR
                 } else {
@@ -279,7 +289,7 @@ class OnboardingConversationService(
             OnboardingEdit.AVAILABILITY -> OnboardingStep.AVAILABILITY
             OnboardingEdit.OWNER -> OnboardingStep.OWNER_FIRST_NAME
         }
-        val saved = save(draft.copy(editing = true, step = step))
+        val saved = save(draft.copy(editing = true, changingTransaction = false, step = step))
         return prompt(saved, agent, tenant, formatter)!!
     }
 
@@ -296,12 +306,35 @@ class OnboardingConversationService(
 
     // --- Transaction ---
 
-    private fun onTransactionAction(draft: OnboardingDraftEntity, action: String): ChatReply {
+    private fun onTransactionAction(
+        draft: OnboardingDraftEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
         val listingType = listOf(ListingType.RENTAL, ListingType.SALE)
             .firstOrNull { OnboardingActions.transaction(it) == action }
             ?: return OnboardingCopy.transactionPrompt()
-        save(draft.copy(listingType = listingType, step = OnboardingStep.PROPERTY_TYPE))
-        return OnboardingCopy.typePrompt()
+        if (!draft.changingTransaction) {
+            save(draft.copy(listingType = listingType, step = OnboardingStep.PROPERTY_TYPE))
+            return OnboardingCopy.typePrompt()
+        }
+        val cleared = draft.copy(
+            listingType = listingType,
+            price = null,
+            securityDeposit = null,
+            advanceRent = null,
+            leaseTerm = null,
+            availableFrom = null,
+            editing = false,
+            changingTransaction = true,
+        )
+        return if (listingType == ListingType.SALE) {
+            save(cleared.copy(step = OnboardingStep.SALE_PRICE))
+            OnboardingCopy.salePricePrompt(formatter)
+        } else {
+            save(cleared.copy(step = OnboardingStep.RENT))
+            OnboardingCopy.rentPrompt(formatter)
+        }
     }
 
     // --- Type ---
@@ -532,8 +565,24 @@ class OnboardingConversationService(
     ): ChatReply = when (val result = OnboardingPriceParser.parseSalePrice(text, tenant, formatter)) {
         is AnswerResult.Invalid -> reject(result.message)
         is AnswerResult.Valid -> {
-            save(draft.copy(price = result.value, step = OnboardingStep.OWNER_FIRST_NAME))
-            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter))
+            val updated = draft.copy(price = result.value)
+            when {
+                draft.editing -> finishEdit(updated, tenant, formatter, OnboardingCopy.SALE_PRICE_UPDATED)
+                draft.changingTransaction -> {
+                    val saved = save(
+                        updated.copy(
+                            step = OnboardingStep.RECAP,
+                            editing = false,
+                            changingTransaction = false,
+                        ),
+                    )
+                    recapReply(saved, formatter)
+                }
+                else -> {
+                    save(updated.copy(step = OnboardingStep.OWNER_FIRST_NAME))
+                    ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter))
+                }
+            }
         }
     }
 
@@ -628,7 +677,14 @@ class OnboardingConversationService(
         if (draft.editing) {
             return finishEdit(draft.copy(availableFrom = date), tenant, formatter)
         }
-        save(draft.copy(availableFrom = date, step = OnboardingStep.OWNER_FIRST_NAME))
+        val updated = draft.copy(availableFrom = date)
+        if (draft.changingTransaction) {
+            val saved = save(
+                updated.copy(step = OnboardingStep.RECAP, editing = false, changingTransaction = false),
+            )
+            return recapReply(saved, formatter)
+        }
+        save(updated.copy(step = OnboardingStep.OWNER_FIRST_NAME))
         return ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, date))
     }
 
@@ -643,11 +699,18 @@ class OnboardingConversationService(
             is DateResult.Invalid -> reject(result.message)
             is DateResult.Valid -> {
                 val updated = draft.copy(availableFrom = result.value)
-                if (draft.editing) {
-                    finishEdit(updated, tenant, formatter)
-                } else {
-                    save(updated.copy(step = OnboardingStep.OWNER_FIRST_NAME))
-                    ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, result.value))
+                when {
+                    draft.editing -> finishEdit(updated, tenant, formatter)
+                    draft.changingTransaction -> {
+                        val saved = save(
+                            updated.copy(step = OnboardingStep.RECAP, editing = false, changingTransaction = false),
+                        )
+                        recapReply(saved, formatter)
+                    }
+                    else -> {
+                        save(updated.copy(step = OnboardingStep.OWNER_FIRST_NAME))
+                        ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, result.value))
+                    }
                 }
             }
         }
@@ -728,7 +791,12 @@ class OnboardingConversationService(
                 }
             }
         OnboardingStep.FACTS -> OnboardingCopy.factsPrompt()
-        OnboardingStep.SALE_PRICE -> OnboardingCopy.salePricePrompt(formatter)
+        OnboardingStep.SALE_PRICE ->
+            if (draft.editing) {
+                OnboardingCopy.salePricePrompt(formatter, draft.price!!)
+            } else {
+                OnboardingCopy.salePricePrompt(formatter)
+            }
         OnboardingStep.RENT ->
             if (draft.editing) {
                 OnboardingCopy.editRentPrompt(draft.price!!, formatter)
@@ -751,7 +819,7 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_EMAIL -> ChatReply.one(OnboardingCopy.ownerEmailPrompt())
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
         OnboardingStep.RECAP -> recapReply(draft, formatter)
-        OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt()
+        OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(draft.listingType)
         OnboardingStep.UNKNOWN -> null
     }
 
@@ -862,5 +930,30 @@ class OnboardingConversationService(
     private fun tenant(): TenantEntity {
         val tenantId = TenantContext.get() ?: throw IllegalStateException("No tenant in context")
         return tenantService.findById(tenantId)
+    }
+
+    companion object {
+        private val SALE_EDITS = setOf(
+            OnboardingEdit.TRANSACTION,
+            OnboardingEdit.TYPE,
+            OnboardingEdit.CITY,
+            OnboardingEdit.NEIGHBOURHOOD,
+            OnboardingEdit.FACTS,
+            OnboardingEdit.SALE_PRICE,
+            OnboardingEdit.OWNER,
+        )
+        private val RENTAL_EDITS = setOf(
+            OnboardingEdit.TRANSACTION,
+            OnboardingEdit.TYPE,
+            OnboardingEdit.CITY,
+            OnboardingEdit.NEIGHBOURHOOD,
+            OnboardingEdit.FACTS,
+            OnboardingEdit.RENT,
+            OnboardingEdit.DEPOSIT,
+            OnboardingEdit.ADVANCE,
+            OnboardingEdit.LEASE_TERM,
+            OnboardingEdit.AVAILABILITY,
+            OnboardingEdit.OWNER,
+        )
     }
 }
