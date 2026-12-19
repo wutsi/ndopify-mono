@@ -3,6 +3,7 @@
 # URLs and the mode's links:
 #   demo.sh partner-central   Partner Central on http://localhost:8081, and one sign-in link per persona
 #   demo.sh esignature        the e-signature portal on http://localhost:8083, its persona's sign-in link and the offer
+#                             (both also print the command that gets a persona's access token from the command line)
 #   demo.sh web               the public site on http://localhost:8082 and Partner Central (its public wizards), and
 #                             one URL per public listing of the world, with its state; no account
 # Ctrl-C stops them all. See modules/ndopify-demo/README.md.
@@ -138,6 +139,8 @@ if [[ ${#PERSONAS[@]} -gt 0 ]]; then
   for persona in "${PERSONAS[@]}"; do
     printf '  %-15s http://localhost:%s/demo/sign-in?persona=%s\n' "$persona" "$MOCK_PORT" "$persona"
   done
+  # The command only: the script never calls the route, so no token reaches this terminal
+  echo "Access token (command line): curl -fsS '${MOCK_URL}/demo/access-token?persona=<persona>'"
 fi
 for link in "${LINKS[@]:-}"; do
   if [[ -n "$link" ]]; then echo "$link"; fi

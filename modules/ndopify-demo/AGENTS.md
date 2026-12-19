@@ -10,7 +10,8 @@ specific here. Budget: 6,000 B (`DOC-3`, `DOC-7`).
 - **Loopback only**: `server.address: 127.0.0.1`, port `8090`. Never bind it to another interface.
 - Depends on `ndopify-dto` only, and no module depends on it (`DemoIsolationTest`). Payloads are the real DTO
   classes; never redeclare a wire type here, so a DTO change it does not follow stops its compile.
-- No other module declares a `/demo/` route. The sign-in link (`/demo/sign-in`) and the demo tokens exist only here.
+- No other module declares a `/demo/` route. The sign-in link (`/demo/sign-in`), the access-token route
+  (`/demo/access-token`) and the demo tokens exist only here.
 - Demo tokens are signed with a key made at each start, held in memory only: never a property, a file or a log line.
 
 ## The world
