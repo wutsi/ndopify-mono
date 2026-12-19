@@ -17,10 +17,11 @@ modules/ndopify-demo/demo.sh partner-central
 
 The script builds the mock and Partner Central, starts both, and prints one sign-in link per persona:
 
-| Persona          | Account                                                     |
-|------------------|-------------------------------------------------------------|
-| `new-agent`      | A verified agent who owns nothing: every page's empty state |
-| `rejected-agent` | An agent whose identity check was rejected                  |
+| Persona          | Account                                                                                         |
+|------------------|-------------------------------------------------------------------------------------------------|
+| `new-agent`      | A verified agent who owns nothing: every page's empty state                                     |
+| `rejected-agent` | An agent whose identity check was rejected                                                      |
+| `busy-agent`     | A verified agent with an offer to answer and two signed mandates; the sales-demo persona        |
 
 Open a link (a private window keeps your own session apart), then use Partner Central on `http://localhost:8081`.
 Saves answer as if they worked but change nothing; a restart brings back the same world. `Ctrl-C` stops both.
