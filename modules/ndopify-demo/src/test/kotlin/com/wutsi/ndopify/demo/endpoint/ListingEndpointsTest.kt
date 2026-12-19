@@ -161,6 +161,8 @@ class ListingEndpointsTest : DemoTest() {
             val listing = get("/v1/listings/$id", null, GetListingResponse::class.java)
             assertEquals(200, listing.statusCode.value(), "$id")
             assertNull(listing.body!!.listing.accessDirections, "$id")
+            assertNull(listing.body!!.listing.latitude, "$id")
+            assertNull(listing.body!!.listing.longitude, "$id")
             val images = get("/v1/listings/$id/images", null, SearchListingImageResponse::class.java)
             assertEquals(200, images.statusCode.value(), "$id")
             assertEquals(5, images.body!!.images.size, "$id")
