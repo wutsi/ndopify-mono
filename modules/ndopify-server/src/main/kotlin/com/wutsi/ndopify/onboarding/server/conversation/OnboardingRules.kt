@@ -18,9 +18,10 @@ sealed interface AnswerResult<out T> {
 }
 
 /**
- * The fixed rules of the rental onboarding conversation: the approved property type lists and categories, the
- * monthly/lease-term bounds and the owner-field validators. Rent parsing lives in [OnboardingPriceParser], key facts
- * in [OnboardingFactsParser] and availability dates in [OnboardingAvailability].
+ * The fixed rules of the rental and sale onboarding conversation: the approved property type lists and categories,
+ * the monthly/lease-term bounds, the owner-field validators and the photo limits (matching Partner Central's listing
+ * photo rules). Rent parsing lives in [OnboardingPriceParser], key facts in [OnboardingFactsParser] and availability
+ * dates in [OnboardingAvailability].
  */
 object OnboardingRules {
     const val MIN_MONTHLY_RENT = 5_000L

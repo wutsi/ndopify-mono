@@ -35,21 +35,26 @@ import java.util.Date
 
 /**
  * Drives the channel-neutral rental and sale onboarding conversation of one linked agent: entry/access gate, prompts,
- * typed answers, button actions, recap edits and confirmation. Every answer lives in the agent's single draft row,
- * saved after each accepted answer. Editing updates the draft and returns to the recap without creating anything; the
- * picker offers only the current transaction's answers, and changing the transaction clears its branch-specific
- * answers before walking the new branch back to the recap. Confirmation delegates the atomic customer/mandate/listing
- * creation to [creationService] and its failure propagates to the adapter, which replies with [confirmFailed] or
- * [unavailable].
+ * typed answers, button actions, optional photos, recap edits and confirmation. Every answer lives in the agent's
+ * single draft row, saved after each accepted answer. After the owner's WhatsApp answer the conversation enters the
+ * optional photo step: [onPhoto] validates and keeps an [IncomingPhoto] with the draft through [OnboardingPhotoService]
+ * and replies with the count, the cap notice or the refusal; *Passer* or *Continuer* moves to the recap, which shows
+ * the kept count. Editing updates the draft and returns to the recap without creating anything; the picker offers the
+ * current transaction's answers (including Photos), and changing the transaction clears its branch-specific answers
+ * before walking the new branch back to the recap while preserving the draft's photos. Confirmation delegates the
+ * atomic customer/mandate/listing and image creation to [creationService] and its failure propagates to the adapter,
+ * which replies with [confirmFailed] or [unavailable].
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
  * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
- * transaction choice (rental by default); the same gate runs on every [onText] and [onAction] turn, so an agent whose
- * party lost VERIFIED after starting the draft cannot answer, edit or confirm and keeps the draft unchanged. Facts flow
- * into the rent for a rental and into the sale price for a sale, which then skips the rental terms and availability.
- * Commands (`/...`) stay with the channel handler: [onText] returns null for them and when no draft exists. [onAction]
- * treats any action that does not belong to the current step as stale and re-sends the current prompt without saving;
- * cities and neighbourhoods are always validated against the tenant's country and the chosen city.
+ * transaction choice (rental by default), clearing an existing draft's photos and stored files; the same gate runs on
+ * every [onText], [onAction] and [onPhoto] turn, so an agent whose party lost VERIFIED after starting the draft cannot
+ * answer, send a photo, edit or confirm and keeps the draft and its photos unchanged. Facts flow into the rent for a
+ * rental and into the sale price for a sale, which then skips the rental terms and availability. Commands (`/...`)
+ * stay with the channel handler: [onText] returns null for them and when no draft exists; [onPhoto] returns null
+ * without a draft and stores nothing outside the photo step. [onAction] treats any action that does not belong to the
+ * current step as stale and re-sends the current prompt without saving; cities and neighbourhoods are always
+ * validated against the tenant's country and the chosen city.
  */
 @Service
 class OnboardingConversationService(
@@ -150,7 +155,7 @@ class OnboardingConversationService(
             OnboardingStep.OWNER_EMAIL ->
                 answerOwnerEmail(current, formatter, text)
             OnboardingStep.OWNER_WHATSAPP ->
-                answerOwnerWhatsapp(current, agent, tenant, formatter, text)
+                answerOwnerWhatsapp(current, tenant, formatter, text)
             OnboardingStep.PHOTOS ->
                 prompt(current, agent, tenant, formatter)
             OnboardingStep.RECAP ->
@@ -822,7 +827,6 @@ class OnboardingConversationService(
 
     private fun answerOwnerWhatsapp(
         draft: OnboardingDraftEntity,
-        agent: AgentEntity,
         tenant: TenantEntity,
         formatter: TenantFormatter,
         text: String,

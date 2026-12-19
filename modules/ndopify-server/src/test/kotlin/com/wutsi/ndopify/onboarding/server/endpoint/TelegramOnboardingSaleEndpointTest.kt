@@ -28,6 +28,8 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     private val leasePromptText = "Étape 5 sur 8 · Durée du bail\nCombien de mois ? Ex. : 12 mois"
     private val availabilityPromptText = "Étape 5 sur 8 · Disponible à partir du\nQuand le bien est-il disponible ?"
     private val transactionPromptText = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+    private val photoPromptText = "Étape 7 sur 8 · Photos (optionnel)\n" +
+        "Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus."
     private val confirmationText = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
     private val confirmationButtons = listOf(
         TelegramButton("Confirmer", callbackData = "onb:confirm"),
@@ -239,7 +241,11 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertEquals(45_000_000L, atWhatsapp.price)
         assertNoConversationCreation()
 
-        val recap = sendText(CHAT_ID, saleOwnerWhatsapp)
+        val photoPrompt = sendText(CHAT_ID, saleOwnerWhatsapp)
+        assertEquals(photoPromptText, photoPrompt.single().text)
+        val skipped = tap(CHAT_ID, "onb:skip")
+        assertEquals(3, skipped.size)
+        val recap = skipped.drop(1)
 
         assertEquals(2, recap.size)
         assertTrue(recap.all { it.chatId == CHAT_ID })
@@ -260,6 +266,8 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Nom : Ebongue",
                 "E-mail : mireille.ebongue@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 01 17",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
             recap[0].text,
         )
@@ -274,7 +282,6 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Photos",
             "Annuler",
             "/position",
             "48 h",
@@ -313,6 +320,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Informations clés",
                 "Prix de vente",
                 "Propriétaire",
+                "Photos",
                 "Retour au récapitulatif",
             ),
             picker.single().buttons.map { it.text },
@@ -326,12 +334,12 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "onb:edit:facts",
                 "onb:edit:sale-price",
                 "onb:edit:owner",
+                "onb:edit:photos",
                 "onb:recap",
             ),
             picker.single().buttons.map { it.callbackData },
         )
         assertFalse(picker.single().buttons.any { it.text.contains("Loyer", ignoreCase = true) })
-        assertFalse(picker.single().buttons.any { it.text.contains("Photos", ignoreCase = true) })
         var stored = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.EDIT_PICKER, stored.step)
         assertEquals(ListingType.SALE, stored.listingType)
@@ -485,6 +493,8 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Nom : Ebongue",
                 "E-mail : mireille.ebongue@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 01 17",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
             locationRecap[0].text,
         )
@@ -579,6 +589,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     private fun toSaleRecap(): List<SentMessage> {
         toSalePrice()
         toSaleOwner()
-        return sendText(CHAT_ID, saleOwnerWhatsapp)
+        sendText(CHAT_ID, saleOwnerWhatsapp)
+        return tap(CHAT_ID, "onb:skip")
     }
 }

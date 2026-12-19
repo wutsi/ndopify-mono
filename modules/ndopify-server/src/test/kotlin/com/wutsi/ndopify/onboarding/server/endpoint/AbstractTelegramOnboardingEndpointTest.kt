@@ -8,16 +8,25 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.TenantAwareEndpointIntegrationTest
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.customer.server.dao.CustomerRepository
+import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
 import com.wutsi.ndopify.party.server.dao.PartyRepository
+import com.wutsi.ndopify.platform.storage.StorageServiceProvider
+import com.wutsi.ndopify.platform.storage.local.StorageServiceLocal
+import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramFile
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.atLeast
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.verify
@@ -30,6 +39,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -80,6 +90,20 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
     protected lateinit var draftDao: OnboardingDraftRepository
 
     @Autowired
+    protected lateinit var draftPhotoDao: OnboardingDraftPhotoRepository
+
+    @Autowired
+    protected lateinit var listingImageDao: ListingImageRepository
+
+    @MockitoBean
+    protected lateinit var storageProvider: StorageServiceProvider
+
+    @TempDir
+    lateinit var storageDir: File
+
+    protected lateinit var storage: StorageServiceLocal
+
+    @Autowired
     protected lateinit var partyDao: PartyRepository
 
     @Autowired
@@ -99,6 +123,12 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
 
     @Autowired
     protected lateinit var jdbc: JdbcTemplate
+
+    @BeforeEach
+    fun setUpStorage() {
+        storage = StorageServiceLocal(storageDir.absolutePath, "/storage", 8080)
+        doReturn(storage).whenever(storageProvider).get()
+    }
 
     @BeforeEach
     fun stubClock() {
@@ -145,6 +175,55 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         return sentMessages()
     }
 
+    protected fun sendPhotoMessage(
+        chatId: Long,
+        fileId: String,
+        fileSize: Long?,
+        type: String = "private",
+    ): List<SentMessage> = sendPhotoSizes(chatId, listOf(PhotoSize(fileId, fileSize)), type)
+
+    protected data class PhotoSize(val fileId: String, val fileSize: Long?, val width: Int = 800, val height: Int = 600)
+
+    protected fun sendPhotoSizes(
+        chatId: Long,
+        photos: List<PhotoSize>,
+        type: String = "private",
+    ): List<SentMessage> {
+        clearInvocations(client)
+        val entries = photos.joinToString(",") { photo ->
+            val size = photo.fileSize?.let { ""","file_size":$it""" }.orEmpty()
+            """{"file_id":"${escape(photo.fileId)}","width":${photo.width},"height":${photo.height}$size}"""
+        }
+        val body = """
+            {"update_id":1,"message":{"message_id":3,"chat":{"id":$chatId,"type":"$type"},"photo":[$entries]}}
+        """.trimIndent()
+        assertEquals(HttpStatus.OK, postUpdate(body).statusCode)
+        return sentMessages()
+    }
+
+    protected fun sendDocumentMessage(
+        chatId: Long,
+        fileId: String,
+        fileName: String,
+        fileSize: Long?,
+        type: String = "private",
+    ): List<SentMessage> {
+        clearInvocations(client)
+        val size = fileSize?.let { ""","file_size":$it""" }.orEmpty()
+        val body = """
+            {"update_id":1,"message":{"message_id":4,"chat":{"id":$chatId,"type":"$type"},
+             "document":{"file_id":"${escape(fileId)}","file_name":"${escape(fileName)}"$size}}}
+        """.trimIndent()
+        assertEquals(HttpStatus.OK, postUpdate(body).statusCode)
+        return sentMessages()
+    }
+
+    protected fun stubTelegramDownload(fileId: String, filePath: String, fileSize: Long?, bytes: ByteArray) {
+        doReturn(TelegramFile(fileId = fileId, fileSize = fileSize, filePath = filePath))
+            .whenever(client).getFile(fileId)
+        doReturn(bytes).whenever(client).downloadFile(filePath, DirectUploadService.MAX_BYTES.toInt())
+    }
+
     protected fun sentMessages(): List<SentMessage> {
         val chats = argumentCaptor<Long>()
         val texts = argumentCaptor<String>()
@@ -178,6 +257,18 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
     protected fun countTableForTenant(table: String, tenantId: Long): Int =
         jdbc.queryForObject("SELECT COUNT(*) FROM $table WHERE tenant_id = ?", Int::class.java, tenantId) ?: 0
 
+    protected fun draftPhotos(agentId: Long = 20L, tenantId: Long = TENANT_ID): List<OnboardingDraftPhotoEntity> {
+        val draftId = draft(agentId, tenantId)?.id ?: return emptyList()
+        return inTenant(tenantId) { draftPhotoDao.findByDraftIdOrderById(draftId) }
+    }
+
+    protected fun storedFiles(prefix: String): List<File> {
+        val normalized = prefix.trimStart('/')
+        return storageDir.walkTopDown()
+            .filter { it.isFile && it.relativeTo(storageDir).path.startsWith(normalized) }
+            .toList()
+    }
+
     protected fun assertNoConversationCreation() {
         assertEquals(INITIAL_PARTY_COUNT, countTable("T_PARTY"))
         assertEquals(INITIAL_CUSTOMER_COUNT, countTable("T_CUSTOMER"))
@@ -187,7 +278,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         assertEquals(0, countTable("T_CONTRACT"))
     }
 
-    protected fun walkToRecap(
+    protected fun walkToPhotos(
         chatId: Long = CHAT_ID,
         ownerEmail: String = OWNER_EMAIL,
         ownerFirstName: String = OWNER_FIRST_NAME,
@@ -211,7 +302,17 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         return sendText(chatId, OWNER_WHATSAPP)
     }
 
-    protected fun walkToSaleRecap(
+    protected fun walkToRecap(
+        chatId: Long = CHAT_ID,
+        ownerEmail: String = OWNER_EMAIL,
+        ownerFirstName: String = OWNER_FIRST_NAME,
+        ownerLastName: String = OWNER_LAST_NAME,
+    ): List<SentMessage> {
+        walkToPhotos(chatId, ownerEmail, ownerFirstName, ownerLastName)
+        return recapAfterSkip(chatId)
+    }
+
+    protected fun walkToSalePhotos(
         chatId: Long = CHAT_ID,
         ownerEmail: String = OWNER_EMAIL,
         ownerFirstName: String = OWNER_FIRST_NAME,
@@ -230,6 +331,22 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         sendText(chatId, ownerLastName)
         sendText(chatId, ownerEmail)
         return sendText(chatId, ownerWhatsapp)
+    }
+
+    protected fun walkToSaleRecap(
+        chatId: Long = CHAT_ID,
+        ownerEmail: String = OWNER_EMAIL,
+        ownerFirstName: String = OWNER_FIRST_NAME,
+        ownerLastName: String = OWNER_LAST_NAME,
+        ownerWhatsapp: String = OWNER_WHATSAPP,
+    ): List<SentMessage> {
+        walkToSalePhotos(chatId, ownerEmail, ownerFirstName, ownerLastName, ownerWhatsapp)
+        return recapAfterSkip(chatId)
+    }
+
+    private fun recapAfterSkip(chatId: Long): List<SentMessage> {
+        val skipped = tap(chatId, "onb:skip")
+        return if (skipped.firstOrNull()?.text == OnboardingCopy.PHOTOS_NONE) skipped.drop(1) else skipped
     }
 
     private fun escape(value: String): String =

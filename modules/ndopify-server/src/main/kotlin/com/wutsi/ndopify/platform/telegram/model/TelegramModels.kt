@@ -41,7 +41,7 @@ data class TelegramMessage(
     @get:JsonProperty("message_id") val messageId: Long = 0,
     @get:JsonProperty("chat") val chat: TelegramChat = TelegramChat(),
     @get:JsonProperty("text") val text: String? = null,
-    @get:JsonProperty("photo") val photo: List<TelegramPhotoSize> = emptyList(),
+    @get:JsonProperty("photo") val photo: List<TelegramPhotoSize>? = null,
     @get:JsonProperty("document") val document: TelegramDocument? = null,
     @get:JsonProperty("caption") val caption: String? = null,
 )

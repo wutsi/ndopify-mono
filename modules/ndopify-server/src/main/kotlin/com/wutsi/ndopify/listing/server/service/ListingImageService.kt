@@ -11,6 +11,7 @@ import com.wutsi.ndopify.listing.dto.SearchListingImageRequest
 import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
+import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.util.MimeUtils
@@ -125,7 +126,7 @@ class ListingImageService(
         }
     }
 
-    private fun bestEffortDelete(storage: com.wutsi.ndopify.platform.storage.StorageService, path: String) {
+    private fun bestEffortDelete(storage: StorageService, path: String) {
         try {
             storage.delete(path)
         } catch (_: Exception) {

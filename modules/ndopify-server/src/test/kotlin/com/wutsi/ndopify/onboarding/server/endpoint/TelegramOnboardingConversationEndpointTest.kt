@@ -24,6 +24,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     private val advancePromptText = "Étape 5 sur 8 · Avance\nCombien de mois ? (0 pour aucune)"
     private val leasePromptText = "Étape 5 sur 8 · Durée du bail\nCombien de mois ? Ex. : 12 mois"
     private val availabilityPromptText = "Étape 5 sur 8 · Disponible à partir du\nQuand le bien est-il disponible ?"
+    private val photoPromptText = "Étape 7 sur 8 · Photos (optionnel)\n" +
+        "Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus."
     private val confirmationText = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
     private val confirmationButtons = listOf(
         TelegramButton("Confirmer", callbackData = "onb:confirm"),
@@ -641,7 +643,11 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         )
         assertEquals(stored, draft(20L))
 
-        val recap = sendText(CHAT_ID, "6 90 00 00 42")
+        val photoPrompt = sendText(CHAT_ID, "6 90 00 00 42")
+        assertEquals(photoPromptText, photoPrompt.single().text)
+        val skipped = tap(CHAT_ID, "onb:skip")
+        assertEquals(3, skipped.size)
+        val recap = skipped.drop(1)
         assertEquals(2, recap.size)
         assertEquals(
             listOf(
@@ -664,6 +670,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "Nom : Nkoulou",
                 "E-mail : etienne.nkoulou@exemple.test",
                 "Numéro WhatsApp : +237 6 90 00 00 42",
+                "Photos",
+                "Photos : Aucune",
             ).joinToString("\n"),
             recap[0].text,
         )
@@ -672,7 +680,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(confirmationButtons, recap[1].buttons)
         val fullCopy = recap.joinToString("\n") { it.text } +
             recap.flatMap { it.buttons }.joinToString("\n") { it.text }
-        for (absent in listOf("Annuler", "Photos", "/position", "48 h", "Vente")) {
+        for (absent in listOf("Annuler", "/position", "48 h", "Vente")) {
             assertFalse(fullCopy.contains(absent, ignoreCase = true), "recap must not contain '$absent'")
         }
         stored = assertNotNull(draft(20L))
@@ -698,8 +706,10 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         sendText(CHAT_ID, "Jean")
         sendText(CHAT_ID, "Dupont")
         sendText(CHAT_ID, "Jean.Dupont@Exemple.TEST")
-        val recap = sendText(CHAT_ID, "6 90 00 00 43")
-        val text = recap[0].text
+        val photoPrompt = sendText(CHAT_ID, "6 90 00 00 43")
+        assertEquals(photoPromptText, photoPrompt.single().text)
+        val recap = tap(CHAT_ID, "onb:skip")
+        val text = recap[1].text
         assertTrue(text.contains("Informations clés : Non renseignées"))
         assertTrue(text.contains("Dépôt de garantie : Aucun"))
         assertTrue(text.contains("Avance : Aucune"))
@@ -713,7 +723,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertFalse(text.contains("Pièces :"))
         assertFalse(text.contains("Salles de bain :"))
         assertFalse(text.contains("Surface :"))
-        assertFalse(text.contains("Photos"))
+        assertTrue(text.contains("Photos\nPhotos : Aucune"))
         assertFalse(text.contains("Annuler"))
         assertFalse(text.contains("/position"))
         assertNoConversationCreation()
@@ -740,6 +750,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "Durée du bail",
                 "Disponible à partir du",
                 "Propriétaire",
+                "Photos",
                 "Retour au récapitulatif",
             ),
             picker.single().buttons.map { it.text },
@@ -757,6 +768,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "onb:edit:lease-term",
                 "onb:edit:availability",
                 "onb:edit:owner",
+                "onb:edit:photos",
                 "onb:recap",
             ),
             picker.single().buttons.map { it.callbackData },
@@ -885,5 +897,6 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         sendText(CHAT_ID, OWNER_LAST_NAME)
         sendText(CHAT_ID, OWNER_EMAIL)
         sendText(CHAT_ID, OWNER_WHATSAPP)
+        tap(CHAT_ID, "onb:skip")
     }
 }

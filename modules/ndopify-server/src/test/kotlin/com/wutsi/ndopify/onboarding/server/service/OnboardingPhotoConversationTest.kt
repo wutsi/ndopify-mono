@@ -210,7 +210,10 @@ class OnboardingPhotoConversationTest {
     fun `AC2 - accepted photos reply with the count and Continuer and then the recap with Photos 2 photos`() {
         storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL)
         photoCount = 0
-        doAnswer { photoCount++; PhotoOutcome.Accepted(photoCount) }.whenever(photoService).accept(any(), any())
+        doAnswer {
+            photoCount++
+            PhotoOutcome.Accepted(photoCount)
+        }.whenever(photoService).accept(any(), any())
         val saves = saveCount
         val png = Images.png(1, 1)
 
@@ -255,7 +258,10 @@ class OnboardingPhotoConversationTest {
     fun `AC2 - a single photo uses singular copy`() {
         storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL)
         photoCount = 0
-        doAnswer { photoCount++; PhotoOutcome.Accepted(photoCount) }.whenever(photoService).accept(any(), any())
+        doAnswer {
+            photoCount++
+            PhotoOutcome.Accepted(photoCount)
+        }.whenever(photoService).accept(any(), any())
         val png = Images.png(1, 1)
 
         val reply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = png, declaredSize = png.size.toLong()))!!

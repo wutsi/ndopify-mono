@@ -56,7 +56,7 @@ class OnboardingTelegramCommand(
     }
 
     override fun replyTo(message: TelegramMessage): TelegramReply? {
-        if (message.photo.isNotEmpty() || message.document != null) {
+        if (!message.photo.isNullOrEmpty() || message.document != null) {
             return media(message)
         }
         val text = message.text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -122,8 +122,9 @@ class OnboardingTelegramCommand(
 
     /** The largest photo size (area, then declared size, then last) or the document; null without a file id. */
     private fun selectMedia(message: TelegramMessage): MediaFile? {
-        if (message.photo.isNotEmpty()) {
-            val selected = message.photo.withIndex()
+        val photos = message.photo.orEmpty()
+        if (photos.isNotEmpty()) {
+            val selected = photos.withIndex()
                 .maxWithOrNull(
                     compareBy(
                         { it.value.width.toLong() * it.value.height },
