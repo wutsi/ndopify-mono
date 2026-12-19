@@ -41,7 +41,39 @@ data class TelegramMessage(
     @get:JsonProperty("message_id") val messageId: Long = 0,
     @get:JsonProperty("chat") val chat: TelegramChat = TelegramChat(),
     @get:JsonProperty("text") val text: String? = null,
+    @get:JsonProperty("photo") val photo: List<TelegramPhotoSize> = emptyList(),
+    @get:JsonProperty("document") val document: TelegramDocument? = null,
+    @get:JsonProperty("caption") val caption: String? = null,
 )
+
+/** One size of a Telegram photo message: the largest pixels wins and the largest file breaks ties. */
+data class TelegramPhotoSize(
+    @get:JsonProperty("file_id") val fileId: String? = null,
+    @get:JsonProperty("file_size") val fileSize: Long? = null,
+    @get:JsonProperty("width") val width: Int = 0,
+    @get:JsonProperty("height") val height: Int = 0,
+)
+
+/** A Telegram document message (any file, including a non-image or an image sent as a file). */
+data class TelegramDocument(
+    @get:JsonProperty("file_id") val fileId: String? = null,
+    @get:JsonProperty("file_size") val fileSize: Long? = null,
+    @get:JsonProperty("file_name") val fileName: String? = null,
+    @get:JsonProperty("mime_type") val mimeType: String? = null,
+)
+
+/** The Bot API `getFile` result: the Telegram file id, its size and the temporary path to download it by. */
+data class TelegramFile(
+    @get:JsonProperty("file_id") val fileId: String? = null,
+    @get:JsonProperty("file_size") val fileSize: Long? = null,
+    @get:JsonProperty("file_path") val filePath: String? = null,
+)
+
+data class TelegramFileResponse(
+    override val ok: Boolean = false,
+    @get:JsonProperty("result") val result: TelegramFile? = null,
+    override val description: String? = null,
+) : TelegramResponse
 
 /** [type] is Telegram's chat kind: `private`, `group`, `supergroup` or `channel`; older payloads default to private. */
 data class TelegramChat(

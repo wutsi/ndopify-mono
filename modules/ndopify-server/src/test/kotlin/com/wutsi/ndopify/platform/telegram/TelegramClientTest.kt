@@ -3,13 +3,17 @@ package com.wutsi.ndopify.platform.telegram
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argThat
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.model.TelegramBooleanResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramFile
+import com.wutsi.ndopify.platform.telegram.model.TelegramFileResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdatesResponse
@@ -20,6 +24,7 @@ import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TelegramClientTest {
     private val http = mock<Http>()
@@ -525,6 +530,79 @@ class TelegramClientTest {
             eq(TelegramMessageResponse::class.java),
             eq(emptyMap()),
         )
+    }
+
+    @Test
+    fun `AC7 - getFile returns the file path`() {
+        val file = TelegramFile(fileId = "file-1", fileSize = 123L, filePath = "photos/file_1.jpg")
+        doReturn(TelegramFileResponse(ok = true, result = file))
+            .whenever(http).post(
+                eq("$base/getFile"),
+                eq(mapOf("file_id" to "file-1")),
+                eq(TelegramFileResponse::class.java),
+                eq(emptyMap()),
+            )
+
+        assertEquals(file, client.getFile("file-1"))
+
+        verify(http).post(
+            eq("$base/getFile"),
+            eq(mapOf("file_id" to "file-1")),
+            eq(TelegramFileResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
+
+    @Test
+    fun `AC7 - getFile failure is a TelegramException without the token`() {
+        doReturn(TelegramFileResponse(ok = false, description = "Bad Request: invalid file_id"))
+            .whenever(http).post(
+                eq("$base/getFile"),
+                eq(mapOf("file_id" to "file-1")),
+                eq(TelegramFileResponse::class.java),
+                eq(emptyMap()),
+            )
+
+        val exception = assertFailsWith<TelegramException> { client.getFile("file-1") }
+
+        assertEquals("Bad Request: invalid file_id", exception.message)
+        assertFalse(exception.message!!.contains("123:token"))
+    }
+
+    @Test
+    fun `AC7 - downloadFile reads bounded bytes and passes the cap`() {
+        val filePath = "/photos/secret-file.jpg"
+        val url = "https://api.telegram.org/file/bot123:token/photos/secret-file.jpg"
+        val bytes = byteArrayOf(1, 2, 3)
+        doReturn(bytes).whenever(http).getBytes(url, emptyMap(), 100)
+
+        val downloaded = client.downloadFile(filePath, 100)
+
+        assertTrue(downloaded.contentEquals(bytes))
+        verify(http).getBytes(url, emptyMap(), 100)
+    }
+
+    @Test
+    fun `AC7 - downloadFile uses the default 5 MiB cap`() {
+        val url = "https://api.telegram.org/file/bot123:token/photos/file.jpg"
+        doReturn(byteArrayOf(1)).whenever(http).getBytes(url, emptyMap(), DirectUploadService.MAX_BYTES.toInt())
+
+        client.downloadFile("photos/file.jpg")
+
+        verify(http).getBytes(url, emptyMap(), DirectUploadService.MAX_BYTES.toInt())
+    }
+
+    @Test
+    fun `AC7 - downloadFile failure is a TelegramException without the token or path`() {
+        val url = "https://api.telegram.org/file/bot123:token/photos/secret-file.jpg"
+        doThrow(RuntimeException("network failure"))
+            .whenever(http).getBytes(url, emptyMap(), DirectUploadService.MAX_BYTES.toInt())
+
+        val exception = assertFailsWith<TelegramException> { client.downloadFile("photos/secret-file.jpg") }
+
+        assertFalse(exception.message!!.contains("123:token"))
+        assertFalse(exception.message!!.contains("secret-file"))
+        assertFalse(exception.message!!.contains("api.telegram.org"))
     }
 
     @Test
