@@ -81,5 +81,7 @@ wizards *Trouver un bien*, *Proposer un bien* and *Rejoindre Ndopify* answer as 
 your e-mail", the address masked, a 72-hour window) and keep nothing. The e-mails, their confirmation links, the
 sign-in after joining, and the match and visit link pages are not in the demo: they are checked on TEST.
 
- shows its usual error state, and the script's output shows a
-`not-implemented method=… path=…` line naming the route.
+## A route the mock does not serve
+
+In every mode, a page that needs a route the mock does not serve shows its usual error state, and the script's
+output shows a `not-implemented method=… path=…` line naming the route.
