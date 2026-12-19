@@ -1,0 +1,153 @@
+package com.wutsi.ndopify.demo.endpoint
+
+import com.wutsi.ndopify.demo.DemoTest
+import com.wutsi.ndopify.demo.world.Personas
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateResponse
+import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
+import com.wutsi.ndopify.mandate.dto.MandateStats
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
+import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
+import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
+import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class MandateEndpointsTest : DemoTest() {
+    // NdMandateClient.active: MandateRules.ACTIVE, one status each
+    private fun active(agentId: Long) =
+        "/v1/mandates?agent-id=$agentId&status=ASSIGNED&status=PENDING_APPROVAL&status=APPROVED&status=UNDER_OFFER&limit=100"
+
+    // NdMandateClient.ended: MandateRules.ENDED from a window's start
+    private fun ended(agentId: Long) =
+        "/v1/mandates?agent-id=$agentId&status=CLOSED&status=CANCELLED&closed-from=" +
+            "${Instant.now().minus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS)}&limit=100"
+
+    @Test
+    fun `AC5 - Mes mandats holds the two approved mandates`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val mandates = get(active(1003), token, SearchMandateResponse::class.java).body!!.mandates
+
+        assertEquals(setOf(3002L, 3003L), mandates.map { it.id }.toSet())
+        assertEquals(setOf(MandateStatus.APPROVED), mandates.map { it.status }.toSet())
+        assertEquals(mapOf(3002L to "ctr-3002", 3003L to "ctr-3003"), mandates.associate { it.id to it.contractId })
+        assertEquals(SearchMandateResponse(), get(ended(1003), token, SearchMandateResponse::class.java).body)
+
+        // NdMandateClient.searchByIds
+        val byIds = get("/v1/mandates?id=3002&id=3001&agent-id=1003&limit=2", token, SearchMandateResponse::class.java)
+        assertEquals(listOf(3002L), byIds.body!!.mandates.map { it.id })
+    }
+
+    @Test
+    fun `AC2 - the offered mandate`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // NdMandateClient.offered
+        val offered = get("/v1/mandates?offered-to=1003", token, SearchMandateResponse::class.java).body!!.mandates
+        assertEquals(listOf(3001L), offered.map { it.id })
+        assertEquals(MandateStatus.PENDING_ASSIGNMENT, offered.single().status)
+
+        val mandate = get("/v1/mandates/3001", token, GetMandateResponse::class.java).body!!.mandate
+        assertNull(mandate.agentId)
+        assertNull(mandate.nationality)
+        assertNull(mandate.contractId)
+    }
+
+    @Test
+    fun `AC6 - an approved mandate and its secondary reads`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val mandate = get("/v1/mandates/3002", token, GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.APPROVED, mandate.status)
+        assertEquals(2002L, mandate.customerId)
+
+        val ownership = get("/v1/mandates/3002/ownership", token, GetOwnershipVerificationResponse::class.java)
+        assertEquals(OwnershipVerificationStatus.VERIFIED, ownership.body!!.verification.status)
+        val share = get("/v1/mandates/3002/co-brokerage", token, GetMandateCoBrokerageResponse::class.java)
+        assertEquals(50, share.body!!.coBrokerage.rate)
+        assertEquals(
+            SearchMandateDocumentResponse(),
+            get("/v1/mandates/3002/documents", token, SearchMandateDocumentResponse::class.java).body,
+        )
+        assertEquals(
+            SearchMandateStatsResponse(listOf(MandateStats(mandateId = 3003))),
+            get("/v1/mandates/stats?mandate-id=3003", token, SearchMandateStatsResponse::class.java).body,
+        )
+    }
+
+    @Test
+    fun `AC6 - a search mandate has no owner check nor co-brokerage share`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf("/v1/mandates/3003/ownership", "/v1/mandates/3003/co-brokerage").forEach { path ->
+            val response = get(path, token, ErrorResponse::class.java)
+            assertEquals(400, response.statusCode.value(), path)
+            assertEquals(ErrorCode.MANDATE_NOT_LISTING, response.body!!.error.code, path)
+        }
+    }
+
+    @Test
+    fun `AC7 - the agent a mandate is only offered to reads it but not its agent's sections`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf("/v1/mandates/3001/ownership", "/v1/mandates/3001/co-brokerage", "/v1/mandates/3001/documents")
+            .forEach { path ->
+                val response = get(path, token, ErrorResponse::class.java)
+                assertEquals(403, response.statusCode.value(), path)
+                assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code, path)
+            }
+    }
+
+    @Test
+    fun `AC7 - another persona reads none of the busy agent's mandates`() {
+        val token = signIn(Personas.NEW_AGENT)
+
+        assertEquals(
+            SearchMandateResponse(),
+            get("/v1/mandates?agent-id=1003&status=APPROVED", token, SearchMandateResponse::class.java).body,
+        )
+        assertEquals(
+            SearchMandateResponse(),
+            get("/v1/mandates?offered-to=1003", token, SearchMandateResponse::class.java).body,
+        )
+        assertEquals(
+            SearchMandateStatsResponse(),
+            get("/v1/mandates/stats?mandate-id=3002", token, SearchMandateStatsResponse::class.java).body,
+        )
+
+        listOf(
+            "/v1/mandates/3001",
+            "/v1/mandates/3002",
+            "/v1/mandates/3002/ownership",
+            "/v1/mandates/3002/co-brokerage",
+            "/v1/mandates/3002/documents",
+        ).forEach { path ->
+            val response = get(path, token, ErrorResponse::class.java)
+            assertEquals(403, response.statusCode.value(), path)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code, path)
+        }
+
+        val unknown = get("/v1/mandates/9", token, ErrorResponse::class.java)
+        assertEquals(404, unknown.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, unknown.body!!.error.code)
+
+        assertEquals(401, get("/v1/mandates/3002", null, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC7 - the empty personas still have no mandate`() {
+        mapOf(Personas.NEW_AGENT to 1001L, Personas.REJECTED_AGENT to 1002L).forEach { (persona, id) ->
+            val token = signIn(persona)
+            listOf(active(id), ended(id), "/v1/mandates?offered-to=$id").forEach { path ->
+                assertEquals(SearchMandateResponse(), get(path, token, SearchMandateResponse::class.java).body, path)
+            }
+        }
+    }
+}
