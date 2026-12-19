@@ -19,6 +19,13 @@ import org.springframework.web.filter.OncePerRequestFilter
  * Partner Central out. The token itself is never logged. This check runs before routing, so a route the mock does not
  * serve, called without a token (a sign-in page's own call), answers this `401` with no `not-implemented` log line,
  * not `501`: add it to the public lists below only when it is public on the server.
+ *
+ * The optional-token routes are the server's public routes that a signed-in page also calls with its token (the
+ * listing and its photos, read by Partner Central and the public site; the public forms' mandate and agent creations):
+ * a verified token sets the persona, as the server's `JwtAuthenticationFilter` does on `PublicEndpoints.TENANT`, and
+ * a missing or foreign one (a token of another key, as a stale TEST cookie) reads as an anonymous visitor rather than
+ * a `401`, since the server ignores a token it cannot decode there. Skipping these routes outright would drop the busy
+ * agent's persona, and with it his draft. Neither the token nor the anonymous request is logged.
  */
 class DemoAuthenticationFilter(private val tokens: DemoTokenService) : OncePerRequestFilter() {
     companion object {
@@ -32,11 +39,18 @@ class DemoAuthenticationFilter(private val tokens: DemoTokenService) : OncePerRe
         )
         private val PUBLIC_POST_PATHS = listOf(Regex("/v1/auth/refresh"))
 
+        // Numeric ids only, so that `/v1/listings/stats` and `/v1/listings/co-brokerage` stay bearer-only
+        private val OPTIONAL_GET_PATHS = listOf(Regex("/v1/listings/\\d+"), Regex("/v1/listings/\\d+/images"))
+        private val OPTIONAL_POST_PATHS = listOf(Regex("/v1/mandates"), Regex("/v1/agents"))
+
         // The server's `ErrorResponse` for a refused token, written by hand: a filter runs before the message converters.
         private val UNAUTHORIZED_BODY = """{"error":{"code":"${ErrorCode.AUTH_UNAUTHORIZED}"}}"""
 
         /** The request's persona; only called on a route this filter guards, so it is always set. */
         fun principal(request: HttpServletRequest): DemoPrincipal = request.getAttribute(PRINCIPAL) as DemoPrincipal
+
+        /** The request's persona, or null for an anonymous visitor on an optional-token route. */
+        fun principalOrNull(request: HttpServletRequest): DemoPrincipal? = request.getAttribute(PRINCIPAL) as DemoPrincipal?
 
         /** The bearer token of [request], or null. */
         fun bearer(request: HttpServletRequest): String? =
@@ -45,17 +59,15 @@ class DemoAuthenticationFilter(private val tokens: DemoTokenService) : OncePerRe
                 ?.removePrefix("Bearer ")
     }
 
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean {
-        val paths = when (request.method) {
-            "GET" -> PUBLIC_GET_PATHS
-            "POST" -> PUBLIC_POST_PATHS
-            else -> emptyList()
-        }
-        return paths.any { it.matches(request.requestURI) }
-    }
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
+        matches(request, PUBLIC_GET_PATHS, PUBLIC_POST_PATHS)
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         val principal = bearer(request)?.let { tokens.verify(it) }
+        if (principal == null && matches(request, OPTIONAL_GET_PATHS, OPTIONAL_POST_PATHS)) {
+            chain.doFilter(request, response)
+            return
+        }
         if (principal == null) {
             response.status = HttpServletResponse.SC_UNAUTHORIZED
             response.contentType = MediaType.APPLICATION_JSON_VALUE
@@ -65,5 +77,14 @@ class DemoAuthenticationFilter(private val tokens: DemoTokenService) : OncePerRe
         }
         request.setAttribute(PRINCIPAL, principal)
         chain.doFilter(request, response)
+    }
+
+    private fun matches(request: HttpServletRequest, get: List<Regex>, post: List<Regex>): Boolean {
+        val paths = when (request.method) {
+            "GET" -> get
+            "POST" -> post
+            else -> emptyList()
+        }
+        return paths.any { it.matches(request.requestURI) }
     }
 }

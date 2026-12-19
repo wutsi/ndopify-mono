@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component
  * - who a listing interests (its stats, its matches): its agent only, `403 HTTP_ACCESS_DENIED` (`ensureIsAgent`).
  *
  * A persona with no agent (the contract party) reads as any non-agent caller: the PUBLISHED listings, without their
- * exact location, as the e-signature portal's offer page reads its property line.
+ * exact location, as the e-signature portal's offer page reads its property line. So does an anonymous visitor of the
+ * public site, on the optional-token routes of `DemoAuthenticationFilter`: a draft is a `404`, photos VERIFIED only.
  */
 @Component
 class ListingAccess(
@@ -32,7 +33,10 @@ class ListingAccess(
         val PUBLIC_STATUSES = setOf(ListingStatus.PUBLISHED, ListingStatus.SOLD, ListingStatus.RENTED)
     }
 
-    fun isAgent(listing: Listing): Boolean = listing.agentId == mandateAccess.agentIdOrNull()
+    fun isAgent(listing: Listing): Boolean {
+        val agentId = mandateAccess.agentIdOrNull() ?: return false
+        return listing.agentId == agentId
+    }
 
     /** The listing [id] if the world holds it, whoever may read it: `404 LISTING_NOT_FOUND` otherwise. */
     fun find(id: Long): Listing = world.listing(id) ?: throw NotFoundException(ErrorCode.LISTING_NOT_FOUND)

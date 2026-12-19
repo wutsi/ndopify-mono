@@ -17,6 +17,9 @@ class CurrentPersona(
 ) {
     fun get(): Persona = personas.byUserId(principal().userId)!!
 
+    /** The persona, or null for an anonymous visitor: the only form an optional-token route may call. */
+    fun getOrNull(): Persona? = DemoAuthenticationFilter.principalOrNull(request)?.let { personas.byUserId(it.userId) }
+
     fun principal(): DemoPrincipal = DemoAuthenticationFilter.principal(request)
 
     /**

@@ -123,7 +123,8 @@ class ListingEndpointsTest : DemoTest() {
         assertError(token, "/v1/listings/co-brokerage", 400, ErrorCode.HTTP_MISSING_PARAMETER)
         assertError(token, "/v1/listings/co-brokerage?listing-id=9", 404, ErrorCode.LISTING_NOT_FOUND)
         assertError(token, "/v1/listings/co-brokerage?listing-id=5002", 404, ErrorCode.LISTING_NOT_FOUND)
-        assertEquals(401, get("/v1/listings/5004", null, String::class.java).statusCode.value())
+        // The listing itself is public (AC9 of #772); its stats still need a token
+        assertEquals(401, get("/v1/listings/stats?listing-id=5004", null, String::class.java).statusCode.value())
     }
 
     @Test

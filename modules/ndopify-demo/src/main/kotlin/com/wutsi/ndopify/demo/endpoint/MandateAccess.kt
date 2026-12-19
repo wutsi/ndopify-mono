@@ -24,8 +24,8 @@ class MandateAccess(
 ) {
     fun agentId(): Long = current.agent().id
 
-    /** The persona's agent id, or null for a persona with no agent (the contract party). */
-    fun agentIdOrNull(): Long? = current.get().agent?.id
+    /** The persona's agent id, or null for a persona with no agent (the contract party) or an anonymous visitor. */
+    fun agentIdOrNull(): Long? = current.getOrNull()?.agent?.id
 
     /** The mandates the persona may read: its own and those offered to it. */
     fun isReadable(mandate: Mandate): Boolean = isAgent(mandate) || isOffered(mandate)
