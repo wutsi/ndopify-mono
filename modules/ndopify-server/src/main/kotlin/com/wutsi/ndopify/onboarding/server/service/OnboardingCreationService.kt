@@ -45,9 +45,13 @@ class OnboardingCreationService(
 
     /**
      * Creates the customer, active mandate and draft listing from [draftId] for [agent] in [tenant], attesting on
-     * [channel], and deletes the draft. A missing (already confirmed) draft or one not at the recap without editing
+     * [channel], and deletes the draft. The draft's transaction drives the mandate: a [ListingType.RENTAL] carries its
+     * security deposit, advance rent, lease term and availability date with monthly periodicity, while a
+     * [ListingType.SALE] sends none of those rental terms (a stale value on the draft is never stored) and is priced
+     * once (`NONE`) by the mandate service. A missing (already confirmed) draft or one not at the recap without editing
      * throws [IllegalStateException], as do a draft owned by another agent and an agent whose party is no longer
-     * KYC-verified; nothing is created in any of those cases. Any failure propagates so the transaction rolls back.
+     * KYC-verified; nothing is created in any of those cases. Everything runs in one transaction: any failure
+     * propagates and rolls it back, keeping the draft and creating nothing.
      */
     @Transactional(rollbackOn = [Exception::class])
     fun create(agent: AgentEntity, tenant: TenantEntity, draftId: Long, channel: String): Created {
@@ -69,12 +73,13 @@ class OnboardingCreationService(
                 whatsappNumber = draft.ownerWhatsapp!!,
             ),
         )
+        val rental = draft.listingType == ListingType.RENTAL
         val mandate = mandateService.createOnboarded(
             OnboardedMandate(
                 agentId = agent.id!!,
                 customerId = customer.id!!,
                 propertyCategory = OnboardingRules.category(draft.propertyType!!),
-                listingType = ListingType.RENTAL,
+                listingType = draft.listingType,
                 cityId = draft.cityId!!,
                 neighborhoodIds = listOf(draft.neighborhoodId!!),
                 propertyType = draft.propertyType!!,
@@ -82,10 +87,10 @@ class OnboardingCreationService(
                 area = draft.area,
                 price = draft.price!!,
                 currencyCode = tenant.currencyCode,
-                securityDeposit = draft.securityDeposit,
-                advanceRent = draft.advanceRent,
-                leaseTerm = draft.leaseTerm,
-                availableFrom = draft.availableFrom,
+                securityDeposit = if (rental) draft.securityDeposit else null,
+                advanceRent = if (rental) draft.advanceRent else null,
+                leaseTerm = if (rental) draft.leaseTerm else null,
+                availableFrom = if (rental) draft.availableFrom else null,
                 attestationText = OnboardingCopy.ATTESTATION,
                 attestationSource = channel,
             ),

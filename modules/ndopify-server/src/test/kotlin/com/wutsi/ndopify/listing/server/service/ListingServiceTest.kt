@@ -472,6 +472,47 @@ class ListingServiceTest {
     }
 
     @Test
+    fun `AC6 - createForOnboarded copies a SALE mandate with NONE periodicity and null rental terms to the DRAFT listing`() {
+        val mandate = onboardingMandate().copy(
+            listingType = ListingType.SALE,
+            pricePeriodicityType = PeriodicityType.NONE,
+            securityDeposit = null,
+            advanceRent = null,
+            leaseTerm = null,
+            availableFrom = null,
+        )
+        doReturn(false).whenever(dao).existsByMandate(mandate)
+        doReturn(agent).whenever(agentService).findById(20L)
+        givenNeighborhood()
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        service.createForOnboarded(mandate, bathrooms = 2)
+
+        val captor = argumentCaptor<ListingEntity>()
+        verify(dao).save(captor.capture())
+        val listing = captor.firstValue
+        assertEquals(ListingStatus.DRAFT, listing.status)
+        assertEquals(mandate, listing.mandate)
+        assertEquals(agent, listing.agent)
+        assertEquals(2370201L, listing.cityId)
+        assertEquals(11L, listing.neighborhoodId)
+        assertEquals(PropertyCategory.RESIDENTIAL, listing.propertyCategory)
+        assertEquals(ListingType.SALE, listing.listingType)
+        assertEquals(PropertyType.VILLA, listing.propertyType)
+        assertEquals(3, listing.rooms)
+        assertEquals(2, listing.bathrooms)
+        assertEquals(120, listing.area)
+        assertEquals(350_000L, listing.price)
+        assertEquals("XAF", listing.currencyCode)
+        assertEquals(PeriodicityType.NONE, listing.pricePeriodicityType)
+        assertNull(listing.securityDeposit)
+        assertNull(listing.advanceRent)
+        assertNull(listing.leaseTerm)
+        assertNull(listing.availableFrom)
+        verifyNoInteractions(accessService)
+    }
+
+    @Test
     fun `AC7 - createForOnboarded refuses a mandate without agent or with a listing`() {
         val unassigned = onboardingMandate().copy(id = 2L, agentId = null)
         val noAgent = assertFailsWith<ConflictException> {
