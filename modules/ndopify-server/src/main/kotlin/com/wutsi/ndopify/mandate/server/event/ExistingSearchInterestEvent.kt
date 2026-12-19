@@ -6,8 +6,9 @@ package com.wutsi.ndopify.mandate.server.event
  * the customer's request, see `MatchInterestService`). Published in the creation's transaction.
  *
  * [accepted] tells which path the interest takes: `true` when the request proved it speaks for the customer (a
- * brand-new e-mail, or the caller's own token), so the match is recorded ACCEPTED and the agent told; `false` when it
- * didn't, so the listing is only proposed to the customer and is never kept as the search's origin.
+ * brand-new e-mail, or the caller's own token), so the match is recorded ACCEPTED and the customer e-mailed its
+ * booking link (the 24-hour interest nudge tells the agent later when no visit is booked); `false` when it didn't, so
+ * the listing is only proposed to the customer and is never kept as the search's origin.
  */
 data class ExistingSearchInterestEvent(
     val mandateId: Long,

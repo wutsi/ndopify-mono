@@ -2,6 +2,7 @@ package com.wutsi.ndopify.match.server.job
 
 import com.wutsi.ndopify.match.server.service.CoBrokerageNotificationService
 import com.wutsi.ndopify.match.server.service.MatchAutoProposalService
+import com.wutsi.ndopify.match.server.service.MatchInterestNudgeService
 import com.wutsi.ndopify.match.server.service.MatchNotificationService
 import com.wutsi.ndopify.match.server.service.MatchProposalService
 import com.wutsi.ndopify.match.server.service.MatchService
@@ -27,6 +28,7 @@ class MatchJobs(
     private val matchService: MatchService,
     private val reminderService: MatchVisitReminderService,
     private val agentNudgeService: MatchVisitAgentNudgeService,
+    private val interestNudgeService: MatchInterestNudgeService,
     private val tenantService: TenantService,
 ) {
     companion object {
@@ -72,6 +74,12 @@ class MatchJobs(
     @Scheduled(cron = "\${ndopify.match.agent-visit-nudge.cron}")
     fun nudgeAcceptedWithoutVisitAgent() {
         forEachTenant("nudgeAcceptedWithoutVisitAgent", "match(es)") { agentNudgeService.nudgeDue() }
+    }
+
+    /** Nudges the agents whose customers liked listings that still have no visit after 24 h. */
+    @Scheduled(cron = "\${ndopify.match.interest-nudge.cron}")
+    fun nudgeInterestsWithoutVisit() {
+        forEachTenant("nudgeInterestsWithoutVisit", "mandate(s)") { interestNudgeService.nudgeDue() }
     }
 
     private fun forEachTenant(job: String, unit: String, run: () -> Int) {

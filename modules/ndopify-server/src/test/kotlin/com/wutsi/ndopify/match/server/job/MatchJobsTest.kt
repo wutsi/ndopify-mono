@@ -6,6 +6,7 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.match.server.service.CoBrokerageNotificationService
 import com.wutsi.ndopify.match.server.service.MatchAutoProposalService
+import com.wutsi.ndopify.match.server.service.MatchInterestNudgeService
 import com.wutsi.ndopify.match.server.service.MatchNotificationService
 import com.wutsi.ndopify.match.server.service.MatchProposalService
 import com.wutsi.ndopify.match.server.service.MatchService
@@ -28,6 +29,7 @@ class MatchJobsTest {
     private val matchService = mock<MatchService>()
     private val reminderService = mock<MatchVisitReminderService>()
     private val agentNudgeService = mock<MatchVisitAgentNudgeService>()
+    private val interestNudgeService = mock<MatchInterestNudgeService>()
     private val tenantService = mock<TenantService>()
     private val jobs = MatchJobs(
         notificationService = notificationService,
@@ -37,6 +39,7 @@ class MatchJobsTest {
         matchService = matchService,
         reminderService = reminderService,
         agentNudgeService = agentNudgeService,
+        interestNudgeService = interestNudgeService,
         tenantService = tenantService,
     )
 
@@ -101,6 +104,19 @@ class MatchJobsTest {
         }.whenever(agentNudgeService).nudgeDue()
 
         jobs.nudgeAcceptedWithoutVisitAgent()
+
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC8 - nudgeInterestsWithoutVisit - each active tenant, with its tenant set`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            3
+        }.whenever(interestNudgeService).nudgeDue()
+
+        jobs.nudgeInterestsWithoutVisit()
 
         assertEquals(listOf<Long?>(1L, 2L), tenants)
         assertNull(TenantContext.get())

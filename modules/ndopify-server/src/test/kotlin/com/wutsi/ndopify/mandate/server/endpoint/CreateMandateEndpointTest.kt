@@ -34,6 +34,7 @@ import java.util.Date
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/CreateMandateEndpoint.sql"])
@@ -410,7 +411,7 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `the customer's own request accepts the listing on its existing search`() {
+    fun `AC1 - the customer's own request accepts the listing on its existing search, e-mailing only the customer`() {
         userId = 12L
         val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
 
@@ -426,11 +427,13 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals("ACCEPTED", matchStatus(402L, 500L))
 
-        // Its agent is told to contact the customer, and the customer gets its booking link
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "emails not received")
+        // No agent message about the like: only the customer gets its booking link
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "email not received")
+        assertFalse(smtp.waitForIncomingEmail(1000, 2), "the agent must not be notified about a like")
         val recipients = smtp.receivedMessages.map { it.allRecipients.single().toString() }
-        assertTrue(recipients.any { it.contains("listing.agent@gmail.com") }, recipients.toString())
-        assertTrue(recipients.any { it.contains("existing.search@gmail.com") }, recipients.toString())
+        assertEquals(1, recipients.size, recipients.toString())
+        assertTrue(recipients.single().contains("existing.search@gmail.com"), recipients.toString())
+        assertTrue(smtp.receivedMessages.single().content.toString().contains("/match/"))
     }
 
     @Test

@@ -80,6 +80,9 @@ data class MatchEntity(
     val proposedAt: Date? = null,
     val answeredAt: Date? = null, // When the customer accepted or rejected it
 
+    // When the customer asked for the listing on its public page (MatchInterestService); null for a proposal-accepted match
+    val interestAt: Date? = null,
+
     // When the agent last resent the link; throttles a repeated resend (MatchProposalService.resend)
     val resentAt: Date? = null,
 
