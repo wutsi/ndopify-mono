@@ -86,7 +86,7 @@
         <git-commit-id-plugin.version>4.9.10</git-commit-id-plugin.version>
         <greenmail.version>2.1.18</greenmail.version>
         <hibernate-types-60.version>2.21.1</hibernate-types-60.version>
-        <hypersistence-utils-hibernate-71.version>3.16.0</hypersistence-utils-hibernate-71.version>
+        <hypersistence-utils-hibernate-71.version>3.16.1</hypersistence-utils-hibernate-71.version>
         <hikari-cp.version>7.1.0</hikari-cp.version>
         <jackson.version>2.17.2</jackson.version>
         <flying-saucer-pdf.version>10.8.0</flying-saucer-pdf.version>
@@ -128,7 +128,7 @@
         <slf4j.version>2.0.17</slf4j.version>
         <spring.version>7.0.5</spring.version>
         <spring-boot.version>4.0.3</spring-boot.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <spring-mobile-device.version>2.0.0.M3</spring-mobile-device.version>
         <spring-security.version>7.0.3</spring-security.version>
         <spring-tx.version>2.4.5</spring-tx.version>
