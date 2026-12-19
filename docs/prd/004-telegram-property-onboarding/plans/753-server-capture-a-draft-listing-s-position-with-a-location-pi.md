@@ -71,9 +71,11 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   strings, channel-neutral `ChatCapabilities`/`ChatMenuCommand` and neutral `ChatReply` values; the adapter owns the
   `onb:` callback prefix, `/position` and location-message parsing, Telegram mapping and menu registration.
 - **Selection, expiry and draft-only semantics (TDD-1, TDD-2, TDD-8, YAGNI-1, API-6, DATA-3):** one forward,
-  expand-only migration `V45_4__position-capture-selection.sql` (confirm the next version after `#752`'s `V45_3`
-  before creating it) adds only the new tenant-scoped `T_POSITION_SELECTION` table with a unique `(tenant_id,
-  agent_id)`, tenant key and indexes from its first migration; no existing migration edited. One active pending
+  expand-only migration `V50_0__position-capture-selection.sql` (the next version after `main`'s head
+  `V47_0__property-onboarding-sale.sql`, `#751`'s `V48_0__property-onboarding-photos.sql` and `#752`'s
+  `V49_0__property-onboarding-draft-ttl.sql`, Flyway out-of-order off) adds only the new tenant-scoped
+  `T_POSITION_SELECTION` table with a unique `(tenant_id, agent_id)`, tenant key and indexes from its first
+  migration; no existing migration edited. One active pending
   selection per agent, replaced when another listing is chosen. The selection uses the same `OnboardingDraftPolicy`
   tenant window (`onboarding_draft_ttl_hours`, 48 h default) and strict cutoff as onboarding drafts; expiry wins over
   input processing and cancellation on the next interaction, and expired selections are discarded lazily on that
@@ -175,7 +177,7 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 - `onboarding/server/telegram/TelegramOnboardingMapping.kt` — unchanged prefix/button mapping (verify action sizes).
 - `config/platform/TelegramConfiguration.kt` — registers the bot menu from `OnboardingMenu.commands` for Telegram's
   pin-capable capabilities (both `/ajouter` and `/position`).
-- `src/main/resources/db/migration/common/V45_4__position-capture-selection.sql` — new selection table.
+- `src/main/resources/db/migration/common/V50_0__position-capture-selection.sql` — new selection table.
 - `src/test/resources/db/test/clean.sql` — deletes `T_POSITION_SELECTION` before `T_LISTING`/`T_AGENT`/`T_TENANT`.
 
 **Tests (under `modules/ndopify-server/src/test/`):**
@@ -335,8 +337,10 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 ### Task 2: Pending-selection storage and shared expiry policy
 
 **Files:**
-- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V45_4__position-capture-selection.sql`
-  (confirm the next version after `#752`'s `V45_3` before creating it)
+- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V50_0__position-capture-selection.sql`
+  (the next version after `main`'s head `V47_0__property-onboarding-sale.sql`, `#751`'s
+  `V48_0__property-onboarding-photos.sql` and `#752`'s `V49_0__property-onboarding-draft-ttl.sql` — confirm
+  `common/` still ends at `V49_0` before creating it, never a lower version with Flyway out-of-order off)
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/PositionSelectionEntity.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/dao/PositionSelectionRepository.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftPolicy.kt`
@@ -350,7 +354,7 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 - Consumes: `#752`'s `TenantEntity.onboardingDraftTtlHours` and `OnboardingDraftPolicy`, `@TenantId`,
   `TenantContext`, existing `T_AGENT`, `T_LISTING`, `T_TENANT` fixtures.
 - Produces:
-  - Migration `V45_4__position-capture-selection.sql`:
+  - Migration `V50_0__position-capture-selection.sql`:
     ```sql
     CREATE TABLE T_POSITION_SELECTION (
         id BIGINT NOT NULL AUTO_INCREMENT,
