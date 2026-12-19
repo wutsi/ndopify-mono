@@ -116,6 +116,38 @@ object OnboardingCopy {
         else -> "$count photos"
     }
 
+    /** The optional photo prompt with its progress line and *Passer*. */
+    fun photosPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(PHOTOS_META, PHOTOS_PROMPT),
+            buttons = listOf(ChatButton(PHOTOS_SKIP, action = OnboardingActions.SKIP)),
+        ),
+    )
+
+    /** The acknowledgement after an accepted photo: [photoCount] and *Continuer*. */
+    fun photosCountPrompt(count: Int): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = photoCount(count),
+            buttons = listOf(ChatButton(CONTINUE_LABEL, action = OnboardingActions.CONTINUE)),
+        ),
+    )
+
+    /** The cap notice at 20 photos with *Continuer*. */
+    fun photosLimitPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = PHOTOS_LIMIT,
+            buttons = listOf(ChatButton(CONTINUE_LABEL, action = OnboardingActions.CONTINUE)),
+        ),
+    )
+
+    /** The refusal of an invalid photo with *Passer*. */
+    fun photosInvalidPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = PHOTOS_INVALID,
+            buttons = listOf(ChatButton(PHOTOS_SKIP, action = OnboardingActions.SKIP)),
+        ),
+    )
+
     /** The French label of [listingType] shown on the transaction buttons, the recap and the handoff. */
     fun transactionLabel(listingType: ListingType): String = when (listingType) {
         ListingType.SALE -> "Vente"
@@ -502,7 +534,7 @@ object OnboardingCopy {
                 add(ChatButton("Disponible à partir du", action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY)))
             }
             add(ChatButton("Propriétaire", action = OnboardingActions.edit(OnboardingEdit.OWNER)))
-            add(ChatButton("Photos", action = "edit:photos"))
+            add(ChatButton("Photos", action = OnboardingActions.edit(OnboardingEdit.PHOTOS)))
             add(ChatButton("Retour au récapitulatif", action = OnboardingActions.RECAP))
         }
         return ChatReply.one(

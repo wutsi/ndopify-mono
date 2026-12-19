@@ -17,13 +17,13 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEndpointTest() {
-    private val factsPromptText = "Étape 4 sur 7 · Informations clés (optionnel)\n" +
+    private val factsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\n" +
         "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²"
-    private val rentPromptText = "Étape 5 sur 7 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA"
-    private val depositPromptText = "Étape 5 sur 7 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)"
-    private val advancePromptText = "Étape 5 sur 7 · Avance\nCombien de mois ? (0 pour aucune)"
-    private val leasePromptText = "Étape 5 sur 7 · Durée du bail\nCombien de mois ? Ex. : 12 mois"
-    private val availabilityPromptText = "Étape 5 sur 7 · Disponible à partir du\nQuand le bien est-il disponible ?"
+    private val rentPromptText = "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA"
+    private val depositPromptText = "Étape 5 sur 8 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)"
+    private val advancePromptText = "Étape 5 sur 8 · Avance\nCombien de mois ? (0 pour aucune)"
+    private val leasePromptText = "Étape 5 sur 8 · Durée du bail\nCombien de mois ? Ex. : 12 mois"
+    private val availabilityPromptText = "Étape 5 sur 8 · Disponible à partir du\nQuand le bien est-il disponible ?"
     private val confirmationText = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
     private val confirmationButtons = listOf(
         TelegramButton("Confirmer", callbackData = "onb:confirm"),
@@ -40,7 +40,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val typePrompt = tap(CHAT_ID, "onb:transaction:RENTAL")
         assertEquals(1, typePrompt.size)
-        assertEquals("Étape 2 sur 7 · Type de bien\nQuel type de bien ?", typePrompt.single().text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", typePrompt.single().text)
         val atType = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.PROPERTY_TYPE, atType.step)
         assertEquals(ListingType.RENTAL, atType.listingType)
@@ -49,12 +49,12 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(2, invalid.size)
         assertEquals("Choisissez le type de bien dans la liste.", invalid[0].text)
         assertTrue(invalid[0].buttons.isEmpty())
-        assertEquals("Étape 2 sur 7 · Type de bien\nQuel type de bien ?", invalid[1].text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", invalid[1].text)
         assertEquals(atType, draft(20L))
 
         val more = tap(CHAT_ID, "onb:type-more")
         assertEquals(1, more.size)
-        assertEquals("Étape 2 sur 7 · Type de bien\nAutres types de bien :", more.single().text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", more.single().text)
         assertEquals(
             listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
             more.single().buttons.map { it.text },
@@ -79,17 +79,17 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val invalidMore = sendText(CHAT_ID, "Chambre")
         assertEquals(2, invalidMore.size)
         assertEquals("Choisissez le type de bien dans la liste.", invalidMore[0].text)
-        assertEquals("Étape 2 sur 7 · Type de bien\nAutres types de bien :", invalidMore[1].text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", invalidMore[1].text)
         assertEquals(stored, draft(20L))
 
         val back = tap(CHAT_ID, "onb:type-back")
-        assertEquals("Étape 2 sur 7 · Type de bien\nQuel type de bien ?", back.single().text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", back.single().text)
         stored = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.PROPERTY_TYPE, stored.step)
 
         val apartment = tap(CHAT_ID, "onb:type:APARTMENT")
         assertEquals(
-            "Étape 3 sur 7 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
             apartment.single().text,
         )
         assertEquals(listOf("Yaoundé", "Autre ville"), apartment.single().buttons.map { it.text })
@@ -109,7 +109,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:type-more")
         val room = tap(CHAT_ID, "onb:type:ROOM")
         assertEquals(
-            "Étape 3 sur 7 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
             room.single().text,
         )
         stored = assertNotNull(draft(20L))
@@ -123,7 +123,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toCity()
 
         val yaounde = tap(CHAT_ID, "onb:city:2370101")
-        assertEquals("Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :", yaounde.single().text)
+        assertEquals("Étape 3 sur 8 · Quartier\nVotre secteur à Yaoundé :", yaounde.single().text)
         assertEquals(
             listOf("Bastos", "Biyem-Assi", "Nlongkak", "Autre quartier"),
             yaounde.single().buttons.map { it.text },
@@ -146,7 +146,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toCity()
         val other = tap(CHAT_ID, "onb:city-other")
         assertEquals(
-            "Étape 3 sur 7 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
+            "Étape 3 sur 8 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
             other.single().text,
         )
         assertEquals(
@@ -177,14 +177,14 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val foreign = tap(CHAT_ID, "onb:city:151401")
         assertEquals(
-            "Étape 3 sur 7 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
+            "Étape 3 sur 8 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
             foreign.single().text,
         )
         assertEquals(beforeNoMatch, draft(20L))
 
         val douala = sendText(CHAT_ID, " douala ")
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nChoisissez le quartier à Douala (5 quartiers). " +
+            "Étape 3 sur 8 · Quartier\nChoisissez le quartier à Douala (5 quartiers). " +
                 "Écrivez son nom ou choisissez dans la liste :",
             douala.single().text,
         )
@@ -210,7 +210,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toCity()
         tap(CHAT_ID, "onb:city-other")
         val typedYaounde = sendText(CHAT_ID, "Yaoundé")
-        assertEquals("Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :", typedYaounde.single().text)
+        assertEquals("Étape 3 sur 8 · Quartier\nVotre secteur à Yaoundé :", typedYaounde.single().text)
         stored = assertNotNull(draft(20L))
         assertEquals(2370101L, stored.cityId)
         assertEquals(OnboardingStep.NEIGHBOURHOOD_SECTOR, stored.step)
@@ -238,12 +238,12 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val atSector = stored
 
         val uncoveredAction = tap(CHAT_ID, "onb:neighbourhood:237010104")
-        assertEquals("Étape 3 sur 7 · Quartier\nVotre secteur à Yaoundé :", uncoveredAction.single().text)
+        assertEquals("Étape 3 sur 8 · Quartier\nVotre secteur à Yaoundé :", uncoveredAction.single().text)
         assertEquals(atSector, draft(20L))
 
         val other = tap(CHAT_ID, "onb:neighbourhood-other")
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nTous les quartiers de Yaoundé (9). " +
+            "Étape 3 sur 8 · Quartier\nTous les quartiers de Yaoundé (9). " +
                 "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             other.single().text,
         )
@@ -282,7 +282,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val atList = stored
 
         val search = sendText(CHAT_ID, "ek")
-        assertEquals("Étape 3 sur 7 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.single().text)
+        assertEquals("Étape 3 sur 8 · Quartier\nQuartiers de Yaoundé pour « ek » :", search.single().text)
         assertEquals(
             listOf("Ekié", "Ekoudou", "Ekoumdoum", "Ekounou"),
             search.single().buttons.map { it.text },
@@ -304,7 +304,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val wrongCity = tap(CHAT_ID, "onb:neighbourhood:237020103")
         assertEquals(
-            "Étape 3 sur 7 · Quartier\nTous les quartiers de Yaoundé (9). " +
+            "Étape 3 sur 8 · Quartier\nTous les quartiers de Yaoundé (9). " +
                 "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             wrongCity.single().text,
         )
@@ -337,7 +337,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, stored.step)
 
         val search = sendText(CHAT_ID, "bo")
-        assertEquals("Étape 3 sur 7 · Quartier\nQuartiers de Douala pour « bo » :", search.single().text)
+        assertEquals("Étape 3 sur 8 · Quartier\nQuartiers de Douala pour « bo » :", search.single().text)
         assertEquals(
             listOf("Bonamoussadi", "Bonanjo", "Bonapriso"),
             search.single().buttons.map { it.text },
@@ -513,7 +513,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toAvailability()
         val nowReply = tap(CHAT_ID, "onb:availability:now")
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\n" +
+            "Étape 6 sur 8 · Propriétaire\n" +
                 "Disponible à partir du 18 déc. 2026.\n" +
                 "Prénom du propriétaire :",
             nowReply.single().text,
@@ -527,7 +527,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toAvailability()
         val oneMonth = tap(CHAT_ID, "onb:availability:one_month")
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\n" +
+            "Étape 6 sur 8 · Propriétaire\n" +
                 "Disponible à partir du 18 janv. 2027.\n" +
                 "Prénom du propriétaire :",
             oneMonth.single().text,
@@ -539,7 +539,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toAvailability()
         val threeMonths = tap(CHAT_ID, "onb:availability:three_months")
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\n" +
+            "Étape 6 sur 8 · Propriétaire\n" +
                 "Disponible à partir du 18 mars 2027.\n" +
                 "Prénom du propriétaire :",
             threeMonths.single().text,
@@ -551,7 +551,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         toAvailability()
         val other = tap(CHAT_ID, "onb:availability:other")
         assertEquals(
-            "Étape 5 sur 7 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
+            "Étape 5 sur 8 · Disponible à partir du\nQuelle date ? Ex. : 15/01/2027",
             other.single().text,
         )
         assertTrue(other.single().buttons.isEmpty())
@@ -574,7 +574,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val valid = sendText(CHAT_ID, "15/01/2027")
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\n" +
+            "Étape 6 sur 8 · Propriétaire\n" +
                 "Disponible à partir du 15 janv. 2027.\n" +
                 "Prénom du propriétaire :",
             valid.single().text,
@@ -601,7 +601,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(stored, draft(20L))
 
         val lastNamePrompt = sendText(CHAT_ID, "  Étienne  ")
-        assertEquals("Étape 6 sur 7 · Propriétaire\nNom du propriétaire :", lastNamePrompt.single().text)
+        assertEquals("Étape 6 sur 8 · Propriétaire\nNom du propriétaire :", lastNamePrompt.single().text)
         stored = assertNotNull(draft(20L))
         assertEquals(OWNER_FIRST_NAME, stored.ownerFirstName)
         assertEquals(OnboardingStep.OWNER_LAST_NAME, stored.step)
@@ -615,7 +615,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(stored, draft(20L))
 
         val emailPrompt = sendText(CHAT_ID, " Nkoulou ")
-        assertEquals("Étape 6 sur 7 · Propriétaire\nE-mail du propriétaire :", emailPrompt.single().text)
+        assertEquals("Étape 6 sur 8 · Propriétaire\nE-mail du propriétaire :", emailPrompt.single().text)
         stored = assertNotNull(draft(20L))
         assertEquals(OWNER_LAST_NAME, stored.ownerLastName)
         assertEquals(OnboardingStep.OWNER_EMAIL, stored.step)
@@ -626,7 +626,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val whatsappPrompt = sendText(CHAT_ID, "  Etienne.Nkoulou@Exemple.TEST ")
         assertEquals(
-            "Étape 6 sur 7 · Propriétaire\n" +
+            "Étape 6 sur 8 · Propriétaire\n" +
                 "Numéro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
             whatsappPrompt.single().text,
         )
@@ -776,7 +776,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:modify")
         val rentQuestion = tap(CHAT_ID, "onb:edit:rent")
         assertEquals(
-            "Étape 5 sur 7 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
+            "Étape 5 sur 8 · Loyer\nNouveau loyer mensuel ? Actuel : 150K FCFA",
             rentQuestion.single().text,
         )
         stored = assertNotNull(draft(20L))
