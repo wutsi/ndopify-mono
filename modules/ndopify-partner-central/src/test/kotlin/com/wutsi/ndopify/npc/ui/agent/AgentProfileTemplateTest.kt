@@ -335,11 +335,80 @@ class AgentProfileTemplateTest {
     }
 
     @Test
-    fun `AC1 - a peer profile shows the Performance section before Ses annonces with the default period links`() {
+    fun `AC1 - the WhatsApp action reads WhatsApp, keeps its link and is absent without a number`() {
+        val page = render()
+        val contact = page.selectFirst(".agent-hero__contact")!!
+        assertEquals("WhatsApp", contact.text())
+        assertEquals("https://wa.me/237699123456", contact.attr("href"))
+        assertEquals("_blank", contact.attr("target"))
+        assertEquals("noopener", contact.attr("rel"))
+        assertNotNull(contact.selectFirst("svg"))
+        assertFalse(contact.text().contains("Contacter sur WhatsApp"))
+
+        doReturn(AgentProfileFixtures.AGENT.copy(whatsappNumber = null)).whenever(agentClient).get(30)
+        assertNull(render().selectFirst(".agent-hero__contact"))
+    }
+
+    @Test
+    fun `AC2 - the WhatsApp action sits in the profile header after the sectors`() {
+        val page = render()
+        val hero = page.selectFirst("header.agent-hero")!!
+        val sectors = hero.selectFirst(".agent-hero__sectors")!!
+        val contact = hero.selectFirst(".agent-hero__contact")!!
+        assertEquals(hero, contact.parent())
+        assertTrue(hero.children().indexOf(sectors) < hero.children().indexOf(contact))
+        assertTrue(contact.hasClass("agent-hero__contact"))
+    }
+
+    @Test
+    fun `AC3 - the own profile heading reads Performance`() {
+        doReturn(ProfileFixtures.AGENT).whenever(agentClient).get(20)
+
+        val page = render("20")
+
+        assertEquals("Performance", page.selectFirst("#performance h2")?.text())
+        assertEquals("Serge Ngono", page.selectFirst("h1")?.text())
+    }
+
+    @Test
+    fun `AC3 - the performance heading reads Performance when unavailable`() {
+        doThrow(ResourceAccessException("timeout contacting ndopify-server"))
+            .whenever(agentClient).stats(any(), any())
+
+        assertEquals("Performance", render().selectFirst("#performance h2")?.text())
+    }
+
+    @Test
+    fun `AC4 - the listings heading reads Annonces when present or unavailable, and the section stays absent when empty`() {
+        val page = render()
+        assertEquals("Annonces", page.selectFirst("#listings h2")?.text())
+        assertFalse(page.selectFirst("#listings")!!.text().contains("Ses annonces"))
+
+        doThrow(ResourceAccessException("down")).whenever(listingClient).searchByAgent(any(), any(), any())
+        assertEquals("Annonces", render().selectFirst("#listings h2")?.text())
+
+        doReturn(SearchListingResponse()).whenever(listingClient).searchByAgent(any(), any(), any())
+        assertNull(render().selectFirst("#listings"))
+    }
+
+    @Test
+    fun `AC5 - the account menu still reads Ma performance while the profile heading reads Performance`() {
+        val page = render()
+
+        assertEquals("Performance", page.selectFirst("#performance h2")?.text())
+        assertEquals(
+            listOf("Ma performance", "Modifier mon profil"),
+            page.selectFirst("nav.user-menu")!!.select("a.user-menu__item").map { it.text() },
+        )
+    }
+
+    @Test
+    fun `the peer profile shows the Performance section before Annonces with the default period links`() {
         val page = render()
 
         val section = page.selectFirst("#performance")!!
         assertEquals("Performance", section.selectFirst("h2")?.text())
+        assertEquals("Annonces", page.selectFirst("#listings h2")?.text())
         assertEquals("performance-title", section.selectFirst("h2")?.id())
         assertEquals("performance-title", section.attr("aria-labelledby"))
         val nav = section.selectFirst("nav.period-nav")!!
@@ -355,16 +424,6 @@ class AgentProfileTemplateTest {
         assertFalse(page.html().contains("prototype.js"))
         assertFalse(page.html().contains("?state="))
         assertNull(page.selectFirst("#performance [hidden]"))
-    }
-
-    @Test
-    fun `AC1 - the own profile heading reads Ma performance`() {
-        doReturn(ProfileFixtures.AGENT).whenever(agentClient).get(20)
-
-        val page = render("20")
-
-        assertEquals("Ma performance", page.selectFirst("#performance h2")?.text())
-        assertEquals("Serge Ngono", page.selectFirst("h1")?.text())
     }
 
     @Test

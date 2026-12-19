@@ -27,8 +27,8 @@ import java.util.concurrent.CompletionException
 
 /**
  * Another agent's profile (`agent.html`), opened from one of its listings or from the account menu for the signed-in
- * agent's own profile. The viewed agent comes only from the `id` parameter; the viewer only from [CurrentAgent] —
- * it marks the profile's own *Ma performance* heading and never selects the viewed agent. An unknown or missing id
+ * agent's own profile. The viewed agent comes only from the `id` parameter; the viewer only from [CurrentAgent] for
+ * the page header and never selects the viewed agent. An unknown or missing id
  * renders the *Agent introuvable* panel with a 404, without reading performance. A failed listing or performance read
  * leaves the profile usable; the performance read logs only the agent id and error status/message.
  */
@@ -103,7 +103,6 @@ class AgentProfileController(
                 locations,
                 performance,
                 requestedPeriod,
-                viewer.id == agent.id,
                 formatter,
                 backUrl,
             ),

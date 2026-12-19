@@ -5,12 +5,14 @@
   Another agent's profile (AgentProfileController), opened from one of that agent's listings or from the account menu
   for the signed-in agent's own profile.
   "profile" is the AgentProfileView (absent when "missing": an unknown or missing id, answered with a 404).
-  "profile.performance" is the compact Performance section: heading ("Performance" for a peer, "Ma performance" for
-  one's own profile), periods, type cards (rates and counts, or "Aucune activité" when a type is inactive) and
-  emptyPeriod; unavailable renders the inline warning and keeps the rest of the profile intact.
+  The two section headings are fixed French copy, « Performance » and « Annonces » (peer and own profile alike).
+  "profile.performance" is the compact Performance section: periods, type cards (rates and counts, or "Aucune
+  activité" when a type is inactive) and emptyPeriod; unavailable renders the inline warning and keeps the rest of
+  the profile intact.
+  The WhatsApp action is the short « WhatsApp » label in the identity column below the sectors (full width on mobile,
+  left-aligned from 640 px, #803). Annonces are the shared Listing card (`fragments/listing-card`, #721). The
+  listings pager is server-rendered (no agent.js): three per page, hidden for a single page.
   "backUrl"/"backLabel" are the link back to the listing the agent came from, or to the Espace agent.
-  Ses annonces are the shared Listing card (`fragments/listing-card`, #721). The listings pager is server-rendered
-  (no agent.js): three per page, hidden for a single page.
 */-->
 <body data-page="agent">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -60,13 +62,13 @@
                     <a class="btn btn--primary agent-hero__contact" th:if="${profile.whatsappUrl != null}"
                        th:href="${profile.whatsappUrl}" target="_blank" rel="noopener">
                         <svg th:replace="~{fragments/icon :: whatsapp}"></svg>
-                        Contacter sur WhatsApp
+                        WhatsApp
                     </a>
                 </header>
 
                 <div class="section-list">
                 <section class="section" id="performance" aria-labelledby="performance-title">
-                    <h2 id="performance-title" th:text="${profile.performance.heading}">Performance</h2>
+                    <h2 id="performance-title">Performance</h2>
                     <div class="stack" th:if="${profile.performance.unavailable}">
                         <div th:replace="~{fragments/performance-states :: unavailable(null)}"></div>
                     </div>
@@ -109,7 +111,7 @@
 
                 <section class="section" id="listings" aria-labelledby="listings-title"
                          th:if="${profile.listingsUnavailable or !profile.listings.isEmpty()}">
-                    <h2 id="listings-title">Ses annonces</h2>
+                    <h2 id="listings-title">Annonces</h2>
                     <div class="alert alert--warning" th:if="${profile.listingsUnavailable}">
                         <p>Annonces indisponibles pour le moment. Réessayez plus tard.</p>
                     </div>

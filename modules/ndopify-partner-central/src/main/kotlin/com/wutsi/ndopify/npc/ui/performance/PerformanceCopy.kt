@@ -3,13 +3,11 @@ package com.wutsi.ndopify.npc.ui.performance
 import com.wutsi.ndopify.listing.dto.ListingType
 
 /**
- * The French copy shared by *Ma performance* and the agent profile's compact *Performance* section: headings,
- * period labels, metric labels and definitions, and type labels. Status messages live only in
+ * The French copy shared by *Ma performance* and the agent profile's compact *Performance* section: period labels,
+ * metric labels and definitions, and type labels. Status messages live only in
  * `templates/fragments/performance-states.html`.
  */
 object PerformanceCopy {
-    const val OWN_HEADING = "Ma performance"
-    const val PEER_HEADING = "Performance"
     const val PERIOD_12_MONTHS = "12 derniers mois"
     const val PERIOD_ALL_TIME = "Tout le temps"
     const val RATE_ACCEPTANCE = "Taux d'acceptation"

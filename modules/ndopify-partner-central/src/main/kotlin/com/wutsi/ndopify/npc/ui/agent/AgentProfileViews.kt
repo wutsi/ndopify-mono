@@ -21,8 +21,7 @@ object AgentProfileViews {
      * [listings] null means the listing read failed: the profile is still usable, with
      * [AgentProfileView.listingsUnavailable]. [images] maps a listing id to its images; the card shows the hero one,
      * else the first. [locations] holds the agent's and the visible listings' city and neighbourhood names.
-     * [performance] null is the unavailable performance state; [own] is true only when [agent] is the signed-in
-     * viewer, selecting the *Ma performance* heading.
+     * [performance] null is the unavailable performance state.
      */
     fun of(
         agent: Agent,
@@ -31,7 +30,6 @@ object AgentProfileViews {
         locations: Map<Long, Location>,
         performance: List<AgentStats>?,
         period: AgentStatsPeriod,
-        own: Boolean,
         formatter: TenantFormatter,
         back: String?,
     ): AgentProfileView {
@@ -65,7 +63,6 @@ object AgentProfileViews {
                 page,
                 back,
                 period,
-                own,
                 performance,
                 formatter,
             ),
