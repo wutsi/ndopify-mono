@@ -34,9 +34,9 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
     fun `AC2 - one grouped e-mail per search with every unbooked liked listing`() {
         jobs.nudgeInterestsWithoutVisit()
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "one e-mail per due search")
-        assertFalse(smtp.waitForIncomingEmail(1000, 3), "no e-mail for the other searches")
-        assertEquals(2, smtp.receivedMessages.size)
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "one e-mail per due search")
+        assertFalse(smtp.waitForIncomingEmail(1000, 4), "no e-mail for the other searches")
+        assertEquals(3, smtp.receivedMessages.size)
 
         val first = message("kim.possible@gmail.com")
         assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", first.subject)
@@ -73,6 +73,7 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
 
         assertNotNull(agentVisitNudgedAt(1L))
         assertNotNull(agentVisitNudgedAt(2L))
+        assertNotNull(agentVisitNudgedAt(41L))
         assertNotNull(agentVisitNudgedAt(21L))
     }
 
@@ -80,8 +81,8 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
     fun `AC3 - a visit or an ineligible listing suppresses the nudge`() {
         jobs.nudgeInterestsWithoutVisit()
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2))
-        assertFalse(smtp.waitForIncomingEmail(1000, 3))
+        assertTrue(smtp.waitForIncomingEmail(5000, 3))
+        assertFalse(smtp.waitForIncomingEmail(1000, 4))
 
         listOf(3L, 4L, 5L, 6L, 7L, 8L, 13L).forEach { assertNull(agentVisitNudgedAt(it), "visited match $it") }
         assertNull(agentVisitNudgedAt(10L)) // Listing rented
@@ -93,27 +94,39 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
     @Test
     fun `AC4 - nudged once without new likes`() {
         jobs.nudgeInterestsWithoutVisit()
-        assertTrue(smtp.waitForIncomingEmail(5000, 2))
+        assertTrue(smtp.waitForIncomingEmail(5000, 3))
         val marked1 = agentVisitNudgedAt(1L)
         val marked2 = agentVisitNudgedAt(2L)
 
         jobs.nudgeInterestsWithoutVisit()
 
-        assertFalse(smtp.waitForIncomingEmail(1000, 3), "no second nudge")
-        assertEquals(2, smtp.receivedMessages.size)
+        assertFalse(smtp.waitForIncomingEmail(1000, 4), "no second nudge")
+        assertEquals(3, smtp.receivedMessages.size)
         assertEquals(marked1, agentVisitNudgedAt(1L))
         assertEquals(marked2, agentVisitNudgedAt(2L))
     }
 
     @Test
+    fun `AC4 - due searches are nudged oldest first`() {
+        jobs.nudgeInterestsWithoutVisit()
+
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "one e-mail per due search")
+        val recipients = smtp.receivedMessages.map { it.allRecipients.single().toString() }
+        assertEquals(3, recipients.size)
+        assertTrue(recipients[0].contains("older.agent@gmail.com"), "oldest due search first: $recipients")
+        assertTrue(recipients[1].contains("kim.possible@gmail.com"), "then the next of the same tenant: $recipients")
+        assertTrue(recipients[2].contains("other.agent@gmail.com"), "then the next tenant: $recipients")
+    }
+
+    @Test
     fun `AC5 - the 48-hour nudge still skips likes and nudges non-like accepted matches`() {
         jobs.nudgeInterestsWithoutVisit()
-        assertTrue(smtp.waitForIncomingEmail(5000, 2))
+        assertTrue(smtp.waitForIncomingEmail(5000, 3))
 
         jobs.nudgeAcceptedWithoutVisitAgent()
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 3), "only the non-like accepted match is nudged at 48 h")
-        assertFalse(smtp.waitForIncomingEmail(1000, 4))
+        assertTrue(smtp.waitForIncomingEmail(5000, 4), "only the non-like accepted match is nudged at 48 h")
+        assertFalse(smtp.waitForIncomingEmail(1000, 5))
         val mail = message("lea.autre@gmail.com")
         assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 2", mail.subject)
         assertTrue(mail.content.toString().contains("Non-like listing"))
@@ -130,7 +143,7 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
 
         jobs.nudgeInterestsWithoutVisit()
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2))
+        assertTrue(smtp.waitForIncomingEmail(5000, 3))
         assertNull(agentVisitNudgedAt(31L))
         assertFalse(smtp.receivedMessages.any { it.allRecipients.single().toString().contains("inactive.agent") })
     }

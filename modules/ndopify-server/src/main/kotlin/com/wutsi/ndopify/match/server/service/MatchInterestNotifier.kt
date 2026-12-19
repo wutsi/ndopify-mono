@@ -38,8 +38,9 @@ class MatchInterestNotifier(
                 return true
             } catch (ex: Exception) {
                 // Any transport failure falls back, not only TelegramException: the agent must learn it
+                val fallback = if (agent.party.email.isBlank()) "no e-mail channel" else "falling back to e-mail"
                 LOGGER.warn(
-                    "Telegram interest nudge failed for Mandate#${matches.first().mandate.id}, falling back to e-mail",
+                    "Telegram interest nudge failed for Mandate#${matches.first().mandate.id}, $fallback",
                     ex,
                 )
             }
