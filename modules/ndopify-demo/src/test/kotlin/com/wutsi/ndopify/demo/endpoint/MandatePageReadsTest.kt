@@ -136,6 +136,55 @@ class MandatePageReadsTest : DemoTest() {
         ).forEach { path -> assertAnswered(path, token) }
     }
 
+    @Test
+    fun `AC7 - Partner Central's pages showing the new entities answer`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // HomeController.show, Mes mandats with the purchase search 3005
+        val home = listOf(
+            // NdMandateClient.active: MandateRules.ACTIVE
+            "/v1/mandates?agent-id=1003&status=ASSIGNED&status=PENDING_APPROVAL&status=APPROVED&status=UNDER_OFFER&limit=100",
+            "/v1/mandates/stats?mandate-id=3005&mandate-id=3003&mandate-id=3002&mandate-id=3004", // NdMandateClient.stats
+            "/v1/customers?id=2003&id=2002&id=2004&limit=3", // NdCustomerClient.search
+            "/v1/offers/home?agent-id=1003", // NdOfferClient.home: 9002 and 9001
+            "/v1/listings?id=5106&id=5101&limit=2", // NdListingClient.searchByIds, the sent offers' listings
+        )
+        // MandateController.render for the PENDING_APPROVAL purchase search 3005
+        val purchase = listOf(
+            "/v1/mandates/3005", // NdMandateClient.get
+            "/v1/mandates/3005/documents", // NdMandateDocumentClient.search
+            "/v1/contracts/ctr-3005", // NdContractClient.get
+            "/v1/customers/2003", // NdCustomerClient.get
+            "/v1/assignments?mandate-id=3005&status=ACCEPTED", // NdAssignmentClient.accepted
+            "/v1/mandates/stats?mandate-id=3005", // NdMandateClient.stats
+            "/v1/offers?mandate-id=3005&limit=100", // NdOfferClient.search
+            "/v1/locations?id=$DOUALA&id=$AKWA", // NdLocationClient, the page's sector lookup
+        )
+        // MandateController.render for 3003, its matches now with 6007 on 5106
+        val rental = listOf(
+            "/v1/matches?mandate-id=3003&status=ACCEPTED&status=ACTIVE&status=SHORTLISTED&status=PROPOSED" +
+                "&status=EXPIRED&status=REJECTED&status=DISMISSED&limit=100", // NdMatchClient.search
+            "/v1/listings?id=5101&id=5106&id=5102&id=5103&id=5004&id=5104&agent-id=1003&limit=6", // searchOwnByIds
+            "/v1/listings?id=5101&id=5106&id=5102&id=5103&id=5004&id=5104&limit=6", // NdListingClient.searchByIds
+            "/v1/listings/co-brokerage?listing-id=5101&listing-id=5106&listing-id=5102&listing-id=5103&listing-id=5104",
+            "/v1/offers?mandate-id=3003&limit=100", // NdOfferClient.search: 9002 and 9001
+            "/v1/mandates/stats?mandate-id=3003", // NdMandateClient.stats
+        )
+        // OfferController.show for the sent offer 9002
+        val offer = listOf(
+            "/v1/offers/9002", // NdOfferClient.get
+            "/v1/mandates/3003", // NdMandateClient.get
+            "/v1/matches/6007", // NdMatchClient.get
+            "/v1/listings/5106", // NdListingClient.get
+            "/v1/listings/5106/images", // NdListingClient.images
+            "/v1/customers/2003", // NdCustomerClient.get
+            "/v1/agents/1004", // NdAgentClient.get, the seller's agent row
+            "/v1/locations?id=$DOUALA&id=$BONANJO", // NdLocationClient, the property's place
+        )
+
+        (home + purchase + rental + offer).forEach { path -> assertAnswered(path, token) }
+    }
+
     private fun assertAnswered(path: String, token: String) {
         val status = get(path, token, String::class.java).statusCode.value()
         assertTrue(status != 501 && status < 500, "$path answered $status")

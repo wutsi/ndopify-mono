@@ -38,7 +38,9 @@ import java.util.Date
  *   server's: every one the agent saved is `VERIFIED` (the server never resets one on a send-back), and PHOTOS is
  *   `TO_VERIFY` while a photo is refused.
  * - [LETTING_LISTING]: the busy agent's published rental ([DemoMandates.APPROVED_LETTING]), five verified photos.
- * - [OTHER_LISTINGS]: five published rentals of [otherAgent], on his mandates [DemoMandates.OTHER_MANDATES].
+ * - [OTHER_LISTINGS]: six published rentals of [otherAgent], on his mandates [DemoMandates.OTHER_MANDATES]; the last,
+ *   [SENT_OFFER_LISTING], is the one of the offer sent to Marc ([DemoVisitsAndOffers.SENT_OFFER]), through the
+ *   accepted match [SENT_OFFER_MATCH].
  *
  * [otherAgent] ("Jean Collègue (démo)") is **data, never a sign-in persona**, as the customers are: the busy agent
  * reads his public profile and his listings through their co-brokerage matches. His mandates have no customer and no
@@ -56,7 +58,8 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
 
         const val SALE_LISTING = 5002L
         const val LETTING_LISTING = 5004L
-        val OTHER_LISTINGS = listOf(5101L, 5102L, 5103L, 5104L, 5105L)
+        const val SENT_OFFER_LISTING = 5106L
+        val OTHER_LISTINGS = listOf(5101L, 5102L, 5103L, 5104L, 5105L, SENT_OFFER_LISTING)
 
         const val ACCEPTED_MATCH = 6001L
         const val ACTIVE_MATCH = 6002L
@@ -64,6 +67,10 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
         const val PROPOSED_MATCH = 6004L
         const val EXPIRED_MATCH = 6005L
         const val REJECTED_MATCH = 6006L
+        const val SENT_OFFER_MATCH = 6007L
+
+        /** The sent offer's listing's monthly rent, in [CURRENCY]. */
+        const val SENT_OFFER_RENT = 230_000L
 
         /** The mock's own port (`server.port` in `application.yml`): the photo URLs never come from a request header. */
         const val PORT = 8090
@@ -179,6 +186,19 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             description = "Appartement neuf haut standing, meublé, ascenseur, groupe électrogène et parking.",
             publishedDaysAgo = 30,
         ),
+        published(
+            id = SENT_OFFER_LISTING,
+            mandateId = 3106L,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 2,
+            rent = SENT_OFFER_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 2 chambres avec balcon à Bonanjo",
+            description = "Appartement meublé et lumineux, balcon, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 7,
+        ),
     )
 
     private val images: Map<Long, List<ListingImage>> = listings.associate { listing ->
@@ -248,6 +268,18 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             proposedAt = world.daysAgo(7),
             answeredAt = world.daysAgo(5),
             rejectionReasonCode = MatchRejectionReason.PRICE,
+        ),
+        // Matched the day after its listing was published, accepted two days later: the sent offer's match.
+        match(
+            id = SENT_OFFER_MATCH,
+            listingId = SENT_OFFER_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.9,
+            neighborhoodScore = 1.0,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(6),
+            answeredAt = world.daysAgo(4),
+            createdAt = world.daysAgo(6),
         ),
     )
 
@@ -529,9 +561,10 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
         answeredAt: Date? = null,
         rejectionReasonCode: MatchRejectionReason? = null,
         modifiedAt: Date? = null,
+        createdAt: Date? = null,
     ): Match {
         val listing = listings.single { it.id == listingId }
-        val created = search.approvedAt!!
+        val created = createdAt ?: search.approvedAt!!
         return Match(
             id = id,
             mandateId = search.id,

@@ -1,11 +1,11 @@
 package com.wutsi.ndopify.demo.endpoint
 
+import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.agent.dto.GetAgentResponse
 import com.wutsi.ndopify.agent.dto.GetAgentStatsResponse
 import com.wutsi.ndopify.agent.dto.UpdateAgentRequest
 import com.wutsi.ndopify.demo.world.DemoListings
-import com.wutsi.ndopify.demo.world.Persona
 import com.wutsi.ndopify.error.dto.ErrorCode
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -29,7 +29,7 @@ class AgentEndpoints(
     private val listings: DemoListings,
 ) {
     @GetMapping("/me")
-    fun me(): GetAgentResponse = GetAgentResponse(agent = current.get().agent)
+    fun me(): GetAgentResponse = GetAgentResponse(agent = current.agent())
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: Long): GetAgentResponse =
@@ -37,7 +37,7 @@ class AgentEndpoints(
             current.get()
             GetAgentResponse(agent = listings.otherAgent)
         } else {
-            GetAgentResponse(agent = own(id).agent)
+            GetAgentResponse(agent = own(id))
         }
 
     @GetMapping("/{id}/stats")
@@ -56,14 +56,14 @@ class AgentEndpoints(
 
     @PostMapping("/me/telegram/link")
     fun requestTelegramLink() {
-        current.get()
+        current.agent()
     }
 
     @DeleteMapping("/me/telegram")
     fun disconnectTelegram() {
-        current.get()
+        current.agent()
     }
 
-    private fun own(id: Long): Persona =
-        current.get().takeIf { it.agent.id == id } ?: throw NotFoundException(ErrorCode.AGENT_NOT_FOUND)
+    private fun own(id: Long): Agent =
+        current.agent().takeIf { it.id == id } ?: throw NotFoundException(ErrorCode.AGENT_NOT_FOUND)
 }

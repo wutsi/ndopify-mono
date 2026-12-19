@@ -6,6 +6,7 @@ import com.wutsi.ndopify.demo.world.DemoWorld
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.security.dto.AuthenticateResponse
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.Clock
@@ -39,5 +40,17 @@ class AuthEndpointsTest : DemoTest() {
             assertEquals(401, response.statusCode.value())
             assertEquals(ErrorCode.AUTH_UNAUTHORIZED, response.body!!.error.code)
         }
+    }
+
+    @Test
+    fun `the refresh keeps the persona's application`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val response = post("/v1/auth/refresh", token, null, AuthenticateResponse::class.java)
+
+        assertEquals(200, response.statusCode.value())
+        val principal = tokens.verify(response.body!!.accessToken)!!
+        assertEquals(Personas.CONTRACT_PARTY_ID, principal.userId)
+        assertEquals(ApplicationCode.E_SIGNATURE, principal.application)
     }
 }

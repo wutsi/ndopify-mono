@@ -23,6 +23,8 @@ class DemoWorld(clock: Clock) {
 
     fun hoursFromNow(n: Long): Date = Date.from(startedAt.plus(Duration.ofHours(n)))
 
+    fun daysFromNow(n: Long): Date = Date.from(startedAt.plus(Duration.ofDays(n)))
+
     /**
      * [time] in [zone], [days] calendar days after the start's date there (ex: a visit at 10:00 tenant time two days
      * ahead): whatever the start's hour, the result is at least `days - 1` whole days after it.

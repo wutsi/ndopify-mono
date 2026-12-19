@@ -2,16 +2,23 @@ package com.wutsi.ndopify.demo.world
 
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
+import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import org.springframework.core.io.ClassPathResource
+import java.security.MessageDigest
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.HexFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -27,7 +34,7 @@ class DemoMandatesTest {
         assertTrue(offer.expiresAt.toInstant().isAfter(start))
         assertTrue(offer.expiresAt.toInstant().isBefore(start.plus(Duration.ofHours(24))))
 
-        mandates.contracts.forEach { contract ->
+        mandates.contracts.filter { it.id != DemoMandates.PURCHASE_CONTRACT }.forEach { contract ->
             assertTrue(contract.signedAt!!.toInstant().isBefore(start), contract.id)
             assertTrue(contract.validUntil!!.toInstant().isAfter(start), contract.id)
         }
@@ -169,5 +176,79 @@ class DemoMandatesTest {
         val offer = mandates.assignments.first()
         assertEquals(offer.expiresAt, mandates.summary(offer).expiresAt)
         assertEquals(offer.status, mandates.summary(offer).status)
+    }
+
+    @Test
+    fun `AC9 - the purchase search awaits Marc's signature`() {
+        val start = world.startedAt
+        val mandate = mandates.mandates.single { it.id == DemoMandates.PURCHASE_SEARCH }
+        assertEquals(DemoMandates.TENANT_CUSTOMER, mandate.customerId)
+        assertEquals(Personas.BUSY_AGENT_ID, mandate.agentId)
+        assertEquals(MandateStatus.PENDING_APPROVAL, mandate.status)
+        assertEquals(MandateType.SEARCH, mandate.mandateType)
+        assertEquals(ListingType.SALE, mandate.listingType)
+        assertEquals(listOf(DemoLocations.AKWA), mandate.neighborhoodIds)
+        assertEquals(DemoLocations.DOUALA, mandate.cityId)
+        assertEquals("3", mandate.rooms)
+        assertEquals(Money(60_000_000, "XAF", PeriodicityType.NONE), mandate.price)
+        assertEquals(Money(0, "XAF"), mandate.visitFee)
+        assertEquals("ctr-3005", mandate.contractId)
+        assertEquals(world.daysAgo(3), mandate.createdAt)
+        assertEquals(world.daysAgo(1), mandate.modifiedAt)
+        assertNull(mandate.approvedAt)
+
+        val assignment = mandates.assignments.single { it.id == DemoMandates.PURCHASE_ASSIGNMENT }
+        assertEquals(AssignmentStatus.ACCEPTED, assignment.status)
+        assertEquals(DemoMandates.PURCHASE_SEARCH, assignment.mandateId)
+        assertEquals(world.daysAgo(3), assignment.createdAt)
+
+        val contract = mandates.contracts.single { it.id == DemoMandates.PURCHASE_CONTRACT }
+        assertEquals(ContractType.SALE_SEARCH, contract.type)
+        assertEquals(ContractStatus.PENDING_SIGNATURE, contract.status)
+        assertTrue(Regex("^MNDT-\\d{4}-000005$").matches(contract.number), contract.number)
+        assertEquals(6, contract.durationMonths)
+        assertEquals(5.0, contract.commissionRate)
+        assertEquals(Money(0, "XAF"), contract.visitFee)
+        assertEquals("http://127.0.0.1:8090/demo/contracts/ctr-3005.html", contract.contentUrl)
+        assertTrue(contract.signatureRequestedAt!!.toInstant().isBefore(start))
+        assertTrue(contract.signatureDeadline!!.toInstant().isAfter(start))
+        assertNull(contract.validFrom)
+        assertNull(contract.validUntil)
+        assertNull(contract.signedAt)
+
+        val mandator = contract.parties.single { it.role == ContractPartyRole.MANDATOR }
+        assertEquals("ctr-3005-mandator", mandator.id)
+        assertEquals(2003L, mandator.partyId)
+        assertEquals("Marc Locataire (démo)", mandator.legalName)
+        assertTrue(mandator.signatureRequired)
+        assertFalse(mandator.signed)
+        val agent = contract.parties.single { it.role == ContractPartyRole.AGENT }
+        assertEquals("ctr-3005-agent", agent.id)
+        assertEquals(Personas.BUSY_AGENT_ID, agent.partyId)
+        assertFalse(agent.signatureRequired)
+        assertFalse(agent.signed)
+    }
+
+    @Test
+    fun `AC9 - the purchase contract's content is synthetic and its hash is of its bytes`() {
+        val bytes = ClassPathResource("static/demo/contracts/ctr-3005.html").contentAsByteArray
+        assertEquals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)), mandates.contractContentHash)
+
+        val html = String(bytes, Charsets.UTF_8)
+        assertFalse(html.contains("<script", ignoreCase = true))
+        assertTrue(html.contains("Mandat de recherche"))
+        assertTrue(html.contains("Marc Locataire (démo)"))
+        assertTrue(html.contains("Brigitte Occupée (démo)"))
+    }
+
+    @Test
+    fun `AC9 - #768's contracts are unchanged`() {
+        listOf("ctr-3002", "ctr-3003", "ctr-3004").forEach { id ->
+            val contract = mandates.contracts.single { it.id == id }
+            assertEquals(ContractStatus.SIGNED, contract.status, id)
+            assertTrue(contract.parties.all { it.signed && it.signatureRequired }, id)
+            assertNull(contract.contentUrl, id)
+            assertNull(mandates.contentHash(contract), id)
+        }
     }
 }

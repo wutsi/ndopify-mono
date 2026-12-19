@@ -30,15 +30,19 @@ class MandateEndpointsTest : DemoTest() {
             "${Instant.now().minus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS)}&limit=100"
 
     @Test
-    fun `AC1 - Mes mandats holds the three approved mandates`() {
+    fun `AC1 - Mes mandats holds the busy agent's mandates`() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val mandates = get(active(1003), token, SearchMandateResponse::class.java).body!!.mandates
 
-        assertEquals(setOf(3002L, 3003L, 3004L), mandates.map { it.id }.toSet())
-        assertEquals(setOf(MandateStatus.APPROVED), mandates.map { it.status }.toSet())
+        // #771's purchase search, awaiting Marc's signature, is the newest
+        assertEquals(listOf(3005L, 3003L, 3002L, 3004L), mandates.map { it.id })
         assertEquals(
-            mapOf(3002L to "ctr-3002", 3003L to "ctr-3003", 3004L to "ctr-3004"),
+            mapOf(3002L to MandateStatus.APPROVED, 3003L to MandateStatus.APPROVED, 3004L to MandateStatus.APPROVED, 3005L to MandateStatus.PENDING_APPROVAL),
+            mandates.associate { it.id to it.status },
+        )
+        assertEquals(
+            mapOf(3002L to "ctr-3002", 3003L to "ctr-3003", 3004L to "ctr-3004", 3005L to "ctr-3005"),
             mandates.associate { it.id to it.contractId },
         )
         assertEquals(SearchMandateResponse(), get(ended(1003), token, SearchMandateResponse::class.java).body)
@@ -99,7 +103,7 @@ class MandateEndpointsTest : DemoTest() {
         assertEquals(
             listOf(
                 MandateStats(mandateId = 3002),
-                MandateStats(mandateId = 3003, properties = 4, interested = 1, upcomingVisits = 1, offers = 1),
+                MandateStats(mandateId = 3003, properties = 5, interested = 2, upcomingVisits = 1, offers = 2),
                 MandateStats(mandateId = 3004),
             ),
             stats.body!!.stats,
@@ -130,7 +134,7 @@ class MandateEndpointsTest : DemoTest() {
         assertEquals(403, response.statusCode.value())
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
         val ids = get(active(1004), token, SearchMandateResponse::class.java).body!!.mandates.map { it.id }
-        assertEquals(setOf(3002L, 3003L, 3004L), ids.toSet())
+        assertEquals(setOf(3002L, 3003L, 3004L, 3005L), ids.toSet())
     }
 
     @Test

@@ -20,7 +20,8 @@ import org.springframework.stereotype.Component
  *   PUBLISHED whatever `status` asks, so that `agent-id` sent by another persona never reveals a draft;
  * - who a listing interests (its stats, its matches): its agent only, `403 HTTP_ACCESS_DENIED` (`ensureIsAgent`).
  *
- * The server's `ensureCallerIsAgent` is not copied: every persona is an agent.
+ * A persona with no agent (the contract party) reads as any non-agent caller: the PUBLISHED listings, without their
+ * exact location, as the e-signature portal's offer page reads its property line.
  */
 @Component
 class ListingAccess(
@@ -31,7 +32,7 @@ class ListingAccess(
         val PUBLIC_STATUSES = setOf(ListingStatus.PUBLISHED, ListingStatus.SOLD, ListingStatus.RENTED)
     }
 
-    fun isAgent(listing: Listing): Boolean = listing.agentId == mandateAccess.agentId()
+    fun isAgent(listing: Listing): Boolean = listing.agentId == mandateAccess.agentIdOrNull()
 
     /** The listing [id] if the world holds it, whoever may read it: `404 LISTING_NOT_FOUND` otherwise. */
     fun find(id: Long): Listing = world.listing(id) ?: throw NotFoundException(ErrorCode.LISTING_NOT_FOUND)
@@ -60,7 +61,7 @@ class ListingAccess(
     }
 
     fun restrict(request: SearchListingRequest): SearchListingRequest =
-        if (request.agentId != null && request.agentId == mandateAccess.agentId()) {
+        if (request.agentId != null && request.agentId == mandateAccess.agentIdOrNull()) {
             request
         } else {
             request.copy(statuses = listOf(ListingStatus.PUBLISHED))

@@ -6,6 +6,7 @@ import com.wutsi.ndopify.demo.world.DemoWorld
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.system.CapturedOutput
@@ -81,5 +82,32 @@ class SignInEndpointsTest : DemoTest() {
         )
 
         assertEquals(401, response.statusCode.value())
+    }
+
+    @Test
+    fun `AC1 - the contract party's link sets the e-signature cookie and lands on the contract to sign`(output: CapturedOutput) {
+        val response = signInResponse(Personas.CONTRACT_PARTY)
+
+        assertEquals(302, response.statusCode())
+        assertEquals(
+            "http://localhost:8083/sign/ctr-3005-mandator",
+            response.headers().firstValue(HttpHeaders.LOCATION).get(),
+        )
+        val cookies = response.headers().allValues(HttpHeaders.SET_COOKIE)
+        assertEquals(1, cookies.size)
+        val attributes = cookies.single().split("; ")
+        assertTrue(attributes.first().startsWith("__nes_access_token="))
+        assertTrue("Path=/" in attributes)
+        assertTrue("HttpOnly" in attributes)
+        assertTrue("SameSite=Lax" in attributes)
+        assertFalse(attributes.any { it.startsWith("Secure") })
+
+        val token = attributes.first().substringAfter("=")
+        assertEquals(ApplicationCode.E_SIGNATURE, tokens.verify(token)?.application)
+        assertFalse(output.out.contains(token))
+
+        val agent = signInResponse(Personas.BUSY_AGENT)
+        assertEquals("http://localhost:8081/", agent.headers().firstValue(HttpHeaders.LOCATION).get())
+        assertTrue(agent.headers().firstValue(HttpHeaders.SET_COOKIE).get().startsWith("__npc_access_token="))
     }
 }

@@ -1,0 +1,60 @@
+package com.wutsi.ndopify.demo.endpoint
+
+import com.wutsi.ndopify.contract.dto.SignContractRequest
+import com.wutsi.ndopify.demo.security.DemoAuthenticationFilter
+import com.wutsi.ndopify.demo.security.DemoPrincipal
+import com.wutsi.ndopify.demo.world.DemoMandates
+import com.wutsi.ndopify.demo.world.DemoWorld
+import com.wutsi.ndopify.demo.world.Personas
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
+import org.springframework.mock.web.MockHttpServletRequest
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class ContractAccessTest {
+    private val clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
+    private val world = DemoWorld(clock)
+    private val personas = Personas(world)
+    private val mandates = DemoMandates(world, personas)
+    private val request = MockHttpServletRequest()
+    private val access = ContractAccess(CurrentPersona(personas, request), mandates, clock)
+    private val contract = mandates.contracts.single { it.id == DemoMandates.PURCHASE_CONTRACT }
+
+    private fun signRequest(partyId: String) = SignContractRequest(partyId, contentHash = mandates.contractContentHash)
+
+    @Test
+    fun `AC8 - a party that need not sign`() {
+        // An e-signature principal of the agent's party: no persona, since the busy agent signs in to Partner Central
+        request.setAttribute(DemoAuthenticationFilter.PRINCIPAL, DemoPrincipal(1003, 1003, ApplicationCode.E_SIGNATURE))
+
+        access.ensureCanSign(contract, DemoMandates.PURCHASE_AGENT_PARTY)
+        val ex = assertFailsWith<ConflictException> { access.checkSignature(contract, signRequest(DemoMandates.PURCHASE_AGENT_PARTY)) }
+        assertEquals(ErrorCode.CONTRACT_PARTY_SIGNATURE_NOT_REQUIRED, ex.code)
+    }
+
+    @Test
+    fun `AC8 - a signature past the deadline is refused`() {
+        val late = ContractAccess(
+            CurrentPersona(personas, request),
+            mandates,
+            Clock.offset(clock, Duration.ofDays(DemoMandates.PURCHASE_DEADLINE_DAYS + 1)),
+        )
+
+        val ex = assertFailsWith<ConflictException> { late.checkSignature(contract, signRequest(DemoMandates.PURCHASE_MANDATOR)) }
+        assertEquals(ErrorCode.CONTRACT_EXPIRED, ex.code)
+    }
+
+    @Test
+    fun `AC8 - an already signed party is refused`() {
+        val signed = contract.copy(parties = contract.parties.map { it.copy(signed = true) })
+
+        val ex = assertFailsWith<ConflictException> { access.checkSignature(signed, signRequest(DemoMandates.PURCHASE_MANDATOR)) }
+        assertEquals(ErrorCode.CONTRACT_PARTY_ALREADY_SIGNED, ex.code)
+    }
+}

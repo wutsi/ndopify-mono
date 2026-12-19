@@ -35,7 +35,7 @@ class DemoTokenServiceTest {
         assertEquals("1001", jwt.subject)
         assertEquals("HS256", jwt.algorithm)
         assertEquals(Duration.ofHours(12), Duration.between(jwt.issuedAtAsInstant, jwt.expiresAtAsInstant))
-        assertEquals(DemoPrincipal(userId = 1001, partyId = 1001), service.verify(service.issue(persona)))
+        assertEquals(DemoPrincipal(userId = 1001, partyId = 1001, application = ApplicationCode.PARTNER_CENTRAL), service.verify(service.issue(persona)))
     }
 
     @Test
@@ -64,6 +64,18 @@ class DemoTokenServiceTest {
 
         assertNull(service.verify(unsigned))
         assertNull(service.verify("garbage"))
+    }
+
+    @Test
+    fun `a persona's token carries its application and party`() {
+        val contractParty = personas.byKey(Personas.CONTRACT_PARTY)!!
+        val token = service.issue(contractParty)
+        val jwt = JWT.decode(token)
+
+        assertEquals(ApplicationCode.E_SIGNATURE, jwt.getClaim(JwtPrincipal.CLAIM_APPLICATION).asString())
+        assertEquals(2003L, jwt.getClaim(JwtPrincipal.CLAIM_PARTY_ID).asLong())
+        assertEquals(9999L, jwt.getClaim(JwtPrincipal.CLAIM_TENANT_ID).asLong())
+        assertEquals(DemoPrincipal(2003, 2003, ApplicationCode.E_SIGNATURE), service.verify(token))
     }
 }
 

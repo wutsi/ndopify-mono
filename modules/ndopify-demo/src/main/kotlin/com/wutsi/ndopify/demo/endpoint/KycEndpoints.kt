@@ -29,9 +29,9 @@ import org.springframework.web.bind.annotation.RestController
 class KycEndpoints(private val current: CurrentPersona) {
     @GetMapping
     fun search(@RequestParam partyId: Long, @RequestParam(required = false) limit: Int?): SearchKycCaseResponse {
-        val persona = current.get()
-        val cases = listOfNotNull(persona.kycCase)
-            .filter { persona.agent.party.id == partyId && it.partyId == partyId }
+        val agentPartyId = current.agent().party.id
+        val cases = listOfNotNull(current.get().kycCase)
+            .filter { agentPartyId == partyId && it.partyId == partyId }
             .map { it.toSummary() }
             .take(limit ?: Int.MAX_VALUE)
         return SearchKycCaseResponse(cases = cases)
@@ -42,7 +42,7 @@ class KycEndpoints(private val current: CurrentPersona) {
 
     @PostMapping
     fun create(@RequestBody request: CreateKycCaseRequest): CreateKycCaseResponse {
-        val party = current.get().agent.party
+        val party = current.agent().party
         if (party.id != request.partyId) {
             throw NotFoundException(ErrorCode.PARTY_NOT_FOUND)
         }
@@ -60,7 +60,7 @@ class KycEndpoints(private val current: CurrentPersona) {
     }
 
     private fun case(persona: Persona, id: String): KycCase {
-        val partyId = persona.agent.party.id
+        val partyId = current.agent().party.id
         return when (id) {
             persona.kycCase?.id -> persona.kycCase
             newCaseId(partyId) -> KycCase(

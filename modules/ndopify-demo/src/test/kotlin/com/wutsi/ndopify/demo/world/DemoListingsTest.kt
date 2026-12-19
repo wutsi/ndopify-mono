@@ -1,9 +1,11 @@
 package com.wutsi.ndopify.demo.world
 
 import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.ListingSectionStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchStatus
 import java.time.Clock
@@ -28,7 +30,7 @@ class DemoListingsTest {
         assertTrue(agent.party.lastName.endsWith("(démo)"), agent.party.lastName)
         assertTrue(agent.party.email.endsWith("@demo.invalid"), agent.party.email)
         assertTrue(Regex("^\\+23769900000[0-9]$").matches(agent.whatsappNumber!!), agent.whatsappNumber)
-        assertTrue(Personas(world).all().none { it.agent.id == agent.id }, "the other agent is never a persona")
+        assertTrue(Personas(world).all().none { it.agent?.id == agent.id }, "the other agent is never a persona")
 
         val start = world.startedAt
         val locations = DemoLocations.all.map { it.id }.toSet()
@@ -93,6 +95,7 @@ class DemoListingsTest {
                 MatchStatus.PROPOSED,
                 MatchStatus.EXPIRED,
                 MatchStatus.REJECTED,
+                MatchStatus.ACCEPTED,
             ),
             matches.map { it.status },
         )
@@ -150,5 +153,40 @@ class DemoListingsTest {
         assertEquals(listing.price, summary.price)
         assertEquals(listing.heroImageId, summary.heroImageId)
         assertEquals(listing.url, summary.url)
+    }
+
+    @Test
+    fun `AC9 - the sent offer's listing and match`() {
+        val listing = listings.listing(DemoListings.SENT_OFFER_LISTING)!!
+        assertEquals(ListingStatus.PUBLISHED, listing.status)
+        assertEquals(ListingType.RENTAL, listing.listingType)
+        assertEquals(DemoLocations.BONANJO, listing.neighborhoodId)
+        assertEquals(2, listing.rooms)
+        assertEquals(FurnitureType.FULLY_FURNISHED, listing.furnitureType)
+        assertEquals(230_000L, listing.price)
+        assertEquals("XAF", listing.currencyCode)
+        assertEquals(DemoListings.OTHER_AGENT_ID, listing.agentId)
+        assertEquals(3106L, listing.mandateId)
+        assertTrue(DemoListings.SENT_OFFER_LISTING in DemoListings.OTHER_LISTINGS)
+        assertTrue(3106L in DemoMandates.OTHER_MANDATES)
+        val mandate = mandates.mandates.single { it.id == 3106L }
+        assertEquals(MandateType.LISTING, mandate.mandateType)
+        assertEquals(listOf(DemoLocations.BONANJO), mandate.neighborhoodIds)
+        val images = listings.images(listing.id)
+        assertEquals(DemoListings.MIN_IMAGES, images.size)
+        assertTrue(images.all { it.status == ImageStatus.VERIFIED && it.url.substringAfterLast("/") in DemoListings.IMAGE_FILES })
+
+        val match = listings.match(DemoListings.SENT_OFFER_MATCH)!!
+        assertEquals(MatchStatus.ACCEPTED, match.status)
+        assertEquals(DemoMandates.APPROVED_RENTAL, match.mandateId)
+        assertEquals(DemoListings.SENT_OFFER_LISTING, match.listingId)
+        assertEquals(world.daysAgo(6), match.createdAt)
+        assertEquals(world.daysAgo(4), match.answeredAt)
+        assertTrue(match.coBrokerage)
+
+        assertEquals(
+            mapOf(6001L to 5101L, 6002L to 5102L, 6003L to 5103L, 6004L to 5004L, 6005L to 5104L, 6006L to 5105L),
+            listings.matches.filter { it.id != DemoListings.SENT_OFFER_MATCH }.associate { it.id to it.listingId },
+        )
     }
 }

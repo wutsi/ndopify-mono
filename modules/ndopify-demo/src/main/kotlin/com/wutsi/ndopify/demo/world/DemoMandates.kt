@@ -4,6 +4,7 @@ import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractParty
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
+import com.wutsi.ndopify.contract.dto.ContractSummary
 import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.FurnitureType
@@ -27,9 +28,12 @@ import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Component
+import java.security.MessageDigest
 import java.time.ZoneId
 import java.util.Date
+import java.util.HexFormat
 
 /**
  * The busy agent's book ([Personas.BUSY_AGENT]): its customers, its mandates, their offers to agents (assignments),
@@ -42,6 +46,11 @@ import java.util.Date
  *   ([RENTAL_CONTRACT]).
  * - [APPROVED_LETTING]: an apartment for rent in Bonanjo, the busy agent letting it for its owner
  *   ([LANDLORD_CUSTOMER]), signed ([LETTING_CONTRACT]); its published listing is in [DemoListings].
+ * - [PURCHASE_SEARCH]: Marc's ([TENANT_CUSTOMER]) purchase search of an apartment in Akwa, assigned to the busy agent
+ *   ([PURCHASE_ASSIGNMENT]) and sent for approval (`PENDING_APPROVAL`): its contract [PURCHASE_CONTRACT] awaits his
+ *   signature in the e-signature portal. As `MandateContractService` builds a mandate's contract, the mandator must sign
+ *   and the agent party need not: the agent agreed by accepting the assignment. Its content is the committed
+ *   [CONTRACT_CONTENT_FILE], whose hash ([contractContentHash]) is computed from the same bytes the mock serves.
  * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
  *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
  *
@@ -60,7 +69,8 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val APPROVED_SALE = 3002L
         const val APPROVED_RENTAL = 3003L
         const val APPROVED_LETTING = 3004L
-        val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L)
+        const val PURCHASE_SEARCH = 3005L
+        val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L, 3106L)
 
         /** The neighbourhood of each of [OTHER_MANDATES], that of its listing. */
         private val OTHER_NEIGHBORHOODS = listOf(
@@ -69,16 +79,35 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             DemoLocations.AKWA,
             DemoLocations.BONAPRISO,
             DemoLocations.AKWA,
+            DemoLocations.BONANJO,
         )
 
         const val PENDING_ASSIGNMENT = 4001L
         const val SALE_ASSIGNMENT = 4002L
         const val RENTAL_ASSIGNMENT = 4003L
         const val LETTING_ASSIGNMENT = 4004L
+        const val PURCHASE_ASSIGNMENT = 4005L
 
         const val SALE_CONTRACT = "ctr-3002"
         const val RENTAL_CONTRACT = "ctr-3003"
         const val LETTING_CONTRACT = "ctr-3004"
+        const val PURCHASE_CONTRACT = "ctr-3005"
+        const val PURCHASE_MANDATOR = "$PURCHASE_CONTRACT-mandator"
+        const val PURCHASE_AGENT_PARTY = "$PURCHASE_CONTRACT-agent"
+
+        /** The purchase contract's content: committed under `static/`, served by the mock without a token. */
+        const val CONTRACT_CONTENT_FILE = "$PURCHASE_CONTRACT.html"
+        const val CONTRACT_CONTENT_PATH = "static/demo/contracts/$CONTRACT_CONTENT_FILE"
+        const val CONTRACT_CONTENT_URL = "http://127.0.0.1:${DemoListings.PORT}/demo/contracts/$CONTRACT_CONTENT_FILE"
+
+        /** The purchase contract's sequence in its number (`MNDT-<year>-000005`). */
+        private const val PURCHASE_SEQUENCE = 5L
+
+        /** The purchase search's budget, in [CURRENCY]. */
+        const val PURCHASE_BUDGET = 60_000_000L
+
+        /** The purchase contract's deadline, in days after the start. */
+        const val PURCHASE_DEADLINE_DAYS = 6L
 
         /** The offer's life: it expires within a day of the start, so Partner Central shows it as still open. */
         const val OFFER_EXPIRES_IN_HOURS = 20L
@@ -108,12 +137,13 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         private val TIME_ZONE: ZoneId = ZoneId.of("Africa/Douala")
     }
 
-    private val agentParty: Party = personas.byKey(Personas.BUSY_AGENT)!!.agent.party
+    private val agentParty: Party = personas.byKey(Personas.BUSY_AGENT)!!.party
 
     val customers: List<Customer> = listOf(
         customer(SELLER_CUSTOMER, "Paul", "Vendeur (démo)", "paul.vendeur@demo.invalid", "+237699000004", 1),
         customer(OWNER_CUSTOMER, "Claire", "Propriétaire (démo)", "claire.proprietaire@demo.invalid", "+237699000005", 14),
-        customer(TENANT_CUSTOMER, "Marc", "Locataire (démo)", "marc.locataire@demo.invalid", "+237699000006", 10),
+        // The contract-party persona's own party, so that the persona is this customer for every server check
+        customer(personas.contractParty, "+237699000006", Personas.CONTRACT_PARTY_CREATED_DAYS_AGO),
         customer(LANDLORD_CUSTOMER, "Nadine", "Bailleur (démo)", "nadine.bailleur@demo.invalid", "+237699000007", 30),
     )
 
@@ -231,6 +261,27 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             modifiedAt = world.daysAgo(28),
             approvedAt = world.daysAgo(28),
         ),
+        Mandate(
+            id = PURCHASE_SEARCH,
+            customerId = TENANT_CUSTOMER,
+            agentId = Personas.BUSY_AGENT_ID,
+            contractId = PURCHASE_CONTRACT,
+            visitFee = Money(0, CURRENCY),
+            status = MandateStatus.PENDING_APPROVAL,
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.APARTMENT,
+            cityId = DemoLocations.DOUALA,
+            neighborhoodIds = listOf(DemoLocations.AKWA),
+            rooms = "3",
+            price = Money(PURCHASE_BUDGET, CURRENCY, PeriodicityType.NONE),
+            movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
+            nationality = "CM",
+            comments = "Achat d'un appartement familial de 3 chambres, proche des écoles d'Akwa.",
+            createdAt = world.daysAgo(3),
+            modifiedAt = world.daysAgo(1),
+        ),
     ) + OTHER_MANDATES.zip(OTHER_NEIGHBORHOODS).mapIndexed { index, (id, neighborhoodId) ->
         otherMandate(id, neighborhoodId, approvedDaysAgo = 60L + index * 5)
     }
@@ -249,6 +300,12 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         accepted(SALE_ASSIGNMENT, APPROVED_SALE, offeredDaysAgo = 14),
         accepted(RENTAL_ASSIGNMENT, APPROVED_RENTAL, offeredDaysAgo = 10),
         accepted(LETTING_ASSIGNMENT, APPROVED_LETTING, offeredDaysAgo = 30),
+        accepted(PURCHASE_ASSIGNMENT, PURCHASE_SEARCH, offeredDaysAgo = 3),
+    )
+
+    /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
+    val contractContentHash: String = HexFormat.of().formatHex(
+        MessageDigest.getInstance("SHA-256").digest(ClassPathResource(CONTRACT_CONTENT_PATH).contentAsByteArray),
     )
 
     val contracts: List<Contract> = listOf(
@@ -279,6 +336,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             visitFee = Money(5_000L, CURRENCY),
             signedDaysAgo = 28,
         ),
+        purchaseContract(),
     )
 
     private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
@@ -350,6 +408,23 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         modifiedAt = mandate.modifiedAt,
     )
 
+    /** The SHA-256 of [contract]'s content, or null for a contract the world serves no content of. */
+    fun contentHash(contract: Contract): String? = contractContentHash.takeIf { contract.id == PURCHASE_CONTRACT }
+
+    fun summary(contract: Contract): ContractSummary = ContractSummary(
+        id = contract.id,
+        number = contract.number,
+        type = contract.type,
+        status = contract.status,
+        createdAt = contract.createdAt,
+        durationMonths = contract.durationMonths,
+        signatureRequestedAt = contract.signatureRequestedAt,
+        signatureDeadline = contract.signatureDeadline,
+        validFrom = contract.validFrom,
+        validUntil = contract.validUntil,
+        signedAt = contract.signedAt,
+    )
+
     fun summary(assignment: Assignment): AssignmentSummary = AssignmentSummary(
         id = assignment.id,
         mandateId = assignment.mandateId,
@@ -368,9 +443,8 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         email: String,
         whatsapp: String,
         createdDaysAgo: Long,
-    ) = Customer(
-        id = id,
-        party = Party(
+    ) = customer(
+        Party(
             id = id,
             firstName = firstName,
             lastName = lastName,
@@ -379,6 +453,13 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             createdAt = world.daysAgo(createdDaysAgo),
             modifiedAt = world.daysAgo(createdDaysAgo),
         ),
+        whatsapp,
+        createdDaysAgo,
+    )
+
+    private fun customer(party: Party, whatsapp: String, createdDaysAgo: Long) = Customer(
+        id = party.id,
+        party = party,
         whatsappNumber = whatsapp,
         createdAt = world.daysAgo(createdDaysAgo),
         modifiedAt = world.daysAgo(createdDaysAgo),
@@ -446,13 +527,48 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         )
     }
 
-    private fun party(id: String, role: ContractPartyRole, party: Party, signedAt: Date) = ContractParty(
+    /**
+     * The purchase search's contract, sent for signature the day before the start: the mandator must sign and has not,
+     * the agent party need not sign (`MandateContractService`), so the contract is `PENDING_SIGNATURE` until Marc signs.
+     */
+    private fun purchaseContract(): Contract {
+        val requestedAt = world.daysAgo(1)
+        val year = requestedAt.toInstant().atZone(TIME_ZONE).year
+        val customer = customers.first { it.id == TENANT_CUSTOMER }.party
+        return Contract(
+            id = PURCHASE_CONTRACT,
+            number = "MNDT-%d-%06d".format(year, PURCHASE_SEQUENCE),
+            type = ContractType.SALE_SEARCH,
+            status = ContractStatus.PENDING_SIGNATURE,
+            contentUrl = CONTRACT_CONTENT_URL,
+            parties = listOf(
+                party(PURCHASE_MANDATOR, ContractPartyRole.MANDATOR, customer, signedAt = null),
+                party(PURCHASE_AGENT_PARTY, ContractPartyRole.AGENT, agentParty, signedAt = null, signatureRequired = false),
+            ),
+            createdAt = requestedAt,
+            durationMonths = DURATION_MONTHS,
+            visitFee = Money(0, CURRENCY),
+            commissionRate = SALE_COMMISSION_RATE,
+            signatureRequestedAt = requestedAt,
+            signatureDeadline = world.daysFromNow(PURCHASE_DEADLINE_DAYS),
+        )
+    }
+
+    /** A contract party, signed at [signedAt], or unsigned when it is null. */
+    private fun party(
+        id: String,
+        role: ContractPartyRole,
+        party: Party,
+        signedAt: Date?,
+        signatureRequired: Boolean = true,
+    ) = ContractParty(
         id = id,
         role = role,
         partyId = party.id,
         legalName = "${party.firstName} ${party.lastName}",
         legalEmail = party.email,
-        signed = true,
+        signatureRequired = signatureRequired,
+        signed = signedAt != null,
         signedAt = signedAt,
     )
 }

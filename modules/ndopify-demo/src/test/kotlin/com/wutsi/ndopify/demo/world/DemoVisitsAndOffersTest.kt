@@ -4,6 +4,8 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitType
 import java.time.Clock
@@ -133,7 +135,7 @@ class DemoVisitsAndOffersTest {
                 MatchStatus.EXPIRED,
                 MatchStatus.REJECTED,
             ),
-            listings.matches.map { it.status },
+            listings.matches.filter { it.id != DemoListings.SENT_OFFER_MATCH }.map { it.status },
         )
     }
 
@@ -141,7 +143,7 @@ class DemoVisitsAndOffersTest {
     fun `the summaries carry the same-named fields`() {
         val world = world("2026-12-18T22:30:00Z")
         val visit = world.visits.single()
-        val offer = world.offers.single()
+        val offer = world.offers.single { it.id == DemoVisitsAndOffers.DRAFT_OFFER }
 
         val visitSummary = world.summary(visit)
         assertEquals(visit.id, visitSummary.id)
@@ -175,5 +177,50 @@ class DemoVisitsAndOffersTest {
 
         assertTrue(world.isUpcoming(visit.copy(status = VisitStatus.CHECKED_IN), slot.plus(Duration.ofDays(9))))
         assertTrue(!world.isUpcoming(visit.copy(status = VisitStatus.COMPLETED), slot))
+    }
+
+    @Test
+    fun `AC9 - the sent offer awaits the buyer`() {
+        val start = Instant.parse("2026-12-18T22:30:00Z")
+        val world = world("2026-12-18T22:30:00Z")
+        val offer = world.offer(DemoVisitsAndOffers.SENT_OFFER)!!
+
+        assertEquals(OfferStatus.AWAITING_BUYER, offer.status)
+        assertEquals(ListingType.RENTAL, offer.listingType)
+        assertEquals(DemoMandates.APPROVED_RENTAL, offer.mandateId)
+        assertEquals(DemoListings.SENT_OFFER_MATCH, offer.matchId)
+        assertEquals(DemoListings.SENT_OFFER_LISTING, offer.listingId)
+        assertEquals(Money(230_000, "XAF", PeriodicityType.MONTHLY), offer.price)
+        assertEquals(12, offer.leaseTerm)
+        assertEquals(3, offer.advanceRent)
+        assertEquals(2, offer.securityDeposit)
+        assertNull(offer.earnestMoney)
+        assertTrue(offer.comment!!.isNotBlank())
+        assertTrue(offer.documentIds.isEmpty())
+        assertEquals("Marc Locataire (démo)", offer.customerName)
+        assertTrue(offer.sellerName.endsWith("(démo)"))
+        assertEquals(DemoListings.OTHER_AGENT_ID, offer.sellerAgentId)
+        assertEquals(1003L, offer.buyerAgentId)
+        assertEquals("OFF-2026-000002", offer.number)
+        assertEquals(start.minus(Duration.ofDays(2)), offer.createdAt.toInstant())
+        assertEquals(start.minus(Duration.ofDays(1)), offer.sentAt!!.toInstant())
+        assertEquals(offer.sentAt, offer.modifiedAt)
+        assertEquals(offer.sentAt!!.toInstant().plus(Duration.ofDays(7)), offer.deadline!!.toInstant())
+        assertTrue(offer.deadline!!.toInstant().isAfter(start))
+        assertEquals(2L, offer.version)
+        assertTrue(offer.signatures.isEmpty())
+
+        assertEquals(offer, world.byLink(DemoVisitsAndOffers.SENT_OFFER_LINK))
+        assertNull(world.byLink("9001"))
+        assertNull(world.byLink("00000000-0000-4000-8000-000000000000"))
+        val hash = world.contentHash(offer)
+        assertTrue(Regex("^[0-9a-f]{64}$").matches(hash), hash)
+        assertEquals(hash, world("2026-12-18T22:30:00Z").contentHash(world.offer(DemoVisitsAndOffers.SENT_OFFER)!!))
+
+        val draft = world.offer(DemoVisitsAndOffers.DRAFT_OFFER)!!
+        assertEquals(OfferStatus.DRAFT, draft.status)
+        assertNull(draft.sentAt)
+        assertEquals(DemoListings.ACCEPTED_MATCH, draft.matchId)
+        assertEquals(DemoVisitsAndOffers.UPCOMING_VISIT, world.visits.single().id)
     }
 }

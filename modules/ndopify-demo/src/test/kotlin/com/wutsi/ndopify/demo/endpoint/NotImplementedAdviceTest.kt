@@ -18,11 +18,11 @@ class NotImplementedAdviceTest : DemoTest() {
     fun `AC5 - answers 501 DEMO_NOT_IMPLEMENTED for a route the mock does not serve`(output: CapturedOutput) {
         val token = signIn(Personas.NEW_AGENT)
 
-        val response = get("/v1/contracts?x=secret@demo.invalid", token, ErrorResponse::class.java)
+        val response = get("/v1/contracts/ctr-3002/signatures/abc?x=secret@demo.invalid", token, ErrorResponse::class.java)
 
         assertEquals(501, response.statusCode.value())
         assertEquals("DEMO_NOT_IMPLEMENTED", response.body!!.error.code)
-        assertTrue(output.out.contains("not-implemented method=GET path=/v1/contracts"))
+        assertTrue(output.out.contains("not-implemented method=GET path=/v1/contracts/ctr-3002/signatures/abc"))
         assertFalse(output.out.contains("secret@demo.invalid"))
     }
 

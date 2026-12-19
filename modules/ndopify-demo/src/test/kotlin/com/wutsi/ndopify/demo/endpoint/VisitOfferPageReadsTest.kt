@@ -41,7 +41,7 @@ class VisitOfferPageReadsTest : DemoTest() {
         ).forEach { path -> assertAnswered(path, token) }
 
         assertEquals(1, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
-        assertEquals(1, get(offers, token, SearchAgentOffersResponse::class.java).body!!.sent.size)
+        assertEquals(2, get(offers, token, SearchAgentOffersResponse::class.java).body!!.sent.size)
     }
 
     @Test
@@ -66,7 +66,7 @@ class VisitOfferPageReadsTest : DemoTest() {
             "/v1/visits?agent-id=1003&match-id=6001&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&limit=20",
         ).forEach { path -> assertAnswered(path, token) }
 
-        assertEquals(1, get(offers, token, SearchOfferResponse::class.java).body!!.offers.size)
+        assertEquals(2, get(offers, token, SearchOfferResponse::class.java).body!!.offers.size)
         assertEquals(1, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
     }
 

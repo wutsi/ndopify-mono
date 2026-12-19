@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.demo
 
-import com.wutsi.ndopify.demo.endpoint.SignInEndpoints
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.resttestclient.TestRestTemplate
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
@@ -34,10 +33,10 @@ abstract class DemoTest {
             HttpResponse.BodyHandlers.ofString(),
         )
 
-    /** The demo token the sign-in link puts in Partner Central's cookie. */
+    /** The demo token the sign-in link puts in the cookie of the persona's portal (Partner Central or e-signature). */
     protected fun signIn(persona: String): String =
         signInResponse(persona).headers().firstValue(HttpHeaders.SET_COOKIE).get()
-            .substringAfter("${SignInEndpoints.PARTNER_CENTRAL_COOKIE}=")
+            .substringAfter("=")
             .substringBefore(";")
 
     protected fun bearer(token: String?, body: Any? = null): HttpEntity<Any> =
