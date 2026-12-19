@@ -65,7 +65,7 @@
         <maven-exec-plugin.version>3.8.0</maven-exec-plugin.version>
         <maven.minify-maven-plugin.version>1.7.6</maven.minify-maven-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-        <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+        <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
 
         <amqp-client.version>5.28.0</amqp-client.version>
         <archunit.version>1.5.1</archunit.version>
