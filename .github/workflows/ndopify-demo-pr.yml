@@ -1,0 +1,50 @@
+name: ndopify-demo-pr
+
+on:
+    pull_request:
+        paths:
+            - 'modules/ndopify-demo/**'
+            - '.github/workflows/ndopify-demo-pr.yml'
+            - '!modules/ndopify-demo/*.md'
+            - 'modules/ndopify-dto/**'
+            - '!modules/ndopify-dto/*.md'
+            - 'modules/ndopify-server/src/test/resources/openapi/routes.txt'
+
+# ndopify-demo is never deployed: this workflow builds and tests it, nothing else. It also runs on a DTO or a
+# server route change, which can break the mock.
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        steps:
+            -   uses: actions/checkout@v7
+            -   name: JDK
+                uses: actions/setup-java@v6
+                with:
+                    distribution: 'zulu'
+                    java-version: 25
+
+            -   name: Build
+                env:
+                    GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+                run: |
+                    mvn -q -s settings.xml --non-recursive install
+                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
+                    cd modules/ndopify-demo
+                    mvn -q -s ../../settings.xml install
+
+            -   name: Add coverage to PR
+                id: jacoco
+                uses: madrapps/jacoco-report@v1.8.0
+                with:
+                    paths: |
+                        ${{ github.workspace }}/modules/ndopify-demo/target/site/jacoco/jacoco.xml
+                    token: ${{ secrets.GITHUB_TOKEN }}
+                    min-coverage-overall: 90
+                    min-coverage-changed-files: 90
+
+            -   name: Upload JaCoCo Report
+                uses: actions/upload-artifact@v7
+                with:
+                    name: jacoco-report
+                    path: modules/ndopify-demo/target/site/jacoco/**/*

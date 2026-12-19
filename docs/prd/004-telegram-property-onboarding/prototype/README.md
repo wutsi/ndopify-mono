@@ -5,10 +5,11 @@ Static prototype for **PRD-004, Property onboarding via messaging (Telegram firs
 chat prototype of the Ndopify bot** — not a Partner Central page — with two surfaces:
 
 - **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/ajouter`, one
-  question at a time (transaction, type, city and neighbourhood from tenant reference data, optional key facts,
-  price and terms, owner contact, optional photos), recap and attestation, correction (sale price refusals, sale
-  recap picker and price edit, transaction change with the branch-specific questions and updated recap), atomic
-  confirmation with retry, handoff to the mandate page, cancel and expiry. **70 pre-rendered states; default `entry`.**
+  question at a time (transaction, type, city and neighbourhood from tenant reference data, optional key facts as
+  three structured prompts — rooms and bathrooms from buttons, area typed in m² —, price and terms, owner contact,
+  optional photos), recap and attestation, correction (sale price refusals, sale recap picker and price edit,
+  key-facts edit, transaction change with the branch-specific questions and updated recap), atomic confirmation with
+  retry, handoff to the mandate page, cancel and expiry. **81 pre-rendered states; default `entry`.**
 - **`position.html`** — the separate, later position capture: menu *Capturer la position d'un bien* / `/position`,
   choosing among **all** the agent's draft listings — positioned ones included, shown *position enregistrée* and
   replaceable — each labelled with type, neighbourhood, *mandat n°*, owner, compact price (K/M/G, e.g. 150K FCFA /
@@ -35,9 +36,12 @@ conversation state it holds.
 
 Each state is an **excerpt of the conversation ending at that state**: a day chip, the last useful exchanges and the
 current bot question with its inline keyboard. Earlier answers are carried by the progress line and appear in full
-in the recap states. Inline keyboards use real anchors to the next state where the sample continues (the walkable
-rental path, sale recap, sale picker and price edit, transaction change, position capture); choices without a next
-state in the sample are rendered as static `.btn` pills of the snapshot, never as dead links. The header's menu
+in the recap states. Inline keyboards use real anchors to the next state where the sample continues (the rental
+sample `Bastos` → `facts` → `facts-bathrooms` → `facts-area`, its typed `120` shown in `rent`; the *Passer* chain
+`facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped`; the key-facts edit path `recap-modify`
+→ `recap-edit-facts-rooms` → `recap-edit-facts-bathrooms` → `recap-edit-facts-area` → `recap-edited-facts`; sale
+recap, sale picker and price edit, transaction change, position capture); choices without a next state in the
+sample are rendered as static `.btn` pills of the snapshot, never as dead links. The header's menu
 button is an anchor to `?state=menu`.
 
 ## UX-1 — Journey, audience, emotional risk points
@@ -51,8 +55,11 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   `/ajouter` in a private chat → introduction (nothing for the client to sign, draft kept 48 h, `/annuler`) and
   step 1 → one question at a time: transaction (*Location* / *Vente*), property type, city (registered city
   preselected) and neighbourhood (covered neighbourhoods first, explicit *Autre quartier* path to any other
-  neighbourhood of the city, search by name, never free-form), optional key facts, price and terms (Location:
-  monthly rent, deposit and advance in months, lease term, availability; Vente: sale price) — the currency is
+  neighbourhood of the city, search by name, never free-form), optional key facts as three consecutive optional
+  questions at the same step — rooms (*Combien de pièces ?*: *1*, *2*, *3*, *4*, *5 et +*, *Passer*), bathrooms
+  (*Combien de salles de bain ?*: *1* to *4*, *Passer*), area (*Quelle est la surface ? (en m²)*: typed value alone,
+  *Passer*) — each asked for every property type — price and terms (Location: monthly rent, deposit and advance in
+  months, lease term, availability; Vente: sale price) — the currency is
   optional on price entry: *150 000* (no currency), *150 000 FCFA* or *150K FCFA* are accepted and stored in the
   tenant's currency; a foreign currency is refused; availability is a choice between *Maintenant*, *1 mois*,
   *3 mois* and *Autre date* resolving to an exact date (today, +1 or +3 calendar months in the tenant's time
@@ -89,6 +96,7 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | Risk | Where | Design answer |
 | --- | --- | --- |
 | A long phone conversation is abandoned at the office | Whole onboarding | One short question per bot message, progress in every question (`Étape X sur 8 · …`), optional facts and photos with *Passer*, draft kept 48 h and resumable at the interrupted step (`draft-exists`, `resumed`). |
+| Key facts are ambiguous, mistyped or hard to type as one free-text line | `facts`, `facts-bathrooms`, `facts-bathrooms-skipped`, `facts-area`, `facts-area-invalid`, `facts-skipped`, `recap-five-plus`, `recap-edit-facts-rooms`, `recap-edit-facts-bathrooms`, `recap-edit-facts-area`, `recap-edited-facts` | Three short optional questions at the same step — rooms from buttons (*1*, *2*, *3*, *4*, *5 et +*, *Passer*), bathrooms from buttons (*1* to *4*, *Passer*), area typed as the value alone in m² (*Passer*) — each asked for every property type and independently skippable; an invalid area is explained in French with an example and re-asked; the recap keeps *Pièces* / *Salles de bain* / *Surface* and shows *Pièces : 5 et +* for the last rooms bucket; *Modifier* → *Informations clés* re-walks the three prompts and *Passer* keeps the existing answer before the updated recap and attestation. |
 | The client is asked to re-sign something or the agent doubts the rule | `entry`, `recap`/`recap-sale` | The intro says *Votre client n'a rien à signer.*; the attestation sentence is quoted before *Confirmer*; no contract or document is requested. |
 | A mis-typed owner e-mail creates a wrong customer | `recap`, `recap-modify`, `recap-edited` | The recap shows every answer as entered, owner *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp* included; every answer is changeable via *Modifier* before confirming; invalid e-mail is explained and re-asked. |
 | A price is typed without or with a currency, or in another currency | `rent-no-currency`, `rent-foreign-currency`, `sale-price-no-currency`, `rent-invalid` | Currency is optional: *150 000*, *150 000 FCFA* and *150K FCFA* (and *45 000 000*, *45 000 000 FCFA*, *45M FCFA* for a sale) are accepted and stored in the tenant's currency; another currency (*150 000 EUR*) gets a French error and retry; invalid input is explained. |
@@ -116,9 +124,9 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | --- | --- | --- | --- | --- | --- |
 | **Onboarding entry and access** (`onboarding.html`) | `menu`, `entry` (default: menu command `/ajouter`, intro, step 1 *Location / Vente*), `draft-discarded` (restart after discarding) | — | `unlinked` (link instructions), `unverified` (KYC link), `group` (private chat requested), `expired` (draft expired copy + restart) | `draft-exists` (resume or discard), `resumed` (interrupted step 4), `unavailable` (service unavailable, answer kept) | One column, phone full width, flow switch hidden from the header, state index below the phone |
 | **Bien et localisation** | `type`, `type-more`, `city` (Yaoundé preselected), `city-list`, `neighbourhood` (Bastos, Biyem-Assi, Nlongkak first), `neighbourhood-other` (81 Yaoundé neighbourhoods), `neighbourhood-search` (« ek »), `neighbourhood-other-city` (Douala, 117 neighbourhoods) | `city-no-match`, `neighbourhood-no-match`, `neighbourhood-invalid` (free-form answer re-asked) | — | — | Pills stack full width; long lists and search instructions wrap |
-| **Key facts, price and terms** | `facts`, `facts-skipped`, `rent`, `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-invalid` (*45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*), `sale-price-foreign-currency` (*45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-below-minimum` (*900 000* → *Indiquez un prix d'au moins 1M FCFA.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (optional step skipped) | Full-width text answers, no overflow |
+| **Key facts, price and terms** | `facts` (rooms prompt: *1*, *2*, *3*, *4*, *5 et +*, *Passer*), `facts-bathrooms` (after *3*), `facts-bathrooms-skipped` (after *Passer* on rooms), `facts-area` (after *3*, *2*), `facts-area-bathrooms-skipped` (after *3*, *Passer*), `facts-area-skipped` (after *Passer*, *Passer*), `rent` (typed *120* shown), `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `facts-area-invalid` (*100 mètres* → *Indiquez une surface en m², par exemple 120.*), `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-invalid` (*45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*), `sale-price-foreign-currency` (*45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-below-minimum` (*900 000* → *Indiquez un prix d'au moins 1M FCFA.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (last *Passer* on area → rent prompt; the *Passer* chain `facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped` walks all three questions) | Full-width pills and text answers, no overflow |
 | **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp`, `photos`, `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word |
-| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-edited` (rent changed to 165K FCFA), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt) | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
+| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-five-plus` (same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²*), `recap-edited` (rent changed to 165K FCFA), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable; *Informations clés* opens `recap-edit-facts-rooms`), `recap-edit-facts-rooms` (*Informations clés* → *Combien de pièces ?*, *Passer*), `recap-edit-facts-bathrooms` (*Passer* keeps 3 pièces, *Passer* to surface), `recap-edit-facts-area` (*Passer* keeps 2 salles de bain, typed *130*), `recap-edited-facts` (*Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* + attestation and *Confirmer* / *Modifier* / *Annuler*), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt) | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
 | **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
 | **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
 | **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
@@ -166,15 +174,28 @@ from the spacing scale, not new tokens.
   reuse `rent-invalid`'s three-message sequence, and the transaction-change states reuse the existing question, text
   prompt, recap and attestation bubbles. `assets/css/chat.css`, `assets/css/partner-central.css` and
   `assets/js/prototype.js` are unchanged; the state switcher already handles the new `data-screen-state` sections.
+- **Key facts delta (story #783):** no stylesheet rule, token or component was added or changed. The rooms and
+  bathrooms prompts reuse the approved `type` / `availability` inline keyboard (`msg--has-keys`, `keys`,
+  `btn btn--secondary` for choices, `btn btn--outline` for *Passer*), the area prompt reuses the single-*Passer*
+  keyboard of `photos`, the invalid-area refusal reuses `rent-invalid`'s three-message sequence, and the recap,
+  edit confirmation and attestation reuse the existing recap and `recap-edited` bubbles. `recap-modify`'s
+  *Informations clés* pill now links into the edit path; `assets/css/chat.css`, `assets/css/partner-central.css`
+  and `assets/js/prototype.js` are unchanged. `resumed` and `expired` show the rooms question instead of the
+  replaced free-text key-facts question. The prototype keeps the full PRD-004 design and its
+  `Étape 4 sur 8 · Informations clés (optionnel)` line on the three prompts; the #783 server slice counts six steps
+  (`Étape 3 sur 6 · Informations clés (optionnel)`) — the same full-design vs implementation-slice difference
+  already recorded for #750.
 
 ## Copy
 
-The labels and strings of PRD-004 §6 are used verbatim: *Ajouter un bien*, *Location*, *Vente*, *Ville*, *Quartier*,
+The labels and strings of PRD-004 §6 (and, for the key-facts delta, story #783) are used verbatim: *Ajouter un bien*,
+*Location*, *Vente*, *Ville*, *Quartier*,
 *Autre quartier*, *Loyer*, *Prix de vente*, *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à partir
-du*, *Propriétaire*, *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp*, *Photos (optionnel)*, *Passer*, *Récapitulatif*,
-*Modifier*, *Confirmer*, *Annuler*, *Ajouter un autre bien*, *Voir le mandat*, *Capturer la position d'un bien*,
-*Choisissez le bien*, *Envoyer la position du bien*; the attestation *Je confirme avoir l'accord de mon client pour
-enregistrer ce mandat.*; *Aucune ville ne correspond. Essayez un autre nom.*; *Ce champ est obligatoire.*; *Ce
+du*, *Propriétaire*, *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp*, *Photos (optionnel)*, *Passer*,
+*Combien de pièces ?*, *Combien de salles de bain ?*, *Quelle est la surface ? (en m²)*, *Pièces*, *Salles de bain*,
+*Surface*, *Récapitulatif*, *Modifier*, *Confirmer*, *Annuler*, *Ajouter un autre bien*, *Voir le mandat*,
+*Capturer la position d'un bien*, *Choisissez le bien*, *Envoyer la position du bien*; the attestation *Je confirme
+avoir l'accord de mon client pour enregistrer ce mandat.*; *Aucune ville ne correspond. Essayez un autre nom.*; *Ce champ est obligatoire.*; *Ce
 brouillon a expiré. Envoyez Ajouter un bien pour recommencer.*; the handoff reminder *Quand vous serez sur place,
 envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.*; *Position du bien
 enregistrée pour [bien].*; *Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans
@@ -195,13 +216,24 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   choisissez dans la liste :*; *Votre secteur à Yaoundé :*; *Tous les quartiers de Yaoundé (81). Écrivez le nom du
   quartier pour le rechercher, ou choisissez dans la liste :*; *Quartiers de Yaoundé pour « ek » :*; *Aucun quartier
   ne correspond. Essayez un autre nom.* (mirrors the city sentence); *Choisissez un quartier dans la liste, ou Autre
-  quartier pour tous les quartiers de Yaoundé.*; *Choisissez le quartier à Douala (117 quartiers)…*; *Combien de
-  pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²*; *Quel est le loyer
-  mensuel ? Ex. : 150K FCFA*; *Combien de mois ? (0 pour aucun / aucune)*; *Durée du bail … Ex. : 12 mois*; *À
+  quartier pour tous les quartiers de Yaoundé.*; *Choisissez le quartier à Douala (117 quartiers)…*; *Quel est le
+  loyer mensuel ? Ex. : 150K FCFA*; *Combien de mois ? (0 pour aucun / aucune)*; *Durée du bail … Ex. : 12 mois*; *À
   quelle date le bien est-il disponible ? Ex. : 15 janv. 2027*; *Quel est le prix de vente ? Ex. : 45M FCFA*;
   *Prénom / Nom / E-mail du propriétaire :*; *Numéro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42*.
-- Invalid answers: *Indiquez un loyer en chiffres, par exemple 150K FCFA.*; *Indiquez le montant en FCFA, ou sans
-  devise.* (a foreign currency); *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *Indiquez un
+- Key facts (story #783): the three prompts and their choices are the story's strings — *Combien de pièces ?*
+  (*1*, *2*, *3*, *4*, *5 et +*, *Passer*), *Combien de salles de bain ?* (*1*, *2*, *3*, *4*, *Passer*),
+  *Quelle est la surface ? (en m²)* (*Passer* alone, the value typed alone, e.g. *120*; *m²* appears only in the
+  question and the recap); recap labels *Pièces*, *Salles de bain*, *Surface*, with *Pièces : 5 et +* for the `5+`
+  bucket. Authored for the prototype: the invalid-area refusal *Indiquez une surface en m², par exemple 120.* (sample
+  invalid reply *100 mètres*); the edit confirmation *Informations clés mises à jour.* (sample edit: rooms *Passer*
+  keeps 3, bathrooms *Passer* keeps 2, area *130* → updated recap *Surface : 130 m²*); state captions and index
+  labels *Informations clés — pièces*, *Informations clés — salles de bain*, *Salles de bain — pièces passées*,
+  *Informations clés — surface*, *Surface — salles de bain passées*, *Surface — pièces et salles de bain passées*,
+  *Surface — réponse invalide*, *Informations clés passées — loyer demandé*, *Récapitulatif — Pièces 5 et +*,
+  *Modifier — pièces*, *Modifier — salles de bain*, *Modifier — surface*, *Informations clés modifiées —
+  récapitulatif mis à jour*.
+- Invalid answers: *Indiquez un loyer en chiffres, par exemple 150K FCFA.*; *Indiquez une surface en m², par
+  exemple 120.*; *Indiquez le montant en FCFA, ou sans devise.* (a foreign currency); *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *Indiquez un
   loyer d'au moins 5K FCFA par mois.*; *Indiquez un prix d'au moins 1M FCFA.*; *Adresse e-mail invalide. Exemple :
   nom@exemple.test.*; *Ce champ est obligatoire. Envoyez le prénom du propriétaire.*
 - Price entry (currency optional): the questions stay *Quel est le loyer mensuel ? Ex. : 150K FCFA* and *Quel est
@@ -223,6 +255,7 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   *Retour au récapitulatif*; *Nouveau loyer mensuel ? Actuel : 150K FCFA* / *Loyer mis à jour.*; *Nouveau prix de
   vente ? Actuel : 45M FCFA* / *Prix de vente mis à jour.* (sale edit; the picker offers *Transaction*, *Type de bien*,
   *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, no rental entry); the
+  key-facts edit confirms *Informations clés mises à jour.* and shows the updated recap with the attestation; the
   transaction change reuses *Location ou vente ?* and the existing branch questions (*Quel est le loyer mensuel ?
   Ex. : 150K FCFA*; *Quel est le prix de vente ? Ex. : 45M FCFA*) before the updated recap; *Mandat créé.* /
   *Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour
@@ -262,7 +295,8 @@ use an obviously reserved `6 90 00 00 xx` pattern; photos and maps are authored 
 | --- | --- |
 | Agent (linked, KYC-verified) | **Aïcha Tchoumi** (synthetic); registered city **Yaoundé**; covered neighbourhoods **Bastos, Biyem-Assi, Nlongkak** (3). Group sample: *Agence Bonanjo*, 4 members, sender *Aïcha T.* |
 | Tenant formatting | FCFA, `dd MMM yyyy` → **15 janv. 2027**; conversation prices in the tenant's compact K/M/G form through `TenantFormatter.compactMoney` → **150K FCFA / mois**, **175K FCFA / mois**, **45M FCFA**, **165K FCFA / mois** (French decimal comma: 152,5K FCFA, 1,25M FCFA, 1,5G FCFA); full digits never shown in chat; price entry accepts the currency optionally in the tenant currency (*150 000*, *150 000 FCFA*, *150K FCFA*, *45 000 000*, *45 000 000 FCFA*, *45M FCFA*) and refuses a foreign currency (*150 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*); coordinates with a dot as on the existing Partner Central listing prototype |
-| Rental — inside registered city | **Appartement, Bastos** (Yaoundé) · Location · Appartement · 3 pièces, 2 salles de bain, 120 m² · loyer **150K FCFA / mois** (entered *150 000* without currency, or *150 000 FCFA*, or *150K FCFA*) · dépôt de garantie 2 mois · avance 1 mois · durée du bail 12 mois · disponible le **15 janv. 2027** (entered via *Autre date* `15/01/2027`; *Maintenant* on 18 déc. 2026 → `18 déc. 2026`, *1 mois* → `18 janv. 2027`, *3 mois* → `18 mars 2027`) · 2 placeholder photos (`photo-1.svg` séjour, `photo-2.svg` cuisine) · owner **Étienne Nkoulou**, `etienne.nkoulou@exemple.test`, `+237 6 90 00 00 42`. Edited-answer sample: rent **165K FCFA / mois**. |
+| Rental — inside registered city | **Appartement, Bastos** (Yaoundé) · Location · Appartement · key facts entered as *3* (rooms tap), *2* (bathrooms tap), *120* (area typed alone, m² implied) → *3 pièces, 2 salles de bain, 120 m²* · loyer **150K FCFA / mois** (entered *150 000* without currency, or *150 000 FCFA*, or *150K FCFA*) · dépôt de garantie 2 mois · avance 1 mois · durée du bail 12 mois · disponible le **15 janv. 2027** (entered via *Autre date* `15/01/2027`; *Maintenant* on 18 déc. 2026 → `18 déc. 2026`, *1 mois* → `18 janv. 2027`, *3 mois* → `18 mars 2027`) · 2 placeholder photos (`photo-1.svg` séjour, `photo-2.svg` cuisine) · owner **Étienne Nkoulou**, `etienne.nkoulou@exemple.test`, `+237 6 90 00 00 42`. Edited-answer sample: rent **165K FCFA / mois**. |
+| Key facts (story #783 samples) | Sample path: `facts` (*Combien de pièces ?*) → *3* → `facts-bathrooms` (*Combien de salles de bain ?*) → *2* → `facts-area` (*Quelle est la surface ? (en m²)*) → typed *120* → `rent`; recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 120 m²*. *Passer* path: `facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped` (three skips, then *Loyer*); skipping all three leaves *Informations clés : Non renseignées* as in `recap-sale`. *5 et +* recap sample: same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²* (`recap-five-plus`). Invalid area sample: *100 mètres* → *Indiquez une surface en m², par exemple 120.* Edit sample: *Modifier* → *Informations clés* → *Passer* (rooms kept at 3) → *Passer* (bathrooms kept at 2) → typed *130* → *Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* before *Confirmer*. |
 | Sale — outside registered city | **Maison, Bonapriso** (Douala) · Vente · Maison · key facts skipped (*Non renseignées*) · no photos (*Aucune*) · prix de vente **45M FCFA** (entered *45 000 000* without currency, or *45 000 000 FCFA*, or *45M FCFA*) · owner **Mireille Ebongue**, `mireille.ebongue@exemple.test`, `+237 6 90 00 01 17`. Edited-answer sample: **50M FCFA** (entered *50M FCFA* → *Prix de vente mis à jour.*, updated recap with *Prix de vente : 50M FCFA*). Price refusals: *45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*; *900 000* → *Indiquez un prix d'au moins 1M FCFA.* |
 | Transaction change (samples) | **Vente → Location** keeps the sale's shared answers (Maison, Douala, Bonapriso, key facts skipped, Mireille Ebongue, no photos), clears the sale price, asks the rental terms (*175K FCFA / mois* — entered *175 000* —, dépôt 2 mois, avance 1 mois, bail 12 mois, disponibilité *15 janv. 2027* via *Autre date* `15/01/2027`), and shows the updated Location recap. **Location → Vente** keeps the rental's shared answers (Appartement, Yaoundé, Bastos, 3 pièces, 2 salles de bain, 120 m², Étienne Nkoulou, 2 photos), clears the rental terms, asks the sale price (*45M FCFA*) and shows the updated sale recap (*Prix de vente : 45M FCFA*, no rental line). Both samples use amounts, dates and owners already in this table. |
 | Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée**. **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position). The selection lists **all** the agent's draft listings, whatever their origin; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
@@ -278,7 +312,8 @@ Central position fallback → `…/v2/listing/position.html?id=706`; the private
 ## UX-4 — Critique record
 
 **Tooling.** `impeccable context` ran on the PRD folder; `impeccable detect` ran on `index.html`, `onboarding.html`,
-`position.html` and `assets/css/chat.css` (re-run after the story #750 sale-correction delta: 70 onboarding states).
+`position.html` and `assets/css/chat.css` (re-run after the story #750 sale-correction delta and again after the
+story #783 key-facts delta: 81 onboarding states).
 The detector reports that element-level rules (tiny-text, low-contrast, etc.) need a parsed page and did not run
 this way, so those were checked by hand against the token table and the rendered states.
 
@@ -287,7 +322,7 @@ this way, so those were checked by hand against the token table and the rendered
 | Finding | Files | Disposition |
 | --- | --- | --- |
 | `overused-font` — Montserrat | all three pages | **Stands:** Montserrat is DESIGN.md's body face, as on every shipped Ndopify page. |
-| `em-dash-overuse` (advisory: 80 / 111 / 20) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; the delta's labels (*Vente → Location — loyer demandé*, *Modifier une réponse — Vente*) follow the same house punctuation. Copy follows PRD-004 §6/§7. Advisory only. |
+| `em-dash-overuse` (advisory: 93 / 134 / 20) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; the delta's labels (*Vente → Location — loyer demandé*, *Modifier une réponse — Vente*, *Informations clés — pièces*) follow the same house punctuation. Copy follows PRD-004 §6/§7. Advisory only. |
 | `flat-type-hierarchy` (earlier run) | onboarding, position | **Fixed:** the state-index title went from `--step-h4` to `--step-h3` and group headings from `--step-hint` to `--step-body`; absent from the final run. |
 
 **Critique rubric (story #750 delta).** The eleven new states are excerpts built from the reviewed bubbles and
@@ -309,10 +344,29 @@ pills only. Walked at 390, 768 and 1440 px:
   says in words what to send and repeats no other content; the layout is the approved `rent-invalid` sequence.
 - No new finding needed a CSS fix; `chat.css`, `partner-central.css` and `prototype.js` are untouched by the delta.
 
-**Renders at 390, 768 and 1440 px.** No browser engine could start in this sandbox: Playwright's Chrome,
-Chrome for Testing, Chromium headless shell, WebKit and Firefox all abort before opening a page (Chromium fails at
-`MachPortRendezvousServer` bootstrap; WebKit aborts; Firefox exits with `SIGABRT`), `qlmanage` and Safari are
-unavailable and there is no display for `screencapture`; `bir doctor` reports only kit/skill checks. To avoid
+**Critique rubric (story #783 key-facts delta).** The eleven new states and the modified states reuse the reviewed
+bubbles and pills only, and were walked at 390, 768 and 1440 px:
+
+- *Rooms and bathrooms prompts (`facts`, `facts-bathrooms`, `facts-bathrooms-skipped`, `facts-area`,
+  `facts-area-bathrooms-skipped`, `facts-area-skipped`):* the same six-pill maximum as the approved `type` keyboard
+  (rooms: five choices + *Passer*; bathrooms: four choices + *Passer*) and the single-*Passer* `photos` keyboard for
+  the area; there is no free-text hint — the question carries the unit (*en m²*) and the refusal carries the example.
+- *Invalid area (`facts-area-invalid`):* the approved `rent-invalid` three-bubble layout (question, typed reply,
+  French refusal naming the unit and an example); no repeated question bubble, no colour-only cue.
+- *Recap with 5 et + (`recap-five-plus`):* the same recap bubble and attestation as `recap`; *Pièces : 5 et +* is a
+  text value, never colour or icon alone; skipped recap (`recap-sale`) still reads *Informations clés : Non
+  renseignées*.
+- *Edit path (`recap-edit-facts-rooms`, `recap-edit-facts-bathrooms`, `recap-edit-facts-area`, `recap-edited-facts`):*
+  the same questions and buttons in edit mode; *Passer* is an outline pill, the two prompts with a walkable *Passer*
+  carry it as a link; the confirmation (*Informations clés mises à jour.*) names what changed and the full recap,
+  attestation and *Confirmer* / *Modifier* / *Annuler* follow before anything is created.
+- No new finding needed a CSS fix; `chat.css`, `partner-central.css` and `prototype.js` are untouched by the delta.
+
+**Renders at 390, 768 and 1440 px (first pass).** No browser engine could start in this sandbox at the time:
+Playwright's Chrome, Chrome for Testing, Chromium headless shell, WebKit and Firefox all abort before opening a page
+(Chromium fails at `MachPortRendezvousServer` bootstrap; WebKit aborts; Firefox exits with `SIGABRT`), `qlmanage`
+and Safari are unavailable and there is no display for `screencapture`; `bir doctor` reports only kit/skill checks.
+To avoid
 reviewing the CSS unrendered, each checked state was laid out with **WeasyPrint 70** (a real CSS layout/render engine,
 no JavaScript) at 390, 768 and 1440 px — all states present at the time of that pass at 390 px, and default plus
 representative states of both screens and the hub at 768 and 1440 px — with the page's `hidden` attribute lifted
@@ -343,7 +397,7 @@ checks only the media type, not width, so the harness does the breakpoint select
   three-message layout;
 - at 768 px the single column, the 24 rem phone and the state index below it are unchanged; at 1440 px the phone
   sits left of the state index with the four header links; WeasyPrint lays the sticky aside out in flow and does
-  not scroll it, so the 70-state index makes the 1440 px capture tall — a browser-fidelity note, not a layout
+  not scroll it, so the long state index makes the 1440 px capture tall — a browser-fidelity note, not a layout
   change;
 - no prototype defect was found in the delta, so no CSS was changed. The first harness pass had omitted the
   width breakpoints (mobile header not applied); the harness was corrected (inline media blocks) and the renders
@@ -367,6 +421,19 @@ Fixed from those renders:
 - side-by-side desktop layout (phone left, state index right from 960 px; state index below the phone at 390/768),
   hub two columns from 768 px, one column at 390 px — all checked for wrapping inside the 390 px column.
 
+**Story #783 key-facts pass — real Chromium renders.** Playwright CLI's default channel still has no Chrome/WebKit
+build, but the cached Playwright Chromium headless shell (`chrome-headless-shell` 159) launches with
+`--single-process --no-zygote --disable-crash-reporter`, so this delta was rendered in a real browser engine rather
+than WeasyPrint. All eleven new states, the modified key-facts states (`facts`, `facts-skipped`, `rent`, `resumed`,
+`expired`, `recap-modify`) and the hub were captured at **390, 768 and 1440 px** with JavaScript on — the `?state=`
+switcher shows the chosen state and the default `entry` render was checked without a query. What the renders showed:
+at 390 px the rooms and bathrooms keyboards stack as full-width pills like `type`, the three-bubble invalid-area
+refusal, the `5 et +` recap and the edit confirmation fit the phone column with no horizontal overflow, and the
+state index follows below; at 768 px the single column and state index below are unchanged; at 1440 px the phone sits
+left of the sticky state index and the hub cards reflow in two columns. No prototype defect was found in the delta,
+so no CSS was changed. The external Google Fonts stylesheet may not load in an offline run (the declared fallback
+then renders), and the sticky aside is checked by a browser glance on the full list.
+
 **Standing limitations.** White on `primary` is 4.12:1 (DESIGN.md documents the brand primary and hover; not
 "fixed" here). The 390 px render shows the state index after the phone; at 768 px the layout is a single centred
 column and the index follows; at 1440 px the phone and sticky state index sit side by side. No horizontal scroll path
@@ -377,10 +444,11 @@ and no fixed width exceeds 14.5 rem.
 
 - **Jordan (confused first-timer).** Sees one short question per message, a progress line (`Étape 3 sur 8 ·
   Quartier`) and an example wherever the format is not obvious (amount, area, date). Optional steps say *(optionnel)*
-  and offer *Passer*. The recap repeats every answer as entered and quotes the attestation before *Confirmer*;
-  *Modifier* opens a labelled picker instead of free-text editing. The map's Partner Central steppers use a
-  `role="progressbar"`; in a text channel there is no stepper to label — the progress is text inside the bot message,
-  read in order by the screen reader.
+  and offer *Passer*; key facts are three short prompts — buttons for rooms and bathrooms, a typed value in m²
+  with the example repeated only on a refusal. The recap repeats every answer as entered and quotes the attestation
+  before *Confirmer*; *Modifier* opens a labelled picker instead of free-text editing. The map's Partner Central
+  steppers use a `role="progressbar"`; in a text channel there is no stepper to label — the progress is text inside
+  the bot message, read in order by the screen reader.
 - **Sam (keyboard / screen reader).** Each state is a `<section>` with a visible `<h2>` caption naming the state;
   the transcript is an ordered list; every action is a real anchor (focus ring from `.focus-visible`, ≥ 44 px
   target); static choices are plain text, not fake controls; the composer and phone chrome are decorative
@@ -401,7 +469,9 @@ and no fixed width exceeds 14.5 rem.
 2. **Authored microcopy** listed under *Copy*: confirm the wording, in particular *Reprendre / Recommencer*, the
    neighbourhood no-match sentence mirroring the city sentence, the position messages (replaced, outside the
    neighbourhood, save failed, cancelled, expired), the `unavailable` state sentence, and the story #750 sale lines
-   (*Nouveau prix de vente ? Actuel : 45M FCFA*, *Prix de vente mis à jour.*, *Modifier une réponse — Vente*).
+   (*Nouveau prix de vente ? Actuel : 45M FCFA*, *Prix de vente mis à jour.*, *Modifier une réponse — Vente*), and
+   the story #783 key-facts lines (*Indiquez une surface en m², par exemple 120.*, *Informations clés mises à jour.*,
+   the new state captions and *Pièces : 5 et +*).
 3. **Step numbering** stays `Étape X sur 8` for every sub-question inside a numbered step (e.g. step 5 asks *Loyer*,
    *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à partir du* one at a time, still step 5; the
    availability choice and an *Autre date* entry stay Étape 5, then the next question is Étape 6). Say if you
@@ -432,3 +502,10 @@ and no fixed width exceeds 14.5 rem.
    the chat.
 8. **No message or notification to the owner**: the owner exists only as fields entered by the agent and shown in
    the recap; the prototype includes no owner-facing state.
+9. **Key facts delta (story #783).** Confirm the authored lines (*Indiquez une surface en m², par exemple 120.*,
+   *Informations clés mises à jour.*), the recap label *Pièces : 5 et +* for the `5+` rooms bucket (bathrooms offer
+   *1* to *4* only), the sample edit path (`recap-edit-facts-rooms` → *Passer* → `recap-edit-facts-bathrooms` →
+   *Passer* → `recap-edit-facts-area` → typed *130*: *Passer* keeps rooms 3 and bathrooms 2, area becomes *130 m²*),
+   and the progress-line difference: the prototype keeps the full PRD-004 design (`Étape 4 sur 8 · Informations clés
+   (optionnel)`) while the #783 server slice counts six steps and answers `Étape 3 sur 6 · Informations clés
+   (optionnel)`.
