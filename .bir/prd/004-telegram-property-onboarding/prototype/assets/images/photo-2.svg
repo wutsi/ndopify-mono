@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Photo de démonstration : cuisine">
+  <rect width="400" height="300" fill="#e4edf7"/>
+  <rect x="0" y="214" width="400" height="86" fill="#f8f8f8"/>
+  <rect x="40" y="48" width="150" height="54" fill="#ffffff" stroke="#dfdfdf" stroke-width="3"/>
+  <rect x="40" y="72" width="150" height="3" fill="#dfdfdf"/>
+  <rect x="112" y="48" width="3" height="54" fill="#dfdfdf"/>
+  <rect x="40" y="122" width="320" height="18" fill="#dbeafe"/>
+  <rect x="40" y="140" width="320" height="86" fill="#ffffff" stroke="#dfdfdf" stroke-width="3"/>
+  <rect x="40" y="168" width="320" height="3" fill="#dfdfdf"/>
+  <rect x="72" y="140" width="3" height="86" fill="#dfdfdf"/>
+  <rect x="150" y="140" width="3" height="86" fill="#dfdfdf"/>
+  <rect x="228" y="140" width="3" height="86" fill="#dfdfdf"/>
+  <rect x="306" y="140" width="3" height="86" fill="#dfdfdf"/>
+  <circle cx="112" cy="182" r="8" fill="#1d7edf" opacity="0.35"/>
+  <circle cx="190" cy="182" r="8" fill="#1d7edf" opacity="0.35"/>
+  <circle cx="268" cy="182" r="8" fill="#1d7edf" opacity="0.35"/>
+  <rect x="230" y="56" width="118" height="48" rx="6" fill="#1d7edf" opacity="0.16"/>
+  <text x="24" y="280" font-family="Montserrat, Arial, sans-serif" font-size="15" font-weight="600" fill="#040404">Photo de démonstration · Cuisine</text>
+</svg>

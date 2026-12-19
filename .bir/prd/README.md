@@ -1,0 +1,18 @@
+# PRDs
+
+One folder per PRD, named `<NNN>-<slug>/`:
+
+- `README.md` — the PRD itself;
+- `prototype/` — the HTML the designer builds and the user approves;
+- `images/` — screenshots and diagrams the PRD embeds;
+- `plans/` — the plans of the stories under the PRD's epic, and only them; they live on the `design` branch.
+
+The number is allocated from the table below, never reused, and cited as `PRD-NNN` in stories, plans and branches.
+
+| PRD | Slug | Status | Story | Prototype |
+| --- | --- | --- | --- | --- |
+| PRD-001 | offer-process | ready for design | #513 | `docs/prd/001-offer-process/prototype/` |
+| PRD-002 | operator-cli | ready | #609 | — |
+| PRD-003 | agent-metrics | ready | #707 | `docs/prd/003-agent-metrics/prototype/` |
+| PRD-004 | telegram-property-onboarding | ready | #748 | `docs/prd/004-telegram-property-onboarding/prototype/` |
+| PRD-005 | demo-backend | ready | #766 | — |

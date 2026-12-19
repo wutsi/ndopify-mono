@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Salon meublé, canapé gris devant une baie vitrée">
+  <rect width="1200" height="800" fill="#eef3f8"/>
+  <rect y="560" width="1200" height="240" fill="#d9c9b6"/>
+  <rect x="710" y="90" width="370" height="400" fill="#bfe0f2"/>
+  <rect x="710" y="90" width="370" height="400" fill="none" stroke="#f7f4ef" stroke-width="18"/>
+  <path d="M895 90v400M710 290h370" stroke="#f7f4ef" stroke-width="12"/>
+  <rect x="120" y="400" width="500" height="170" rx="16" fill="#8a9aa8"/>
+  <rect x="100" y="470" width="540" height="120" rx="18" fill="#7c8b99"/>
+  <rect x="150" y="420" width="120" height="80" rx="10" fill="#dbeafe"/>
+  <rect x="300" y="420" width="120" height="80" rx="10" fill="#e4edf7"/>
+  <rect x="455" y="420" width="110" height="80" rx="10" fill="#dbeafe"/>
+  <rect x="140" y="590" width="600" height="120" rx="6" fill="#e6d6c2"/>
+  <rect x="250" y="640" width="380" height="20" rx="10" fill="#cdbba4"/>
+  <rect x="980" y="470" width="90" height="150" fill="#a8836a"/>
+  <path d="M1025 470c-60-60-40-150 0-190 40 40 60 130 0 190z" fill="#7a9b76"/>
+  <path d="M1025 470c-90-20-120-100-100-150 60 10 110 60 100 150z" fill="#8aa987"/>
+  <rect x="620" y="150" width="24" height="170" fill="#5f6b76"/>
+  <path d="M600 320h64l-14 34h-36z" fill="#f1e6cf"/>
+  <rect x="60" y="40" width="180" height="18" rx="9" fill="#dde5ec"/>
+</svg>
