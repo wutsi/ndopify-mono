@@ -4,6 +4,8 @@ import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Date
 
 /**
@@ -20,4 +22,11 @@ class DemoWorld(clock: Clock) {
     fun hoursAgo(n: Long): Date = Date.from(startedAt.minus(Duration.ofHours(n)))
 
     fun hoursFromNow(n: Long): Date = Date.from(startedAt.plus(Duration.ofHours(n)))
+
+    /**
+     * [time] in [zone], [days] calendar days after the start's date there (ex: a visit at 10:00 tenant time two days
+     * ahead): whatever the start's hour, the result is at least `days - 1` whole days after it.
+     */
+    fun daysFromNowAt(days: Long, time: LocalTime, zone: ZoneId): Date =
+        Date.from(startedAt.atZone(zone).toLocalDate().plusDays(days).atTime(time).atZone(zone).toInstant())
 }
