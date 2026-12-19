@@ -1,0 +1,114 @@
+{
+  "story": 803,
+  "title": "npc: refine the agent profile's WhatsApp contact and section headings",
+  "target": "local",
+  "run": "20261219T232555Z",
+  "url": "http://localhost:8081",
+  "commit": "a18a1f7641332d6defd546059c7ec7f2ce676b73",
+  "pr": 804,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC2",
+      "title": "The WhatsApp action sits in the identity column below the sectors",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open Partner Central on TEST and sign in.",
+          "shots": {
+            "mobile": "AC2-1-mobile.webp",
+            "desktop": "AC2-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Open another agent's profile whose agent has a WhatsApp number (or your own profile from the account menu).",
+          "shots": {
+            "mobile": "AC2-2-mobile.webp",
+            "desktop": "AC2-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Look at the profile header at desktop width (1440 px), then at 768, 390 and 320 px (narrow the browser window).",
+          "shots": {
+            "mobile": "AC2-3-mobile.webp",
+            "desktop": "AC2-3-desktop.webp"
+          }
+        },
+        {
+          "text": "Compare with the approved prototype page docs/prototype/partner-central/v2/agent.html (own profile: docs/prototype/partner-central/v2/agent-own.html)."
+        }
+      ],
+      "expect": [
+        "The WhatsApp action sits in the same column as the agent's name, below the sector chips.",
+        "At 390 and 320 px the action spans the full width of the identity column.",
+        "At 768 and 1440 px the action is left-aligned with the name at its natural width.",
+        "The action is visible and clickable, does not overlap or truncate the name, meta, since line or sector chips, and the page has no horizontal scroll at 320, 390, 768 or 1440 px."
+      ],
+      "final": {
+        "mobile": "AC2-end-mobile.webp",
+        "desktop": "AC2-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC2-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC4",
+      "title": "The listings section heading reads « Annonces » on every agent profile",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open Partner Central on TEST and sign in.",
+          "shots": {
+            "mobile": "AC4-1-mobile.webp",
+            "desktop": "AC4-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Open an agent profile whose agent has at least one published listing.",
+          "shots": {
+            "mobile": "AC4-2-mobile.webp",
+            "desktop": "AC4-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Look at the listings section below Performance at 390 px and at 1440 px.",
+          "shots": {
+            "mobile": "AC4-3-mobile.webp",
+            "desktop": "AC4-3-desktop.webp"
+          }
+        },
+        {
+          "text": "Compare with the approved prototype page docs/prototype/partner-central/v2/agent.html."
+        }
+      ],
+      "expect": [
+        "The listings section heading reads « Annonces », never « Ses annonces ».",
+        "A visible gap separates the « Annonces » heading from the first listing card at 390 px and 1440 px."
+      ],
+      "final": {
+        "mobile": "AC4-end-mobile.webp",
+        "desktop": "AC4-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC4-prototype-mobile.webp"
+      }
+    }
+  ],
+  "skipped": [
+    "AC1 is covered by tests",
+    "AC3 is covered by tests",
+    "AC5 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
