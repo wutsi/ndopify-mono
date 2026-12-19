@@ -89,10 +89,16 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — informations clés, prix et conditions</h2>
-          <p class="hub-note">Informations clés optionnelles, puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; prix de vente illisible ou sous 1M FCFA refusé ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
+          <p class="hub-note">Informations clés optionnelles en trois questions successives — pièces (<em>1</em>, <em>2</em>, <em>3</em>, <em>4</em>, <em>5 et +</em> ou <em>Passer</em>), salles de bain (<em>1</em> à <em>4</em> ou <em>Passer</em>), surface saisie en m² (ou <em>Passer</em>), chacune passable ; puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; prix de vente illisible ou sous 1M FCFA refusé ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
           <ul class="hub-card__states">
-          <li><a href="onboarding.html?state=facts">Informations clés — question</a> <code>facts</code></li>
-          <li><a href="onboarding.html?state=facts-skipped">Informations clés — Passer</a> <code>facts-skipped</code></li>
+          <li><a href="onboarding.html?state=facts">Informations clés — pièces</a> <code>facts</code></li>
+          <li><a href="onboarding.html?state=facts-bathrooms">Informations clés — salles de bain</a> <code>facts-bathrooms</code></li>
+          <li><a href="onboarding.html?state=facts-bathrooms-skipped">Salles de bain — pièces passées</a> <code>facts-bathrooms-skipped</code></li>
+          <li><a href="onboarding.html?state=facts-area">Informations clés — surface</a> <code>facts-area</code></li>
+          <li><a href="onboarding.html?state=facts-area-bathrooms-skipped">Surface — salles de bain passées</a> <code>facts-area-bathrooms-skipped</code></li>
+          <li><a href="onboarding.html?state=facts-area-skipped">Surface — pièces et salles de bain passées</a> <code>facts-area-skipped</code></li>
+          <li><a href="onboarding.html?state=facts-area-invalid">Surface — réponse invalide</a> <code>facts-area-invalid</code></li>
+          <li><a href="onboarding.html?state=facts-skipped">Informations clés passées — loyer demandé</a> <code>facts-skipped</code></li>
           <li><a href="onboarding.html?state=rent">Loyer</a> <code>rent</code></li>
           <li><a href="onboarding.html?state=rent-invalid">Loyer — réponse invalide</a> <code>rent-invalid</code></li>
           <li><a href="onboarding.html?state=rent-no-currency">Loyer — montant sans devise accepté</a> <code>rent-no-currency</code></li>
@@ -134,10 +140,15 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — récapitulatif, confirmation et sortie</h2>
-          <p class="hub-note">Récapitulatif complet et attestation, modification d'une réponse (Location et Vente), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
+          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em>), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
+          <li><a href="onboarding.html?state=recap-five-plus">Récapitulatif — Pièces 5 et +</a> <code>recap-five-plus</code></li>
           <li><a href="onboarding.html?state=recap-modify">Modifier une réponse</a> <code>recap-modify</code></li>
+          <li><a href="onboarding.html?state=recap-edit-facts-rooms">Modifier — pièces</a> <code>recap-edit-facts-rooms</code></li>
+          <li><a href="onboarding.html?state=recap-edit-facts-bathrooms">Modifier — salles de bain</a> <code>recap-edit-facts-bathrooms</code></li>
+          <li><a href="onboarding.html?state=recap-edit-facts-area">Modifier — surface</a> <code>recap-edit-facts-area</code></li>
+          <li><a href="onboarding.html?state=recap-edited-facts">Informations clés modifiées — récapitulatif mis à jour</a> <code>recap-edited-facts</code></li>
           <li><a href="onboarding.html?state=recap-edited">Réponse modifiée (loyer)</a> <code>recap-edited</code></li>
           <li><a href="onboarding.html?state=recap-sale">Récapitulatif — Vente (options passées)</a> <code>recap-sale</code></li>
           <li><a href="onboarding.html?state=recap-modify-sale">Modifier une réponse — Vente</a> <code>recap-modify-sale</code></li>
