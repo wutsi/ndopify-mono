@@ -10,14 +10,17 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.visit.dto.VisitType
 import org.springframework.stereotype.Component
+import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Date
+import java.util.HexFormat
 
 /**
- * The busy agent's visit and offer, both on the one interested match of its rental search
- * ([DemoListings.ACCEPTED_MATCH], on the other agent's listing), in states the server produces today:
+ * The busy agent's visit and offers, on the interested matches of its rental search (on the other agent's listings),
+ * in states the server produces today:
  * - [UPCOMING_VISIT]: a CONFIRMED, ON_SITE visit asked for three days before the start and set two days after it at
  *   [VISIT_TIME] in the tenant's time zone, so that Partner Central never offers its check-in during a demo (the
  *   window opens an hour before the slot). Its fee is the search's contract visit fee. It holds no visit code and no
@@ -25,6 +28,10 @@ import java.time.ZoneId
  * - [DRAFT_OFFER]: a DRAFT rental offer at the listing's rent, created the day before the start, with terms inside the
  *   server's bounds (`OfferService.validateTerms`) and no announced document. Its seller's name is held on the offer
  *   only ([SELLER_NAME]): the other agent's mandates have no customer in the world, so that no persona may read one.
+ * - [SENT_OFFER]: a rental offer on [DemoListings.SENT_OFFER_MATCH], sent to Marc the day before the start and
+ *   `AWAITING_BUYER` until its [deadline][Offer.deadline], the send + [BUYER_TTL_DAYS]. Marc ([Personas.CONTRACT_PARTY])
+ *   answers it in the e-signature portal through its random link [SENT_OFFER_LINK]; its [contentHash] is the hash of
+ *   its frozen terms, computed at start. Its seller is named on the offer only ([SENT_OFFER_SELLER_NAME]).
  *
  * No request changes them: a cancel, a save, a send or a delete answers success and leaves them as they are.
  */
@@ -37,6 +44,16 @@ class DemoVisitsAndOffers(
     companion object {
         const val UPCOMING_VISIT = 8001L
         const val DRAFT_OFFER = 9001L
+        const val SENT_OFFER = 9002L
+
+        /** The sent offer's e-signature link id: UUID-shaped, as the server makes one at sending. */
+        const val SENT_OFFER_LINK = "00000000-0000-4000-8000-000000009002"
+
+        /** The owner of the sent offer's listing, named on the offer only: never a customer of the world. */
+        const val SENT_OFFER_SELLER_NAME = "Henri Bailleur (démo)"
+
+        /** The server's `ndopify.offer.buyer.ttl-days`: the buyer answers within it of the send. */
+        const val BUYER_TTL_DAYS = 7L
 
         /** The visit's slot, in the tenant's time zone, [VISIT_IN_DAYS] days after the start's date. */
         val VISIT_TIME: LocalTime = LocalTime.of(10, 0)
@@ -56,6 +73,7 @@ class DemoVisitsAndOffers(
         // OfferService's number: OFF-<year>-<6 digits>
         private const val NUMBER_FORMAT = "OFF-%d-%06d"
         private const val OFFER_SEQUENCE = 1
+        private const val SENT_OFFER_SEQUENCE = 2
     }
 
     private val zone: ZoneId = ZoneId.of(DemoTenant.tenant().timeZone)
@@ -66,11 +84,22 @@ class DemoVisitsAndOffers(
 
     val visits: List<Visit> = listOf(upcomingVisit())
 
-    val offers: List<Offer> = listOf(draftOffer())
+    val offers: List<Offer> = listOf(draftOffer(), sentOffer(listings))
+
+    /** The e-signature link of each sent offer; a draft has none. */
+    private val links: Map<String, Long> = mapOf(SENT_OFFER_LINK to SENT_OFFER)
+
+    private val contentHashes: Map<Long, String> = offers.associate { it.id to hash(terms(it)) }
 
     fun visit(id: Long): Visit? = visits.firstOrNull { it.id == id }
 
     fun offer(id: Long): Offer? = offers.firstOrNull { it.id == id }
+
+    /** The offer behind the e-signature link [linkId], or null for an unknown link. */
+    fun byLink(linkId: String): Offer? = links[linkId]?.let { offer(it) }
+
+    /** The SHA-256 (lowercase hex) of [offer]'s frozen terms, as the link read carries it and an answer sends it back. */
+    fun contentHash(offer: Offer): String = contentHashes.getValue(offer.id)
 
     /**
      * Whether [visit] counts as upcoming at [now], as the server's `VisitRepository.countUpcomingByMandateIds` counts it
@@ -149,6 +178,54 @@ class DemoVisitsAndOffers(
             version = 1,
         )
     }
+
+    /** A rental offer at its listing's rent, sent the day before the start: the buyer's to sign or refuse. */
+    private fun sentOffer(listings: DemoListings): Offer {
+        val match = listings.match(DemoListings.SENT_OFFER_MATCH)!!
+        val listing = listings.listing(match.listingId)!!
+        val sentAt = world.daysAgo(1)
+        val year = world.startedAt.atZone(zone).year
+        return Offer(
+            id = SENT_OFFER,
+            number = NUMBER_FORMAT.format(year, SENT_OFFER_SEQUENCE),
+            mandateId = search.id,
+            matchId = match.id,
+            listingId = listing.id,
+            status = OfferStatus.AWAITING_BUYER,
+            listingType = ListingType.RENTAL,
+            price = Money(listing.price, listing.currencyCode, listing.pricePeriodicityType),
+            advanceRent = ADVANCE_RENT,
+            securityDeposit = SECURITY_DEPOSIT,
+            leaseTerm = LEASE_TERM,
+            comment = "Le client est prêt à signer le bail dès l'acceptation du propriétaire.",
+            customerName = "${customer.firstName} ${customer.lastName}",
+            sellerName = SENT_OFFER_SELLER_NAME,
+            sellerAgentId = listing.agentId,
+            buyerAgentId = search.agentId!!,
+            sentAt = sentAt,
+            deadline = Date.from(sentAt.toInstant().plus(Duration.ofDays(BUYER_TTL_DAYS))),
+            createdAt = world.daysAgo(2),
+            modifiedAt = sentAt,
+            version = 2,
+        )
+    }
+
+    // The frozen terms the buyer is shown, in a fixed order: what the content hash is of
+    private fun terms(offer: Offer): String = listOf(
+        offer.number,
+        offer.listingType,
+        offer.listingId,
+        "${offer.price.amount} ${offer.price.currency} ${offer.price.periodicity}",
+        offer.leaseTerm,
+        offer.advanceRent,
+        offer.securityDeposit,
+        offer.earnestMoney?.amount,
+        offer.comment,
+        offer.customerName,
+    ).joinToString("|")
+
+    private fun hash(text: String): String =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)))
 
     private fun draftOffer(): Offer {
         val year = world.startedAt.atZone(zone).year

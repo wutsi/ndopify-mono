@@ -7,6 +7,7 @@ import com.wutsi.ndopify.party.dto.IdentificationType
 import com.wutsi.ndopify.party.dto.KycCase
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.Party
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.KycErrorCode
 import com.wutsi.ndopify.security.dto.User
 import org.springframework.stereotype.Component
@@ -17,6 +18,12 @@ import org.springframework.stereotype.Component
  * - [NEW_AGENT]: a verified agent who owns nothing, so Partner Central shows its empty states;
  * - [REJECTED_AGENT]: an agent whose identity check was rejected, so it shows the rejected banner and its reason;
  * - [BUSY_AGENT]: a verified agent of several months, whose offer, mandates and contracts are in [DemoMandates].
+ * - [CONTRACT_PARTY]: the busy agent's tenant customer, Marc Locataire (démo) ([DemoMandates.TENANT_CUSTOMER]), signed
+ *   in to the e-signature portal: a mandate contract to sign, a signed one and an offer to answer. He has no agent and
+ *   no KYC case. His [Party] is built once, here, and is the customer's own ([DemoMandates.customers]): the server's
+ *   buyer and contract checks compare the token's party with the customer's, so the two can never differ.
+ *
+ * The agents' tokens are Partner Central's, the contract party's the e-signature portal's ([Persona.application]).
  */
 @Component
 class Personas(world: DemoWorld) {
@@ -29,6 +36,22 @@ class Personas(world: DemoWorld) {
         const val BUSY_AGENT = "busy-agent"
         const val BUSY_AGENT_ID = 1003L
         const val BUSY_AGENT_JOINED_DAYS_AGO = 180L
+        const val CONTRACT_PARTY = "contract-party"
+        const val CONTRACT_PARTY_ID = 2003L
+        const val CONTRACT_PARTY_CREATED_DAYS_AGO = 10L
+    }
+
+    /** Marc Locataire (démo)'s party: the [CONTRACT_PARTY] persona's and customer `2003`'s, the one instance. */
+    val contractParty: Party = world.daysAgo(CONTRACT_PARTY_CREATED_DAYS_AGO).let { created ->
+        Party(
+            id = CONTRACT_PARTY_ID,
+            firstName = "Marc",
+            lastName = "Locataire (démo)",
+            email = "marc.locataire@demo.invalid",
+            kycStatus = KycStatus.UNKNOWN,
+            createdAt = created,
+            modifiedAt = created,
+        )
     }
 
     private val personas: List<Persona> = listOf(
@@ -94,6 +117,19 @@ class Personas(world: DemoWorld) {
                 updatedAt = world.daysAgo(BUSY_AGENT_JOINED_DAYS_AGO - 1),
             )
         },
+        Persona(
+            key = CONTRACT_PARTY,
+            user = User(
+                id = CONTRACT_PARTY_ID,
+                email = contractParty.email,
+                party = contractParty,
+                createdAt = contractParty.createdAt,
+            ),
+            party = contractParty,
+            agent = null,
+            kycCase = null,
+            application = ApplicationCode.E_SIGNATURE,
+        ),
     )
 
     fun all(): List<Persona> = personas
@@ -129,6 +165,7 @@ class Personas(world: DemoWorld) {
         return Persona(
             key = key,
             user = User(id = id, email = email, party = party, createdAt = joined),
+            party = party,
             agent = Agent(
                 id = id,
                 party = party,
@@ -143,6 +180,7 @@ class Personas(world: DemoWorld) {
                 joinedAt = joined,
             ),
             kycCase = kycCase(party),
+            application = ApplicationCode.PARTNER_CENTRAL,
         )
     }
 }

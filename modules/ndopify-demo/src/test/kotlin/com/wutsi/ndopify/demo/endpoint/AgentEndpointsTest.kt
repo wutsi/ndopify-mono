@@ -98,4 +98,21 @@ class AgentEndpointsTest : DemoTest() {
         assertEquals(404, get("/v1/agents/1004/stats", token, String::class.java).statusCode.value())
         assertEquals(401, get("/v1/agents/1004", null, String::class.java).statusCode.value())
     }
+
+    @Test
+    fun `AC8 - the contract party reads no agent route`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        listOf("/v1/agents/me", "/v1/agents/2003", "/v1/agents/2003/stats", "/v1/kyc/cases?partyId=2003").forEach { path ->
+            val response = get(path, token, ErrorResponse::class.java)
+            assertEquals(403, response.statusCode.value(), path)
+            assertEquals(ErrorCode.HTTP_ACCESS_DENIED, response.body!!.error.code, path)
+        }
+        listOf("/v1/agents/me/telegram/link", "/v1/agents/2003").forEach { path ->
+            assertEquals(403, post(path, token, UpdateAgentRequest(), ErrorResponse::class.java).statusCode.value(), path)
+        }
+        listOf("/v1/mandates", "/v1/offers/home?agent-id=1003", "/v1/offers/9002").forEach { path ->
+            assertEquals(403, get(path, token, ErrorResponse::class.java).statusCode.value(), path)
+        }
+    }
 }

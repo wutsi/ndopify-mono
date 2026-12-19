@@ -2,10 +2,15 @@ package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.GetContractResponse
+import com.wutsi.ndopify.contract.dto.SearchContractResponse
+import com.wutsi.ndopify.contract.dto.SignContractRequest
 import com.wutsi.ndopify.demo.DemoTest
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import org.springframework.http.ResponseEntity
+import java.security.MessageDigest
+import java.util.HexFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -54,5 +59,118 @@ class ContractEndpointsTest : DemoTest() {
         assertEquals(404, unknown.statusCode.value())
         assertEquals(ErrorCode.CONTRACT_NOT_FOUND, unknown.body!!.error.code)
         assertEquals(401, get("/v1/contracts/ctr-3002", null, String::class.java).statusCode.value())
+    }
+
+    // NdContractClient.search, as SignController.findContract sends it
+    private fun search(contractPartyId: String) = "/v1/contracts?contract-party-id=$contractPartyId&limit=1&offset=0"
+
+    // ContractContentClient.fetch: the SHA-256 of the downloaded bytes
+    private fun contentHash(): String {
+        val bytes = rest.getForEntity("/demo/contracts/ctr-3005.html", ByteArray::class.java).body!!
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    }
+
+    private fun sign(id: String, token: String?, partyId: String, hash: String): ResponseEntity<String> =
+        post("/v1/contracts/$id/sign", token, SignContractRequest(partyId, "127.0.0.1", "test", hash), String::class.java)
+
+    private fun assertError(response: ResponseEntity<String>, status: Int, code: String) {
+        assertEquals(status, response.statusCode.value(), response.body)
+        assertTrue(response.body!!.contains(code), response.body)
+    }
+
+    @Test
+    fun `AC2 - the contract party finds and reads the contract to sign`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val found = get(search("ctr-3005-mandator"), token, SearchContractResponse::class.java).body!!.contracts
+        assertEquals(listOf("ctr-3005"), found.map { it.id })
+        assertEquals(ContractStatus.PENDING_SIGNATURE, found.single().status)
+
+        val contract = get("/v1/contracts/ctr-3005", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.PENDING_SIGNATURE, contract.status)
+        assertEquals(listOf("ctr-3005-mandator", "ctr-3005-agent"), contract.parties.map { it.id })
+
+        val content = rest.getForEntity("/demo/contracts/ctr-3005.html", String::class.java)
+        assertEquals(200, content.statusCode.value())
+        assertTrue(content.headers.contentType!!.toString().startsWith("text/html"))
+        assertTrue(content.body!!.contains("Mandat de recherche (achat)"))
+        // Only the committed file is public
+        assertEquals(401, rest.getForEntity("/demo/contracts/ctr-3003.html", String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC3 - signing answers success and changes nothing`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val response = sign("ctr-3005", token, "ctr-3005-mandator", contentHash().uppercase())
+
+        assertEquals(200, response.statusCode.value())
+        val contract = get("/v1/contracts/ctr-3005", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.PENDING_SIGNATURE, contract.status)
+        assertTrue(contract.parties.none { it.signed })
+    }
+
+    @Test
+    fun `AC4 - the signed contract is found`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val found = get(search("ctr-3003-mandator"), token, SearchContractResponse::class.java).body!!.contracts
+        assertEquals(listOf("ctr-3003"), found.map { it.id })
+        assertEquals(ContractStatus.SIGNED, found.single().status)
+    }
+
+    @Test
+    fun `AC8 - the search is the caller's party's`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        assertError(get("/v1/contracts?party-id=1003", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
+        assertEquals(
+            listOf("ctr-3005", "ctr-3003"),
+            get("/v1/contracts?party-id=2003", token, SearchContractResponse::class.java).body!!.contracts.map { it.id },
+        )
+        assertEquals(
+            SearchContractResponse(),
+            get(search("ctr-3004-mandator"), token, SearchContractResponse::class.java).body,
+        )
+        // The busy agent is a party of ctr-3005, but not on the mandator's row: the server finds nothing either
+        assertEquals(
+            SearchContractResponse(),
+            get(search("ctr-3005-mandator"), signIn(Personas.BUSY_AGENT), SearchContractResponse::class.java).body,
+        )
+        assertError(get("/v1/contracts/ctr-3004", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
+        assertError(get("/v1/contracts/ctr-9", token, String::class.java), 404, ErrorCode.CONTRACT_NOT_FOUND)
+        assertEquals(
+            SearchContractResponse(),
+            get("/v1/contracts", signIn(Personas.NEW_AGENT), SearchContractResponse::class.java).body,
+        )
+        assertEquals(401, get("/v1/contracts", null, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC8 - only the contract party signs, from the e-signature portal`() {
+        val hash = contentHash()
+        val agent = signIn(Personas.BUSY_AGENT)
+        listOf("ctr-3005-mandator", "ctr-3005-agent").forEach { partyId ->
+            assertError(sign("ctr-3005", agent, partyId, hash), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
+        }
+
+        val token = signIn(Personas.CONTRACT_PARTY)
+        assertError(sign("ctr-3005", token, "ctr-3005-agent", hash), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
+        assertError(sign("ctr-3005", token, "ctr-9", hash), 404, ErrorCode.CONTRACT_PARTY_NOT_FOUND)
+        assertError(sign("ctr-3003", token, "ctr-3003-mandator", hash), 409, ErrorCode.CONTRACT_NOT_PENDING)
+        assertError(sign("ctr-3005", token, "ctr-3005-mandator", "0".repeat(64)), 409, ErrorCode.CONTRACT_CONTENT_MISMATCH)
+        assertError(sign("ctr-3005", token, "ctr-3005-mandator", ""), 400, ErrorCode.HTTP_INVALID_PARAMETER)
+        assertError(sign("ctr-9", token, "ctr-9-mandator", hash), 404, ErrorCode.CONTRACT_NOT_FOUND)
+        assertEquals(401, sign("ctr-3005", null, "ctr-3005-mandator", hash).statusCode.value())
+        assertEquals(401, get("/v1/contracts/ctr-3005/signatures/abc", null, String::class.java).statusCode.value())
+        assertEquals(501, get("/v1/contracts/ctr-3005/signatures/abc", token, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC8 - the agent's contract reads are unchanged`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        assertEquals(200, get("/v1/contracts/ctr-3003", token, GetContractResponse::class.java).statusCode.value())
+        assertEquals(200, get("/v1/contracts/ctr-3005", token, GetContractResponse::class.java).statusCode.value())
     }
 }

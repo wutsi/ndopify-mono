@@ -1,11 +1,13 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.demo.DemoTest
+import com.wutsi.ndopify.demo.world.DemoListings
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
@@ -34,9 +36,9 @@ class OfferEndpointsTest : DemoTest() {
 
         // NdOfferClient.home (HomeController.loadHomeOffers)
         val home = get("/v1/offers/home?agent-id=1003", token, SearchAgentOffersResponse::class.java).body!!
-        assertEquals(listOf(9001L), home.sent.map { it.id })
-        assertEquals(OfferStatus.DRAFT, home.sent.single().status)
-        assertEquals("Marc Locataire (démo)", home.sent.single().customerName)
+        assertEquals(listOf(9002L, 9001L), home.sent.map { it.id })
+        assertEquals(listOf(OfferStatus.AWAITING_BUYER, OfferStatus.DRAFT), home.sent.map { it.status })
+        assertTrue(home.sent.all { it.customerName == "Marc Locataire (démo)" })
         assertTrue(home.received.isEmpty())
     }
 
@@ -46,14 +48,14 @@ class OfferEndpointsTest : DemoTest() {
 
         // NdOfferClient.search (MandateController.render)
         val thread = get("/v1/offers?mandate-id=3003&limit=100", token, SearchOfferResponse::class.java).body!!
-        assertEquals(listOf(9001L), thread.offers.map { it.id })
-        assertEquals(1L, thread.total)
-        assertEquals(240_000L, thread.offers.single().price.amount)
-        assertTrue(thread.offers.single().number.startsWith("OFF-"))
+        assertEquals(listOf(9002L, 9001L), thread.offers.map { it.id })
+        assertEquals(2L, thread.total)
+        assertEquals(listOf(230_000L, 240_000L), thread.offers.map { it.price.amount })
+        assertTrue(thread.offers.all { it.number.startsWith("OFF-") })
 
-        // The page after the draft is empty, its total still the thread's
-        val next = get("/v1/offers?mandate-id=3003&offset=1", token, SearchOfferResponse::class.java).body!!
-        assertEquals(SearchOfferResponse(total = 1), next)
+        // The page after the last offer is empty, its total still the thread's
+        val next = get("/v1/offers?mandate-id=3003&offset=2", token, SearchOfferResponse::class.java).body!!
+        assertEquals(SearchOfferResponse(total = 2), next)
 
         // The letting received nothing (Q4)
         assertEquals(
@@ -148,11 +150,26 @@ class OfferEndpointsTest : DemoTest() {
             "/v1/offers/9001/close",
             "/v1/offers/9001/fall-through",
             "/v1/offers/9001/relay-refusal",
-            "/v1/offers/links/abc/sign",
+            "/v1/offers/9002/withdraw",
+            "/v1/offers/links/abc/approve",
+            "/v1/offers/links/abc/refuse-owner",
         ).forEach { path ->
             assertEquals(501, post(path, token, emptyMap<String, Any>(), String::class.java).statusCode.value(), path)
         }
-        assertEquals(501, get("/v1/offers/links/abc", token, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC7 - the busy agent's offers include the sent one`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // NdOfferClient.get (OfferController.show): the agent-side read, never the link's hash or role
+        val offer = get("/v1/offers/9002", token, GetOfferResponse::class.java).body!!.offer
+        assertEquals(OfferStatus.AWAITING_BUYER, offer.status)
+        assertEquals(null, offer.contentHash)
+        assertEquals(OfferSignatureRole.UNKNOWN, offer.callerRole)
+        assertEquals(DemoListings.OTHER_AGENT_ID, offer.sellerAgentId)
+
+        assertError(get("/v1/offers/9002", signIn(Personas.CONTRACT_PARTY), ErrorResponse::class.java), 403, ErrorCode.HTTP_ACCESS_DENIED)
     }
 
     private fun delete(path: String, token: String): ResponseEntity<String> =

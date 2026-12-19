@@ -6,7 +6,6 @@ import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.exceptions.JWTVerificationException
 import com.wutsi.ndopify.demo.world.DemoTenant
 import com.wutsi.ndopify.demo.world.Persona
-import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.security.dto.JwtPrincipal
 import org.springframework.stereotype.Service
 import java.security.SecureRandom
@@ -14,8 +13,10 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * Issues and verifies the demo's access tokens: HS256, with the claims ndopify-server puts in a Partner Central token
- * (an agent has no role there), for the [DemoTenant].
+ * Issues and verifies the demo's access tokens: HS256, with the claims ndopify-server puts in a token of the persona's
+ * application ([Persona.application]: Partner Central for an agent, the e-signature portal for a customer; neither has a
+ * role there), for the [DemoTenant]. Each portal's `JwtDecoder` accepts only its own application, so a persona's token
+ * signs in to its own portal only.
  *
  * The key is 32 random bytes made by each instance, so at each start of the mock: it is never a property, a file or a
  * log line. So a token verifies only in the run that signed it, and a real server, whose key this is not, refuses
@@ -37,9 +38,9 @@ class DemoTokenService(private val clock: Clock) {
             .withIssuer(ISSUER)
             .withSubject(persona.user.id.toString())
             .withClaim(JwtPrincipal.CLAIM_USER_ID, persona.user.id)
-            .withClaim(JwtPrincipal.CLAIM_PARTY_ID, persona.agent.party.id)
+            .withClaim(JwtPrincipal.CLAIM_PARTY_ID, persona.party.id)
             .withClaim(JwtPrincipal.CLAIM_TENANT_ID, DemoTenant.ID)
-            .withClaim(JwtPrincipal.CLAIM_APPLICATION, ApplicationCode.PARTNER_CENTRAL)
+            .withClaim(JwtPrincipal.CLAIM_APPLICATION, persona.application)
             .withArrayClaim(JwtPrincipal.CLAIM_ROLE, emptyArray<String>())
             .withIssuedAt(issuedAt)
             .withExpiresAt(issuedAt.plus(TTL))
@@ -55,6 +56,7 @@ class DemoTokenService(private val clock: Clock) {
             DemoPrincipal(
                 userId = jwt.getClaim(JwtPrincipal.CLAIM_USER_ID).asLong(),
                 partyId = jwt.getClaim(JwtPrincipal.CLAIM_PARTY_ID).asLong(),
+                application = jwt.getClaim(JwtPrincipal.CLAIM_APPLICATION).asString().orEmpty(),
             )
         } catch (ex: JWTVerificationException) {
             null

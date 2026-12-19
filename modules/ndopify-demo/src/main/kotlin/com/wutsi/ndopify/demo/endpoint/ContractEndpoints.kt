@@ -1,15 +1,39 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.contract.dto.GetContractResponse
+import com.wutsi.ndopify.contract.dto.SearchContractRequest
+import com.wutsi.ndopify.contract.dto.SearchContractResponse
+import com.wutsi.ndopify.contract.dto.SignContractRequest
+import com.wutsi.ndopify.demo.world.DemoMandates
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
-/** A mandate's contract, read by Partner Central's mandate page: for one of its parties only ([MandateAccess]). */
+/**
+ * The contracts of Partner Central's mandate page and of the e-signature portal's sign page, as the server's
+ * `ContractEndpoints` answers them, for the signed-in persona ([ContractAccess]). A signature that passes every check
+ * answers an empty `200` and changes nothing: the contract stays to sign, and a restart brings back the same world.
+ * The public signature check (`/{id}/signatures/{hash}`) is not served.
+ */
 @RestController
 @RequestMapping("/v1/contracts")
-class ContractEndpoints(private val access: MandateAccess) {
+class ContractEndpoints(
+    private val access: ContractAccess,
+    private val world: DemoMandates,
+) {
+    @GetMapping
+    fun search(@ModelAttribute request: SearchContractRequest): SearchContractResponse =
+        SearchContractResponse(contracts = access.search(access.restrict(request)).map { world.summary(it) })
+
     @GetMapping("/{id}")
-    fun get(@PathVariable id: String): GetContractResponse = GetContractResponse(access.readContract(id))
+    fun get(@PathVariable id: String): GetContractResponse = GetContractResponse(access.read(id))
+
+    @PostMapping("/{id}/sign")
+    fun sign(@PathVariable id: String, @RequestBody request: SignContractRequest) {
+        access.sign(id, request)
+    }
 }

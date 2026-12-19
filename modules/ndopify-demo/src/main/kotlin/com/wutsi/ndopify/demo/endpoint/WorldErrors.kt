@@ -22,6 +22,9 @@ class AccessDeniedException(val code: String) : RuntimeException(code)
 /** A request the server refuses for the entity's state or type (ex: the owner check of a SEARCH mandate): `400`. */
 class BadRequestException(val code: String) : RuntimeException(code)
 
+/** A request the server refuses for the entity's current state (ex: a contract no longer pending signature): `409`. */
+class ConflictException(val code: String) : RuntimeException(code)
+
 /** Answers the world's errors in the server's shape: an [ErrorResponse] with the server's code. */
 @RestControllerAdvice
 class WorldErrorAdvice {
@@ -33,6 +36,9 @@ class WorldErrorAdvice {
 
     @ExceptionHandler(BadRequestException::class)
     fun badRequest(ex: BadRequestException): ResponseEntity<ErrorResponse> = answer(HttpStatus.BAD_REQUEST, ex.code)
+
+    @ExceptionHandler(ConflictException::class)
+    fun conflict(ex: ConflictException): ResponseEntity<ErrorResponse> = answer(HttpStatus.CONFLICT, ex.code)
 
     private fun answer(status: HttpStatus, code: String): ResponseEntity<ErrorResponse> =
         ResponseEntity.status(status).body(ErrorResponse(Error(code = code)))

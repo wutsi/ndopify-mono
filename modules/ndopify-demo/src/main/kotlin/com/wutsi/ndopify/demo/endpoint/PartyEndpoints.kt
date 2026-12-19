@@ -13,6 +13,6 @@ import org.springframework.web.bind.annotation.RestController
 class PartyEndpoints(private val current: CurrentPersona) {
     @PostMapping("/v1/parties/{id}/photo")
     fun uploadPhoto(@PathVariable id: Long) {
-        current.get().takeIf { it.agent.party.id == id } ?: throw NotFoundException(ErrorCode.PARTY_NOT_FOUND)
+        current.agent().takeIf { it.party.id == id } ?: throw NotFoundException(ErrorCode.PARTY_NOT_FOUND)
     }
 }
