@@ -85,7 +85,7 @@ class OnboardingPriceParserTest {
         assertEquals("150K FCFA / mois", OnboardingCopy.compactRent(150_000L, formatter))
         assertEquals("152,5K FCFA", formatter.compactMoney(152_500L))
         assertEquals(
-            "Étape 5 sur 7 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
+            "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
             OnboardingCopy.rentPrompt(formatter).messages.single().text,
         )
         val parsed = OnboardingPriceParser.parseRent("152,5K FCFA", tenant, formatter)
@@ -152,11 +152,11 @@ class OnboardingPriceParserTest {
     fun `AC3 - sale price compact display uses the tenant formatter`() {
         assertEquals("45M FCFA", formatter.compactMoney(45_000_000L))
         assertEquals(
-            "Étape 5 sur 7 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
+            "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
             OnboardingCopy.salePricePrompt(formatter).messages.single().text,
         )
         assertEquals(
-            "Étape 5 sur 7 · Prix de vente\nNouveau prix de vente ? Actuel : 50M FCFA",
+            "Étape 5 sur 8 · Prix de vente\nNouveau prix de vente ? Actuel : 50M FCFA",
             OnboardingCopy.salePricePrompt(formatter, 50_000_000L).messages.single().text,
         )
     }

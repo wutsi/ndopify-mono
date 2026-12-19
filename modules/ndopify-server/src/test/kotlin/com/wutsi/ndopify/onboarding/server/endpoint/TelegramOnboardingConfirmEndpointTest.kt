@@ -143,7 +143,7 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
             restarted[0].text,
         )
         assertTrue(restarted[0].buttons.isEmpty())
-        assertEquals("Étape 1 sur 7 · Transaction\nLocation ou vente ?", restarted[1].text)
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", restarted[1].text)
         assertEquals(
             listOf(
                 "onb:transaction:RENTAL",

@@ -1,8 +1,11 @@
 package com.wutsi.ndopify.platform.telegram
 
+import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.model.TelegramBooleanResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramFile
+import com.wutsi.ndopify.platform.telegram.model.TelegramFileResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
@@ -174,6 +177,43 @@ open class TelegramClient(
             TelegramBooleanResponse::class.java,
             emptyMap(),
         ).check()
+    }
+
+    /**
+     * Resolves [fileId] to its Telegram [TelegramFile] (size and temporary path) through `getFile`. Any failure is a
+     * [TelegramException] whose message carries no URL or token.
+     */
+    open fun getFile(fileId: String): TelegramFile {
+        return try {
+            val response = http.post(
+                url("getFile"),
+                mapOf("file_id" to fileId),
+                TelegramFileResponse::class.java,
+                emptyMap(),
+            ).check()
+            response.result ?: throw TelegramException("Empty response from Telegram")
+        } catch (ex: TelegramException) {
+            throw ex
+        } catch (ex: Exception) {
+            throw TelegramException("Unable to get file from Telegram")
+        }
+    }
+
+    /**
+     * Downloads a Telegram file at [filePath], reading at most [maxBytes] bytes (the Telegram file API serves it at
+     * `/file/bot<token>/<file_path>`; the URL is never logged and never put in an exception). A failure or an
+     * oversize file is a [TelegramException] with no URL, token or path in its message.
+     */
+    open fun downloadFile(filePath: String, maxBytes: Int = DirectUploadService.MAX_BYTES.toInt()): ByteArray {
+        return try {
+            http.getBytes(
+                "$BASE_URL/file/bot$token/${filePath.removePrefix("/")}",
+                emptyMap(),
+                maxBytes,
+            )
+        } catch (ex: Exception) {
+            throw TelegramException("Unable to download file from Telegram")
+        }
     }
 
     /** Publishes the bot's command menu, replacing the previous one. */

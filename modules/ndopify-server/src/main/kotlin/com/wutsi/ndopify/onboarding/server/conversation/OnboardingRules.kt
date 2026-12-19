@@ -7,6 +7,7 @@ import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.server.service.RentalTerms
+import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import java.util.Locale
 
@@ -17,9 +18,10 @@ sealed interface AnswerResult<out T> {
 }
 
 /**
- * The fixed rules of the rental onboarding conversation: the approved property type lists and categories, the
- * monthly/lease-term bounds and the owner-field validators. Rent parsing lives in [OnboardingPriceParser], key facts
- * in [OnboardingFactsParser] and availability dates in [OnboardingAvailability].
+ * The fixed rules of the rental and sale onboarding conversation: the approved property type lists and categories,
+ * the monthly/lease-term bounds, the owner-field validators and the photo limits (matching Partner Central's listing
+ * photo rules). Rent parsing lives in [OnboardingPriceParser], key facts in [OnboardingFactsParser] and availability
+ * dates in [OnboardingAvailability].
  */
 object OnboardingRules {
     const val MIN_MONTHLY_RENT = 5_000L
@@ -35,6 +37,15 @@ object OnboardingRules {
     const val MIN_LEASE_MONTHS = 1
     const val MAX_LEASE_MONTHS = 12
     const val LIST_LIMIT = 10
+
+    /**
+     * The photo cap of one listing, matching Partner Central's `ListingRules.MAX_PHOTOS` (the server cannot depend
+     * on the web app); validation and the photo copy share this value.
+     */
+    const val MAX_PHOTOS = 20
+
+    /** The per-photo size cap in MiB, derived from [DirectUploadService.MAX_BYTES] so the copy follows the upload. */
+    val MAX_PHOTO_MB: Int = (DirectUploadService.MAX_BYTES / (1024 * 1024)).toInt()
 
     val MAIN_TYPES = listOf(
         PropertyType.APARTMENT,

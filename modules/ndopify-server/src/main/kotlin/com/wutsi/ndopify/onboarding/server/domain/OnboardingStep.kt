@@ -22,6 +22,7 @@ enum class OnboardingStep {
     OWNER_LAST_NAME,
     OWNER_EMAIL,
     OWNER_WHATSAPP,
+    PHOTOS,
     RECAP,
     EDIT_PICKER,
 }

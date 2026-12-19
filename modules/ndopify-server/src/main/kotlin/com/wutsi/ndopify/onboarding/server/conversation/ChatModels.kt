@@ -22,3 +22,13 @@ data class ChatReply(val messages: List<ChatMessage>) {
         fun of(vararg messages: ChatMessage) = ChatReply(messages.toList())
     }
 }
+
+/**
+ * A channel-neutral inbound photo: the downloaded [bytes] (null when the adapter refused a file declared over the
+ * size cap before downloading it), the [declaredSize] in bytes and an optional [fileName]. Never logged.
+ */
+data class IncomingPhoto(
+    val bytes: ByteArray? = null,
+    val declaredSize: Long = 0,
+    val fileName: String? = null,
+)
