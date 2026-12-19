@@ -12,7 +12,8 @@ import org.springframework.web.filter.OncePerRequestFilter
 
 /**
  * Requires a demo token (`Authorization: Bearer <token>`, verified by [DemoTokenService]) on every route but the
- * public ones, which are the server's public reads Partner Central makes before a sign-in, the sign-in link itself,
+ * public ones, which are the server's public reads Partner Central makes before a sign-in, the sign-in link itself
+ * and its command-line twin (`/demo/access-token`),
  * the refresh, which checks its own bearer, the public site's listing URLs (`demo.sh web` reads them), the demo's
  * listing photos (only the committed file names), which the browser loads without a token, and the purchase
  * contract's content (its committed file name), which the e-signature portal downloads without one, as from file
@@ -33,6 +34,7 @@ class DemoAuthenticationFilter(private val tokens: DemoTokenService) : OncePerRe
         const val PRINCIPAL = "com.wutsi.ndopify.demo.principal"
         private val PUBLIC_GET_PATHS = listOf(
             Regex("/demo/sign-in"),
+            Regex("/demo/access-token"),
             Regex("/demo/public-listings"),
             Regex("/demo/images/(${DemoListings.IMAGE_FILES.joinToString("|") { Regex.escape(it) }})"),
             Regex("/demo/contracts/${Regex.escape(DemoMandates.CONTRACT_CONTENT_FILE)}"),
