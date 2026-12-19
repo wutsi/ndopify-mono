@@ -19,6 +19,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
@@ -41,6 +42,11 @@ import java.util.Date
  * - [OTHER_LISTINGS]: six published rentals of [otherAgent], on his mandates [DemoMandates.OTHER_MANDATES]; the last,
  *   [SENT_OFFER_LISTING], is the one of the offer sent to Marc ([DemoVisitsAndOffers.SENT_OFFER]), through the
  *   accepted match [SENT_OFFER_MATCH].
+ * - [PUBLIC_SITE_LISTINGS]: four listings of [otherAgent] for the public site's states, on his mandates
+ *   [DemoMandates.PUBLIC_SITE_MANDATES]: [PUBLISHED_SALE_LISTING], [UNDER_OFFER_LISTING] (PUBLISHED, `underOffer` from
+ *   its `UNDER_OFFER` mandate, as the server's `ListingMapper` sets it), [SOLD_LISTING] and [RENTED_LISTING] (SOLD and
+ *   RENTED, `closedAt` when their mandate closed). None is matched, so no Partner Central page of the busy agent reads
+ *   them; a visitor reads them without a token.
  *
  * [otherAgent] ("Jean Collègue (démo)") is **data, never a sign-in persona**, as the customers are: the busy agent
  * reads his public profile and his listings through their co-brokerage matches. His mandates have no customer and no
@@ -52,7 +58,7 @@ import java.util.Date
  * could produce for the search's criteria, not its formula. No request changes this world.
  */
 @Component
-class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
+class DemoListings(private val world: DemoWorld, private val mandates: DemoMandates) {
     companion object {
         const val OTHER_AGENT_ID = 1004L
 
@@ -60,6 +66,12 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
         const val LETTING_LISTING = 5004L
         const val SENT_OFFER_LISTING = 5106L
         val OTHER_LISTINGS = listOf(5101L, 5102L, 5103L, 5104L, 5105L, SENT_OFFER_LISTING)
+
+        const val PUBLISHED_SALE_LISTING = 5107L
+        const val UNDER_OFFER_LISTING = 5108L
+        const val SOLD_LISTING = 5109L
+        const val RENTED_LISTING = 5110L
+        val PUBLIC_SITE_LISTINGS = listOf(PUBLISHED_SALE_LISTING, UNDER_OFFER_LISTING, SOLD_LISTING, RENTED_LISTING)
 
         const val ACCEPTED_MATCH = 6001L
         const val ACTIVE_MATCH = 6002L
@@ -113,7 +125,7 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.BONANJO,
             quartier = "bonanjo",
             rooms = 2,
-            rent = DemoMandates.LETTING_RENT,
+            price = DemoMandates.LETTING_RENT,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Appartement meublé de 2 chambres à louer à Bonanjo",
             description = "Appartement meublé au 2e étage d'un immeuble calme, à deux pas du quartier des affaires. " +
@@ -127,7 +139,7 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.BONANJO,
             quartier = "bonanjo",
             rooms = 2,
-            rent = 240_000L,
+            price = 240_000L,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Appartement meublé de 2 chambres près du Palais à Bonanjo",
             description = "Appartement meublé et climatisé, compteurs individuels, groupe électrogène, parking sécurisé.",
@@ -140,7 +152,7 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.BONANJO,
             quartier = "bonanjo",
             rooms = 3,
-            rent = 280_000L,
+            price = 280_000L,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Grand appartement meublé de 3 chambres à Bonanjo",
             description = "Trois chambres dont une suite, grand séjour, balcon sur rue, groupe électrogène.",
@@ -153,7 +165,7 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.AKWA,
             quartier = "akwa",
             rooms = 2,
-            rent = 230_000L,
+            price = 230_000L,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Appartement meublé de 2 chambres à Akwa",
             description = "Appartement meublé proche des commerces, eau et électricité individuelles, gardien de jour.",
@@ -167,7 +179,7 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.BONAPRISO,
             quartier = "bonapriso",
             rooms = 1,
-            rent = 200_000L,
+            price = 200_000L,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Studio meublé d'une chambre à Bonapriso",
             description = "Chambre, séjour et kitchenette, meublé, dans une résidence avec piscine et gardiennage.",
@@ -180,7 +192,7 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.AKWA,
             quartier = "akwa",
             rooms = 2,
-            rent = 320_000L,
+            price = 320_000L,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Appartement haut standing de 2 chambres à Akwa",
             description = "Appartement neuf haut standing, meublé, ascenseur, groupe électrogène et parking.",
@@ -193,11 +205,70 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             neighborhoodId = DemoLocations.BONANJO,
             quartier = "bonanjo",
             rooms = 2,
-            rent = SENT_OFFER_RENT,
+            price = SENT_OFFER_RENT,
             furnitureType = FurnitureType.FULLY_FURNISHED,
             title = "Appartement meublé de 2 chambres avec balcon à Bonanjo",
             description = "Appartement meublé et lumineux, balcon, compteurs individuels, groupe électrogène et gardiennage.",
             publishedDaysAgo = 7,
+        ),
+        published(
+            id = PUBLISHED_SALE_LISTING,
+            mandateId = DemoMandates.PUBLISHED_SALE_MANDATE,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.BONAPRISO,
+            quartier = "bonapriso",
+            rooms = 4,
+            price = 150_000_000L,
+            furnitureType = FurnitureType.UNFURNISHED,
+            title = "Maison de 4 chambres à vendre à Bonapriso",
+            description = "Maison familiale avec jardin et garage, titre foncier, quartier résidentiel calme et sécurisé.",
+            publishedDaysAgo = 15,
+            listingType = ListingType.SALE,
+            propertyType = PropertyType.HOUSE,
+        ),
+        published(
+            id = UNDER_OFFER_LISTING,
+            mandateId = DemoMandates.UNDER_OFFER_MANDATE,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.AKWA,
+            quartier = "akwa",
+            rooms = 3,
+            price = 95_000_000L,
+            furnitureType = FurnitureType.UNFURNISHED,
+            title = "Appartement de 3 chambres à vendre à Akwa",
+            description = "Appartement au 4e étage avec ascenseur, deux salles d'eau, parking, proche des commerces.",
+            publishedDaysAgo = 30,
+            listingType = ListingType.SALE,
+        ),
+        published(
+            id = SOLD_LISTING,
+            mandateId = DemoMandates.SOLD_MANDATE,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.BONAPRISO,
+            quartier = "bonapriso",
+            rooms = 5,
+            price = 180_000_000L,
+            furnitureType = FurnitureType.UNFURNISHED,
+            title = "Villa de 5 chambres à vendre à Bonapriso",
+            description = "Villa sur deux niveaux, jardin arboré, groupe électrogène, gardiennage et forage.",
+            publishedDaysAgo = 70,
+            listingType = ListingType.SALE,
+            propertyType = PropertyType.HOUSE,
+            closedDaysAgo = DemoMandates.SOLD_DAYS_AGO,
+        ),
+        published(
+            id = RENTED_LISTING,
+            mandateId = DemoMandates.RENTED_MANDATE,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 2,
+            price = 260_000L,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 2 chambres avec terrasse à Bonanjo",
+            description = "Appartement meublé avec terrasse, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 40,
+            closedDaysAgo = DemoMandates.RENTED_DAYS_AGO,
         ),
     )
 
@@ -472,6 +543,11 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
         )
     }
 
+    /**
+     * A listing published [publishedDaysAgo], an apartment to rent unless given. A sale has no monthly period and no
+     * lease; a listing [closedDaysAgo] is SOLD (a sale) or RENTED (a rental) since then, as its mandate closed. Its
+     * `underOffer` is its mandate's `UNDER_OFFER` status, as the server's `ListingMapper` sets it.
+     */
     private fun published(
         id: Long,
         mandateId: Long,
@@ -479,14 +555,25 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
         neighborhoodId: Long,
         quartier: String,
         rooms: Int,
-        rent: Long,
+        price: Long,
         furnitureType: FurnitureType,
         title: String,
         description: String,
         publishedDaysAgo: Long,
         generatorSet: Boolean = true,
+        listingType: ListingType = ListingType.RENTAL,
+        propertyType: PropertyType = PropertyType.APARTMENT,
+        closedDaysAgo: Long? = null,
     ): Listing {
         val published = world.daysAgo(publishedDaysAgo)
+        val closed = closedDaysAgo?.let { world.daysAgo(it) }
+        val rental = listingType == ListingType.RENTAL
+        val status = when {
+            closed == null -> ListingStatus.PUBLISHED
+            rental -> ListingStatus.RENTED
+            else -> ListingStatus.SOLD
+        }
+        val mandate = mandates.mandates.single { it.id == mandateId }
         val location = DemoLocations.all.single { it.id == neighborhoodId }
         return Listing(
             id = id,
@@ -495,15 +582,16 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             agentId = agentId,
             heroImageId = publishedImageIds(id).first(),
             propertyCategory = PropertyCategory.RESIDENTIAL,
-            listingType = ListingType.RENTAL,
-            status = ListingStatus.PUBLISHED,
+            listingType = listingType,
+            status = status,
+            underOffer = mandate.status == MandateStatus.UNDER_OFFER,
             cityId = DemoLocations.DOUALA,
             neighborhoodId = neighborhoodId,
             landmark = "Près du carrefour principal de ${location.name}",
             accessDirections = "Deuxième immeuble à droite après le carrefour, 2e étage.",
             latitude = 4.0450,
             longitude = 9.6950,
-            propertyType = PropertyType.APARTMENT,
+            propertyType = propertyType,
             furnitureType = furnitureType,
             rooms = rooms,
             bathrooms = rooms.coerceAtMost(2),
@@ -511,20 +599,20 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             kitchens = 1,
             parkings = 1,
             area = 45 + rooms * 25,
-            floorLevel = 2,
+            floorLevel = 2.takeIf { propertyType == PropertyType.APARTMENT },
             waterMeter = true,
             dedicatedWaterMeter = true,
             electricityMeter = true,
             dedicatedElectricityMeter = true,
             generatorSet = generatorSet,
             securityGuard = true,
-            price = rent,
+            price = price,
             currencyCode = CURRENCY,
-            pricePeriodicityType = PeriodicityType.MONTHLY,
-            securityDeposit = 2,
-            advanceRent = 3,
-            leaseTerm = LEASE_TERM,
-            noticePeriod = 1,
+            pricePeriodicityType = if (rental) PeriodicityType.MONTHLY else PeriodicityType.NONE,
+            securityDeposit = 2.takeIf { rental },
+            advanceRent = 3.takeIf { rental },
+            leaseTerm = LEASE_TERM.takeIf { rental },
+            noticePeriod = 1.takeIf { rental },
             sections = ListingSection.entries.filter { it != ListingSection.UNKNOWN }.map { section ->
                 ListingSectionSummary(
                     section = section,
@@ -539,8 +627,9 @@ class DemoListings(private val world: DemoWorld, mandates: DemoMandates) {
             url = "/douala/$quartier/listing/$id/${slug(title)}",
             retries = 0,
             createdAt = world.daysAgo(publishedDaysAgo + 4),
-            modifiedAt = published,
+            modifiedAt = closed ?: published,
             publishedAt = published,
+            closedAt = closed,
             verifiedAt = world.daysAgo(publishedDaysAgo + 1),
         )
     }
