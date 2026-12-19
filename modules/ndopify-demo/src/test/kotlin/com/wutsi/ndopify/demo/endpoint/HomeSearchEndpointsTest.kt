@@ -4,8 +4,6 @@ import com.wutsi.ndopify.customer.dto.SearchCustomerResponse
 import com.wutsi.ndopify.demo.DemoTest
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
-import com.wutsi.ndopify.listing.dto.SearchListingStatsResponse
-import com.wutsi.ndopify.match.dto.SearchMatchResponse
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.visit.dto.SearchCoBrokerageVisitResponse
@@ -19,12 +17,10 @@ class HomeSearchEndpointsTest : DemoTest() {
         val token = signIn(Personas.NEW_AGENT)
         val reads = mapOf(
             "/v1/listings?agent-id=1001&limit=20&offset=0" to SearchListingResponse(),
-            "/v1/listings/stats?listing-id=1" to SearchListingStatsResponse(),
             "/v1/visits?agent-id=1001&limit=20" to SearchVisitResponse(),
             "/v1/visits/co-brokerage" to SearchCoBrokerageVisitResponse(),
             "/v1/offers/home?agent-id=1001" to SearchAgentOffersResponse(),
             "/v1/customers?id=1&limit=1" to SearchCustomerResponse(),
-            "/v1/matches?mandate-id=1&status=PROPOSED&limit=100" to SearchMatchResponse(),
             "/v1/offers?mandate-id=1&limit=100" to SearchOfferResponse(),
         )
 

@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.demo.endpoint
 
+import com.wutsi.ndopify.demo.world.DemoListings
 import com.wutsi.ndopify.demo.world.DemoMandates
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
@@ -17,6 +18,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.match.dto.MatchStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
@@ -34,8 +36,9 @@ import org.springframework.web.bind.annotation.RestController
  *
  * The owner check and the co-brokerage share are a LISTING mandate's (`400 MANDATE_NOT_LISTING` for a SEARCH, after
  * the access check), and, with the documents, its agent's only: the agent it is only offered to gets a `403`, as on
- * the server. The stats are zero counts, one per mandate asked that the persona may read; unknown or foreign ids are
- * left out. A LISTING mandate the world gives no owner check or share answers the server's state without one: a
+ * the server. The stats are one per mandate asked that the persona may read (unknown or foreign ids are left out),
+ * counting its matches as the server's `MandateStatsService` does: `properties` the matched pool (its
+ * `MATCHED_STATUSES`), `interested` the ACCEPTED ones; the visits and offers stay zero. A LISTING mandate the world gives no owner check or share answers the server's state without one: a
  * `PENDING` check (no document read yet) and the default share.
  */
 @RestController
@@ -43,9 +46,14 @@ import org.springframework.web.bind.annotation.RestController
 class MandateEndpoints(
     private val access: MandateAccess,
     private val world: DemoMandates,
+    private val listings: DemoListings,
 ) {
     companion object {
         private val ENDED = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+
+        // MandateStatsService.MATCHED_STATUSES
+        private val MATCHED_STATUSES =
+            setOf(MatchStatus.ACTIVE, MatchStatus.PROPOSED, MatchStatus.ACCEPTED, MatchStatus.EXPIRED)
     }
 
     @GetMapping
@@ -70,7 +78,7 @@ class MandateEndpoints(
         SearchMandateStatsResponse(
             stats = request.mandateIds.distinct()
                 .filter { id -> world.mandates.any { it.id == id && access.isReadable(it) } }
-                .map { MandateStats(mandateId = it) },
+                .map { stats(it) },
         )
 
     @GetMapping("/{id}")
@@ -94,6 +102,15 @@ class MandateEndpoints(
     fun documents(@PathVariable id: Long): SearchMandateDocumentResponse {
         access.ownMandate(id)
         return SearchMandateDocumentResponse()
+    }
+
+    private fun stats(mandateId: Long): MandateStats {
+        val matches = listings.matches.filter { it.mandateId == mandateId }
+        return MandateStats(
+            mandateId = mandateId,
+            properties = matches.count { it.status in MATCHED_STATUSES },
+            interested = matches.count { it.status == MatchStatus.ACCEPTED },
+        )
     }
 
     private fun listing(mandate: Mandate): Mandate {

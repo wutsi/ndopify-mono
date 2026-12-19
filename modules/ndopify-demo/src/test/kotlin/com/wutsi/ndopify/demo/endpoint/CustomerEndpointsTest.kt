@@ -58,6 +58,27 @@ class CustomerEndpointsTest : DemoTest() {
     }
 
     @Test
+    fun `AC1 - Mes mandats titles the new rental's card`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // HomeController.loadMandateCustomers, through NdCustomerClient.search, for the three approved mandates
+        val response = get("/v1/customers?id=2002&id=2003&id=2004&limit=3", token, SearchCustomerResponse::class.java)
+        assertEquals(listOf(2002L, 2003L, 2004L), response.body!!.customers.map { it.id })
+        assertEquals("Bailleur (démo)", response.body!!.customers.last().party.lastName)
+        assertEquals("Nadine", get("/v1/customers/2004", token, GetCustomerResponse::class.java).body!!.customer.party.firstName)
+    }
+
+    @Test
+    fun `AC7 - the other agent's mandates have no readable customer`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val customers = get("/v1/customers?limit=100", token, SearchCustomerResponse::class.java).body!!.customers
+        assertEquals(listOf(2002L, 2003L, 2004L), customers.map { it.id })
+        val response = get("/v1/customers/-1", token, ErrorResponse::class.java)
+        assertEquals(404, response.statusCode.value())
+    }
+
+    @Test
     fun `AC7 - a customer search answers only the persona's customers`() {
         val busy = signIn(Personas.BUSY_AGENT)
         assertEquals(

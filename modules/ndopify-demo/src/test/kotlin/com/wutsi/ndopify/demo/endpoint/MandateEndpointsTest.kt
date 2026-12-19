@@ -30,14 +30,17 @@ class MandateEndpointsTest : DemoTest() {
             "${Instant.now().minus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS)}&limit=100"
 
     @Test
-    fun `AC5 - Mes mandats holds the two approved mandates`() {
+    fun `AC1 - Mes mandats holds the three approved mandates`() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val mandates = get(active(1003), token, SearchMandateResponse::class.java).body!!.mandates
 
-        assertEquals(setOf(3002L, 3003L), mandates.map { it.id }.toSet())
+        assertEquals(setOf(3002L, 3003L, 3004L), mandates.map { it.id }.toSet())
         assertEquals(setOf(MandateStatus.APPROVED), mandates.map { it.status }.toSet())
-        assertEquals(mapOf(3002L to "ctr-3002", 3003L to "ctr-3003"), mandates.associate { it.id to it.contractId })
+        assertEquals(
+            mapOf(3002L to "ctr-3002", 3003L to "ctr-3003", 3004L to "ctr-3004"),
+            mandates.associate { it.id to it.contractId },
+        )
         assertEquals(SearchMandateResponse(), get(ended(1003), token, SearchMandateResponse::class.java).body)
 
         // NdMandateClient.searchByIds
@@ -77,9 +80,48 @@ class MandateEndpointsTest : DemoTest() {
             get("/v1/mandates/3002/documents", token, SearchMandateDocumentResponse::class.java).body,
         )
         assertEquals(
-            SearchMandateStatsResponse(listOf(MandateStats(mandateId = 3003))),
-            get("/v1/mandates/stats?mandate-id=3003", token, SearchMandateStatsResponse::class.java).body,
+            SearchMandateStatsResponse(listOf(MandateStats(mandateId = 3002))),
+            get("/v1/mandates/stats?mandate-id=3002", token, SearchMandateStatsResponse::class.java).body,
         )
+    }
+
+    @Test
+    fun `AC1 - the search's activity`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // MandateStatsService: the matched pool is ACTIVE, PROPOSED, ACCEPTED and EXPIRED; the interested ACCEPTED
+        val stats = get("/v1/mandates/stats?mandate-id=3003&mandate-id=3004", token, SearchMandateStatsResponse::class.java)
+        assertEquals(
+            listOf(MandateStats(mandateId = 3003, properties = 4, interested = 1), MandateStats(mandateId = 3004)),
+            stats.body!!.stats,
+        )
+    }
+
+    @Test
+    fun `AC3 - the new rental and its owner check and co-brokerage share`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val mandate = get("/v1/mandates/3004", token, GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.APPROVED, mandate.status)
+        assertEquals(2004L, mandate.customerId)
+        val share = get("/v1/mandates/3004/co-brokerage", token, GetMandateCoBrokerageResponse::class.java).body!!
+        assertEquals(240_000L * 12, share.coBrokerage.base!!.amount)
+
+        val other = signIn(Personas.NEW_AGENT)
+        val response = get("/v1/mandates/3004", other, ErrorResponse::class.java)
+        assertEquals(403, response.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
+    }
+
+    @Test
+    fun `AC7 - the other agent's mandates are nobody's to read`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val response = get("/v1/mandates/3101", token, ErrorResponse::class.java)
+        assertEquals(403, response.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
+        val ids = get(active(1004), token, SearchMandateResponse::class.java).body!!.mandates.map { it.id }
+        assertEquals(setOf(3002L, 3003L, 3004L), ids.toSet())
     }
 
     @Test
