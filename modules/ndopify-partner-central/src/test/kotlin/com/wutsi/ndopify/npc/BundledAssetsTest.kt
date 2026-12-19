@@ -355,6 +355,33 @@ class BundledAssetsTest {
         assertFalse(css.contains("}.column{max-width:42rem}") || css.startsWith(".column{max-width:42rem}"), "no unscoped column override")
     }
 
+    @Test
+    fun `AC2 - the WhatsApp action is ported from the approved prototype`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val rules = Regex("\\.agent-hero__contact\\{([^}]*)\\}").findAll(css).map { it.groupValues[1] }.toList()
+        assertTrue(
+            rules.any {
+                it.contains("grid-column:2") && it.contains("grid-row:5") &&
+                    it.contains("width:100%") && it.contains("white-space:nowrap")
+            },
+            "the WhatsApp action is the identity column's row 5, full width on phones",
+        )
+        assertTrue(
+            rules.any { it.contains("justify-self:start") && it.contains("width:auto") },
+            "from 640px the action is left-aligned at its natural width",
+        )
+    }
+
+    @Test
+    fun `AC4 - the listings list keeps the section heading gap`() {
+        val css = resource("public/assets/dist/app.min.css")
+        val listings = Regex("(?<![\\w.-])\\.agent-listings\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        assertTrue(
+            listings != null && listings.contains("margin:var(--space-3) 0 0"),
+            "the Annonces heading keeps the --space-3 gap before the first listing card",
+        )
+    }
+
     private fun resource(path: String): String =
         javaClass.classLoader.getResourceAsStream(path)?.use { it.readBytes().decodeToString() }
             ?: fail("missing classpath resource $path")

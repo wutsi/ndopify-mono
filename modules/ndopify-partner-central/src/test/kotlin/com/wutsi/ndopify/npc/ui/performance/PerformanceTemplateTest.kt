@@ -100,6 +100,18 @@ class PerformanceTemplateTest {
             ?.text()
 
     @Test
+    fun `AC5 - the standalone Ma performance page and the account menu keep their wording`() {
+        val page = render()
+
+        assertEquals("Ma performance — Ndopify Partner Central", page.title())
+        assertEquals("Ma performance", page.selectFirst("h1")?.text())
+        assertEquals(
+            listOf("Ma performance", "Modifier mon profil"),
+            page.selectFirst(".user-menu")!!.select("a.user-menu__item").map { it.text() },
+        )
+    }
+
+    @Test
     fun `AC1 - the account menu opens Ma performance with the period links and default`() {
         val page = render()
 

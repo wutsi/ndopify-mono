@@ -164,7 +164,7 @@ panels there keep only their own dates. One block per signer, repeated from the 
 One listing, shown the same way wherever a page names it (#721). Partner Central's class is `.listing-card`, one
 shared fragment. It is an [Interactive card](#cards): the whole card opens the listing.
 
-- **Where:** the mandate page's *L'annonce*, the agent profile's *Ses annonces* and the visit page. Not for a card
+- **Where:** the mandate page's *L'annonce*, the agent profile's *Annonces* and the visit page. Not for a card
   that carries actions of its own (the search mandate's match cards, which can't be one link), nor for the *Mes
   mandats* listing line.
 - **Anatomy, in order:**

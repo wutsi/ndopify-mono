@@ -1365,7 +1365,7 @@ h1.mandate-title .mandate-title__icon .icon {
 }
 
 /* ---------- Listing card (#721, DESIGN.md › Listing card) ----------
-   One listing as one Interactive card, the same on the mandate page (L'annonce), the agent profile (Ses annonces) and
+   One listing as one Interactive card, the same on the mandate page (L'annonce), the agent profile (Annonces) and
    the visit page: the hero photo or its placeholder, flush with the card's edges; the title, the card's only link,
    stretched over the card; the facts line (the shared .listing-facts, rooms · bathrooms · area); then the price,
    *Meublé* when furnished and the status badge (none when *Publiée*). Stacked on a phone (the photo on top, full

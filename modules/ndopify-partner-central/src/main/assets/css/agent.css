@@ -14,8 +14,13 @@
     font-weight: 600;
 }
 
-/* The agent's name leads; the sections below it follow the shared .section-list rhythm. A compact identity card:
-   avatar left, name/meta/since right, sectors under them, the action last. */
+/*
+ * A compact identity card: avatar left, name/meta/since/sectors in the identity column (column 2). The WhatsApp
+ * action sits in that same identity column, below the sectors: full width of the column on mobile, left-aligned at
+ * its natural width from 640 px (#803). minmax(0, 1fr) lets a long name, meta or sector chip wrap instead of
+ * pushing the action or the page sideways. The agent's name leads; the sections below it follow the shared
+ * .section-list rhythm.
+ */
 .agent-hero {
     margin-bottom: var(--space-5);
     display: grid;
@@ -97,6 +102,7 @@
 
 .agent-hero__since {
     grid-row: 3;
+    overflow-wrap: anywhere;
 }
 
 .agent-hero__sectors {
@@ -105,21 +111,34 @@
     margin-top: var(--space-1);
 }
 
+/*
+ * The action belongs to the identity column: below the sectors, full width of column 2 on mobile (the avatar column
+ * stays as is). A long name, meta or wrapping chips grow the column vertically and the action simply follows the
+ * sectors; it never overlaps or truncates them.
+ */
 .agent-hero__contact {
-    grid-column: 1 / -1;
+    grid-column: 2;
     grid-row: 5;
-    justify-self: start;
+    justify-self: stretch;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
     width: 100%;
-    max-width: 22rem;
     margin-top: var(--space-2);
+    white-space: nowrap;
 }
 
 .agent-hero__contact .icon {
     margin-top: 0;
+}
+
+/* Desktop: the action keeps its identity-column row but takes its natural width, left-aligned with the name. */
+@media (min-width: 640px) {
+    .agent-hero__contact {
+        justify-self: start;
+        width: auto;
+    }
 }
 
 .agent-sectors {
@@ -140,18 +159,21 @@
 
 .agent-sectors__chip {
     display: inline-flex;
+    max-width: 100%;
     padding: 0.125rem var(--space-3);
     border-radius: var(--radius-control);
     background: var(--color-bg-subtle);
     font-size: var(--step-hint);
+    overflow-wrap: anywhere;
 }
 
 /* The agent's current published listings; #721: each item is the shared Listing card (partner-central.css,
-   DESIGN.md › Listing card). */
+   DESIGN.md › Listing card). #803: the list keeps the section's heading-to-content rhythm (--space-3, as
+   `.section > * + *`); a `margin: 0` here used to suppress it and leave the first card flush against the heading. */
 .agent-listings {
     display: grid;
     gap: var(--space-3);
-    margin: 0;
+    margin: var(--space-3) 0 0;
     padding: 0;
     list-style: none;
 }
