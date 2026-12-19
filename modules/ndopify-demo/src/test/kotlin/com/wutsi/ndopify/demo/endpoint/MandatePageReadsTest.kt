@@ -35,6 +35,8 @@ class MandatePageReadsTest : DemoTest() {
             "/v1/customers/2002", // NdCustomerClient.get
             "/v1/assignments?mandate-id=3002&status=ACCEPTED", // NdAssignmentClient.accepted
             "/v1/locations?id=$DOUALA&id=$AKWA", // NdLocationClient, through the page's sector lookup
+            "/v1/listings/5002", // NdListingClient.get, the listing card
+            "/v1/listings/5002/images", // NdListingClient.images, the card's hero
         )
         // MandateController.render for the APPROVED rental search 3003 (MatchRules.tracked and matched)
         val rental = listOf(
@@ -51,9 +53,44 @@ class MandatePageReadsTest : DemoTest() {
             "/v1/contracts/ctr-3003", // NdContractClient.get
             "/v1/customers/2003", // NdCustomerClient.get
             "/v1/assignments?mandate-id=3003&status=ACCEPTED", // NdAssignmentClient.accepted
+            "/v1/listings?id=5101&id=5102&id=5103&id=5004&id=5104&agent-id=1003&limit=5", // NdListingClient.searchOwnByIds
+            "/v1/listings?id=5101&id=5102&id=5103&id=5004&id=5104&limit=5", // NdListingClient.searchByIds
+            // NdListingClient.coBrokerage, the co-brokerage matches' listings
+            "/v1/listings/co-brokerage?listing-id=5101&listing-id=5102&listing-id=5103&listing-id=5104",
+            "/v1/agents/1004", // NdAgentClient.get, the co-brokerage listings' agent
         )
 
         (sale + rental).forEach { path -> assertAnswered(path, token) }
+    }
+
+    @Test
+    fun `AC6 - every read of the new rental's page answers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // MandateController.render for the APPROVED rental listing 3004 and its PUBLISHED listing
+        listOf(
+            "/v1/mandates/3004", // NdMandateClient.get
+            "/v1/mandates/3004/documents", // NdMandateDocumentClient.search
+            "/v1/mandates/3004/ownership", // NdMandateClient.ownership
+            "/v1/offers?listing-mandate-id=3004&limit=100", // NdOfferClient.searchByListingMandate
+            "/v1/listings?mandate-id=3004&agent-id=1003&limit=1", // NdListingClient.findIdByMandate
+            "/v1/mandates/3004/co-brokerage", // NdMandateClient.coBrokerage
+            "/v1/contracts/ctr-3004", // NdContractClient.get
+            "/v1/customers/2004", // NdCustomerClient.get
+            "/v1/assignments?mandate-id=3004&status=ACCEPTED", // NdAssignmentClient.accepted
+            "/v1/listings/5004", // NdListingClient.get
+            "/v1/listings/5004/images", // NdListingClient.images
+            "/v1/listings/stats?listing-id=5004", // NdListingClient.stats, a PUBLISHED listing
+            // MandateDealCandidates.clients: NdMatchClient.searchByListings (MatchRules.SENT), the searches, their customers
+            "/v1/matches?listing-id=5004&status=PROPOSED&status=ACCEPTED&status=REJECTED&status=EXPIRED&limit=100",
+            "/v1/mandates?id=3003&agent-id=1003&limit=1", // NdMandateClient.searchByIds
+            "/v1/customers?id=2003&limit=1", // NdCustomerClient.search
+            // NdVisitClient.searchByListings, VisitRules.COUNTED
+            "/v1/visits?agent-id=1003&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&status=COMPLETED" +
+                "&listing-id=5004&limit=100",
+            "/v1/visits/co-brokerage?listing-id=5004", // NdVisitClient.coBrokerageOnListing
+            "/v1/locations?id=$DOUALA&id=$BONANJO", // NdLocationClient
+        ).forEach { path -> assertAnswered(path, token) }
     }
 
     @Test
@@ -70,10 +107,13 @@ class MandatePageReadsTest : DemoTest() {
                 "&limit=100",
             // NdMandateClient.ended, MandateRules.ENDED
             "/v1/mandates?agent-id=1003&status=CLOSED&status=CANCELLED&closed-from=$since&limit=100",
-            "/v1/listings?mandate-id=3002&mandate-id=3003&agent-id=1003&limit=2", // NdListingClient.searchByMandates
-            "/v1/mandates/stats?mandate-id=3002&mandate-id=3003", // NdMandateClient.stats
+            // NdListingClient.searchByMandates
+            "/v1/listings?mandate-id=3002&mandate-id=3003&mandate-id=3004&agent-id=1003&limit=3",
+            "/v1/mandates/stats?mandate-id=3002&mandate-id=3003&mandate-id=3004", // NdMandateClient.stats
+            "/v1/listings/stats?listing-id=5004", // NdListingClient.stats, the PUBLISHED listings
             "/v1/offers/home?agent-id=1003", // NdOfferClient.home
-            "/v1/customers?id=2002&id=2003&limit=2", // NdCustomerClient.search, HomeController.loadMandateCustomers
+            // NdCustomerClient.search, HomeController.loadMandateCustomers
+            "/v1/customers?id=2002&id=2003&id=2004&limit=3",
             // NdVisitClient.search, VisitRules.HOME
             "/v1/visits?agent-id=1003&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&status=EXPIRED" +
                 "&status=COMPLETED&ended-from=$since&limit=20",
