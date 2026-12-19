@@ -50,6 +50,10 @@ and changes nothing; a restart rebuilds the same world.
   its `JwtDecoder` accepts (`e-signature`).
 - The token claims mirror the server's `AccessTokenService`: change them when it changes.
 
+- `demo.sh all` and the persona sign-in links are the bir presenter's set-up (`demo` in
+  `.agents/project-profile.yaml`): a change to the script's modes, ports or personas, or to stopping cleanly on
+  `SIGTERM`, updates that block in the same PR.
+
 ## Review rule: business-rule drift
 
 A PR that changes what the server returns for a state, or which states exist (a status, an error code, a rule that

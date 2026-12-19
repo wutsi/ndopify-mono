@@ -6,6 +6,8 @@
 #                             (both also print the command that gets a persona's access token from the command line)
 #   demo.sh web               the public site on http://localhost:8082 and Partner Central (its public wizards), and
 #                             one URL per public listing of the world, with its state; no account
+#   demo.sh all               the three apps at once, every persona's sign-in link, the offer and the public listings:
+#                             the bir presenter's set-up step (.agents/project-profile.yaml, demo.before)
 # Ctrl-C stops them all. See modules/ndopify-demo/README.md.
 set -euo pipefail
 
@@ -13,7 +15,7 @@ MOCK_PORT=8090
 MOCK_URL="http://127.0.0.1:${MOCK_PORT}"
 
 usage() {
-  echo "Usage: demo.sh partner-central|esignature|web" >&2
+  echo "Usage: demo.sh partner-central|esignature|web|all" >&2
   exit 2
 }
 
@@ -61,6 +63,13 @@ case "$1" in
     APPS=(web partner-central)
     PERSONAS=()
     LINKS=()
+    PUBLIC_LISTINGS=true
+    ;;
+  all)
+    # The public site last: the presenter waits for its health URL, so every app is up once it answers
+    APPS=(partner-central esignature web)
+    PERSONAS=(new-agent rejected-agent busy-agent contract-party)
+    LINKS=("Offer: http://localhost:8083/offers/00000000-0000-4000-8000-000000009002")
     PUBLIC_LISTINGS=true
     ;;
   *)
