@@ -13,7 +13,7 @@ models, and the GitHub rules.
 | --- | --- | --- |
 | Backlog | you | the story is filed |
 | Triaged | you | the story is worth grooming |
-| Ready | `analyst` | enriched, prototype approved for a UI story, plan on the `design` branch |
+| Ready | `analyst` | enriched, prototype approved for a UI story, plan on the `bir` branch |
 | In progress | `developer` | the story branch is being worked |
 | In review | `developer` | the pull request is open and references the story |
 | Deploying | `deployer` | merged; waiting for the deployment workflow to finish |
@@ -24,8 +24,8 @@ models, and the GitHub rules.
 
 | Agent | Role | Model | May / may not |
 | --- | --- | --- | --- |
-| `product-manager` | Writes the PRD, and has the UI prototype built for a UI feature | `deepseek/deepseek-flash#high` | may edit only `docs/prd/`, run shell commands, and launch only `designer`; never files the story, writes production code or a plan |
-| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the `design` branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
+| `product-manager` | Writes the PRD, and has the UI prototype built for a UI feature | `deepseek/deepseek-flash#high` | may edit only `.bir/prd/`, run shell commands, and launch only `designer`; never files the story, writes production code or a plan |
+| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the `bir` branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
 | `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under `prototype.dir` or a PRD's `prototype/`; no production code, no git, no issue edits; launched by the analyst or the product-manager, never by you |
 | `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash#high` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, never force-pushes — it merges the default branch instead of rebasing |
