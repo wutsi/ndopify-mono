@@ -5,3 +5,8 @@
 2026-12-20T00:20:00Z event="story.queued" story="783" position="4" reason="no blocker, priority unset" components="dto,web-core,server,cli,partner-central,esignature,web"
 2026-12-20T00:20:00Z event="story.queued" story="786" position="5" reason="no blocker, priority unset" components="server"
 2026-12-20T00:20:00Z event="lane.assign" story="752" lane="A" locks="db"
+2026-12-20T00:20:11Z event="phase.start" story="752" agent="developer" session="ses_d6f2e09f4ffeZmhxvHqPNMNr46" phase="implement" lane="A"
+2026-12-20T01:00:27Z event="run.wakeup" recovered="752"
+2026-12-20T01:00:27Z event="phase.start" story="752" agent="developer" session="ses_d6f2e09f4ffeZmhxvHqPNMNr46" phase="implement" lane="A" resume="yes"
+2026-12-20T01:05:32Z event="phase.end" story="752" agent="developer" session="ses_d6f2e09f4ffeZmhxvHqPNMNr46" outcome="done" gate="-" approval="-" next="review 805" pr="805"
+2026-12-20T01:05:35Z event="phase.start" story="752" agent="reviewer" session="ses_d6f0474ddffeKRpuvGPLm3inUK" phase="review" lane="A" round="1" pr="805"
