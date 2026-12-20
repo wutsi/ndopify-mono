@@ -53,10 +53,11 @@ references:
     # The bir rule sets the agents read and enforce, by ID (~/.bir/kit/references/engineering/<id>-principles.md);
     # tenancy (TEN-*) because this repository is multi-tenant. The GitHub API budget and the harness notes are always read.
     rules: [ coding, security, tenancy, api-and-data, web, operations, privacy ]
-    # Project-specific: the product truth every feature extends, and the design system. DESIGN.md is the entry point
+    # Project-specific: the product truth every feature extends, the design system and the glossary. DESIGN.md is the entry point
     # (frontmatter, overview, index); the rules live under docs/references/design/.
     product_doc: PRODUCT.md
     design_system: DESIGN.md
+    glossary: GLOSSARY.md        # the domain vocabulary, English then French; AGENTS.md makes every agent read it
 
 deployment:
     # Workflow paths to wait for after a merge. Empty: every run the merge commit starts.

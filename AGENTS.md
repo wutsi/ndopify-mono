@@ -123,6 +123,8 @@ built from source, so a library change ships with its consumers. Shared web code
   party is the contract party's) — no admin bypass, nobody signs on another's behalf; never add one.
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
+- **Domain language**: `GLOSSARY.md` (root) is the vocabulary: use its terms, English in code and docs, French in
+  UI copy, never a word it lists under *Avoid*; a new domain noun is added there in the same PR.
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
 - **Prototypes**: `docs/prototype/<component>/` is the standing prototype: never serve it,
