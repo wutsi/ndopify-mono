@@ -68,8 +68,9 @@ class PositionCaptureService(
     /**
      * Starts the position-capture chooser for [agentId]: refuses an unverified party with the identity-check copy and
      * an unsupported channel with the unsupported copy; an expired pending selection is discarded and answered with the
-     * expired copy; otherwise lists the agent's DRAFT listings (a sole one offered directly, none answered with the
-     * Partner Central fallback when the tenant has a URL). Creates no selection and modifies no listing.
+     * expired copy; an active pending selection is touched; otherwise lists the agent's DRAFT listings (a sole one
+     * offered directly, none answered with the Partner Central fallback when the tenant has a URL). Creates no
+     * selection and modifies no listing.
      */
     fun start(agentId: Long, capabilities: ChatCapabilities): ChatReply {
         val (agent, tenant) = load(agentId)
@@ -81,6 +82,7 @@ class PositionCaptureService(
         }
         selectionDao.findByAgentId(agentId)?.let { selection ->
             if (expire(selection)) return expiredReply()
+            selectionDao.save(selection.copy(modifiedAt = Date(clock.millis())))
         }
         val listings = listingDao.findByAgentIdAndStatus(agentId, ListingStatus.DRAFT)
             .sortedBy { it.id ?: Long.MAX_VALUE }
@@ -128,10 +130,7 @@ class PositionCaptureService(
      * any position action.
      */
     fun onAction(agentId: Long, action: String, capabilities: ChatCapabilities): ChatReply? {
-        val isPosition = action == OnboardingActions.POSITION ||
-            action == OnboardingActions.POSITION_CANCEL ||
-            OnboardingActions.parsePositionListing(action) != null
-        if (!isPosition) return null
+        if (!OnboardingActions.isPosition(action)) return null
         val (agent, tenant) = load(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) return null
         val selection = selectionDao.findByAgentId(agentId)

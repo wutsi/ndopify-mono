@@ -590,6 +590,35 @@ class PositionCaptureServiceTest {
     }
 
     @Test
+    fun `AC8 - starting the chooser with an active selection refreshes its modifiedAt without creating another`() {
+        val active = selection(listingId = 10L, modifiedAt = Date(NOW - HOUR_MS))
+        stubSelection(active)
+        doAnswer { it.getArgument<PositionSelectionEntity>(0) }.whenever(selectionDao).save(any())
+        doReturn(listOf(listing203)).whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.POSITION, CAPS)
+
+        assertEquals(
+            ChatReply.one(
+                ChatMessage(
+                    "Capturer la position d'un bien\n\nChoisissez le bien :\n\n" +
+                        "Un seul bien en brouillon — $PHONE_IDENTITY (position non enregistrée).",
+                    listOf(
+                        ChatButton("$PHONE_IDENTITY — position non enregistrée", action = OnboardingActions.positionListing(10L)),
+                        ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
+                    ),
+                ),
+            ),
+            reply,
+        )
+        val captor = argumentCaptor<PositionSelectionEntity>()
+        verify(selectionDao).save(captor.capture())
+        assertEquals(active.copy(modifiedAt = Date(NOW)), captor.firstValue)
+        verify(selectionDao, never()).delete(any())
+        verifyNoInteractions(listingService)
+    }
+
+    @Test
     fun `AC8 - cancel with no selection returns no message`() {
         stubSelection(null)
 
