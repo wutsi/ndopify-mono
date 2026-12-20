@@ -3,7 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Story:** #793 · **Epic:** #748 (PRD-004) · **Prerequisites:** #749, #750, #751 (merged)
+**Story:** #793 · **Epic:** #748 (PRD-004) · **Prerequisites:** #749, #750, #751, #752, #753, #783, #786 (merged)
+**Base:** 21fadacf91e5669e985c0e6d0ccfc5e154748eea
+**Builds on:** none
 
 **Goal:** The owner's WhatsApp question and its invalid-number refusal in the Telegram onboarding conversation show a
 mobile example number of the tenant's country instead of a fixed Cameroonian example, while a number typed without its
@@ -11,13 +13,16 @@ mobile example number of the tenant's country instead of a fixed Cameroonian exa
 rental and sale conversations and when the agent edits the number from the recap.
 
 **Architecture:** `modules/ndopify-server` only, extending the channel-neutral `onboarding` domain delivered by
-`#749`/`#750`/`#751`. `TenantFormatter` gains `phoneExample()` deriving the tenant country's mobile example from
-libphonenumber (`getExampleNumberForType(region, MOBILE)` in `INTERNATIONAL` format); `OnboardingCopy.ownerWhatsappPrompt`
-and a new `OnboardingCopy.whatsappInvalidMessage(formatter)` both call it, so one rule feeds the question and the refusal
-and no fixed `+237` example remains. `OnboardingRules.cleanWhatsapp` keeps its validation, tenant-country reading and
-E.164 storage unchanged and returns the tenant-aware refusal. The rental and sale conversations, the prompt and the
-recap edit already share `OnboardingCopy`/`OnboardingRules` through `OnboardingConversationService`; the work there is
-tests. No DTO, REST endpoint, web page, migration, `TenantEntity`/`Tenant` field or configuration key changes.
+`#749`/`#750`/`#751` and extended by the merged follow-ups `#752`/`#753`/`#783`/`#786` (draft lifecycle, position
+capture, the three structured key-facts prompts and the property-category question before the type).
+`TenantFormatter` gains `phoneExample()` deriving the tenant country's mobile example from libphonenumber
+(`getExampleNumberForType(region, MOBILE)` in `INTERNATIONAL` format); `OnboardingCopy.ownerWhatsappPrompt` and a new
+`OnboardingCopy.whatsappInvalidMessage(formatter)` both call it, so one rule feeds the question and the refusal and no
+fixed `+237` example remains. `OnboardingRules.cleanWhatsapp` keeps its validation, tenant-country reading and E.164
+storage unchanged and returns the tenant-aware refusal. The rental and sale conversations, the prompt and the recap
+edit already share `OnboardingCopy`/`OnboardingRules` through `OnboardingConversationService`; the work there is tests
+that walk the current category-first flow and its three structured key-facts prompts. No DTO, REST endpoint, web page,
+migration, `TenantEntity`/`Tenant` field or configuration key changes.
 
 **Tech Stack:** Kotlin 2.3, Spring Boot 4, libphonenumber 9.0.46, JUnit 5 + `kotlin.test`, `mockito-kotlin`,
 `MockitoBean`/`MockitoSpyBean`, Maven with ktlint and JaCoCo.
@@ -36,22 +41,25 @@ The approved #793 delta maps AC1 `owner-whatsapp`, `owner-whatsapp-other-country
 `recap-whatsapp-no-prefix`; AC4 `recap-modify` → `recap-edit-owner-firstname`, `recap-edit-owner-lastname`,
 `recap-edit-owner-email`, `recap-edit-owner-whatsapp`, `recap-edited-owner`; AC5 `owner-whatsapp-other-country`,
 `owner-whatsapp-no-example`, `owner-whatsapp-no-example-invalid`; the PRD §9 Decisions table records `Prototype
-delta, #793`. Follow the prototype's French strings verbatim. The former standing prototype mirror
-`docs/prototype/server/telegram-onboarding/` was removed from `main` in `46133897c` ("remove unused files"); the
-approved prototype lives on `bir`, this story changes server chat copy only (no production template or component),
-so no standing-prototype files are recreated or edited. The previous slices' plans are the baseline for every existing
-interface: [749 plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md), [750
-plan](750-server-onboard-an-existing-sale-property-mandate-from-the-ch.md), [751
+delta, #793`. Follow the prototype's French strings verbatim. The standing prototype
+`docs/prototype/server/telegram-onboarding/` on `main` was re-ported from the approved PRD-004 prototype in
+`66db8e7df` and is identical to it on `bir` (the #793 delta states included); this story changes server chat copy only
+(no production template or component), so no standing-prototype file is edited. The previous slices' plans are the
+baseline for every existing interface: [749 plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md),
+[750 plan](750-server-onboard-an-existing-sale-property-mandate-from-the-ch.md), [751
 plan](751-server-attach-optional-photos-during-the-chat-onboarding.md), [752
-plan](752-server-resume-cancel-or-expire-an-onboarding-draft.md).
+plan](752-server-resume-cancel-or-expire-an-onboarding-draft.md), [753
+plan](753-server-capture-a-draft-listing-s-position-with-a-location-pi.md), [783
+plan](783-server-enter-key-facts-as-structured-questions-in-chat-onboa.md), [786
+plan](786-server-ask-the-property-category-before-the-type-in-chat-onb.md).
 
 ## Global Constraints
 
 - **Scope and module rules (BIND-1, SOC-1, SOC-3, SOC-4, KISS-1, YAGNI-1, YAGNI-2, DOC-2, DOC-3):**
   `modules/ndopify-server` only — `TenantFormatter`, the `onboarding` conversation copy/rules and their tests. No
   `ndopify-dto`, REST endpoint, web app, e-mail template, Flyway migration, `TenantEntity`/`Tenant` field,
-  `AGENTS.md`, `pom.xml`, CLI, PRD `README.md` or PRD index change; never narrate the feature in `AGENTS.md`. Follow
-  [root `AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/AGENTS.md) and
+  `AGENTS.md`, `GLOSSARY.md`, `pom.xml`, CLI, PRD `README.md` or PRD index change; never narrate the feature in
+  `AGENTS.md`. Follow [root `AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/AGENTS.md) and
   [`ndopify-server/AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/AGENTS.md):
   UI copy is French, code/comments/KDoc/tests are English; `kotlin.test` assertions and `mockito-kotlin` mocks; tests
   mirror the main package. The conversation crosses no REST contract boundary, so no new `ErrorCode`/`WutsiException`
@@ -85,8 +93,11 @@ plan](752-server-resume-cancel-or-expire-an-onboarding-draft.md).
   Telegram type.
 - **Tests and verification (TDD-1, TDD-2, TDD-4, TDD-8, KISS-5):** every acceptance criterion AC1–AC5 has at least one
   unit or webhook integration test named `AC<n> - …`; update existing tests whose expected copy changes from the fixed
-  `+237 6 90 00 00 42` example to the derived CM example while keeping sample entered numbers valid. Endpoint tests
-  drive the real `POST /telegram/webhook` with MySQL and a mocked `TelegramClient`. Focused command:
+  `+237 6 90 00 00 42` example to the derived CM example while keeping sample entered numbers valid. The merged
+  category-first (`#786`) and structured key-facts (`#783`) flows are already in the conversation: new tests starting
+  from the transaction follow `category(RESIDENTIAL)` before the type and answer or skip the rooms, bathrooms and area
+  prompts, reusing the existing test helpers. Endpoint tests drive the real `POST /telegram/webhook` with MySQL and a
+  mocked `TelegramClient`. Focused command:
   `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='<classes>' -Dsurefire.failIfNoSpecifiedTests=false`;
   final `mvn -pl modules/ndopify-server -am verify` (ktlint + tests + JaCoCo; endpoint tests need local MySQL root/no
   password and GreenMail on 3025, lock `db`); format with
@@ -109,8 +120,9 @@ plan](752-server-resume-cancel-or-expire-an-onboarding-draft.md).
    show the tenant example and refusal, store E.164 and return the updated recap without creating anything; the
    existing `#750` sale edit and `#752` draft resume/expiry flows still pass.
 5. **Copy, scope or prototype drift.** Exact strings from the approved prototype; no new state/endpoint/column/flag;
-   no PRD `README.md`, PRD index, `AGENTS.md`, standing prototype or unrelated owner copy edited; existing tests
-   updated only where the example copy changed.
+   no PRD `README.md`, PRD index, `AGENTS.md`, `GLOSSARY.md`, standing prototype or unrelated owner copy edited;
+   existing tests updated only where the example copy changed. The pre-existing step label *Transaction* for the
+   listing type stays as the prototype and code show it (glossary drift recorded here, not renamed by this story).
 
 ---
 
@@ -143,7 +155,9 @@ edit already go through `OnboardingCopy.ownerWhatsappPrompt(formatter)` and `Onb
 - `onboarding/server/endpoint/TelegramOnboardingSaleEndpointTest.kt` — sale webhook owner WhatsApp prompt/refusal and
   prefix-less number.
 
-No new test resource fixture, new production file or database migration is required.
+No new test resource fixture, new production file or database migration is required. No production template,
+component or standing-prototype file changes: `docs/prototype/server/telegram-onboarding/` on `main` already mirrors
+the approved PRD-004 prototype on `bir`.
 
 ---
 
@@ -207,8 +221,9 @@ No new test resource fixture, new production file or database migration is requi
       `Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67`; replace the
       `WHATSAPP_INVALID` assertion with `OnboardingCopy.whatsappInvalidMessage(formatter) ==
       "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67"`.
-    - In the all-copy catalog helper, replace `OnboardingCopy.WHATSAPP_INVALID` with
-      `OnboardingCopy.whatsappInvalidMessage(formatter)` and keep every copy entry.
+    - In the all-copy catalog helper (`allCopy()`, which now also covers the category, type, key-facts and position
+      copy), replace `OnboardingCopy.WHATSAPP_INVALID` with `OnboardingCopy.whatsappInvalidMessage(formatter)` and
+      keep every copy entry.
     - Add `AC1 - owner WhatsApp question shows the tenant country example`: CM question exact text; SN tenant
       `tenant.copy(countryCode = "SN")` gives
       `Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +221 70 123 45 67` and contains no
@@ -268,7 +283,9 @@ No new test resource fixture, new production file or database migration is requi
   - `TelegramOnboardingConversationEndpointTest` (`AC5 and AC6 - owner fields validate and normalize, recap …`):
     expected WhatsApp question becomes `…Ex. : +237 6 71 23 45 67`; expected invalid refusal becomes
     `Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67`; keep sending `6 90 00 00 42` without
-    prefix and asserting `+237690000042` and recap `Numéro WhatsApp : +237 6 90 00 00 42` (AC3 rental path).
+    prefix and asserting `+237690000042` and recap `Numéro WhatsApp : +237 6 90 00 00 42` (AC3 rental path). Its
+    `toOwnerFirstName()` helper already walks the category-first flow and the three key-facts prompts; keep it
+    unchanged.
   - `OnboardingConversationServiceTest` (`AC5 - blank and invalid answers re-ask`): replace
     `OnboardingCopy.WHATSAPP_INVALID` with `OnboardingCopy.whatsappInvalidMessage(formatter)`.
   - Grep `Ex. : +237`, `Exemple : +237` and `WHATSAPP_INVALID` under `modules/ndopify-server/src/test` and update any
@@ -299,10 +316,12 @@ No new test resource fixture, new production file or database migration is requi
       and no creation.
   - `TelegramOnboardingSaleEndpointTest`:
     - Add a webhook test (e.g. `AC1 - the sale owner WhatsApp question and refusal use the tenant country example`)
-      reaching the sale owner WhatsApp question through `/telegram/webhook`, asserting the question text with
-      `+237 6 71 23 45 67`, sending `abc` and asserting the refusal with the same example, then sending
-      `6 90 00 01 18` without prefix and asserting draft `ownerWhatsapp == "+237690000118"` and the recap showing
-      `Numéro WhatsApp : +237 6 90 00 01 18`.
+      reaching the sale owner WhatsApp question through `/telegram/webhook` with the existing `toSalePrice()` helper
+      (it walks `onb:transaction:SALE`, `onb:category:RESIDENTIAL`, `onb:type:HOUSE`, the Douala city and
+      neighbourhood and the three key-facts prompts to the sale price), sending `45 000 000` and the owner's first
+      name, last name and e-mail; assert the returned question text with `+237 6 71 23 45 67`, send `abc` and assert
+      the refusal with the same example, then send `6 90 00 01 18` without prefix and assert draft
+      `ownerWhatsapp == "+237690000118"` and the recap showing `Numéro WhatsApp : +237 6 90 00 01 18`.
 - [ ] **Step 3: Run the focused service and endpoint tests and expect PASS** (needs local MySQL root/no password and
   GreenMail on port 3025; lock `db`):
   `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='OnboardingConversationServiceTest,OnboardingSaleConversationServiceTest,OnboardingSaleEditTransactionTest,TelegramOnboardingConversationEndpointTest,TelegramOnboardingSaleEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`
@@ -325,10 +344,21 @@ No new test resource fixture, new production file or database migration is requi
     - "Send /annuler first to discard any draft from an earlier run (ignore the reply if there is none)."
     - "Send /ajouter."
     - "Tap \"Location\"."
-    - "Choose a property type, the proposed city and a neighbourhood (for example Appartement, Yaoundé, Bastos)."
-    - "Tap \"Passer\" on each optional key-facts question."
-    - "Send \"150K FCFA\", then \"2\", then \"1\", then \"12 mois\", then tap \"Maintenant\"."
-    - "Send the owner's first name \"Test\", last name \"QA\", e-mail \"qa.793-ac1@exemple.test\"."
+    - "On the category question, tap \"Résidentiel\"."
+    - "On the type question, tap \"Appartement\"."
+    - "Tap the proposed city (for example \"Yaoundé\")."
+    - "Tap a neighbourhood (for example \"Bastos\")."
+    - "On the rooms question \"Combien de pièces ?\", tap \"Passer\"."
+    - "On the bathrooms question \"Combien de salles de bain ?\", tap \"Passer\"."
+    - "On the area question \"Quelle est la surface ? (en m²)\", tap \"Passer\"."
+    - "Send \"150K FCFA\" for the monthly rent."
+    - "Send \"2\" for the deposit."
+    - "Send \"1\" for the advance."
+    - "Send \"12 mois\" for the lease term."
+    - "Tap \"Maintenant\"."
+    - "Send the owner's first name \"Test\"."
+    - "Send the last name \"QA\"."
+    - "Send the e-mail \"qa.793-ac1@exemple.test\"."
     - "Read the bot's owner WhatsApp question."
   expect:
     - "The bot sends \"Étape 6 sur 8 · Propriétaire\" and \"Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67\" for the Cameroonian TEST tenant."
@@ -344,10 +374,21 @@ No new test resource fixture, new production file or database migration is requi
     - "Send /annuler first to discard any draft from an earlier run (ignore the reply if there is none)."
     - "Send /ajouter."
     - "Tap \"Location\"."
-    - "Choose a property type, the proposed city and a neighbourhood."
-    - "Tap \"Passer\" on each optional key-facts question."
-    - "Send \"150K FCFA\", then \"2\", then \"1\", then \"12 mois\", then tap \"Maintenant\"."
-    - "Send the owner's first name \"Test\", last name \"QA\", e-mail \"qa.793-ac2@exemple.test\"."
+    - "On the category question, tap \"Résidentiel\"."
+    - "On the type question, tap \"Appartement\"."
+    - "Tap the proposed city (for example \"Yaoundé\")."
+    - "Tap a neighbourhood (for example \"Bastos\")."
+    - "On the rooms question \"Combien de pièces ?\", tap \"Passer\"."
+    - "On the bathrooms question \"Combien de salles de bain ?\", tap \"Passer\"."
+    - "On the area question \"Quelle est la surface ? (en m²)\", tap \"Passer\"."
+    - "Send \"150K FCFA\" for the monthly rent."
+    - "Send \"2\" for the deposit."
+    - "Send \"1\" for the advance."
+    - "Send \"12 mois\" for the lease term."
+    - "Tap \"Maintenant\"."
+    - "Send the owner's first name \"Test\"."
+    - "Send the last name \"QA\"."
+    - "Send the e-mail \"qa.793-ac2@exemple.test\"."
     - "On the owner WhatsApp question, send \"abc\"."
     - "Then send \"6 90\"."
     - "Then send a valid mobile number without prefix, \"6 90 00 00 42\", to continue."
@@ -366,10 +407,21 @@ No new test resource fixture, new production file or database migration is requi
     - "Send /annuler first to discard any draft from an earlier run (ignore the reply if there is none)."
     - "Send /ajouter."
     - "Tap \"Location\"."
-    - "Choose a property type, the proposed city and a neighbourhood."
-    - "Tap \"Passer\" on each optional key-facts question."
-    - "Send \"150K FCFA\", then \"2\", then \"1\", then \"12 mois\", then tap \"Maintenant\"."
-    - "Send the owner's first name \"Test\", last name \"QA\", e-mail \"qa.793-ac3@exemple.test\"."
+    - "On the category question, tap \"Résidentiel\"."
+    - "On the type question, tap \"Appartement\"."
+    - "Tap the proposed city (for example \"Yaoundé\")."
+    - "Tap a neighbourhood (for example \"Bastos\")."
+    - "On the rooms question \"Combien de pièces ?\", tap \"Passer\"."
+    - "On the bathrooms question \"Combien de salles de bain ?\", tap \"Passer\"."
+    - "On the area question \"Quelle est la surface ? (en m²)\", tap \"Passer\"."
+    - "Send \"150K FCFA\" for the monthly rent."
+    - "Send \"2\" for the deposit."
+    - "Send \"1\" for the advance."
+    - "Send \"12 mois\" for the lease term."
+    - "Tap \"Maintenant\"."
+    - "Send the owner's first name \"Test\"."
+    - "Send the last name \"QA\"."
+    - "Send the e-mail \"qa.793-ac3@exemple.test\"."
     - "On the owner WhatsApp question, send \"6 90 00 00 42\" (without the +237 prefix)."
     - "On the optional photo question, tap \"Passer\"."
     - "Read the recap."
@@ -388,13 +440,27 @@ No new test resource fixture, new production file or database migration is requi
     - "Send /annuler first to discard any draft from an earlier run (ignore the reply if there is none)."
     - "Send /ajouter."
     - "Tap \"Location\"."
-    - "Choose a property type, the proposed city and a neighbourhood."
-    - "Tap \"Passer\" on each optional key-facts question."
-    - "Send \"150K FCFA\", then \"2\", then \"1\", then \"12 mois\", then tap \"Maintenant\"."
-    - "Send the owner's first name \"Test\", last name \"QA\", e-mail \"qa.793-ac4@exemple.test\", WhatsApp \"6 90 00 00 42\"."
+    - "On the category question, tap \"Résidentiel\"."
+    - "On the type question, tap \"Appartement\"."
+    - "Tap the proposed city (for example \"Yaoundé\")."
+    - "Tap a neighbourhood (for example \"Bastos\")."
+    - "On the rooms question \"Combien de pièces ?\", tap \"Passer\"."
+    - "On the bathrooms question \"Combien de salles de bain ?\", tap \"Passer\"."
+    - "On the area question \"Quelle est la surface ? (en m²)\", tap \"Passer\"."
+    - "Send \"150K FCFA\" for the monthly rent."
+    - "Send \"2\" for the deposit."
+    - "Send \"1\" for the advance."
+    - "Send \"12 mois\" for the lease term."
+    - "Tap \"Maintenant\"."
+    - "Send the owner's first name \"Test\"."
+    - "Send the last name \"QA\"."
+    - "Send the e-mail \"qa.793-ac4@exemple.test\"."
+    - "Send the WhatsApp number \"6 90 00 00 42\"."
     - "On the optional photo question, tap \"Passer\" to reach the recap."
     - "Tap \"Modifier\", then tap \"Propriétaire\"."
-    - "Send the first name \"Test\", the last name \"QA\" and the e-mail \"qa.793-ac4@exemple.test\" again."
+    - "Send the first name \"Test\"."
+    - "Send the last name \"QA\"."
+    - "Send the e-mail \"qa.793-ac4@exemple.test\" again."
     - "On the owner WhatsApp question, send \"abc\"."
     - "Then send \"6 90 00 00 43\" without prefix."
     - "Read the bot's messages."
@@ -404,7 +470,7 @@ No new test resource fixture, new production file or database migration is requi
     - "After \"6 90 00 00 43\", the bot sends \"Réponse mise à jour.\" followed by the updated recap showing \"Numéro WhatsApp : +237 6 90 00 00 43\"."
     - "No \"Mandat créé.\" message appears before \"Confirmer\"."
   prototype: ".bir/prd/004-telegram-property-onboarding/prototype/onboarding.html"
-  note: "Compare with recap-modify and the edit walk recap-edit-owner-firstname → recap-edit-owner-whatsapp → recap-edited-owner."
+  note: "Compare with recap-modify and the edit walk recap-edit-owner-firstname → recap-edit-owner-lastname → recap-edit-owner-email → recap-edit-owner-whatsapp → recap-edited-owner."
 - ac: AC5
   type: covered
   title: "No fixed Cameroonian example remains and a country without a mobile example omits the example"
