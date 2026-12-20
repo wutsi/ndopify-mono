@@ -16,8 +16,9 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTest() {
-    private val factsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\n" +
-        "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²"
+    private val roomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de pièces ?"
+    private val bathroomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de salles de bain ?"
+    private val areaPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nQuelle est la surface ? (en m²)"
     private val salePricePromptText = "Étape 5 sur 8 · Prix de vente\n" +
         "Quel est le prix de vente ? Ex. : 45M FCFA"
     private val salePriceInvalidText = "Indiquez un prix de vente en chiffres, par exemple 45M FCFA."
@@ -139,14 +140,28 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertSameDraft(stored, draft(20L))
 
         val facts = tap(CHAT_ID, "onb:neighbourhood:237020103")
-        assertEquals(factsPromptText, facts.single().text)
-        assertEquals(listOf(TelegramButton("Passer", callbackData = "onb:skip")), facts.single().buttons)
+        assertEquals(roomsPromptText, facts.single().text)
+        assertEquals(
+            listOf(
+                TelegramButton("1", callbackData = "onb:rooms:1"),
+                TelegramButton("2", callbackData = "onb:rooms:2"),
+                TelegramButton("3", callbackData = "onb:rooms:3"),
+                TelegramButton("4", callbackData = "onb:rooms:4"),
+                TelegramButton("5 et +", callbackData = "onb:rooms:5+"),
+                TelegramButton("Passer", callbackData = "onb:skip"),
+            ),
+            facts.single().buttons,
+        )
         stored = assertNotNull(draft(20L))
         assertEquals(237020103L, stored.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, stored.step)
         assertEquals(ListingType.SALE, stored.listingType)
 
-        val salePrice = sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
+        val bathrooms = tap(CHAT_ID, "onb:rooms:3")
+        assertEquals(bathroomsPromptText, bathrooms.single().text)
+        val area = tap(CHAT_ID, "onb:bathrooms:2")
+        assertEquals(areaPromptText, area.single().text)
+        val salePrice = sendText(CHAT_ID, "120")
         assertEquals(salePricePromptText, salePrice.single().text)
         assertTrue(salePrice.single().buttons.isEmpty())
         assertFalse(salePrice.single().text.contains("Loyer"))
@@ -169,6 +184,8 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         tap(CHAT_ID, "onb:type:HOUSE")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")
+        assertEquals(bathroomsPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(areaPromptText, tap(CHAT_ID, "onb:skip").single().text)
         val skipped = tap(CHAT_ID, "onb:skip")
         assertEquals(salePricePromptText, skipped.single().text)
         assertFalse(skipped.single().text.contains("Loyer"))
@@ -577,7 +594,9 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         tap(CHAT_ID, "onb:city-other")
         tap(CHAT_ID, "onb:city:2370201")
         tap(CHAT_ID, "onb:neighbourhood:237020103")
-        sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
+        tap(CHAT_ID, "onb:rooms:3")
+        tap(CHAT_ID, "onb:bathrooms:2")
+        sendText(CHAT_ID, "120")
         return assertNotNull(draft(20L))
     }
 

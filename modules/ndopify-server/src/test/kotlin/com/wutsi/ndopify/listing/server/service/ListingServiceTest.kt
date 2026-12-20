@@ -473,6 +473,24 @@ class ListingServiceTest {
     }
 
     @Test
+    fun `AC6 - createForOnboarded maps 5 et + rooms to 5 and keeps bathrooms`() {
+        val mandate = onboardingMandate().copy(rooms = "5+")
+        doReturn(false).whenever(dao).existsByMandate(mandate)
+        doReturn(agent).whenever(agentService).findById(20L)
+        givenNeighborhood()
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        service.createForOnboarded(mandate, bathrooms = 4)
+
+        val captor = argumentCaptor<ListingEntity>()
+        verify(dao).save(captor.capture())
+        val listing = captor.firstValue
+        assertEquals(5, listing.rooms)
+        assertEquals(4, listing.bathrooms)
+        assertEquals(120, listing.area)
+    }
+
+    @Test
     fun `AC6 - createForOnboarded copies a SALE mandate with NONE periodicity and null rental terms to the DRAFT listing`() {
         val mandate = onboardingMandate().copy(
             listingType = ListingType.SALE,

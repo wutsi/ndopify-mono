@@ -350,7 +350,7 @@ class OnboardingTelegramCallbackHandlerTest {
 
     @Test
     fun `AC2 - onb resume and onb restart call the conversation and remove the tapped keyboard`() {
-        val resumed = OnboardingCopy.factsPrompt()
+        val resumed = OnboardingCopy.roomsPrompt()
         val restarted = ChatReply.of(
             ChatMessage(OnboardingCopy.draftDiscarded()),
             OnboardingCopy.transactionPrompt().messages.single(),

@@ -221,6 +221,8 @@ class OnboardingSaleConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         assertEquals(
             OnboardingCopy.rentPrompt(formatter),
             service.onAction(AGENT_ID, OnboardingActions.SKIP),
@@ -250,6 +252,8 @@ class OnboardingSaleConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         assertEquals(
             OnboardingCopy.salePricePrompt(formatter),
             service.onAction(AGENT_ID, OnboardingActions.SKIP),
@@ -339,7 +343,7 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, drafts[AGENT_ID]!!.step)
 
         assertEquals(
-            OnboardingCopy.factsPrompt(),
+            OnboardingCopy.roomsPrompt(),
             service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID)),
         )
         draft = drafts[AGENT_ID]!!
@@ -362,7 +366,7 @@ class OnboardingSaleConversationServiceTest {
         )
         assertEquals(atDoualaList + 1, saveCount)
         assertEquals(
-            OnboardingCopy.factsPrompt(),
+            OnboardingCopy.roomsPrompt(),
             service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BONAPRISO_ID)),
         )
         draft = drafts[AGENT_ID]!!
@@ -370,9 +374,11 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(OnboardingStep.FACTS, draft.step)
 
         val atFacts = saveCount
-        assertEquals(OnboardingCopy.factsPrompt(), service.onText(AGENT_ID, "j'ai trois pièces peut-être"))
+        assertEquals(OnboardingCopy.roomsPrompt(), service.onText(AGENT_ID, "j'ai trois pièces peut-être"))
         assertEquals(atFacts + 1, saveCount)
-        val saleNext = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")!!
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.rooms("3")))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)))
+        val saleNext = service.onText(AGENT_ID, "120")!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter), saleNext)
         assertFalse(saleNext == OnboardingCopy.rentPrompt(formatter))
         assertEquals("Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA", saleNext.messages.single().text)
@@ -388,6 +394,8 @@ class OnboardingSaleConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         val skipped = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter), skipped)
         draft = drafts[AGENT_ID]!!

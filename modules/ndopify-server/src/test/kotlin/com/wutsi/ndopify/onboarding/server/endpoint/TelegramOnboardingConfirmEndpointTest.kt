@@ -184,6 +184,43 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
     }
 
     @Test
+    fun `AC6 - 5 et + rooms are stored on the mandate and map to 5 rooms on the draft listing`() {
+        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:type:APARTMENT")
+        tap(CHAT_ID, "onb:city:2370101")
+        tap(CHAT_ID, "onb:neighbourhood:237010101")
+        tap(CHAT_ID, "onb:rooms:5+")
+        tap(CHAT_ID, "onb:bathrooms:4")
+        sendText(CHAT_ID, "130")
+        sendText(CHAT_ID, "150K FCFA")
+        sendText(CHAT_ID, "2 mois")
+        sendText(CHAT_ID, "1 mois")
+        sendText(CHAT_ID, "12 mois")
+        tap(CHAT_ID, "onb:availability:other")
+        sendText(CHAT_ID, "15/01/2027")
+        sendText(CHAT_ID, OWNER_FIRST_NAME)
+        sendText(CHAT_ID, OWNER_LAST_NAME)
+        sendText(CHAT_ID, OWNER_EMAIL)
+        sendText(CHAT_ID, OWNER_WHATSAPP)
+
+        val recap = tap(CHAT_ID, "onb:skip")
+        assertTrue(recap.any { it.text.contains("Pièces : 5 et +") }, "recap must show the 5 et + label")
+        assertFalse(recap.any { it.text.contains("Pièces : 5+") }, "recap must not show the stored 5+ value")
+        tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
+
+        val mandate = mandateDao.findAll().single()
+        val listing = listingDao.findAll().single()
+        assertEquals("5+", mandate.rooms)
+        assertEquals(130, mandate.area)
+        assertEquals(5, listing.rooms)
+        assertEquals(4, listing.bathrooms)
+        assertEquals(130, listing.area)
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+    }
+
+    @Test
     fun `AC1 - an agent whose KYC is no longer verified is refused on continue and confirm and nothing is created`() {
         walkToRecap()
         val draftBefore = assertNotNull(draft(20L))

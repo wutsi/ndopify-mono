@@ -4,6 +4,7 @@ import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.springframework.test.context.jdbc.Sql
@@ -17,8 +18,25 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEndpointTest() {
-    private val factsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\n" +
-        "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²"
+    private val roomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de pièces ?"
+    private val bathroomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de salles de bain ?"
+    private val areaPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nQuelle est la surface ? (en m²)"
+    private val roomsButtons = listOf(
+        TelegramButton("1", callbackData = "onb:rooms:1"),
+        TelegramButton("2", callbackData = "onb:rooms:2"),
+        TelegramButton("3", callbackData = "onb:rooms:3"),
+        TelegramButton("4", callbackData = "onb:rooms:4"),
+        TelegramButton("5 et +", callbackData = "onb:rooms:5+"),
+        TelegramButton("Passer", callbackData = "onb:skip"),
+    )
+    private val bathroomsButtons = listOf(
+        TelegramButton("1", callbackData = "onb:bathrooms:1"),
+        TelegramButton("2", callbackData = "onb:bathrooms:2"),
+        TelegramButton("3", callbackData = "onb:bathrooms:3"),
+        TelegramButton("4", callbackData = "onb:bathrooms:4"),
+        TelegramButton("Passer", callbackData = "onb:skip"),
+    )
+    private val areaButtons = listOf(TelegramButton("Passer", callbackData = "onb:skip"))
     private val rentPromptText = "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA"
     private val depositPromptText = "Étape 5 sur 8 · Dépôt de garantie\nCombien de mois ? (0 pour aucun)"
     private val advancePromptText = "Étape 5 sur 8 · Avance\nCombien de mois ? (0 pour aucune)"
@@ -314,8 +332,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertSameDraft(atList, draft(20L))
 
         val selected = tap(CHAT_ID, "onb:neighbourhood:237010106")
-        assertEquals(factsPromptText, selected.single().text)
-        assertEquals(listOf(TelegramButton("Passer", callbackData = "onb:skip")), selected.single().buttons)
+        assertEquals(roomsPromptText, selected.single().text)
+        assertEquals(roomsButtons, selected.single().buttons)
         stored = assertNotNull(draft(20L))
         assertEquals(237010106L, stored.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, stored.step)
@@ -323,7 +341,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         toSector()
         val bastos = tap(CHAT_ID, "onb:neighbourhood:237010101")
-        assertEquals(factsPromptText, bastos.single().text)
+        assertEquals(roomsPromptText, bastos.single().text)
+        assertEquals(roomsButtons, bastos.single().buttons)
         stored = assertNotNull(draft(20L))
         assertEquals(237010101L, stored.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, stored.step)
@@ -356,7 +375,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertSameDraft(stored, draft(20L))
 
         val picked = tap(CHAT_ID, "onb:neighbourhood:237020103")
-        assertEquals(factsPromptText, picked.single().text)
+        assertEquals(roomsPromptText, picked.single().text)
+        assertEquals(roomsButtons, picked.single().buttons)
         val finalDraft = assertNotNull(draft(20L))
         assertEquals(237020103L, finalDraft.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, finalDraft.step)
@@ -364,33 +384,162 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     }
 
     @Test
-    fun `AC3 - facts parse, skip and unrecognised answers re-ask`() {
+    fun `AC1 - rooms buttons store 1-4 or 5+ and typed replies re-ask`() {
         toFacts()
-        val atFacts = assertNotNull(draft(20L))
-        assertEquals(OnboardingStep.FACTS, atFacts.step)
+        val atRooms = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FACTS, atRooms.step)
 
-        val unrecognised = sendText(CHAT_ID, "j'ai trois pièces peut-être")
-        assertEquals(factsPromptText, unrecognised.single().text)
-        assertEquals(listOf(TelegramButton("Passer", callbackData = "onb:skip")), unrecognised.single().buttons)
-        assertSameDraft(atFacts, draft(20L))
+        val typed = sendText(CHAT_ID, "trois")
+        assertEquals(roomsPromptText, typed.single().text)
+        assertEquals(roomsButtons, typed.single().buttons)
+        assertSameDraft(atRooms, draft(20L))
 
-        val parsed = sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
-        assertEquals(rentPromptText, parsed.single().text)
+        val bathrooms = tap(CHAT_ID, "onb:rooms:3")
+        assertEquals(bathroomsPromptText, bathrooms.single().text)
+        assertEquals(bathroomsButtons, bathrooms.single().buttons)
         var stored = assertNotNull(draft(20L))
         assertEquals("3", stored.rooms)
-        assertEquals(2, stored.bathrooms)
-        assertEquals(120, stored.area)
-        assertEquals(OnboardingStep.RENT, stored.step)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, stored.step)
         assertEquals(FIXED_DATE, stored.modifiedAt)
 
         toFacts()
-        val skipped = tap(CHAT_ID, "onb:skip")
-        assertEquals(rentPromptText, skipped.single().text)
+        val fivePlus = tap(CHAT_ID, "onb:rooms:5+")
+        assertEquals(bathroomsPromptText, fivePlus.single().text)
         stored = assertNotNull(draft(20L))
+        assertEquals("5+", stored.rooms)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, stored.step)
+        assertNull(stored.bathrooms)
+        assertNull(stored.area)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC2 - bathrooms buttons store the count and typed replies re-ask`() {
+        toBathrooms()
+        val atBathrooms = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, atBathrooms.step)
+
+        val typed = sendText(CHAT_ID, "deux")
+        assertEquals(bathroomsPromptText, typed.single().text)
+        assertEquals(bathroomsButtons, typed.single().buttons)
+        assertSameDraft(atBathrooms, draft(20L))
+
+        val area = tap(CHAT_ID, "onb:bathrooms:2")
+        assertEquals(areaPromptText, area.single().text)
+        assertEquals(areaButtons, area.single().buttons)
+        val stored = assertNotNull(draft(20L))
+        assertEquals("3", stored.rooms)
+        assertEquals(2, stored.bathrooms)
+        assertEquals(OnboardingStep.FACTS_AREA, stored.step)
+        assertEquals(FIXED_DATE, stored.modifiedAt)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC3 - area accepts value alone and refuses invalid answers with the French message`() {
+        toArea()
+        val atArea = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FACTS_AREA, atArea.step)
+
+        val invalid = sendText(CHAT_ID, "100 mètres")
+        assertEquals("Indiquez une surface en m², par exemple 120.", invalid.single().text)
+        assertTrue(invalid.single().buttons.isEmpty())
+        assertSameDraft(atArea, draft(20L))
+
+        val valid = sendText(CHAT_ID, "1 200 m²")
+        assertEquals(rentPromptText, valid.single().text)
+        val stored = assertNotNull(draft(20L))
+        assertEquals(1200, stored.area)
+        assertEquals(OnboardingStep.RENT, stored.step)
+        assertEquals(FIXED_DATE, stored.modifiedAt)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC4 - Passer walks the three optional questions to rent without storing facts`() {
+        toFacts()
+        val atRooms = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FACTS, atRooms.step)
+
+        val bathrooms = tap(CHAT_ID, "onb:skip")
+        assertEquals(bathroomsPromptText, bathrooms.single().text)
+        assertEquals(bathroomsButtons, bathrooms.single().buttons)
+        var stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, stored.step)
+        assertNull(stored.rooms)
+
+        val area = tap(CHAT_ID, "onb:skip")
+        assertEquals(areaPromptText, area.single().text)
+        assertEquals(areaButtons, area.single().buttons)
+        stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FACTS_AREA, stored.step)
+        assertNull(stored.rooms)
+        assertNull(stored.bathrooms)
+
+        val rent = tap(CHAT_ID, "onb:skip")
+        assertEquals(rentPromptText, rent.single().text)
+        stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.RENT, stored.step)
         assertNull(stored.rooms)
         assertNull(stored.bathrooms)
         assertNull(stored.area)
-        assertEquals(OnboardingStep.RENT, stored.step)
+        assertEquals(FIXED_DATE, stored.modifiedAt)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC5 - Modifier edits key facts and returns the updated recap without creating`() {
+        toRecap()
+        tap(CHAT_ID, "onb:modify")
+        val rooms = tap(CHAT_ID, "onb:edit:facts")
+        assertEquals(roomsPromptText, rooms.single().text)
+        assertEquals(roomsButtons, rooms.single().buttons)
+
+        val bathrooms = tap(CHAT_ID, "onb:skip")
+        assertEquals(bathroomsPromptText, bathrooms.single().text)
+        val area = tap(CHAT_ID, "onb:bathrooms:4")
+        assertEquals(areaPromptText, area.single().text)
+
+        val updated = sendText(CHAT_ID, "130")
+        assertEquals(3, updated.size)
+        assertEquals("Informations clés mises à jour.", updated[0].text)
+        assertTrue(updated[0].buttons.isEmpty())
+        assertTrue(updated[1].text.contains("Pièces : 3"))
+        assertTrue(updated[1].text.contains("Salles de bain : 4"))
+        assertTrue(updated[1].text.contains("Surface : 130 m²"))
+        assertEquals(confirmationText, updated[2].text)
+        assertEquals(confirmationButtons, updated[2].buttons)
+        val stored = assertNotNull(draft(20L))
+        assertEquals("3", stored.rooms)
+        assertEquals(4, stored.bathrooms)
+        assertEquals(130, stored.area)
+        assertEquals(OnboardingStep.RECAP, stored.step)
+        assertFalse(stored.editing)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC6 - a draft stored at FACTS resumes at the rooms question`() {
+        inTenant(TENANT_ID) {
+            draftDao.save(
+                OnboardingDraftEntity(
+                    agentId = 20,
+                    step = OnboardingStep.FACTS,
+                    propertyType = PropertyType.APARTMENT,
+                    cityId = 2370101,
+                    neighborhoodId = 237010101,
+                ),
+            )
+        }
+
+        val rooms = sendText(CHAT_ID, "trois")
+        assertEquals(roomsPromptText, rooms.single().text)
+        assertEquals(roomsButtons, rooms.single().buttons)
+        val bathrooms = tap(CHAT_ID, "onb:rooms:5+")
+        assertEquals(bathroomsPromptText, bathrooms.single().text)
+        val stored = assertNotNull(draft(20L))
+        assertEquals("5+", stored.rooms)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, stored.step)
         assertNoConversationCreation()
     }
 
@@ -699,6 +848,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")
         tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
         sendText(CHAT_ID, "150K FCFA")
         sendText(CHAT_ID, "0")
         sendText(CHAT_ID, "0")
@@ -878,9 +1029,19 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:neighbourhood:237010101")
     }
 
+    private fun toBathrooms() {
+        toFacts()
+        tap(CHAT_ID, "onb:rooms:3")
+    }
+
+    private fun toArea() {
+        toBathrooms()
+        tap(CHAT_ID, "onb:bathrooms:2")
+    }
+
     private fun toRent() {
         toFacts()
-        tap(CHAT_ID, "onb:skip")
+        repeat(3) { tap(CHAT_ID, "onb:skip") }
     }
 
     private fun toDeposit() {
@@ -890,7 +1051,9 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
     private fun toAvailability() {
         toFacts()
-        sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
+        tap(CHAT_ID, "onb:rooms:3")
+        tap(CHAT_ID, "onb:bathrooms:2")
+        sendText(CHAT_ID, "120")
         sendText(CHAT_ID, "150K FCFA")
         sendText(CHAT_ID, "2")
         sendText(CHAT_ID, "1")
