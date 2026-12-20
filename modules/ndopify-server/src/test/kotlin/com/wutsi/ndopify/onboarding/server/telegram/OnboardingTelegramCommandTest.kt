@@ -24,6 +24,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
@@ -419,7 +420,7 @@ class OnboardingTelegramCommandTest {
         doAnswer {
             assertEquals(TENANT_ID, TenantContext.get())
             assertEquals(AGENT_ID, it.getArgument<Long>(0))
-            OnboardingCopy.photosCountPrompt(1)
+            PhotoReply(OnboardingCopy.photosCountPrompt(1))
         }.whenever(conversation).onPhoto(any(), any())
 
         val response = command.replyTo(
@@ -457,7 +458,7 @@ class OnboardingTelegramCommandTest {
         doReturn(bytes).whenever(client).downloadFile("/docs/dossier.pdf", DirectUploadService.MAX_BYTES.toInt())
         doAnswer {
             assertEquals(TENANT_ID, TenantContext.get())
-            OnboardingCopy.photosInvalidPrompt()
+            PhotoReply(OnboardingCopy.photosInvalidPrompt())
         }.whenever(conversation).onPhoto(any(), any())
 
         val response = command.replyTo(
@@ -487,7 +488,7 @@ class OnboardingTelegramCommandTest {
     @Test
     fun `AC7 - a declared oversize photo or document is refused without getFile or download`() {
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
-        doReturn(OnboardingCopy.photosInvalidPrompt()).whenever(conversation).onPhoto(any(), any())
+        doReturn(PhotoReply(OnboardingCopy.photosInvalidPrompt())).whenever(conversation).onPhoto(any(), any())
         val oversize = DirectUploadService.MAX_BYTES + 1
 
         val photoReply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("big-photo", oversize, 100, 100))))

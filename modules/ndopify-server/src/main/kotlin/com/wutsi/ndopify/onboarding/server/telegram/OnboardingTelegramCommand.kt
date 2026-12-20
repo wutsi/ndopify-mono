@@ -194,7 +194,7 @@ class OnboardingTelegramCommand(
             val link = telegramService.findByChatId(message.chat.id) ?: return null
             val selected = selectMedia(message) ?: return null
             val reply = inTenant(link) {
-                conversation.onPhoto(link.agentId, download(selected))
+                conversation.onPhoto(link.agentId, download(selected))?.reply
             } ?: return null
             TelegramOnboardingMapping.toReply(reply)
         } catch (ex: Exception) {

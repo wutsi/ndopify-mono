@@ -19,6 +19,8 @@ import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
@@ -230,7 +232,7 @@ class OnboardingDraftLifecycleConversationTest {
         store(atPhotos)
         photoService.acceptStub(PhotoOutcome.Accepted(1))
         val photoReply = service.onPhoto(AGENT_ID, IncomingPhoto(declaredSize = 10))!!
-        assertEquals(OnboardingCopy.photosCountPrompt(1), photoReply)
+        assertEquals(PhotoReply(OnboardingCopy.photosCountPrompt(1), PhotoAcknowledgement(null)), photoReply)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
         verifyNoInteractions(creationService)
 
@@ -561,7 +563,7 @@ class OnboardingDraftLifecycleConversationTest {
         store(draftFixture(OnboardingStep.PHOTOS, ListingType.RENTAL, modifiedAt = stale))
         draftPhotos[DRAFT_ID] = mutableListOf(photo(1L, "onboarding/drafts/1/one.jpg"))
         storedFiles += "onboarding/drafts/1/one.jpg"
-        assertEquals(expiredReply, service.onPhoto(AGENT_ID, IncomingPhoto(declaredSize = 10)))
+        assertEquals(expiredReply, service.onPhoto(AGENT_ID, IncomingPhoto(declaredSize = 10))!!.reply)
         assertNull(drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
         assertTrue(storedFiles.isEmpty())
@@ -599,6 +601,32 @@ class OnboardingDraftLifecycleConversationTest {
         assertEquals(OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)), reply)
         assertEquals(OnboardingStep.RENT, drafts[AGENT_ID]!!.step)
         assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
+    }
+
+    @Test
+    fun `AC5 - an expired draft drops its acknowledgement reference`() {
+        val stale = Date(now.time - 48L * 3_600_000L - 1)
+        store(
+            draftFixture(OnboardingStep.PHOTOS, ListingType.RENTAL, modifiedAt = stale)
+                .copy(photoAckMessageId = 501L),
+        )
+        draftPhotos[DRAFT_ID] = mutableListOf(photo(1L, "onboarding/drafts/1/one.jpg"))
+        storedFiles += "onboarding/drafts/1/one.jpg"
+        val expiredReply = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.expired(),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+
+        val reply = service.onPhoto(AGENT_ID, IncomingPhoto(declaredSize = 10))!!
+
+        assertEquals(expiredReply, reply.reply)
+        assertNull(reply.acknowledgement)
+        assertNull(drafts[AGENT_ID])
+        assertTrue(draftPhotos.values.all { it.isEmpty() })
+        assertTrue(storedFiles.isEmpty())
+        verify(photoService, never()).accept(any(), any())
     }
 
     @Test
