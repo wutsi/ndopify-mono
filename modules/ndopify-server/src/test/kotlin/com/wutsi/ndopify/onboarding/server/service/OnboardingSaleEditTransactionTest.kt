@@ -109,6 +109,7 @@ class OnboardingSaleEditTransactionTest {
     private val locationService = mock<LocationService>()
     private val creationService = mock<OnboardingCreationService>()
     private val photoService = mock<OnboardingPhotoService>()
+    private val discardService = mock<OnboardingDraftDiscardService>()
     private val service = OnboardingConversationService(
         draftDao,
         agentService,
@@ -116,6 +117,7 @@ class OnboardingSaleEditTransactionTest {
         locationService,
         creationService,
         photoService,
+        discardService,
         clock,
     )
 
@@ -139,6 +141,11 @@ class OnboardingSaleEditTransactionTest {
             saved
         }.whenever(draftDao).save(any())
         doAnswer { invocation -> drafts[invocation.getArgument<Long>(0)] }.whenever(draftDao).findByAgentId(any())
+        doAnswer { invocation ->
+            val id = invocation.getArgument<Long>(0)
+            drafts.entries.removeIf { it.value.id == id }
+            Unit
+        }.whenever(draftDao).deleteById(any())
         stubLocations()
     }
 
@@ -228,7 +235,7 @@ class OnboardingSaleEditTransactionTest {
         assertEquals(saves + 1, saveCount)
 
         assertEquals(question, service.onAction(AGENT_ID, OnboardingActions.RETRY))
-        assertEquals(saves + 1, saveCount)
+        assertEquals(saves + 2, saveCount)
         assertEquals(draft, drafts[AGENT_ID])
 
         val atPrice = draft
@@ -237,7 +244,7 @@ class OnboardingSaleEditTransactionTest {
             ChatReply.one(ChatMessage(OnboardingCopy.salePriceInvalid(formatter))),
             invalid,
         )
-        assertEquals(saves + 1, saveCount)
+        assertEquals(saves + 3, saveCount)
         assertEquals(atPrice, drafts[AGENT_ID])
         assertEquals(45_000_000L, drafts[AGENT_ID]!!.price)
 
@@ -256,7 +263,7 @@ class OnboardingSaleEditTransactionTest {
         assertFalse(draft.editing)
         assertFalse(draft.changingTransaction)
         assertEquals(now, draft.modifiedAt)
-        assertEquals(saves + 2, saveCount)
+        assertEquals(saves + 4, saveCount)
         verifyNoInteractions(creationService)
     }
 
@@ -560,7 +567,7 @@ class OnboardingSaleEditTransactionTest {
             ChatReply.one(ChatMessage(OnboardingCopy.salePriceInvalid(formatter))),
             invalid,
         )
-        assertEquals(atPriceSaves, saveCount)
+        assertEquals(atPriceSaves + 1, saveCount)
         assertEquals(atPrice, drafts[AGENT_ID])
         assertEquals(OnboardingStep.SALE_PRICE, drafts[AGENT_ID]!!.step)
         assertTrue(drafts[AGENT_ID]!!.changingTransaction)
@@ -589,7 +596,7 @@ class OnboardingSaleEditTransactionTest {
         assertNull(draft.leaseTerm)
         assertNull(draft.availableFrom)
         assertEquals(now, draft.modifiedAt)
-        assertEquals(atPriceSaves + 1, saveCount)
+        assertEquals(atPriceSaves + 2, saveCount)
         verifyNoInteractions(creationService)
     }
 
@@ -610,7 +617,7 @@ class OnboardingSaleEditTransactionTest {
         )) {
             assertEquals(OnboardingCopy.editPickerPrompt(ListingType.SALE), service.onAction(AGENT_ID, action))
         }
-        assertEquals(salePickerSaves, saveCount)
+        assertEquals(salePickerSaves + 6, saveCount)
         assertEquals(salePicker, drafts[AGENT_ID])
 
         // Rental picker rejects the sale price edit without saving.
@@ -622,7 +629,7 @@ class OnboardingSaleEditTransactionTest {
             OnboardingCopy.editPickerPrompt(ListingType.RENTAL),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.SALE_PRICE)),
         )
-        assertEquals(rentalPickerSaves, saveCount)
+        assertEquals(rentalPickerSaves + 1, saveCount)
         assertEquals(rentalPicker, drafts[AGENT_ID])
 
         // At the sale recap, edit actions re-send the recap without saving.
@@ -639,7 +646,7 @@ class OnboardingSaleEditTransactionTest {
                 service.onAction(AGENT_ID, action),
             )
         }
-        assertEquals(recapSaves, saveCount)
+        assertEquals(recapSaves + 4, saveCount)
         assertEquals(saleRecapDraft, drafts[AGENT_ID])
 
         // Unknown actions at the Transaction step during a change re-ask without saving.
@@ -657,7 +664,7 @@ class OnboardingSaleEditTransactionTest {
         )) {
             assertEquals(OnboardingCopy.transactionPrompt(), service.onAction(AGENT_ID, action))
         }
-        assertEquals(changingSaves, saveCount)
+        assertEquals(changingSaves + 5, saveCount)
         assertEquals(changing, drafts[AGENT_ID])
 
         // A stale edit action while editing the sale price re-asks the edit question without saving.
@@ -668,7 +675,7 @@ class OnboardingSaleEditTransactionTest {
         val editingDraft = drafts[AGENT_ID]!!
         val editingSaves = saveCount
         assertEquals(priceQuestion, service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.CITY)))
-        assertEquals(editingSaves, saveCount)
+        assertEquals(editingSaves + 1, saveCount)
         assertEquals(editingDraft, drafts[AGENT_ID])
         verifyNoInteractions(creationService)
     }
@@ -687,7 +694,7 @@ class OnboardingSaleEditTransactionTest {
             cityId = DOUALA_ID,
             neighborhoodId = BONAPRISO_ID,
             createdAt = Date(0),
-            modifiedAt = Date(0),
+            modifiedAt = now,
         ).transform()
         drafts[AGENT_ID] = draft
         return draft

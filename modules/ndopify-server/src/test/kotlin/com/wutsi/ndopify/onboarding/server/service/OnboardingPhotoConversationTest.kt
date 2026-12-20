@@ -117,6 +117,7 @@ class OnboardingPhotoConversationTest {
     private val locationService = mock<LocationService>()
     private val creationService = mock<OnboardingCreationService>()
     private val photoService = mock<OnboardingPhotoService>()
+    private val discardService = mock<OnboardingDraftDiscardService>()
     private val service = OnboardingConversationService(
         draftDao,
         agentService,
@@ -124,6 +125,7 @@ class OnboardingPhotoConversationTest {
         locationService,
         creationService,
         photoService,
+        discardService,
         clock,
     )
 
@@ -149,6 +151,16 @@ class OnboardingPhotoConversationTest {
             saved
         }.whenever(draftDao).save(any())
         doAnswer { invocation -> drafts[invocation.getArgument<Long>(0)] }.whenever(draftDao).findByAgentId(any())
+        doAnswer { invocation ->
+            val id = invocation.getArgument<Long>(0)
+            drafts.entries.removeIf { it.value.id == id }
+            photoCount = 0
+            Unit
+        }.whenever(draftDao).deleteById(any())
+        doAnswer { invocation ->
+            photoCount = 0
+            Unit
+        }.whenever(discardService).discard(any())
         doAnswer { photoCount }.whenever(photoService).count(any())
         doAnswer { invocation ->
             val id = invocation.getArgument<Long>(0)
@@ -296,7 +308,7 @@ class OnboardingPhotoConversationTest {
             invalid.messages.single().text,
         )
         assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), invalid.messages.single().buttons)
-        assertEquals(saves, saveCount)
+        assertEquals(saves + 1, saveCount)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
         assertEquals(2, photoCount)
 
@@ -308,19 +320,19 @@ class OnboardingPhotoConversationTest {
             limit.messages.single().text,
         )
         assertEquals(listOf(ChatButton("Continuer", action = OnboardingActions.CONTINUE)), limit.messages.single().buttons)
-        assertEquals(saves, saveCount)
+        assertEquals(saves + 2, saveCount)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
 
         photoCount = 19
         doReturn(PhotoOutcome.Accepted(20)).whenever(photoService).accept(any(), any())
         val twentieth = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
         assertEquals(OnboardingCopy.photosLimitPrompt(), twentieth)
-        assertEquals(saves + 1, saveCount)
+        assertEquals(saves + 3, saveCount)
         photoCount = 20
 
         val stale = service.onAction(AGENT_ID, "unknown")!!
         assertEquals(OnboardingCopy.photosLimitPrompt(), stale)
-        assertEquals(saves + 1, saveCount)
+        assertEquals(saves + 4, saveCount)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
 
         val recap = service.onAction(AGENT_ID, OnboardingActions.CONTINUE)!!
@@ -425,7 +437,7 @@ class OnboardingPhotoConversationTest {
         val rentSaves = saveCount
         val rentReply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
         assertEquals(OnboardingCopy.rentPrompt(formatter), rentReply)
-        assertEquals(rentSaves, saveCount)
+        assertEquals(rentSaves + 1, saveCount)
         assertEquals(atRent, drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
 
@@ -435,23 +447,25 @@ class OnboardingPhotoConversationTest {
         val recapSaves = saveCount
         val recapReply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
         assertTrue(recapReply.messages[0].text.contains("Photos\nPhotos : 2 photos"))
-        assertEquals(recapSaves, saveCount)
+        assertEquals(recapSaves + 1, saveCount)
         assertEquals(atRecap, drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
         verifyNoInteractions(creationService)
     }
 
     @Test
-    fun `AC1 - restarting ajouter clears old draft photos`() {
+    fun `AC2 - Recommencer discards the old draft photos and starts fresh at step one`() {
         storeDraft(OnboardingStep.RECAP, ListingType.RENTAL)
         photoCount = 2
-        doAnswer { photoCount = 0 }.whenever(photoService).clear(any())
         val saves = saveCount
 
-        val reply = service.start(AGENT_ID)
+        val reply = service.onAction(AGENT_ID, OnboardingActions.RESTART)!!
 
-        assertEquals(OnboardingCopy.entry(), reply)
-        verify(photoService).clear(DRAFT_ID)
+        assertEquals(2, reply.messages.size)
+        assertEquals(ChatMessage(OnboardingCopy.draftDiscarded()), reply.messages[0])
+        assertEquals(OnboardingCopy.transactionPrompt().messages.single(), reply.messages[1])
+        verify(discardService).discard(DRAFT_ID)
+        verify(photoService, never()).clear(any())
         val draft = assertNotNull(drafts[AGENT_ID])
         assertEquals(OnboardingStep.TRANSACTION, draft.step)
         assertNull(draft.ownerFirstName)
@@ -477,7 +491,7 @@ class OnboardingPhotoConversationTest {
             reply.messages.flatMap { message -> listOf(message.text) + message.buttons.map { it.label } }
         }
         for (text in copy) {
-            for (word in listOf("Annuler", "48 h", "/annuler", "/position")) {
+            for (word in listOf("/position", "rappel", "relance")) {
                 assertFalse(text.contains(word, ignoreCase = true), "photo reply must not contain '$word': $text")
             }
         }
@@ -512,7 +526,7 @@ class OnboardingPhotoConversationTest {
             ownerEmail = "etienne.nkoulou@exemple.test",
             ownerWhatsapp = "+237690000042",
             createdAt = Date(0),
-            modifiedAt = Date(0),
+            modifiedAt = now,
         )
     }
 

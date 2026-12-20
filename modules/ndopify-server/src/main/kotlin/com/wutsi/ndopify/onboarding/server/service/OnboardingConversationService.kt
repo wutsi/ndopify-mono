@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.AnswerResult
 import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
+import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.DateResult
@@ -13,12 +14,14 @@ import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAvailability
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingDraftSummary
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingFactsParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingPriceParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -35,26 +38,32 @@ import java.util.Date
 
 /**
  * Drives the channel-neutral rental and sale onboarding conversation of one linked agent: entry/access gate, prompts,
- * typed answers, button actions, optional photos, recap edits and confirmation. Every answer lives in the agent's
- * single draft row, saved after each accepted answer. After the owner's WhatsApp answer the conversation enters the
- * optional photo step: [onPhoto] validates and keeps an [IncomingPhoto] with the draft through [OnboardingPhotoService]
- * and replies with the count, the cap notice or the refusal; *Passer* or *Continuer* moves to the recap, which shows
- * the kept count. Editing updates the draft and returns to the recap without creating anything; the picker offers the
- * current transaction's answers (including Photos), and changing the transaction clears its branch-specific answers
- * before walking the new branch back to the recap while preserving the draft's photos. Confirmation delegates the
- * atomic customer/mandate/listing and image creation to [creationService] and its failure propagates to the adapter,
- * which replies with [confirmFailed] or [unavailable].
+ * typed answers, button actions, optional photos, recap edits, confirmation and the draft lifecycle (resume,
+ * restart, cancel and per-tenant expiry). Every answer lives in the agent's single draft row, saved after each
+ * accepted answer; every handled interaction on an active draft refreshes its last activity (`modified_at`). After the
+ * owner's WhatsApp answer the conversation enters the optional photo step: [onPhoto] validates and keeps an
+ * [IncomingPhoto] with the draft through [OnboardingPhotoService] and replies with the count, the cap notice or the
+ * refusal; *Passer* or *Continuer* moves to the recap, which shows the kept count. Editing updates the draft and
+ * returns to the recap without creating anything; the picker offers the current transaction's answers (including
+ * Photos), and changing the transaction clears its branch-specific answers before walking the new branch back to the
+ * recap while preserving the draft's photos. Confirmation delegates the atomic customer/mandate/listing and image
+ * creation to [creationService] and its failure propagates to the adapter, which replies with [confirmFailed] or
+ * [unavailable].
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service knows nothing of any transport and imports
- * no Telegram type. [start] refuses an agent whose party is not KYC-verified and otherwise resets the draft to the
- * transaction choice (rental by default), clearing an existing draft's photos and stored files; the same gate runs on
- * every [onText], [onAction] and [onPhoto] turn, so an agent whose party lost VERIFIED after starting the draft cannot
- * answer, send a photo, edit or confirm and keeps the draft and its photos unchanged. Facts flow into the rent for a
+ * no Telegram type. [start] refuses an agent whose party is not KYC-verified; with an active draft it offers
+ * *Reprendre* or *Recommencer* without changing it, with an expired one it discards it and explains the expiry, and
+ * only with none does it create the transaction-step draft. The same gate runs on every [onText], [onAction] and
+ * [onPhoto] turn after the expiry check, so an agent whose party lost VERIFIED after starting the draft cannot
+ * answer, send a photo, edit or confirm and keeps the draft and its photos unchanged. A draft last modified strictly
+ * before the tenant's configured window ([OnboardingDraftPolicy]) is discarded on the next message,
+ * photo, action or [cancel] and processed no further. [onAction] resumes the interrupted step on [OnboardingActions.RESUME],
+ * restarts a fresh draft on [OnboardingActions.RESTART], cancels on [OnboardingActions.CANCEL], and treats any action
+ * that does not belong to the current step as stale and re-sends the current prompt. Facts flow into the rent for a
  * rental and into the sale price for a sale, which then skips the rental terms and availability. Commands (`/...`)
  * stay with the channel handler: [onText] returns null for them and when no draft exists; [onPhoto] returns null
- * without a draft and stores nothing outside the photo step. [onAction] treats any action that does not belong to the
- * current step as stale and re-sends the current prompt without saving; cities and neighbourhoods are always
- * validated against the tenant's country and the chosen city.
+ * without a draft and stores nothing outside the photo step. Cities and neighbourhoods are always validated against
+ * the tenant's country and the chosen city.
  */
 @Service
 class OnboardingConversationService(
@@ -64,6 +73,7 @@ class OnboardingConversationService(
     private val locationService: LocationService,
     private val creationService: OnboardingCreationService,
     private val photoService: OnboardingPhotoService,
+    private val discardService: OnboardingDraftDiscardService,
     private val clock: Clock,
 ) {
     fun start(agentId: Long): ChatReply {
@@ -72,49 +82,30 @@ class OnboardingConversationService(
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
         }
-        val now = Date(clock.millis())
         val existing = draftDao.findByAgentId(agentId)
-        val draft = if (existing == null) {
+        if (existing != null) {
+            expireIfStale(existing, tenant)?.let { return it }
+            val touched = touch(existing)
+            return draftExistsReply(touched)
+        }
+        val now = Date(clock.millis())
+        draftDao.save(
             OnboardingDraftEntity(
                 agentId = agentId,
                 step = OnboardingStep.TRANSACTION,
                 listingType = ListingType.RENTAL,
                 createdAt = now,
                 modifiedAt = now,
-            )
-        } else {
-            existing.id?.let { photoService.clear(it) }
-            existing.copy(
-                step = OnboardingStep.TRANSACTION,
-                editing = false,
-                listingType = ListingType.RENTAL,
-                changingTransaction = false,
-                propertyType = null,
-                cityId = null,
-                neighborhoodId = null,
-                rooms = null,
-                bathrooms = null,
-                area = null,
-                price = null,
-                securityDeposit = null,
-                advanceRent = null,
-                leaseTerm = null,
-                availableFrom = null,
-                ownerFirstName = null,
-                ownerLastName = null,
-                ownerEmail = null,
-                ownerWhatsapp = null,
-                modifiedAt = now,
-            )
-        }
-        draftDao.save(draft)
-        return OnboardingCopy.entry()
+            ),
+        )
+        return OnboardingCopy.entry(tenant.onboardingDraftTtlHours)
     }
 
     fun onText(agentId: Long, text: String): ChatReply? {
         if (text.startsWith("/")) return null
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
+        expireIfStale(draft, tenant)?.let { return it }
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
@@ -122,10 +113,14 @@ class OnboardingConversationService(
         val formatter = TenantFormatter(tenant)
         val current = normalized(draft, agent, tenant)
         return when (current.step) {
-            OnboardingStep.TRANSACTION ->
+            OnboardingStep.TRANSACTION -> {
+                touch(current)
                 OnboardingCopy.transactionPrompt()
-            OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE ->
+            }
+            OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE -> {
+                touch(current)
                 OnboardingCopy.typeInvalidPrompt(more = current.step == OnboardingStep.PROPERTY_TYPE_MORE)
+            }
             OnboardingStep.CITY, OnboardingStep.CITY_LIST ->
                 answerCity(current, agent, tenant, formatter, text)
             OnboardingStep.NEIGHBOURHOOD_SECTOR ->
@@ -144,8 +139,10 @@ class OnboardingConversationService(
                 answerAdvance(current, tenant, formatter, text)
             OnboardingStep.LEASE_TERM ->
                 answerLeaseTerm(current, tenant, formatter, text)
-            OnboardingStep.AVAILABILITY ->
+            OnboardingStep.AVAILABILITY -> {
+                touch(current)
                 prompt(current, agent, tenant, formatter)
+            }
             OnboardingStep.AVAILABILITY_DATE ->
                 answerAvailabilityDate(current, tenant, formatter, text)
             OnboardingStep.OWNER_FIRST_NAME ->
@@ -156,14 +153,22 @@ class OnboardingConversationService(
                 answerOwnerEmail(current, formatter, text)
             OnboardingStep.OWNER_WHATSAPP ->
                 answerOwnerWhatsapp(current, tenant, formatter, text)
-            OnboardingStep.PHOTOS ->
+            OnboardingStep.PHOTOS -> {
+                touch(current)
                 prompt(current, agent, tenant, formatter)
-            OnboardingStep.RECAP ->
+            }
+            OnboardingStep.RECAP -> {
+                touch(current)
                 prompt(current, agent, tenant, formatter)
-            OnboardingStep.EDIT_PICKER ->
+            }
+            OnboardingStep.EDIT_PICKER -> {
+                touch(current)
                 OnboardingCopy.editPickerPrompt(current.listingType)
-            OnboardingStep.UNKNOWN ->
+            }
+            OnboardingStep.UNKNOWN -> {
+                touch(current)
                 null
+            }
         }
     }
 
@@ -171,13 +176,24 @@ class OnboardingConversationService(
         if (action == OnboardingActions.START) return start(agentId)
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
+        expireIfStale(draft, tenant)?.let { return it }
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
         }
         val formatter = TenantFormatter(tenant)
+        when (action) {
+            OnboardingActions.RESUME -> {
+                val touched = touch(draft)
+                return withResumed(currentPrompt(touched, agent, tenant), summary(touched))
+            }
+            OnboardingActions.RESTART -> return restart(agentId, draft)
+            OnboardingActions.CANCEL -> return cancelDraft(draft)
+        }
         if (action == OnboardingActions.RETRY) {
-            return prompt(draft, agent, tenant, formatter)
+            val reply = prompt(draft, agent, tenant, formatter)
+            if (reply != null) touch(draft)
+            return reply
         }
         val current = normalized(draft, agent, tenant)
         return when (current.step) {
@@ -204,6 +220,7 @@ class OnboardingConversationService(
                         advanceFromFacts(skipped, tenant, formatter)
                     }
                 } else {
+                    touch(current)
                     prompt(current, agent, tenant, formatter)
                 }
             OnboardingStep.AVAILABILITY ->
@@ -214,20 +231,24 @@ class OnboardingConversationService(
                 onRecapAction(current, agent, tenant, formatter, action)
             OnboardingStep.EDIT_PICKER ->
                 onEditPickerAction(current, agent, tenant, formatter, action)
-            else ->
+            else -> {
+                touch(current)
                 prompt(current, agent, tenant, formatter)
+            }
         }
     }
 
     /**
-     * Handles an incoming channel-neutral photo: null without a draft; when the draft is not at the photo step it
-     * stores nothing and re-sends the current prompt; at the photo step it validates and keeps the photo through
-     * [OnboardingPhotoService] and replies with the count and *Continuer*, the cap notice, or the refusal and
-     * *Passer*. A storage failure propagates to the adapter's unavailable path.
+     * Handles an incoming channel-neutral photo: null without a draft; an expired draft is discarded and receives the
+     * expired reply; when the draft is not at the photo step it stores nothing and re-sends the current prompt; at the
+     * photo step it validates and keeps the photo through [OnboardingPhotoService] and replies with the count and
+     * *Continuer*, the cap notice, or the refusal and *Passer*. Every handled turn refreshes the draft's last activity.
+     * A storage failure propagates to the adapter's unavailable path.
      */
     fun onPhoto(agentId: Long, photo: IncomingPhoto): ChatReply? {
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
+        expireIfStale(draft, tenant)?.let { return it }
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
@@ -235,6 +256,7 @@ class OnboardingConversationService(
         val formatter = TenantFormatter(tenant)
         val current = normalized(draft, agent, tenant)
         if (current.step != OnboardingStep.PHOTOS) {
+            touch(current)
             return prompt(current, agent, tenant, formatter)
         }
         return when (val outcome = photoService.accept(current, photo)) {
@@ -246,9 +268,27 @@ class OnboardingConversationService(
                     OnboardingCopy.photosCountPrompt(outcome.count)
                 }
             }
-            PhotoOutcome.Limit -> OnboardingCopy.photosLimitPrompt()
-            PhotoOutcome.Invalid -> OnboardingCopy.photosInvalidPrompt()
+            PhotoOutcome.Limit -> {
+                touch(current)
+                OnboardingCopy.photosLimitPrompt()
+            }
+            PhotoOutcome.Invalid -> {
+                touch(current)
+                OnboardingCopy.photosInvalidPrompt()
+            }
         }
+    }
+
+    /**
+     * Cancels the agent's active draft (the `/annuler` command and *Annuler* button): an expired draft is discarded
+     * with the expired reply; an active one is discarded and explained with its summary; no draft sends no message
+     * (an empty [ChatReply]) and changes nothing. Never creates a customer, mandate or listing.
+     */
+    fun cancel(agentId: Long): ChatReply {
+        val draft = draftDao.findByAgentId(agentId) ?: return ChatReply(emptyList())
+        val tenant = tenant()
+        expireIfStale(draft, tenant)?.let { return it }
+        return cancelDraft(draft)
     }
 
     // --- Photos ---
@@ -261,6 +301,7 @@ class OnboardingConversationService(
         val count = draft.id?.let { photoService.count(it) } ?: 0
         if (action == OnboardingActions.SKIP || action == OnboardingActions.CONTINUE) {
             if (action == OnboardingActions.CONTINUE && count < 1) {
+                touch(draft)
                 return photosPromptReply(draft)
             }
             val saved = save(draft.copy(step = OnboardingStep.RECAP, editing = false, changingTransaction = false))
@@ -271,6 +312,7 @@ class OnboardingConversationService(
                 recap
             }
         }
+        touch(draft)
         return photosPromptReply(draft)
     }
 
@@ -309,6 +351,7 @@ class OnboardingConversationService(
             save(draft.copy(editing = false, step = OnboardingStep.EDIT_PICKER))
             return OnboardingCopy.editPickerPrompt(draft.listingType)
         }
+        touch(draft)
         return prompt(draft, agent, tenant, formatter)!!
     }
 
@@ -324,8 +367,10 @@ class OnboardingConversationService(
             return recapReply(saved, formatter)
         }
         val edit = OnboardingEdit.entries.firstOrNull { OnboardingActions.edit(it) == action }
-            ?: return OnboardingCopy.editPickerPrompt(draft.listingType)
-        if (!allowsEdit(draft, edit)) return OnboardingCopy.editPickerPrompt(draft.listingType)
+        if (edit == null || !allowsEdit(draft, edit)) {
+            touch(draft)
+            return OnboardingCopy.editPickerPrompt(draft.listingType)
+        }
         return startEdit(draft, agent, tenant, formatter, edit)
     }
 
@@ -350,7 +395,10 @@ class OnboardingConversationService(
             OnboardingEdit.CITY ->
                 if (registeredCity(agent, tenant) != null) OnboardingStep.CITY else OnboardingStep.CITY_LIST
             OnboardingEdit.NEIGHBOURHOOD -> {
-                val city = cityOf(draft, tenant) ?: return OnboardingCopy.editPickerPrompt(draft.listingType)
+                val city = cityOf(draft, tenant) ?: run {
+                    touch(draft)
+                    return OnboardingCopy.editPickerPrompt(draft.listingType)
+                }
                 if (coveredNeighbourhoods(agent, city.id, tenant).isNotEmpty()) {
                     OnboardingStep.NEIGHBOURHOOD_SECTOR
                 } else {
@@ -390,7 +438,10 @@ class OnboardingConversationService(
     ): ChatReply {
         val listingType = listOf(ListingType.RENTAL, ListingType.SALE)
             .firstOrNull { OnboardingActions.transaction(it) == action }
-            ?: return OnboardingCopy.transactionPrompt()
+            ?: run {
+                touch(draft)
+                return OnboardingCopy.transactionPrompt()
+            }
         if (!draft.changingTransaction) {
             save(draft.copy(listingType = listingType, step = OnboardingStep.PROPERTY_TYPE))
             return OnboardingCopy.typePrompt()
@@ -428,7 +479,10 @@ class OnboardingConversationService(
             return OnboardingCopy.typeMorePrompt()
         }
         val type = OnboardingRules.MAIN_TYPES.firstOrNull { OnboardingActions.type(it) == action }
-            ?: return OnboardingCopy.typePrompt()
+            ?: run {
+                touch(draft)
+                return OnboardingCopy.typePrompt()
+            }
         return selectType(draft, agent, tenant, formatter, type)
     }
 
@@ -444,7 +498,10 @@ class OnboardingConversationService(
             return OnboardingCopy.typePrompt()
         }
         val type = OnboardingRules.MORE_TYPES.firstOrNull { OnboardingActions.type(it) == action }
-            ?: return OnboardingCopy.typeMorePrompt()
+            ?: run {
+                touch(draft)
+                return OnboardingCopy.typeMorePrompt()
+            }
         return selectType(draft, agent, tenant, formatter, type)
     }
 
@@ -479,6 +536,7 @@ class OnboardingConversationService(
         val registered = registeredCity(agent, tenant)
         val cityId = cityActionId(action)
         if (registered == null || cityId != registered.id) {
+            touch(draft)
             return prompt(draft, agent, tenant, formatter)!!
         }
         return selectCity(draft, agent, tenant, formatter, registered)
@@ -492,7 +550,10 @@ class OnboardingConversationService(
         action: String,
     ): ChatReply {
         val city = validCity(cityActionId(action), tenant)
-            ?: return prompt(draft, agent, tenant, formatter)!!
+        if (city == null) {
+            touch(draft)
+            return prompt(draft, agent, tenant, formatter)!!
+        }
         return selectCity(draft, agent, tenant, formatter, city)
     }
 
@@ -505,7 +566,7 @@ class OnboardingConversationService(
     ): ChatReply {
         val city = locationService.findCity(text.trim(), tenant.countryCode)
             ?.takeIf { it.type == LocationType.CITY && it.country.equals(tenant.countryCode, ignoreCase = true) }
-            ?: return reject(OnboardingCopy.CITY_NO_MATCH)
+            ?: return reject(draft, OnboardingCopy.CITY_NO_MATCH)
         return selectCity(draft, agent, tenant, formatter, city)
     }
 
@@ -531,7 +592,10 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         action: String,
     ): ChatReply? {
-        val city = cityOf(draft, tenant) ?: return null
+        val city = cityOf(draft, tenant) ?: run {
+            touch(draft)
+            return null
+        }
         if (action == OnboardingActions.NEIGHBOURHOOD_OTHER) {
             val saved = save(draft.copy(step = OnboardingStep.NEIGHBOURHOOD_LIST))
             return prompt(saved, agent, tenant, formatter)
@@ -539,6 +603,7 @@ class OnboardingConversationService(
         val neighbourhoodId = neighbourhoodActionId(action)
         val covered = coveredNeighbourhoods(agent, city.id, tenant)
         if (neighbourhoodId == null || covered.none { it.id == neighbourhoodId }) {
+            touch(draft)
             return prompt(draft, agent, tenant, formatter)
         }
         return selectNeighbourhood(draft, neighbourhoodId, tenant, formatter)
@@ -551,7 +616,10 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         action: String,
     ): ChatReply? {
-        val city = cityOf(draft, tenant) ?: return null
+        val city = cityOf(draft, tenant) ?: run {
+            touch(draft)
+            return null
+        }
         val neighbourhoodId = neighbourhoodActionId(action)
         val neighbourhood = neighbourhoodId?.let { locationService.findByIdOrNull(it) }
             ?.takeIf {
@@ -559,7 +627,10 @@ class OnboardingConversationService(
                     it.parentId == city.id &&
                     it.country.equals(tenant.countryCode, ignoreCase = true)
             }
-            ?: return prompt(draft, agent, tenant, formatter)
+        if (neighbourhood == null) {
+            touch(draft)
+            return prompt(draft, agent, tenant, formatter)
+        }
         return selectNeighbourhood(draft, neighbourhood.id, tenant, formatter)
     }
 
@@ -568,8 +639,12 @@ class OnboardingConversationService(
         agent: AgentEntity,
         tenant: TenantEntity,
     ): ChatReply? {
-        val city = cityOf(draft, tenant) ?: return null
+        val city = cityOf(draft, tenant) ?: run {
+            touch(draft)
+            return null
+        }
         val covered = coveredNeighbourhoods(agent, city.id, tenant)
+        touch(draft)
         return OnboardingCopy.neighbourhoodInvalid(city.name, covered)
     }
 
@@ -580,11 +655,18 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         text: String,
     ): ChatReply? {
-        val city = cityOf(draft, tenant) ?: return null
+        val city = cityOf(draft, tenant) ?: run {
+            touch(draft)
+            return null
+        }
         val keyword = text.trim()
-        if (keyword.isEmpty()) return prompt(draft, agent, tenant, formatter)
+        if (keyword.isEmpty()) {
+            touch(draft)
+            return prompt(draft, agent, tenant, formatter)
+        }
         val matches = locationService.search(neighbourhoodRequest(city.id, tenant).copy(keyword = keyword))
-        if (matches.isEmpty()) return reject(OnboardingCopy.NEIGHBOURHOOD_NO_MATCH)
+        if (matches.isEmpty()) return reject(draft, OnboardingCopy.NEIGHBOURHOOD_NO_MATCH)
+        touch(draft)
         return OnboardingCopy.neighbourhoodSearchPrompt(city.name, keyword, matches)
     }
 
@@ -610,7 +692,11 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         text: String,
     ): ChatReply {
-        val facts = OnboardingFactsParser.parse(text) ?: return OnboardingCopy.factsPrompt()
+        val facts = OnboardingFactsParser.parse(text)
+        if (facts == null) {
+            touch(draft)
+            return OnboardingCopy.factsPrompt()
+        }
         val updated = draft.copy(
             rooms = facts.rooms,
             bathrooms = facts.bathrooms,
@@ -640,7 +726,7 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         text: String,
     ): ChatReply = when (val result = OnboardingPriceParser.parseSalePrice(text, tenant, formatter)) {
-        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Invalid -> reject(draft, result.message)
         is AnswerResult.Valid -> {
             val updated = draft.copy(price = result.value)
             when {
@@ -669,7 +755,7 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         text: String,
     ): ChatReply = when (val result = OnboardingPriceParser.parseRent(text, tenant, formatter)) {
-        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Invalid -> reject(draft, result.message)
         is AnswerResult.Valid -> {
             val updated = draft.copy(price = result.value)
             if (draft.editing) {
@@ -689,7 +775,7 @@ class OnboardingConversationService(
     ): ChatReply {
         val months = OnboardingRules.parseMonths(text)
         if (months == null || months !in 0..OnboardingRules.MAX_MONTHS) {
-            return reject(OnboardingCopy.MONTHS_INVALID)
+            return reject(draft, OnboardingCopy.MONTHS_INVALID)
         }
         val updated = draft.copy(securityDeposit = months.takeIf { it > 0 })
         if (draft.editing) {
@@ -707,7 +793,7 @@ class OnboardingConversationService(
     ): ChatReply {
         val months = OnboardingRules.parseMonths(text)
         if (months == null || months !in 0..OnboardingRules.MAX_MONTHS) {
-            return reject(OnboardingCopy.MONTHS_INVALID)
+            return reject(draft, OnboardingCopy.MONTHS_INVALID)
         }
         val updated = draft.copy(advanceRent = months.takeIf { it > 0 })
         if (draft.editing) {
@@ -725,7 +811,7 @@ class OnboardingConversationService(
     ): ChatReply {
         val months = OnboardingRules.parseMonths(text)
         if (months == null || months !in OnboardingRules.MIN_LEASE_MONTHS..OnboardingRules.MAX_LEASE_MONTHS) {
-            return reject(OnboardingCopy.LEASE_TERM_INVALID)
+            return reject(draft, OnboardingCopy.LEASE_TERM_INVALID)
         }
         val updated = draft.copy(leaseTerm = months)
         if (draft.editing) {
@@ -745,7 +831,10 @@ class OnboardingConversationService(
         action: String,
     ): ChatReply {
         val choice = AvailabilityChoice.entries.firstOrNull { OnboardingActions.availability(it) == action }
-            ?: return prompt(draft, agent, tenant, formatter)!!
+            ?: run {
+                touch(draft)
+                return prompt(draft, agent, tenant, formatter)!!
+            }
         if (choice == AvailabilityChoice.OTHER) {
             save(draft.copy(step = OnboardingStep.AVAILABILITY_DATE))
             return OnboardingCopy.availabilityDatePrompt()
@@ -773,7 +862,7 @@ class OnboardingConversationService(
     ): ChatReply {
         val today = OnboardingAvailability.today(tenant, clock)
         return when (val result = OnboardingAvailability.parseDate(text, tenant, today, formatter)) {
-            is DateResult.Invalid -> reject(result.message)
+            is DateResult.Invalid -> reject(draft, result.message)
             is DateResult.Valid -> {
                 val updated = draft.copy(availableFrom = result.value)
                 when {
@@ -797,7 +886,7 @@ class OnboardingConversationService(
 
     private fun answerOwnerFirstName(draft: OnboardingDraftEntity, text: String): ChatReply =
         when (val result = OnboardingRules.cleanName(text, OnboardingCopy.FIRST_NAME_LABEL)) {
-            is AnswerResult.Invalid -> reject(result.message)
+            is AnswerResult.Invalid -> reject(draft, result.message)
             is AnswerResult.Valid -> {
                 save(draft.copy(ownerFirstName = result.value, step = OnboardingStep.OWNER_LAST_NAME))
                 ChatReply.one(OnboardingCopy.ownerLastNamePrompt())
@@ -806,7 +895,7 @@ class OnboardingConversationService(
 
     private fun answerOwnerLastName(draft: OnboardingDraftEntity, text: String): ChatReply =
         when (val result = OnboardingRules.cleanName(text, OnboardingCopy.LAST_NAME_LABEL)) {
-            is AnswerResult.Invalid -> reject(result.message)
+            is AnswerResult.Invalid -> reject(draft, result.message)
             is AnswerResult.Valid -> {
                 save(draft.copy(ownerLastName = result.value, step = OnboardingStep.OWNER_EMAIL))
                 ChatReply.one(OnboardingCopy.ownerEmailPrompt())
@@ -818,7 +907,7 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         text: String,
     ): ChatReply = when (val result = OnboardingRules.cleanEmail(text)) {
-        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Invalid -> reject(draft, result.message)
         is AnswerResult.Valid -> {
             save(draft.copy(ownerEmail = result.value, step = OnboardingStep.OWNER_WHATSAPP))
             ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
@@ -831,7 +920,7 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         text: String,
     ): ChatReply = when (val result = OnboardingRules.cleanWhatsapp(text, tenant)) {
-        is AnswerResult.Invalid -> reject(result.message)
+        is AnswerResult.Invalid -> reject(draft, result.message)
         is AnswerResult.Valid -> {
             val updated = draft.copy(ownerWhatsapp = result.value)
             if (draft.editing) {
@@ -965,7 +1054,7 @@ class OnboardingConversationService(
             }
             else -> draft.step
         }
-        return if (step == draft.step) draft else save(draft.copy(step = step))
+        return if (step == draft.step) draft else draft.copy(step = step)
     }
 
     private fun registeredCity(agent: AgentEntity, tenant: TenantEntity): LocationEntity? =
@@ -1003,7 +1092,103 @@ class OnboardingConversationService(
     private fun save(draft: OnboardingDraftEntity): OnboardingDraftEntity =
         draftDao.save(draft.copy(modifiedAt = Date(clock.millis())))
 
-    private fun reject(message: String): ChatReply = ChatReply.one(ChatMessage(message))
+    /** Refreshes the active draft's last-activity time without changing its answers or step. */
+    private fun touch(draft: OnboardingDraftEntity): OnboardingDraftEntity = save(draft)
+
+    /** Rejects [message] and refreshes the active draft's last activity; nothing else is saved. */
+    private fun reject(draft: OnboardingDraftEntity, message: String): ChatReply {
+        touch(draft)
+        return ChatReply.one(ChatMessage(message))
+    }
+
+    /**
+     * Discards [draft] when it is expired for [tenant] (strictly before the tenant's configured cutoff) and returns
+     * the expired reply with *Ajouter un bien*; null while the draft is still active.
+     */
+    private fun expireIfStale(draft: OnboardingDraftEntity, tenant: TenantEntity): ChatReply? {
+        val now = Date(clock.millis())
+        if (!OnboardingDraftPolicy.isExpired(draft, tenant, now)) return null
+        discardService.discard(draft.id!!)
+        return ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.expired(),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+    }
+
+    /** The short draft summary (`Transaction · Type de bien · Ville — Quartier`), resolving place names. */
+    private fun summary(draft: OnboardingDraftEntity): String {
+        val cityName = draft.cityId?.let { locationService.findByIdOrNull(it) }?.name
+        val neighbourhoodName = draft.neighborhoodId?.let { locationService.findByIdOrNull(it) }?.name
+        return OnboardingDraftSummary.describe(draft, cityName, neighbourhoodName)
+    }
+
+    /** The draft-exists reply with *Reprendre* and *Recommencer*; [draft] is left unchanged apart from its touch. */
+    private fun draftExistsReply(draft: OnboardingDraftEntity): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = listOf(
+                OnboardingCopy.DRAFT_META,
+                OnboardingCopy.draftExists(summary(draft), OnboardingDraftSummary.stepNumber(draft.step)),
+            ).joinToString("\n"),
+            buttons = listOf(
+                ChatButton(OnboardingCopy.REPRENDRE, action = OnboardingActions.RESUME),
+                ChatButton(OnboardingCopy.RECOMMENCER, action = OnboardingActions.RESTART),
+            ),
+        ),
+    )
+
+    /** Discards the draft and explains what was discarded, with *Ajouter un bien*. Never creates anything. */
+    private fun cancelDraft(draft: OnboardingDraftEntity): ChatReply {
+        val summary = summary(draft)
+        discardService.discard(draft.id!!)
+        return ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.cancelled(summary),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+    }
+
+    /** Discards the old draft and its photos, then starts a fresh draft at the transaction step (no intro). */
+    private fun restart(agentId: Long, draft: OnboardingDraftEntity): ChatReply {
+        discardService.discard(draft.id!!)
+        val now = Date(clock.millis())
+        draftDao.save(
+            OnboardingDraftEntity(
+                agentId = agentId,
+                step = OnboardingStep.TRANSACTION,
+                listingType = ListingType.RENTAL,
+                createdAt = now,
+                modifiedAt = now,
+            ),
+        )
+        return ChatReply.of(
+            ChatMessage(OnboardingCopy.draftDiscarded()),
+            OnboardingCopy.transactionPrompt().messages.single(),
+        )
+    }
+
+    /** The current step's prompt (including photos count, recap and edit picker) without changing the draft. */
+    private fun currentPrompt(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+    ): ChatReply = prompt(draft, agent, tenant, TenantFormatter(tenant)) ?: OnboardingCopy.transactionPrompt()
+
+    /** Prepends `Reprenons : … .` to the first message after its progress meta, keeping its buttons and later messages. */
+    private fun withResumed(reply: ChatReply, summary: String): ChatReply {
+        val resumed = OnboardingCopy.resumed(summary)
+        val first = reply.messages.firstOrNull() ?: return reply
+        val parts = first.text.split("\n", limit = 2)
+        val hasMeta = parts.first().startsWith("Étape ") || parts.first() == OnboardingCopy.RECAP_META
+        val text = when {
+            hasMeta && parts.size == 2 -> "${parts[0]}\n$resumed\n${parts[1]}"
+            hasMeta -> "${parts[0]}\n$resumed"
+            else -> "$resumed\n${first.text}"
+        }
+        return reply.copy(messages = listOf(first.copy(text = text)) + reply.messages.drop(1))
+    }
 
     private fun tenant(): TenantEntity {
         val tenantId = TenantContext.get() ?: throw IllegalStateException("No tenant in context")
