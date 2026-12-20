@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TelegramOnboardingMappingTest {
     @Test
@@ -64,6 +65,23 @@ class TelegramOnboardingMappingTest {
             ),
         )
         assertFailsWith<IllegalArgumentException> { TelegramOnboardingMapping.toReply(forged) }
+    }
+
+    @Test
+    fun `AC7 - an empty reply maps to no outgoing message and action callback data stays within 64 bytes`() {
+        assertEquals(TelegramReply(emptyList()), TelegramOnboardingMapping.toReply(ChatReply(emptyList())))
+
+        for ((action, data) in listOf(
+            OnboardingActions.RESUME to "onb:resume",
+            OnboardingActions.RESTART to "onb:restart",
+            OnboardingActions.CANCEL to "onb:cancel",
+            OnboardingActions.START to "onb:start",
+        )) {
+            val encoded = TelegramOnboardingMapping.encodeAction(action)
+            assertEquals(data, encoded)
+            assertTrue(encoded.toByteArray(Charsets.UTF_8).size <= TelegramOnboardingMapping.MAX_CALLBACK_BYTES)
+            assertEquals(action, TelegramOnboardingMapping.parseAction(encoded))
+        }
     }
 
     @Test

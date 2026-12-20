@@ -10,8 +10,9 @@ import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 /**
  * Maps the channel-neutral onboarding conversation values to Telegram payloads: a semantic button action becomes
  * callback data prefixed with `onb:` (Telegram caps callback data at 64 UTF-8 bytes, so a forged or too-long action
- * is rejected before anything is sent), a URL button keeps its URL. [parseAction] is the reverse round trip and
- * returns null for any data that isn't a non-empty `onb:` action.
+ * is rejected before anything is sent), a URL button keeps its URL. An empty [ChatReply] maps to an empty
+ * [TelegramReply] so no message is sent. [parseAction] is the reverse round trip and returns null for any data that
+ * isn't a non-empty `onb:` action.
  */
 object TelegramOnboardingMapping {
     const val PREFIX = "onb:"
@@ -32,7 +33,8 @@ object TelegramOnboardingMapping {
         return data.removePrefix(PREFIX).takeIf { it.isNotEmpty() }
     }
 
-    fun toReply(reply: ChatReply): TelegramReply = TelegramReply(reply.messages.map(::toOutgoing))
+    fun toReply(reply: ChatReply): TelegramReply =
+        if (reply.messages.isEmpty()) TelegramReply(emptyList()) else TelegramReply(reply.messages.map(::toOutgoing))
 
     private fun toOutgoing(message: ChatMessage): TelegramOutgoing = TelegramOutgoing(
         text = message.text,
