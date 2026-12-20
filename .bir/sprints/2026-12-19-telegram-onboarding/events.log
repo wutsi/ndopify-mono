@@ -101,3 +101,6 @@
 2026-12-20T12:39:49Z event="gate.open" story="786" agent="analyst" session="ses_d6c8b2427ffeDURB5vZAka0BU2" type="question"
 2026-12-20T12:43:55Z event="gate.answer" story="786" decision="answered"
 2026-12-20T12:43:55Z event="phase.start" story="786" agent="analyst" session="ses_d6c8b2427ffeDURB5vZAka0BU2" phase="revise" resume="yes"
+2026-12-20T12:47:04Z event="phase.end" story="786" agent="analyst" session="ses_d6c8b2427ffeDURB5vZAka0BU2" outcome="done" gate="-" approval="yes" next="re-read the plan, then resume"
+2026-12-20T12:47:04Z event="lane.assign" story="786" lane="A" locks="db"
+2026-12-20T12:47:04Z event="phase.start" story="786" agent="developer" session="ses_d6e1b842fffeCWbfQ9tKhQ9n4i" phase="implement" lane="A" resume="yes"

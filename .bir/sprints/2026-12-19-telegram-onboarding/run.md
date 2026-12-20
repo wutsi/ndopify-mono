@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A free; revising: #786 (analyst revise, session ses_d6c8b2427ffeDURB5vZAka0BU2 — user approved AC1/AC2/AC4/AC5 changes; developer session ses_d6e1b842fffeCWbfQ9tKhQ9n4i to resume after; keeps db lock); merges: none; dropped: none
+Resume: lane A #786 (developer, session ses_d6e1b842fffeCWbfQ9tKhQ9n4i, resumed after plan revision); merges: none; dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -25,4 +25,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 | 759 | In Testing | 806 | merge | done — merged 5eea67f1b; deployed (3/3 main workflows, attempt 1); worktree+branch removed; issue closed | AC1, AC2, AC3, AC5, AC6 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/759-move-the-customer-e-mail-confirmation-page-to-ndopify-web.md#qa |
 | 753 | In Testing | 808 | merge | done — merged e41b0e849; deployed (attempt 1/3 green); worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7, AC8, AC10 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/753-server-capture-a-draft-listing-s-position-with-a-location-pi.md#qa |
 | 783 | In Testing | 809 | merge | done — merged 8adf793ee; deployed (attempt 1/1 success); worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC5 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/783-server-enter-key-facts-as-structured-questions-in-chat-onboa.md#qa |
-| 786 | In progress | - | revise | GATE question: approve AC1/AC2/AC4/AC5 changes for eight-step transaction-first flow and sale category/type coverage | - | keeps db lock; revise worktree .worktrees/786-ask-property-category-before-the-type |
+| 786 | In progress | - | implement | plan revised with approved AC1/AC2/AC4/AC5 (eight-step transaction-first flow, sale lists, backfill by type+transaction, next migration); developer session resumed | - | lane A |
