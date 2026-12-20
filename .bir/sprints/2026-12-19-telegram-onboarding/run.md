@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #759 (developer, session ses_d6ed725afffdqchxnPaOFJS3yy); merges: #805 (deployer, session ses_d6ebf5e74ffeSpQHYayBq42S78); dropped: none
+Resume: lane A #759 (reviewer, session ses_d6ea65752ffefRFopE0FKrs62W); merges: #805 (deployer, session ses_d6ebf5e74ffeSpQHYayBq42S78); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -23,4 +23,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
 | 752 | In review | 805 | merge | Round 3 approved on head a5c3e9045 at 02:18:49Z (Round 2 minor findings fixed, checks green) | - | re-staged to merge queue; branch feat/752-server-resume-cancel-or-expire-an-onboarding-draft |
-| 759 | In progress | - | implement | - | - | lane A |
+| 759 | In review | 806 | review | - | - | branch feat/759-web-confirm-mandate-page; checks 3/3 pass |
