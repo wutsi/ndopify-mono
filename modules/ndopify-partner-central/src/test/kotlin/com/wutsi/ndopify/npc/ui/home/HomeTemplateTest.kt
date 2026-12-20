@@ -252,7 +252,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun offer() {
+    fun assignment() {
         val page = render(get("/"))
 
         val card = page.selectFirst("[data-assignment]")!!
@@ -282,7 +282,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `offer card shows only the Expat badge`() {
+    fun `assignment card shows only the Expat badge`() {
         doReturn(listOf(MandateSummariesTest.summary(MANDATE.copy(expat = true)))).whenever(mandateClient).offered(AGENT.id)
 
         val card = render(get("/")).selectFirst("[data-assignment]")!!
@@ -328,7 +328,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `offer card has no badge for a non-expat`() {
+    fun `assignment card has no badge for a non-expat`() {
         val card = render(get("/")).selectFirst("[data-assignment]")!!
 
         assertNull(card.selectFirst(".status-tag--profile"))
@@ -347,7 +347,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `urgent offer is marked and counted`() {
+    fun `urgent assignment is marked and counted`() {
         doReturn(listOf(ASSIGNMENT.copy(expiresAt = Date(AssignmentViewsTest.NOW + 9 * 60_000L))))
             .whenever(assignmentClient).pending(AGENT.id)
 
@@ -358,7 +358,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `offers are ordered by expiry`() {
+    fun `assignments are ordered by expiry`() {
         val later = ASSIGNMENT.copy(id = 8, mandateId = 102, expiresAt = Date(AssignmentViewsTest.NOW + 52 * 60_000L))
         val sooner = ASSIGNMENT.copy(id = 9, mandateId = 103, expiresAt = Date(AssignmentViewsTest.NOW + 9 * 60_000L))
         doReturn(listOf(later, sooner)).whenever(assignmentClient).pending(AGENT.id)
@@ -412,7 +412,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `no offer`() {
+    fun `no assignment`() {
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
 
         val page = render(get("/"))
@@ -422,7 +422,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `no offer left - the outcome only`() {
+    fun `no assignment left - the outcome only`() {
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
 
         val section = render(get("/").flashAttr("assignment", "declined")).selectFirst("[data-assignments-section]")!!
@@ -433,7 +433,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `offers unavailable`() {
+    fun `assignments unavailable`() {
         doThrow(ResourceAccessException("timeout")).whenever(assignmentClient).pending(any())
 
         val page = render(get("/"))
@@ -466,7 +466,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `an accepted outcome renders nothing on the offers`() {
+    fun `an accepted outcome renders nothing on the assignments`() {
         val page = render(get("/").flashAttr("assignment", "accepted"))
 
         assertNull(page.selectFirst("[data-assignment-outcome]"))

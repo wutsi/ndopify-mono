@@ -80,4 +80,48 @@ class AssignmentWordingTest {
             ),
         )
     }
+
+    @Test
+    fun `AC4 - partner central test names use Assignment, not offer, for a mandate's dispatch`() {
+        assertWording(
+            listOf(
+                // modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/assignment/AssignmentControllerTest.kt
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/assignment/AssignmentControllerTest.kt", "fun `accept - a read that says the offer is gone does not accept it`()", "fun `accept - a read that says the assignment is gone does not accept it`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/assignment/AssignmentControllerTest.kt", "fun `accept - an unreadable offer is an error and is not accepted`()", "fun `accept - an unreadable assignment is an error and is not accepted`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/assignment/AssignmentControllerTest.kt", "fun `accept - unknown offer`()", "fun `accept - unknown assignment`()"),
+
+                // modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt", "fun `a sale search's offer words the buyer`()", "fun `a sale search's assignment words the buyer`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt", "fun `a sale listing's offer words the seller`()", "fun `a sale listing's assignment words the seller`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt", "fun `a sale offer asks no furniture and no rooms for land`()", "fun `a sale assignment asks no furniture and no rooms for land`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt", "fun `an expat customer's offer`()", "fun `an expat customer's assignment`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt", "fun `the offer never carries the nationality`()", "fun `the assignment never carries the nationality`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt", "fun `expired offers are left out`()", "fun `expired assignments are left out`()"),
+
+                // modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `offers shown`()", "fun `assignments shown`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `offers are sorted by expiry`()", "fun `assignments are sorted by expiry`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `no offer`()", "fun `no assignment`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `expired offer left out`()", "fun `expired assignment left out`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `mandate not returned - the other offers still show`()", "fun `mandate not returned - the other assignments still show`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `offers unavailable - page still shown`()", "fun `assignments unavailable - page still shown`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `offered mandates unavailable - page still shown`()", "fun `pending assignments' mandates unavailable - page still shown`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `location names unavailable - offers still shown`()", "fun `location names unavailable - assignments still shown`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `not verified - no offers section`()", "fun `not verified - no assignments section`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `decline confirmation - unknown offer ignored`()", "fun `decline confirmation - unknown assignment ignored`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt", "fun `location names fetched once for offers and mandates`()", "fun `location names fetched once for assignments and mandates`()"),
+
+                // modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun offer()", "fun assignment()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `offer card shows only the Expat badge`()", "fun `assignment card shows only the Expat badge`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `offer card has no badge for a non-expat`()", "fun `assignment card has no badge for a non-expat`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `urgent offer is marked and counted`()", "fun `urgent assignment is marked and counted`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `offers are ordered by expiry`()", "fun `assignments are ordered by expiry`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `no offer`()", "fun `no assignment`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `no offer left - the outcome only`()", "fun `no assignment left - the outcome only`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `offers unavailable`()", "fun `assignments unavailable`()"),
+                Wording("modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeTemplateTest.kt", "fun `an accepted outcome renders nothing on the offers`()", "fun `an accepted outcome renders nothing on the assignments`()"),
+            ),
+        )
+    }
 }
