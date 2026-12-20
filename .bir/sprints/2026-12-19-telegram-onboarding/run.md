@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #759 (reviewer, session ses_d6ea65752ffefRFopE0FKrs62W); merges: #805 (deployer, session ses_d6ebf5e74ffeSpQHYayBq42S78); dropped: none
+Resume: lane A #753 (developer, session ses_d6ea34704ffe771kMwac2N4oAA); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -16,11 +16,12 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | PR | Story | Staged at |
 |---|---|---|
-| 805 | #752 | 2026-12-20T02:20Z |
+| 806 | #759 | 2026-12-20T02:51Z |
 
 ## Progress
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 752 | In review | 805 | merge | Round 3 approved on head a5c3e9045 at 02:18:49Z (Round 2 minor findings fixed, checks green) | - | re-staged to merge queue; branch feat/752-server-resume-cancel-or-expire-an-onboarding-draft |
-| 759 | In review | 806 | review | - | - | branch feat/759-web-confirm-mandate-page; checks 3/3 pass |
+| 752 | In Testing | 805 | merge | done — merged 6787071e9; deploy run attempt 2/3; worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/752-server-resume-cancel-or-expire-an-onboarding-draft.md#qa |
+| 759 | In review | 806 | merge | Round 1 approved on 3faf9b5cc | - | staged to merge queue; branch feat/759-web-confirm-mandate-page |
+| 753 | In progress | - | implement | - | - | lane A |
