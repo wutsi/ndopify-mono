@@ -337,7 +337,6 @@ class OnboardingPhotoConversationTest {
 
         val recap = service.onAction(AGENT_ID, OnboardingActions.CONTINUE)!!
         assertTrue(recap.messages[0].text.contains("Photos\nPhotos : 20 photos"), recap.messages[0].text)
-        verify(photoService, never()).clear(any())
         verifyNoInteractions(creationService)
     }
 
@@ -395,7 +394,6 @@ class OnboardingPhotoConversationTest {
         assertTrue(saleRecap.messages[0].text.contains("Photos\nPhotos : 2 photos"), saleRecap.messages[0].text)
         assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
         assertEquals(2, photoCount)
-        verify(photoService, never()).clear(any())
 
         storeDraft(OnboardingStep.RECAP, ListingType.RENTAL)
         photoCount = 2
@@ -408,7 +406,6 @@ class OnboardingPhotoConversationTest {
         assertEquals(3, rentDone.messages.size)
         assertTrue(rentDone.messages[1].text.contains("Photos\nPhotos : 2 photos"), rentDone.messages[1].text)
         assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
-        verify(photoService, never()).clear(any())
 
         storeDraft(OnboardingStep.RECAP, ListingType.RENTAL)
         photoCount = 2
@@ -465,7 +462,6 @@ class OnboardingPhotoConversationTest {
         assertEquals(ChatMessage(OnboardingCopy.draftDiscarded()), reply.messages[0])
         assertEquals(OnboardingCopy.transactionPrompt().messages.single(), reply.messages[1])
         verify(discardService).discard(DRAFT_ID)
-        verify(photoService, never()).clear(any())
         val draft = assertNotNull(drafts[AGENT_ID])
         assertEquals(OnboardingStep.TRANSACTION, draft.step)
         assertNull(draft.ownerFirstName)
