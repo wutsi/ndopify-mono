@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
@@ -55,6 +56,7 @@ object OnboardingCopy {
 
     const val TRANSACTION_META = "Étape 1 sur 8 · Transaction"
     const val TRANSACTION_PROMPT = "Location ou vente ?"
+    const val PROPERTY_CATEGORY_META = "Étape 2 sur 8 · Catégorie"
     const val TYPE_META = "Étape 2 sur 8 · Type de bien"
     const val CITY_META = "Étape 3 sur 8 · Ville"
     const val NEIGHBOURHOOD_META = "Étape 3 sur 8 · Quartier"
@@ -84,6 +86,7 @@ object OnboardingCopy {
     const val FIRST_NAME_LABEL = "prénom"
     const val LAST_NAME_LABEL = "nom"
 
+    const val CATEGORY_INVALID = "Choisissez la catégorie du bien."
     const val INVALID_TYPE = "Choisissez le type de bien dans la liste."
     const val CITY_NO_MATCH = "Aucune ville ne correspond. Essayez un autre nom."
     const val NEIGHBOURHOOD_NO_MATCH = "Aucun quartier ne correspond. Essayez un autre nom."
@@ -327,33 +330,45 @@ object OnboardingCopy {
         )
     }
 
-    // --- Property type ---
+    // --- Property category and type ---
 
-    /** The main type question with the approved main types and *Autre type*. */
-    fun typePrompt(): ChatReply = ChatReply.one(
+    /** The category question with *Résidentiel* and *Commercial*, the two categories of *Proposer un bien*. */
+    fun categoryPrompt(): ChatReply = ChatReply.one(
         ChatMessage(
-            text = lines(TYPE_META, "Quel type de bien ?"),
-            buttons = OnboardingRules.MAIN_TYPES.map { type ->
-                ChatButton(OnboardingRules.typeLabel(type), action = OnboardingActions.type(type))
-            } + ChatButton("Autre type", action = OnboardingActions.TYPE_MORE),
+            text = lines(PROPERTY_CATEGORY_META, "Le bien est-il pour y habiter ou pour une activité ?"),
+            buttons = listOf(
+                ChatButton(
+                    OnboardingRules.categoryLabel(PropertyCategory.RESIDENTIAL),
+                    action = OnboardingActions.category(PropertyCategory.RESIDENTIAL),
+                ),
+                ChatButton(
+                    OnboardingRules.categoryLabel(PropertyCategory.COMMERCIAL),
+                    action = OnboardingActions.category(PropertyCategory.COMMERCIAL),
+                ),
+            ),
         ),
     )
 
-    /** The more-types question with the approved more types and *Retour*. */
-    fun typeMorePrompt(): ChatReply = ChatReply.one(
+    /** The invalid-category re-ask: the refusal followed by the category question with its buttons. */
+    fun categoryInvalidPrompt(): ChatReply =
+        ChatReply.of(ChatMessage(CATEGORY_INVALID), categoryPrompt().messages.single())
+
+    /**
+     * The type question for [category] and [listingType]: the types *Proposer un bien* offers for that category and
+     * transaction, in its order and with its labels, plus *Retour* to change category.
+     */
+    fun typePrompt(category: PropertyCategory, listingType: ListingType): ChatReply = ChatReply.one(
         ChatMessage(
-            text = lines(TYPE_META, "Autres types de bien :"),
-            buttons = OnboardingRules.MORE_TYPES.map { type ->
+            text = lines(TYPE_META, "Quel type de bien ?"),
+            buttons = OnboardingRules.propertyTypes(category, listingType).map { type ->
                 ChatButton(OnboardingRules.typeLabel(type), action = OnboardingActions.type(type))
             } + ChatButton("Retour", action = OnboardingActions.TYPE_BACK),
         ),
     )
 
-    /** The invalid-type re-ask: the refusal followed by the type (or more-types) question with its buttons. */
-    fun typeInvalidPrompt(more: Boolean = false): ChatReply {
-        val prompt = if (more) typeMorePrompt() else typePrompt()
-        return ChatReply.of(ChatMessage(INVALID_TYPE), prompt.messages.single())
-    }
+    /** The invalid-type re-ask: the refusal followed by the type question for [category] and [listingType]. */
+    fun typeInvalidPrompt(category: PropertyCategory, listingType: ListingType): ChatReply =
+        ChatReply.of(ChatMessage(INVALID_TYPE), typePrompt(category, listingType).messages.single())
 
     // --- City ---
 
