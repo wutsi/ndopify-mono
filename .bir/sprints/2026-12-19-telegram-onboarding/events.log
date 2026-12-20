@@ -64,3 +64,7 @@
 2026-12-20T03:47:45Z event="phase.start" story="753" agent="reviewer" session="ses_d6e70001bffe80xTJq9ZsUxuj7" phase="review" lane="A" round="1" pr="808"
 2026-12-20T03:52:32Z event="phase.end" story="753" agent="reviewer" session="ses_d6e70001bffe80xTJq9ZsUxuj7" outcome="handoff" gate="-" approval="no" next="implement 753" pr="808"
 2026-12-20T03:52:36Z event="phase.start" story="753" agent="developer" session="ses_d6e6b9081ffeN7HFEXmwk955tb" phase="implement" lane="A" pr="808"
+2026-12-20T04:21:27Z event="run.wakeup" recovered="753"
+2026-12-20T04:21:27Z event="phase.start" story="753" agent="developer" session="ses_d6e6b9081ffeN7HFEXmwk955tb" phase="implement" lane="A" pr="808" resume="yes"
+2026-12-20T04:23:21Z event="phase.end" story="753" agent="developer" session="ses_d6e6b9081ffeN7HFEXmwk955tb" outcome="done" gate="-" approval="-" next="review 808" pr="808"
+2026-12-20T04:23:25Z event="phase.start" story="753" agent="reviewer" session="ses_d6e4f593effewwvV2R0GDROYw3" phase="review" lane="A" round="2" pr="808"
