@@ -49,8 +49,10 @@ class OnboardingCreationTransaction(
      * advance rent, lease term and availability date with monthly periodicity, while a [ListingType.SALE] sends none
      * of those rental terms (a stale value on the draft is never stored) and is priced once (`NONE`) by the mandate
      * service. A missing (already confirmed) draft, one not at the recap without editing, a draft whose ordered photo
-     * set no longer matches [prepared], a draft owned by another agent and an agent whose party is no longer
-     * KYC-verified all throw [IllegalStateException] without creating anything.
+     * set no longer matches [prepared], a draft owned by another agent, a draft whose property category is missing or
+     * whose property type does not fit it for the draft's transaction, and an agent whose party is no longer
+     * KYC-verified all throw [IllegalStateException] without creating anything. The chosen category is stored as-is,
+     * never derived from the type.
      */
     @Transactional(rollbackOn = [Exception::class])
     fun create(
@@ -74,6 +76,11 @@ class OnboardingCreationTransaction(
         if (draft.agentId != agent.id) {
             throw IllegalStateException("draft belongs to another agent")
         }
+        if (draft.propertyType == null ||
+            !OnboardingRules.typeFits(draft.propertyCategory, draft.propertyType, draft.listingType)
+        ) {
+            throw IllegalStateException("draft property category is invalid")
+        }
         val customer = customerService.findOrCreate(
             CreateCustomerRequest(
                 firstName = draft.ownerFirstName!!,
@@ -87,7 +94,7 @@ class OnboardingCreationTransaction(
             OnboardedMandate(
                 agentId = agent.id!!,
                 customerId = customer.id!!,
-                propertyCategory = OnboardingRules.category(draft.propertyType!!),
+                propertyCategory = draft.propertyCategory!!,
                 listingType = draft.listingType,
                 cityId = draft.cityId!!,
                 neighborhoodIds = listOf(draft.neighborhoodId!!),
