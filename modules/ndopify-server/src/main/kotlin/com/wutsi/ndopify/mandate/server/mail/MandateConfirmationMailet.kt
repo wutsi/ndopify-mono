@@ -12,8 +12,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * The French e-mail that asks a public form's customer to confirm the submitted address: one link to the Partner
- * Central confirmation page, built from the tenant's `partnerCentralUrl`. A tenant without that URL cannot build a link,
+ * The French e-mail that asks a public form's customer to confirm the submitted address: one link to the public
+ * portal confirmation page, built from the tenant's `publicPortalUrl`. A tenant without that URL cannot build a link,
  * so nothing is sent and a warning names the tenant and mandate (never the token nor the address) instead of hanging.
  */
 @Service
@@ -33,10 +33,10 @@ class MandateConfirmationMailet(
     fun send(mandateId: Long, token: String) {
         val mandate = mandateService.findById(mandateId)
         val tenant = tenantService.findById(mandate.tenantId!!)
-        val baseUrl = tenant.partnerCentralUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
+        val baseUrl = tenant.publicPortalUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
         if (baseUrl == null) {
             LOGGER.warn(
-                "Mandate confirmation e-mail not sent: tenant_id={} mandate_id={} has no partnerCentralUrl",
+                "Mandate confirmation e-mail not sent: tenant_id={} mandate_id={} has no publicPortalUrl",
                 tenant.id,
                 mandateId,
             )

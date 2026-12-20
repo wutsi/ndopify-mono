@@ -93,6 +93,51 @@ class MandateConfirmationEndpointsTest : AuthorizationAwareEndpointIntegrationTe
     }
 
     @Test
+    fun `AC1 - the confirmation e-mail links to the public portal`() {
+        create(request)
+
+        val body = bodyOf(confirmationMessage(request.email))
+
+        assertTrue(
+            body.contains("https://ndopify-web-test-97e7bcf0539c.herokuapp.com/confirm-mandate?token="),
+            "the confirmation e-mail links to the tenant's public portal",
+        )
+        assertFalse(body.contains("ndopify-partner-central-test"), "never to the Partner Central host")
+    }
+
+    @Test
+    fun `AC8 - the confirmation contract keeps its lookup, confirm, replay and error mapping`() {
+        val response = create(request)
+        val token = tokenSentTo(request.email)
+        assertEquals(true, response.confirmationRequired)
+
+        val lookup = rest.getForEntity(
+            "/v1/mandates/confirmation?token=$token",
+            GetMandateConfirmationResponse::class.java,
+        )
+        assertEquals(HttpStatus.OK, lookup.statusCode)
+        assertEquals(MandateConfirmationState.READY, lookup.body!!.confirmation.state)
+        assertEquals("ra•••@gmail.com", lookup.body!!.confirmation.maskedEmail)
+
+        assertEquals(
+            HttpStatus.NO_CONTENT,
+            rest.postForEntity("/v1/mandates/confirmation", ConfirmMandateRequest(token), Void::class.java).statusCode,
+        )
+        awaitAsyncTasks()
+        val replay = rest.postForEntity(
+            "/v1/mandates/confirmation",
+            ConfirmMandateRequest(token),
+            ErrorResponse::class.java,
+        )
+        assertEquals(HttpStatus.CONFLICT, replay.statusCode)
+        assertEquals(ErrorCode.MANDATE_ALREADY_CONFIRMED, replay.body?.error?.code)
+
+        val unknown = rest.getForEntity("/v1/mandates/confirmation?token=unknown", ErrorResponse::class.java)
+        assertEquals(HttpStatus.NOT_FOUND, unknown.statusCode)
+        assertEquals(ErrorCode.MANDATE_CONFIRMATION_NOT_FOUND, unknown.body?.error?.code)
+    }
+
+    @Test
     fun `a used link - 409, and no second offer`() {
         val response = create(request)
         val token = tokenSentTo(request.email)
@@ -215,12 +260,14 @@ class MandateConfirmationEndpointsTest : AuthorizationAwareEndpointIntegrationTe
         return response.body!!
     }
 
-    private fun tokenSentTo(email: String): String {
+    private fun tokenSentTo(email: String): String =
+        Regex("""token=([A-Za-z0-9_-]+)""").find(bodyOf(confirmationMessage(email)))!!.groupValues[1]
+
+    private fun confirmationMessage(email: String): jakarta.mail.internet.MimeMessage {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no confirmation e-mail received")
-        val message = smtp.receivedMessages.single { message ->
+        return smtp.receivedMessages.single { message ->
             message.allRecipients.any { it.toString().contains(email, ignoreCase = true) }
         }
-        return Regex("""token=([A-Za-z0-9_-]+)""").find(bodyOf(message))!!.groupValues[1]
     }
 
     private fun bodyOf(message: jakarta.mail.internet.MimeMessage): String = message.content.toString()

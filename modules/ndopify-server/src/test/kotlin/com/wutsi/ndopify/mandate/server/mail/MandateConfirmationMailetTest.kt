@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MandateConfirmationMailetTest {
@@ -49,6 +50,7 @@ class MandateConfirmationMailetTest {
         name = "Ndopify",
         logoUrl = "https://cdn.ndopify.com/logo.png",
         partnerCentralUrl = "https://partner.ndopify.com/",
+        publicPortalUrl = "https://www.ndopify.com/",
     )
     private val mandate = MandateEntity(id = 1L, tenantId = 1L, customerId = 10L)
     private val customer = CustomerEntity(
@@ -76,10 +78,14 @@ class MandateConfirmationMailetTest {
                 "tenant_logo_url" to "https://cdn.ndopify.com/logo.png",
                 "tenant_name" to "Ndopify",
                 "recipient_name" to "Ray Sponsible",
-                "confirm_url" to "https://partner.ndopify.com/confirm-mandate?token=raw-token",
+                "confirm_url" to "https://www.ndopify.com/confirm-mandate?token=raw-token",
                 "ttl_hours" to 72,
             ),
             context.firstValue,
+        )
+        assertFalse(
+            (context.firstValue["confirm_url"] as String).contains("partner.ndopify.com"),
+            "the link never points to Partner Central",
         )
 
         val email = argumentCaptor<Email>()
@@ -92,8 +98,8 @@ class MandateConfirmationMailetTest {
     }
 
     @Test
-    fun `a tenant without partnerCentralUrl sends nothing and logs neither token nor address`() {
-        doReturn(tenant.copy(partnerCentralUrl = " ")).whenever(tenantService).findById(1L)
+    fun `a tenant without publicPortalUrl sends nothing and logs neither token nor address`() {
+        doReturn(tenant.copy(publicPortalUrl = " ")).whenever(tenantService).findById(1L)
         val logger = LoggerFactory.getLogger(MandateConfirmationMailet::class.java) as Logger
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
@@ -107,5 +113,6 @@ class MandateConfirmationMailetTest {
         assertTrue(appender.list.none { it.formattedMessage.contains("raw-token") })
         assertTrue(appender.list.none { it.formattedMessage.contains("ray.sponsible@gmail.com") })
         assertTrue(appender.list.any { it.formattedMessage.contains("tenant_id") })
+        assertTrue(appender.list.any { it.formattedMessage.contains("publicPortalUrl") })
     }
 }

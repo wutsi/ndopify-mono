@@ -1,7 +1,7 @@
 -- Tenant 1 hosts the public wizards and their confirmation page; tenant 2 proves the link's tenant isolation.
-INSERT INTO T_TENANT(id, name, domain_name, locales, country_code, partner_central_url) VALUES
-    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM', 'https://partner.ndopify.com'),
-    (2, 'Other', 'other.localhost', 'fr-CM, en-CM', 'CM', 'https://partner.other.test');
+INSERT INTO T_TENANT(id, name, domain_name, locales, country_code, partner_central_url, public_portal_url) VALUES
+    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM', 'https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com', 'https://ndopify-web-test-97e7bcf0539c.herokuapp.com'),
+    (2, 'Other', 'other.localhost', 'fr-CM, en-CM', 'CM', 'https://partner.other.test', 'https://web.other.test');
 
 INSERT INTO T_LOCATION(id, parent_fk, type, country, name, ascii_name) VALUES
     (2370201, NULL, 'CITY', 'CM', 'Yaounde', 'Yaounde'),
