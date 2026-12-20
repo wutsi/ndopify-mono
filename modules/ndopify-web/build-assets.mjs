@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { transform } from "esbuild";
 
-const CSS = ["styles", "listing", "proposal", "visit"];
+const CSS = ["styles", "listing", "proposal", "visit", "review", "confirm-mandate"];
 const JS = ["main", "listing", "proposal", "visit"];
 const out = process.argv[2] || "target/classes";
 

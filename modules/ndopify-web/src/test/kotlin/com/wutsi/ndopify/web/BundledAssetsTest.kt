@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.web
 
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -14,10 +16,14 @@ class BundledAssetsTest {
         assertTrue(css.contains(".site-header")) // styles.css, first
         assertTrue(css.contains(".audit-note")) // listing.css
         assertTrue(css.contains(".agent-card")) // proposal.css
-        assertTrue(css.contains(".visit-address")) // visit.css, last
+        assertTrue(css.contains(".visit-address")) // visit.css
+        assertTrue(css.contains(".review--reference")) // review.css
+        assertTrue(css.contains(".confirm-panel")) // confirm-mandate.css, last
         assertTrue(css.indexOf(".site-header") < css.indexOf(".audit-note"))
         assertTrue(css.indexOf(".audit-note") < css.indexOf(".agent-card"))
         assertTrue(css.indexOf(".agent-card") < css.indexOf(".visit-address"))
+        assertTrue(css.indexOf(".visit-address") < css.indexOf(".review--reference"))
+        assertTrue(css.indexOf(".review--reference") < css.indexOf(".confirm-panel"))
     }
 
     @Test
@@ -108,6 +114,27 @@ class BundledAssetsTest {
         val terms = Regex("(?<![\\w.-])\\.price-card__terms\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
         assertTrue(terms.contains("margin:0 0 var(--space-xl)"), "the price card terms keeps the answer spacing: $terms")
         assertTrue(css.contains(".visit-state .check-list .icon{color:var(--color-text-info)}"))
+    }
+
+    @Test
+    fun `AC6 - the confirmation page styles are bundled on the shared tokens`() {
+        val css = resource("public/assets/dist/app.min.css").replace(" ", "")
+        assertTrue(css.contains(".confirm{max-width:42rem"))
+        assertTrue(css.contains(".confirm-panel"))
+        assertTrue(css.contains(".review--reference"))
+        assertTrue(css.contains(".confirm-actions{display:flex;flex-direction:column-reverse"))
+        assertTrue(css.contains("@media(min-width:640px){.confirm-actions{flex-direction:row"))
+        assertTrue(css.contains(".confirmation__mark"))
+        assertTrue(css.contains(".alert--warning{background:var(--color-bg-warning)"))
+        assertTrue(css.contains(".alert--error{background:var(--color-bg-error)"))
+        val hex = Regex("#[0-9a-fA-F]{3,8}\\b")
+        listOf(
+            Path.of("src/main/assets/css/confirm-mandate.css"),
+            Path.of("src/main/assets/css/review.css"),
+        ).forEach { file ->
+            val text = Files.readString(file)
+            assertFalse(hex.containsMatchIn(text), "no raw hex in $file: ${hex.find(text)?.value}")
+        }
     }
 
     private fun resource(path: String): String =

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(
+    'Confirmation de votre demande — Ndopify',
+    'Votre adresse e-mail est confirmée : votre demande part aux agents Ndopify.',
+    null,
+    null,
+    null,
+    null,
+    'noindex, nofollow',
+    'no-referrer',
+    false,
+    true,
+    null)}"></head>
+<!--/*
+  Confirmation page (story #759): the public page a mandate's confirmation e-mail opens, moved from Partner Central
+  to ndopify-web (GET/POST /confirm-mandate, public, no sign-in, no site navigation: the link is a personal e-mail
+  link and the logo leads home).
+
+  Normal path: a browser navigation (GET with Sec-Fetch-Mode: navigate, no prefetch/prerender purpose) consumes the
+  token server-side and redirects 303 to the token-free /confirm-mandate?done=1, which renders "success". Fallback:
+  a HEAD, a headerless client or a prefetch/prerender gets "ready" — the recap and the real form posting the token to
+  POST /confirm-mandate — and does not consume the token.
+
+  Six states: success (confirmed, request sent to the agents), ready (prefetch/headerless fallback: recap and
+  confirm button, token untouched), expired (the window passed, nothing was sent), already-confirmed (the link was
+  used once: same layout as success), invalid (the link is malformed or incomplete, nothing was sent), unavailable
+  (the confirmation failed; no claim about whether the request was sent; "Réessayer" points back to
+  /confirm-mandate?token=<token>, or home without a token).
+
+  "Refaire ma demande" (expired, invalid) points to Partner Central's public wizards: /find-property for a search
+  or unknown mandate type, /offer-property for a listing, omitted without a partnerCentralUrl. "Retour à l'accueil"
+  leads to the public portal's home (/).
+*/-->
+<body data-page="confirm-mandate">
+<th:block th:replace="~{fragments/site-header :: header(null, null, true, false)}"></th:block>
+
+<th:block th:replace="~{fragments/icon-sprite :: sprite}"></th:block>
+
+<main id="main">
+    <div class="container">
+        <div class="confirm">
+            <h1>Confirmation de votre demande</h1>
+
+            <!--/* ===== READY: prefetch / HEAD / headerless fallback. The token is NOT consumed: the recap and the
+                 real form posting it to POST /confirm-mandate. ===== */-->
+            <section aria-labelledby="ready-title" class="confirm-state confirm-panel" data-confirm-state="ready"
+                     th:if="${state == 'ready'}" tabindex="-1">
+                <h2 id="ready-title">Votre demande est enregistrée</h2>
+                <p>Elle sera envoyée aux agents de votre secteur dès que vous aurez confirmé votre adresse e-mail.</p>
+
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Demande</dt>
+                        <dd class="review__value" th:text="${requestLabel}">Recherche d'un logement à louer · Bonapriso, Douala</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term" th:text="${amountTerm}">Budget</dt>
+                        <dd class="review__value" th:text="${amount}">Jusqu'à 250K FCFA / mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Votre adresse</dt>
+                        <dd class="review__value" th:text="${confirmation.maskedEmail}">ra•••@gmail.com</dd>
+                    </div>
+                </dl>
+
+                <form class="confirm-form" method="post" th:action="@{/confirm-mandate}" novalidate>
+                    <!--/* The real page posts the link's token; the prefetch/headerless fallback did not consume it. */-->
+                    <input name="token" type="hidden" th:value="${token}">
+                    <div class="confirm-actions">
+                        <button class="btn btn-primary" type="submit">Confirmer mon adresse e-mail</button>
+                    </div>
+                </form>
+
+                <p class="notice notice--info">
+                    <svg aria-hidden="true" class="icon"><use href="#i-clock"/></svg>
+                    <span>Confirmez sous <th:block th:text="${confirmation.ttlHours}">72</th:block>&nbsp;heures&nbsp;: passé ce délai, votre demande expire.</span>
+                </p>
+            </section>
+
+            <!--/* ===== SUCCESS: the address is confirmed and the request was sent. ===== */-->
+            <section aria-labelledby="success-title" class="confirmation confirm-state" data-confirm-state="success"
+                     th:if="${state == 'success'}" tabindex="-1">
+                <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                      viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                                stroke="currentColor"
+                                                                                stroke-width="1.5"/><path
+                        d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+                <h2 id="success-title">Adresse e-mail confirmée</h2>
+                <p>Votre demande a été envoyée aux agents de votre secteur. Un agent vous contacte sous 24&nbsp;heures
+                    sur WhatsApp, au numéro indiqué.</p>
+                <div class="cta-row">
+                    <a class="btn btn-primary" th:href="@{/}">Retour à l'accueil</a>
+                </div>
+            </section>
+
+            <!--/* ===== EXPIRED: the window passed, nothing was sent ===== */-->
+            <section aria-labelledby="expired-title" class="confirm-state" data-confirm-state="expired"
+                     th:if="${state == 'expired'}" tabindex="-1">
+                <div class="alert alert--warning">
+                    <svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="expired-title">Ce lien a expiré</h2>
+                        <p>Votre demande n'a pas été envoyée aux agents.</p>
+                    </div>
+                </div>
+                <p>Refaites votre demande pour recevoir un nouveau lien.</p>
+                <div class="confirm-actions">
+                    <a class="btn btn-outline" th:href="@{/}">Retour à l'accueil</a>
+                    <a class="btn btn-primary" th:if="${rebookUrl != null}" th:href="${rebookUrl}">Refaire ma demande</a>
+                </div>
+            </section>
+
+            <!--/* ===== ALREADY CONFIRMED: the link was already used; the request was sent once. Same layout as
+                 success so the two read as one screen family, only the title and body differ. ===== */-->
+            <section aria-labelledby="already-confirmed-title" class="confirmation confirm-state"
+                     data-confirm-state="already-confirmed" th:if="${state == 'already-confirmed'}" tabindex="-1">
+                <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                      viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                                stroke="currentColor"
+                                                                                stroke-width="1.5"/><path
+                        d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+                <h2 id="already-confirmed-title">Adresse e-mail déjà confirmée</h2>
+                <p>Votre demande a bien été transmise aux agents de votre secteur.</p>
+                <div class="cta-row">
+                    <a class="btn btn-primary" th:href="@{/}">Retour à l'accueil</a>
+                </div>
+            </section>
+
+            <!--/* ===== INVALID: the link is malformed or incomplete; nothing was sent ===== */-->
+            <section aria-labelledby="invalid-title" class="confirm-state" data-confirm-state="invalid"
+                     th:if="${state == 'invalid'}" tabindex="-1">
+                <div class="alert alert--warning">
+                    <svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="invalid-title">Ce lien n'est pas valide</h2>
+                        <p>Votre demande n'a pas été envoyée aux agents.</p>
+                    </div>
+                </div>
+                <p>Refaites votre demande pour recevoir un nouveau lien.</p>
+                <div class="confirm-actions">
+                    <a class="btn btn-outline" th:href="@{/}">Retour à l'accueil</a>
+                    <a class="btn btn-primary" th:if="${rebookUrl != null}" th:href="${rebookUrl}">Refaire ma demande</a>
+                </div>
+            </section>
+
+            <!--/* ===== UNAVAILABLE: the read or the confirmation failed; no claim about whether the request was sent ===== */-->
+            <section aria-labelledby="unavailable-title" class="confirm-state" data-confirm-state="unavailable"
+                     th:if="${state == 'unavailable'}" tabindex="-1">
+                <div class="alert alert--error" role="alert">
+                    <svg aria-hidden="true" class="icon"><use href="#i-close"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="unavailable-title">Confirmation indisponible</h2>
+                        <p>La confirmation n'a pas abouti. Réessayez dans quelques minutes.</p>
+                    </div>
+                </div>
+                <div class="confirm-actions">
+                    <a class="btn btn-outline" th:href="@{/}">Retour à l'accueil</a>
+                    <a class="btn btn-primary" th:href="${token != null} ? @{/confirm-mandate(token=${token})} : @{/}">Réessayer</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

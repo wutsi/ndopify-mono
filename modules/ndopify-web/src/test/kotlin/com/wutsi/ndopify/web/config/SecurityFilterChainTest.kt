@@ -63,6 +63,20 @@ class SecurityFilterChainTest {
     }
 
     @Test
+    fun `AC2 - the confirmation page is open to anonymous GET and POST`() {
+        doReturn(TENANT.copy(partnerCentralUrl = "https://partner.ndopify.cm", publicPortalUrl = "https://www.ndopify.cm"))
+            .whenever(tenantContext).getTenant()
+
+        val getResponse = mvc().perform(get("/confirm-mandate")).andReturn().response
+        assertEquals(200, getResponse.status)
+        assertTrue(getResponse.contentAsString.contains("Ce lien n'est pas valide"))
+
+        val postResponse = mvc().perform(post("/confirm-mandate")).andReturn().response
+        assertEquals(200, postResponse.status)
+        assertTrue(postResponse.contentAsString.contains("Ce lien n'est pas valide"))
+    }
+
+    @Test
     fun `the other actuator endpoints are denied`() {
         val response = mvc().perform(get("/actuator/beans")).andReturn().response
 
