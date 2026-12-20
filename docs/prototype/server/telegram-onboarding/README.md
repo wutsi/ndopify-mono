@@ -680,13 +680,3 @@ and no fixed width exceeds 14.5 rem.
     `recap-whatsapp-no-prefix`; an invalid answer during the owner edit reuses `owner-whatsapp-invalid`'s refusal on
     `recap-edit-owner-whatsapp`. State captions, index labels, `index.html`, CSS and JS are unchanged; the recap
     keeps showing the stored number in international format.
-    example for the tenant's country (`+237 6 71 23 45 67` for CM, `+221 70 123 45 67` for SN, omitted when the
-    country has no mobile example); the Senegalese and no-example variants are synthetic placeholders (previous
-    answer e-mails `aida.diop@exemple.test`, `mariam.issa@exemple.test`; SN invalid sample `70 12`; the
-    no-example country is not named in the UI, only the omitted-example copy); the owner edit path walks the four
-    owner prompts as the server slice does (*Modifier* → *Propriétaire* → *Prénom* → *Nom* → *E-mail* → *Numéro
-    WhatsApp*), with the server's existing generic confirmation *Réponse mise à jour.* and sample `6 90 00 00 43`;
-    `recap-modify-sale`'s *Propriétaire* stays a static pill (the owner prompts are shared with the rental edit
-    walk and the sale recaps already show *Numéro WhatsApp : +237 6 90 00 01 17* in international format);
-    `recap-whatsapp-no-prefix` shows *Photos : Aucune* because its sample path skips the photo prompt; and the
-    new state captions and index labels listed under *Copy*.
