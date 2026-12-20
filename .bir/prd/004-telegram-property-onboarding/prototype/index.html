@@ -51,7 +51,9 @@
             échantillons synthétiques du comportement lié au pays du tenant pour le numéro WhatsApp du propriétaire.</p>
           <p>La conversation n'utilise que les primitives du canal : texte, boutons (pastilles du design system),
             liens et images. Le cadre du téléphone, les bulles et le composeur représentent Telegram ; le reste de
-            la page réutilise les composants Ndopify. À vérifier à 390, 768 et 1440 px.</p>
+            la page réutilise les composants Ndopify. Les questions sont en gras ; quand l'agent répond par un
+            bouton, la question du bot affiche la réponse choisie (<code>Réponse : …</code>) et son clavier est
+            retiré ; une réponse tapée reste la bulle de l'agent. À vérifier à 390, 768 et 1440 px.</p>
         </div>
       </div>
 
@@ -148,7 +150,7 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — récapitulatif, confirmation et sortie</h2>
-          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em> et le numéro WhatsApp sans indicatif affiché en format international), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du propriétaire (prénom, nom, e-mail, numéro WhatsApp — relu dans le pays du tenant puis récapitulatif en format international), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
+          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em> et le numéro WhatsApp sans indicatif affiché en format international), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du propriétaire (prénom, nom, e-mail, numéro WhatsApp — relu dans le pays du tenant puis récapitulatif en format international), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour, ancienne réponse conservée à côté de la nouvelle), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible. Les questions sont en gras et une réponse choisie par bouton s'affiche sous la question (<code>Réponse : …</code>), sans clavier.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
           <li><a href="onboarding.html?state=recap-five-plus">Récapitulatif — Pièces 5 et +</a> <code>recap-five-plus</code></li>
@@ -173,6 +175,7 @@
           <li><a href="onboarding.html?state=recap-to-location-recap">Vente → Location — récapitulatif mis à jour</a> <code>recap-to-location-recap</code></li>
           <li><a href="onboarding.html?state=recap-to-sale">Location → Vente — prix de vente demandé</a> <code>recap-to-sale</code></li>
           <li><a href="onboarding.html?state=recap-to-sale-recap">Location → Vente — récapitulatif mis à jour</a> <code>recap-to-sale-recap</code></li>
+          <li><a href="onboarding.html?state=recap-edit-answer-kept">Modifier — l'ancienne réponse reste, la nouvelle est enregistrée</a> <code>recap-edit-answer-kept</code></li>
           <li><a href="onboarding.html?state=confirm-failed">Confirmation échouée</a> <code>confirm-failed</code></li>
           <li><a href="onboarding.html?state=handoff">Confirmation et relais — Location</a> <code>handoff</code></li>
           <li><a href="onboarding.html?state=handoff-sale">Confirmation et relais — Vente</a> <code>handoff-sale</code></li>
