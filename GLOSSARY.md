@@ -203,7 +203,7 @@ _Avoid_: rental contract, lease
 A Contract party's electronic signature, with its evidence (consent, terms, time, address).
 _Avoid_: approval, acceptance, e-sign
 
-**KYC** · *CTC (Connait ton Client)*:
+**KYC** · *CTC (Connais ton client)*:
 Verifying an Agent's identity from an identity document and their mobile-money account. Customers are not
 identity-verified.
 _Avoid_: onboarding, background check, certification
