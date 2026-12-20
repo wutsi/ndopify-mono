@@ -30,7 +30,7 @@ import java.time.LocalDate
  * REJECTED, EXPIRED (not answered in time: no answer anymore, the agent may propose it again; any other status, which
  * ndopify-server doesn't show the customer, → UNAVAILABLE).
  *
- * "Pourquoi ce logement ?" only says what is true and was searched: one line per criterion fully met (score 1.0) that
+ * "Pourquoi ce bien ?" only says what is true and was searched: one line per criterion fully met (score 1.0) that
  * the mandate sets (the neighbourhood when the listing is inside a searched one, `distanceKm == 0`), and the searched
  * amenities, matched or missing. A rental's lease term (#446) is listed, after the availability, only when the
  * listing's own term ([Listing.leaseTerm], not its mandate's) is the one searched: it never says something false.
@@ -45,8 +45,8 @@ import java.time.LocalDate
  * customer accepted it, since the visit is still alive; it never offers the form then. The `visit` flash (`requested`,
  * `invalid-slot`, `conflict`, set by the request's redirect) follows the same rule as the answer's.
  *
- * The mandate's `listingType` picks the wording: a SALE search speaks of a *bien* and of the purchase (*avant votre
- * achat*), a RENTAL search keeps the *logement* and the moving-in (*avant votre emménagement*).
+ * The mandate's `listingType` picks the moving-in wording: a SALE search speaks of the purchase (*avant votre
+ * achat*), a RENTAL search of the moving-in (*avant votre emménagement*); both speak of a *bien*.
  *
  * A building sold as a whole reads its unités and its étages instead of its rooms, its furniture and its amenities:
  * the fit lines give what it states, its search summary is *immeuble de 12 unités sur 3 étages*, and it lists no
@@ -130,9 +130,8 @@ object MatchPages {
             id = match.id,
             state = state,
             sale = sale,
-            title = ("$firstName vous propose " + (if (sale) "ce bien" else "ce logement"))
-                .replaceFirstChar { it.uppercase() },
-            searchSummary = searchSummary(mandate, locations, tenant, formatter, sale),
+            title = "$firstName vous propose ce bien".replaceFirstChar { it.uppercase() },
+            searchSummary = searchSummary(mandate, locations, tenant, formatter),
             agentFirstName = firstName,
             agentName = fullName.replaceFirstChar { it.uppercase() },
             agentInitials = listOf(agent.party.firstName, agent.party.lastName)
@@ -151,9 +150,9 @@ object MatchPages {
             flash = when {
                 confirmation != null -> null
                 answer == "accepted" && state == AnswerState.ACCEPTED ->
-                    "C'est noté : " + (if (sale) "ce bien" else "ce logement") + " vous intéresse, votre agent est prévenu."
+                    "C'est noté : ce bien vous intéresse, votre agent est prévenu."
                 answer == "rejected" && state == AnswerState.REJECTED ->
-                    "C'est noté : vous avez écarté " + (if (sale) "ce bien" else "ce logement") + ", votre agent est prévenu."
+                    "C'est noté : vous avez refusé ce bien, votre agent est prévenu."
                 else -> null
             },
             confirmation = confirmation,
@@ -212,9 +211,8 @@ object MatchPages {
         locations: List<Location>,
         tenant: Tenant,
         formatter: TenantFormatter,
-        sale: Boolean,
     ): String {
-        val type = ListingPages.PROPERTY_TYPE_LABELS[mandate.propertyType]?.lowercase() ?: if (sale) "bien" else "logement"
+        val type = ListingPages.PROPERTY_TYPE_LABELS[mandate.propertyType]?.lowercase() ?: "bien"
         val places = mandate.neighborhoodIds.mapNotNull { id -> locations.find { it.id == id }?.name }
             .ifEmpty { listOfNotNull(locations.find { it.id == mandate.cityId }?.name) }
         val description = if (buildingSale(mandate)) {

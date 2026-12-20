@@ -14,9 +14,9 @@ enum class AnswerState { PENDING, ACCEPTED, REJECTED, EXPIRED, UNAVAILABLE }
 data class MatchPage(
     val id: Long,
     val state: AnswerState,
-    /** True for a SALE search, whose proposal speaks of a *bien* and a purchase, never of a *logement*. */
+    /** True for a SALE search: the proposal uses the purchase wording, never the rental's. */
     val sale: Boolean,
-    /** "Serge vous propose ce logement". */
+    /** "Serge vous propose ce bien". */
     val title: String,
     /** "Pour votre recherche : appartement 3 chambres à Bonapriso, jusqu'à 250K FCFA / mois." */
     val searchSummary: String,
@@ -28,7 +28,7 @@ data class MatchPage(
     val agentPhotoUrl: String?,
     /** `https://wa.me/<digits>`, null without a WhatsApp number. */
     val agentWhatsappUrl: String?,
-    /** "Pourquoi ce logement ?". */
+    /** "Pourquoi ce bien ?". */
     val reasons: List<FitReason>,
     /** "Vos critères": the amenities the customer searched for, each matched or missing. */
     val criteria: List<AmenityMatch>,
@@ -51,7 +51,7 @@ data class MatchPage(
  */
 data class AcceptedConfirmation(val visitFee: String?, val canPlanVisit: Boolean)
 
-/** A line of "Pourquoi ce logement ?". */
+/** A line of "Pourquoi ce bien ?". */
 data class FitReason(val text: String)
 
 /** A searched amenity and whether the listing has it: "Vos critères". */
