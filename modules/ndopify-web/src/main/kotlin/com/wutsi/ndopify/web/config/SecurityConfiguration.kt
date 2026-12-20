@@ -48,6 +48,9 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/visits/*").permitAll()
                     .requestMatchers(HttpMethod.POST, "/visits/*/cancel").permitAll()
                     .requestMatchers(HttpMethod.POST, "/visits/*/feedback").permitAll()
+                    // A mandate's e-mail confirmation (ConfirmMandateController): the page, and the ready fallback's form
+                    .requestMatchers(HttpMethod.GET, "/confirm-mandate").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/confirm-mandate").permitAll()
                     // The signed-in customer's sign-out (LogoutController), a POST only: another site can't link to it
                     .requestMatchers(HttpMethod.POST, "/logout").permitAll()
                     .requestMatchers("/assets/**").permitAll()
