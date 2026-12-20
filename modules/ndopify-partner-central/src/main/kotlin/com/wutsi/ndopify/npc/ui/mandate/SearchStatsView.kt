@@ -9,7 +9,7 @@ import com.wutsi.ndopify.npc.ui.match.MatchRules
  * the mandate, with a zero segment left out; [label] is null when nothing is left to show, as the search's line then
  * renders not at all. Both the home card and the mandate page build it from ndopify-server's stats read model
  * (`GET /v1/mandates/stats`): a stayed match and its ended offer are counted. See
- * `docs/superpowers/specs/2026-11-05-search-mandate-stats-design.md`.
+ * `.bir/specs/2026-11-05-search-mandate-stats-design.md`.
  */
 data class SearchStatsView(
     val mandateId: Long,

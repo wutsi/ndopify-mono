@@ -1,5 +1,5 @@
 /* PRD-001, story #514 — the mandate's Offres thread, the accepted match's offer fragment and the offer form's document rows.
-   Ported from the approved prototype (docs/prd/001-offer-process/prototype/assets/css/app.css): the same tokens, no
+   Ported from the approved prototype (.bir/prd/001-offer-process/prototype/assets/css/app.css): the same tokens, no
    new colour, size, radius or spacing value. The match cards, the empty state and the alerts reuse the shipped
    components (.card, .match__facts, .section-empty, .alert, .status-tag, .btn). */
 

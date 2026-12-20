@@ -53,9 +53,8 @@ Conventions in every domain:
 
 ### Signing and answering is the party's own act
 
-- A contract is signed only by its party, from the e-signature portal (`e-signature` JWT whose party is the contract
-  party's); an offer is answered only by the mandate's customer; a match is accepted / rejected only by the mandate's
-  customer — no admin bypass, nobody acts on another's behalf; never add one.
+- A contract is signed only as the root's *Contract signing* says; likewise an offer is answered and a match accepted or
+  rejected only by the mandate's customer — no admin bypass, nobody acts on another's behalf; never add one.
 - Signature evidence (`signatureHash`, salt, IP, user agent) is stored only, never in a DTO nor a log; each signature
   has a random salt because its hash is on a public PDF / QR code.
 - What is signed is pinned by `contentHash`: a sign request must carry the hash of what the signer was shown, else 409
@@ -168,10 +167,10 @@ comes only after a valid credential.
 
 **Token signing**: `AccessTokenService` signs and verifies JWTs with HS256 (`ndopify.security.jwt.secret`, ≥ 32 bytes,
 else the server doesn't start): a dummy in `application.yml` / `application-qa.yml`, the `JWT_SECRET` env var (no
-default) in `application-test.yml` / `application-prod.yml`. A token not signed with it (`alg: none` included) is a
-401. Only ndopify-server has the secret; the web apps read claims without checking the signature and rely on this
-server checking it on each call. Changing `JWT_SECRET` signs everyone out. TTLs are per application; refresh re-issues
-up to `max-lifetime` (90d) from the session start, and a `nonRenewable` token (customer links) is never refreshed.
+default) in `application-test.yml` / `application-prod.yml`. A token not signed with it (`alg: none` included) is a 401.
+The web apps' side is the root's *Token trust*. Changing `JWT_SECRET` signs everyone out. TTLs are per application;
+refresh re-issues up to `max-lifetime` (90d) from the session start, and a `nonRenewable` token (customer links) is
+never refreshed.
 
 ## Testing Patterns
 

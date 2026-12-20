@@ -45,56 +45,26 @@ Package `com.wutsi.ndopify.web`:
 
 ## Cross-cutting rules
 
-- The public listing page and the match page share `fragments/listing-body.html` (`ListingPages`); the match page adds
-  the visit fee to the conditions note. A SOLD or RENTED listing keeps its public page, marked *Vendu* / *Loué*,
-  showing its last published price — never a closing price — with its conditions left out and no call to action, and
-  it never shows *Sous offre*. While `page.underOffer` a live listing says *Sous offre* beside the price, keeping its
-  visit action. The conditions note says *Les visites sont organisées par votre agent.* (never the Pass Visite
-  promise); the match page replaces it with the fee.
-- "Contacter l'agent" opens the `#visit` popup: `ListingInterestForm` posts the visitor's contact, moving period and
-  the `website` honeypot to `POST /listings/{id}/interest` (`ListingInterestRules` validates them in French), and
-  `NdMandateClient.create` creates a SEARCH mandate seeded from the listing (`originListingId`). When the visitor's
-  e-mail already has a SEARCH of that city and type, ndopify-server records the interest on it — an ACCEPTED match
-  when the request carries that customer's own `public-portal` token, a PROPOSED one otherwise (the confirmation is
-  the same either way). A success redirects to `{url}?interest=done#visit` while the submitted address waits for its
-  e-mail confirmation and to `{url}?interest=sent#visit` when the mandate went to an agent directly; a filled honeypot
-  and a 409 `MANDATE_RATE_LIMITED` still show the waiting screen (`?interest=done#visit`). No slot picker: the visit
-  is organised with the agent.
-- A match link's `?token=` always goes into the cookie, replacing a live session's (the newest link wins: a stale
-  cookie from an earlier link sent customers to `not-yours`; login CSRF is the accepted risk, the link being the
-  customer's credential), and is stripped from the address. Signed out or a 401 → `match-link.html` with
-  `reason = expired`, a 403 → `not-yours`, a 404 → the app's 404 (an agent that's gone → "votre agent"), a `token`
-  that isn't JWT-shaped → `expired`, never set as a cookie and the existing cookie kept. Signed in → `match.html`, the
-  `MatchPage` built from the match, its mandate, its agent and its listing
-  (the body is `ListingPages`'s, never `agentRemarks`). "Pourquoi ce logement ?" lists the criteria fully met (a
-  rental's lease term last, only when the listing's own term is the searched one) and the missing amenities; a
-  building sale words its unités and étages instead and summarizes the search. One answer block per `AnswerState`:
-  PENDING → accept / reject; ACCEPTED / REJECTED → the answer, no form (answers are final); EXPIRED → the listing,
-  "Cette proposition a expiré", no form, the agent's contact;
-  UNAVAILABLE → no listing, no form, the agent's WhatsApp. An accept redirects to
-  `/match/{id}?answer=accepted#accepted` (the confirmation popup replaces the flash, see `MatchPages`), a reject to
-  `?answer=rejected` (the flash, shown only in that state); a second answer (409 `MATCH_NOT_PROPOSED`) to
-  `/match/{id}`. Once ACCEPTED, the open visit (REQUESTED / CONFIRMED / CHECKED_IN) with its slot and "Voir ma visite"
-  (`/visits/{id}`); without
-  one and with the mandate APPROVED, "Demander une visite": ON_SITE or VIDEO, one of `VisitSlots`'s next 7 days and
-  times, an optional note, and a contact line from `NdCustomerClient` (video only with a WhatsApp number) →
-  `POST /match/{id}/visit`, then `?visit=requested|invalid-slot|conflict`. An ACCEPTED match whose listing went away
-  still shows its open visit; with no form and no open visit it only gives the agent's contact. The contract's
-  per-visit fee is stated in the conditions note and, once ACCEPTED with no open visit, in the price card's hint and
-  the popup.
-- A visit link's `?token=` takes the match link's handling, in `visit-link.html`. Signed in → `visit.html`, the
-  `VisitPage` built from the visit: the listing (linked to `/match/{id}`), the agent, the customer's contact when
-  readable, and one block for its status
-  (REQUESTED, CONFIRMED, CHECKED_IN, COMPLETED, CANCELLED, EXPIRED, NO_SHOW). The customer's check-in code shows only
-  on a CONFIRMED visit; the exact address and map never do, only the city, neighbourhood and landmark; a changed slot
-  is called out on a CONFIRMED visit. The visit fee is stated only while REQUESTED, CONFIRMED or CHECKED_IN, never
-  once ended. "Annuler ma demande" / "Annuler la visite" posts `POST /visits/{id}/cancel` while REQUESTED or CONFIRMED,
-  before check-in, and `?cancel=done|conflict` drives the flash. COMPLETED is the feedback: interest yes / no, the six
-  reasons (CSS `:has`, no JS, never required, a missing one is `OTHER`) and an optional comment unless `interest` is
-  already set — then thanks, never the form again. `POST /visits/{id}/feedback` redirects to `/visits/{id}`, a 409
-  too; a missing or unknown interest goes to `?feedback=invalid` without calling the server. No check-in UI. A
-  listing, agent or customer that ndopify-server no longer serves is not an error: its card is omitted, a gone
-  agent's card says "votre agent", and a gone customer just hides their contact.
+Each page's states, redirects and flashes are in its controller's and `*Pages`' KDoc and tests; these are the rules
+they must keep.
+
+- **What a page may show**: the listing, match and visit pages build the listing from `ListingPages` only, so never its
+  `agentRemarks`. A visit page never shows the exact address or map (city, neighbourhood and landmark only), the
+  customer's check-in code only on a CONFIRMED visit, and the visit fee only while the visit is open (never once ended).
+  A SOLD or RENTED listing keeps its page, marked *Vendu* / *Loué*, at its last published price — never a closing price,
+  never *Sous offre* — with no call to action. No page promises the Pass Visite: visits are organised by the agent.
+- **The interest form never tells a visitor more than its outcome**: a filled `website` honeypot and a 409
+  `MANDATE_RATE_LIMITED` show the same waiting screen as a success, and an e-mail that already has a SEARCH gets the
+  same confirmation as a new one. `ListingInterestRules` is the validation (French messages).
+- **Link tokens**: a match or visit link's `?token=` always replaces the cookie (the newest link wins; login CSRF is
+  the accepted risk, the link being the customer's credential) and is stripped from the address; a value that isn't
+  JWT-shaped is never set as a cookie and keeps the existing one. Signed out or a 401 is the link's *expired* page, a
+  403 *not-yours*, a 404 the app's 404.
+- **Answers are final**: a match answered (ACCEPTED / REJECTED) or a visit's feedback given never shows its form again;
+  a second answer's 409 just reloads the page. Visit feedback is never required (a missing reason is `OTHER`) and
+  works without JavaScript. There is no check-in UI.
+- **A gone object is not an error**: a listing, agent or customer that ndopify-server no longer serves leaves its card
+  out (a gone agent is "votre agent"); the rest of the page renders.
 
 ## Assets and PWA
 

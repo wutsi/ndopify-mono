@@ -3,8 +3,9 @@
 Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page and the offer page, a Spring Boot
 + Thymeleaf BFF with no database that talks to `ndopify-server` over REST. Its infrastructure (`TenantContext`,
 `TenantFormatter`, REST interceptors, `NdTenantClient`, access-token and JWT classes) comes from `ndopify-web-core`;
-it depends on `ndopify-dto` and `ndopify-web-core` only, never on partner-central. The build and assets are Partner
-Central's *Assets*.
+it depends on `ndopify-dto` and `ndopify-web-core` only, never on partner-central. It has no asset build (no
+`frontend-maven-plugin`, no `src/main/assets/`): `public/assets/js/esignature.js` and `public/assets/css/esignature.css`
+are served as written.
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
 > enforces (`DOC-3`). Budget: 16,000 B (`DOC-7`).
@@ -46,13 +47,9 @@ A change to what the sign, offer or verify pages may show needs a template test 
 - `SecurityConfiguration` permits only `/assets/**`, `/sign/**`, `/offers/**`, `/verify/**`, `/actuator/health` and
   `/error`; every other path is denied (nothing else is served). The 403 / 404 pages (`templates/error/`) show the
   logo only, no account menu. `TenantAdvice` is restricted to `ui/`: the health probe must answer without a lookup.
-- `NdContractClient` gets, searches (incl. `contract-party-id`), signs and reads a signature; `NdOfferClient` has
-  `getByLink` (null on a 404), `sign`, `refuse`, `approve`, `refuseByOwner` and `getSignature` (null only on 404
-  `OFFER_SIGNATURE_NOT_FOUND`); `NdListingClient` / `NdLocationClient` feed the offer page's property line.
-  `ContractContentClient` downloads the contract's `contentUrl`: HTML only, sanitized with Jsoup `Safelist.relaxed()`
-  (the page renders it with `th:utext`), null on any failure (the page then can't sign), through the plain
-  `contentRestClient` bean (`RestClient.create()`, not the Spring builder) so the `Authorization` / `X-Tenant-ID`
-  interceptors never reach a storage URL.
+- `ContractContentClient` downloads the contract's `contentUrl` (HTML only; null on any failure, and the page then
+  can't sign) through the plain `contentRestClient` bean (`RestClient.create()`, not the Spring builder), so the
+  `Authorization` / `X-Tenant-ID` interceptors never reach a storage URL.
 - Signed out, a page shows nothing of the contract or the offer: the intro asks for the e-mail the link went to,
   `POST /otp` records a `PendingSignIn` in the session, and `?step=code` shows only while that pending sign-in is for
   **this** link. The e-mail is read from the session, never the form; both pages share `SignInSteps`, keyed per link

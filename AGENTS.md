@@ -34,7 +34,8 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
 - `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`).
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
   coverage badge, deploy on `main`); `_pr.yml` / `_main.yml` build everything when the root POM or settings change;
-  `.github/badges/` holds the JaCoCo badges.
+  `.github/badges/` holds the JaCoCo badges; `agent-docs-pr.yml` runs `.github/scripts/check-agent-docs.sh` (each
+  `AGENTS.md` within its stated byte budget, `MEMORY.md` within 100 lessons).
 - `.bir/` (gitignored) — bir's records, on the orphan `bir` branch only, never on `main`: PRDs and their index
   (`.bir/prd/<NNN>-<slug>/`: `README.md`, `prototype/`, `images/`, `plans/`), plans (`.bir/plans/`: a story with no PRD
   files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), specs (`.bir/specs/`), sprints and demos; only
@@ -133,13 +134,14 @@ built from source, so a library change ships with its consumers. Shared web code
   without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
-- **Memory**: `MEMORY.md` holds lessons that recur, are true of this repository for every agent, and have no other
-  home — never a module fact (its `AGENTS.md`), a general principle (a rule ID), a one-off (its plan or review) or
-  anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>. (#<source>)`,
-  100 max; two lanes appending conflict — keep both, never rebase one away. The review fixer (the analyst for a plan
-  defect, never the deployer) writes and commits it; the human prunes at `Done`. It ranks **below** this file,
-  the module `AGENTS.md`s and the rule sets; an entry that contradicts them is deleted, and none exists without a
-  source.
+- **Memory**: read `MEMORY.md` before acting — bir's agents neither read nor write it (out of its process since 0.3.0),
+  so this rule is the only thing that makes them. It holds lessons that recur, are true of this repository for every
+  agent, and have no other home — never a module fact (its `AGENTS.md`), a general principle (a rule ID), a one-off (its
+  plan or review) or anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>.
+  (#<source>)`, 100 max; two lanes appending conflict — the developer keeps both, never rebases one away (it is outside
+  the deployer's conflict allowlist). The review fixer (the analyst for a plan defect) writes and commits it; the human
+  prunes at `Done`. It ranks **below** this file, the module `AGENTS.md`s and the rule sets; an entry that contradicts
+  them is deleted, and none exists without a source.
 
 ## Testing Conventions
 

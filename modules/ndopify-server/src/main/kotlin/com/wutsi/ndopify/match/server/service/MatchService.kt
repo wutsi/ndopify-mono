@@ -42,7 +42,7 @@ import java.util.Date
 
 /**
  * Finds, scores and stores the listings of an agent's inventory matching its SEARCH mandates. See
- * `docs/superpowers/plans/2026-10-31-search-listing-matching.md`.
+ * `.bir/plans/2026-10-31-search-listing-matching.md`.
  *
  * Only an APPROVED SEARCH mandate with an agent is matched, against the PUBLISHED listings of that agent. One row per
  * (mandate, listing): a row that isn't ACTIVE (dismissed, kept, proposed...) is never touched; an ACTIVE one is
