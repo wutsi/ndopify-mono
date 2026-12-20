@@ -1,6 +1,9 @@
--- Tenants referenced by the tenant-scoped rows below: tenant 1 keeps the default TTL, tenant 2 configures 24 hours
+-- Tenants referenced by the tenant-scoped rows below: tenant 1 omits the TTL so the V49_0 column default applies,
+-- tenant 2 configures 24 hours
+INSERT INTO T_TENANT(id, name, domain_name, locales, country_code) VALUES
+    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM');
+
 INSERT INTO T_TENANT(id, name, domain_name, locales, country_code, onboarding_draft_ttl_hours) VALUES
-    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM', 48),
     (2, 'Other', 'other.localhost', 'fr-CM, en-CM', 'CM', 24);
 
 INSERT INTO T_LOCATION(id, parent_fk, type, country, name, ascii_name) VALUES
