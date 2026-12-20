@@ -17,7 +17,7 @@ class AssignmentEndpointsTest : DemoTest() {
     private fun pending(agentId: Long) = "/v1/assignments?agent-id=$agentId&status=PENDING"
 
     @Test
-    fun `AC2 - the busy agent's pending offer`() {
+    fun `AC2 - the busy agent's pending assignment`() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val offers = get(pending(1003), token, SearchAssignmentResponse::class.java).body!!.assignments
@@ -100,7 +100,7 @@ class AssignmentEndpointsTest : DemoTest() {
     }
 
     @Test
-    fun `AC7 - the empty personas still have no offer`() {
+    fun `AC7 - the empty personas still have no assignment`() {
         mapOf(Personas.NEW_AGENT to 1001L, Personas.REJECTED_AGENT to 1002L).forEach { (persona, id) ->
             val token = signIn(persona)
             assertEquals(SearchAssignmentResponse(), get(pending(id), token, SearchAssignmentResponse::class.java).body)

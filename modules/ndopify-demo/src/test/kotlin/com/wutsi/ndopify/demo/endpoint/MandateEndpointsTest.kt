@@ -59,7 +59,7 @@ class MandateEndpointsTest : DemoTest() {
     }
 
     @Test
-    fun `AC2 - the offered mandate`() {
+    fun `AC2 - the mandate with a pending assignment`() {
         val token = signIn(Personas.BUSY_AGENT)
 
         // NdMandateClient.offered

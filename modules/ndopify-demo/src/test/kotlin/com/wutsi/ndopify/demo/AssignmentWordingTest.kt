@@ -40,4 +40,27 @@ class AssignmentWordingTest {
             ),
         )
     }
+
+    @Test
+    fun `AC4 - demo test names use Assignment, not offer, for a mandate's dispatch`() {
+        assertWording(
+            listOf(
+                // modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/AssignmentEndpointsTest.kt
+                Wording("modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/AssignmentEndpointsTest.kt", "fun `AC2 - the busy agent's pending offer`()", "fun `AC2 - the busy agent's pending assignment`()"),
+                Wording("modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/AssignmentEndpointsTest.kt", "fun `AC7 - the empty personas still have no offer`()", "fun `AC7 - the empty personas still have no assignment`()"),
+
+                // modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/CustomerEndpointsTest.kt
+                Wording("modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/CustomerEndpointsTest.kt", "fun `AC7 - the offered mandate's customer is not the busy agent's to read`()", "fun `AC7 - the customer of a mandate with a pending assignment is not the busy agent's to read`()"),
+
+                // modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/MandateEndpointsTest.kt
+                Wording("modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/MandateEndpointsTest.kt", "fun `AC2 - the offered mandate`()", "fun `AC2 - the mandate with a pending assignment`()"),
+
+                // modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/MandatePageReadsTest.kt
+                Wording("modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/endpoint/MandatePageReadsTest.kt", "fun `AC3 - the offered mandate's page answers after an accept`()", "fun `AC3 - the pending assignment's mandate page answers after an accept`()"),
+
+                // modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/world/DemoMandatesTest.kt
+                Wording("modules/ndopify-demo/src/test/kotlin/com/wutsi/ndopify/demo/world/DemoMandatesTest.kt", "fun `AC8 - the offered mandate has no agent and one pending assignment to the busy agent`()", "fun `AC8 - the mandate waiting for an agent has no agent and one pending assignment to the busy agent`()"),
+            ),
+        )
+    }
 }
