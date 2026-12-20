@@ -4,7 +4,6 @@ import com.wutsi.ndopify.onboarding.server.service.OnboardingDraftCleanupService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
@@ -30,7 +29,7 @@ class OnboardingJobs(
         forEachTenant("expire-drafts") { cleanupService.expire() }
     }
 
-    private fun forEachTenant(name: String, block: (TenantEntity) -> Int) {
+    private fun forEachTenant(name: String, block: () -> Int) {
         tenantService.search(true).forEach { tenant ->
             val tenantId = tenant.id!!
             // The scheduler thread has no request logger: install one, so the cleanup's KV fields are emitted
@@ -40,7 +39,7 @@ class OnboardingJobs(
                 TenantContext.set(tenantId)
                 logger.add("job", "OnboardingJobs.$name")
                 logger.add("tenant_id", tenantId)
-                val count = block(tenant)
+                val count = block()
                 logger.add("count", count)
                 LOGGER.info("Tenant#$tenantId - OnboardingJobs.$name() completed: $count draft(s)")
             } catch (ex: Exception) {
