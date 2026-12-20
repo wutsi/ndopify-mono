@@ -33,8 +33,7 @@ object TelegramOnboardingMapping {
         return data.removePrefix(PREFIX).takeIf { it.isNotEmpty() }
     }
 
-    fun toReply(reply: ChatReply): TelegramReply =
-        if (reply.messages.isEmpty()) TelegramReply(emptyList()) else TelegramReply(reply.messages.map(::toOutgoing))
+    fun toReply(reply: ChatReply): TelegramReply = TelegramReply(reply.messages.map(::toOutgoing))
 
     private fun toOutgoing(message: ChatMessage): TelegramOutgoing = TelegramOutgoing(
         text = message.text,
