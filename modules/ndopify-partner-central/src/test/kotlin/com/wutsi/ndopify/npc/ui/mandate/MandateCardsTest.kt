@@ -105,7 +105,7 @@ class MandateCardsTest {
         )
 
         assertTrue(card.sale)
-        assertEquals("Vendeur · Terrain", card.title)
+        assertEquals("Propriétaire · Terrain", card.title)
         assertEquals(
             listOf(
                 "Secteurs" to "Bonapriso, Akwa",

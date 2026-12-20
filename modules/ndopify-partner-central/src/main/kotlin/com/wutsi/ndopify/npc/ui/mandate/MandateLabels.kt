@@ -172,13 +172,12 @@ object MandateLabels {
         }
 
     /**
-     * Who the agent works for, the first word of a mandate's title: a seller or a buyer for a sale ("Vendeur" /
-     * "Acheteur"), else an owner for a listing ("Propriétaire", the public site's word, ndopify-web's menu) or someone
-     * looking for a rental.
+     * Who the agent works for, the first word of a mandate's title: the owner for every listing ("Propriétaire",
+     * rental or sale), the buyer for a sale search ("Acheteur"), the renter for a rental search ("Locataire").
      */
     fun party(type: MandateType, listingType: ListingType? = null): String = when {
-        FindPropertyRules.isSale(listingType) -> if (type == MandateType.LISTING) "Vendeur" else "Acheteur"
         type == MandateType.LISTING -> "Propriétaire"
+        FindPropertyRules.isSale(listingType) -> "Acheteur"
         else -> "Locataire"
     }
 
@@ -203,7 +202,7 @@ object MandateLabels {
     /** null without a type: any type will do. */
     fun shortPropertyType(type: PropertyType?): String? = PROPERTY_TYPE_SHORT[type] ?: PROPERTY_TYPE_LABELS[type]
 
-    /** "Vendeur · Terrain", or just "Vendeur" without a type. */
+    /** "Propriétaire · Terrain", or just "Propriétaire" without a type. */
     fun title(mandate: Mandate): String =
         listOfNotNull(party(mandate.mandateType, mandate.listingType), shortPropertyType(mandate.propertyType))
             .joinToString(" · ")

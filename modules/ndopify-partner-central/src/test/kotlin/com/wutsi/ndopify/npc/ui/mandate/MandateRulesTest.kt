@@ -82,32 +82,34 @@ class MandateRulesTest {
     @Test
     fun words() {
         val owner = MandateRules.words(MandateType.LISTING)
-        assertEquals("le bailleur", owner.the)
-        assertEquals("Le bailleur", owner.theUpper)
-        assertEquals("du bailleur", owner.of)
+        assertEquals("le propriétaire", owner.the)
+        assertEquals("Le propriétaire", owner.theUpper)
+        assertEquals("du propriétaire", owner.of)
         assertEquals("son bien", owner.search)
         assertEquals("Son bien", owner.searchUpper)
-        assertEquals("au bailleur", owner.to)
+        assertEquals("au propriétaire", owner.to)
+        assertEquals("Propriétaire", owner.role)
 
-        val client = MandateRules.words(MandateType.SEARCH)
-        assertEquals("le client", client.the)
-        assertEquals("Le client", client.theUpper)
-        assertEquals("du client", client.of)
-        assertEquals("sa recherche", client.search)
-        assertEquals("Sa recherche", client.searchUpper)
-        assertEquals("au client", client.to)
+        val renter = MandateRules.words(MandateType.SEARCH)
+        assertEquals("le locataire", renter.the)
+        assertEquals("Le locataire", renter.theUpper)
+        assertEquals("du locataire", renter.of)
+        assertEquals("sa recherche", renter.search)
+        assertEquals("Sa recherche", renter.searchUpper)
+        assertEquals("au locataire", renter.to)
+        assertEquals("Locataire", renter.role)
     }
 
     @Test
-    fun `a sale's customer is the seller or the buyer`() {
+    fun `a sale's customer is the owner or the buyer`() {
         val seller = MandateRules.words(MandateType.LISTING, ListingType.SALE)
-        assertEquals("Vendeur", seller.role)
-        assertEquals("le vendeur", seller.the)
-        assertEquals("Le vendeur", seller.theUpper)
-        assertEquals("du vendeur", seller.of)
+        assertEquals("Propriétaire", seller.role)
+        assertEquals("le propriétaire", seller.the)
+        assertEquals("Le propriétaire", seller.theUpper)
+        assertEquals("du propriétaire", seller.of)
         assertEquals("son bien", seller.search)
         assertEquals("Son bien", seller.searchUpper)
-        assertEquals("au vendeur", seller.to)
+        assertEquals("au propriétaire", seller.to)
 
         val buyer = MandateRules.words(MandateType.SEARCH, ListingType.SALE)
         assertEquals("Acheteur", buyer.role)
@@ -118,11 +120,44 @@ class MandateRulesTest {
         assertEquals("Sa recherche", buyer.searchUpper)
         assertEquals("à l'acheteur", buyer.to)
 
-        // A rental keeps the landlord's and the client's words.
-        assertEquals("au bailleur", MandateRules.words(MandateType.LISTING, ListingType.RENTAL).to)
-        assertEquals("au client", MandateRules.words(MandateType.SEARCH, ListingType.RENTAL).to)
-        assertEquals("Bailleur", MandateRules.words(MandateType.LISTING, ListingType.RENTAL).role)
-        assertEquals("Client", MandateRules.words(MandateType.SEARCH, ListingType.RENTAL).role)
+        // A rental names the owner and the renter.
+        assertEquals("au propriétaire", MandateRules.words(MandateType.LISTING, ListingType.RENTAL).to)
+        assertEquals("au locataire", MandateRules.words(MandateType.SEARCH, ListingType.RENTAL).to)
+        assertEquals("Propriétaire", MandateRules.words(MandateType.LISTING, ListingType.RENTAL).role)
+        assertEquals("Locataire", MandateRules.words(MandateType.SEARCH, ListingType.RENTAL).role)
+    }
+
+    @Test
+    fun `AC1 - a listing mandate's party words name the proprietaire for a rental and a sale`() {
+        listOf(ListingType.RENTAL, ListingType.SALE, null).forEach { type ->
+            val words = MandateRules.words(MandateType.LISTING, type)
+            assertEquals("le propriétaire", words.the)
+            assertEquals("Le propriétaire", words.theUpper)
+            assertEquals("du propriétaire", words.of)
+            assertEquals("au propriétaire", words.to)
+            assertEquals("Propriétaire", words.role)
+            assertEquals("son bien", words.search)
+            assertEquals("Son bien", words.searchUpper)
+        }
+    }
+
+    @Test
+    fun `AC2 - a rental search's party words name the locataire and a sale's the acheteur`() {
+        val renter = MandateRules.words(MandateType.SEARCH, ListingType.RENTAL)
+        assertEquals("le locataire", renter.the)
+        assertEquals("Le locataire", renter.theUpper)
+        assertEquals("du locataire", renter.of)
+        assertEquals("au locataire", renter.to)
+        assertEquals("Locataire", renter.role)
+        assertEquals("sa recherche", renter.search)
+        assertEquals("Sa recherche", renter.searchUpper)
+
+        val buyer = MandateRules.words(MandateType.SEARCH, ListingType.SALE)
+        assertEquals("Acheteur", buyer.role)
+        assertEquals("l'acheteur", buyer.the)
+        assertEquals("L'acheteur", buyer.theUpper)
+        assertEquals("de l'acheteur", buyer.of)
+        assertEquals("à l'acheteur", buyer.to)
     }
 
     @Test

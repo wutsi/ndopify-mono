@@ -6,6 +6,7 @@ import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.filter.MailFilterNull
 import dev.jcputney.mjml.MjmlRenderer
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Renders the template, which [WelcomeMailetTest] doesn't (its resolver is a mock). */
@@ -23,12 +24,13 @@ class WelcomeTemplateTest {
         "kyc_url" to "https://partner.ndopify.com/kyc",
     )
 
-    // The agent handles rentals and sales: the mail names both, with no condition
     @Test
-    fun `the welcome mail names buyers and sellers`() {
+    fun `AC1 - the welcome e-mail names locataires, acheteurs et proprietaires`() {
         val html = resolver.resolve("/mail/agent/welcome.mjml", context)
 
-        assertTrue(html.contains("Renforcer la confiance des locataires, acheteurs, bailleurs et vendeurs"))
+        assertTrue(html.contains("Renforcer la confiance des locataires, acheteurs et propriétaires envers vos offres."))
+        assertFalse(html.contains("bailleur"))
+        assertFalse(html.contains("vendeur"))
         assertTrue(html.contains("John Doe"))
         assertTrue(html.contains("https://partner.ndopify.com/kyc"))
     }

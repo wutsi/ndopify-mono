@@ -18,7 +18,7 @@ object ConfirmMandatePages {
 
     /**
      * The request's title: a listing's sale or rental ("Bien à vendre", "Bien à louer"), else a search's purchase or
-     * rental ("Recherche d'un bien à acheter", "Recherche d'un logement à louer"), followed by ` · {neighborhood},
+     * rental ("Recherche d'un bien à acheter", "Recherche d'un bien à louer"), followed by ` · {neighborhood},
      * {city}` leaving out blank place components and the separator when none is left.
      */
     fun requestLabel(confirmation: MandateConfirmation): String {
@@ -28,7 +28,7 @@ object ConfirmMandatePages {
             owner && sale -> "Bien à vendre"
             owner -> "Bien à louer"
             sale -> "Recherche d'un bien à acheter"
-            else -> "Recherche d'un logement à louer"
+            else -> "Recherche d'un bien à louer"
         }
         val place = listOfNotNull(confirmation.neighborhoodName, confirmation.cityName)
             .filter { it.isNotBlank() }

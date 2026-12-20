@@ -480,9 +480,9 @@
                         <svg th:replace="~{fragments/icon :: info}"></svg>
                         <div>
                             <p data-price-hint th:if="${sale}">Votre agent ne vous propose que des biens dans ce budget.
-                                Le prix se négocie ensuite avec le vendeur.</p>
+                                Le prix se négocie ensuite avec le propriétaire.</p>
                             <p data-price-hint th:unless="${sale}">Votre agent ne vous propose que des biens dans ce
-                                budget. La caution et les mois d'avance se discutent avec le bailleur, lors de la
+                                budget. La caution et les mois d'avance se discutent avec le propriétaire, lors de la
                                 visite.</p>
                         </div>
                     </div>
@@ -612,7 +612,7 @@
                         <svg th:replace="~{fragments/icon :: info}"></svg>
                         <div>
                             <p>Votre agent vous écrit sur WhatsApp. Votre email sert à vous envoyer le suivi de votre
-                                demande&nbsp;; il n'est jamais communiqué aux bailleurs.</p>
+                                demande&nbsp;; il n'est jamais communiqué aux propriétaires.</p>
                         </div>
                     </div>
                     <div class="alert alert--warning" data-phone-unavailable hidden>

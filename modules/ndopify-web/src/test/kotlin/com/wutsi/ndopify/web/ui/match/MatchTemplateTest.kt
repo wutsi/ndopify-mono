@@ -215,7 +215,7 @@ class MatchTemplateTest {
     fun proposal() {
         val doc = render()
 
-        assertEquals("Serge vous propose ce logement", doc.selectFirst("#proposal-title")?.text())
+        assertEquals("Serge vous propose ce bien", doc.selectFirst("#proposal-title")?.text())
         assertEquals(
             "Pour votre recherche : appartement 3 chambres à Bonapriso, jusqu'à 250K FCFA / mois.",
             doc.selectFirst(".proposal__subtitle")?.text(),
@@ -225,7 +225,7 @@ class MatchTemplateTest {
             listOf("À Bonapriso, le quartier que vous cherchez", "240K FCFA / mois, dans votre budget"),
             doc.select(".proposal__fit li").map { it.text() },
         )
-        assertEquals("Serge vous propose ce logement | Ndopify Cameroun", doc.title())
+        assertEquals("Serge vous propose ce bien | Ndopify Cameroun", doc.title())
         assertEquals("noindex, nofollow", doc.selectFirst("meta[name=robots]")?.attr("content"))
         assertEquals("no-referrer", doc.selectFirst("meta[name=referrer]")?.attr("content"))
         assertEquals("https://cdn.ndopify.cm/logo.png", doc.selectFirst("header img")?.attr("src"))
@@ -314,13 +314,13 @@ class MatchTemplateTest {
     @Test
     fun `says the agent got the answer`() {
         val rejected = render(page(MatchStatus.REJECTED, answer = "rejected"))
-        assertEquals("C'est noté : vous avez écarté ce logement, votre agent est prévenu.", rejected.selectFirst(".proposal-flash")?.text())
+        assertEquals("C'est noté : vous avez refusé ce bien, votre agent est prévenu.", rejected.selectFirst(".proposal-flash")?.text())
         assertEquals(
-            "Serge est prévenu et continue de chercher pour vous : il vous enverra d'autres logements.",
+            "Serge est prévenu et continue de chercher pour vous : il vous enverra d'autres biens.",
             rejected.select("[data-answer=REJECTED] p")[1].text(),
         )
         val accepted = render(page(MatchStatus.ACCEPTED, answer = "accepted"))
-        assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", accepted.selectFirst(".proposal-flash")?.text())
+        assertEquals("C'est noté : ce bien vous intéresse, votre agent est prévenu.", accepted.selectFirst(".proposal-flash")?.text())
     }
 
     @Test
@@ -332,7 +332,7 @@ class MatchTemplateTest {
         assertNull(doc.selectFirst("#answer"))
         assertNull(doc.selectFirst("#reject"))
         assertEquals("Vous intéresse", doc.selectFirst("[data-state-badge]")?.text())
-        assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", doc.selectFirst(".proposal-flash")?.text())
+        assertEquals("C'est noté : ce bien vous intéresse, votre agent est prévenu.", doc.selectFirst(".proposal-flash")?.text())
         assertEquals("Contacter Serge sur WhatsApp", doc.selectFirst("[data-next-step] a")?.text())
     }
 
@@ -354,7 +354,7 @@ class MatchTemplateTest {
             ),
         )
 
-        assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", doc.selectFirst(".proposal-flash")?.text())
+        assertEquals("C'est noté : ce bien vous intéresse, votre agent est prévenu.", doc.selectFirst(".proposal-flash")?.text())
         val next = doc.selectFirst(".proposal [data-next-step]")
         assertNotNull(next)
         assertEquals("#visit", next.selectFirst("a[data-modal-open]")?.attr("href"))
@@ -556,7 +556,7 @@ class MatchTemplateTest {
         assertEquals(listOf("REJECTED"), answers(doc))
         assertTrue(doc.select("main form").isEmpty())
         assertNull(doc.selectFirst("#reject"))
-        assertEquals("Écarté", doc.selectFirst("[data-state-badge]")?.text())
+        assertEquals("Refusé", doc.selectFirst("[data-state-badge]")?.text())
         assertNull(doc.selectFirst(".proposal-flash"))
     }
 
@@ -582,7 +582,7 @@ class MatchTemplateTest {
         assertNull(doc.selectFirst("#listing-photos"))
         assertNull(doc.selectFirst(".price-card"))
         assertNull(doc.selectFirst(".proposal__why"))
-        assertEquals("Ce logement n'est plus disponible.", doc.selectFirst("[data-answer=UNAVAILABLE] .answer__status")?.text())
+        assertEquals("Ce bien n'est plus disponible.", doc.selectFirst("[data-answer=UNAVAILABLE] .answer__status")?.text())
         assertEquals("https://wa.me/237677000111", doc.selectFirst("[data-answer=UNAVAILABLE] a")?.attr("href"))
         assertTrue(doc.selectFirst("[data-answer=UNAVAILABLE]")!!.parent()!!.hasClass("section-list"))
     }
@@ -662,12 +662,12 @@ class MatchTemplateTest {
         assertEquals("Ce bien vous intéresse", accepted.selectFirst(".answer[data-answer=ACCEPTED] .answer__status")?.text())
 
         val rejected = render(page(MatchStatus.REJECTED, listing = saleListing, mandate = saleMandate))
-        assertEquals("Vous avez écarté ce bien.", rejected.select("[data-answer=REJECTED] p")[0].text())
+        assertEquals("Vous avez refusé ce bien.", rejected.select("[data-answer=REJECTED] p")[0].text())
         assertEquals(
             "Serge est prévenu et continue de chercher pour vous : il vous enverra d'autres biens.",
             rejected.select("[data-answer=REJECTED] p")[1].text(),
         )
-        assertEquals("Bien écarté", rejected.selectFirst("[data-bar-answer=REJECTED]")?.text())
+        assertEquals("Bien refusé", rejected.selectFirst("[data-bar-answer=REJECTED]")?.text())
 
         val expired = render(page(MatchStatus.EXPIRED, listing = saleListing, mandate = saleMandate))
         assertEquals(
@@ -714,12 +714,44 @@ class MatchTemplateTest {
     }
 
     @Test
-    fun `a rental proposal keeps its rental wording`() {
+    fun `a rental proposal speaks of a bien`() {
         val doc = render()
 
-        assertEquals("Pourquoi ce logement ?", doc.selectFirst(".proposal__why summary")?.text())
-        assertEquals("Ce logement vous intéresse ?", doc.selectFirst("[data-answer=PENDING] .answer__question")?.text())
-        assertEquals("Photos du logement", doc.selectFirst(".lightbox")?.attr("aria-label"))
+        assertEquals("Pourquoi ce bien ?", doc.selectFirst(".proposal__why summary")?.text())
+        assertEquals("Ce bien vous intéresse ?", doc.selectFirst("[data-answer=PENDING] .answer__question")?.text())
+        assertEquals("Photos du bien", doc.selectFirst(".lightbox")?.attr("aria-label"))
+    }
+
+    @Test
+    fun `AC3 - a rental proposal page speaks of a bien`() {
+        val doc = render(page(listing = listing.copy(verifiedAt = java.util.Date())))
+
+        assertEquals("Serge vous propose ce bien", doc.selectFirst("#proposal-title")?.text())
+        assertEquals("Pourquoi ce bien ?", doc.selectFirst(".proposal__why summary")?.text())
+        assertEquals("Ce bien vous intéresse ?", doc.selectFirst("[data-answer=PENDING] .answer__question")?.text())
+        assertEquals("Ce bien vous intéresse ?", doc.selectFirst("#answer-title")?.text())
+        assertEquals("Pourquoi pas ce bien ?", doc.selectFirst("#reject-title")?.text())
+        assertEquals("Photos du bien", doc.selectFirst(".lightbox")?.attr("aria-label"))
+        assertEquals("Serge a visité le bien.", doc.selectFirst(".audit-note__list li")?.text())
+        assertFalse(doc.selectFirst("main")!!.text().contains("logement"))
+        assertFalse(doc.selectFirst("main")!!.text().contains("écart"))
+    }
+
+    @Test
+    fun `AC4 - the buyer's rejection reads Refuser`() {
+        val rejected = render(page(MatchStatus.REJECTED, answer = "rejected"))
+
+        assertEquals("Refusé", rejected.selectFirst("[data-state-badge]")?.text())
+        assertEquals("Vous avez refusé ce bien.", rejected.select("[data-answer=REJECTED] p")[0].text())
+        assertEquals("Bien refusé", rejected.selectFirst("[data-bar-answer=REJECTED]")?.text())
+        assertEquals(
+            "C'est noté : vous avez refusé ce bien, votre agent est prévenu.",
+            rejected.selectFirst(".proposal-flash")?.text(),
+        )
+        val sale = render(page(MatchStatus.REJECTED, listing = saleListing, mandate = saleMandate, answer = "rejected"))
+        assertEquals("Refusé", sale.selectFirst("[data-state-badge]")?.text())
+        assertEquals("Vous avez refusé ce bien.", sale.select("[data-answer=REJECTED] p")[0].text())
+        assertEquals("Bien refusé", sale.selectFirst("[data-bar-answer=REJECTED]")?.text())
     }
 
     @Test
@@ -773,7 +805,7 @@ class MatchTemplateTest {
 
         assertEquals("Propriété auditée", doc.selectFirst(".listing__badges .badge--success")?.text())
         assertTrue(doc.selectFirst(".audit-note__list")!!.text().contains("Identité du propriétaire vérifiée."))
-        assertEquals("Serge a visité le logement.", doc.selectFirst(".audit-note__list li")?.text())
+        assertEquals("Serge a visité le bien.", doc.selectFirst(".audit-note__list li")?.text())
         assertEquals(
             listOf(true, true, true, true, false),
             doc.selectFirst(".audit-note")!!.select(".audit-note__list li")

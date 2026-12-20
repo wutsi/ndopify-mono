@@ -215,7 +215,7 @@
         <header class="modal__header">
             <span aria-hidden="true" class="chat__avatar"><svg class="icon"><use href="#i-sparkle"/></svg></span>
             <div>
-                <h2 class="modal__title" id="ask-title">Une question sur ce logement ?</h2>
+                <h2 class="modal__title" id="ask-title">Une question sur ce bien ?</h2>
                 <p class="modal__subtitle">Assistant virtuel · répond tout de suite</p>
             </div>
             <a class="modal__close" data-modal-close href="#main">
@@ -228,7 +228,7 @@
             <ol aria-label="Conversation" aria-live="polite" class="chat__messages" data-chat-messages>
                 <li class="chat__msg chat__msg--bot">
                     <span class="visually-hidden">Assistant :</span>
-                    Bonjour ! Je connais tous les détails de ce logement : loyer, conditions, équipements, quartier…
+                    Bonjour ! Je connais tous les détails de ce bien : loyer, conditions, équipements, quartier…
                     Que voulez-vous savoir ?
                 </li>
             </ol>
@@ -267,7 +267,7 @@
     /*[[${page.photos}]]*/ []
 </script>
 <div aria-modal="true" class="lightbox" data-lightbox hidden role="dialog"
-     th:attr="aria-label=${page.sale} ? 'Photos du bien' : 'Photos du logement'">
+     aria-label="Photos du bien">
     <div class="lightbox__bar">
         <p aria-live="polite" class="lightbox__counter" data-lightbox-counter></p>
         <button class="lightbox__btn" data-lightbox-close type="button">

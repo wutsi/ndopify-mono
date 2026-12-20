@@ -326,7 +326,7 @@ class ListingTemplateTest {
         assertEquals("Propriété auditée par Ndopify le 12 oct. 2026.", doc.selectFirst(".audit-note > div > p")?.text())
         assertEquals(
             listOf(
-                "Un agent a visité le logement.",
+                "Un agent a visité le bien.",
                 "Position GPS contrôlée sur place.",
                 "Identité du propriétaire vérifiée.",
                 "Titre de propriété vérifié.",
@@ -358,7 +358,7 @@ class ListingTemplateTest {
         assertTrue(note.classNames().contains("audit-note--warning"))
         assertEquals(
             listOf(
-                "Un agent a visité le logement.",
+                "Un agent a visité le bien.",
                 "Position GPS contrôlée sur place.",
                 "Identité du propriétaire non vérifiée.",
                 "Titre de propriété non vérifié.",
@@ -589,8 +589,27 @@ class ListingTemplateTest {
         assertTrue(doc.selectFirst(".audit-note")!!.text().contains("Propriété auditée par Ndopify le "))
         assertFalse(doc.selectFirst(".audit-note")!!.text().contains("Ndopify vérifie l'agent, pas les documents du bien"))
         assertEquals("Quand souhaitez-vous acheter ?", doc.selectFirst("#moving-period-label")?.text())
-        // The #ask drawer is still the prototype's: out of this story's scope
-        assertFalse(doc.selectFirst(".listing__content")!!.text().contains("logement"))
+                assertFalse(doc.selectFirst(".listing__content")!!.text().contains("logement"))
+    }
+
+    @Test
+    fun `AC3 - a rental listing page speaks of a bien`() {
+        val doc = render()
+        val content = doc.selectFirst(".listing__content")!!
+
+        assertEquals("Un agent a visité le bien.", doc.selectFirst(".audit-note__list li")?.text())
+        assertEquals("À propos de ce bien", doc.selectFirst("#description-heading")?.text())
+        assertEquals("Photos du bien", doc.selectFirst(".gallery")?.attr("aria-label"))
+        assertEquals("Photos du bien", doc.selectFirst(".lightbox")?.attr("aria-label"))
+        assertEquals("Conditions de location du bien", doc.selectFirst(".terms-table caption")?.text())
+        assertEquals("Une question sur ce bien ?", doc.selectFirst("#ask-title")?.text())
+        assertTrue(
+            doc.selectFirst("#ask .chat__msg--bot")!!.text().contains(
+                "Bonjour ! Je connais tous les détails de ce bien : loyer, conditions, équipements, quartier… " +
+                    "Que voulez-vous savoir ?",
+            ),
+        )
+        assertFalse(content.text().contains("logement"))
     }
 
     @Test

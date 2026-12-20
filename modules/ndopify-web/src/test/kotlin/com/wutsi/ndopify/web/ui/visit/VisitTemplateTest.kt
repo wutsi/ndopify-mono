@@ -296,7 +296,7 @@ class VisitTemplateTest {
         assertNull(doc.selectFirst("form.feedback"))
         assertEquals("Merci pour votre réponse", doc.selectFirst("[data-visit-state=COMPLETED] h2")?.text())
         assertTrue(
-            doc.text().contains("Le logement vous intéresse : Serge Ngono vous recontacte pour la suite (dossier, bail)."),
+            doc.text().contains("Le bien vous intéresse : Serge Ngono vous recontacte pour la suite (dossier, bail)."),
         )
         assertEquals("https://wa.me/237677000111", doc.selectFirst(".feedback-thanks a.btn")?.attr("href"))
         assertTrue(doc.selectFirst(".feedback-thanks a.btn")!!.text().contains("Écrire à Serge Ngono"))
@@ -322,7 +322,7 @@ class VisitTemplateTest {
 
         assertNull(doc.selectFirst("form.feedback"))
         assertTrue(
-            doc.text().contains("C'est noté : Serge Ngono est prévenu et continue de chercher pour vous. Il vous enverra d'autres logements."),
+            doc.text().contains("C'est noté : Serge Ngono est prévenu et continue de chercher pour vous. Il vous enverra d'autres biens."),
         )
     }
 
@@ -408,6 +408,26 @@ class VisitTemplateTest {
 
         assertTrue(doc.text().contains("nous dire si le bien vous intéresse"))
         assertFalse(doc.text().contains("logement"))
+    }
+
+    @Test
+    fun `AC3 - a rental visit page speaks of a bien`() {
+        val interested = render(of(visit(VisitStatus.COMPLETED, VisitType.ON_SITE).copy(interest = VisitInterest.INTERESTED)))
+        assertTrue(interested.text().contains("Le bien vous intéresse : Serge Ngono vous recontacte pour la suite (dossier, bail)."))
+        assertFalse(interested.text().contains("logement"))
+
+        val notInterested = render(of(visit(VisitStatus.COMPLETED, VisitType.ON_SITE).copy(interest = VisitInterest.NOT_INTERESTED)))
+        assertTrue(notInterested.text().contains("Il vous enverra d'autres biens."))
+        assertFalse(notInterested.text().contains("logement"))
+
+        val video = render(of(visit(VisitStatus.CONFIRMED, VisitType.VIDEO)))
+        assertEquals("Le bien", video.selectFirst("[data-visit-type=VIDEO] h3")?.text())
+
+        listOf(VisitStatus.CANCELLED, VisitStatus.EXPIRED, VisitStatus.NO_SHOW).forEach { status ->
+            val doc = render(of(visit(status, VisitType.ON_SITE)))
+            assertTrue(doc.text().contains("Le bien vous intéresse toujours"), status.name)
+            assertFalse(doc.text().contains("logement"), status.name)
+        }
     }
 
     @Test

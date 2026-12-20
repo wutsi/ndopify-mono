@@ -78,7 +78,7 @@ class ConfirmMandateTemplateTest {
 
         assertEquals("Votre demande est enregistrée", doc.selectFirst("#ready-title")?.text())
         val text = doc.text()
-        assertTrue(text.contains("Recherche d'un logement à louer · Bonapriso, Douala"))
+        assertTrue(text.contains("Recherche d'un bien à louer · Bonapriso, Douala"))
         assertTrue(text.contains("Budget"))
         assertTrue(text.contains("Jusqu'à"))
         assertTrue(text.contains("250K"))

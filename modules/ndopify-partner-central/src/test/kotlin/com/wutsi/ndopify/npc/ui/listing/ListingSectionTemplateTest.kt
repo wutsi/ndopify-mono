@@ -441,10 +441,10 @@ class ListingSectionTemplateTest {
 
         assertEquals("Prix et conditions", page.selectFirst("h1")?.text())
         assertEquals(
-            "Indiquez le prix et les conditions convenus avec le vendeur : ils peuvent différer du mandat.",
+            "Indiquez le prix et les conditions convenus avec le propriétaire : ils peuvent différer du mandat.",
             page.selectFirst("[data-section-instruction]")?.text(),
         )
-        assertTrue(raw("terms", ListingViewsTest.SALE).contains("vendeur\u00a0: ils"))
+        assertTrue(raw("terms", ListingViewsTest.SALE).contains("propriétaire\u00a0: ils"))
         assertEquals("Prix", form.selectFirst("label[for=price]")?.text())
         assertEquals("FCFA", form.selectFirst("input[name=price] + .input-unit__suffix")?.text())
         assertNull(form.selectFirst("select[name=securityDeposit]"))

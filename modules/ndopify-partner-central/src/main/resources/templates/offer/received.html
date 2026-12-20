@@ -118,10 +118,7 @@
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <div>
                         <h2 class="alert__title">Offre non transmise</h2>
-                        <p th:unless="${received.sale}">Le mandat d'annonce s'est terminé avant la transmission de
-                            l'offre à votre propriétaire.</p>
-                        <p th:if="${received.sale}">Le mandat d'annonce s'est terminé avant la transmission de
-                            l'offre à votre vendeur.</p>
+                        <p>Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire.</p>
                     </div>
                 </div>
 
@@ -145,9 +142,7 @@
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <div>
                         <h2 class="alert__title">Offre transmise</h2>
-                        <p th:unless="${received.sale}">Le mandat s'est terminé avant la réponse de votre
-                            propriétaire.</p>
-                        <p th:if="${received.sale}">Le mandat s'est terminé avant la réponse de votre vendeur.</p>
+                        <p>Le mandat s'est terminé avant la réponse de votre propriétaire.</p>
                         <dl class="review review--reference signature-list" th:if="${received.ownerDeadline}">
                             <div class="review__item">
                                 <dt class="review__term">Échéance de réponse</dt>
@@ -165,10 +160,7 @@
                     <svg th:replace="~{fragments/icon :: warning}"></svg>
                     <div>
                         <h2 class="alert__title">Délai dépassé</h2>
-                        <p th:if="${received.readOnly and !received.sale}">Votre propriétaire n'a pas répondu avant la
-                            fin du délai.</p>
-                        <p th:if="${received.readOnly and received.sale}">Votre vendeur n'a pas répondu avant la fin du
-                            délai.</p>
+                        <p th:if="${received.readOnly}">Votre propriétaire n'a pas répondu avant la fin du délai.</p>
                         <p th:unless="${received.readOnly}">Votre propriétaire n'a pas répondu à temps.</p>
                         <dl class="review review--reference signature-list">
                             <div class="review__item" th:if="${received.ownerDeadline}">
@@ -184,10 +176,7 @@
                     <div>
                         <h2 class="alert__title"
                             th:text="${received.readOnly} ? 'Offre acceptée' : 'Votre propriétaire a accepté'">Votre propriétaire a accepté</h2>
-                        <p th:if="${received.readOnly and !received.sale}">Le mandat s'est terminé après l'acceptation du
-                            propriétaire.</p>
-                        <p th:if="${received.readOnly and received.sale}">Le mandat s'est terminé après l'acceptation du
-                            vendeur.</p>
+                        <p th:if="${received.readOnly}">Le mandat s'est terminé après l'acceptation du propriétaire.</p>
                         <p th:unless="${received.readOnly}">L'annonce reste visible et visitable sous offre, sans accepter
                             d'offres.</p>
                         <p th:if="${received.readOnly}"><a th:href="@{/listings/{id}(id=${received.listingId})}"
@@ -275,8 +264,7 @@
                         </th:block>
                         <th:block th:if="${received.readOnly}">
                             <h2 class="alert__title" th:if="${received.ownerRefusal?.relayed}">Refus relayé</h2>
-                            <h2 class="alert__title" th:unless="${received.ownerRefusal?.relayed}"
-                                th:text="${received.sale} ? 'Refus du vendeur' : 'Refus du propriétaire'">Refus du propriétaire</h2>
+                            <h2 class="alert__title" th:unless="${received.ownerRefusal?.relayed}">Refus du propriétaire</h2>
                             <p th:if="${received.ownerRefusal?.relayed}">Vous avez relayé ce refus, pour son compte :
                                 l'agent de l'acheteur en a été prévenu.</p>
                             <p th:unless="${received.ownerRefusal?.relayed}">L'agent de l'acheteur a été prévenu de ce
@@ -291,10 +279,8 @@
                         <h2 class="alert__title">Offre fermée</h2>
                         <p th:unless="${received.readOnly}">Votre propriétaire a accepté une autre offre : cette offre
                             est fermée par cette acceptation et ne demande plus rien de votre part.</p>
-                        <p th:if="${received.readOnly and !received.sale}">Votre propriétaire avait accepté une autre
-                            offre : cette offre a été fermée par cette acceptation.</p>
-                        <p th:if="${received.readOnly and received.sale}">Votre vendeur avait accepté une autre offre :
-                            cette offre a été fermée par cette acceptation.</p>
+                        <p th:if="${received.readOnly}">Votre propriétaire avait accepté une autre offre : cette offre a
+                            été fermée par cette acceptation.</p>
                     </div>
                 </div>
 

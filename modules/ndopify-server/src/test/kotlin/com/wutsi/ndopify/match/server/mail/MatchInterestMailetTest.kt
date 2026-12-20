@@ -2,6 +2,7 @@ package com.wutsi.ndopify.match.server.mail
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.atLeast
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
@@ -108,7 +109,7 @@ class MatchInterestMailetTest {
                 "tenant_name" to "Ndopify",
                 "recipient_name" to "Kim Possible",
                 "customer_name" to "Ray Sponsible",
-                "asset" to "un logement",
+                "asset" to "un bien",
                 "listings" to listOf(
                     mapOf(
                         "listing_title" to "Nice apartment",
@@ -140,13 +141,23 @@ class MatchInterestMailetTest {
         mailet.send(listOf(match, second), customer, agent)
 
         val context = context()
-        assertEquals("plusieurs logements", context["asset"])
+        assertEquals("plusieurs biens", context["asset"])
         val listings = context["listings"] as List<*>
         assertEquals(2, listings.size)
         assertEquals("Nice apartment", (listings[0] as Map<*, *>)["listing_title"])
         assertEquals("175 000 FCFA / mois", (listings[0] as Map<*, *>)["price"])
         assertEquals("Studio", (listings[1] as Map<*, *>)["listing_title"])
         assertEquals("75 000 FCFA / mois", (listings[1] as Map<*, *>)["price"])
+    }
+
+    @Test
+    fun `AC3 - the match-interest e-mail calls a rental's property un bien and several biens`() {
+        mailet.send(listOf(match), customer, agent)
+        assertEquals("un bien", context()["asset"])
+
+        val studio = listing.copy(id = 102L, title = "Studio", price = 75_000)
+        mailet.send(listOf(match, match.copy(id = 2L, listing = studio)), customer, agent)
+        assertEquals("plusieurs biens", context()["asset"])
     }
 
     @Test
@@ -239,7 +250,7 @@ class MatchInterestMailetTest {
 
     private fun context(): Map<String, Any?> {
         val context = argumentCaptor<Map<String, Any?>>()
-        verify(mailBodyResolver).resolve(eq(MatchInterestMailet.TEMPLATE), context.capture())
-        return context.firstValue
+        verify(mailBodyResolver, atLeast(1)).resolve(eq(MatchInterestMailet.TEMPLATE), context.capture())
+        return context.lastValue
     }
 }

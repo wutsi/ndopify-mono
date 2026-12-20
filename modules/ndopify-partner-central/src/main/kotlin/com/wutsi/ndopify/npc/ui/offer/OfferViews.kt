@@ -176,10 +176,10 @@ object OfferViews {
     )
 
     /**
-     * The offer's parties (#629), in order: the seller, the seller's agent, the buyer, the buyer's agent — worded
-     * by the offer's kind. The customers always show; the signed-in agent's row ([agentId]) is omitted (both agents
-     * on an own-inventory offer, neither for an admin). An agent whose read failed reads *un autre agent*; an
-     * agent id the payload doesn't carry (-1) shows only when its card was loaded.
+     * The offer's parties (#629), in order: the owner, the owner's agent, the buyer (a renter for a rental), the
+     * buyer's agent — the owner's rows read the same for both kinds. The customers always show; the signed-in agent's
+     * row ([agentId]) is omitted (both agents on an own-inventory offer, neither for an admin). An agent whose read
+     * failed reads *un autre agent*; an agent id the payload doesn't carry (-1) shows only when its card was loaded.
      */
     internal fun parties(
         offer: Offer,
@@ -191,15 +191,9 @@ object OfferViews {
     ): List<OfferPartyView> {
         val rows = mutableListOf<OfferPartyView>()
         offer.sellerName.trim().ifEmpty { null }?.let { name ->
-            rows += OfferPartyView(if (sale) "Vendeur" else "Propriétaire", name)
+            rows += OfferPartyView("Propriétaire", name)
         }
-        agentRow(
-            rows,
-            if (sale) "Agent du vendeur" else "Agent du propriétaire",
-            offer.sellerAgentId,
-            sellerAgent,
-            agentId,
-        )
+        agentRow(rows, "Agent du propriétaire", offer.sellerAgentId, sellerAgent, agentId)
         (buyerName?.trim()?.ifEmpty { null } ?: offer.customerName.trim().ifEmpty { null })?.let { name ->
             rows += OfferPartyView(if (sale) "Acheteur" else "Locataire", name)
         }

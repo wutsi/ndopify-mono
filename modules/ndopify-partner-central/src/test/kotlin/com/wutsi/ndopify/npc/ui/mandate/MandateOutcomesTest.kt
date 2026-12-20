@@ -14,12 +14,13 @@ class MandateOutcomesTest {
     @Test
     fun `sent names the address`() {
         assertEquals("Mandat envoyé à a@b.cm pour signature.", MandateOutcomes.text(MandateController.SENT, client, "à a@b.cm", false))
-        assertEquals("Mandat renvoyé au client pour signature.", MandateOutcomes.text(MandateController.RESENT, client, client.to, false))
+        assertEquals("Mandat renvoyé au locataire pour signature.", MandateOutcomes.text(MandateController.RESENT, client, client.to, false))
     }
 
     @Test
     fun `email-conflict is worded for the landlord`() {
-        assertTrue(MandateOutcomes.text(MandateController.EMAIL_CONFLICT, landlord, landlord.to, false)!!.contains("du bailleur"))
+        assertTrue(MandateOutcomes.text(MandateController.EMAIL_CONFLICT, landlord, landlord.to, false)!!.contains("du propriétaire"))
+        assertTrue(MandateOutcomes.text(MandateController.EMAIL_CONFLICT, client, client.to, false)!!.contains("du locataire"))
     }
 
     @Test

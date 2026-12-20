@@ -12,6 +12,7 @@ import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -68,6 +69,14 @@ class Error404TemplateTest {
             "© 2026 Ndopify. Des agents vérifiés, à votre service.",
             page.selectFirst(".site-footer small")?.text(),
         )
+    }
+
+    @Test
+    fun `AC3 - the 404 page speaks of a bien`() {
+        val page = render()
+
+        assertTrue(page.selectFirst(".hero__sub")!!.text().contains("Ce bien n'est plus en ligne, ou l'adresse est erronée."))
+        assertFalse(page.text().contains("logement"))
     }
 
     @Test

@@ -36,8 +36,8 @@
         <p class="status-tag" th:if="${section.tagLabel}"
            th:class="|status-tag status-tag--${section.tagStyle}|" th:text="${section.tagLabel}">En cours</p>
     </div>
-    <p class="ownership__intro" th:if="${section.overridden}" th:text="${section.intro}">Ndopify vérifie que le vendeur
-        est bien le propriétaire du bien.</p>
+    <p class="ownership__intro" th:if="${section.overridden}" th:text="${section.intro}">Ndopify vérifie que le bien
+        appartient bien au propriétaire.</p>
     <p class="ownership__intro" th:unless="${section.overridden}">À partir des pièces de la <a
             href="#documents-title">section Documents</a>.</p>
 

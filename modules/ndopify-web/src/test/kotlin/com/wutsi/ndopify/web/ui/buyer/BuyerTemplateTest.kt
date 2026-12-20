@@ -72,9 +72,11 @@ class BuyerTemplateTest {
 
         assertEquals("Confiez votre projet d'achat à un agent vérifié", page.selectFirst("h1")?.text())
         assertEquals("Ndopify — Confiez votre projet d'achat à un agent vérifié", page.title())
-        assertTrue(
-            page.selectFirst("meta[name=description]")!!.attr("content")
-                .startsWith("Maison, appartement ou terrain : décrivez votre projet d'achat"),
+        assertEquals(
+            "Maison, appartement ou terrain : décrivez votre projet d'achat, un agent vérifié de votre secteur le " +
+                "cherche pour vous, visite avec vous — sur place ou en vidéo — et vous met en relation avec le " +
+                "propriétaire.",
+            page.selectFirst("meta[name=description]")!!.attr("content"),
         )
         assertEquals("https://www.ndopify.cm/acheter", page.selectFirst("link[rel=canonical]")?.attr("href"))
         assertEquals("Acheter", page.selectFirst(".site-nav__list a[aria-current=page]")?.text())
@@ -129,6 +131,24 @@ class BuyerTemplateTest {
             // The platform does not handle the transaction: the page quotes no commission.
             "commission",
         ).forEach { assertFalse(text.contains(it), it) }
+    }
+
+    @Test
+    fun `AC1 - the buyer page names the proprietaire`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+        val text = page.text()
+
+        assertTrue(text.contains("Parler au propriétaire"))
+        assertTrue(text.contains("avec le propriétaire ou son agent"))
+        assertFalse(text.contains("vendeur"))
+    }
+
+    @Test
+    fun `AC3 - the buyer page names le bien`() {
+        val text = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl).text()
+
+        assertTrue(text.contains("Des visites pour un bien déjà vendu"))
+        assertFalse(text.contains("logement"))
     }
 
     @Test

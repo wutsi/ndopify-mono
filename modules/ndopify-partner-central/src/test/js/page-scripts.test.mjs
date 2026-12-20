@@ -174,7 +174,7 @@ const ALL_FIXTURES = [
     "find-contact-errors", "offer-contact-errors",
     /* #514: the offer form, with its comment counter and busy submit. */
     "offer-form",
-    /* #628: the mandate page, with two matches whose Écarter opens its confirmation in place. */
+    /* #628: the mandate page, with two matches whose Rejeter opens its confirmation in place. */
     "mandate"
 ];
 
@@ -1005,7 +1005,7 @@ test("join-area: the city select is never disabled while its list loads", async 
 
 /* ---------- #628: the mandate page's matches ---------- */
 
-test("mandate page: each match's Écarter opens its own confirmation in place and Confirmer goes busy", async () => {
+test("mandate page: each match's Rejeter opens its own confirmation in place and Confirmer goes busy", async () => {
     const page = await load("mandate");
     assert.deepEqual(page.errors, []);
 
