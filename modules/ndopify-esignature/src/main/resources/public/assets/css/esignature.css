@@ -872,7 +872,7 @@ h2.alert__title {
 }
 
 /* ---------- Offer page (#515) ---------- */
-/* Ported from the approved PRD-001 prototype (docs/prd/001-offer-process/prototype/assets/css/app.css), which
+/* Ported from the approved PRD-001 prototype (.bir/prd/001-offer-process/prototype/assets/css/app.css), which
    re-declares Partner Central's offers.css / home.css components: the same class names and tokens, no new value. */
 
 /* A result alert whose title is the page's h1 (the buyer's signed, refused, withdrawn, expired and not-yours states). */

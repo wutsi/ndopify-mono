@@ -35,7 +35,7 @@ import kotlin.random.Random
 
 /**
  * Offers a mandate waiting for an agent to the best scoring candidate, exclusively, for a TTL. See
- * `docs/superpowers/plans/2026-10-14-mandate-dispatch.md` for the algorithm and the reasons behind it.
+ * `.bir/plans/2026-10-14-mandate-dispatch.md` for the algorithm and the reasons behind it.
  */
 @Service
 class MandateDispatcher(

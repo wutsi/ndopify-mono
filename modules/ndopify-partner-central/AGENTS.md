@@ -107,13 +107,12 @@ Package `com.wutsi.ndopify.npc`:
 
 ### Customer data and other agents
 
-- Before an agent accepts an offered mandate, its views carry **no customer data** (no id, contact, comments or
-  nationality); the *Expat* badge from `MandateSummary.expat` is the one exception.
+- Before an agent accepts an Assignment, its views of the mandate carry **no customer data** (no id, contact,
+  comments or nationality); the *Expat* badge from `MandateSummary.expat` is the one exception.
 - Another agent's mandate is protected: only the signed-in agent's own mandates (`NdMandateClient.searchByIds` with
-  `agent-id`, re-checked on `agentId`) and their customers are looked up. Another agent's client is "Client d'un autre
-  agent" — named only at the offer level, by the buyer its received offer carries (#596) and by the seller its sent
-  offer carries (#629), never linked — and its customer is never requested from ndopify-server; nothing exposes a
-  party before an offer exists.
+  `agent-id`, re-checked on `agentId`) and their customers are looked up. Another agent's customer is "Client d'un autre
+  agent" — named only at the offer level, by the buyer its received offer carries and by the owner its sent offer
+  carries, never linked — and is never requested from ndopify-server; nothing exposes a party before an offer exists.
 - Another agent's `PUBLISHED` / `RENTED` / `SOLD` listing opens on the read-only lens (`PublishedListingAccess`): no
   mandate, customer, exact position, access directions, stats or actions. `ListingAccess` gates the write pages.
 - The agent never receives a visit's code; the address comes from the listing, never `Visit.address`.

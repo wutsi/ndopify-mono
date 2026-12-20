@@ -35,7 +35,7 @@ class MatcherTest {
     private val matcher = Matcher(0.10, 3.0)
     private val distances = mapOf(N1 to 0.0, N2 to 1.5)
 
-    // The worked example of docs/superpowers/plans/2026-10-31-search-listing-matching.md
+    // The worked example of .bir/plans/2026-10-31-search-listing-matching.md
     private val search = MandateEntity(
         id = 1L,
         customerId = 500L,

@@ -14,8 +14,8 @@ import kotlin.math.abs
 
 /**
  * Rules out or scores one (search mandate, listing) pair. Pure: what the pair needs from elsewhere (distances, today)
- * is passed in. See `docs/superpowers/specs/2026-11-06-match-property-type-score-design.md` for the property type
- * matrix, and `docs/superpowers/plans/2026-10-31-search-listing-matching.md` for the weights and the other rules.
+ * is passed in. See `.bir/specs/2026-11-06-match-property-type-score-design.md` for the property type
+ * matrix, and `.bir/plans/2026-10-31-search-listing-matching.md` for the weights and the other rules.
  *
  * Ruled out (`MatchResult.RuledOut`), reporting the first rule the chain hits:
  * 1. an incompatible `propertyType` (`typeScore` is 0.0): `LAND` against non-land, residential against commercial,
@@ -32,7 +32,7 @@ import kotlin.math.abs
  *
  * The score is the weighted sum of its partials multiplied by `typeScore`: 1.0 for the searched type (or none),
  * 0.8-0.9 for a commercial or housing sibling. See also
- * `docs/superpowers/specs/2026-11-08-match-residential-siblings-design.md`.
+ * `.bir/specs/2026-11-08-match-residential-siblings-design.md`.
  *
  * A building sold as a whole, against a building sold as a whole, is scored on the closeness of its units and its
  * levels instead of its rooms, amenities and furniture (see [MatchScore.building]).

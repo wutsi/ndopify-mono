@@ -1,4 +1,4 @@
--- The worked example of docs/superpowers/plans/2026-10-31-search-listing-matching.md. The availabilities are relative
+-- The worked example of .bir/plans/2026-10-31-search-listing-matching.md. The availabilities are relative
 -- to today, since the server's clock isn't fixed
 INSERT INTO T_TENANT(id, name, domain_name, locales, country_code) VALUES
     (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM');
