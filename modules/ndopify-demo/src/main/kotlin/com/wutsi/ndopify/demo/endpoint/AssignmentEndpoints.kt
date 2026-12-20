@@ -12,12 +12,12 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 /**
- * The offers of a mandate to an agent (`/v1/assignments`) that Partner Central's home and mandate page read: the
+ * The assignments of a mandate to an agent (`/v1/assignments`) that Partner Central's home and mandate page read: the
  * signed-in persona's only ([MandateAccess]).
  *
  * The search starts from the persona's own assignments, whatever `agent-id` asks: the server forces it to the
  * caller's agent, so another agent's id can never widen it here. Accept and decline answer the server's success and
- * change nothing: the offer stays pending, and a restart brings back the same world.
+ * change nothing: the assignment stays pending, and a restart brings back the same world.
  */
 @RestController
 @RequestMapping("/v1/assignments")

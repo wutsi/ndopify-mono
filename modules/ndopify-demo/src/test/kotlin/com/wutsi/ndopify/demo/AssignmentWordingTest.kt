@@ -1,0 +1,43 @@
+package com.wutsi.ndopify.demo
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * Pins the wording of a mandate's dispatch: the glossary's **Assignment**, never an "offer" (an Offer is a buyer's
+ * proposal on a property). Reads the demo's own comments, KDoc and test names; none of these is deployed, so nothing
+ * on TEST can check them.
+ */
+class AssignmentWordingTest {
+    private data class Wording(val file: String, val before: String, val after: String)
+
+    private fun assertWording(cases: List<Wording>) {
+        cases.forEach { case ->
+            val text = File("../..", case.file).readText()
+            assertFalse(text.contains(case.before), "${case.file} still says: ${case.before}")
+            assertTrue(text.contains(case.after), "${case.file} does not say: ${case.after}")
+        }
+    }
+
+    @Test
+    fun `AC3 - demo comments and KDoc use Assignment, not offer, for a mandate's dispatch`() {
+        assertWording(
+            listOf(
+                // modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/endpoint/AssignmentEndpoints.kt
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/endpoint/AssignmentEndpoints.kt", "The offers of a mandate to an agent (`/v1/assignments`)", "The assignments of a mandate to an agent (`/v1/assignments`)"),
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/endpoint/AssignmentEndpoints.kt", "the offer stays pending, and a restart brings back the same world", "the assignment stays pending, and a restart brings back the same world"),
+
+                // modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/DemoMandates.kt
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/DemoMandates.kt", "its customers, its mandates, their offers to agents (assignments),", "its customers, its mandates, their assignments to agents,"),
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/DemoMandates.kt", "* offer pending. Who may read what is decided by the endpoints", "* assignment pending. Who may read what is decided by the endpoints"),
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/DemoMandates.kt", "/** The offer's life: it expires within a day of the start", "/** The assignment's life: it expires within a day of the start"),
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/DemoMandates.kt", "/** The offer the mandate was assigned through, accepted the day after it was made. */", "/** The assignment the mandate was assigned through, accepted the day after it was made. */"),
+
+                // modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/Personas.kt
+                Wording("modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/world/Personas.kt", "whose offer, mandates and contracts are in [DemoMandates]", "whose assignment, mandates and contracts are in [DemoMandates]"),
+            ),
+        )
+    }
+}

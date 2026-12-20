@@ -36,7 +36,7 @@ import java.util.Date
 import java.util.HexFormat
 
 /**
- * The busy agent's book ([Personas.BUSY_AGENT]): its customers, its mandates, their offers to agents (assignments),
+ * The busy agent's book ([Personas.BUSY_AGENT]): its customers, its mandates, their assignments to agents,
  * their contracts, the sale's owner check and its co-brokerage share, all in states the server produces today.
  * - [OFFERED]: a house for sale in Bonapriso, waiting for an agent (`PENDING_ASSIGNMENT`), offered to the busy agent by
  *   the pending assignment [PENDING_ASSIGNMENT]. As the server shows it to an agent it is only offered to: no agent,
@@ -61,7 +61,7 @@ import java.util.HexFormat
  *   listing's `closedAt` (`ListingService.onMandateClosed`). No customer, no contract, no match.
  *
  * Every date is relative to the start ([DemoWorld]); no request changes this book, so an accept or a decline leaves the
- * offer pending. Who may read what is decided by the endpoints, as the server does.
+ * assignment pending. Who may read what is decided by the endpoints, as the server does.
  */
 @Component
 class DemoMandates(private val world: DemoWorld, personas: Personas) {
@@ -125,7 +125,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         /** The purchase contract's deadline, in days after the start. */
         const val PURCHASE_DEADLINE_DAYS = 6L
 
-        /** The offer's life: it expires within a day of the start, so Partner Central shows it as still open. */
+        /** The assignment's life: it expires within a day of the start, so Partner Central shows it as still open. */
         const val OFFER_EXPIRES_IN_HOURS = 20L
 
         private const val CURRENCY = "XAF"
@@ -542,7 +542,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         closedAt = closedDaysAgo?.let { world.daysAgo(it) },
     )
 
-    /** The offer the mandate was assigned through, accepted the day after it was made. */
+    /** The assignment the mandate was assigned through, accepted the day after it was made. */
     private fun accepted(id: Long, mandateId: Long, offeredDaysAgo: Long) = Assignment(
         id = id,
         mandateId = mandateId,

@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component
  * id. The data is synthetic and visibly fictitious: "(démo)" names, `@demo.invalid` e-mails, `+23769900000x` phones.
  * - [NEW_AGENT]: a verified agent who owns nothing, so Partner Central shows its empty states;
  * - [REJECTED_AGENT]: an agent whose identity check was rejected, so it shows the rejected banner and its reason;
- * - [BUSY_AGENT]: a verified agent of several months, whose offer, mandates and contracts are in [DemoMandates].
+ * - [BUSY_AGENT]: a verified agent of several months, whose assignment, mandates and contracts are in [DemoMandates].
  * - [CONTRACT_PARTY]: the busy agent's tenant customer, Marc Locataire (démo) ([DemoMandates.TENANT_CUSTOMER]), signed
  *   in to the e-signature portal: a mandate contract to sign, a signed one and an offer to answer. He has no agent and
  *   no KYC case. His [Party] is built once, here, and is the customer's own ([DemoMandates.customers]): the server's
