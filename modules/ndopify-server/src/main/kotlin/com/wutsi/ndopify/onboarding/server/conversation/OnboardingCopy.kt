@@ -565,9 +565,10 @@ object OnboardingCopy {
     /**
      * The recap and attestation pair for [draft], with the city and neighbourhood names resolved by the service.
      * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines (the rooms label maps the stored `5+` to
-     * `5 et +`), or `Informations clés : Non renseignées` when none was given. A sale shows only `Prix de vente` (no rental terms); a rental shows `Loyer`, its terms
-     * (an absent deposit shows `Aucun`, an absent advance `Aucune`) and availability. The Photos block follows the
-     * owner block and shows `Photos : {photoRecap(photoCount)}` (`Aucune` when none was kept or the step was skipped).
+     * `5 et +`), or `Informations clés : Non renseignées` when none was given. A sale shows only `Prix de vente` (no
+     * rental terms); a rental shows `Loyer`, its terms (an absent deposit shows `Aucun`, an absent advance `Aucune`)
+     * and availability. The Photos block follows the owner block and shows `Photos : {photoRecap(photoCount)}`
+     * (`Aucune` when none was kept or the step was skipped).
      */
     fun recap(
         draft: OnboardingDraftEntity,
