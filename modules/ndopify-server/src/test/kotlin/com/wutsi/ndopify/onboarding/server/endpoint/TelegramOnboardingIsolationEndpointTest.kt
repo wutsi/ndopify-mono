@@ -46,7 +46,8 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             "Mandat créé.\n" +
                 "Appartement, Bastos · Location\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             handoff.single().text,
         )
         assertEquals(

@@ -55,11 +55,12 @@ class TelegramOnboardingPhotoConfirmEndpointTest : AbstractTelegramOnboardingEnd
             "Mandat créé.\n" +
                 "Appartement, Bastos · Location\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             handoff.single().text,
         )
         assertFalse(handoff.single().text.contains("photo", ignoreCase = true))
-        assertFalse(handoff.single().text.contains("position", ignoreCase = true))
+        assertTrue(handoff.single().text.contains("Quand vous serez sur place, envoyez /position"))
 
         val mandate = mandateDao.findAll().single()
         val listing = listingDao.findAll().single()
@@ -123,7 +124,8 @@ class TelegramOnboardingPhotoConfirmEndpointTest : AbstractTelegramOnboardingEnd
             "Mandat créé.\n" +
                 "Maison, Bonapriso · Vente\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             handoff.single().text,
         )
         assertEquals(
@@ -137,7 +139,7 @@ class TelegramOnboardingPhotoConfirmEndpointTest : AbstractTelegramOnboardingEnd
             handoff.single().buttons,
         )
         assertFalse(handoff.single().text.contains("photo", ignoreCase = true))
-        assertFalse(handoff.single().text.contains("position", ignoreCase = true))
+        assertTrue(handoff.single().text.contains("Quand vous serez sur place, envoyez /position"))
 
         val mandate = mandateDao.findAll().single()
         val listing = listingDao.findAll().single()

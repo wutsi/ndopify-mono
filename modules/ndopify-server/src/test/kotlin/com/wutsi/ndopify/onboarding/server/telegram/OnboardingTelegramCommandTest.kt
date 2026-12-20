@@ -626,6 +626,7 @@ class OnboardingTelegramCommandTest {
         }
         assertNull(TenantContext.get())
     }
+
     @Test
     fun `AC1 - position in a linked private chat runs in its tenant context and clears it`() {
         val chooser = ChatReply.one(

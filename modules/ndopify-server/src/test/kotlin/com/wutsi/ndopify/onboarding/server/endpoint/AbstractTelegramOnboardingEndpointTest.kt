@@ -15,8 +15,10 @@ import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
+import com.wutsi.ndopify.onboarding.server.dao.PositionSelectionRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
+import com.wutsi.ndopify.onboarding.server.domain.PositionSelectionEntity
 import com.wutsi.ndopify.party.server.dao.PartyRepository
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.local.StorageServiceLocal
@@ -91,6 +93,9 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
 
     @Autowired
     protected lateinit var draftPhotoDao: OnboardingDraftPhotoRepository
+
+    @Autowired
+    protected lateinit var positionSelectionDao: PositionSelectionRepository
 
     @Autowired
     protected lateinit var listingImageDao: ListingImageRepository
@@ -175,6 +180,21 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         return sentMessages()
     }
 
+    protected fun sendLocation(
+        chatId: Long,
+        latitude: Double,
+        longitude: Double,
+        type: String = "private",
+    ): List<SentMessage> {
+        clearInvocations(client)
+        val body = """
+            {"update_id":1,"message":{"message_id":5,"chat":{"id":$chatId,"type":"$type"},
+             "location":{"latitude":$latitude,"longitude":$longitude}}}
+        """.trimIndent()
+        assertEquals(HttpStatus.OK, postUpdate(body).statusCode)
+        return sentMessages()
+    }
+
     protected fun sendPhotoMessage(
         chatId: Long,
         fileId: String,
@@ -236,6 +256,24 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
 
     protected fun draft(agentId: Long = 20L, tenantId: Long = TENANT_ID): OnboardingDraftEntity? =
         inTenant(tenantId) { draftDao.findByAgentId(agentId) }
+
+    protected fun positionSelection(agentId: Long = 20L, tenantId: Long = TENANT_ID): PositionSelectionEntity? =
+        inTenant(tenantId) { positionSelectionDao.findByAgentId(agentId) }
+
+    protected fun agePositionSelection(
+        agentId: Long = 20L,
+        tenantId: Long = TENANT_ID,
+        modifiedAt: Date = FIXED_DATE,
+    ) {
+        inTenant(tenantId) {
+            positionSelectionDao.findByAgentId(agentId)?.let {
+                positionSelectionDao.save(it.copy(modifiedAt = modifiedAt))
+            }
+        }
+    }
+
+    protected fun listing(id: Long, tenantId: Long = TENANT_ID) =
+        inTenant(tenantId) { listingDao.findById(id).orElse(null) }
 
     protected fun <T> inTenant(tenantId: Long, block: () -> T): T {
         val previous = TenantContext.get()

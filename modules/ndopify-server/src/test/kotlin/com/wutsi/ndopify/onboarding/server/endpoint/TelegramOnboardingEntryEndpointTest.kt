@@ -2,6 +2,7 @@ package com.wutsi.ndopify.onboarding.server.endpoint
 
 import com.wutsi.ndopify.config.platform.TelegramConfiguration
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -123,21 +124,26 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
     }
 
     @Test
-    fun `AC1 - the bot menu registers only ajouter as Ajouter un bien`() {
+    fun `AC1 - the bot menu registers ajouter and position in order and position answers on a linked chat`() {
         assertEquals(
-            listOf(TelegramBotCommand("ajouter", "Ajouter un bien")),
+            listOf(
+                TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramBotCommand("position", "Capturer la position d'un bien"),
+            ),
             TelegramConfiguration.MENU_COMMANDS,
         )
-        assertEquals(1, TelegramConfiguration.MENU_COMMANDS.size)
-        assertFalse(TelegramConfiguration.MENU_COMMANDS.any { it.command.contains("position") })
-        assertFalse(TelegramConfiguration.MENU_COMMANDS.any { it.description.contains("/position") })
+        assertEquals(2, TelegramConfiguration.MENU_COMMANDS.size)
         assertTrue(TelegramConfiguration.MENU_COMMANDS.none { it.command.startsWith("/") })
 
         val position = sendText(CHAT_ID, "/position")
         assertEquals(1, position.size)
-        assertEquals("OK", position.single().text)
-        assertTrue(position.single().buttons.isEmpty())
+        assertEquals(OnboardingCopy.POSITION_EMPTY, position.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listing/position")),
+            position.single().buttons,
+        )
         assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertNull(draft(20L))
         assertNoConversationCreation()
     }
 }

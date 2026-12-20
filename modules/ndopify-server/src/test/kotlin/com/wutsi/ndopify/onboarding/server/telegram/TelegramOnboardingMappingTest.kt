@@ -96,6 +96,7 @@ class TelegramOnboardingMappingTest {
         assertNull(TelegramOnboardingMapping.parseAction("accept:99"))
         assertNull(TelegramOnboardingMapping.parseAction("ONB:confirm"))
     }
+
     @Test
     fun `AC11 - position actions encode with the onb prefix within 64 bytes and empty replies map to no outgoing message`() {
         assertEquals(TelegramReply(emptyList()), TelegramOnboardingMapping.toReply(ChatReply(emptyList())))

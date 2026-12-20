@@ -466,6 +466,7 @@ class OnboardingTelegramCallbackHandlerTest {
         assertEquals("telegram_action=${OnboardingActions.CANCEL} telegram_outcome=UNAVAILABLE", kvLogger.toString())
         assertNull(TenantContext.get())
     }
+
     @Test
     fun `AC4 - onb position-listing selects the listing, answers the callback and sends the pin request`() {
         val reply = ChatReply.one(ChatMessage("Envoyer la position du bien\n\nAppartement, Bastos · mandat n° 203"))
