@@ -62,7 +62,7 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
 
         assertEquals(
             "Mandat créé.\n" +
-                "Maison, Bonapriso · Vente\n" +
+                "Villa, maison, Bonapriso · Vente\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
                 "jusqu'à sa soumission pour vérification.\n" +
                 "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
@@ -175,6 +175,7 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
         assertEquals(ListingType.RENTAL, resetDraft.listingType)
         assertFalse(resetDraft.changingTransaction)
         assertFalse(resetDraft.editing)
+        assertNull(resetDraft.propertyCategory)
         assertNull(resetDraft.propertyType)
         assertNull(resetDraft.cityId)
         assertNull(resetDraft.neighborhoodId)
@@ -197,6 +198,40 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
         assertEquals(1, countTable("T_LISTING"))
         assertEquals(INITIAL_PARTY_COUNT + 1, countTable("T_PARTY"))
         assertEquals(INITIAL_CUSTOMER_COUNT + 1, countTable("T_CUSTOMER"))
+    }
+
+    @Test
+    fun `AC4 - confirming a commercial Immeuble entier sale stores COMMERCIAL and BUILDING on the mandate and draft listing`() {
+        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:transaction:SALE")
+        tap(CHAT_ID, "onb:category:COMMERCIAL")
+        tap(CHAT_ID, "onb:type:BUILDING")
+        tap(CHAT_ID, "onb:city-other")
+        tap(CHAT_ID, "onb:city:2370201")
+        tap(CHAT_ID, "onb:neighbourhood:237020103")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        sendText(CHAT_ID, "45 000 000")
+        sendText(CHAT_ID, saleOwnerFirstName)
+        sendText(CHAT_ID, saleOwnerLastName)
+        sendText(CHAT_ID, saleOwnerEmail)
+        sendText(CHAT_ID, saleOwnerWhatsapp)
+
+        val recap = tap(CHAT_ID, "onb:skip")
+        assertTrue(recap.any { it.text.contains("Type de bien : Immeuble entier") }, "recap must show the offer label")
+        val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
+
+        assertEquals(1, handoff.size)
+        assertTrue(handoff.single().text.contains("Immeuble entier, Bonapriso · Vente"))
+        val mandate = mandateDao.findAll().single()
+        val listing = listingDao.findAll().single()
+        assertEquals(PropertyCategory.COMMERCIAL, mandate.propertyCategory)
+        assertEquals(PropertyType.BUILDING, mandate.propertyType)
+        assertEquals(PropertyCategory.COMMERCIAL, listing.propertyCategory)
+        assertEquals(PropertyType.BUILDING, listing.propertyType)
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
     }
 
     @Test
@@ -246,7 +281,7 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
         assertEquals(ListingType.SALE, mandate.listingType)
         assertEquals(
             "Mandat créé.\n" +
-                "Maison, Bonapriso · Vente\n" +
+                "Villa, maison, Bonapriso · Vente\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
                 "jusqu'à sa soumission pour vérification.\n" +
                 "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",

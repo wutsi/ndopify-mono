@@ -14,6 +14,8 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
@@ -113,16 +115,16 @@ class OnboardingTelegramCallbackHandlerTest {
 
     @Test
     fun `AC9 - the tapped keyboard is removed and the reply messages are sent in order`() {
-        val reply = OnboardingCopy.typePrompt()
+        val reply = OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL)
         doAnswer {
             assertEquals(TENANT_ID, TenantContext.get())
             reply
-        }.whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        }.whenever(conversation).onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
 
-        handler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+        handler.handle(callback("onb:${OnboardingActions.category(PropertyCategory.RESIDENTIAL)}"))
 
         verify(tenantSession).reopen()
-        verify(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        verify(conversation).onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
         val expected = TelegramOnboardingMapping.toReply(reply)
         val outgoing = expected.messages.single()
         verify(client).answerCallbackQuery("cb-1", "")
@@ -136,7 +138,7 @@ class OnboardingTelegramCallbackHandlerTest {
         order.verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
         order.verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
         verify(client, times(1)).answerCallbackQuery(any(), any())
-        assertEquals("telegram_action=${OnboardingActions.TYPE_MORE} telegram_outcome=OK", kvLogger.toString())
+        assertEquals("telegram_action=${OnboardingActions.category(PropertyCategory.RESIDENTIAL)} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
 
@@ -226,10 +228,10 @@ class OnboardingTelegramCallbackHandlerTest {
 
     @Test
     fun `AC10 - an exception in a non-confirm action returns unavailable`() {
-        doThrow(RuntimeException("boom")).whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        doThrow(RuntimeException("boom")).whenever(conversation).onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
         doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
 
-        handler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+        handler.handle(callback("onb:${OnboardingActions.category(PropertyCategory.RESIDENTIAL)}"))
 
         verify(conversation).unavailable()
         verify(conversation, never()).confirmFailed()
@@ -237,15 +239,15 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
         verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
-        assertEquals("telegram_action=${OnboardingActions.TYPE_MORE} telegram_outcome=UNAVAILABLE", kvLogger.toString())
+        assertEquals("telegram_action=${OnboardingActions.category(PropertyCategory.RESIDENTIAL)} telegram_outcome=UNAVAILABLE", kvLogger.toString())
         assertNull(TenantContext.get())
     }
 
     @Test
     fun `a null action reply is ignored without editing or sending`() {
-        doReturn(null).whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        doReturn(null).whenever(conversation).onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
 
-        handler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+        handler.handle(callback("onb:${OnboardingActions.category(PropertyCategory.RESIDENTIAL)}"))
 
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
         verify(client, never()).editMessageText(any(), any(), any(), any())
@@ -296,7 +298,7 @@ class OnboardingTelegramCallbackHandlerTest {
     fun `a failing KV logger does not escape and still clears the tenant`() {
         val failingLogger = mock<KVLogger>()
         doThrow(RuntimeException("kv down")).whenever(failingLogger)
-            .add("telegram_action", OnboardingActions.TYPE_MORE)
+            .add("telegram_action", OnboardingActions.category(PropertyCategory.RESIDENTIAL))
         val failingHandler = OnboardingTelegramCallbackHandler(
             conversation,
             positionService,
@@ -305,10 +307,10 @@ class OnboardingTelegramCallbackHandlerTest {
             client,
             failingLogger,
         )
-        val reply = OnboardingCopy.typePrompt()
-        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        val reply = OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL)
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
 
-        failingHandler.handle(callback("onb:${OnboardingActions.TYPE_MORE}"))
+        failingHandler.handle(callback("onb:${OnboardingActions.category(PropertyCategory.RESIDENTIAL)}"))
 
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
         verify(client).answerCallbackQuery("cb-1", "")

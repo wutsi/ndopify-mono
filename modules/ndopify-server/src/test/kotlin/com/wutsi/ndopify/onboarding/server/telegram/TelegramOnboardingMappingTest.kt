@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.telegram
 
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
@@ -76,6 +77,20 @@ class TelegramOnboardingMappingTest {
             OnboardingActions.RESTART to "onb:restart",
             OnboardingActions.CANCEL to "onb:cancel",
             OnboardingActions.START to "onb:start",
+        )) {
+            val encoded = TelegramOnboardingMapping.encodeAction(action)
+            assertEquals(data, encoded)
+            assertTrue(encoded.toByteArray(Charsets.UTF_8).size <= TelegramOnboardingMapping.MAX_CALLBACK_BYTES)
+            assertEquals(action, TelegramOnboardingMapping.parseAction(encoded))
+        }
+    }
+
+    @Test
+    fun `AC6 - category, type and type-back actions round trip through the onb prefix`() {
+        for ((action, data) in listOf(
+            OnboardingActions.category(PropertyCategory.COMMERCIAL) to "onb:category:COMMERCIAL",
+            OnboardingActions.type(PropertyType.OFFICE) to "onb:type:OFFICE",
+            OnboardingActions.TYPE_BACK to "onb:type-back",
         )) {
             val encoded = TelegramOnboardingMapping.encodeAction(action)
             assertEquals(data, encoded)

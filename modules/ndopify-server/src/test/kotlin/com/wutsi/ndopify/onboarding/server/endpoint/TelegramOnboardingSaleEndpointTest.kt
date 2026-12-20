@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.endpoint
 
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
@@ -45,7 +46,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     private val saleOwnerWhatsappE164 = "+237690000117"
 
     @Test
-    fun `AC1 - ajouter then Vente enters the sale property-type question`() {
+    fun `AC1 - ajouter then Vente asks the category before the sale type question`() {
         val entry = sendText(CHAT_ID, "/ajouter")
         assertEquals(2, entry.size)
         val atTransaction = assertNotNull(draft(20L))
@@ -56,32 +57,99 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
 
         assertEquals(1, sent.size)
         assertEquals(CHAT_ID, sent.single().chatId)
-        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", sent.single().text)
         assertEquals(
-            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            sent.single().text,
+        )
+        assertEquals(
+            listOf("Résidentiel", "Commercial"),
             sent.single().buttons.map { it.text },
+        )
+        assertEquals(
+            listOf("onb:category:RESIDENTIAL", "onb:category:COMMERCIAL"),
+            sent.single().buttons.map { it.callbackData },
+        )
+        val draft = assertNotNull(draft(20L))
+        assertEquals(atTransaction.id, draft.id)
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertFalse(draft.changingTransaction)
+        assertFalse(draft.editing)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertNull(draft.price)
+        assertEquals(FIXED_DATE, draft.modifiedAt)
+        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+
+        val residential = tap(CHAT_ID, "onb:category:RESIDENTIAL")
+        assertEquals(1, residential.size)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", residential.single().text)
+        assertEquals(
+            listOf("Appartement", "Villa, maison", "Studio", "Duplex", "Terrain", "Retour"),
+            residential.single().buttons.map { it.text },
         )
         assertEquals(
             listOf(
                 "onb:type:APARTMENT",
                 "onb:type:HOUSE",
-                "onb:type:VILLA",
                 "onb:type:STUDIO",
+                "onb:type:DUPLEX",
                 "onb:type:LAND",
-                "onb:type-more",
+                "onb:type-back",
             ),
-            sent.single().buttons.map { it.callbackData },
+            residential.single().buttons.map { it.callbackData },
         )
-        val draft = assertNotNull(draft(20L))
-        assertEquals(atTransaction.id, draft.id)
-        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
-        assertEquals(ListingType.SALE, draft.listingType)
-        assertFalse(draft.changingTransaction)
-        assertFalse(draft.editing)
-        assertNull(draft.propertyType)
-        assertNull(draft.price)
-        assertEquals(FIXED_DATE, draft.modifiedAt)
-        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        val atType = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_TYPE, atType.step)
+        assertEquals(PropertyCategory.RESIDENTIAL, atType.propertyCategory)
+        assertNull(atType.propertyType)
+
+        val roomRefused = tap(CHAT_ID, "onb:type:ROOM")
+        assertEquals(residential.single().text, roomRefused.single().text)
+        assertSameDraft(atType, draft(20L))
+
+        val back = tap(CHAT_ID, "onb:type-back")
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            back.single().text,
+        )
+        val commercial = tap(CHAT_ID, "onb:category:COMMERCIAL")
+        assertEquals(
+            listOf(
+                "Bureau",
+                "Boutique, local commercial",
+                "Entrepôt, local industriel",
+                "Terrain",
+                "Immeuble entier",
+                "Retour",
+            ),
+            commercial.single().buttons.map { it.text },
+        )
+        assertEquals(
+            listOf(
+                "onb:type:OFFICE",
+                "onb:type:RETAIL",
+                "onb:type:INDUSTRIAL",
+                "onb:type:LAND",
+                "onb:type:BUILDING",
+                "onb:type-back",
+            ),
+            commercial.single().buttons.map { it.callbackData },
+        )
+        val apartmentRefused = tap(CHAT_ID, "onb:type:APARTMENT")
+        assertEquals(commercial.single().text, apartmentRefused.single().text)
+        val atCommercialType = assertNotNull(draft(20L))
+        assertEquals(PropertyCategory.COMMERCIAL, atCommercialType.propertyCategory)
+        val building = tap(CHAT_ID, "onb:type:BUILDING")
+        assertEquals(
+            "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            building.single().text,
+        )
+        val stored = assertNotNull(draft(20L))
+        assertEquals(PropertyCategory.COMMERCIAL, stored.propertyCategory)
+        assertEquals(PropertyType.BUILDING, stored.propertyType)
+        assertEquals(OnboardingStep.CITY, stored.step)
         assertNoConversationCreation()
     }
 
@@ -89,6 +157,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     fun `AC2 - sale type, city, neighbourhood and key facts advance from webhook answers`() {
         sendText(CHAT_ID, "/ajouter")
         tap(CHAT_ID, "onb:transaction:SALE")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
 
         val city = tap(CHAT_ID, "onb:type:HOUSE")
         assertEquals(
@@ -181,6 +250,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
 
         tap(CHAT_ID, "onb:restart")
         tap(CHAT_ID, "onb:transaction:SALE")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:HOUSE")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")
@@ -272,7 +342,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Récapitulatif",
                 "Bien",
                 "Transaction : Vente",
-                "Type de bien : Maison",
+                "Type de bien : Villa, maison",
                 "Ville : Douala",
                 "Quartier : Bonapriso",
                 "Pièces : 3",
@@ -383,7 +453,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertTrue(updatedPrice[0].buttons.isEmpty())
         assertTrue(updatedPrice[1].text.startsWith("Récapitulatif\n"))
         assertTrue(updatedPrice[1].text.contains("Transaction : Vente"))
-        assertTrue(updatedPrice[1].text.contains("Type de bien : Maison"))
+        assertTrue(updatedPrice[1].text.contains("Type de bien : Villa, maison"))
         assertTrue(updatedPrice[1].text.contains("Ville : Douala"))
         assertTrue(updatedPrice[1].text.contains("Quartier : Bonapriso"))
         assertTrue(updatedPrice[1].text.contains("Pièces : 3"))
@@ -493,7 +563,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Récapitulatif",
                 "Bien",
                 "Transaction : Location",
-                "Type de bien : Maison",
+                "Type de bien : Villa, maison",
                 "Ville : Douala",
                 "Quartier : Bonapriso",
                 "Pièces : 3",
@@ -559,7 +629,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertEquals(2, saleRecap.size)
         assertTrue(saleRecap[0].text.startsWith("Récapitulatif\n"))
         assertTrue(saleRecap[0].text.contains("Transaction : Vente"))
-        assertTrue(saleRecap[0].text.contains("Type de bien : Maison"))
+        assertTrue(saleRecap[0].text.contains("Type de bien : Villa, maison"))
         assertTrue(saleRecap[0].text.contains("Ville : Douala"))
         assertTrue(saleRecap[0].text.contains("Quartier : Bonapriso"))
         assertTrue(saleRecap[0].text.contains("Prix de vente : 60M FCFA"))
@@ -590,6 +660,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
             tap(CHAT_ID, "onb:restart")
         }
         tap(CHAT_ID, "onb:transaction:SALE")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:HOUSE")
         tap(CHAT_ID, "onb:city-other")
         tap(CHAT_ID, "onb:city:2370201")

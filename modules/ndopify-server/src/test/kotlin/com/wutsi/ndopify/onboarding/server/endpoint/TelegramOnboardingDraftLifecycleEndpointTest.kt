@@ -66,6 +66,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
     private fun startDraft(chatId: Long = CHAT_ID) {
         sendText(chatId, "/ajouter")
         tap(chatId, "onb:transaction:RENTAL")
+        tap(chatId, "onb:category:RESIDENTIAL")
         tap(chatId, "onb:type:APARTMENT")
         tap(chatId, "onb:city:2370101")
         tap(chatId, "onb:neighbourhood:237010101")
@@ -74,6 +75,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
     private fun startSaleDraft(chatId: Long = CHAT_ID) {
         sendText(chatId, "/ajouter")
         tap(chatId, "onb:transaction:SALE")
+        tap(chatId, "onb:category:RESIDENTIAL")
         tap(chatId, "onb:type:HOUSE")
         tap(chatId, "onb:city-other")
         tap(chatId, "onb:city:2370201")
@@ -588,6 +590,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertTrue(tenant2Entry[0].text.contains("Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer."))
 
         tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")
@@ -621,6 +624,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
 
         sendText(CHAT_ID, "/ajouter")
         tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")

@@ -204,7 +204,12 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         assertEquals(3, draftPhotos().size)
 
         tap(CHAT_ID, "onb:modify")
-        tap(CHAT_ID, "onb:edit:type")
+        val typeEdit = tap(CHAT_ID, "onb:edit:type")
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            typeEdit.single().text,
+        )
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         val typeDone = tap(CHAT_ID, "onb:type:APARTMENT")
         assertEquals(3, typeDone.size)
         assertEquals("Réponse mise à jour.", typeDone[0].text)

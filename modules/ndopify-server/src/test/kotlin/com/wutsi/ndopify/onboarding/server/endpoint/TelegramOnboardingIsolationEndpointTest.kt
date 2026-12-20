@@ -227,6 +227,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         try {
             sendText(CHAT_ID, "/ajouter")
             tap(CHAT_ID, "onb:transaction:SALE")
+            tap(CHAT_ID, "onb:category:RESIDENTIAL")
             tap(CHAT_ID, "onb:type:HOUSE")
             tap(CHAT_ID, "onb:city-other")
             tap(CHAT_ID, "onb:city:2370201")
@@ -288,7 +289,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             val confirmed = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = recap[1].text)
             assertEquals(1, confirmed.size)
             assertEquals(CHAT_ID, confirmed.single().chatId)
-            assertTrue(confirmed.single().text.contains("Maison, Bonapriso · Vente"))
+            assertTrue(confirmed.single().text.contains("Villa, maison, Bonapriso · Vente"))
             assertTrue(
                 inTenant(1L) { mandateDao.findAll().toList() }.any { it.listingType == ListingType.SALE },
             )

@@ -49,6 +49,7 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(ListingType.RENTAL, draft.listingType)
         assertFalse(draft.changingTransaction)
         assertFalse(draft.editing)
+        assertNull(draft.propertyCategory)
         assertNull(draft.propertyType)
         assertNull(draft.cityId)
         assertNull(draft.neighborhoodId)
@@ -57,6 +58,25 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(FIXED_DATE, draft.createdAt)
         assertEquals(FIXED_DATE, draft.modifiedAt)
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+
+        val category = tap(CHAT_ID, "onb:transaction:RENTAL")
+        assertEquals(1, category.size)
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            category.single().text,
+        )
+        assertEquals(listOf("Résidentiel", "Commercial"), category.single().buttons.map { it.text })
+        assertEquals(
+            listOf("onb:category:RESIDENTIAL", "onb:category:COMMERCIAL"),
+            category.single().buttons.map { it.callbackData },
+        )
+        val atCategory = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, atCategory.step)
+        assertEquals(ListingType.RENTAL, atCategory.listingType)
+        assertNull(atCategory.propertyCategory)
+        assertNull(atCategory.propertyType)
+        assertEquals(FIXED_DATE, atCategory.modifiedAt)
         assertNoConversationCreation()
     }
 

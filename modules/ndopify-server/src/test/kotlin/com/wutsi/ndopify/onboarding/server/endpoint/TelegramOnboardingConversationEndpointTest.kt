@@ -3,6 +3,7 @@ package com.wutsi.ndopify.onboarding.server.endpoint
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
@@ -52,90 +53,159 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     )
 
     @Test
-    fun `AC2 - type main, more, back and invalid answers advance to the registered city`() {
+    fun `AC1 and AC2 - transaction then category then type, filtered lists, type-back and invalid answers`() {
         val entry = sendText(CHAT_ID, "/ajouter")
         assertEquals(2, entry.size)
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", entry[1].text)
         val atTransaction = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.TRANSACTION, atTransaction.step)
-        assertEquals(ListingType.RENTAL, atTransaction.listingType)
 
-        val typePrompt = tap(CHAT_ID, "onb:transaction:RENTAL")
-        assertEquals(1, typePrompt.size)
-        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", typePrompt.single().text)
-        val atType = assertNotNull(draft(20L))
-        assertEquals(OnboardingStep.PROPERTY_TYPE, atType.step)
-        assertEquals(ListingType.RENTAL, atType.listingType)
-
-        val invalid = sendText(CHAT_ID, "Appartement")
-        assertEquals(2, invalid.size)
-        assertEquals("Choisissez le type de bien dans la liste.", invalid[0].text)
-        assertTrue(invalid[0].buttons.isEmpty())
-        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", invalid[1].text)
-        assertSameDraft(atType, draft(20L))
-
-        val more = tap(CHAT_ID, "onb:type-more")
-        assertEquals(1, more.size)
-        assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", more.single().text)
+        val categoryPrompt = tap(CHAT_ID, "onb:transaction:RENTAL")
+        assertEquals(1, categoryPrompt.size)
         assertEquals(
-            listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
-            more.single().buttons.map { it.text },
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            categoryPrompt.single().text,
+        )
+        assertEquals(listOf("Résidentiel", "Commercial"), categoryPrompt.single().buttons.map { it.text })
+        assertEquals(
+            listOf("onb:category:RESIDENTIAL", "onb:category:COMMERCIAL"),
+            categoryPrompt.single().buttons.map { it.callbackData },
+        )
+        val atCategory = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, atCategory.step)
+        assertEquals(ListingType.RENTAL, atCategory.listingType)
+        assertNull(atCategory.propertyCategory)
+        assertNull(atCategory.propertyType)
+
+        val invalidCategory = sendText(CHAT_ID, "Résidentiel")
+        assertEquals(2, invalidCategory.size)
+        assertEquals("Choisissez la catégorie du bien.", invalidCategory[0].text)
+        assertTrue(invalidCategory[0].buttons.isEmpty())
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            invalidCategory[1].text,
+        )
+        var stored = assertNotNull(draft(20L))
+        assertSameDraft(atCategory, stored)
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, stored.step)
+        assertNull(stored.propertyCategory)
+
+        val residential = tap(CHAT_ID, "onb:category:RESIDENTIAL")
+        assertEquals(1, residential.size)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", residential.single().text)
+        assertEquals(
+            listOf("Appartement", "Villa, maison", "Chambre", "Studio", "Duplex", "Retour"),
+            residential.single().buttons.map { it.text },
         )
         assertEquals(
             listOf(
+                "onb:type:APARTMENT",
+                "onb:type:HOUSE",
                 "onb:type:ROOM",
+                "onb:type:STUDIO",
                 "onb:type:DUPLEX",
-                "onb:type:BUILDING",
-                "onb:type:RETAIL",
-                "onb:type:OFFICE",
-                "onb:type:INDUSTRIAL",
                 "onb:type-back",
             ),
-            more.single().buttons.map { it.callbackData },
+            residential.single().buttons.map { it.callbackData },
         )
-        var stored = assertNotNull(draft(20L))
-        assertEquals(OnboardingStep.PROPERTY_TYPE_MORE, stored.step)
+        stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_TYPE, stored.step)
+        assertEquals(PropertyCategory.RESIDENTIAL, stored.propertyCategory)
         assertNull(stored.propertyType)
-        assertEquals(FIXED_DATE, stored.modifiedAt)
 
-        val invalidMore = sendText(CHAT_ID, "Chambre")
-        assertEquals(2, invalidMore.size)
-        assertEquals("Choisissez le type de bien dans la liste.", invalidMore[0].text)
-        assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", invalidMore[1].text)
+        val invalidType = sendText(CHAT_ID, "Appartement")
+        assertEquals(2, invalidType.size)
+        assertEquals("Choisissez le type de bien dans la liste.", invalidType[0].text)
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", invalidType[1].text)
+        assertSameDraft(stored, draft(20L))
+
+        val staleMore = tap(CHAT_ID, "onb:type-more")
+        assertEquals(residential.single().text, staleMore.single().text)
+        assertSameDraft(stored, draft(20L))
+
+        val crossCategory = tap(CHAT_ID, "onb:type:OFFICE")
+        assertEquals(residential.single().text, crossCategory.single().text)
         assertSameDraft(stored, draft(20L))
 
         val back = tap(CHAT_ID, "onb:type-back")
-        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", back.single().text)
+        assertEquals(1, back.size)
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            back.single().text,
+        )
         stored = assertNotNull(draft(20L))
-        assertEquals(OnboardingStep.PROPERTY_TYPE, stored.step)
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, stored.step)
+        assertNull(stored.propertyCategory)
+        assertNull(stored.propertyType)
 
+        val commercial = tap(CHAT_ID, "onb:category:COMMERCIAL")
+        assertEquals(
+            listOf("Bureau", "Boutique, local commercial", "Entrepôt, local industriel", "Retour"),
+            commercial.single().buttons.map { it.text },
+        )
+        assertEquals(
+            listOf("onb:type:OFFICE", "onb:type:RETAIL", "onb:type:INDUSTRIAL", "onb:type-back"),
+            commercial.single().buttons.map { it.callbackData },
+        )
+        val office = tap(CHAT_ID, "onb:type:OFFICE")
+        assertEquals(
+            "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
+            office.single().text,
+        )
+        stored = assertNotNull(draft(20L))
+        assertEquals(PropertyCategory.COMMERCIAL, stored.propertyCategory)
+        assertEquals(PropertyType.OFFICE, stored.propertyType)
+        assertEquals(OnboardingStep.CITY, stored.step)
+
+        tap(CHAT_ID, "onb:restart")
+        tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         val apartment = tap(CHAT_ID, "onb:type:APARTMENT")
         assertEquals(
             "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
             apartment.single().text,
         )
-        assertEquals(listOf("Yaoundé", "Autre ville"), apartment.single().buttons.map { it.text })
-        assertEquals(
-            listOf("onb:city:2370101", "onb:city-other"),
-            apartment.single().buttons.map { it.callbackData },
-        )
         stored = assertNotNull(draft(20L))
+        assertEquals(PropertyCategory.RESIDENTIAL, stored.propertyCategory)
         assertEquals(PropertyType.APARTMENT, stored.propertyType)
         assertEquals(OnboardingStep.CITY, stored.step)
-        assertNull(stored.cityId)
-        assertNull(stored.neighborhoodId)
-        assertEquals(FIXED_DATE, stored.modifiedAt)
+        assertNoConversationCreation()
+    }
 
-        tap(CHAT_ID, "onb:restart")
-        tap(CHAT_ID, "onb:transaction:RENTAL")
-        tap(CHAT_ID, "onb:type-more")
-        val room = tap(CHAT_ID, "onb:type:ROOM")
+    @Test
+    fun `AC3 - Modifier then Type de bien restarts at the category question and returns the updated recap`() {
+        toRecap()
+        assertNoConversationCreation()
+
+        tap(CHAT_ID, "onb:modify")
+        val category = tap(CHAT_ID, "onb:edit:type")
+        assertEquals(1, category.size)
         assertEquals(
-            "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
-            room.single().text,
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            category.single().text,
         )
+        var stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, stored.step)
+        assertTrue(stored.editing)
+        assertNull(stored.propertyCategory)
+        assertNull(stored.propertyType)
+
+        val commercial = tap(CHAT_ID, "onb:category:COMMERCIAL")
+        assertEquals(
+            listOf("Bureau", "Boutique, local commercial", "Entrepôt, local industriel", "Retour"),
+            commercial.single().buttons.map { it.text },
+        )
+        val updated = tap(CHAT_ID, "onb:type:OFFICE")
+        assertEquals(3, updated.size)
+        assertEquals("Réponse mise à jour.", updated[0].text)
+        assertTrue(updated[1].text.contains("Type de bien : Bureau"))
+        assertEquals(confirmationText, updated[2].text)
+        assertEquals(confirmationButtons, updated[2].buttons)
         stored = assertNotNull(draft(20L))
-        assertEquals(PropertyType.ROOM, stored.propertyType)
-        assertEquals(OnboardingStep.CITY, stored.step)
+        assertEquals(PropertyCategory.COMMERCIAL, stored.propertyCategory)
+        assertEquals(PropertyType.OFFICE, stored.propertyType)
+        assertEquals(OnboardingStep.RECAP, stored.step)
+        assertFalse(stored.editing)
         assertNoConversationCreation()
     }
 
@@ -525,6 +595,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 OnboardingDraftEntity(
                     agentId = 20,
                     step = OnboardingStep.FACTS,
+                    propertyCategory = PropertyCategory.RESIDENTIAL,
                     propertyType = PropertyType.APARTMENT,
                     cityId = 2370101,
                     neighborhoodId = 237010101,
@@ -841,9 +912,41 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     }
 
     @Test
+    fun `AC5 - a legacy rental draft with a removed type returns to the category question through the webhook`() {
+        inTenant(TENANT_ID) {
+            draftDao.save(
+                OnboardingDraftEntity(
+                    agentId = 20,
+                    step = OnboardingStep.CITY,
+                    propertyCategory = PropertyCategory.RESIDENTIAL,
+                    propertyType = PropertyType.LAND,
+                    cityId = 2370101,
+                    neighborhoodId = 237010101,
+                ),
+            )
+        }
+
+        val reply = sendText(CHAT_ID, "Yaoundé")
+        assertEquals(2, reply.size)
+        assertEquals("Choisissez la catégorie du bien.", reply[0].text)
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            reply[1].text,
+        )
+        val stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, stored.step)
+        assertNull(stored.propertyCategory)
+        assertNull(stored.propertyType)
+        assertEquals(2370101L, stored.cityId)
+        assertEquals(237010101L, stored.neighborhoodId)
+        assertNoConversationCreation()
+    }
+
+    @Test
     fun `AC6 - recap shows absent optional answers as Non renseignées, Aucun and Aucune`() {
         sendText(CHAT_ID, "/ajouter")
         tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")
@@ -1016,6 +1119,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
             tap(CHAT_ID, "onb:restart")
         }
         tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
     }
 
