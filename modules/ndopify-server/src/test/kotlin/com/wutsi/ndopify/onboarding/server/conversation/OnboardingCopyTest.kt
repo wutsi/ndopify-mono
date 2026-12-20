@@ -523,7 +523,8 @@ class OnboardingCopyTest {
         ).messages.single()
         assertEquals(
             "Mandat créé.\nAppartement, Bastos · Location\n" +
-                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.",
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             handoff.text,
         )
         assertEquals(
@@ -791,7 +792,8 @@ class OnboardingCopyTest {
         ).messages.single()
         assertEquals(
             "Mandat créé.\nMaison, Bonapriso · Vente\n" +
-                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.",
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             saleHandoff.text,
         )
         assertEquals(
@@ -811,7 +813,8 @@ class OnboardingCopyTest {
         ).messages.single()
         assertEquals(
             "Mandat créé.\nAppartement, Bastos · Location\n" +
-                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.",
+                "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             rentalHandoff.text,
         )
         assertEquals(
@@ -886,9 +889,153 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC7 - no position reminder or proactive-reminder copy appears`() {
+    fun `AC2 - position chooser labels and menu strings match the approved prototype`() {
+        assertEquals("Capturer la position d'un bien", OnboardingCopy.CAPTURER_POSITION)
+        assertEquals("Choisissez le bien parmi tous vos biens en brouillon :", OnboardingCopy.POSITION_LIST_PROMPT)
+        assertEquals("position enregistrée", OnboardingCopy.positionStatus(true))
+        assertEquals("position non enregistrée", OnboardingCopy.positionStatus(false))
+        assertEquals(
+            "Capturer la position d'un bien\n\nChoisissez le bien parmi tous vos biens en brouillon :",
+            OnboardingCopy.positionChooserMessage(),
+        )
+        assertEquals(
+            "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — position non enregistrée",
+            PositionListingLabel.choiceLabel(
+                "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois",
+                hasPosition = false,
+            ),
+        )
+        assertEquals(
+            "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — position enregistrée",
+            PositionListingLabel.choiceLabel(
+                "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA",
+                hasPosition = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `AC3 - sole and empty chooser copy match the prototype`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        assertEquals(
+            "Capturer la position d'un bien\n\nChoisissez le bien :\n\n" +
+                "Un seul bien en brouillon — $identity (position non enregistrée).",
+            OnboardingCopy.positionSoleMessage(identity, hasPosition = false),
+        )
+        assertEquals(
+            "Capturer la position d'un bien\n\nChoisissez le bien :\n\n" +
+                "Un seul bien en brouillon — $identity (position enregistrée).",
+            OnboardingCopy.positionSoleMessage(identity, hasPosition = true),
+        )
+        assertEquals(
+            "Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans Partner Central.",
+            OnboardingCopy.POSITION_EMPTY,
+        )
+    }
+
+    @Test
+    fun `AC4 - pin request and replacement copy match the prototype`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        assertEquals("Envoyer la position du bien", OnboardingCopy.POSITION_PIN_META)
+        assertEquals(
+            "Envoyez la position du bien : pièce jointe › Position.",
+            OnboardingCopy.POSITION_PIN_REQUEST,
+        )
+        assertEquals(
+            "Envoyez la nouvelle position du bien : elle remplacera la position enregistrée.",
+            OnboardingCopy.POSITION_REPLACE_REQUEST,
+        )
+        assertEquals(
+            "Envoyer la position du bien\n\n" +
+                "$identity (position non enregistrée).\n\n" +
+                "Envoyez la position du bien : pièce jointe › Position.",
+            OnboardingCopy.positionPinRequest(identity, hasPosition = false),
+        )
+        assertEquals(
+            "Envoyer la position du bien\n\n" +
+                "$identity (position enregistrée).\n\n" +
+                "Envoyez la nouvelle position du bien : elle remplacera la position enregistrée.",
+            OnboardingCopy.positionPinRequest(identity, hasPosition = true),
+        )
+    }
+
+    @Test
+    fun `AC5 - saved and replaced confirmations name the listing`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        assertEquals(
+            "Position du bien enregistrée pour $identity.",
+            OnboardingCopy.positionSavedConfirmation(identity, replaced = false, outside = false),
+        )
+        assertEquals(
+            "Position du bien remplacée pour $identity.",
+            OnboardingCopy.positionSavedConfirmation(identity, replaced = true, outside = false),
+        )
+    }
+
+    @Test
+    fun `AC6 - outside-neighbourhood confirmation adds the verification notice`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        assertEquals(
+            "La position est hors du quartier : elle est enregistrée telle quelle et signalée à la vérification.",
+            OnboardingCopy.POSITION_OUTSIDE,
+        )
+        assertEquals(
+            "Position du bien enregistrée pour $identity.\n\n" +
+                "La position est hors du quartier : elle est enregistrée telle quelle et signalée à la vérification.",
+            OnboardingCopy.positionSavedConfirmation(identity, replaced = false, outside = true),
+        )
+        assertEquals(
+            "Position du bien remplacée pour $identity.\n\n" +
+                "La position est hors du quartier : elle est enregistrée telle quelle et signalée à la vérification.",
+            OnboardingCopy.positionSavedConfirmation(identity, replaced = true, outside = true),
+        )
+    }
+
+    @Test
+    fun `AC7 - unsolicited pin and save-failed copy match the prototype`() {
+        assertEquals(
+            "Aucune position n'a été enregistrée. Sélectionnez d'abord un bien avec Capturer la position d'un bien.",
+            OnboardingCopy.POSITION_UNSOLICITED,
+        )
+        assertEquals(
+            "La position n'a pas pu être enregistrée. Renvoyez la position du bien pour réessayer.",
+            OnboardingCopy.POSITION_SAVE_FAILED,
+        )
+    }
+
+    @Test
+    fun `AC8 - cancelled and expired copy match the prototype`() {
+        assertEquals(
+            "Sélection annulée. Aucune position n'a été modifiée. Envoyez /position pour recommencer.",
+            OnboardingCopy.POSITION_CANCELLED,
+        )
+        assertEquals(
+            "La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez /position pour recommencer.",
+            OnboardingCopy.POSITION_EXPIRED,
+        )
+    }
+
+    @Test
+    fun `AC9 - unsupported channel copy matches the prototype`() {
+        assertEquals("Ouvrir Partner Central", OnboardingCopy.OUVRIR_PARTNER_CENTRAL)
+        assertEquals(
+            "La capture de position n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central.",
+            OnboardingCopy.POSITION_UNSUPPORTED,
+        )
+    }
+
+    @Test
+    fun `AC10 - handoff reminder string is exact`() {
+        assertEquals(
+            "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
+            OnboardingCopy.POSITION_REMINDER,
+        )
+    }
+
+    @Test
+    fun `AC10 - no position reminder or proactive-reminder copy appears in deferred copy`() {
         val all = allCopy()
-        val deferred = listOf("/position", "rappel", "relance")
+        val deferred = listOf("rappel", "relance")
         for (text in all) {
             for (word in deferred) {
                 assertFalse(text.contains(word, ignoreCase = true), "copy must not contain '$word': $text")
@@ -955,6 +1102,19 @@ class OnboardingCopyTest {
             OnboardingCopy.RECOMMENCER,
             OnboardingCopy.ANNULER,
             OnboardingCopy.AJOUTER_UN_BIEN,
+            OnboardingCopy.positionChooserMessage(),
+            OnboardingCopy.positionSoleMessage("Appartement, Bastos · mandat n° 203", false),
+            OnboardingCopy.positionPinRequest("Appartement, Bastos · mandat n° 203", false),
+            OnboardingCopy.positionPinRequest("Appartement, Bastos · mandat n° 203", true),
+            OnboardingCopy.positionSavedConfirmation("Appartement, Bastos · mandat n° 203", false, false),
+            OnboardingCopy.positionSavedConfirmation("Appartement, Bastos · mandat n° 203", true, true),
+            OnboardingCopy.POSITION_UNSOLICITED,
+            OnboardingCopy.POSITION_SAVE_FAILED,
+            OnboardingCopy.POSITION_CANCELLED,
+            OnboardingCopy.POSITION_EXPIRED,
+            OnboardingCopy.POSITION_EMPTY,
+            OnboardingCopy.POSITION_UNSUPPORTED,
+            OnboardingCopy.POSITION_REMINDER,
         )
         return messages.flatMap { message -> listOf(message.text) + message.buttons.map { it.label } } + lifecycleCopy + listOf(
             OnboardingCopy.INVALID_TYPE,

@@ -13,6 +13,17 @@ object OnboardingActions {
     const val RESTART = "restart"
     const val CANCEL = "cancel"
 
+    /** The position-capture chooser/restart action; [POSITION_CANCEL] is its *Annuler* button. */
+    const val POSITION = "position"
+    const val POSITION_CANCEL = "position-cancel"
+
+    /** The choice of one draft listing in the position-capture chooser. */
+    fun positionListing(listingId: Long): String = "position-listing:$listingId"
+
+    /** Parses a [positionListing] action back to the listing id, or null for any other action. */
+    fun parsePositionListing(action: String?): Long? =
+        action?.removePrefix("position-listing:")?.takeIf { it != action }?.toLongOrNull()
+
     fun transaction(listingType: ListingType) = "transaction:${listingType.name}"
 
     const val TYPE_MORE = "type-more"
