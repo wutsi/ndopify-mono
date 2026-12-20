@@ -93,3 +93,5 @@
 2026-12-20T05:22:01Z event="phase.end" story="786" agent="developer" session="ses_d6e1b842fffeCWbfQ9tKhQ9n4i" outcome="gate" gate="plan" approval="-" next="revise 786"
 2026-12-20T05:22:01Z event="lane.free" story="786" lane="A" reason="gated"
 2026-12-20T05:22:01Z event="gate.open" story="786" agent="developer" session="ses_d6e1b842fffeCWbfQ9tKhQ9n4i" type="plan"
+2026-12-20T12:34:51Z event="phase.end" story="783" agent="deployer" session="ses_d6e1b8430ffeggRwvO0iPf1QBQ" outcome="done" gate="-" approval="yes" next="none" pr="809"
+2026-12-20T12:34:51Z event="story.shipped" story="783" pr="809" qa_left="AC1, AC2, AC3, AC4, AC5 (manual)"
