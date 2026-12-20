@@ -1,0 +1,18 @@
+name: agent-docs-pr
+
+# Every file the check reads is listed here: a path left out would let it grow past its budget with a green CI.
+on:
+  pull_request:
+    paths:
+      - 'AGENTS.md'
+      - 'MEMORY.md'
+      - 'modules/*/AGENTS.md'
+      - '.github/scripts/check-agent-docs.sh'
+      - '.github/workflows/agent-docs-pr.yml'
+
+jobs:
+  budgets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github/scripts/check-agent-docs.sh

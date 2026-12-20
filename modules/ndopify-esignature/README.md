@@ -72,9 +72,9 @@ src/main/resources/
 ux/journeys/     User-journey maps for the sign page
 ```
 
-The prototype the templates are derived from (sign.html + assets) lives outside the module, in
-[`docs/prototype/esignature/`](../../docs/prototype/esignature/), updated through a UI story's analyst → designer pass. It is not
-served — and kept as is: never delete or "clean up" anything in it.
+There is no standing prototype on `main`: a UI story's approved prototype is its PRD's
+`.bir/prd/<NNN>-<slug>/prototype/`, on the `bir` branch, ported into the templates (see *Prototypes* in the root
+`AGENTS.md`).
 
 ## Environment Setup
 

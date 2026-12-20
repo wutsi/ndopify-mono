@@ -6,169 +6,169 @@
 platform: github
 
 kit:
-    min_version: "0.4.0"         # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
+  min_version: "0.4.0"         # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
 
 repository:
-    default_branch: main
-    story_ref: "Refs #<id>"
-    merge_method: merge          # merge | squash | rebase
+  default_branch: main
+  story_ref: "Refs #<id>"
+  merge_method: merge          # merge | squash | rebase
 
 tracker:
-    provider: github-projects
-    project: ndopify             # board title, matched exactly by `gh project list`
-    statuses:
-        backlog: Backlog
-        triaged: Triaged
-        ready: Ready
-        in_progress: In progress
-        review: In review
-        deploying: Deploying
-        in_testing: In Testing
-        done: Done
-    issue_labels: # the labels `slice` files with
-        epic: enhancement
-        story: enhancement
-    story_title: # `<scope>: <capability>`, the scope = components[].title_prefix of what a slice touches
-        separator: ", "
+  provider: github-projects
+  project: ndopify             # board title, matched exactly by `gh project list`
+  statuses:
+    backlog: Backlog
+    triaged: Triaged
+    ready: Ready
+    in_progress: In progress
+    review: In review
+    deploying: Deploying
+    in_testing: In Testing
+    done: Done
+  issue_labels: # the labels `slice` files with
+    epic: enhancement
+    story: enhancement
+  story_title: # `<scope>: <capability>`, the scope = components[].title_prefix of what a slice touches
+    separator: ", "
 
 product:
-    ui_language: fr              # UI copy, e-mails and contracts; code, comments, logs and docs stay English
+  ui_language: fr              # UI copy, e-mails and contracts; code, comments, logs and docs stay English
 
 sprint:
-    # How many story lanes `ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
-    # multiplier. The locks (components[].locks) still serialize the stories that share a resource (see the skill).
-    lanes: 4
-    # Minutes of silence before `ship-sprint`'s alarm wakes the root to re-read the run file and resume a lane that
-    # never reported. It is the backstop for a lost subagent notification, so it costs one root step per interval.
-    watchdog: 40
+  # How many story lanes `ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
+  # multiplier. The locks (components[].locks) still serialize the stories that share a resource (see the skill).
+  lanes: 4
+  # Minutes of silence before `ship-sprint`'s alarm wakes the root to re-read the run file and resume a lane that
+  # never reported. It is the backstop for a lost subagent notification, so it costs one root step per interval.
+  watchdog: 40
 
 plans:
-    # Plans are records on the `bir` branch: .bir/plans/ (no PRD) or .bir/prd/<NNN>-<slug>/plans/.
-    naming:
-        pattern: "<id>-<title>.md"
-        title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
-        max_title_length: 60
+  # Plans are records on the `bir` branch: .bir/plans/ (no PRD) or .bir/prd/<NNN>-<slug>/plans/.
+  naming:
+    pattern: "<id>-<title>.md"
+    title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
+    max_title_length: 60
 
 references:
-    # The bir rule sets the agents read and enforce, by ID (~/.bir/kit/references/engineering/<id>-principles.md);
-    # tenancy (TEN-*) because this repository is multi-tenant. The GitHub API budget and the harness notes are always read.
-    rules: [ coding, security, tenancy, api-and-data, web, operations, privacy ]
-    # Project-specific: the product truth every feature extends, the design system and the glossary. DESIGN.md is the entry point
-    # (frontmatter, overview, index); the rules live under docs/references/design/.
-    product_doc: PRODUCT.md
-    design_system: DESIGN.md
-    glossary: GLOSSARY.md        # the domain vocabulary, English then French; AGENTS.md makes every agent read it
+  # The bir rule sets the agents read and enforce, by ID (~/.bir/kit/references/engineering/<id>-principles.md);
+  # tenancy (TEN-*) because this repository is multi-tenant. The GitHub API budget and the harness notes are always read.
+  rules: [ coding, security, tenancy, api-and-data, web, operations, privacy ]
+  # Project-specific: the product truth every feature extends, the design system and the glossary. DESIGN.md is the entry point
+  # (frontmatter, overview, index); the rules live under docs/references/design/.
+  product_doc: PRODUCT.md
+  design_system: DESIGN.md
+  glossary: GLOSSARY.md        # the domain vocabulary, English then French; AGENTS.md makes every agent read it
 
 deployment:
-    # Workflow paths to wait for after a merge. Empty: every run the merge commit starts.
-    workflows: [ ]
+  # Workflow paths to wait for after a merge. Empty: every run the merge commit starts.
+  workflows: [ ]
 
 demo:
-    # What `story demo <id>` (the presenter) needs to replay a story's manual UI QA scripts on this machine, from its PR
-    # head, against the ndopify-demo mock, and post them on the story as screenshots: a walkthrough, never a verification.
-    auto: true                   # true: ship / ship-sprint post the demo on the approved head, right before the merge
-    mocked: true                 # the comment's header says the backend is a mock
-    urls: # by component name: a plan's QA `start:` names one of these
-        partner-central: http://localhost:8081
-        esignature: http://localhost:8083
-        web: http://localhost:8082
-    origins:
-        - http://localhost:8090    # the mock: sign-in links, listing photos, contract content
-    before:
-        -   run: modules/ndopify-demo/demo.sh all
-            background: true
-            ready: http://localhost:8082/actuator/health   # the public site starts last
-            timeout: 900                                    # demo.sh builds the four modules first
-    personas:
-        # The mock's personas (modules/ndopify-demo/README.md). The sign-in links use `localhost`, not 127.0.0.1: the
-        # cookie they set must be the apps' host's.
-        new-agent:
-            description: A verified agent who owns nothing, on every page's empty state (Partner Central)
-            auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=new-agent" }
-        rejected-agent:
-            description: An agent whose identity check was rejected (Partner Central)
-            auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=rejected-agent" }
-        busy-agent:
-            description: A verified agent with mandates, listings, matches, visits and offers at every stage (Partner Central)
-            auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=busy-agent" }
-        contract-party:
-            description: The busy agent's tenant customer, with a contract to sign and an offer to answer (e-signature portal)
-            auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=contract-party" }
-        visitor:
-            description: An anonymous visitor of the public site or Partner Central's public wizards
-            auth: { type: none }
-    default_viewports: [ mobile, desktop ]
-    viewports:
-        mobile: { device: "iPhone 13" }
-        desktop: { width: 1440, height: 900 }
+  # What `story demo <id>` (the presenter) needs to replay a story's manual UI QA scripts on this machine, from its PR
+  # head, against the ndopify-demo mock, and post them on the story as screenshots: a walkthrough, never a verification.
+  auto: true                   # true: ship / ship-sprint post the demo on the approved head, right before the merge
+  mocked: true                 # the comment's header says the backend is a mock
+  urls: # by component name: a plan's QA `start:` names one of these
+    partner-central: http://localhost:8081
+    esignature: http://localhost:8083
+    web: http://localhost:8082
+  origins:
+    - http://localhost:8090    # the mock: sign-in links, listing photos, contract content
+  before:
+    - run: modules/ndopify-demo/demo.sh all
+      background: true
+      ready: http://localhost:8082/actuator/health   # the public site starts last
+      timeout: 900                                    # demo.sh builds the four modules first
+  personas:
+    # The mock's personas (modules/ndopify-demo/README.md). The sign-in links use `localhost`, not 127.0.0.1: the
+    # cookie they set must be the apps' host's.
+    new-agent:
+      description: A verified agent who owns nothing, on every page's empty state (Partner Central)
+      auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=new-agent" }
+    rejected-agent:
+      description: An agent whose identity check was rejected (Partner Central)
+      auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=rejected-agent" }
+    busy-agent:
+      description: A verified agent with mandates, listings, matches, visits and offers at every stage (Partner Central)
+      auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=busy-agent" }
+    contract-party:
+      description: The busy agent's tenant customer, with a contract to sign and an offer to answer (e-signature portal)
+      auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=contract-party" }
+    visitor:
+      description: An anonymous visitor of the public site or Partner Central's public wizards
+      auth: { type: none }
+  default_viewports: [ mobile, desktop ]
+  viewports:
+    mobile: { device: "iPhone 13" }
+    desktop: { width: 1440, height: 900 }
 
 branch:
-    pattern: "<type>/<story-id>-<scope>-<topic>"
-    example: "feat/123-add-csv-export"
+  pattern: "<type>/<story-id>-<scope>-<topic>"
+  example: "feat/123-add-csv-export"
 
 verify:
-    # The default commands for every component; a component's own `verify` overrides them key by key. Placeholders:
-    # {path} is the component's path, {tests} the comma-joined test classes (or Class#method) the change touches.
-    full: "mvn -pl {path} -am verify"                      # whole suite + formatter check + coverage gate
-    fast: "mvn -Pfast -pl {path} -am test -Dtest='{tests}' -Dsurefire.failIfNoSpecifiedTests=false"
-    compile: "mvn -Pfast -pl {path} -am test-compile"
-    format: "mvn -pl {path} antrun:run@ktlint-format"      # the formatter's fix; `full` fails on what it leaves
-    coverage_gate: true                                    # `full` fails when coverage drops below the gate
-    notes: "Maven reactor: -am builds the in-repo libraries from source first"
+  # The default commands for every component; a component's own `verify` overrides them key by key. Placeholders:
+  # {path} is the component's path, {tests} the comma-joined test classes (or Class#method) the change touches.
+  full: "mvn -pl {path} -am verify"                      # whole suite + formatter check + coverage gate
+  fast: "mvn -Pfast -pl {path} -am test -Dtest='{tests}' -Dsurefire.failIfNoSpecifiedTests=false"
+  compile: "mvn -Pfast -pl {path} -am test-compile"
+  format: "mvn -pl {path} antrun:run@ktlint-format"      # the formatter's fix; `full` fails on what it leaves
+  coverage_gate: true                                    # `full` fails when coverage drops below the gate
+  notes: "Maven reactor: -am builds the in-repo libraries from source first"
 
 components:
-    # Every deployable or shared unit of the repository. A path outside every component (root build files, workflows)
-    # touches them all. `kind`: library (no deployment of its own) | service | web | cli. `depends_on`: components it
-    # builds against; a change to one is verified in its dependents too. `locks`: resources its verification holds
-    # (see `locks`).
-    -   name: dto
-        path: modules/ndopify-dto
-        kind: library
-        title_prefix: dto
-    -   name: web-core
-        path: modules/ndopify-web-core
-        kind: library
-        title_prefix: web-core
-        depends_on: [ dto ]
-    -   name: server
-        path: modules/ndopify-server
-        kind: service
-        title_prefix: server
-        depends_on: [ dto ]
-        locks: [ db ]
-        verify:
-            notes: "endpoint tests need a local MySQL (root, no password) and SMTP on localhost:1025"
-    -   name: cli
-        path: modules/ndopify-cli
-        kind: cli
-        title_prefix: cli
-        depends_on: [ dto ]
-    -   name: demo
-        path: modules/ndopify-demo
-        kind: service              # never deployed: a local mock of the server
-        title_prefix: demo
-        depends_on: [ dto ]
-    -   name: partner-central
-        path: modules/ndopify-partner-central
-        kind: web
-        title_prefix: npc
-        depends_on: [ dto, web-core ]
-    -   name: esignature
-        path: modules/ndopify-esignature
-        kind: web
-        title_prefix: esignature
-        depends_on: [ dto, web-core ]
-    -   name: web
-        path: modules/ndopify-web
-        kind: web
-        title_prefix: web
-        depends_on: [ dto, web-core ]
+  # Every deployable or shared unit of the repository. A path outside every component (root build files, workflows)
+  # touches them all. `kind`: library (no deployment of its own) | service | web | cli. `depends_on`: components it
+  # builds against; a change to one is verified in its dependents too. `locks`: resources its verification holds
+  # (see `locks`).
+  - name: dto
+    path: modules/ndopify-dto
+    kind: library
+    title_prefix: dto
+  - name: web-core
+    path: modules/ndopify-web-core
+    kind: library
+    title_prefix: web-core
+    depends_on: [ dto ]
+  - name: server
+    path: modules/ndopify-server
+    kind: service
+    title_prefix: server
+    depends_on: [ dto ]
+    locks: [ db ]
+    verify:
+      notes: "endpoint tests need a local MySQL (root, no password) and SMTP on localhost:1025"
+  - name: cli
+    path: modules/ndopify-cli
+    kind: cli
+    title_prefix: cli
+    depends_on: [ dto ]
+  - name: demo
+    path: modules/ndopify-demo
+    kind: service              # never deployed: a local mock of the server
+    title_prefix: demo
+    depends_on: [ dto ]
+  - name: partner-central
+    path: modules/ndopify-partner-central
+    kind: web
+    title_prefix: npc
+    depends_on: [ dto, web-core ]
+  - name: esignature
+    path: modules/ndopify-esignature
+    kind: web
+    title_prefix: esignature
+    depends_on: [ dto, web-core ]
+  - name: web
+    path: modules/ndopify-web
+    kind: web
+    title_prefix: web
+    depends_on: [ dto, web-core ]
 
 locks:
-    # A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
-    db: "the server's endpoint tests share one MySQL schema and one GreenMail port (3025)"
+  # A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
+  db: "the server's endpoint tests share one MySQL schema and one GreenMail port (3025)"
 
 conflicts:
-    # Files CI regenerates on the default branch: the deployer takes the default branch's copy in a merge conflict.
-    generated:
-        - ".github/badges/*.svg"
+  # Files CI regenerates on the default branch: the deployer takes the default branch's copy in a merge conflict.
+  generated:
+    - ".github/badges/*.svg"
