@@ -112,3 +112,6 @@
 2026-12-20T13:26:43Z event="merge.staged" story="786" pr="810" position="1"
 2026-12-20T13:26:43Z event="lane.free" story="786" lane="A" reason="staged"
 2026-12-20T13:26:49Z event="phase.start" story="786" agent="deployer" session="ses_d6c5dd7dfffeYY0eWALDgQAYAb" phase="merge" pr="810"
+2026-12-20T13:43:09Z event="phase.end" story="786" agent="deployer" session="ses_d6c5dd7dfffeYY0eWALDgQAYAb" outcome="done" gate="-" approval="yes" next="none" pr="810"
+2026-12-20T13:43:19Z event="story.shipped" story="786" pr="810" qa_left="AC1, AC2 (manual)"
+2026-12-20T13:43:21Z event="run.end" shipped="5" dropped="0" skipped="0" left="0"

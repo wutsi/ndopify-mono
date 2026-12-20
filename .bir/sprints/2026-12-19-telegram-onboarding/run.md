@@ -1,7 +1,7 @@
 # Sprint 2026-12-19
 
-Resume: lane A free; merges: #810 (deployer, session ses_d6c5dd7dfffeYY0eWALDgQAYAb); dropped: none
-Lanes: 1 of 4 — merges: 1 at a time
+Resume: none — sprint complete (all 5 stories In Testing, merge queue empty, none dropped)
+Lanes: 1 of 4 active at a time (db lock) — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
 |---|---|---|---|---|---|
@@ -16,7 +16,6 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | PR | Story | Staged at |
 |---|---|---|
-| 810 | #786 | 2026-12-20T13:26Z |
 
 ## Progress
 
@@ -26,4 +25,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 | 759 | In Testing | 806 | merge | done — merged 5eea67f1b; deployed (3/3 main workflows, attempt 1); worktree+branch removed; issue closed | AC1, AC2, AC3, AC5, AC6 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/759-move-the-customer-e-mail-confirmation-page-to-ndopify-web.md#qa |
 | 753 | In Testing | 808 | merge | done — merged e41b0e849; deployed (attempt 1/3 green); worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7, AC8, AC10 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/753-server-capture-a-draft-listing-s-position-with-a-location-pi.md#qa |
 | 783 | In Testing | 809 | merge | done — merged 8adf793ee; deployed (attempt 1/1 success); worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC5 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/783-server-enter-key-facts-as-structured-questions-in-chat-onboa.md#qa |
-| 786 | In review | 810 | merge | Round 1 approved on e04a1b260 (checks green) | - | staged to merge queue; branch feat/786-server-ask-property-category-before-type |
+| 786 | In Testing | 810 | merge | done — merged 21fadacf91e; deployed (attempt 1/3 success); worktree+branch removed; issue closed | AC1, AC2 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/786-server-ask-the-property-category-before-the-type-in-chat-onb.md#qa |
