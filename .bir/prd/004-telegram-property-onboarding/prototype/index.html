@@ -47,7 +47,8 @@
             En production, le bot rend la réponse qui correspond à l'état de la conversation.</p>
           <p>Les données sont synthétiques (PRIV-19) : agent, propriétaires, e-mails, numéros WhatsApp, biens,
             photos et positions de démonstration. Aucune personne ni donnée réelle. Les montants et dates suivent
-            les formats du tenant de démonstration.</p>
+            les formats du tenant de démonstration ; les variantes Sénégal et pays sans exemple mobile sont des
+            échantillons synthétiques du comportement lié au pays du tenant pour le numéro WhatsApp du propriétaire.</p>
           <p>La conversation n'utilise que les primitives du canal : texte, boutons (pastilles du design system),
             liens et images. Le cadre du téléphone, les bulles et le composeur représentent Telegram ; le reste de
             la page réutilise les composants Ndopify. À vérifier à 390, 768 et 1440 px.</p>
@@ -124,13 +125,20 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — propriétaire et photos</h2>
-          <p class="hub-note">Prénom, nom, e-mail et numéro WhatsApp du propriétaire ; photos optionnelles (images de 5 Mo au plus, 20 par annonce) : passées, envoyées, refusées ou à la limite.</p>
+          <p class="hub-note">Prénom, nom, e-mail et numéro WhatsApp du propriétaire : l'exemple de la question et le refus du numéro suivent le pays du tenant (Cameroun, Sénégal, pays sans exemple mobile), un numéro sans indicatif est lu dans ce pays puis affiché en format international ; photos optionnelles (images de 5 Mo au plus, 20 par annonce) : passées, envoyées, refusées ou à la limite.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=owner-firstname">Propriétaire — Prénom</a> <code>owner-firstname</code></li>
           <li><a href="onboarding.html?state=owner-lastname">Propriétaire — Nom</a> <code>owner-lastname</code></li>
           <li><a href="onboarding.html?state=owner-email">Propriétaire — E-mail</a> <code>owner-email</code></li>
           <li><a href="onboarding.html?state=owner-email-invalid">E-mail — réponse invalide</a> <code>owner-email-invalid</code></li>
           <li><a href="onboarding.html?state=owner-whatsapp">Propriétaire — Numéro WhatsApp</a> <code>owner-whatsapp</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-required">Numéro WhatsApp — réponse vide</a> <code>owner-whatsapp-required</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-invalid">Numéro WhatsApp — réponse invalide</a> <code>owner-whatsapp-invalid</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-other-country">Numéro WhatsApp — Sénégal (exemple du pays)</a> <code>owner-whatsapp-other-country</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-other-country-invalid">Numéro WhatsApp — Sénégal, réponse invalide</a> <code>owner-whatsapp-other-country-invalid</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-no-example">Numéro WhatsApp — pays sans exemple mobile</a> <code>owner-whatsapp-no-example</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-no-example-invalid">Numéro WhatsApp — pays sans exemple mobile, réponse invalide</a> <code>owner-whatsapp-no-example-invalid</code></li>
+          <li><a href="onboarding.html?state=owner-whatsapp-no-prefix">Numéro WhatsApp sans indicatif — accepté</a> <code>owner-whatsapp-no-prefix</code></li>
           <li><a href="onboarding.html?state=photos">Photos — question</a> <code>photos</code></li>
           <li><a href="onboarding.html?state=photos-skipped">Photos — Passer</a> <code>photos-skipped</code></li>
           <li><a href="onboarding.html?state=photos-attached">Photos — 2 envoyées</a> <code>photos-attached</code></li>
@@ -140,15 +148,21 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — récapitulatif, confirmation et sortie</h2>
-          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em>), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
+          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em> et le numéro WhatsApp sans indicatif affiché en format international), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du propriétaire (prénom, nom, e-mail, numéro WhatsApp — relu dans le pays du tenant puis récapitulatif en format international), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
           <li><a href="onboarding.html?state=recap-five-plus">Récapitulatif — Pièces 5 et +</a> <code>recap-five-plus</code></li>
+          <li><a href="onboarding.html?state=recap-whatsapp-no-prefix">Récapitulatif — numéro WhatsApp sans indicatif</a> <code>recap-whatsapp-no-prefix</code></li>
           <li><a href="onboarding.html?state=recap-modify">Modifier une réponse</a> <code>recap-modify</code></li>
           <li><a href="onboarding.html?state=recap-edit-facts-rooms">Modifier — pièces</a> <code>recap-edit-facts-rooms</code></li>
           <li><a href="onboarding.html?state=recap-edit-facts-bathrooms">Modifier — salles de bain</a> <code>recap-edit-facts-bathrooms</code></li>
           <li><a href="onboarding.html?state=recap-edit-facts-area">Modifier — surface</a> <code>recap-edit-facts-area</code></li>
           <li><a href="onboarding.html?state=recap-edited-facts">Informations clés modifiées — récapitulatif mis à jour</a> <code>recap-edited-facts</code></li>
+          <li><a href="onboarding.html?state=recap-edit-owner-firstname">Modifier — propriétaire : prénom</a> <code>recap-edit-owner-firstname</code></li>
+          <li><a href="onboarding.html?state=recap-edit-owner-lastname">Modifier — propriétaire : nom</a> <code>recap-edit-owner-lastname</code></li>
+          <li><a href="onboarding.html?state=recap-edit-owner-email">Modifier — propriétaire : e-mail</a> <code>recap-edit-owner-email</code></li>
+          <li><a href="onboarding.html?state=recap-edit-owner-whatsapp">Modifier — propriétaire : numéro WhatsApp</a> <code>recap-edit-owner-whatsapp</code></li>
+          <li><a href="onboarding.html?state=recap-edited-owner">Propriétaire modifié — récapitulatif mis à jour</a> <code>recap-edited-owner</code></li>
           <li><a href="onboarding.html?state=recap-edited">Réponse modifiée (loyer)</a> <code>recap-edited</code></li>
           <li><a href="onboarding.html?state=recap-sale">Récapitulatif — Vente (options passées)</a> <code>recap-sale</code></li>
           <li><a href="onboarding.html?state=recap-modify-sale">Modifier une réponse — Vente</a> <code>recap-modify-sale</code></li>
