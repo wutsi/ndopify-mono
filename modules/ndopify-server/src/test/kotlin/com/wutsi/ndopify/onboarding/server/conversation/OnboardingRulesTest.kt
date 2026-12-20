@@ -180,19 +180,71 @@ class OnboardingRulesTest {
             OnboardingRules.cleanWhatsapp(null, tenant),
         )
         assertEquals(
-            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67"),
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
             OnboardingRules.cleanWhatsapp("6 90", tenant),
         )
         assertEquals(
-            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67"),
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
             OnboardingRules.cleanWhatsapp("abc", tenant),
         )
     }
 
     @Test
-    fun `AC3 - WhatsApp without country code is read in the tenant country and stored E164`() {
+    fun `AC2 - invalid WhatsApp refusal names the tenant national example`() {
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
+            OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant)),
+        )
+        assertEquals(
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
+            OnboardingRules.cleanWhatsapp("6 90", tenant),
+        )
+        assertEquals(
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
+            OnboardingRules.cleanWhatsapp("abc", tenant),
+        )
+        assertEquals(
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
+            OnboardingRules.cleanWhatsapp("06 90 00 00 42", tenant),
+        )
+
+        val senegal = tenant.copy(countryCode = "SN")
+        val expected = OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 7\u20600 1\u20602\u20603 4\u20605 6\u20607",
+            expected,
+        )
+        assertFalse(expected.contains("+237"))
+        assertEquals(AnswerResult.Invalid(expected), OnboardingRules.cleanWhatsapp("abc", senegal))
+        assertEquals(AnswerResult.Invalid(expected), OnboardingRules.cleanWhatsapp("6 90", senegal))
+
+        val noExample = tenant.copy(countryCode = "")
+        assertEquals(
+            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide."),
+            OnboardingRules.cleanWhatsapp("abc", noExample),
+        )
+    }
+
+    @Test
+    fun `AC3 - a national number is prefixed with the tenant country code, stored E164 and accepted with unicode spaces`() {
         assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("6 90 00 00 42", tenant))
         assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("690000042", tenant))
+        assertEquals(
+            AnswerResult.Valid("+237690000042"),
+            OnboardingRules.cleanWhatsapp("6\u00A090\u00A000\u00A000\u00A042", tenant),
+        )
+        assertEquals(
+            AnswerResult.Valid("+237690000042"),
+            OnboardingRules.cleanWhatsapp("6\u202F90\u202F00\u202F00\u202F42", tenant),
+        )
+        assertEquals(
+            AnswerResult.Valid("+237690000042"),
+            OnboardingRules.cleanWhatsapp("6\u206090\u206000\u206000\u206042", tenant),
+        )
+        assertEquals(
+            AnswerResult.Valid("+237671234567"),
+            OnboardingRules.cleanWhatsapp("6 7\u20601 2\u20603 4\u20605 6\u20607", tenant),
+        )
         assertEquals(
             AnswerResult.Invalid("Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire."),
             OnboardingRules.cleanWhatsapp("   ", tenant),
@@ -208,7 +260,10 @@ class OnboardingRulesTest {
 
         val senegal = tenant.copy(countryCode = "SN")
         assertEquals(AnswerResult.Valid("+221701234567"), OnboardingRules.cleanWhatsapp("70 123 45 67", senegal))
-        assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("+237 6 90 00 00 42", senegal))
+        assertEquals(
+            AnswerResult.Valid("+221701234567"),
+            OnboardingRules.cleanWhatsapp("70\u202F123\u202F45\u202F67", senegal),
+        )
         assertEquals(
             AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))),
             OnboardingRules.cleanWhatsapp("6 90", senegal),
@@ -216,19 +271,16 @@ class OnboardingRulesTest {
     }
 
     @Test
-    fun `AC2 - invalid WhatsApp refusal names the tenant country example`() {
-        val senegal = tenant.copy(countryCode = "SN")
-        val expected = OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))
-        assertEquals("Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67", expected)
-        assertFalse(expected.contains("+237"))
-
-        assertEquals(AnswerResult.Invalid(expected), OnboardingRules.cleanWhatsapp("abc", senegal))
-        assertEquals(AnswerResult.Invalid(expected), OnboardingRules.cleanWhatsapp("6 90", senegal))
-
-        val noExample = tenant.copy(countryCode = "")
+    fun `AC4 - a plus-prefixed number is accepted as given and stored E164`() {
+        assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("+237 6 90 00 00 42", tenant))
         assertEquals(
-            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide."),
-            OnboardingRules.cleanWhatsapp("abc", noExample),
+            AnswerResult.Valid("+237690000042"),
+            OnboardingRules.cleanWhatsapp("+237 6 90 00 00 42", tenant.copy(countryCode = "SN")),
+        )
+        assertEquals(AnswerResult.Valid("+221701234567"), OnboardingRules.cleanWhatsapp("+221 70 123 45 67", tenant))
+        assertEquals(
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
+            OnboardingRules.cleanWhatsapp("+237 6 90", tenant),
         )
     }
 

@@ -104,6 +104,7 @@ object OnboardingRules {
     private val NAME = Regex("^\\p{L}+(?:[ \\-'’]+\\p{L}+)*$")
     private val EMAIL = Regex("^[a-z0-9._%+\\-]+@[a-z0-9\\-]+(?:\\.[a-z0-9\\-]+)+$")
     private val MONTHS = Regex("^(\\d+)(?: mois)?$", RegexOption.IGNORE_CASE)
+    private val PHONE_SEPARATORS = Regex("[\\s\\u00A0\\u2007\\u2009\\u202F\\u200B\\u2060\\uFEFF]+")
 
     private fun categoriesByType(listingType: ListingType): Map<PropertyType, Set<PropertyCategory>> =
         if (listingType == ListingType.SALE) {
@@ -166,19 +167,21 @@ object OnboardingRules {
     }
 
     /**
-     * Parses the owner's WhatsApp number with libphonenumber, reading a number without country code as
-     * [tenant]'s `countryCode`, and keeps mobile numbers only as E.164 (ex: `+237690000042`). The refusal names the
-     * tenant country's mobile example (or omits it when none exists).
+     * Parses the owner's WhatsApp number with libphonenumber, reading a number without `+` in [tenant]'s
+     * `countryCode` (its calling code is prefixed) and a `+`-prefixed number as given; Unicode whitespace/format
+     * separators are normalised to a plain space first. Keeps mobile numbers only as E.164 (ex: `+237690000042`);
+     * the refusal names the tenant country's national example (or omits it when none exists).
      */
     fun cleanWhatsapp(value: String?, tenant: TenantEntity): AnswerResult<String> {
         val trimmed = value?.trim().orEmpty()
         if (trimmed.isEmpty()) {
             return AnswerResult.Invalid(OnboardingCopy.WHATSAPP_REQUIRED)
         }
+        val normalized = trimmed.replace(PHONE_SEPARATORS, " ")
         val util = PhoneNumberUtil.getInstance()
         val region = tenant.countryCode.trim().ifEmpty { null }
         val number: PhoneNumber = try {
-            util.parse(trimmed, region)
+            util.parse(normalized, region)
         } catch (_: NumberParseException) {
             return AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant)))
         }
