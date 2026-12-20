@@ -9,15 +9,22 @@ import java.time.LocalDate
 
 /**
  * Every French string of the property onboarding conversation (rental and sale), in one place, built verbatim from
- * the approved prototype's slice states (with the optional photo step; no 48 h//annuler line, no Annuler buttons, no
- * `/position` reminder) plus the authored validation and unavailable messages. Dates, amounts, currency and phone
- * display go through [TenantFormatter], never a hard-coded pattern or currency.
+ * the approved prototype's slice states (entry with the tenant's conservation window, draft-exists, resumed,
+ * draft-discarded, cancelled, expired, recap variants with *Annuler*, failed confirmation with *Annuler*; no
+ * `/position` reminder and no proactive-reminder copy) plus the authored validation and unavailable messages. Dates,
+ * amounts, currency and phone display go through [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
  */
 object OnboardingCopy {
     const val ATTESTATION = "Je confirme avoir l'accord de mon client pour enregistrer ce mandat."
+
+    const val DRAFT_META = "Brouillon en cours"
+    const val REPRENDRE = "Reprendre"
+    const val RECOMMENCER = "Recommencer"
+    const val ANNULER = "Annuler"
+    const val AJOUTER_UN_BIEN = "Ajouter un bien"
 
     const val TRANSACTION_META = "Étape 1 sur 8 · Transaction"
     const val TRANSACTION_PROMPT = "Location ou vente ?"
@@ -167,16 +174,51 @@ object OnboardingCopy {
 
     // --- Access and entry ---
 
-    /** The intro message after `/ajouter`, without the deferred 48 h//annuler line. */
-    fun intro(): ChatMessage = ChatMessage(
-        text = listOf(
-            "Ajouter un bien",
-            "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
-        ).joinToString("\n"),
-    )
+    /**
+     * The intro body after `/ajouter`, showing the tenant's configured conservation window in hours and `/annuler`.
+     * The caller prefixes it with the `Ajouter un bien` title, as [entry] does.
+     */
+    fun intro(ttlHours: Int): String =
+        "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
+            "Vos réponses sont conservées $ttlHours h ; envoyez /annuler pour effacer."
+
+    /**
+     * The draft-exists reply body naming the drafted [summary] and [step] (on 8); a blank summary keeps only the
+     * step. The caller prefixes it with [DRAFT_META].
+     */
+    fun draftExists(summary: String, step: Int): String {
+        val heading = if (summary.isBlank()) {
+            "Vous avez un brouillon en cours (étape $step sur 8)."
+        } else {
+            "Vous avez un brouillon en cours :\n\n$summary (étape $step sur 8)."
+        }
+        return "$heading\n\nReprendre ou recommencer ? Recommencer efface ce brouillon."
+    }
+
+    /** The resumed-prefix sentence naming the drafted [summary], or `Reprenons.` for a blank one. */
+    fun resumed(summary: String): String = if (summary.isBlank()) "Reprenons." else "Reprenons : $summary."
+
+    /** The acknowledgement after *Recommencer* discards the old draft and starts a fresh one. */
+    fun draftDiscarded(): String = "Brouillon supprimé. Aucun mandat n'a été créé."
+
+    /** The cancelled reply naming the discarded [summary], or the short fallback for a blank one. */
+    fun cancelled(summary: String): String =
+        if (summary.isBlank()) {
+            "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
+                "Envoyez /ajouter ou Ajouter un bien pour recommencer."
+        } else {
+            "Brouillon supprimé : $summary. Aucun mandat n'a été créé.\n\n" +
+                "Envoyez /ajouter ou Ajouter un bien pour recommencer."
+        }
+
+    /** The explanation sent when an untouched draft expired and was discarded. */
+    fun expired(): String = "Ce brouillon a expiré. Envoyez Ajouter un bien pour recommencer."
 
     /** The two messages sent when an eligible agent starts: the intro and the transaction question. */
-    fun entry(): ChatReply = ChatReply.of(intro(), transactionPrompt().messages.single())
+    fun entry(ttlHours: Int): ChatReply = ChatReply.of(
+        ChatMessage(text = lines(AJOUTER_UN_BIEN, intro(ttlHours))),
+        transactionPrompt().messages.single(),
+    )
 
     /** The transaction question with *Location* and *Vente*. */
     fun transactionPrompt(): ChatReply = ChatReply.one(
@@ -503,12 +545,13 @@ object OnboardingCopy {
         return ChatReply.of(ChatMessage(lines.joinToString("\n")), confirmationPrompt())
     }
 
-    /** The attestation message with the slice's *Confirmer* and *Modifier* buttons (no *Annuler*). */
+    /** The attestation message with *Confirmer*, *Modifier* and *Annuler* buttons. */
     fun confirmationPrompt(): ChatMessage = ChatMessage(
         text = lines("En appuyant sur Confirmer, vous attestez :", ATTESTATION),
         buttons = listOf(
             ChatButton(CONFIRM, action = OnboardingActions.CONFIRM),
             ChatButton(MODIFY, action = OnboardingActions.MODIFY),
+            ChatButton(ANNULER, action = OnboardingActions.CANCEL),
         ),
     )
 
@@ -584,11 +627,14 @@ object OnboardingCopy {
         )
     }
 
-    /** The failed-confirmation reply keeping the draft, with *Réessayer* (`CONFIRM`) and no *Annuler*. */
+    /** The failed-confirmation reply keeping the draft, with *Réessayer* (`CONFIRM`) and *Annuler*. */
     fun confirmFailed(): ChatReply = ChatReply.one(
         ChatMessage(
             text = CONFIRM_FAILED,
-            buttons = listOf(ChatButton(RETRY, action = OnboardingActions.CONFIRM)),
+            buttons = listOf(
+                ChatButton(RETRY, action = OnboardingActions.CONFIRM),
+                ChatButton(ANNULER, action = OnboardingActions.CANCEL),
+            ),
         ),
     )
 
