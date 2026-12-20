@@ -1014,6 +1014,33 @@ class OfferPropertyTemplateTest {
     }
 
     @Test
+    fun `AC1 - the anti-fraud guarantee names the proprietaire`() {
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate(
+                "ray@gmail.com",
+                "+237670000001",
+                ContactPeriodType.EVENING,
+                ListingType.SALE,
+                confirmationRequired = true,
+                confirmationTtlHours = 72,
+                maskedEmail = "ra•••@gmail.com",
+            ),
+        )
+        val sale = render(get("/offer-property?step=confirmation")).text()
+        assertTrue(sale.contains("Aucun bien n'est publié sans vérification de l'identité du propriétaire et de son titre de propriété."))
+        assertFalse(sale.contains("vendeur"))
+
+        session.setAttribute(
+            OfferPropertyController.SUBMITTED_ATTRIBUTE,
+            SubmittedMandate("ray@gmail.com", "+237670000001", ContactPeriodType.EVENING, ListingType.RENTAL),
+        )
+        val rental = render(get("/offer-property?step=confirmation")).text()
+        assertTrue(rental.contains("Aucun bien n'est publié sans vérification de l'identité du propriétaire et de son titre de propriété."))
+        assertFalse(rental.contains("bailleur"))
+    }
+
+    @Test
     fun `a refused confirmation omits the window line`() {
         session.setAttribute(
             OfferPropertyController.SUBMITTED_ATTRIBUTE,
