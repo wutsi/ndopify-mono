@@ -175,7 +175,7 @@ object OnboardingCopy {
     // --- Access and entry ---
 
     /**
-     * The intro body after `/ajouter`, showing the tenant's configured conservation window in hours and `/annuler`.
+     * The intro body after `/ajouter`, showing the configured conservation window in hours and `/annuler`.
      * The caller prefixes it with the `Ajouter un bien` title, as [entry] does.
      */
     fun intro(ttlHours: Int): String =

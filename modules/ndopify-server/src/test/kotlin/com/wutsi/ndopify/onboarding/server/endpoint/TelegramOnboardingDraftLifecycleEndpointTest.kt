@@ -397,7 +397,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
     }
 
     @Test
-    fun `AC4 - a draft untouched beyond the tenant window expires on the next message with the French explanation`() {
+    fun `AC4 - a draft untouched beyond the configured window expires on the next message with the French explanation`() {
         val stale = Date(FIXED_DATE.time - 48L * 3_600_000L - 60_000L)
 
         // Next text message
@@ -454,25 +454,34 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
     }
 
     @Test
-    fun `AC5 - the same draft age expires for a 24 h tenant and survives for a 48 h tenant`() {
-        val thirtyHoursOld = Date(FIXED_DATE.time - 30L * 3_600_000L)
+    fun `AC5 - every tenant uses the same configured window`() {
+        val justExpired = Date(FIXED_DATE.time - 48L * 3_600_000L - 60_000L)
+        val almostExpired = Date(FIXED_DATE.time - 47L * 3_600_000L)
+        val tenants = listOf(
+            Triple(CHAT_ID, 20L, 1L),
+            Triple(OTHER_TENANT_CHAT_ID, 90L, 2L),
+        )
 
-        startDraft(OTHER_TENANT_CHAT_ID)
-        ageDraft(agentId = 90L, tenantId = 2L, modifiedAt = thirtyHoursOld)
-        val expired = sendText(OTHER_TENANT_CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
-        assertEquals(1, expired.size)
-        assertEquals(OnboardingCopy.expired(), expired.single().text)
-        assertEquals(expiredReply(), expired.single().buttons)
-        assertNull(draft(90L, 2L))
-        assertEquals(0, countTableForTenant("T_ONBOARDING_DRAFT", 2L))
+        for ((chatId, agentId, tenantId) in tenants) {
+            startDraft(chatId)
+            ageDraft(agentId = agentId, tenantId = tenantId, modifiedAt = justExpired)
+            val expired = sendText(chatId, "3 pièces, 2 salles de bain, 120 m²")
+            assertEquals(1, expired.size)
+            assertEquals(OnboardingCopy.expired(), expired.single().text)
+            assertEquals(expiredReply(), expired.single().buttons)
+            assertNull(draft(agentId, tenantId))
+            assertEquals(0, countTableForTenant("T_ONBOARDING_DRAFT", tenantId))
+        }
 
-        startDraft(CHAT_ID)
-        ageDraft(agentId = 20L, tenantId = 1L, modifiedAt = thirtyHoursOld)
-        val alive = sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
-        assertEquals(1, alive.size)
-        assertEquals(rentPromptText, alive.single().text)
-        val stored = assertNotNull(draft(20L))
-        assertEquals(OnboardingStep.RENT, stored.step)
+        for ((chatId, agentId, tenantId) in tenants) {
+            startDraft(chatId)
+            ageDraft(agentId = agentId, tenantId = tenantId, modifiedAt = almostExpired)
+            val alive = sendText(chatId, "3 pièces, 2 salles de bain, 120 m²")
+            assertEquals(1, alive.size)
+            assertEquals(rentPromptText, alive.single().text)
+            val stored = assertNotNull(draft(agentId, tenantId))
+            assertEquals(OnboardingStep.RENT, stored.step)
+        }
         assertNoConversationCreation()
     }
 
@@ -555,9 +564,10 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(transactionButtons, tenant1Entry[1].buttons)
 
         val tenant2Entry = sendText(OTHER_TENANT_CHAT_ID, "/ajouter")
-        assertEquals("Ajouter un bien\n" + OnboardingCopy.intro(24), tenant2Entry[0].text)
-        assertTrue(tenant2Entry[0].text.contains("Vos réponses sont conservées 24 h ; envoyez /annuler pour effacer."))
-        assertFalse(tenant2Entry[0].text.contains("48 h"))
+        assertEquals(entryIntro48, tenant2Entry[0].text)
+        assertEquals(transactionText, tenant2Entry[1].text)
+        assertEquals(transactionButtons, tenant2Entry[1].buttons)
+        assertTrue(tenant2Entry[0].text.contains("Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer."))
 
         tap(CHAT_ID, "onb:transaction:RENTAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
@@ -658,6 +668,5 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         timeFormat = "HH:mm",
         timeZone = "Africa/Douala",
         partnerCentralUrl = "https://npc.example",
-        onboardingDraftTtlHours = 48,
     )
 }

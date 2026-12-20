@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service
 /**
  * The onboarding's jobs, for each active tenant. Drafts are tenant-scoped (`@TenantId`), and a scheduler thread has
  * no tenant of its own: each tenant is processed with it set in [TenantContext], removed afterwards since the
- * scheduler threads are reused. The tenant row itself carries the onboarding draft expiry window.
+ * scheduler threads are reused. Every tenant shares the configured onboarding draft expiry window.
  */
 @Service
 class OnboardingJobs(
@@ -24,10 +24,10 @@ class OnboardingJobs(
         private val LOGGER = LoggerFactory.getLogger(OnboardingJobs::class.java)
     }
 
-    /** Purges the onboarding drafts abandoned past each tenant's configured expiry window. */
+    /** Purges the onboarding drafts abandoned past the configured expiry window. */
     @Scheduled(cron = "\${ndopify.onboarding.draft.expire.cron}")
     fun expireDrafts() {
-        forEachTenant("expire-drafts") { tenant -> cleanupService.expire(tenant) }
+        forEachTenant("expire-drafts") { cleanupService.expire() }
     }
 
     private fun forEachTenant(name: String, block: (TenantEntity) -> Int) {

@@ -51,12 +51,4 @@ data class TenantEntity(
     val partnerCentralUrl: String? = null,
     val publicPortalUrl: String? = null,
     val eSignaturePortalUrl: String? = null,
-
-    /** How long an untouched onboarding draft stays active for this tenant, in hours (48 by default). */
-    @Column(name = "onboarding_draft_ttl_hours")
-    val onboardingDraftTtlHours: Int = DEFAULT_ONBOARDING_DRAFT_TTL_HOURS,
-) {
-    companion object {
-        const val DEFAULT_ONBOARDING_DRAFT_TTL_HOURS = 48
-    }
-}
+)

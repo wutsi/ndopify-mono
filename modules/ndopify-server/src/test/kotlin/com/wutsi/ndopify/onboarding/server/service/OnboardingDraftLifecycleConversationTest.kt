@@ -21,6 +21,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -64,7 +65,6 @@ class OnboardingDraftLifecycleConversationTest {
         timeFormat = "HH:mm",
         timeZone = "Africa/Douala",
         partnerCentralUrl = "https://npc.example",
-        onboardingDraftTtlHours = 48,
     )
 
     private val yaounde = LocationEntity(
@@ -127,6 +127,19 @@ class OnboardingDraftLifecycleConversationTest {
         creationService,
         photoService,
         discardService,
+        OnboardingDraftPolicy(48),
+        clock,
+    )
+
+    private fun serviceWithPolicy(ttlHours: Int) = OnboardingConversationService(
+        draftDao,
+        agentService,
+        tenantService,
+        locationService,
+        creationService,
+        photoService,
+        discardService,
+        OnboardingDraftPolicy(ttlHours),
         clock,
     )
 
@@ -521,7 +534,7 @@ class OnboardingDraftLifecycleConversationTest {
     }
 
     @Test
-    fun `AC4 - a draft older than the tenant window expires on the next message, photo, action or start`() {
+    fun `AC4 - a draft older than the configured window expires on the next message, photo, action or start`() {
         val stale = Date(now.time - 48L * 3_600_000L - 1)
         val expiredReply = ChatReply.one(
             ChatMessage(
@@ -570,7 +583,7 @@ class OnboardingDraftLifecycleConversationTest {
     }
 
     @Test
-    fun `AC4 - a draft inside the tenant window resumes normally`() {
+    fun `AC4 - a draft inside the configured window resumes normally`() {
         val inside = Date(now.time - 47L * 3_600_000L)
         store(draftFixture(OnboardingStep.FACTS, ListingType.RENTAL, modifiedAt = inside))
 
@@ -582,9 +595,9 @@ class OnboardingDraftLifecycleConversationTest {
     }
 
     @Test
-    fun `AC5 - intro, draft-exists and expiry use the tenant's configured hours`() {
-        tenant = tenant48.copy(onboardingDraftTtlHours = 24)
-        val reply24 = service.start(AGENT_ID)!!
+    fun `AC5 - intro and expiry use the configured ttl-hours`() {
+        val service24 = serviceWithPolicy(24)
+        val reply24 = service24.start(AGENT_ID)!!
         assertEquals(OnboardingCopy.entry(24), reply24)
         assertTrue(reply24.messages[0].text.contains("Vos réponses sont conservées 24 h ; envoyez /annuler pour effacer."))
         assertFalse(reply24.messages[0].text.contains("48 h"))
@@ -592,21 +605,21 @@ class OnboardingDraftLifecycleConversationTest {
         store(draftFixture(OnboardingStep.FACTS, ListingType.RENTAL, modifiedAt = Date(now.time - 25L * 3_600_000L)))
         assertEquals(
             OnboardingCopy.expired(),
-            service.onText(AGENT_ID, "3 pièces")!!.messages.single().text,
+            service24.onText(AGENT_ID, "3 pièces")!!.messages.single().text,
         )
         assertNull(drafts[AGENT_ID])
 
-        tenant = tenant48.copy(onboardingDraftTtlHours = 72)
+        val service72 = serviceWithPolicy(72)
         val older = draftFixture(OnboardingStep.FACTS, ListingType.RENTAL, modifiedAt = Date(now.time - 50L * 3_600_000L))
         store(older)
-        val draftExists = service.start(AGENT_ID)!!
+        val draftExists = service72.start(AGENT_ID)!!
         assertTrue(draftExists.messages.single().text.startsWith("Brouillon en cours\n"))
         assertTrue(draftExists.messages.single().text.contains("(étape 4 sur 8)."))
         assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
 
-        tenant = tenant48.copy(onboardingDraftTtlHours = 10)
+        val service10 = serviceWithPolicy(10)
         store(draftFixture(OnboardingStep.FACTS, ListingType.RENTAL, modifiedAt = Date(now.time - 11L * 3_600_000L)))
-        assertTrue(service.start(AGENT_ID)!!.messages.single().text.contains("Ce brouillon a expiré."))
+        assertTrue(service10.start(AGENT_ID)!!.messages.single().text.contains("Ce brouillon a expiré."))
         assertNull(drafts[AGENT_ID])
         verifyNoInteractions(creationService)
     }

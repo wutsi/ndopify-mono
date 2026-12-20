@@ -14,6 +14,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
@@ -36,10 +37,7 @@ class OnboardingDraftCleanupServiceTest {
     private val cutoff = Date(now.time - 48L * 3_600_000)
     private val draftDao = mock<OnboardingDraftRepository>()
     private val discardService = mock<OnboardingDraftDiscardService>()
-    private val service = OnboardingDraftCleanupService(draftDao, discardService, clock)
-
-    private val tenant48 = com.wutsi.ndopify.refdata.server.domain.TenantEntity(id = 1L, onboardingDraftTtlHours = 48)
-    private val tenant24 = tenant48.copy(id = 2L, onboardingDraftTtlHours = 24)
+    private val service = OnboardingDraftCleanupService(draftDao, discardService, OnboardingDraftPolicy(48), clock)
 
     private val stale = OnboardingDraftEntity(
         id = 10L,
@@ -71,10 +69,10 @@ class OnboardingDraftCleanupServiceTest {
     }
 
     @Test
-    fun `AC5 - cleanup purges drafts older than the tenant's window and keeps fresh drafts`() {
+    fun `AC5 - cleanup purges drafts older than the configured window and keeps fresh drafts`() {
         doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
 
-        val count = service.expire(tenant48)
+        val count = service.expire()
 
         assertEquals(1, count)
         verify(draftDao).findByModifiedAtBefore(cutoff)
@@ -84,7 +82,7 @@ class OnboardingDraftCleanupServiceTest {
     }
 
     @Test
-    fun `AC5 - cleanup uses each tenant's configured window`() {
+    fun `AC5 - cleanup follows the configured window`() {
         val thirtyHoursOld = OnboardingDraftEntity(
             id = 12L,
             agentId = 40L,
@@ -94,9 +92,10 @@ class OnboardingDraftCleanupServiceTest {
             val threshold = invocation.getArgument<Date>(0)
             listOf(thirtyHoursOld).filter { it.modifiedAt.before(threshold) }
         }.whenever(draftDao).findByModifiedAtBefore(any())
+        val cleanupFor24 = OnboardingDraftCleanupService(draftDao, discardService, OnboardingDraftPolicy(24), clock)
 
-        val purgedFor24 = service.expire(tenant24)
-        val purgedFor48 = service.expire(tenant48)
+        val purgedFor24 = cleanupFor24.expire()
+        val purgedFor48 = service.expire()
 
         assertEquals(1, purgedFor24)
         assertEquals(0, purgedFor48)
@@ -109,7 +108,7 @@ class OnboardingDraftCleanupServiceTest {
     fun `expire deletes nothing when no draft is past the window`() {
         doReturn(emptyList<OnboardingDraftEntity>()).whenever(draftDao).findByModifiedAtBefore(cutoff)
 
-        val count = service.expire(tenant48)
+        val count = service.expire()
 
         assertEquals(0, count)
         verify(draftDao).findByModifiedAtBefore(cutoff)
@@ -125,7 +124,7 @@ class OnboardingDraftCleanupServiceTest {
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {
-            val count = service.expire(tenant48)
+            val count = service.expire()
             assertEquals(1, count)
         } finally {
             logger.detachAppender(appender)
@@ -147,7 +146,7 @@ class OnboardingDraftCleanupServiceTest {
     fun `AC6 - cleanup deletes stored photos of expired drafts and keeps fresh files`() {
         val photoService = mock<OnboardingPhotoService>()
         val realDiscard = OnboardingDraftDiscardService(draftDao, photoService)
-        val cleanup = OnboardingDraftCleanupService(draftDao, realDiscard, clock)
+        val cleanup = OnboardingDraftCleanupService(draftDao, realDiscard, OnboardingDraftPolicy(48), clock)
         val expiredPhoto = OnboardingDraftPhotoEntity(
             id = 1L,
             draftId = 10L,
@@ -158,7 +157,7 @@ class OnboardingDraftCleanupServiceTest {
         doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
         doReturn(listOf(expiredPhoto)).whenever(photoService).list(10L)
 
-        val count = cleanup.expire(tenant48)
+        val count = cleanup.expire()
 
         assertEquals(1, count)
         verify(photoService).list(10L)
@@ -182,7 +181,7 @@ class OnboardingDraftCleanupServiceTest {
             clock,
         )
         val realDiscard = OnboardingDraftDiscardService(draftDao, photoService)
-        val cleanup = OnboardingDraftCleanupService(draftDao, realDiscard, clock)
+        val cleanup = OnboardingDraftCleanupService(draftDao, realDiscard, OnboardingDraftPolicy(48), clock)
         val path = "onboarding/drafts/10/secret-photo.jpg"
         doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
         doReturn(
@@ -201,7 +200,7 @@ class OnboardingDraftCleanupServiceTest {
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {
-            val count = cleanup.expire(tenant48)
+            val count = cleanup.expire()
             assertEquals(1, count)
         } finally {
             logger.detachAppender(appender)
@@ -224,7 +223,7 @@ class OnboardingDraftCleanupServiceTest {
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {
-            service.expire(tenant48)
+            service.expire()
         } finally {
             logger.detachAppender(appender)
         }

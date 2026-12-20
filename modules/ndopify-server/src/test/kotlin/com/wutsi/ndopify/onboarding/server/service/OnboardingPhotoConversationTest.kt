@@ -21,6 +21,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -126,6 +127,7 @@ class OnboardingPhotoConversationTest {
         creationService,
         photoService,
         discardService,
+        OnboardingDraftPolicy(48),
         clock,
     )
 

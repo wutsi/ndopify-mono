@@ -1,11 +1,11 @@
--- Tenants referenced by the tenant-scoped rows below: only tenant 1 has a Partner Central URL; tenant 1 keeps
--- the default 48 h onboarding draft window, tenant 2 configures 24 h
+-- Tenants referenced by the tenant-scoped rows below: only tenant 1 has a Partner Central URL; both use the
+-- configured onboarding draft window
 INSERT INTO T_TENANT(
     id, name, domain_name, locales, country_code, currency_code, currency_symbol,
-    date_format, time_zone, partner_central_url, onboarding_draft_ttl_hours
+    date_format, time_zone, partner_central_url
 ) VALUES
-    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM', 'XAF', 'FCFA', 'dd MMM yyyy', 'Africa/Douala', 'https://npc.example', 48),
-    (2, 'Other', 'other.localhost', 'fr-CM, en-CM', 'CM', 'XAF', 'FCFA', 'dd MMM yyyy', 'Africa/Douala', NULL, 24);
+    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM', 'XAF', 'FCFA', 'dd MMM yyyy', 'Africa/Douala', 'https://npc.example'),
+    (2, 'Other', 'other.localhost', 'fr-CM, en-CM', 'CM', 'XAF', 'FCFA', 'dd MMM yyyy', 'Africa/Douala', NULL);
 
 -- Reference data shared by both tenants: Yaoundé and Douala with their neighbourhoods, plus other CM cities
 INSERT INTO T_LOCATION(id, parent_fk, type, country, name, ascii_name, population) VALUES

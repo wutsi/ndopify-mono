@@ -39,7 +39,7 @@ import java.util.Date
 /**
  * Drives the channel-neutral rental and sale onboarding conversation of one linked agent: entry/access gate, prompts,
  * typed answers, button actions, optional photos, recap edits, confirmation and the draft lifecycle (resume,
- * restart, cancel and per-tenant expiry). Every answer lives in the agent's single draft row, saved after each
+ * restart, cancel and configured-window expiry). Every answer lives in the agent's single draft row, saved after each
  * accepted answer; every handled interaction on an active draft refreshes its last activity (`modified_at`). After the
  * owner's WhatsApp answer the conversation enters the optional photo step: [onPhoto] validates and keeps an
  * [IncomingPhoto] with the draft through [OnboardingPhotoService] and replies with the count, the cap notice or the
@@ -57,7 +57,7 @@ import java.util.Date
  * [onPhoto] turn after the expiry check — except [OnboardingActions.CANCEL], which still discards the draft like
  * [cancel] — so an agent whose party lost VERIFIED after starting the draft cannot answer, send a photo, edit or
  * confirm and keeps the draft and its photos unchanged. A draft last modified strictly
- * before the tenant's configured window ([OnboardingDraftPolicy]) is discarded on the next message,
+ * before the configured window ([OnboardingDraftPolicy]) is discarded on the next message,
  * photo, action or [cancel] and processed no further. [onAction] resumes the interrupted step on [OnboardingActions.RESUME],
  * restarts a fresh draft on [OnboardingActions.RESTART], cancels on [OnboardingActions.CANCEL], and treats any action
  * that does not belong to the current step as stale and re-sends the current prompt. Facts flow into the rent for a
@@ -75,6 +75,7 @@ class OnboardingConversationService(
     private val creationService: OnboardingCreationService,
     private val photoService: OnboardingPhotoService,
     private val discardService: OnboardingDraftDiscardService,
+    private val policy: OnboardingDraftPolicy,
     private val clock: Clock,
 ) {
     fun start(agentId: Long): ChatReply {
@@ -85,7 +86,7 @@ class OnboardingConversationService(
         }
         val existing = draftDao.findByAgentId(agentId)
         if (existing != null) {
-            expireIfStale(existing, tenant)?.let { return it }
+            expireIfStale(existing)?.let { return it }
             val touched = touch(existing)
             return draftExistsReply(touched)
         }
@@ -99,14 +100,14 @@ class OnboardingConversationService(
                 modifiedAt = now,
             ),
         )
-        return OnboardingCopy.entry(tenant.onboardingDraftTtlHours)
+        return OnboardingCopy.entry(policy.ttlHours())
     }
 
     fun onText(agentId: Long, text: String): ChatReply? {
         if (text.startsWith("/")) return null
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
-        expireIfStale(draft, tenant)?.let { return it }
+        expireIfStale(draft)?.let { return it }
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
@@ -177,7 +178,7 @@ class OnboardingConversationService(
         if (action == OnboardingActions.START) return start(agentId)
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
-        expireIfStale(draft, tenant)?.let { return it }
+        expireIfStale(draft)?.let { return it }
         if (action == OnboardingActions.CANCEL) return cancelDraft(draft)
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
@@ -249,7 +250,7 @@ class OnboardingConversationService(
     fun onPhoto(agentId: Long, photo: IncomingPhoto): ChatReply? {
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
-        expireIfStale(draft, tenant)?.let { return it }
+        expireIfStale(draft)?.let { return it }
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
@@ -288,7 +289,7 @@ class OnboardingConversationService(
     fun cancel(agentId: Long): ChatReply {
         val draft = draftDao.findByAgentId(agentId) ?: return ChatReply(emptyList())
         val tenant = tenant()
-        expireIfStale(draft, tenant)?.let { return it }
+        expireIfStale(draft)?.let { return it }
         return cancelDraft(draft)
     }
 
@@ -1103,12 +1104,12 @@ class OnboardingConversationService(
     }
 
     /**
-     * Discards [draft] when it is expired for [tenant] (strictly before the tenant's configured cutoff) and returns
-     * the expired reply with *Ajouter un bien*; null while the draft is still active.
+     * Discards [draft] when it is expired under the configured cutoff (strictly before it) and returns the expired
+     * reply with *Ajouter un bien*; null while the draft is still active.
      */
-    private fun expireIfStale(draft: OnboardingDraftEntity, tenant: TenantEntity): ChatReply? {
+    private fun expireIfStale(draft: OnboardingDraftEntity): ChatReply? {
         val now = Date(clock.millis())
-        if (!OnboardingDraftPolicy.isExpired(draft, tenant, now)) return null
+        if (!policy.isExpired(draft, now)) return null
         discardService.discard(draft.id!!)
         return ChatReply.one(
             ChatMessage(

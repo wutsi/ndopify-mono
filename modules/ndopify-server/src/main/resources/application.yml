@@ -445,8 +445,9 @@ ndopify:
 
     onboarding:
         draft:
+            ttl-hours: 48                  # An abandoned onboarding draft (and its temporary owner data) is purged after 48h
             expire:
-                cron: "0 0 * * * ?"        # Every hour: purges the onboarding drafts abandoned past each tenant's configured window
+                cron: "0 0 * * * ?"        # Every hour: purges the onboarding drafts abandoned past the configured TTL
 
     party:
         kyc:

@@ -821,7 +821,7 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC7 - intro shows the tenant's configured conservation window and annuler`() {
+    fun `AC7 - intro shows the configured conservation window and annuler`() {
         assertEquals(
             "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
                 "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",

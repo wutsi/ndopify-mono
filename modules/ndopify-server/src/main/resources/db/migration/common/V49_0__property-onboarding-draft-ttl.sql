@@ -1,2 +1,0 @@
-ALTER TABLE T_TENANT
-    ADD COLUMN onboarding_draft_ttl_hours INT NOT NULL DEFAULT 48;
