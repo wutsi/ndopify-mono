@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #753 (developer, session ses_d6ea34704ffe771kMwac2N4oAA); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
+Resume: lane A free; gated: #753 (developer, session ses_d6ea34704ffe771kMwac2N4oAA, GATE plan — awaiting user answer); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -24,4 +24,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 |---|---|---|---|---|---|---|
 | 752 | In Testing | 805 | merge | done — merged 6787071e9; deploy run attempt 2/3; worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/752-server-resume-cancel-or-expire-an-onboarding-draft.md#qa |
 | 759 | In review | 806 | merge | Round 1 approved on 3faf9b5cc | - | staged to merge queue; branch feat/759-web-confirm-mandate-page |
-| 753 | In progress | - | implement | - | - | lane A |
+| 753 | In progress | - | implement | GATE plan: plan requires the per-tenant TTL column/V49_0 dropped by #752 and verifies docs/prototype + docs/prd deleted on main (46133897c); awaiting user answer | - | keeps db lock; branch feat/753-server-capture-draft-listing-position |

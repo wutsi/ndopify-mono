@@ -40,3 +40,8 @@
 2026-12-20T02:51:35Z event="lane.assign" story="753" lane="A" locks="db"
 2026-12-20T02:51:45Z event="phase.start" story="759" agent="deployer" session="ses_d6ea34705ffe6qU1YM7zuU3Ib8" phase="merge" pr="806"
 2026-12-20T02:51:45Z event="phase.start" story="753" agent="developer" session="ses_d6ea34704ffe771kMwac2N4oAA" phase="implement" lane="A"
+2026-12-20T02:53:05Z event="phase.end" story="753" agent="developer" session="ses_d6ea34704ffe771kMwac2N4oAA" outcome="gate" gate="plan" approval="-" next="revise 753"
+2026-12-20T02:53:05Z event="lane.free" story="753" lane="A" reason="gated"
+2026-12-20T02:53:05Z event="gate.open" story="753" agent="developer" session="ses_d6ea34704ffe771kMwac2N4oAA" type="plan"
+2026-12-20T02:53:05Z event="story.wait" story="783" on="lock:db"
+2026-12-20T02:53:05Z event="story.wait" story="786" on="lock:db"
