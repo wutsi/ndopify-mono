@@ -1686,7 +1686,7 @@ class MandateControllerTest {
             .andReturn()
 
         assertEquals(
-            "Annonce n° 3012 écartée : elle ne vous sera plus proposée pour ce mandat.",
+            "Annonce n° 3012 rejetée : elle ne vous sera plus proposée pour ce mandat.",
             model(result)["matchOutcomeText"],
         )
     }

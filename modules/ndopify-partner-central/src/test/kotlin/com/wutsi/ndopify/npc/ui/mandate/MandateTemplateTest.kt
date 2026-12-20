@@ -2578,7 +2578,7 @@ class MandateTemplateTest {
         assertNull(proposed.selectFirst("[data-match-confirm]"))
 
         assertEquals(
-            "1 bien écarté : il ne vous sera plus proposé pour ce mandat.",
+            "1 bien rejeté : il ne vous sera plus proposé pour ce mandat.",
             section.selectFirst("[data-match-dismissed]")?.text(),
         )
         assertEquals("2 biens", searchStatsLabel(page))
@@ -2672,7 +2672,7 @@ class MandateTemplateTest {
         assertTrue(card.selectFirst("[data-match-actions]")!!.hasAttr("hidden"))
         val confirm = card.selectFirst("[data-match-confirm]")!!
         assertFalse(confirm.hasAttr("hidden"))
-        assertEquals("Écarter ce bien ?", confirm.selectFirst(".alert__title")?.text())
+        assertEquals("Rejeter ce bien ?", confirm.selectFirst(".alert__title")?.text())
         assertTrue(confirm.hasClass("alert"))
         assertTrue(confirm.hasClass("alert--warning"))
         assertEquals("svg", confirm.children().first()?.tagName())
@@ -2692,7 +2692,7 @@ class MandateTemplateTest {
         val page = render(APPROVED)
         ScriptFixtures.write("mandate", page)
 
-        // The fixture the page-script test loads: two matches whose Écarter opens the confirmation in place,
+        // The fixture the page-script test loads: two matches whose Rejeter opens the confirmation in place,
         // the confirmation itself being the form the script guards (#628 F1).
         val cards = page.select("[data-matches-section] [data-match]")
         assertEquals(2, cards.size)
@@ -2716,10 +2716,29 @@ class MandateTemplateTest {
         val section = render(APPROVED).selectFirst("[data-matches-section]")!!
 
         assertEquals(
-            "2 biens écartés : ils ne vous seront plus proposés pour ce mandat.",
+            "2 biens rejetés : ils ne vous seront plus proposés pour ce mandat.",
             section.selectFirst("[data-match-dismissed]")?.text(),
         )
         assertNotNull(section.selectFirst("[data-match-empty]"))
+    }
+
+    @Test
+    fun `AC4 - the agent's dismiss action reads Rejeter`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
+        val card = render(APPROVED).selectFirst("[data-match]")!!
+        assertEquals("Rejeter", card.selectFirst("a[data-match-dismiss]")?.text())
+
+        val confirm = render(APPROVED, "/mandates/201?dismiss=9001").selectFirst("[data-match-confirm]")!!
+        assertEquals("Rejeter ce bien ?", confirm.selectFirst(".alert__title")?.text())
+
+        val empty = render(APPROVED).selectFirst("[data-matches-section]")!!
+        assertNull(empty.selectFirst("[data-match-dismissed]"))
+
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.DISMISSED))
+        assertEquals(
+            "1 bien rejeté : il ne vous sera plus proposé pour ce mandat.",
+            render(APPROVED).selectFirst("[data-match-dismissed]")?.text(),
+        )
     }
 
     @Test

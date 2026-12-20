@@ -584,14 +584,14 @@
                                                                 data-match-send>Envoyer<span class="visually-hidden" th:text="| ${m.words.to}|"> au locataire</span></button>
                                                     </form>
                                                     <a class="btn btn--outline" data-match-dismiss
-                                                       th:href="@{|/mandates/${m.id}?dismiss=${match.id}#match-${match.id}-title|}">Écarter</a>
+                                                       th:href="@{|/mandates/${m.id}?dismiss=${match.id}#match-${match.id}-title|}">Rejeter</a>
                                                 </div>
                                                 <form class="alert alert--warning assignment__confirm" method="post"
                                                       th:action="@{/mandates/{mid}/matches/{id}/dismiss(mid=${m.id},id=${match.id})}"
                                                       data-match-confirm th:attr="hidden=${confirming} ? null : 'hidden'">
                                                     <svg th:replace="~{fragments/icon :: warning}"></svg>
                                                     <div>
-                                                        <p class="alert__title">Écarter ce bien&nbsp;?</p>
+                                                        <p class="alert__title">Rejeter ce bien&nbsp;?</p>
                                                         <p>Il ne vous sera plus proposé pour ce mandat.</p>
                                                         <div class="form__actions">
                                                             <a class="btn btn--outline" data-match-dismiss-cancel
@@ -619,8 +619,8 @@
                             Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail.
                         </p>
                         <p class="matches__dismissed" th:if="${ms.dismissed > 0}" data-match-dismissed
-                           th:text="${ms.dismissed > 1} ? |${ms.dismissed} biens écartés : ils ne vous seront plus proposés pour ce mandat.| : '1 bien écarté : il ne vous sera plus proposé pour ce mandat.'">
-                            1 bien écarté : il ne vous sera plus proposé pour ce mandat.</p>
+                           th:text="${ms.dismissed > 1} ? |${ms.dismissed} biens rejetés : ils ne vous seront plus proposés pour ce mandat.| : '1 bien rejeté : il ne vous sera plus proposé pour ce mandat.'">
+                            1 bien rejeté : il ne vous sera plus proposé pour ce mandat.</p>
                     </th:block>
                 </section>
 
