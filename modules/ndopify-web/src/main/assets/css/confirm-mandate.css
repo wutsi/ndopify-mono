@@ -73,8 +73,9 @@ body[data-page="confirm-mandate"] .site-header__logo:focus-visible {
 }
 
 /* The alert's warning and error tones (DESIGN.md › Alerts and outcome flashes); the shared .alert component ships
-   only --info in listing.css. Production puts these tones beside it, with the body-size title rule below. */
-.alert__title {
+   only --info in listing.css. Production puts these tones beside it, with the body-size title rule below, scoped to
+   this page so it never restyles the listing and match pages' alert title. */
+body[data-page="confirm-mandate"] .alert__title {
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--body-size);
