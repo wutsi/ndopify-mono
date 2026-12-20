@@ -33,7 +33,7 @@ class MatchInterestTemplateTest {
         "listings" to listOf(listing),
         "mandate_url" to "https://partner.ndopify.com/mandates/1",
         "whatsapp_url" to "https://wa.me/237600000001",
-        "asset" to "un logement",
+        "asset" to "un bien",
     )
 
     @Test
@@ -47,7 +47,7 @@ class MatchInterestTemplateTest {
         assertTrue(html.contains("Bonapriso, Douala"))
         assertTrue(html.contains("Contactez-le pour organiser la visite"))
         // The listing may be another agent's (co-brokerage): the agent is never told it published it
-        assertTrue(html.contains("intéresse à un logement."))
+        assertTrue(html.contains("intéresse à un bien."))
         assertTrue(html.contains("<b>Loyer</b>"))
         assertFalse(html.contains("que vous avez publié"))
         assertTrue(html.contains("src=\"https://cdn.ndopify.com/7.jpg\""))
@@ -69,10 +69,10 @@ class MatchInterestTemplateTest {
 
         val html = resolver.resolve(
             MatchInterestMailet.TEMPLATE,
-            context + mapOf("asset" to "plusieurs logements", "listings" to listOf(listing, studio)),
+            context + mapOf("asset" to "plusieurs biens", "listings" to listOf(listing, studio)),
         )
 
-        assertTrue(html.contains("s'intéresse à plusieurs logements"))
+        assertTrue(html.contains("s'intéresse à plusieurs biens"))
         assertTrue(html.contains("Nice apartment"))
         assertTrue(html.contains("175 000 FCFA / mois"))
         assertTrue(html.contains("Bonapriso, Douala"))
