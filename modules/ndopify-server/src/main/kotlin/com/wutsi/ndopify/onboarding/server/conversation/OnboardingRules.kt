@@ -10,6 +10,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.server.service.RentalTerms
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.util.Locale
 
 /** The outcome of validating one typed onboarding answer: its normalised [value] or the French [message] to re-ask. */
@@ -166,7 +167,8 @@ object OnboardingRules {
 
     /**
      * Parses the owner's WhatsApp number with libphonenumber, reading a number without country code as
-     * [tenant]'s `countryCode`, and keeps mobile numbers only as E.164 (ex: `+237690000042`).
+     * [tenant]'s `countryCode`, and keeps mobile numbers only as E.164 (ex: `+237690000042`). The refusal names the
+     * tenant country's mobile example (or omits it when none exists).
      */
     fun cleanWhatsapp(value: String?, tenant: TenantEntity): AnswerResult<String> {
         val trimmed = value?.trim().orEmpty()
@@ -178,13 +180,13 @@ object OnboardingRules {
         val number: PhoneNumber = try {
             util.parse(trimmed, region)
         } catch (_: NumberParseException) {
-            return AnswerResult.Invalid(OnboardingCopy.WHATSAPP_INVALID)
+            return AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant)))
         }
         val type = util.getNumberType(number)
         val mobile = type == PhoneNumberUtil.PhoneNumberType.MOBILE ||
             type == PhoneNumberUtil.PhoneNumberType.FIXED_LINE_OR_MOBILE
         if (!mobile || !util.isValidNumber(number)) {
-            return AnswerResult.Invalid(OnboardingCopy.WHATSAPP_INVALID)
+            return AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant)))
         }
         return AnswerResult.Valid(util.format(number, PhoneNumberFormat.E164))
     }

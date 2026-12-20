@@ -1460,7 +1460,7 @@ class OnboardingConversationServiceTest {
         }
         saves = saveCount
         assertRejected(OnboardingCopy.WHATSAPP_REQUIRED, service.onText(AGENT_ID, " "))
-        assertRejected(OnboardingCopy.WHATSAPP_INVALID, service.onText(AGENT_ID, "abc"))
+        assertRejected(OnboardingCopy.whatsappInvalidMessage(formatter), service.onText(AGENT_ID, "abc"))
         assertEquals(saves + 2, saveCount)
         assertEquals(OnboardingStep.OWNER_WHATSAPP, drafts[AGENT_ID]!!.step)
         assertEquals(draft, drafts[AGENT_ID])

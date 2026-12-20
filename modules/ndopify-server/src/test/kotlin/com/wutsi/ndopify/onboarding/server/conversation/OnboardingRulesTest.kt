@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.server.service.RentalTerms
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -179,12 +180,55 @@ class OnboardingRulesTest {
             OnboardingRules.cleanWhatsapp(null, tenant),
         )
         assertEquals(
-            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42"),
+            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67"),
             OnboardingRules.cleanWhatsapp("6 90", tenant),
         )
         assertEquals(
-            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42"),
+            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67"),
             OnboardingRules.cleanWhatsapp("abc", tenant),
+        )
+    }
+
+    @Test
+    fun `AC3 - WhatsApp without country code is read in the tenant country and stored E164`() {
+        assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("6 90 00 00 42", tenant))
+        assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("690000042", tenant))
+        assertEquals(
+            AnswerResult.Invalid("Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire."),
+            OnboardingRules.cleanWhatsapp("   ", tenant),
+        )
+        assertEquals(
+            AnswerResult.Invalid("Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire."),
+            OnboardingRules.cleanWhatsapp(null, tenant),
+        )
+        assertEquals(
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(tenant))),
+            OnboardingRules.cleanWhatsapp("2 22 00 00 00", tenant),
+        )
+
+        val senegal = tenant.copy(countryCode = "SN")
+        assertEquals(AnswerResult.Valid("+221701234567"), OnboardingRules.cleanWhatsapp("70 123 45 67", senegal))
+        assertEquals(AnswerResult.Valid("+237690000042"), OnboardingRules.cleanWhatsapp("+237 6 90 00 00 42", senegal))
+        assertEquals(
+            AnswerResult.Invalid(OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))),
+            OnboardingRules.cleanWhatsapp("6 90", senegal),
+        )
+    }
+
+    @Test
+    fun `AC2 - invalid WhatsApp refusal names the tenant country example`() {
+        val senegal = tenant.copy(countryCode = "SN")
+        val expected = OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))
+        assertEquals("Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67", expected)
+        assertFalse(expected.contains("+237"))
+
+        assertEquals(AnswerResult.Invalid(expected), OnboardingRules.cleanWhatsapp("abc", senegal))
+        assertEquals(AnswerResult.Invalid(expected), OnboardingRules.cleanWhatsapp("6 90", senegal))
+
+        val noExample = tenant.copy(countryCode = "")
+        assertEquals(
+            AnswerResult.Invalid("Ce numéro n'est pas un numéro mobile valide."),
+            OnboardingRules.cleanWhatsapp("abc", noExample),
         )
     }
 
