@@ -25,3 +25,7 @@
 2026-12-20T01:55:05Z event="phase.start" story="759" agent="developer" session="ses_d6ed725afffdqchxnPaOFJS3yy" phase="implement" lane="A"
 2026-12-20T01:55:42Z event="phase.end" story="752" agent="deployer" session="ses_d6ed725afffeGcs814kXXYTEpE" outcome="handoff" gate="-" approval="no" next="review 805" pr="805"
 2026-12-20T01:55:42Z event="merge.handoff" story="752" pr="805" kind="unapproved" next="review 805"
+2026-12-20T02:20:58Z event="run.wakeup" recovered="759"
+2026-12-20T02:20:58Z event="phase.start" story="759" agent="developer" session="ses_d6ed725afffdqchxnPaOFJS3yy" phase="implement" lane="A" resume="yes"
+2026-12-20T02:20:58Z event="merge.staged" story="752" pr="805" position="1"
+2026-12-20T02:21:03Z event="phase.start" story="752" agent="deployer" session="ses_d6ebf5e74ffeSpQHYayBq42S78" phase="merge" pr="805"

@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #759 (developer, session ses_d6ed725afffdqchxnPaOFJS3yy); merges: none (#752 PR #805 handed back unapproved, reviewer pending db lock); dropped: none
+Resume: lane A #759 (developer, session ses_d6ed725afffdqchxnPaOFJS3yy); merges: #805 (deployer, session ses_d6ebf5e74ffeSpQHYayBq42S78); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -15,10 +15,11 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | PR | Story | Staged at |
 |---|---|---|
+| 805 | #752 | 2026-12-20T02:20Z |
 
 ## Progress
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 752 | In review | 805 | review | deployer handoff: latest review on 28b500e7e is Round 2 Changes requested (author) at 01:55:02Z (F1 KDoc TTL, F2 forEachTenant), after 01:54:45Z Approved; reviewer pending db lock | - | branch feat/752-server-resume-cancel-or-expire-an-onboarding-draft |
+| 752 | In review | 805 | merge | Round 3 approved on head a5c3e9045 at 02:18:49Z (Round 2 minor findings fixed, checks green) | - | re-staged to merge queue; branch feat/752-server-resume-cancel-or-expire-an-onboarding-draft |
 | 759 | In progress | - | implement | - | - | lane A |
