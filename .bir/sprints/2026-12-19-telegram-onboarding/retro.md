@@ -42,8 +42,8 @@ Nothing in `metrics.json` (`counts.findings: {}`, `counts.notes: {}`) — the ev
 
 - **Cost:** gates 7h 25m overall, 7h 19m on #786 (lead 8h 23m); #783's deployer phase 7h 15m of its 8h 10m lead.
 - **Evidence:** events.log `gate.open` #786 05:22:01Z → `gate.answer` 12:37:14Z (26113 s in `metrics.json`), then analyst `gate.open` 12:39:49Z → `gate.answer` 12:43:55Z; #783 deployer `phase.start` 05:20:02Z, issue #783 closed 05:37:32Z (GitHub `updated_at`), `phase.end` logged only 12:34:51Z; the 05:41Z alarm and the deployer's report surfaced at 12:34Z together with the user's message.
-- **Cause:** seen — the gate's `question` tool call was interrupted at 05:22Z ("Tool execution interrupted") and the session sat waiting until the user asked "are you stalled?" at 12:34:45Z, when the gate was re-shown as text.
-- **Proposal (Kit):** `kit/skills/ship-sprint/SKILL.md` *Reports* (gate rows) — put the gate's `NOTES` in the reply text before asking, so an aborted or unsupported question UI never leaves the gate invisible, and state the pause in `run.md` as a stop waiting on the answer.
+- **Cause:** seen — the gate's `question` tool call was interrupted at 05:22Z ("Tool execution interrupted") and the session sat waiting until the user asked "are you stalled?" at 12:34:45Z, when the gate was re-shown as text. Reported by the user (follow-up): the gate went unanswered because they were asleep, and they have since updated bir to auto-answer gates after 30 minutes.
+- **Proposal (Kit):** `kit/skills/ship-sprint/SKILL.md` *Reports* (gate rows) — put the gate's `NOTES` in the reply text before asking, so an aborted or unsupported question UI never leaves the gate invisible, and state the pause in `run.md` as waiting on the answer; the 30-minute auto-answer update covers the absent-user wait, not the hidden-gate window before the user noticed.
 
 ### 2. All five stories needed the one `db` lock: 10 % lane use and 3h 58m waiting for a lane
 
@@ -91,8 +91,8 @@ Nothing in `metrics.json` (`counts.findings: {}`, `counts.notes: {}`) — the ev
 
 - **Cost:** `counts.stories.left: 1` and a `left` row in this retro for a story with no events and no agent time.
 - **Evidence:** events.log has no `story.queued`, `lane.assign` or phase for #793; the 00:20Z snapshot's five Ready items were #752, #753, #759, #783, #786; the board shows #793 `Ready`, updated 02:33:49Z; run.md contains a #793 row that the root did not write.
-- **Cause:** seen — the row exists in run.md without a `story.queued` event; how it got there is unknown.
-- **Proposal (Process):** keep the root as the only writer of run.md; a story that becomes Ready mid-run stays out of the queue table (note it in the report) and is shipped by the next `ship-sprint`.
+- **Cause:** seen — reported by the user (follow-up): they added the #793 row to run.md and will fix the skill; the log has no `story.queued` event for it, so metrics counts it as `left`.
+- **Proposal (Kit):** `kit/skills/ship-sprint/SKILL.md` *Queue* — make a user-added story log `story.queued` when it is admitted (or keep the root as the only writer of run.md), so run.md rows and `events.log` stay consistent; a story that becomes Ready mid-run is shipped by the next `ship-sprint`.
 
 ## Keep
 
@@ -103,8 +103,6 @@ Nothing in `metrics.json` (`counts.findings: {}`, `counts.notes: {}`) — the ev
 
 ## Open questions
 
-- Who pushed `a038c05f7` and `a5c3e9045` to PR #805 at 02:03:28Z and posted its Round 3 approval at 02:18:49Z? The sprint log shows no developer or reviewer phase between 01:55:42Z and 02:20:58Z — a concurrent session may have operated the PR.
-- Was the #786 plan gate unanswered for 7h, or only unseen? The user answered within minutes of the text re-post at 12:34Z.
-- What was the intent of the #793 row in run.md?
+- Who pushed `a038c05f7` and `a5c3e9045` to PR #805 at 02:03:28Z and posted its Round 3 approval at 02:18:49Z? The sprint log shows no developer or reviewer phase between 01:55:42Z and 02:20:58Z. The user does not know (they were asleep); the commits carry a `developer` agent footer and the approval a `reviewer` agent footer (OpenCode, deepseek/deepseek-flash#high), so a session outside this sprint's dispatches operated the PR.
 
 <sub>retro-sprint · deepseek/deepseek-flash · via OpenCode · from events.log and metrics.json</sub>
