@@ -3,22 +3,25 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Story:** #752 · **Epic:** #748 (PRD-004) · **Blocked by:** #749, #750, #751
+**Story:** #752 · **Epic:** #748 (PRD-004) · **Prerequisites:** #749, #750, #751 (merged)
 
 **Goal:** An agent whose Telegram onboarding conversation was interrupted — at any step, for a Location or a Vente —
 finds every answer kept, is offered *Reprendre* or *Recommencer* by a new `/ajouter` while the draft is active, can
 return to the interrupted step on the next message, can discard it with `/annuler` or *Annuler*, and is told in French
-when a draft untouched beyond the tenant's expiry window (48 h by default, configurable per tenant) is discarded —
-creating nothing in every case and always leaving one active draft per agent.
+when a draft untouched beyond the configured expiry window (48 h by default, set system-wide by
+`ndopify.onboarding.draft.ttl-hours`) is discarded — creating nothing in every case and always leaving one active
+draft per agent.
 
 **Architecture:** `modules/ndopify-server` only, extending the channel-neutral `onboarding` domain delivered by
 `#749`/`#750`/`#751`. The draft already stores each step and its answers; this slice adds an explicit expiry policy
-from a per-tenant column on `T_TENANT`, one shared draft-discard path for cancel/restart/expiry/cleanup that removes
+from the system-wide `ndopify.onboarding.draft.ttl-hours` setting, one shared draft-discard path for
+cancel/restart/expiry/cleanup that removes
 the draft (and cascaded photo rows) then its temporary stored files, the draft-exists/resume/restart/cancel/expired
 branches in
 `OnboardingConversationService`, and `/annuler` plus the new semantic actions in the thin Telegram adapter. The
 required copy and all new chat states are already in the approved PRD-004 prototype: **prototype delta: none**,
-no designer dispatch. No DTO, REST endpoint, web app, PRD `README.md`/index or `AGENTS.md` change.
+no designer dispatch. No DTO, REST endpoint, web app, PRD `README.md`/index, `AGENTS.md`, migration or `refdata` /
+`TenantEntity` change.
 
 **Tech Stack:** Kotlin 2.3, Spring Boot 4, JPA/Hibernate multi-tenancy, MySQL/Flyway, JUnit 5 + `kotlin.test`,
 `mockito-kotlin`, `MockitoBean`/`MockitoSpyBean`, Maven with ktlint and JaCoCo.
@@ -33,7 +36,7 @@ with its design note
 every criterion maps to states already shown there — AC1 `resumed`; AC2 `draft-exists`, `resumed`, `draft-discarded`;
 AC3 `cancelled` and *Annuler* on the `recap*`/`confirm-failed` states; AC4 `expired`; AC5/AC6 no screen; AC7 `entry`,
 `recap*`, `confirm-failed`, `draft-exists`, `resumed`, `draft-discarded`, `cancelled`, `expired`. Follow the
-prototype's French strings verbatim; the tenant's configured hours replace the sample `48 h` in the `entry` intro,
+prototype's French strings verbatim; the configured `ndopify.onboarding.draft.ttl-hours` hours replace the sample `48 h` in the `entry` intro,
 and the `/position` reminder stays deferred to `#753`. The standing server prototype mirror
 `docs/prototype/server/telegram-onboarding/` (created by `#750`, verified by `#751`) already contains these states; do
 not edit `docs/prd/004-telegram-property-onboarding/prototype/` or `docs/prototype/server/mail/`. The previous slices'
@@ -45,8 +48,8 @@ plans are the baseline for every existing interface:
 ## Global Constraints
 
 - **Scope and module rules (BIND-1, SOC-1, SOC-3, SOC-4, KISS-1, YAGNI-1, YAGNI-2, DOC-2, DOC-3):**
-  `modules/ndopify-server` only — the `onboarding` domain, the `refdata` tenant entity/column, one migration,
-  `application.yml` and tests; verify the standing prototype mirror is unchanged. No `ndopify-dto`, REST endpoint, web
+  `modules/ndopify-server` only — the `onboarding` domain, `application.yml` and tests; no `refdata` change, no
+  `T_TENANT` column/`TenantEntity` field and no Flyway migration; verify the standing prototype mirror is unchanged. No `ndopify-dto`, REST endpoint, web
   app, e-mail template, PRD `README.md`/index, `AGENTS.md`, `pom.xml` or CLI change; never narrate the feature in
   `AGENTS.md`. Follow [root `AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/AGENTS.md) and
   [`ndopify-server/AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/AGENTS.md):
@@ -56,7 +59,7 @@ plans are the baseline for every existing interface:
 - **Approved prototype and copy truth (DS-4, DS-5, PRIV-22, KISS-5):** the approved prototype is the baseline; no
   screen is redesigned and no new state is invented. Use the prototype's exact French strings for `draft-exists`,
   `resumed`, `draft-discarded`, `cancelled`, `expired`, *Reprendre*, *Recommencer*, *Annuler*, *Ajouter un bien* and
-  the updated `entry` intro; the intro's `48 h` becomes the tenant's configured hours. Copy must not promise the
+  the updated `entry` intro; the intro's `48 h` becomes the configured `ndopify.onboarding.draft.ttl-hours` hours. Copy must not promise the
   deferred `/position` reminder (`#753`) or proactive reminders. All new states live in the central `OnboardingCopy`,
   never in templates or the adapter.
 - **Channel-neutral core and thin adapter (SOC-1, SOC-3, KISS-1, DRY-1):** package
@@ -64,17 +67,17 @@ plans are the baseline for every existing interface:
   `com.wutsi.ndopify.platform.telegram.*`; only `onboarding.server.telegram` does. New semantic actions (`resume`,
   `restart`, `cancel`) are plain strings in `OnboardingActions`; the adapter keeps owning the `onb:` prefix, command
   parsing and Telegram mapping.
-- **One draft per agent and expiry policy (DATA-1, DATA-2, DATA-3, API-3, KISS-1, TEN-8):** one new forward
-  migration `V49_0__property-onboarding-draft-ttl.sql` (the next version after `main`'s head
-  `V47_0__property-onboarding-sale.sql` and `#751`'s `V48_0__property-onboarding-photos.sql`, Flyway out-of-order
-  off) adds only a nullable-free column with default `48` to `T_TENANT` (`onboarding_draft_ttl_hours INT NOT NULL
-  DEFAULT 48`), expand-only, no existing migration edited. The
-  existing `UNIQUE (tenant_id, agent_id)` on `T_ONBOARDING_DRAFT` remains the one-active-draft guarantee. A single
-  `OnboardingDraftPolicy` owns the cutoff/expiry rule used by both conversation interactions and the cleanup job;
-  `ndopify.onboarding.draft.ttl-hours` is removed from `application.yml` so the tenant row is the single source.
+- **One draft per agent and system-wide expiry policy (OPS-19, DRY-1, KISS-1):** the global
+  `ndopify.onboarding.draft.ttl-hours` key in `application.yml` (default `48`, documented there) is the single source
+  of truth for the expiry window; the per-tenant `T_TENANT` column, its `TenantEntity` field and any migration for it
+  are out of scope and must not be added. The existing `UNIQUE (tenant_id, agent_id)` on `T_ONBOARDING_DRAFT` remains
+  the one-active-draft guarantee. A single `OnboardingDraftPolicy` reads the configured value and owns the
+  cutoff/expiry rule used by the entry intro, every conversation interaction and the cleanup job; nothing hard-codes
+  48 h in production code.
 - **Resume, cancel, restart and expiry semantics (TDD-1, TDD-2, TDD-8, YAGNI-1, YAGNI-2):** every handled
   interaction on an active draft refreshes `modified_at` (last activity); a draft is expired when its `modified_at`
-  is strictly before `now - tenant.ttlHours`. A next message, photo, button or `/ajouter` on an expired draft deletes
+  is strictly before `now - policy.ttlHours()` (the configured `ndopify.onboarding.draft.ttl-hours` window). A next
+  message, photo, button or `/ajouter` on an expired draft deletes
   it and its temporary photos, returns the French expired copy with *Ajouter un bien*, processes nothing and creates
   nothing. Cancelling/restarting/expiring never creates a customer, party, mandate or listing. `/ajouter` with an
   active draft offers *Reprendre*/*Recommencer* without resetting; *Reprendre* re-sends the interrupted step with
@@ -93,8 +96,9 @@ plans are the baseline for every existing interface:
 - **Operations and configuration (OPS-4, OPS-7, OPS-14, OPS-18, OPS-19):** reuse `TelegramClient` and its configured
   timeouts; a failed interaction/command returns the existing `unavailable` copy, a failed confirmation the
   `confirm-failed` copy (both contain exceptions and log ids/outcomes only). The cleanup job keeps the per-tenant
-  loop, catches each tenant's failure, logs ids/counts only and continues; configuration defaults to safe 48 h.
-  No new dependency.
+  loop, catches each tenant's failure, logs ids/counts only and continues; `ndopify.onboarding.draft.ttl-hours` has a
+  safe 48 h default in `application.yml`. The configured value applies to every tenant; no per-tenant override. No new
+  dependency.
 - **Verification:** focused
   `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='<classes>' -Dsurefire.failIfNoSpecifiedTests=false`;
   final `mvn -pl modules/ndopify-server -am verify` (ktlint + tests + JaCoCo; endpoint tests need local MySQL
@@ -103,9 +107,10 @@ plans are the baseline for every existing interface:
 ## Review Focus
 
 1. **A draft survives past its window, or is expired only by the job.** Every interaction (`start`, `onText`,
-   `onAction`, `onPhoto`, `cancel`) must check the tenant's window before processing input and discard an expired
-   draft immediately; the cleanup job must use each tenant's own `onboardingDraftTtlHours`, not the removed global
-   property, and must keep fresh drafts/files of this and other tenants.
+   `onAction`, `onPhoto`, `cancel`) must check the configured `ndopify.onboarding.draft.ttl-hours` window before
+   processing input and discard an expired draft immediately; the cleanup job must use that same configured value
+   through `OnboardingDraftPolicy` (not a hard-coded 48 or any per-tenant value), run per active tenant in its tenant
+   context, and must keep fresh drafts/files of this and other tenants.
 2. **A discard leaves an orphaned photo file, draft row or photo row.** Cancel, restart, expiry-on-interaction and
    cleanup must go through one deletion path: delete the draft row (cascading draft-photo rows), then delete stored
    temp files best-effort; a delete failure must not report success while the draft remains, and an interrupted
@@ -120,7 +125,7 @@ plans are the baseline for every existing interface:
    the current prompt (including step and buttons) with `Reprenons : {summary}.`; summary/cancel copy handles partial
    and empty drafts without showing `null`, IDs or another tenant's place names.
 5. **Copy drifts from the approved prototype or promises deferred features.** Exact French strings must match the
-   prototype states for `entry` (with the tenant's hours), `draft-exists`, `resumed`, `draft-discarded`, `cancelled`,
+   prototype states for `entry` (with the configured hours), `draft-exists`, `resumed`, `draft-discarded`, `cancelled`,
    `expired`, recap variants and `confirm-failed` (with *Annuler*); `Reprendre`/`Recommencer`/`Annuler` labels and
    eight-step labels stay exact; no `/position` reminder or proactive-reminder copy appears in this slice.
 6. **Personal data or tenant data leaks through the new paths.** Captured onboarding logs over resume/cancel/expiry
@@ -134,43 +139,42 @@ plans are the baseline for every existing interface:
 
 **Production (under `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/`):**
 
-- `refdata/server/domain/TenantEntity.kt` — `onboardingDraftTtlHours: Int = 48` (per-tenant expiry window).
-- `onboarding/server/domain/OnboardingDraftPolicy.kt` — cutoff/expiry rule from the tenant row, shared by
-  interactions and the cleanup job.
+- `onboarding/server/domain/OnboardingDraftPolicy.kt` — configured `ndopify.onboarding.draft.ttl-hours` value and
+  cutoff/expiry rule, shared by the intro copy, interactions and the cleanup job.
 - `onboarding/server/conversation/OnboardingDraftSummary.kt` — summary fragment and eight-step number from a draft.
 - `onboarding/server/conversation/OnboardingCopy.kt` — intro TTL line, draft-exists/resumed/draft-discarded/cancelled/
   expired strings, button labels.
 - `onboarding/server/conversation/OnboardingActions.kt` — `RESUME`, `RESTART`, `CANCEL`.
 - `onboarding/server/service/OnboardingDraftDiscardService.kt` — deletes the draft (photo rows cascade) then its
   stored temp photo files.
-- `onboarding/server/service/OnboardingDraftCleanupService.kt` — per-tenant expiry cutoff and discard via
-  `OnboardingDraftDiscardService`.
-- `onboarding/server/job/OnboardingJobs.kt` — passes each active tenant to `expire(tenant)`.
+- `onboarding/server/service/OnboardingDraftCleanupService.kt` — configured expiry cutoff and discard via
+  `OnboardingDraftDiscardService`, run for the active tenant in `TenantContext`.
+- `onboarding/server/job/OnboardingJobs.kt` — per-active-tenant loop setting `TenantContext` and calling `expire()`.
 - `onboarding/server/service/OnboardingConversationService.kt` — resume/restart/cancel/expiry branches, Annuler
-  buttons on recap/confirm-failed, summary resolution.
+  buttons on recap/confirm-failed, summary resolution, injected policy for intro TTL and expiry.
 - `onboarding/server/telegram/OnboardingTelegramCommand.kt` — handles `/annuler` with the same chat gate.
 - `onboarding/server/telegram/OnboardingTelegramCallbackHandler.kt` — verify draft-action routing/empty handling as
   needed (`onb:resume`, `onb:restart`, `onb:cancel`).
-- `src/main/resources/db/migration/common/V49_0__property-onboarding-draft-ttl.sql`.
-- `src/main/resources/application.yml` — remove the global `ndopify.onboarding.draft.ttl-hours` key; keep the cron.
+- `src/main/resources/application.yml` — keep `ndopify.onboarding.draft.ttl-hours: 48` as the single source of truth
+  and the expiry cron; no tenant TTL column or migration.
 
 **Tests (under `modules/ndopify-server/src/test/`):**
 
 - `kotlin/com/wutsi/ndopify/onboarding/server/conversation/`: extend `OnboardingCopyTest.kt`; add
   `OnboardingDraftSummaryTest.kt`.
 - `kotlin/com/wutsi/ndopify/onboarding/server/domain/`: add `OnboardingDraftPolicyTest.kt`.
-- `kotlin/com/wutsi/ndopify/onboarding/server/dao/`: extend `OnboardingDraftRepositoryTest.kt`.
 - `kotlin/com/wutsi/ndopify/onboarding/server/service/`: add `OnboardingDraftDiscardServiceTest.kt`, update
   `OnboardingDraftCleanupServiceTest.kt`, extend/update the conversation sale/rental/edit/photo tests; add
   `OnboardingDraftLifecycleConversationTest.kt`.
-- `kotlin/com/wutsi/ndopify/onboarding/server/job/OnboardingJobsTest.kt` — per-tenant TTL window.
+- `kotlin/com/wutsi/ndopify/onboarding/server/job/OnboardingJobsTest.kt` — per-active-tenant cleanup isolation.
 - `kotlin/com/wutsi/ndopify/onboarding/server/telegram/`: update `OnboardingTelegramCommandTest.kt`,
   `OnboardingTelegramCallbackHandlerTest.kt`, `TelegramOnboardingMappingTest.kt`.
 - `kotlin/com/wutsi/ndopify/onboarding/server/endpoint/`: update the `#749`–`#751` endpoint tests/helpers and fixture;
   add `TelegramOnboardingDraftLifecycleEndpointTest.kt` (and a cancel/expiry isolation case in
   `TelegramOnboardingIsolationEndpointTest.kt`).
-- `resources/db/test/onboarding/OnboardingFlowEndpoint.sql`, `OnboardingDraftRepository.sql` — tenant TTL values as
-  needed; `clean.sql` already deletes draft photos before drafts from `#751`.
+- `resources/db/test/onboarding/OnboardingFlowEndpoint.sql`, `OnboardingDraftRepository.sql` — remove any tenant TTL
+  columns/values so every fixture tenant uses the configured default TTL; `clean.sql` already deletes draft photos
+  before drafts from `#751`.
 
 ---
 
@@ -234,7 +238,7 @@ plans are the baseline for every existing interface:
     neighbourhood; absent parts are omitted; empty answers yield `""`. Reuse the `#750` transaction-label helper;
     do not add a second label map.
   - Tests:
-    - `OnboardingCopyTest`: `AC7 - intro shows the tenant's configured conservation window and /annuler`
+    - `OnboardingCopyTest`: `AC7 - intro shows the configured conservation window and /annuler`
       (`intro(48)` equals the prototype sentence and `intro(24)` shows `24 h`); `AC7 - draft exists, resumed,
       discarded, cancelled and expired copy matches the prototype`; `AC7 - reopen, cancel and annuler labels are
       exact`; update the previous deferred-copy assertions to keep `/position` and proactive-reminder copy absent
@@ -262,47 +266,51 @@ plans are the baseline for every existing interface:
 
 ---
 
-### Task 2: Per-tenant expiry window, draft discard and cleanup job
+### Task 2: System-wide expiry window, draft discard and cleanup job
 
 **Files:**
-- Create: `modules/ndopify-server/src/main/resources/db/migration/common/V49_0__property-onboarding-draft-ttl.sql`
-- Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/refdata/server/domain/TenantEntity.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftPolicy.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingDraftDiscardService.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingDraftCleanupService.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/job/OnboardingJobs.kt`
-- Modify: `modules/ndopify-server/src/main/resources/application.yml`
-- Modify/Create tests: `onboarding/server/dao/OnboardingDraftRepositoryTest.kt`,
-  `onboarding/server/domain/OnboardingDraftPolicyTest.kt`,
+- Modify: `modules/ndopify-server/src/main/resources/application.yml` (keep/restore `ndopify.onboarding.draft.ttl-hours: 48`)
+- Modify/Create tests: `onboarding/server/domain/OnboardingDraftPolicyTest.kt`,
   `onboarding/server/service/OnboardingDraftDiscardServiceTest.kt`,
   `onboarding/server/service/OnboardingDraftCleanupServiceTest.kt`,
   `onboarding/server/job/OnboardingJobsTest.kt`;
-  `resources/db/test/onboarding/OnboardingDraftRepository.sql` if a tenant TTL fixture row is needed.
+  `resources/db/test/onboarding/OnboardingDraftRepository.sql` (remove any tenant TTL column/values).
 
 **Interfaces:**
-- Consumes: `T_TENANT`/`TenantEntity`, `OnboardingDraftRepository.findByModifiedAtBefore`,
+- Consumes: the configured `ndopify.onboarding.draft.ttl-hours` key, `OnboardingDraftRepository.findByModifiedAtBefore`,
   `OnboardingPhotoService.list/deleteStored` from `#751`, `TenantService`, `TenantContext`, `DefaultKVLogger`/
   `KVLoggerThreadLocal`, the `#749` cleanup + job classes, and the `#751` file-deletion semantics.
 - Produces:
-  - Migration `V49_0__property-onboarding-draft-ttl.sql`:
-    ```sql
-    ALTER TABLE T_TENANT
-        ADD COLUMN onboarding_draft_ttl_hours INT NOT NULL DEFAULT 48;
+  - `application.yml`: keep (or restore) the global key and cron:
+    ```yaml
+    onboarding:
+        draft:
+            ttl-hours: 48                  # An abandoned onboarding draft (and its temporary owner data) is purged after 48h
+            expire:
+                cron: "0 0 * * * ?"        # Every hour: purges the onboarding drafts abandoned past the configured TTL
     ```
-    (expand-only; no existing migration edited; existing tenant rows read 48).
-  - `TenantEntity`: `companion object { const val DEFAULT_ONBOARDING_DRAFT_TTL_HOURS = 48 }` and
-    `val onboardingDraftTtlHours: Int = DEFAULT_ONBOARDING_DRAFT_TTL_HOURS` (mapped to
-    `onboarding_draft_ttl_hours`; no DTO/mapper change).
-  - `OnboardingDraftPolicy` (`object`, `onboarding.server.domain`):
+    `ndopify.onboarding.draft.ttl-hours` is the single source of truth for every tenant; no tenant column or field.
+  - `OnboardingDraftPolicy` (`@Service`, `onboarding.server.domain`):
     ```kotlin
-    fun ttlHours(tenant: TenantEntity): Int = tenant.onboardingDraftTtlHours
-    fun cutoff(tenant: TenantEntity, now: Date): Date =
-        Date(now.time - ttlHours(tenant) * 3_600_000L)
-    fun isExpired(draft: OnboardingDraftEntity, tenant: TenantEntity, now: Date): Boolean =
-        draft.modifiedAt.before(cutoff(tenant, now))
+    @Service
+    class OnboardingDraftPolicy(
+        @param:Value("\${ndopify.onboarding.draft.ttl-hours}") private val ttlHours: Int,
+    ) {
+        fun ttlHours(): Int = ttlHours
+        fun cutoff(now: Date): Date = Date(now.time - ttlHours() * 3_600_000L)
+        fun isExpired(draft: OnboardingDraftEntity, now: Date): Boolean =
+            draft.modifiedAt.before(cutoff(now))
+    }
     ```
-    KDoc: a draft untouched strictly longer than the tenant's window is expired; at exactly the cutoff it is still
-    active.
+    KDoc: the system-wide expiry window read from `ndopify.onboarding.draft.ttl-hours` (48 h in `application.yml`);
+    a draft untouched strictly longer than that window is expired, at exactly the cutoff it is still active.
+    Design choice (DEEP-7): one injected policy bean owns the configured value and rule so the entry intro,
+    conversation and cleanup all read the same source; its dependency is pure in-process logic, so tests construct
+    `OnboardingDraftPolicy(24/48/72)` directly without a fake (DEEP-5).
   - `OnboardingDraftDiscardService`:
     ```kotlin
     @Service
@@ -319,47 +327,46 @@ plans are the baseline for every existing interface:
     `photoService.deleteStored(paths)`. A delete failure propagates before files are touched; never log paths/ids.
   - `OnboardingDraftCleanupService`:
     ```kotlin
-    fun expire(tenant: TenantEntity): Int
+    fun expire(): Int
     ```
-    Replaces the `@Value("${ndopify.onboarding.draft.ttl-hours}")` constructor parameter; computes
-    `OnboardingDraftPolicy.cutoff(tenant, Date(clock.millis()))`, loads `draftDao.findByModifiedAtBefore(cutoff)`,
-    discards each expired draft through `OnboardingDraftDiscardService.discard(draft.id!!)`, returns the purged
-    count; one draft failure is logged with ids/count only and the run continues; no path/owner data in logs.
-    **`expire(tenant)` is not wrapped in one outer transaction** — each `discard` calls `draftDao.deleteById` in
-    its own committed repository transaction and only then deletes the temp files, preserving `#751`'s
-    after-commit rule.
-  - `OnboardingJobs`: the active-tenant loop passes its `TenantEntity` to `cleanup.expire(tenant)` (adjust the
-    private `forEachTenant` block signature to receive the tenant, or otherwise pass the loop's tenant); per-tenant
-    `TenantContext`, logger, failure isolation and `finally` cleanup stay unchanged.
-  - `application.yml`: remove `ndopify.onboarding.draft.ttl-hours`; keep
-    `ndopify.onboarding.draft.expire.cron: "0 0 * * * ?"` with a comment that the window comes from each tenant row.
+    Constructor `(draftDao, discardService, policy, clock)`. Computes `policy.cutoff(Date(clock.millis()))`, loads
+    `draftDao.findByModifiedAtBefore(cutoff)` for the tenant in `TenantContext`, discards each expired draft through
+    `OnboardingDraftDiscardService.discard(draft.id!!)`, returns the purged count; one draft failure is logged with
+    ids/count only and the run continues; no path/owner data in logs. **`expire()` is not wrapped in one outer
+    transaction** — each `discard` calls `draftDao.deleteById` in its own committed repository transaction and only
+    then deletes the temp files, preserving `#751`'s after-commit rule.
+  - `OnboardingJobs`: keeps the active-tenant loop, per-tenant `TenantContext`, logger, failure isolation and
+    `finally` cleanup unchanged; calls `cleanupService.expire()` once per active tenant. Every active tenant runs the
+    same configured window in its own tenant context; the job does not read a tenant TTL.
   - Tests:
-    - `OnboardingDraftRepositoryTest`: `AC5 - the tenant row defaults onboarding draft TTL to 48 hours and stores a
-      configured value` (tenant inserted by the fixture reads 48; a fixture tenant set to e.g. 24 reads 24; no
-      `@TenantId` filtering hides it).
-    - `OnboardingDraftPolicyTest`: `AC5 - the expiry cutoff is measured in the tenant's configured hours`
-      (tenant TTL 48/24/72; exact boundary not expired, one millisecond older expired; `cutoff` exact).
+    - `OnboardingDraftPolicyTest`: `AC5 - the expiry cutoff is measured in the configured hours` (policy constructed
+      with 48/24/72; `ttlHours()` returns the configured value; exact boundary not expired, one millisecond older
+      expired; `cutoff` exact).
     - `OnboardingDraftDiscardServiceTest` (mock `OnboardingDraftRepository`/`OnboardingPhotoService`):
       `AC6 - discard deletes the draft then its stored photo files without logging paths` (order verified; delete
       failure propagates and `deleteStored` is never called).
-    - `OnboardingDraftCleanupServiceTest` (update `#749`/`#751` tests, keep their file tests):
-      `AC5 - cleanup purges drafts older than the tenant's window and keeps fresh drafts`;
-      `AC5 - cleanup uses each tenant's configured window` (30 h-old draft purged for a 24 h tenant, kept for a 48 h
-      tenant); `AC5 - one draft discard failure does not stop the purge`;
-      `AC6 - cleanup deletes stored photos of expired drafts and keeps fresh files`.
-    - `OnboardingJobsTest`: `AC5 - the expiry job applies each active tenant's own window and clears tenant context
-      on failure` (tenant 1 48 h, tenant 2 24 h; verify the tenant row passed to cleanup).
-- [ ] **Step 1: Write the failing unit/persistence tests** named above and adjust the fixture's tenant TTL rows.
+    - `OnboardingDraftCleanupServiceTest` (update `#749`/`#751` tests, keep their file and log-privacy tests):
+      `AC5 - cleanup purges drafts older than the configured window and keeps fresh drafts`;
+      `AC5 - cleanup follows the configured window` (a service built with `OnboardingDraftPolicy(24)` purges a 30 h-old
+      draft that a service built with `OnboardingDraftPolicy(48)` keeps); `AC5 - one draft discard failure does not
+      stop the purge`; `AC6 - cleanup deletes stored photos of expired drafts and keeps fresh files`.
+    - `OnboardingJobsTest`: `AC5 - the expiry job runs the cleanup once per active tenant in its tenant context and
+      clears tenant context on failure` (tenants 1 and 2; verify `cleanupService.expire()` twice with each
+      `TenantContext` set, failure on one tenant does not stop the other, no active tenant does nothing).
+    - Drop any tenant TTL fixture rows (`OnboardingDraftRepository.sql`) and any tenant-column repository test; no
+      Flyway migration or `TenantEntity` change.
+- [ ] **Step 1: Write the failing unit tests** named above and clean the fixture of tenant TTL columns/values.
   Run
-  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='OnboardingDraftPolicyTest,OnboardingDraftRepositoryTest,OnboardingDraftDiscardServiceTest,OnboardingDraftCleanupServiceTest,OnboardingJobsTest' -Dsurefire.failIfNoSpecifiedTests=false`;
-  expected: FAIL — column/class/policy/tenant field/signatures absent.
-- [ ] **Step 2: Add the migration, tenant field, policy, discard service and cleanup/job/config changes.**
-  Keep the migration expand-only; never edit an existing migration (`V48_0` or older); ensure `clean.sql` still deletes
-  `T_ONBOARDING_DRAFT_PHOTO` before `T_ONBOARDING_DRAFT` (already true from `#751`).
+  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='OnboardingDraftPolicyTest,OnboardingDraftDiscardServiceTest,OnboardingDraftCleanupServiceTest,OnboardingJobsTest' -Dsurefire.failIfNoSpecifiedTests=false`;
+  expected: FAIL — policy/config/signatures absent.
+- [ ] **Step 2: Implement the configured policy, discard service, cleanup and job changes, and keep/restore
+  `ndopify.onboarding.draft.ttl-hours: 48` in `application.yml`.** Add no migration, no `T_TENANT` column and no
+  `TenantEntity` field; ensure `clean.sql` still deletes `T_ONBOARDING_DRAFT_PHOTO` before `T_ONBOARDING_DRAFT`
+  (already true from `#751`).
 - [ ] **Step 3: Run the focused tests and expect PASS** (same command), then
   `mvn -Pfast -pl modules/ndopify-server -am test-compile`.
-- [ ] **Step 4: Commit.** `git add` the migration, entity, policy, services, job, config, fixtures and tests;
-  commit `feat(server): make onboarding draft expiry per tenant and share draft discard`.
+- [ ] **Step 4: Commit.** `git add` the policy, services, job, config, fixtures and tests; commit
+  `feat(server): use the configured onboarding draft expiry and share draft discard`.
 
 ---
 
@@ -382,13 +389,13 @@ plans are the baseline for every existing interface:
   - `OnboardingActions` adds plain tokens: `const val RESUME = "resume"`, `const val RESTART = "restart"`,
     `const val CANCEL = "cancel"`; `START`, `CONFIRM`, `RETRY`, `SKIP`, `CONTINUE`, `MODIFY`, `RECAP` and edit/type/
     city/neighbourhood/transaction tokens stay unchanged.
-  - `OnboardingConversationService` gains `discardService: OnboardingDraftDiscardService` (constructor) and keeps
+  - `OnboardingConversationService` gains `discardService: OnboardingDraftDiscardService` and `policy: OnboardingDraftPolicy` (constructor) and keeps
     `start(agentId)`, `onText(agentId, text)`, `onAction(agentId, action)`, `onPhoto(agentId, photo)` signatures;
     adds `fun cancel(agentId: Long): ChatReply`. Shared private helpers:
     - `currentPrompt(agent, draft, tenant): ChatReply` re-sends the prompt for `draft.step` (including `PHOTOS`
       count/prompt state, `RECAP` recap+attestation with buttons, `EDIT_PICKER`, editing state and every question
       step) without changing the draft; use it for stale actions and `RESUME`.
-    - `expireIfStale(draft, tenant): ChatReply?`: if `OnboardingDraftPolicy.isExpired(draft, tenant, Date(clock.millis()))`
+    - `expireIfStale(draft): ChatReply?`: if `policy.isExpired(draft, Date(clock.millis()))`
       discard via `discardService.discard(draft.id!!)` and return the expired reply
       (`ChatMessage(OnboardingCopy.expired(), [ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = START)])`);
       otherwise null.
@@ -406,7 +413,7 @@ plans are the baseline for every existing interface:
         stepNumber), buttons = [Reprendre action RESUME, Recommencer action RESTART])` with meta `DRAFT_META`; no
         reset, no answer/step/photo change, no new row;
       - none → existing `#749`/`#750` creation of the draft at `TRANSACTION` (RENTAL default, no answers/photos)
-        with `OnboardingCopy.intro(tenant.onboardingDraftTtlHours)` + transaction question.
+        with `OnboardingCopy.intro(policy.ttlHours())` + transaction question.
     - `onText(agentId, text)`: keep slash-prefix null; null when no draft; expired → `expireIfStale` (do not process
       text); active → existing step processing with `touch`/saved `modifiedAt`.
     - `onAction(agentId, action)`: `START` → `start(agentId)`; no draft → null; load draft, check expiry first
@@ -445,11 +452,12 @@ plans are the baseline for every existing interface:
       - `AC3 - cancel with no draft returns no messages` (`ChatReply(emptyList())`);
       - `AC3 - recap variants and confirmation failure offer Annuler and cancel the draft` (buttons
         *Confirmer*/*Modifier*/*Annuler* and *Réessayer*/*Annuler*; tapping CANCEL discards draft, nothing created);
-      - `AC4 - a draft older than the tenant window expires on the next message, photo, action or start`
+      - `AC4 - a draft older than the configured window expires on the next message, photo, action or start`
         (each entry point returns exact `expired` copy + START button, processes nothing, deletes draft/photos,
         creates nothing);
-      - `AC4 - a draft inside the tenant window resumes normally`;
-      - `AC5 - intro, draft-exists and expiry use the tenant's configured hours` (tenant 24 vs 72, not 48);
+      - `AC4 - a draft inside the configured window resumes normally`;
+      - `AC5 - intro and expiry use the configured ttl-hours` (service built with `OnboardingDraftPolicy(24)` shows 24 h
+        and expires a 25 h-old draft; with `OnboardingDraftPolicy(72)` a 50 h-old draft stays active; no hard-coded 48);
       - `AC6 - stale or forged resume, restart and cancel actions change nothing` (no draft → null/empty; wrong
         action does not alter draft/answers/photos);
       - `AC7 - no position reminder or proactive-reminder copy appears in draft lifecycle replies`.
@@ -530,8 +538,8 @@ plans are the baseline for every existing interface:
 ### Task 5: End-to-end webhook tests, existing-flow regression and final verification
 
 **Files:**
-- Modify: `modules/ndopify-server/src/test/resources/db/test/onboarding/OnboardingFlowEndpoint.sql` (tenant TTL values
-  for AC5, if not already set; do not edit migrations).
+- Modify: `modules/ndopify-server/src/test/resources/db/test/onboarding/OnboardingFlowEndpoint.sql` (drop any tenant
+  TTL columns/values; both fixture tenants use the configured default; do not edit migrations).
 - Create: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/endpoint/TelegramOnboardingDraftLifecycleEndpointTest.kt`.
 - Modify existing endpoint tests/helpers under
   `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/endpoint/`:
@@ -546,7 +554,7 @@ plans are the baseline for every existing interface:
 **Interfaces:**
 - Consumes: the `#749`–`#751` webhook test base/helpers (`sendText`, `tap`, `sendPhotoMessage`,
   `TelegramClient` captor, `@MockitoBean Clock` at `2026-12-18T10:00:00Z`, MySQL repositories, GreenMail, storage),
-  fixture tenants 1 (default 48 h) and 2 (configure e.g. 24 h), verified agents/chats, and production code from
+  fixture tenants 1 and 2 (both using the configured default 48 h), verified agents/chats, and production code from
   Tasks 1–4.
 - Produces:
   - `TelegramOnboardingDraftLifecycleEndpointTest`:
@@ -563,35 +571,38 @@ plans are the baseline for every existing interface:
       photo draft and from the recap/confirm-failed `Annuler` action; cancelled summary copy + `Ajouter un bien`
       action; draft/photo rows and stored temp files gone, no records; then START starts fresh);
     - `AC3 - /annuler in a group, unlinked chat or with no draft changes nothing` (no records, no reply for no draft);
-    - `AC4 - a draft untouched beyond the tenant window expires on the next message with the French explanation`
-      (make draft older than tenant 1's 48 h via repository/SQL; next text/photo/action returns exact `expired`
+    - `AC4 - a draft untouched beyond the configured window expires on the next message with the French explanation`
+      (make draft older than the configured 48 h via repository/SQL; next text/photo/action returns exact `expired`
       reply + `Ajouter un bien`, input not processed, draft/photos/files deleted, no records);
-    - `AC4 - a draft inside the window resumes normally` (47 h-old draft still resumes);
-    - `AC5 - the same draft age expires for a 24 h tenant and survives for a 48 h tenant` (tenant 2 vs tenant 1 via
-      webhook, proving per-tenant config);
+    - `AC4 - a draft inside the configured window resumes normally` (47 h-old draft still resumes);
+    - `AC5 - every tenant uses the same configured window` (a 48 h + 1 min-old draft expires for both tenant 1 and
+      tenant 2 via webhook; a 47 h-old draft survives for both, proving the system-wide TTL and no per-tenant
+      difference);
     - `AC6 - another tenant's chat and forged actions cannot resume, restart, cancel or expire a draft` (chat 2000
       cannot touch tenant 1 draft; captured onboarding logs during resume/cancel/expiry contain no owner
       name/e-mail/WhatsApp, answer text, chat id, message body or temp photo path);
     - `AC7 - entry intro, draft states, recap Annuler button and expired copy match the prototype` (exact French
-      strings for tenant 1's 48 h and tenant 2's configured hours; no `/position` reminder or proactive-reminder
+      strings for the configured 48 h on both tenant 1 and tenant 2; no `/position` reminder or proactive-reminder
       copy).
   - Updated existing endpoint tests: `/ajouter` entry intro expects the conservation/`/annuler` line; the `#751`
     restart test now walks draft-exists → `onb:restart`; recap/confirm-failed button assertions include *Annuler*;
     all Location and Vente creation, photo, handoff, failure and isolation assertions remain.
   - Update `TelegramOnboardingIsolationEndpointTest` with the new resume/cancel/expiry paths and log capture.
-- [ ] **Step 1: Add the fixture TTL values and write/update the endpoint tests** above; run the focused onboarding
-  endpoint tests against local MySQL/GreenMail and see the missing behavior/failures.
+- [ ] **Step 1: Clean the fixture of tenant TTL columns/values and write/update the endpoint tests** above; run the
+  focused onboarding endpoint tests against local MySQL/GreenMail and see the missing behavior/failures.
 - [ ] **Step 2: Fix production code only if a test exposes a bug** (never loosen an assertion to make it pass); run the
   focused onboarding endpoint tests and expect PASS.
 - [ ] **Step 3: Run the full server verification** `mvn -pl modules/ndopify-server -am verify` (format first with
   `mvn -pl modules/ndopify-server antrun:run@ktlint-format` if ktlint complains); expect BUILD SUCCESS including
   the JaCoCo gate.
 - [ ] **Step 4: Scope and copy audit.** `git status --short` and `git diff --stat origin/main` show only
-  `modules/ndopify-server` (onboarding, refdata tenant entity, migration `V49_0`, `application.yml`, tests) and any
-  verified standing-prototype files; no `ndopify-dto`, web app, PRD `README.md`/index, `AGENTS.md`, `pom.xml` or
-  CLI change; grep that `onboarding/server/{domain,dao,conversation,service,job}` imports no
-  `platform.telegram` class; grep for `/position`/proactive-reminder copy and confirm none appear; grep logs for
-  owner/chat/message/photo path fields; confirm no hard-coded `48 h` outside the tenant value/copy tests.
+  `modules/ndopify-server` (onboarding packages, `application.yml` with `ndopify.onboarding.draft.ttl-hours` kept,
+  tests) and any verified standing-prototype files; no `ndopify-dto`, web app, PRD `README.md`/index, `AGENTS.md`,
+  `pom.xml` or CLI change; no `refdata`/`TenantEntity` change and no Flyway migration; grep that
+  `onboarding/{domain,dao,conversation,service,job}` imports no `platform.telegram` class; grep for
+  `/position`/proactive-reminder copy and confirm none appear; grep logs for owner/chat/message/photo path fields;
+  confirm no hard-coded `48 h` or TTL value in production code outside `application.yml` (intro and expiry come from
+  `OnboardingDraftPolicy`), and no remaining `onboarding_draft_ttl_hours`/`onboardingDraftTtlHours` references.
 - [ ] **Step 5: Commit.** `git add` the fixture/tests and any production fix; commit
   `test(server): cover onboarding draft resume, cancel and expiry end to end`.
 
@@ -622,8 +633,8 @@ plans are the baseline for every existing interface:
   prototype: docs/prd/004-telegram-property-onboarding/prototype/onboarding.html
 - ac: AC5
   type: covered
-  title: The expiry window is 48 hours by default, configurable per tenant, and enforced by the cleanup job
-  note: Tenant TTL persistence, the cutoff boundary, per-tenant cleanup and the scheduled job are proved by AC5 repository, unit, service and job tests against MySQL; TEST configuration adds nothing the tests do not already exercise.
+  title: The expiry window is 48 hours by default, configured system-wide, and enforced by the cleanup job
+  note: The configured ndopify.onboarding.draft.ttl-hours key, the cutoff boundary, per-active-tenant cleanup isolation and the scheduled job are proved by AC5 unit, service and job tests; TEST configuration adds nothing the tests do not already exercise.
 - ac: AC6
   type: covered
   title: Drafts stay tenant/agent isolated and deleted photos leave no data behind or in logs
