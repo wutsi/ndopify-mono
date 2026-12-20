@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 /**
  * Every French string of the property onboarding conversation (rental and sale), in one place, built verbatim from
- * the approved prototype's slice states (entry with the tenant's conservation window, draft-exists, resumed,
+ * the approved prototype's slice states (entry with the configured conservation window, draft-exists, resumed,
  * draft-discarded, cancelled, expired, recap variants with *Annuler*, failed confirmation with *Annuler*; no
  * `/position` reminder and no proactive-reminder copy) plus the authored validation and unavailable messages. Dates,
  * amounts, currency and phone display go through [TenantFormatter], never a hard-coded pattern or currency.
