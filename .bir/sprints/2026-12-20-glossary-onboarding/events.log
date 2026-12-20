@@ -1,0 +1,7 @@
+2026-12-20T19:17:01Z event="run.start" lanes="4" cap="4" queued="6"
+2026-12-20T19:17:09Z event="story.queued" story="813" position="1" reason="no blocker, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
+2026-12-20T19:17:09Z event="story.queued" story="816" position="2" reason="blocked by #813, priority unset" components="server,partner-central,demo"
+2026-12-20T19:17:09Z event="story.queued" story="815" position="3" reason="blocked by #816, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
+2026-12-20T19:17:09Z event="story.queued" story="818" position="4" reason="no blocker, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
+2026-12-20T19:17:09Z event="story.queued" story="819" position="5" reason="no blocker, priority unset" components="server"
+2026-12-20T19:17:09Z event="story.queued" story="817" position="6" reason="blocked by #818, #819, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"

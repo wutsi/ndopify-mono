@@ -1,0 +1,29 @@
+# Sprint 2026-12-20
+
+Resume: none yet
+Lanes: 4 of 4 — merges: 1 at a time
+
+| # | Lane | Title | Parent | Components | Reason in the queue |
+|---|---|---|---|---|---|
+| 813 | - | npc, web, server: use the glossary's French terms in UI copy | - | dto, web-core, server, cli, demo, partner-central, esignature, web | no blocker, priority unset |
+| 816 | - | server, npc, demo: say assignment, not offer, for a mandate's dispatch in comments and docs | - | server, partner-central, demo | blocked by #813, priority unset |
+| 815 | - | dto, server, npc: call assignments, not offers, in the agent stats | - | dto, web-core, server, cli, demo, partner-central, esignature, web | blocked by #816, priority unset |
+| 818 | - | server: show a national WhatsApp example and unblock numbers without country code in chat onboarding | #748 | dto, web-core, server, cli, demo, partner-central, esignature, web | no blocker, priority unset |
+| 819 | - | server: show a single acknowledgement per photo batch in chat onboarding | - | server | no blocker, priority unset |
+| 817 | - | server: bold the question and show the chosen answer on choice prompts in chat onboarding | #748 | dto, web-core, server, cli, demo, partner-central, esignature, web | blocked by #818, #819, priority unset |
+
+## Merge queue
+
+| PR | Story | Staged at |
+|---|---|---|
+
+## Progress
+
+| # | Status | PR | Phase | Outcome | QA left | Notes |
+|---|---|---|---|---|---|---|
+| 813 | Ready | - | - | queued | - | - |
+| 816 | Ready | - | - | queued | - | - |
+| 815 | Ready | - | - | queued | - | - |
+| 818 | Ready | - | - | queued | - | - |
+| 819 | Ready | - | - | queued | - | - |
+| 817 | Ready | - | - | queued | - | - |
