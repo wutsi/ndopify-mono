@@ -40,7 +40,7 @@ Any person or organisation the platform keeps an identity for, such as an Agent 
 them as its Contract parties.
 _Avoid_: entity, person, account
 
-**Contract party** · *Partie au contrat*:
+**Contract party** · *Contractant*:
 A Party named on a Contract, in a role: Mandator, Agent or Guarantor. Only a Contract party signs, and only for
 themselves.
 _Avoid_: signatory (not every party signs)
@@ -80,12 +80,12 @@ _Avoid_: property offer, listing request
 Whether a Mandate or Listing is a Rental (*Location*) or a Sale (*Vente*).
 _Avoid_: transaction type, deal type
 
-**Dispatch** · *Attribution*:
+**Dispatch** · *Répartition*:
 Routing a new Mandate, exclusively and for a limited time, to the best-scoring Agent. If the Agent doesn't answer in
 time, the Mandate is dispatched again.
 _Avoid_: allocation, routing, distribution
 
-**Assignment** · *Affectation*:
+**Assignment** · *Attribution*:
 One Dispatch of a Mandate to one Agent, which the Agent accepts or declines before it expires.
 _Avoid_: invitation, offer (an Offer is something else)
 
@@ -129,7 +129,7 @@ _Avoid_: asset, unit, real estate, *logement*
 The public presentation of an Owner's Property, built from an on-site checklist, verified, then published.
 _Avoid_: ad, post, offer, property (the Property is the thing, the Listing is its presentation)
 
-**Section** · *Rubrique*:
+**Section** · *Section*:
 One part of a Listing's on-site checklist, such as a room or the exterior, with its photos.
 _Avoid_: step, part, tab
 
@@ -149,7 +149,7 @@ _Avoid_: recommendation, suggestion, hit, result
 A Match the Agent keeps, to propose later.
 _Avoid_: favourite, bookmark, save
 
-**Dismiss** · *Écarter*:
+**Dismiss** · *Rejeter*:
 A Match the Agent decides not to propose.
 _Avoid_: reject (a Customer rejects, an Agent dismisses), delete, hide
 
@@ -203,7 +203,7 @@ _Avoid_: rental contract, lease
 A Contract party's electronic signature, with its evidence (consent, terms, time, address).
 _Avoid_: approval, acceptance, e-sign
 
-**KYC** · *Vérification d'identité*:
+**KYC** · *CTC (Connait ton Client)*:
 Verifying an Agent's identity from an identity document and their mobile-money account. Customers are not
 identity-verified.
 _Avoid_: onboarding, background check, certification
@@ -218,7 +218,7 @@ _Avoid_: wallet, account, MoMo (as a noun)
 
 ## Platform
 
-**Tenant** · *Plateforme*:
+**Tenant** · *Tenant*:
 A brand and market running on Ndopify, with its own URLs, reference data and formats. It never sees another Tenant's
 data.
 _Avoid_: client, organisation, white label, site. Never use "Tenant" for a Renter.
