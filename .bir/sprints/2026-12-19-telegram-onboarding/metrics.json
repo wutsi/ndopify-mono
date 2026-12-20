@@ -1,0 +1,551 @@
+{
+  "sprint": "2026-12-19-telegram-onboarding",
+  "run": {
+    "start": "2026-12-20T00:20:00Z",
+    "end": "2026-12-20T13:43:21Z",
+    "ended": true,
+    "wall_seconds": 48201,
+    "stopped_seconds": 0,
+    "active_seconds": 48201,
+    "lanes": 4,
+    "lane_utilization": 0.103,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 8
+  },
+  "counts": {
+    "stories": {
+      "shipped": 5,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 1
+    },
+    "gates": 4,
+    "revises": 4,
+    "handoffs": 1,
+    "notes": {},
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 6319,
+      "reviewer": 1265,
+      "deployer": 30412,
+      "analyst": 609
+    },
+    "gate_seconds": 26710,
+    "wait_seconds": {
+      "#752": 3394,
+      "lock:db": 14317
+    },
+    "merge_queue_seconds": 45
+  },
+  "stories": [
+    {
+      "id": 752,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "805",
+      "lead_seconds": 9095,
+      "agent_seconds": {
+        "developer": 1039,
+        "reviewer": 362,
+        "deployer": 1863
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 9,
+      "review_rounds": 2,
+      "revises": 0,
+      "handoffs": [
+        "unapproved"
+      ],
+      "qa_left": "AC1, AC2, AC3, AC4, AC7 (manual)",
+      "notes": [],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T01:00:27Z",
+          "seconds": 305,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 805",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T01:05:35Z",
+          "seconds": 234,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 752",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T01:40:36Z",
+          "seconds": 734,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 805",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-20T01:52:53Z",
+          "seconds": 128,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 805",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T01:55:05Z",
+          "seconds": 37,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "review 805",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T02:21:03Z",
+          "seconds": 1826,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 753,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "808",
+      "lead_seconds": 6487,
+      "agent_seconds": {
+        "developer": 575,
+        "analyst": 274,
+        "reviewer": 365,
+        "deployer": 889
+      },
+      "gates": [
+        {
+          "type": "plan",
+          "decision": "revise",
+          "seconds": 240
+        },
+        {
+          "type": "question",
+          "decision": "answered",
+          "seconds": 111
+        }
+      ],
+      "wait_seconds": 3394,
+      "merge_queue_seconds": 10,
+      "review_rounds": 2,
+      "revises": 2,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3, AC4, AC7, AC8, AC10 (manual)",
+      "notes": [],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T02:51:45Z",
+          "seconds": 80,
+          "outcome": "gate",
+          "gate": "plan",
+          "next": "revise 753",
+          "findings": {}
+        },
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T02:57:10Z",
+          "seconds": 114,
+          "outcome": "gate",
+          "gate": "question",
+          "next": "answer the questions",
+          "findings": {}
+        },
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T03:00:55Z",
+          "seconds": 160,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T03:41:20Z",
+          "seconds": 381,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 808",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T03:47:45Z",
+          "seconds": 287,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 753",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T04:21:27Z",
+          "seconds": 114,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 808",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-20T04:23:25Z",
+          "seconds": 78,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 808",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T04:24:53Z",
+          "seconds": 889,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 759,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "806",
+      "lead_seconds": 4561,
+      "agent_seconds": {
+        "developer": 1642,
+        "reviewer": 191,
+        "deployer": 591
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 10,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3, AC5, AC6 (manual)",
+      "notes": [],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T02:20:58Z",
+          "seconds": 1642,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 806",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T02:48:24Z",
+          "seconds": 191,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 806",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T03:01:11Z",
+          "seconds": 591,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 783,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "809",
+      "lead_seconds": 29402,
+      "agent_seconds": {
+        "developer": 2538,
+        "reviewer": 200,
+        "deployer": 26089
+      },
+      "gates": [],
+      "wait_seconds": 5504,
+      "merge_queue_seconds": 10,
+      "review_rounds": 2,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3, AC4, AC5 (manual)",
+      "notes": [],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T04:24:53Z",
+          "seconds": 1504,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 809",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T04:50:00Z",
+          "seconds": 146,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 783",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T05:01:40Z",
+          "seconds": 1034,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 809",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-20T05:18:58Z",
+          "seconds": 54,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 809",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T05:20:02Z",
+          "seconds": 26089,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 786,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "810",
+      "lead_seconds": 30201,
+      "agent_seconds": {
+        "developer": 525,
+        "analyst": 335,
+        "reviewer": 147,
+        "deployer": 980
+      },
+      "gates": [
+        {
+          "type": "plan",
+          "decision": "revise",
+          "seconds": 26113
+        },
+        {
+          "type": "question",
+          "decision": "answered",
+          "seconds": 246
+        }
+      ],
+      "wait_seconds": 8813,
+      "merge_queue_seconds": 6,
+      "review_rounds": 1,
+      "revises": 2,
+      "handoffs": [],
+      "qa_left": "AC1, AC2 (manual)",
+      "notes": [],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T05:20:02Z",
+          "seconds": 119,
+          "outcome": "gate",
+          "gate": "plan",
+          "next": "revise 786",
+          "findings": {}
+        },
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T12:37:23Z",
+          "seconds": 146,
+          "outcome": "gate",
+          "gate": "question",
+          "next": "answer the questions",
+          "findings": {}
+        },
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T12:43:55Z",
+          "seconds": 189,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T13:17:26Z",
+          "seconds": 406,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 810",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T13:24:16Z",
+          "seconds": 147,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 810",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T13:26:49Z",
+          "seconds": 980,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 793,
+      "outcome": "left",
+      "reason": null,
+      "pr": null,
+      "lead_seconds": null,
+      "agent_seconds": {},
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 0,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "notes": [],
+      "findings": {},
+      "phases": []
+    }
+  ],
+  "anomalies": [
+    "#752 developer session ses_d6f2e09f4ffeZmhxvHqPNMNr46 started twice without a phase.end",
+    "#752 developer session ses_d6f00d8dcffeQRYRhIeTZBgYl4 started twice without a phase.end",
+    "#759 developer session ses_d6ed725afffdqchxnPaOFJS3yy started twice without a phase.end",
+    "#759 deployer session ses_d6ea34705ffe6qU1YM7zuU3Ib8 started twice without a phase.end",
+    "#753 developer session ses_d6ea34704ffe771kMwac2N4oAA started twice without a phase.end",
+    "#753 developer session ses_d6e6b9081ffeN7HFEXmwk955tb started twice without a phase.end",
+    "#783 developer session ses_d6e34b937ffeLznNeuF43QcRUr started twice without a phase.end",
+    "#786 developer session ses_d6e1b842fffeCWbfQ9tKhQ9n4i started twice without a phase.end"
+  ],
+  "unparsed_lines": []
+}
