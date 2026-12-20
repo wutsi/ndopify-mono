@@ -45,3 +45,5 @@
 2026-12-20T02:53:05Z event="gate.open" story="753" agent="developer" session="ses_d6ea34704ffe771kMwac2N4oAA" type="plan"
 2026-12-20T02:53:05Z event="story.wait" story="783" on="lock:db"
 2026-12-20T02:53:05Z event="story.wait" story="786" on="lock:db"
+2026-12-20T02:57:05Z event="gate.answer" story="753" decision="revise"
+2026-12-20T02:57:10Z event="phase.start" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" phase="revise"
