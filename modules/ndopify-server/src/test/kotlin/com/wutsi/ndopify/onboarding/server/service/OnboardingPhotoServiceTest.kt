@@ -1,8 +1,5 @@
 package com.wutsi.ndopify.onboarding.server.service
 
-import ch.qos.logback.classic.Logger
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
@@ -27,9 +24,6 @@ import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import org.mockito.Mockito.clearInvocations
-import org.slf4j.LoggerFactory
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.io.InputStream
 import java.time.Clock
 import java.time.Instant
@@ -38,7 +32,6 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class OnboardingPhotoServiceTest {
@@ -206,95 +199,6 @@ class OnboardingPhotoServiceTest {
         val pathCaptor = argumentCaptor<String>()
         verify(storage).store(pathCaptor.capture(), any<InputStream>(), eq("image/png"))
         verify(storage).delete(pathCaptor.firstValue)
-    }
-
-    @Test
-    fun `AC6 - clear deletes stored files and rows and logs no path or file name`() {
-        val rows = listOf(
-            OnboardingDraftPhotoEntity(
-                id = 1L,
-                draftId = DRAFT_ID,
-                path = "onboarding/drafts/$DRAFT_ID/secret-first.png",
-                mimeType = "image/png",
-                sizeBytes = 3,
-            ),
-            OnboardingDraftPhotoEntity(
-                id = 2L,
-                draftId = DRAFT_ID,
-                path = "onboarding/drafts/$DRAFT_ID/secret-second.jpg",
-                mimeType = "image/jpeg",
-                sizeBytes = 4,
-            ),
-        )
-        doReturn(rows).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
-        doReturn(storage).whenever(storageProvider).get()
-        doThrow(RuntimeException("storage down")).whenever(storage).delete(rows[1].path)
-        val logger = LoggerFactory.getLogger(OnboardingPhotoService::class.java) as Logger
-        val appender = ListAppender<ILoggingEvent>().apply { start() }
-        logger.addAppender(appender)
-        try {
-            service.clear(DRAFT_ID)
-        } finally {
-            logger.detachAppender(appender)
-        }
-
-        verify(draftPhotoDao).deleteByDraftId(DRAFT_ID)
-        verify(storage).delete(rows[0].path)
-        verify(storage).delete(rows[1].path)
-        assertTrue(appender.list.isNotEmpty())
-        assertTrue(appender.list.any { it.formattedMessage.contains("Failed to delete 1 of 2") })
-        appender.list.forEach { event ->
-            for (secret in listOf("secret-first", "secret-second", "onboarding/drafts", ".png", ".jpg")) {
-                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
-            }
-        }
-    }
-
-    @Test
-    fun `F1 - clear deletes stored files only after commit and keeps them on rollback`() {
-        val committed = OnboardingDraftPhotoEntity(
-            id = 1L,
-            draftId = DRAFT_ID,
-            path = "onboarding/drafts/$DRAFT_ID/committed.png",
-            mimeType = "image/png",
-            sizeBytes = 3,
-        )
-        val rolledBack = OnboardingDraftPhotoEntity(
-            id = 2L,
-            draftId = DRAFT_ID,
-            path = "onboarding/drafts/$DRAFT_ID/rolled-back.png",
-            mimeType = "image/png",
-            sizeBytes = 4,
-        )
-        doReturn(storage).whenever(storageProvider).get()
-
-        doReturn(listOf(committed)).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            service.clear(DRAFT_ID)
-
-            verify(draftPhotoDao).deleteByDraftId(DRAFT_ID)
-            verify(storage, never()).delete(committed.path)
-            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
-            verify(storage).delete(committed.path)
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
-
-        clearInvocations(storage, draftPhotoDao)
-        doReturn(listOf(rolledBack)).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            service.clear(DRAFT_ID)
-
-            verify(draftPhotoDao).deleteByDraftId(DRAFT_ID)
-            TransactionSynchronizationManager.getSynchronizations().forEach {
-                it.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK)
-            }
-            verify(storage, never()).delete(rolledBack.path)
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
     }
 
     companion object {

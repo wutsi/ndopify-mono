@@ -18,14 +18,17 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 /**
- * The Telegram entry point of the property-onboarding conversation: `/ajouter` (also `/ajouter@<bot>`,
- * case-insensitive), the plain-text answers of a linked chat and inbound photo/document messages.
+ * The Telegram entry point of the property-onboarding conversation: `/ajouter` and `/annuler` (also
+ * `/ajouter@<bot>` / `/annuler@<bot>`, case-insensitive), the plain-text answers of a linked chat and inbound
+ * photo/document messages.
  *
- * The webhook carries no tenant: `/ajouter` refuses a group chat with the private-chat link before any lookup, tells
- * an unlinked chat how to link without naming a tenant, and otherwise runs [OnboardingConversationService.start] in
- * the chat link's tenant (set in [TenantContext], session reopened). A plain-text answer is never consumed in a group
- * chat or for an unlinked chat (it returns null, so the update handler answers `OK`); a linked chat runs
- * [OnboardingConversationService.onText] in the link's tenant and leaves a null reply unconsumed.
+ * The webhook carries no tenant: `/ajouter` and `/annuler` refuse a group chat with the private-chat link before any
+ * lookup, tell an unlinked chat how to link without naming a tenant, and otherwise run
+ * [OnboardingConversationService.start] or [OnboardingConversationService.cancel] in the chat link's tenant (set in
+ * [TenantContext], session reopened). An empty cancel reply maps to no outgoing message, so nothing is sent (not even
+ * a default `OK` message). A plain-text answer is never consumed in a group chat or for an unlinked chat (it returns
+ * null, so the update handler answers `OK`); a linked chat runs [OnboardingConversationService.onText] in the link's
+ * tenant and leaves a null reply unconsumed.
  *
  * A photo or document message in a private linked chat picks the largest photo size (or the document), refuses a
  * file declared over [DirectUploadService.MAX_BYTES] before any `getFile`/download, downloads it through the bounded
@@ -48,8 +51,10 @@ class OnboardingTelegramCommand(
     companion object {
         private val LOGGER = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java)
         private const val ADD_COMMAND = "/ajouter"
+        private const val CANCEL_COMMAND = "/annuler"
         private const val PRIVATE_CHAT = "private"
         private const val ACTION_ADD = "AJOUTER"
+        private const val ACTION_CANCEL = "ANNULER"
         private const val ACTION_TEXT = "TEXT"
         private const val ACTION_MEDIA = "MEDIA"
         private val WHITESPACE = Regex("\\s+")
@@ -62,10 +67,11 @@ class OnboardingTelegramCommand(
         val text = message.text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val head = text.split(WHITESPACE, limit = 2)[0].lowercase()
         if (head.startsWith("/")) {
-            if (head != ADD_COMMAND && !head.startsWith("$ADD_COMMAND@")) {
-                return null
+            return when {
+                head == ADD_COMMAND || head.startsWith("$ADD_COMMAND@") -> start(message)
+                head == CANCEL_COMMAND || head.startsWith("$CANCEL_COMMAND@") -> cancel(message)
+                else -> null
             }
-            return start(message)
         }
         return plainText(message, text)
     }
@@ -83,6 +89,23 @@ class OnboardingTelegramCommand(
             }
         } catch (ex: Exception) {
             logOutcome(ACTION_ADD, "UNAVAILABLE")
+            TelegramOnboardingMapping.toReply(conversation.unavailable())
+        }
+    }
+
+    private fun cancel(message: TelegramMessage): TelegramReply {
+        if (message.chat.type != PRIVATE_CHAT) {
+            return TelegramOnboardingMapping.toReply(OnboardingCopy.group(botUsername))
+        }
+        return try {
+            val link = telegramService.findByChatId(message.chat.id)
+            if (link == null) {
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked())
+            } else {
+                TelegramOnboardingMapping.toReply(inTenant(link) { conversation.cancel(link.agentId) })
+            }
+        } catch (ex: Exception) {
+            logOutcome(ACTION_CANCEL, "UNAVAILABLE")
             TelegramOnboardingMapping.toReply(conversation.unavailable())
         }
     }

@@ -14,6 +14,9 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
@@ -329,7 +332,7 @@ class OnboardingTelegramCallbackHandlerTest {
 
     @Test
     fun `a start action runs without an existing draft`() {
-        val reply = OnboardingCopy.entry()
+        val reply = OnboardingCopy.entry(48)
         doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
 
         handler.handle(callback("onb:${OnboardingActions.START}"))
@@ -337,5 +340,124 @@ class OnboardingTelegramCallbackHandlerTest {
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages
         outgoing.forEach { verify(client).sendMessage(CHAT_ID, it.text, it.buttons) }
         verify(conversation).onAction(AGENT_ID, OnboardingActions.START)
+    }
+
+    @Test
+    fun `AC2 - onb resume and onb restart call the conversation and remove the tapped keyboard`() {
+        val resumed = OnboardingCopy.factsPrompt()
+        val restarted = ChatReply.of(
+            ChatMessage(OnboardingCopy.draftDiscarded()),
+            OnboardingCopy.transactionPrompt().messages.single(),
+        )
+        doReturn(resumed).whenever(conversation).onAction(AGENT_ID, OnboardingActions.RESUME)
+        doReturn(restarted).whenever(conversation).onAction(AGENT_ID, OnboardingActions.RESTART)
+
+        handler.handle(callback("onb:${OnboardingActions.RESUME}"))
+        handler.handle(callback("onb:${OnboardingActions.RESTART}"))
+
+        verify(conversation).onAction(AGENT_ID, OnboardingActions.RESUME)
+        verify(conversation).onAction(AGENT_ID, OnboardingActions.RESTART)
+        verify(tenantSession, times(2)).reopen()
+        verify(client, times(2)).answerCallbackQuery("cb-1", "")
+        verify(client, times(2)).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        TelegramOnboardingMapping.toReply(resumed).messages.forEach {
+            verify(client).sendMessage(CHAT_ID, it.text, it.buttons)
+        }
+        TelegramOnboardingMapping.toReply(restarted).messages.forEach {
+            verify(client).sendMessage(CHAT_ID, it.text, it.buttons)
+        }
+        verify(client, times(3)).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC3 - onb cancel cancels the draft and sends the cancelled reply`() {
+        val cancelled = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+        doReturn(cancelled).whenever(conversation).onAction(AGENT_ID, OnboardingActions.CANCEL)
+
+        handler.handle(callback("onb:${OnboardingActions.CANCEL}"))
+
+        verify(conversation).onAction(AGENT_ID, OnboardingActions.CANCEL)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(cancelled).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.CANCEL} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - resume, restart and cancel callbacks from another chat, group or no draft change nothing`() {
+        for (action in listOf(
+            OnboardingActions.RESUME,
+            OnboardingActions.RESTART,
+            OnboardingActions.CANCEL,
+            "forged:action",
+        )) {
+            doReturn(null).whenever(conversation).onAction(AGENT_ID, action)
+
+            handler.handle(callback("onb:$action"))
+        }
+        verify(conversation, never()).onAction(AGENT_ID, OnboardingActions.START)
+        verify(client, times(4)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+
+        handler.handle(
+            callback(
+                "onb:${OnboardingActions.RESUME}",
+                message.copy(chat = TelegramChat(id = CHAT_ID, type = "group")),
+            ),
+        )
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        handler.handle(callback("onb:${OnboardingActions.CANCEL}"))
+        verify(tenantSession, times(4)).reopen()
+        verify(client, times(6)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - a callback on an expired draft sends the expired reply and creates nothing`() {
+        val expired = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.expired(),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+        doReturn(expired).whenever(conversation).onAction(AGENT_ID, OnboardingActions.RESUME)
+
+        handler.handle(callback("onb:${OnboardingActions.RESUME}"))
+
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(expired).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("onb:start", outgoing.buttons.single().callbackData)
+        assertEquals("telegram_action=${OnboardingActions.RESUME} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - an exception in a draft action replies unavailable, answers once and clears TenantContext`() {
+        doThrow(RuntimeException("boom")).whenever(conversation).onAction(AGENT_ID, OnboardingActions.CANCEL)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+
+        handler.handle(callback("onb:${OnboardingActions.CANCEL}"))
+
+        verify(conversation).unavailable()
+        verify(conversation, never()).confirmFailed()
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.CANCEL} telegram_outcome=UNAVAILABLE", kvLogger.toString())
+        assertNull(TenantContext.get())
     }
 }
