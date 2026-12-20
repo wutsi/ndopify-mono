@@ -23,3 +23,5 @@
 2026-12-20T01:55:01Z event="lane.assign" story="759" lane="A" locks="db"
 2026-12-20T01:55:05Z event="phase.start" story="752" agent="deployer" session="ses_d6ed725afffeGcs814kXXYTEpE" phase="merge" pr="805"
 2026-12-20T01:55:05Z event="phase.start" story="759" agent="developer" session="ses_d6ed725afffdqchxnPaOFJS3yy" phase="implement" lane="A"
+2026-12-20T01:55:42Z event="phase.end" story="752" agent="deployer" session="ses_d6ed725afffeGcs814kXXYTEpE" outcome="handoff" gate="-" approval="no" next="review 805" pr="805"
+2026-12-20T01:55:42Z event="merge.handoff" story="752" pr="805" kind="unapproved" next="review 805"
