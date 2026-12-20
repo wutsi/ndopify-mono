@@ -20,7 +20,7 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         private const val CHANTAL_IDENTITY =
             "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
         private const val MIREILLE_IDENTITY =
-            "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
+            "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
         private const val SOLE_IDENTITY =
             "Studio, Bastos · mandat n° 210 · Propriétaire Unique · 90K FCFA / mois"
         private const val TENANT2_IDENTITY =
@@ -409,7 +409,7 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         )
         val saleHandoff = tap(CHAT_ID, "onb:confirm", messageId = 53L, text = "Récapitulatif")
         assertEquals(1, saleHandoff.size)
-        assertTrue(saleHandoff.single().text.startsWith("Mandat créé.\nMaison, Bonapriso · Vente\n"))
+        assertTrue(saleHandoff.single().text.startsWith("Mandat créé.\nVilla, maison, Bonapriso · Vente\n"))
         assertTrue(saleHandoff.single().text.endsWith(OnboardingCopy.POSITION_REMINDER))
         assertEquals(
             listOf(

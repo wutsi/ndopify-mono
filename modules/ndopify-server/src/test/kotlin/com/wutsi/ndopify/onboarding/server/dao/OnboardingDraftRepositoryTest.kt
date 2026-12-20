@@ -2,6 +2,7 @@ package com.wutsi.ndopify.onboarding.server.dao
 
 import com.wutsi.ndopify.TenantAwareEndpointIntegrationTest
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
@@ -68,6 +69,7 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
         assertEquals(OnboardingStep.RECAP, row?.step)
         assertEquals(true, row?.editing)
         assertEquals(PropertyType.APARTMENT, row?.propertyType)
+        assertNull(row?.propertyCategory)
         assertEquals(2370201L, row?.cityId)
         assertEquals(111L, row?.neighborhoodId)
         assertEquals("3", row?.rooms)
@@ -124,6 +126,40 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
         assertEquals(ListingType.RENTAL, rental?.listingType)
         assertEquals(false, rental?.changingTransaction)
         assertNull(transactionTemplate.execute { dao.findByAgentId(90) })
+    }
+
+    @Test
+    fun `AC5 - property category, when chosen, is saved and read back`() {
+        TenantContext.set(TENANT_ID)
+        transactionTemplate.execute {
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 20,
+                    step = OnboardingStep.PROPERTY_TYPE,
+                    listingType = ListingType.RENTAL,
+                    propertyCategory = PropertyCategory.COMMERCIAL,
+                    propertyType = PropertyType.OFFICE,
+                )
+            )
+        }
+
+        val row = transactionTemplate.execute { dao.findByAgentId(20) }
+
+        assertEquals(PropertyCategory.COMMERCIAL, row?.propertyCategory)
+        assertEquals(PropertyType.OFFICE, row?.propertyType)
+    }
+
+    @Test
+    fun `AC5 - a draft saved without a category keeps the column null`() {
+        TenantContext.set(TENANT_ID)
+        transactionTemplate.execute {
+            dao.save(OnboardingDraftEntity(agentId = 20, step = OnboardingStep.TRANSACTION))
+        }
+
+        val row = transactionTemplate.execute { dao.findByAgentId(20) }
+
+        assertNull(row?.propertyCategory)
+        assertNull(row?.propertyType)
     }
 
     @Test

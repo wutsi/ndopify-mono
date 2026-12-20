@@ -340,6 +340,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
     ): List<SentMessage> {
         sendText(chatId, "/ajouter")
         tap(chatId, "onb:transaction:RENTAL")
+        tap(chatId, "onb:category:RESIDENTIAL")
         tap(chatId, "onb:type:APARTMENT")
         tap(chatId, "onb:city:2370101")
         tap(chatId, "onb:neighbourhood:237010101")
@@ -377,6 +378,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
     ): List<SentMessage> {
         sendText(chatId, "/ajouter")
         tap(chatId, "onb:transaction:SALE")
+        tap(chatId, "onb:category:RESIDENTIAL")
         tap(chatId, "onb:type:HOUSE")
         tap(chatId, "onb:city-other")
         tap(chatId, "onb:city:2370201")

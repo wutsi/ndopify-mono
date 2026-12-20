@@ -76,7 +76,7 @@ class PositionCaptureServiceTest {
         private const val TTL_HOURS = 48
         private val PHONE_IDENTITY = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
         private val PHONE_IDENTITY_2 = "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
-        private val HOUSE_IDENTITY = "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
+        private val HOUSE_IDENTITY = "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
         private val CAPS = ChatCapabilities(supportsLocationPin = true)
         private val PIN_LESS = ChatCapabilities(supportsLocationPin = false)
     }

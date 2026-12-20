@@ -14,6 +14,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
@@ -232,6 +233,7 @@ class OnboardingConversationServiceTest {
         assertEquals(ListingType.RENTAL, draft.listingType)
         assertFalse(draft.changingTransaction)
         assertFalse(draft.editing)
+        assertNull(draft.propertyCategory)
         assertNull(draft.propertyType)
         assertNull(draft.cityId)
         assertNull(draft.ownerEmail)
@@ -316,6 +318,7 @@ class OnboardingConversationServiceTest {
         fullDraft(OnboardingStep.FACTS)
         drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
             listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
             propertyType = PropertyType.HOUSE,
             cityId = DOUALA_ID,
             neighborhoodId = BONAPRISO_ID,
@@ -330,7 +333,7 @@ class OnboardingConversationServiceTest {
         val message = reply.messages.single()
         assertEquals("Brouillon en cours", message.text.lines().first())
         assertEquals(
-            OnboardingCopy.draftExists("Vente · Maison · Douala — Bonapriso", 4),
+            OnboardingCopy.draftExists("Vente · Villa, maison · Douala — Bonapriso", 4),
             message.text.removePrefix("Brouillon en cours\n"),
         )
         assertEquals(
@@ -356,40 +359,291 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
-    fun `AC2 - type, type-more, type-back and valid selection advance to city`() {
-        assertEquals(OnboardingCopy.entry(48), service.start(AGENT_ID))
+    fun `AC1 - start keeps the transaction step and the category prompt follows the transaction choice`() {
+        val entry = service.start(AGENT_ID)
+        assertEquals(OnboardingCopy.entry(48), entry)
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", entry.messages[1].text)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.TRANSACTION, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+
+        val category = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))!!
+        assertEquals(OnboardingCopy.categoryPrompt(), category)
         assertEquals(
-            OnboardingCopy.typePrompt(),
-            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            category.messages.single().text,
+        )
+        assertEquals(
+            listOf("Résidentiel", "Commercial"),
+            category.messages.single().buttons.map { it.label },
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(now, draft.modifiedAt)
+
+        val saves = saveCount
+        val invalid = service.onText(AGENT_ID, "Appartement")
+        assertEquals(OnboardingCopy.categoryInvalidPrompt(), invalid)
+        assertEquals(OnboardingCopy.CATEGORY_INVALID, invalid!!.messages[0].text)
+        assertEquals(OnboardingCopy.categoryPrompt().messages.single(), invalid.messages[1])
+        assertEquals(saves + 1, saveCount)
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, drafts[AGENT_ID]!!.step)
+
+        val type = service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))!!
+        assertEquals(OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL), type)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
+        assertNull(draft.propertyType)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC2 - residential and commercial type questions accept only their category's rental types`() {
+        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
+        val residential = service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))!!
+        assertEquals(OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL), residential)
+        assertEquals(
+            listOf("Appartement", "Villa, maison", "Chambre", "Studio", "Duplex", "Retour"),
+            residential.messages.single().buttons.map { it.label },
         )
 
-        val more = service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
-        assertEquals(OnboardingCopy.typeMorePrompt(), more)
+        val savesAtType = saveCount
+        val invalidText = service.onText(AGENT_ID, "Appartement")
+        assertEquals(OnboardingCopy.typeInvalidPrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL), invalidText)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidText!!.messages[0].text)
+        assertEquals(savesAtType + 1, saveCount)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
+
+        val saves = saveCount
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.OFFICE)),
+        )
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, "type:type-more"),
+        )
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.UNKNOWN)),
+        )
+        assertEquals(saves + 3, saveCount)
         var draft = drafts[AGENT_ID]!!
-        assertEquals(OnboardingStep.PROPERTY_TYPE_MORE, draft.step)
-        assertEquals(now, draft.modifiedAt)
-
-        val back = service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK)
-        assertEquals(OnboardingCopy.typePrompt(), back)
-        draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
-        assertEquals(now, draft.modifiedAt)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertNull(draft.propertyType)
 
-        val selected = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+
+        val commercial = service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.COMMERCIAL))!!
+        assertEquals(OnboardingCopy.typePrompt(PropertyCategory.COMMERCIAL, ListingType.RENTAL), commercial)
+        assertEquals(
+            listOf("Bureau", "Boutique, local commercial", "Entrepôt, local industriel", "Retour"),
+            commercial.messages.single().buttons.map { it.label },
+        )
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.COMMERCIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT)),
+        )
+        val selected = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.OFFICE))!!
         assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), selected)
         draft = drafts[AGENT_ID]!!
-        assertEquals(PropertyType.APARTMENT, draft.propertyType)
+        assertEquals(PropertyCategory.COMMERCIAL, draft.propertyCategory)
+        assertEquals(PropertyType.OFFICE, draft.propertyType)
         assertEquals(OnboardingStep.CITY, draft.step)
         assertEquals(now, draft.modifiedAt)
 
         restart()
         service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
-        service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
-        val moreSelected = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.ROOM))
-        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), moreSelected)
+        service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
+        val apartment = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))!!
+        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), apartment)
         draft = drafts[AGENT_ID]!!
-        assertEquals(PropertyType.ROOM, draft.propertyType)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(PropertyType.APARTMENT, draft.propertyType)
         assertEquals(OnboardingStep.CITY, draft.step)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC2 - a transaction change keeps a fitting category and type and re-asks category for a rental Chambre to Vente`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(
+            OnboardingCopy.transactionPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION)),
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.TRANSACTION, draft.step)
+        assertTrue(draft.changingTransaction)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(PropertyType.APARTMENT, draft.propertyType)
+
+        val salePrice = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
+        assertEquals(OnboardingCopy.salePricePrompt(formatter), salePrice)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(PropertyType.APARTMENT, draft.propertyType)
+        assertTrue(draft.changingTransaction)
+        assertNull(draft.price)
+
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.ROOM,
+        )
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertTrue(draft.changingTransaction)
+
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+            service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
+        )
+        assertEquals(
+            OnboardingCopy.salePricePrompt(formatter),
+            service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(PropertyType.HOUSE, draft.propertyType)
+        assertTrue(draft.changingTransaction)
+
+        val recap = service.onText(AGENT_ID, "45M FCFA")!!
+        assertEquals(OnboardingCopy.recap(drafts[AGENT_ID]!!, "Yaoundé", "Bastos", formatter), recap)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.changingTransaction)
+        assertEquals(45_000_000L, draft.price)
+
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.BUILDING,
+        )
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC3 - editing Type de bien restarts at category and updates the recap`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val category = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TYPE))!!
+        assertEquals(OnboardingCopy.categoryPrompt(), category)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertTrue(draft.editing)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+
+        val type = service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.COMMERCIAL))!!
+        assertEquals(OnboardingCopy.typePrompt(PropertyCategory.COMMERCIAL, ListingType.RENTAL), type)
+        val done = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.OFFICE))!!
+        assertEquals(3, done.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, done.messages[0].text)
+        assertTrue(done.messages[1].text.contains("Type de bien : Bureau"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), done.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(PropertyCategory.COMMERCIAL, draft.propertyCategory)
+        assertEquals(PropertyType.OFFICE, draft.propertyType)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC5 - existing invalid rental drafts return to the category question keeping other answers`() {
+        storeDraft(OnboardingStep.CITY) {
+            copy(propertyCategory = PropertyCategory.RESIDENTIAL, propertyType = PropertyType.LAND)
+        }
+        val land = service.onText(AGENT_ID, "Yaoundé")
+        assertEquals(OnboardingCopy.categoryInvalidPrompt(), land)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(YAOUNDE_ID, draft.cityId)
+        assertEquals(BASTOS_ID, draft.neighborhoodId)
+        assertEquals(now, draft.modifiedAt)
+
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.BUILDING,
+        )
+        val building = service.onText(AGENT_ID, "bonjour")
+        assertEquals(OnboardingCopy.categoryInvalidPrompt(), building)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals("Étienne", draft.ownerFirstName)
+        assertEquals(150_000L, draft.price)
+        assertEquals(YAOUNDE_ID, draft.cityId)
+
+        storeDraft(OnboardingStep.UNKNOWN) {
+            copy(propertyCategory = null, propertyType = null)
+        }
+        assertEquals(OnboardingCopy.categoryInvalidPrompt(), service.onText(AGENT_ID, "bonjour"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+
+        storeDraft(OnboardingStep.PROPERTY_TYPE) {
+            copy(propertyCategory = null, propertyType = null)
+        }
+        assertEquals(OnboardingCopy.categoryInvalidPrompt(), service.onText(AGENT_ID, "bonjour"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+
+        storeDraft(OnboardingStep.CITY)
+        val valid = service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))!!
+        assertEquals(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde), valid)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.NEIGHBOURHOOD_SECTOR, draft.step)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(PropertyType.APARTMENT, draft.propertyType)
     }
 
     @Test
@@ -567,33 +821,48 @@ class OnboardingConversationServiceTest {
     fun `AC2 - invalid and no-match answers are re-asked without storing`() {
         service.start(AGENT_ID)
         service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
-        val saves = saveCount
-
-        val invalidType = service.onText(AGENT_ID, "Appartement")
-        assertEquals(OnboardingCopy.typeInvalidPrompt(), invalidType)
-        assertEquals(OnboardingCopy.INVALID_TYPE, invalidType!!.messages[0].text)
-        assertEquals(OnboardingCopy.typePrompt().messages.single(), invalidType.messages[1])
+        val atCategory = saveCount
+        val invalidCategory = service.onText(AGENT_ID, "Résidentiel")
+        assertEquals(OnboardingCopy.categoryInvalidPrompt(), invalidCategory)
+        assertEquals(OnboardingCopy.CATEGORY_INVALID, invalidCategory!!.messages[0].text)
+        assertEquals(OnboardingCopy.categoryPrompt().messages.single(), invalidCategory.messages[1])
+        assertEquals(atCategory + 1, saveCount)
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, drafts[AGENT_ID]!!.step)
         assertEquals(
-            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain", "Autre type"),
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT)),
+        )
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK),
+        )
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, drafts[AGENT_ID]!!.step)
+
+        service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
+        val saves = saveCount
+        val invalidType = service.onText(AGENT_ID, "Appartement")
+        assertEquals(OnboardingCopy.typeInvalidPrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL), invalidType)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalidType!!.messages[0].text)
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL).messages.single(),
+            invalidType.messages[1],
+        )
+        assertEquals(
+            listOf("Appartement", "Villa, maison", "Chambre", "Studio", "Duplex", "Retour"),
             invalidType.messages[1].buttons.map { it.label },
         )
-        assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
         assertEquals(saves + 2, saveCount)
         assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
 
-        service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
-        val atMore = saveCount
-        val invalidMore = service.onText(AGENT_ID, "Chambre")
-        assertEquals(OnboardingCopy.typeInvalidPrompt(more = true), invalidMore)
-        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMore!!.messages[0].text)
-        assertEquals(OnboardingCopy.typeMorePrompt().messages.single(), invalidMore.messages[1])
         assertEquals(
-            listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
-            invalidMore.messages[1].buttons.map { it.label },
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, "type:type-more"),
         )
-        assertEquals(atMore + 1, saveCount)
-        assertEquals(OnboardingStep.PROPERTY_TYPE_MORE, drafts[AGENT_ID]!!.step)
-        service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK)
+        assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
 
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
         service.onAction(AGENT_ID, OnboardingActions.CITY_OTHER)
@@ -819,7 +1088,7 @@ class OnboardingConversationServiceTest {
     fun `AC4 - Passer on each key fact leaves it empty, advances and all three are asked`() {
         service.start(AGENT_ID)
         service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
-        service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.COMMERCIAL))
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.OFFICE))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         val rooms = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
@@ -1536,21 +1805,29 @@ class OnboardingConversationServiceTest {
     fun `AC6 - editing type, neighbourhood, terms, availability and facts returns the updated recap without creating`() {
         fullDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
-        assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TYPE)))
-        assertEquals(OnboardingCopy.typeMorePrompt(), service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE))
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TYPE)),
+        )
         var draft = drafts[AGENT_ID]!!
-        assertEquals(OnboardingStep.PROPERTY_TYPE_MORE, draft.step)
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
         assertTrue(draft.editing)
-        assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, OnboardingActions.TYPE_BACK))
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
+        )
         draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
         assertTrue(draft.editing)
         val typeDone = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))!!
         assertEquals(3, typeDone.messages.size)
         assertEquals(OnboardingCopy.UPDATED, typeDone.messages[0].text)
-        assertTrue(typeDone.messages[1].text.contains("Type de bien : Maison"))
+        assertTrue(typeDone.messages[1].text.contains("Type de bien : Villa, maison"))
         assertEquals(OnboardingCopy.confirmationPrompt(), typeDone.messages[2])
         draft = drafts[AGENT_ID]!!
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
         assertEquals(PropertyType.HOUSE, draft.propertyType)
         assertEquals(OnboardingStep.RECAP, draft.step)
         assertFalse(draft.editing)
@@ -1863,6 +2140,7 @@ class OnboardingConversationServiceTest {
             restart()
         }
         service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
+        service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
     }
 
@@ -1899,6 +2177,7 @@ class OnboardingConversationServiceTest {
             id = 1L,
             agentId = AGENT_ID,
             step = step,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
             propertyType = PropertyType.APARTMENT,
             cityId = YAOUNDE_ID,
             neighborhoodId = BASTOS_ID,

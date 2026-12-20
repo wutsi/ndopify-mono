@@ -159,6 +159,7 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
         assertEquals(ListingType.RENTAL, resetDraft.listingType)
         assertFalse(resetDraft.changingTransaction)
         assertFalse(resetDraft.editing)
+        assertNull(resetDraft.propertyCategory)
         assertNull(resetDraft.propertyType)
         assertNull(resetDraft.cityId)
         assertNull(resetDraft.neighborhoodId)
@@ -184,9 +185,48 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
     }
 
     @Test
+    fun `AC4 - confirming a commercial Bureau rental stores COMMERCIAL and OFFICE on the mandate and draft listing`() {
+        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:COMMERCIAL")
+        tap(CHAT_ID, "onb:type:OFFICE")
+        tap(CHAT_ID, "onb:city:2370101")
+        tap(CHAT_ID, "onb:neighbourhood:237010101")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        sendText(CHAT_ID, "150K FCFA")
+        sendText(CHAT_ID, "2 mois")
+        sendText(CHAT_ID, "1 mois")
+        sendText(CHAT_ID, "12 mois")
+        tap(CHAT_ID, "onb:availability:other")
+        sendText(CHAT_ID, "15/01/2027")
+        sendText(CHAT_ID, OWNER_FIRST_NAME)
+        sendText(CHAT_ID, OWNER_LAST_NAME)
+        sendText(CHAT_ID, OWNER_EMAIL)
+        sendText(CHAT_ID, OWNER_WHATSAPP)
+
+        val recap = tap(CHAT_ID, "onb:skip")
+        assertTrue(recap.any { it.text.contains("Type de bien : Bureau") }, "recap must show the offer label")
+        val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
+
+        assertEquals(1, handoff.size)
+        assertTrue(handoff.single().text.contains("Bureau, Bastos · Location"))
+        val mandate = mandateDao.findAll().single()
+        val listing = listingDao.findAll().single()
+        assertEquals(PropertyCategory.COMMERCIAL, mandate.propertyCategory)
+        assertEquals(PropertyType.OFFICE, mandate.propertyType)
+        assertEquals(PropertyCategory.COMMERCIAL, listing.propertyCategory)
+        assertEquals(PropertyType.OFFICE, listing.propertyType)
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+    }
+
+    @Test
     fun `AC6 - 5 et + rooms are stored on the mandate and map to 5 rooms on the draft listing`() {
         sendText(CHAT_ID, "/ajouter")
         tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")
@@ -224,6 +264,7 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
     fun `AC4 - skipping all key facts creates the mandate and draft listing without rooms, bathrooms or area`() {
         sendText(CHAT_ID, "/ajouter")
         tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
         tap(CHAT_ID, "onb:city:2370101")
         tap(CHAT_ID, "onb:neighbourhood:237010101")

@@ -1,7 +1,10 @@
 package com.wutsi.ndopify.onboarding.server.domain
 
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.util.jpa.OptionalPropertyCategoryConverter
+import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
@@ -42,6 +45,10 @@ data class OnboardingDraftEntity(
 
     /** Whether a transaction change picked from the recap is being walked. */
     val changingTransaction: Boolean = false,
+
+    /** The category the agent chose before the type; null for a draft still before the category question. */
+    @Convert(converter = OptionalPropertyCategoryConverter::class)
+    val propertyCategory: PropertyCategory? = null,
 
     val propertyType: PropertyType? = null,
     val cityId: Long? = null,

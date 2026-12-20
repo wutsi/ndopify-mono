@@ -11,6 +11,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
@@ -508,6 +509,7 @@ class OnboardingPhotoConversationTest {
             step = step,
             editing = editing,
             listingType = listingType,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
             propertyType = if (sale) PropertyType.HOUSE else PropertyType.APARTMENT,
             cityId = if (sale) DOUALA_ID else YAOUNDE_ID,
             neighborhoodId = if (sale) BONAPRISO_ID else BASTOS_ID,

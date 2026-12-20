@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
@@ -158,37 +159,136 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC2 - type, city and neighbourhood copy matches the approved prototype`() {
-        val more = OnboardingCopy.typeMorePrompt().messages.single()
-        assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", more.text)
-        assertEquals(
-            listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt", "Retour"),
-            more.buttons.map { it.label },
-        )
-        assertEquals(OnboardingActions.TYPE_BACK, more.buttons.last().action)
+    fun `AC1 - entry sends the transaction question and the category prompt is step 2 of 8`() {
+        val entry = OnboardingCopy.entry(48)
+        assertEquals(2, entry.messages.size)
+        assertEquals("Ajouter un bien\n" + OnboardingCopy.intro(48), entry.messages[0].text)
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", entry.messages[1].text)
         assertEquals(
             listOf(
-                OnboardingActions.type(PropertyType.ROOM),
-                OnboardingActions.type(PropertyType.DUPLEX),
-                OnboardingActions.type(PropertyType.BUILDING),
-                OnboardingActions.type(PropertyType.RETAIL),
-                OnboardingActions.type(PropertyType.OFFICE),
-                OnboardingActions.type(PropertyType.INDUSTRIAL),
+                ChatButton("Location", action = OnboardingActions.transaction(ListingType.RENTAL)),
+                ChatButton("Vente", action = OnboardingActions.transaction(ListingType.SALE)),
             ),
-            more.buttons.dropLast(1).map { it.action },
+            entry.messages[1].buttons,
         )
+
+        val category = OnboardingCopy.categoryPrompt().messages.single()
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            category.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Résidentiel", action = OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
+                ChatButton("Commercial", action = OnboardingActions.category(PropertyCategory.COMMERCIAL)),
+            ),
+            category.buttons,
+        )
+        assertEquals("Choisissez la catégorie du bien.", OnboardingCopy.CATEGORY_INVALID)
+        val invalid = OnboardingCopy.categoryInvalidPrompt()
+        assertEquals(2, invalid.messages.size)
+        assertEquals(OnboardingCopy.CATEGORY_INVALID, invalid.messages[0].text)
+        assertEquals(category, invalid.messages[1])
+    }
+
+    @Test
+    fun `AC2 - type prompt offers only the category's types for the transaction with Proposer un bien labels and Retour`() {
+        fun labelsAndActions(category: PropertyCategory, listingType: ListingType): Pair<List<String>, List<String?>> {
+            val prompt = OnboardingCopy.typePrompt(category, listingType).messages.single()
+            return prompt.buttons.map { it.label } to prompt.buttons.map { it.action }
+        }
+
+        val residentialRental = OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL)
+            .messages.single()
+        assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", residentialRental.text)
+        assertEquals(
+            listOf("Appartement", "Villa, maison", "Chambre", "Studio", "Duplex", "Retour"),
+            residentialRental.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.type(PropertyType.APARTMENT),
+                OnboardingActions.type(PropertyType.HOUSE),
+                OnboardingActions.type(PropertyType.ROOM),
+                OnboardingActions.type(PropertyType.STUDIO),
+                OnboardingActions.type(PropertyType.DUPLEX),
+                OnboardingActions.TYPE_BACK,
+            ),
+            residentialRental.buttons.map { it.action },
+        )
+
+        val commercialRental = labelsAndActions(PropertyCategory.COMMERCIAL, ListingType.RENTAL)
+        assertEquals(
+            listOf("Bureau", "Boutique, local commercial", "Entrepôt, local industriel", "Retour"),
+            commercialRental.first,
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.type(PropertyType.OFFICE),
+                OnboardingActions.type(PropertyType.RETAIL),
+                OnboardingActions.type(PropertyType.INDUSTRIAL),
+                OnboardingActions.TYPE_BACK,
+            ),
+            commercialRental.second,
+        )
+
+        val residentialSale = labelsAndActions(PropertyCategory.RESIDENTIAL, ListingType.SALE)
+        assertEquals(
+            listOf("Appartement", "Villa, maison", "Studio", "Duplex", "Terrain", "Retour"),
+            residentialSale.first,
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.type(PropertyType.APARTMENT),
+                OnboardingActions.type(PropertyType.HOUSE),
+                OnboardingActions.type(PropertyType.STUDIO),
+                OnboardingActions.type(PropertyType.DUPLEX),
+                OnboardingActions.type(PropertyType.LAND),
+                OnboardingActions.TYPE_BACK,
+            ),
+            residentialSale.second,
+        )
+
+        val commercialSale = labelsAndActions(PropertyCategory.COMMERCIAL, ListingType.SALE)
+        assertEquals(
+            listOf(
+                "Bureau",
+                "Boutique, local commercial",
+                "Entrepôt, local industriel",
+                "Terrain",
+                "Immeuble entier",
+                "Retour",
+            ),
+            commercialSale.first,
+        )
+        assertEquals(
+            listOf(
+                OnboardingActions.type(PropertyType.OFFICE),
+                OnboardingActions.type(PropertyType.RETAIL),
+                OnboardingActions.type(PropertyType.INDUSTRIAL),
+                OnboardingActions.type(PropertyType.LAND),
+                OnboardingActions.type(PropertyType.BUILDING),
+                OnboardingActions.TYPE_BACK,
+            ),
+            commercialSale.second,
+        )
+
+        assertFalse(residentialRental.buttons.map { it.label }.contains("Terrain"))
+        assertFalse(residentialRental.buttons.map { it.label }.contains("Immeuble entier"))
+        assertFalse(commercialRental.first.contains("Terrain"))
+        assertFalse(residentialSale.first.contains("Chambre"))
+        assertFalse(commercialSale.first.contains("Chambre"))
+        assertFalse(commercialSale.first.contains("Appartement"))
+
         assertEquals("Choisissez le type de bien dans la liste.", OnboardingCopy.INVALID_TYPE)
+        val invalid = OnboardingCopy.typeInvalidPrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL)
+        assertEquals(2, invalid.messages.size)
+        assertEquals(OnboardingCopy.INVALID_TYPE, invalid.messages[0].text)
+        assertEquals(residentialRental, invalid.messages[1])
+    }
 
-        val invalidMain = OnboardingCopy.typeInvalidPrompt()
-        assertEquals(2, invalidMain.messages.size)
-        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMain.messages[0].text)
-        assertEquals(OnboardingCopy.typePrompt().messages.single(), invalidMain.messages[1])
-
-        val invalidMore = OnboardingCopy.typeInvalidPrompt(more = true)
-        assertEquals(2, invalidMore.messages.size)
-        assertEquals(OnboardingCopy.INVALID_TYPE, invalidMore.messages[0].text)
-        assertEquals(OnboardingCopy.typeMorePrompt().messages.single(), invalidMore.messages[1])
-
+    @Test
+    fun `AC2 - city and neighbourhood copy matches the approved prototype`() {
         val city = OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single()
         assertEquals(
             "Étape 3 sur 8 · Ville\nVotre ville enregistrée est Yaoundé. On continue à Yaoundé ?",
@@ -654,7 +754,7 @@ class OnboardingCopyTest {
                 "Récapitulatif",
                 "Bien",
                 "Transaction : Vente",
-                "Type de bien : Maison",
+                "Type de bien : Villa, maison",
                 "Ville : Douala",
                 "Quartier : Bonapriso",
                 "Informations clés : Non renseignées",
@@ -751,6 +851,7 @@ class OnboardingCopyTest {
     @Test
     fun `AC1 - all progress labels use the approved eight steps`() {
         assertEquals("Étape 1 sur 8 · Transaction", OnboardingCopy.TRANSACTION_META)
+        assertEquals("Étape 2 sur 8 · Catégorie", OnboardingCopy.PROPERTY_CATEGORY_META)
         assertEquals("Étape 2 sur 8 · Type de bien", OnboardingCopy.TYPE_META)
         assertEquals("Étape 3 sur 8 · Ville", OnboardingCopy.CITY_META)
         assertEquals("Étape 3 sur 8 · Quartier", OnboardingCopy.NEIGHBOURHOOD_META)
@@ -765,6 +866,8 @@ class OnboardingCopyTest {
         assertEquals("Étape 7 sur 8 · Photos (optionnel)", OnboardingCopy.PHOTOS_META)
         assertEquals("Récapitulatif", OnboardingCopy.RECAP_META)
         assertTrue(allCopy().none { it.contains("sur 7") })
+        assertTrue(allCopy().none { it.contains("Étape 1 sur 6") })
+        assertTrue(allCopy().none { it.contains("Autre type") })
     }
 
     @Test
@@ -849,7 +952,7 @@ class OnboardingCopyTest {
             ListingType.SALE,
         ).messages.single()
         assertEquals(
-            "Mandat créé.\nMaison, Bonapriso · Vente\n" +
+            "Mandat créé.\nVilla, maison, Bonapriso · Vente\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour vérification.\n" +
                 "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             saleHandoff.text,
@@ -1110,10 +1213,13 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.unverified("https://npc.example").messages)
             addAll(OnboardingCopy.unverified(null).messages)
             addAll(OnboardingCopy.group("ndopify_bot").messages)
-            addAll(OnboardingCopy.typePrompt().messages)
-            addAll(OnboardingCopy.typeMorePrompt().messages)
-            addAll(OnboardingCopy.typeInvalidPrompt().messages)
-            addAll(OnboardingCopy.typeInvalidPrompt(more = true).messages)
+            addAll(OnboardingCopy.categoryPrompt().messages)
+            addAll(OnboardingCopy.categoryInvalidPrompt().messages)
+            addAll(OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL).messages)
+            addAll(OnboardingCopy.typePrompt(PropertyCategory.COMMERCIAL, ListingType.RENTAL).messages)
+            addAll(OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE).messages)
+            addAll(OnboardingCopy.typePrompt(PropertyCategory.COMMERCIAL, ListingType.SALE).messages)
+            addAll(OnboardingCopy.typeInvalidPrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL).messages)
             addAll(OnboardingCopy.cityPrompt(10L, "Yaoundé").messages)
             addAll(OnboardingCopy.cityListPrompt(listOf(yaounde, douala)).messages)
             addAll(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", listOf(bastos)).messages)
@@ -1177,6 +1283,7 @@ class OnboardingCopyTest {
             OnboardingCopy.POSITION_REMINDER,
         )
         return messages.flatMap { message -> listOf(message.text) + message.buttons.map { it.label } } + lifecycleCopy + listOf(
+            OnboardingCopy.CATEGORY_INVALID,
             OnboardingCopy.INVALID_TYPE,
             OnboardingCopy.CITY_NO_MATCH,
             OnboardingCopy.NEIGHBOURHOOD_NO_MATCH,

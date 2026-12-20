@@ -9,6 +9,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
@@ -275,8 +276,17 @@ class OnboardingSaleEditTransactionTest {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.typePrompt(),
+            OnboardingCopy.categoryPrompt(),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TYPE)),
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertTrue(draft.editing)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+            service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
         )
         val typeDone = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))!!
         assertEquals(3, typeDone.messages.size)
@@ -284,7 +294,8 @@ class OnboardingSaleEditTransactionTest {
         assertTrue(typeDone.messages[1].text.contains("Transaction : Vente"))
         assertTrue(typeDone.messages[1].text.contains("Type de bien : Appartement"))
         assertEquals(OnboardingCopy.confirmationPrompt(), typeDone.messages[2])
-        var draft = drafts[AGENT_ID]!!
+        draft = drafts[AGENT_ID]!!
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
         assertEquals(PropertyType.APARTMENT, draft.propertyType)
         assertEquals(ListingType.SALE, draft.listingType)
         assertEquals(OnboardingStep.RECAP, draft.step)
@@ -474,7 +485,7 @@ class OnboardingSaleEditTransactionTest {
         val recap = recapReply.messages[0].text
         assertTrue(recap.startsWith("Récapitulatif\n"))
         assertTrue(recap.contains("Transaction : Location"))
-        assertTrue(recap.contains("Type de bien : Maison"))
+        assertTrue(recap.contains("Type de bien : Villa, maison"))
         assertTrue(recap.contains("Ville : Douala"))
         assertTrue(recap.contains("Quartier : Bonapriso"))
         assertTrue(recap.contains("Pièces : 3"))
@@ -607,6 +618,60 @@ class OnboardingSaleEditTransactionTest {
     }
 
     @Test
+    fun `AC2 - changing Transaction from Vente to Location with a sale Terrain or Immeuble clears category and type and asks the category question before the rental terms`() {
+        saleDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.LAND,
+        )
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        assertTrue(draft.changingTransaction)
+        assertNull(draft.price)
+
+        assertEquals(
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
+        )
+        assertEquals(
+            OnboardingCopy.rentPrompt(formatter),
+            service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RENT, draft.step)
+        assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
+        assertEquals(PropertyType.APARTMENT, draft.propertyType)
+        assertTrue(draft.changingTransaction)
+
+        saleDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.BUILDING,
+        )
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))
+        assertEquals(
+            OnboardingCopy.categoryPrompt(),
+            service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
+        assertNull(draft.propertyCategory)
+        assertNull(draft.propertyType)
+        assertEquals(ListingType.RENTAL, draft.listingType)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
     fun `AC5 - stale or wrong-step sale edit actions change nothing`() {
         // Sale picker rejects rental-only edits without saving.
         saleDraft(OnboardingStep.RECAP)
@@ -696,6 +761,7 @@ class OnboardingSaleEditTransactionTest {
             agentId = AGENT_ID,
             step = step,
             listingType = listingType,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
             propertyType = PropertyType.HOUSE,
             cityId = DOUALA_ID,
             neighborhoodId = BONAPRISO_ID,

@@ -3,6 +3,7 @@ package com.wutsi.ndopify.onboarding.server.service
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.AnswerResult
 import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
@@ -123,9 +124,14 @@ class OnboardingConversationService(
                 touch(current)
                 OnboardingCopy.transactionPrompt()
             }
-            OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE -> {
+            OnboardingStep.PROPERTY_CATEGORY -> {
                 touch(current)
-                OnboardingCopy.typeInvalidPrompt(more = current.step == OnboardingStep.PROPERTY_TYPE_MORE)
+                OnboardingCopy.categoryInvalidPrompt()
+            }
+            OnboardingStep.PROPERTY_TYPE -> {
+                touch(current)
+                current.propertyCategory?.let { OnboardingCopy.typeInvalidPrompt(it, current.listingType) }
+                    ?: OnboardingCopy.categoryInvalidPrompt()
             }
             OnboardingStep.CITY, OnboardingStep.CITY_LIST ->
                 answerCity(current, agent, tenant, formatter, text)
@@ -199,7 +205,7 @@ class OnboardingConversationService(
         val formatter = TenantFormatter(tenant)
         when (action) {
             OnboardingActions.RESUME -> {
-                val touched = touch(draft)
+                val touched = touch(normalized(draft, agent, tenant))
                 return withResumed(currentPrompt(touched, agent, tenant), summary(touched))
             }
             OnboardingActions.RESTART -> return restart(agentId, draft)
@@ -213,10 +219,10 @@ class OnboardingConversationService(
         return when (current.step) {
             OnboardingStep.TRANSACTION ->
                 onTransactionAction(current, formatter, action)
+            OnboardingStep.PROPERTY_CATEGORY ->
+                onPropertyCategoryAction(current, formatter, action)
             OnboardingStep.PROPERTY_TYPE ->
                 onPropertyTypeAction(current, agent, tenant, formatter, action)
-            OnboardingStep.PROPERTY_TYPE_MORE ->
-                onPropertyTypeMoreAction(current, agent, tenant, formatter, action)
             OnboardingStep.CITY ->
                 onCityAction(current, agent, tenant, formatter, action)
             OnboardingStep.CITY_LIST ->
@@ -399,7 +405,7 @@ class OnboardingConversationService(
                 return OnboardingCopy.transactionPrompt()
             }
             OnboardingEdit.SALE_PRICE -> OnboardingStep.SALE_PRICE
-            OnboardingEdit.TYPE -> OnboardingStep.PROPERTY_TYPE
+            OnboardingEdit.TYPE -> OnboardingStep.PROPERTY_CATEGORY
             OnboardingEdit.CITY ->
                 if (registeredCity(agent, tenant) != null) OnboardingStep.CITY else OnboardingStep.CITY_LIST
             OnboardingEdit.NEIGHBOURHOOD -> {
@@ -422,7 +428,12 @@ class OnboardingConversationService(
             OnboardingEdit.OWNER -> OnboardingStep.OWNER_FIRST_NAME
             OnboardingEdit.PHOTOS -> OnboardingStep.PHOTOS
         }
-        val saved = save(draft.copy(editing = true, changingTransaction = false, step = step))
+        val cleared = if (edit == OnboardingEdit.TYPE) {
+            draft.copy(propertyCategory = null, propertyType = null)
+        } else {
+            draft
+        }
+        val saved = save(cleared.copy(editing = true, changingTransaction = false, step = step))
         return prompt(saved, agent, tenant, formatter)!!
     }
 
@@ -451,8 +462,15 @@ class OnboardingConversationService(
                 return OnboardingCopy.transactionPrompt()
             }
         if (!draft.changingTransaction) {
-            save(draft.copy(listingType = listingType, step = OnboardingStep.PROPERTY_TYPE))
-            return OnboardingCopy.typePrompt()
+            save(
+                draft.copy(
+                    listingType = listingType,
+                    propertyCategory = null,
+                    propertyType = null,
+                    step = OnboardingStep.PROPERTY_CATEGORY,
+                ),
+            )
+            return OnboardingCopy.categoryPrompt()
         }
         val cleared = draft.copy(
             listingType = listingType,
@@ -464,6 +482,10 @@ class OnboardingConversationService(
             editing = false,
             changingTransaction = true,
         )
+        if (!OnboardingRules.typeFits(draft.propertyCategory, draft.propertyType, listingType)) {
+            save(cleared.copy(propertyCategory = null, propertyType = null, step = OnboardingStep.PROPERTY_CATEGORY))
+            return OnboardingCopy.categoryPrompt()
+        }
         return if (listingType == ListingType.SALE) {
             save(cleared.copy(step = OnboardingStep.SALE_PRICE))
             OnboardingCopy.salePricePrompt(formatter)
@@ -473,7 +495,22 @@ class OnboardingConversationService(
         }
     }
 
-    // --- Type ---
+    // --- Category and type ---
+
+    private fun onPropertyCategoryAction(
+        draft: OnboardingDraftEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val category = listOf(PropertyCategory.RESIDENTIAL, PropertyCategory.COMMERCIAL)
+            .firstOrNull { OnboardingActions.category(it) == action }
+            ?: run {
+                touch(draft)
+                return OnboardingCopy.categoryPrompt()
+            }
+        save(draft.copy(propertyCategory = category, propertyType = null, step = OnboardingStep.PROPERTY_TYPE))
+        return OnboardingCopy.typePrompt(category, draft.listingType)
+    }
 
     private fun onPropertyTypeAction(
         draft: OnboardingDraftEntity,
@@ -482,34 +519,17 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
         action: String,
     ): ChatReply {
-        if (action == OnboardingActions.TYPE_MORE) {
-            save(draft.copy(step = OnboardingStep.PROPERTY_TYPE_MORE))
-            return OnboardingCopy.typeMorePrompt()
-        }
-        val type = OnboardingRules.MAIN_TYPES.firstOrNull { OnboardingActions.type(it) == action }
-            ?: run {
-                touch(draft)
-                return OnboardingCopy.typePrompt()
-            }
-        return selectType(draft, agent, tenant, formatter, type)
-    }
-
-    private fun onPropertyTypeMoreAction(
-        draft: OnboardingDraftEntity,
-        agent: AgentEntity,
-        tenant: TenantEntity,
-        formatter: TenantFormatter,
-        action: String,
-    ): ChatReply {
         if (action == OnboardingActions.TYPE_BACK) {
-            save(draft.copy(step = OnboardingStep.PROPERTY_TYPE))
-            return OnboardingCopy.typePrompt()
+            save(draft.copy(propertyCategory = null, propertyType = null, step = OnboardingStep.PROPERTY_CATEGORY))
+            return OnboardingCopy.categoryPrompt()
         }
-        val type = OnboardingRules.MORE_TYPES.firstOrNull { OnboardingActions.type(it) == action }
-            ?: run {
-                touch(draft)
-                return OnboardingCopy.typeMorePrompt()
-            }
+        val type = PropertyType.entries.firstOrNull { OnboardingActions.type(it) == action }
+        val category = draft.propertyCategory
+        if (type == null || !OnboardingRules.typeFits(category, type, draft.listingType)) {
+            touch(draft)
+            return category?.let { OnboardingCopy.typePrompt(it, draft.listingType) }
+                ?: OnboardingCopy.categoryPrompt()
+        }
         return selectType(draft, agent, tenant, formatter, type)
     }
 
@@ -522,6 +542,15 @@ class OnboardingConversationService(
     ): ChatReply {
         if (draft.editing) {
             return finishEdit(draft.copy(propertyType = type), tenant, formatter)
+        }
+        if (draft.changingTransaction) {
+            return if (draft.listingType == ListingType.SALE) {
+                save(draft.copy(propertyType = type, step = OnboardingStep.SALE_PRICE))
+                OnboardingCopy.salePricePrompt(formatter)
+            } else {
+                save(draft.copy(propertyType = type, step = OnboardingStep.RENT))
+                OnboardingCopy.rentPrompt(formatter)
+            }
         }
         val step = if (registeredCity(agent, tenant) != null) OnboardingStep.CITY else OnboardingStep.CITY_LIST
         val saved = save(draft.copy(propertyType = type, step = step))
@@ -1004,8 +1033,10 @@ class OnboardingConversationService(
         formatter: TenantFormatter,
     ): ChatReply? = when (draft.step) {
         OnboardingStep.TRANSACTION -> OnboardingCopy.transactionPrompt()
-        OnboardingStep.PROPERTY_TYPE -> OnboardingCopy.typePrompt()
-        OnboardingStep.PROPERTY_TYPE_MORE -> OnboardingCopy.typeMorePrompt()
+        OnboardingStep.PROPERTY_CATEGORY -> OnboardingCopy.categoryPrompt()
+        OnboardingStep.PROPERTY_TYPE ->
+            draft.propertyCategory?.let { OnboardingCopy.typePrompt(it, draft.listingType) }
+                ?: OnboardingCopy.categoryPrompt()
         OnboardingStep.CITY ->
             registeredCity(agent, tenant)?.let { OnboardingCopy.cityPrompt(it.id, it.name) } ?: cityListReply(tenant)
         OnboardingStep.CITY_LIST -> cityListReply(tenant)
@@ -1104,22 +1135,61 @@ class OnboardingConversationService(
 
     // --- Lookups and helpers ---
 
-    /** Aligns a draft whose expected step can no longer be offered (registered city gone, covered sectors empty). */
+    /**
+     * Aligns a draft whose expected step or saved answers can no longer be offered: a stored removed step reading as
+     * [OnboardingStep.UNKNOWN], a draft without a valid category before the type question and a draft beyond the
+     * type question whose saved type is missing or does not fit its saved category for its transaction return to
+     * [OnboardingStep.PROPERTY_CATEGORY] with category and type cleared while their other answers stay; a draft at
+     * [OnboardingStep.PROPERTY_CATEGORY] drops a stale category or type; a city or sector that vanished falls back
+     * to the list question. The corrected draft is saved.
+     */
     private fun normalized(draft: OnboardingDraftEntity, agent: AgentEntity, tenant: TenantEntity): OnboardingDraftEntity {
-        val step = when (draft.step) {
+        val category = draft.propertyCategory
+            ?.takeIf { it == PropertyCategory.RESIDENTIAL || it == PropertyCategory.COMMERCIAL }
+        val fixed = when (draft.step) {
+            OnboardingStep.UNKNOWN -> draft.copy(
+                step = OnboardingStep.PROPERTY_CATEGORY,
+                propertyCategory = null,
+                propertyType = null,
+            )
+            OnboardingStep.PROPERTY_CATEGORY -> draft.copy(propertyCategory = null, propertyType = null)
+            OnboardingStep.PROPERTY_TYPE ->
+                if (category == null) {
+                    draft.copy(
+                        step = OnboardingStep.PROPERTY_CATEGORY,
+                        propertyCategory = null,
+                        propertyType = null,
+                    )
+                } else {
+                    draft.copy(propertyCategory = category)
+                }
+            OnboardingStep.TRANSACTION -> draft
+            else ->
+                if (!OnboardingRules.typeFits(category, draft.propertyType, draft.listingType)) {
+                    draft.copy(
+                        step = OnboardingStep.PROPERTY_CATEGORY,
+                        propertyCategory = null,
+                        propertyType = null,
+                    )
+                } else {
+                    draft
+                }
+        }
+        val step = when (fixed.step) {
             OnboardingStep.CITY ->
-                if (registeredCity(agent, tenant) == null) OnboardingStep.CITY_LIST else draft.step
+                if (registeredCity(agent, tenant) == null) OnboardingStep.CITY_LIST else fixed.step
             OnboardingStep.NEIGHBOURHOOD_SECTOR -> {
-                val city = cityOf(draft, tenant)
+                val city = cityOf(fixed, tenant)
                 if (city != null && coveredNeighbourhoods(agent, city.id, tenant).isEmpty()) {
                     OnboardingStep.NEIGHBOURHOOD_LIST
                 } else {
-                    draft.step
+                    fixed.step
                 }
             }
-            else -> draft.step
+            else -> fixed.step
         }
-        return if (step == draft.step) draft else draft.copy(step = step)
+        val result = if (step == fixed.step) fixed else fixed.copy(step = step)
+        return if (result == draft) draft else save(result)
     }
 
     private fun registeredCity(agent: AgentEntity, tenant: TenantEntity): LocationEntity? =

@@ -7,6 +7,7 @@ import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.inOrder
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -23,7 +24,6 @@ import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.OnboardedMandate
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
-import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
@@ -211,6 +211,78 @@ class OnboardingCreationTransactionTest {
         verify(listingImageService).recordForOnboarded(11L, emptyList())
         verify(draftPhotoDao).deleteByDraftId(DRAFT_ID)
         verify(draftDao).deleteById(DRAFT_ID)
+    }
+
+    @Test
+    fun `AC4 - confirmation stores the chosen commercial category instead of deriving it from the type`() {
+        val rental = draft().copy(
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.OFFICE,
+        )
+        val customer = CustomerEntity(id = 5L)
+        val mandate = MandateEntity(id = 9L)
+        val listing = ListingEntity(id = 11L)
+        doReturn(rental).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doReturn(listing).whenever(listingService).createForOnboarded(mandate, 2)
+
+        service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+
+        val sale = draft().copy(
+            listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.BUILDING,
+        )
+        doReturn(sale).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doReturn(listing).whenever(listingService).createForOnboarded(mandate, 2)
+
+        service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+
+        val mandates = argumentCaptor<OnboardedMandate>()
+        verify(mandateService, times(2)).createOnboarded(mandates.capture(), any())
+        assertEquals(PropertyCategory.COMMERCIAL, mandates.firstValue.propertyCategory)
+        assertEquals(PropertyType.OFFICE, mandates.firstValue.propertyType)
+        assertEquals(PropertyCategory.COMMERCIAL, mandates.secondValue.propertyCategory)
+        assertEquals(PropertyType.BUILDING, mandates.secondValue.propertyType)
+        assertEquals(ListingType.SALE, mandates.secondValue.listingType)
+    }
+
+    @Test
+    fun `AC4 - a draft missing a category or with a mismatched type for its transaction creates nothing and keeps the draft`() {
+        val invalids = listOf(
+            draft().copy(propertyCategory = null),
+            draft().copy(propertyCategory = PropertyCategory.RESIDENTIAL, propertyType = PropertyType.LAND),
+            draft().copy(propertyCategory = PropertyCategory.COMMERCIAL, propertyType = PropertyType.APARTMENT),
+            draft().copy(
+                listingType = ListingType.SALE,
+                propertyCategory = PropertyCategory.RESIDENTIAL,
+                propertyType = PropertyType.BUILDING,
+            ),
+            draft().copy(
+                listingType = ListingType.SALE,
+                propertyCategory = PropertyCategory.RESIDENTIAL,
+                propertyType = PropertyType.ROOM,
+            ),
+        )
+        for (invalid in invalids) {
+            doReturn(invalid).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+            doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+
+            val exception = assertFailsWith<IllegalStateException> {
+                service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+            }
+
+            assertEquals("draft property category is invalid", exception.message)
+        }
+        verifyNoInteractions(customerService, mandateService, listingService, listingImageService)
+        verify(draftPhotoDao, never()).deleteByDraftId(any())
+        verify(draftDao, never()).deleteById(any())
     }
 
     @Test
@@ -419,6 +491,7 @@ class OnboardingCreationTransactionTest {
         agentId = 7L,
         step = OnboardingStep.RECAP,
         editing = false,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
         propertyType = PropertyType.APARTMENT,
         cityId = 10L,
         neighborhoodId = 100L,

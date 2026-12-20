@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 
 /**
@@ -34,7 +35,8 @@ object OnboardingActions {
 
     fun transaction(listingType: ListingType) = "transaction:${listingType.name}"
 
-    const val TYPE_MORE = "type-more"
+    fun category(category: PropertyCategory) = "category:${category.name}"
+
     const val TYPE_BACK = "type-back"
 
     fun type(type: PropertyType) = "type:${type.name}"

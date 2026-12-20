@@ -4,6 +4,7 @@ import com.google.i18n.phonenumbers.NumberParseException
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
 import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.server.service.RentalTerms
@@ -18,10 +19,11 @@ sealed interface AnswerResult<out T> {
 }
 
 /**
- * The fixed rules of the rental and sale onboarding conversation: the approved property type lists and categories,
- * the monthly/lease-term bounds, the owner-field validators and the photo limits (matching Partner Central's listing
- * photo rules). Rent parsing lives in [OnboardingPriceParser], the area answer in [OnboardingAreaParser] and
- * availability dates in [OnboardingAvailability].
+ * The fixed rules of the rental and sale onboarding conversation: the property category and type maps and labels of
+ * *Proposer un bien* (rental and sale, matching Partner Central's `OfferPropertyRules`), the monthly/lease-term
+ * bounds, the owner-field validators and the photo limits (matching Partner Central's listing photo rules). Rent
+ * parsing lives in [OnboardingPriceParser], the area answer in [OnboardingAreaParser] and availability dates in
+ * [OnboardingAvailability].
  */
 object OnboardingRules {
     const val MIN_MONTHLY_RENT = 5_000L
@@ -56,57 +58,83 @@ object OnboardingRules {
     /** The bathroom choices of the key-facts question; bathrooms are stored as integers, so there is no `5 et +`. */
     val BATHROOM_CHOICES = listOf(1, 2, 3, 4)
 
-    val MAIN_TYPES = listOf(
-        PropertyType.APARTMENT,
-        PropertyType.HOUSE,
-        PropertyType.VILLA,
-        PropertyType.STUDIO,
-        PropertyType.LAND,
+    /**
+     * The category each property type belongs to for a rental, in *Proposer un bien* form order (matching
+     * `OfferPropertyRules.CATEGORIES_BY_TYPE` on the web app, kept in sync here because the server cannot depend on
+     * the web app). A rental offers neither land nor a building.
+     */
+    val CATEGORIES_BY_TYPE: Map<PropertyType, PropertyCategory> = linkedMapOf(
+        PropertyType.APARTMENT to PropertyCategory.RESIDENTIAL,
+        PropertyType.HOUSE to PropertyCategory.RESIDENTIAL,
+        PropertyType.ROOM to PropertyCategory.RESIDENTIAL,
+        PropertyType.STUDIO to PropertyCategory.RESIDENTIAL,
+        PropertyType.DUPLEX to PropertyCategory.RESIDENTIAL,
+        PropertyType.OFFICE to PropertyCategory.COMMERCIAL,
+        PropertyType.RETAIL to PropertyCategory.COMMERCIAL,
+        PropertyType.INDUSTRIAL to PropertyCategory.COMMERCIAL,
     )
 
-    val MORE_TYPES = listOf(
-        PropertyType.ROOM,
-        PropertyType.DUPLEX,
-        PropertyType.BUILDING,
-        PropertyType.RETAIL,
-        PropertyType.OFFICE,
-        PropertyType.INDUSTRIAL,
-    )
+    // A sale drops the room type, offers land under both usages (residential and commercial) and sells a building
+    // under commercial only (matching OfferPropertyRules.SALE_CATEGORIES_BY_TYPE on the web app).
+    private val SALE_CATEGORIES_BY_TYPE: Map<PropertyType, Set<PropertyCategory>> =
+        (CATEGORIES_BY_TYPE - PropertyType.ROOM)
+            .mapValues { (_, category) -> setOf(category) } +
+            (PropertyType.LAND to setOf(PropertyCategory.RESIDENTIAL, PropertyCategory.COMMERCIAL)) +
+            (PropertyType.BUILDING to setOf(PropertyCategory.COMMERCIAL))
 
     private val LABELS = mapOf(
         PropertyType.APARTMENT to "Appartement",
-        PropertyType.HOUSE to "Maison",
-        PropertyType.VILLA to "Villa",
-        PropertyType.STUDIO to "Studio",
-        PropertyType.LAND to "Terrain",
+        PropertyType.HOUSE to "Villa, maison",
         PropertyType.ROOM to "Chambre",
+        PropertyType.STUDIO to "Studio",
         PropertyType.DUPLEX to "Duplex",
-        PropertyType.BUILDING to "Immeuble",
-        PropertyType.RETAIL to "Local commercial",
         PropertyType.OFFICE to "Bureau",
-        PropertyType.INDUSTRIAL to "Entrepôt",
+        PropertyType.RETAIL to "Boutique, local commercial",
+        PropertyType.INDUSTRIAL to "Entrepôt, local industriel",
+        PropertyType.LAND to "Terrain",
+        PropertyType.BUILDING to "Immeuble entier",
+    )
+
+    private val CATEGORY_LABELS = mapOf(
+        PropertyCategory.RESIDENTIAL to "Résidentiel",
+        PropertyCategory.COMMERCIAL to "Commercial",
     )
 
     private val NAME = Regex("^\\p{L}+(?:[ \\-'’]+\\p{L}+)*$")
     private val EMAIL = Regex("^[a-z0-9._%+\\-]+@[a-z0-9\\-]+(?:\\.[a-z0-9\\-]+)+$")
     private val MONTHS = Regex("^(\\d+)(?: mois)?$", RegexOption.IGNORE_CASE)
 
-    /** The French label of [type] shown on the type buttons and the recap; an unknown type falls back to its name. */
+    private fun categoriesByType(listingType: ListingType): Map<PropertyType, Set<PropertyCategory>> =
+        if (listingType == ListingType.SALE) {
+            SALE_CATEGORIES_BY_TYPE
+        } else {
+            CATEGORIES_BY_TYPE.mapValues { setOf(it.value) }
+        }
+
+    /**
+     * The property types offered for [category] and [listingType], in *Proposer un bien* order, mirroring
+     * `OfferPropertyRules.propertyTypes` for both transactions.
+     */
+    fun propertyTypes(category: PropertyCategory, listingType: ListingType): List<PropertyType> =
+        categoriesByType(listingType).filterValues { category in it }.keys.toList()
+
+    /**
+     * Whether [type] is offered for [category] and [listingType]; a null or unknown category, a null or legacy type
+     * (`VILLA`, `UNKNOWN`) and any type not offered for the transaction never fit.
+     */
+    fun typeFits(category: PropertyCategory?, type: PropertyType?, listingType: ListingType): Boolean {
+        if (category == null || type == null) return false
+        return categoriesByType(listingType)[type]?.contains(category) == true
+    }
+
+    /** The French label of [type] shown on the type buttons, the recap, the handoff and position capture. */
     fun typeLabel(type: PropertyType): String = LABELS[type] ?: type.name
+
+    /** The French label of [category] on the category buttons; an unknown category falls back to its name. */
+    fun categoryLabel(category: PropertyCategory): String = CATEGORY_LABELS[category] ?: category.name
 
     /** The label of a stored room count on the rooms buttons and the recap: `5 et +` for `5+`, the value otherwise. */
     fun roomsLabel(rooms: String): String = if (rooms == "5+") "5 et +" else rooms
-
-    /**
-     * The category derived from [type]: commercial for retail, office and industrial; residential for every other
-     * approved type (apartments, houses, villas, studios, land, rooms, duplexes and buildings); unknown otherwise.
-     */
-    fun category(type: PropertyType): PropertyCategory = when (type) {
-        PropertyType.RETAIL, PropertyType.OFFICE, PropertyType.INDUSTRIAL -> PropertyCategory.COMMERCIAL
-        PropertyType.APARTMENT, PropertyType.HOUSE, PropertyType.VILLA, PropertyType.STUDIO, PropertyType.LAND,
-        PropertyType.ROOM, PropertyType.DUPLEX, PropertyType.BUILDING -> PropertyCategory.RESIDENTIAL
-        PropertyType.UNKNOWN -> PropertyCategory.UNKNOWN
-    }
 
     /**
      * Trims an owner name and keeps it only when it is non-blank and made of Unicode letters, spaces, hyphens or
