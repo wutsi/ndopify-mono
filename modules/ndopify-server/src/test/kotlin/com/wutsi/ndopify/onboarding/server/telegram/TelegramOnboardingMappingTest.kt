@@ -96,4 +96,25 @@ class TelegramOnboardingMappingTest {
         assertNull(TelegramOnboardingMapping.parseAction("accept:99"))
         assertNull(TelegramOnboardingMapping.parseAction("ONB:confirm"))
     }
+
+    @Test
+    fun `AC11 - position actions encode with the onb prefix within 64 bytes and empty replies map to no outgoing message`() {
+        assertEquals(TelegramReply(emptyList()), TelegramOnboardingMapping.toReply(ChatReply(emptyList())))
+
+        for ((action, data) in listOf(
+            OnboardingActions.POSITION to "onb:position",
+            OnboardingActions.POSITION_CANCEL to "onb:position-cancel",
+            OnboardingActions.positionListing(10L) to "onb:position-listing:10",
+            OnboardingActions.positionListing(Long.MAX_VALUE) to "onb:position-listing:9223372036854775807",
+        )) {
+            val encoded = TelegramOnboardingMapping.encodeAction(action)
+            assertEquals(data, encoded)
+            assertTrue(encoded.toByteArray(Charsets.UTF_8).size <= TelegramOnboardingMapping.MAX_CALLBACK_BYTES)
+            assertEquals(action, TelegramOnboardingMapping.parseAction(encoded))
+        }
+        assertEquals(10L, OnboardingActions.parsePositionListing("position-listing:10"))
+        assertNull(OnboardingActions.parsePositionListing(OnboardingActions.POSITION))
+        assertNull(OnboardingActions.parsePositionListing("position-listing:"))
+        assertNull(OnboardingActions.parsePositionListing(null))
+    }
 }

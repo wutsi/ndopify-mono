@@ -77,7 +77,8 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             "Mandat créé.\n" +
                 "Appartement, Bastos · Location\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             retry.single().text,
         )
         assertEquals(
@@ -164,7 +165,8 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             "Mandat créé.\n" +
                 "Maison, Bonapriso · Vente\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             retry.single().text,
         )
         assertEquals(

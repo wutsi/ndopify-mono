@@ -312,19 +312,29 @@ class TelegramClientTest {
 
     @Test
     fun `AC1 - setMyCommands posts the bot menu`() {
+        val commands = listOf(
+            TelegramBotCommand("ajouter", "Ajouter un bien"),
+            TelegramBotCommand("position", "Capturer la position d'un bien"),
+        )
+        val payload = mapOf(
+            "commands" to listOf(
+                mapOf("command" to "ajouter", "description" to "Ajouter un bien"),
+                mapOf("command" to "position", "description" to "Capturer la position d'un bien"),
+            ),
+        )
         doReturn(TelegramBooleanResponse(ok = true))
             .whenever(http).post(
                 eq("$base/setMyCommands"),
-                eq(mapOf("commands" to listOf(mapOf("command" to "ajouter", "description" to "Ajouter un bien")))),
+                eq(payload),
                 eq(TelegramBooleanResponse::class.java),
                 eq(emptyMap()),
             )
 
-        client.setMyCommands(listOf(TelegramBotCommand("ajouter", "Ajouter un bien")))
+        client.setMyCommands(commands)
 
         verify(http).post(
             eq("$base/setMyCommands"),
-            eq(mapOf("commands" to listOf(mapOf("command" to "ajouter", "description" to "Ajouter un bien")))),
+            eq(payload),
             eq(TelegramBooleanResponse::class.java),
             eq(emptyMap()),
         )

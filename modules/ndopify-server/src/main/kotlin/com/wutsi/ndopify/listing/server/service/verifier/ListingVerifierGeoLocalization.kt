@@ -5,6 +5,7 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierGeoLocalization.Companion.MAX_DISTANCE_KM
 import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierGeoLocalization.Companion.SLACK_KM
 import com.wutsi.ndopify.refdata.dto.LocationType
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -65,19 +66,58 @@ class ListingVerifierGeoLocalization(
             return ListingVerification(success = true)
         }
 
-        val distance = calculateDistanceKm(lat, long, neighborhoodLat, neighborhoodLong)
-        // Never null: the claimed neighborhood has coordinates and is in the city
-        val nearest = locationService.findNearest(lat, long, LocationType.NEIGHBORHOOD, listing.cityId)
-        val nearestDistance = nearest?.second ?: distance
+        val check = evaluate(listing.cityId, neighborhood, neighborhoodLat, neighborhoodLong, lat, long)
         LOGGER.info(
-            ">>> Listing#${listing.id} - ($lat, $long) is $distance km from ${neighborhood.name}, " +
-                "the nearest neighborhood is ${nearest?.first?.name} at $nearestDistance km"
+            ">>> Listing#${listing.id} - ($lat, $long) is ${check.distance} km from ${neighborhood.name}, " +
+                "the nearest neighborhood is ${check.nearestName} at ${check.nearestDistance} km"
         )
 
-        if (distance > MAX_DISTANCE_KM || distance > nearestDistance + SLACK_KM) {
+        if (check.outside) {
             return reject(ErrorCode.LISTING_OUTSIDE_NEIGHBORHOOD)
         }
         return ListingVerification(success = true)
+    }
+
+    /**
+     * Whether the point ([latitude], [longitude]) would fail verification for [neighborhoodId] in [cityId]: true
+     * only when that neighborhood exists, is a [LocationType.NEIGHBORHOOD] of [cityId], has coordinates and the point
+     * is beyond [MAX_DISTANCE_KM] or more than [SLACK_KM] farther than the nearest neighborhood of the city. False
+     * when the point passes or cannot be checked (missing, foreign or coordinate-less neighborhood), so verification
+     * stays the authority for an uncheckable neighbourhood.
+     */
+    fun isOutsideNeighborhood(
+        cityId: Long,
+        neighborhoodId: Long?,
+        latitude: Double,
+        longitude: Double,
+    ): Boolean {
+        val neighborhood = neighborhoodId?.let { locationService.findByIdOrNull(it) } ?: return false
+        if (neighborhood.type != LocationType.NEIGHBORHOOD || neighborhood.parentId != cityId) return false
+        val neighborhoodLat = neighborhood.latitude ?: return false
+        val neighborhoodLong = neighborhood.longitude ?: return false
+        return evaluate(cityId, neighborhood, neighborhoodLat, neighborhoodLong, latitude, longitude).outside
+    }
+
+    private data class OutsideCheck(
+        val distance: Double,
+        val nearestName: String?,
+        val nearestDistance: Double,
+        val outside: Boolean,
+    )
+
+    private fun evaluate(
+        cityId: Long,
+        neighborhood: LocationEntity,
+        neighborhoodLat: Double,
+        neighborhoodLong: Double,
+        latitude: Double,
+        longitude: Double,
+    ): OutsideCheck {
+        val distance = calculateDistanceKm(latitude, longitude, neighborhoodLat, neighborhoodLong)
+        val nearest = locationService.findNearest(latitude, longitude, LocationType.NEIGHBORHOOD, cityId)
+        val nearestDistance = nearest?.second ?: distance
+        val outside = distance > MAX_DISTANCE_KM || distance > nearestDistance + SLACK_KM
+        return OutsideCheck(distance, nearest?.first?.name, nearestDistance, outside)
     }
 
     private fun reject(error: String): ListingVerification {

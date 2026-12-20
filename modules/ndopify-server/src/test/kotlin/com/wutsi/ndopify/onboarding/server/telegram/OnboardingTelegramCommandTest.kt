@@ -18,12 +18,14 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.TelegramException
@@ -31,6 +33,7 @@ import com.wutsi.ndopify.platform.telegram.TelegramReply
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
 import com.wutsi.ndopify.platform.telegram.model.TelegramDocument
 import com.wutsi.ndopify.platform.telegram.model.TelegramFile
+import com.wutsi.ndopify.platform.telegram.model.TelegramLocation
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
 import com.wutsi.ndopify.platform.telegram.model.TelegramPhotoSize
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -54,10 +57,18 @@ class OnboardingTelegramCommandTest {
     }
 
     private val conversation = mock<OnboardingConversationService>()
+    private val positionService = mock<PositionCaptureService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
     private val client = mock<TelegramClient>()
-    private val command = OnboardingTelegramCommand(conversation, telegramService, tenantSession, client, BOT_USERNAME)
+    private val command = OnboardingTelegramCommand(
+        conversation,
+        positionService,
+        telegramService,
+        tenantSession,
+        client,
+        BOT_USERNAME,
+    )
 
     private val link = AgentTelegramEntity(id = 9L, tenantId = TENANT_ID, agentId = AGENT_ID, chatId = CHAT_ID)
 
@@ -80,6 +91,16 @@ class OnboardingTelegramCommandTest {
         type: String = "private",
         caption: String? = null,
     ) = TelegramMessage(chat = TelegramChat(id = chatId, type = type), document = document, caption = caption)
+
+    private fun locationMessage(
+        latitude: Double,
+        longitude: Double,
+        chatId: Long = CHAT_ID,
+        type: String = "private",
+    ) = TelegramMessage(
+        chat = TelegramChat(id = chatId, type = type),
+        location = TelegramLocation(latitude = latitude, longitude = longitude),
+    )
 
     @AfterTest
     fun tearDown() {
@@ -603,6 +624,180 @@ class OnboardingTelegramCommandTest {
                 assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
             }
         }
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - position in a linked private chat runs in its tenant context and clears it`() {
+        val chooser = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.positionChooserMessage(),
+                listOf(ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL)),
+            ),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            assertEquals(TELEGRAM_CAPABILITIES, it.getArgument<ChatCapabilities>(1))
+            chooser
+        }.whenever(positionService).start(eq(AGENT_ID), eq(TELEGRAM_CAPABILITIES))
+
+        val reply = command.replyTo(message("/position"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(chooser), reply)
+        verify(tenantSession).reopen()
+        verify(positionService).start(AGENT_ID, TELEGRAM_CAPABILITIES)
+        verifyNoInteractions(conversation)
+        assertNull(TenantContext.get())
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(chooser),
+            command.replyTo(message("  /POSITION@$BOT_USERNAME  ")),
+        )
+        verify(positionService, times(2)).start(AGENT_ID, TELEGRAM_CAPABILITIES)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - position in a group or unlinked chat changes nothing`() {
+        val group = command.replyTo(message("/position", type = "group"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.group(BOT_USERNAME)), group)
+        assertEquals("https://t.me/$BOT_USERNAME", group?.messages?.single()?.buttons?.single()?.url)
+
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        val unlinked = command.replyTo(message("/position"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()), unlinked)
+        assertEquals(emptyList(), unlinked?.messages?.single()?.buttons)
+
+        verifyNoInteractions(positionService, conversation, tenantSession)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - a position failure replies unavailable and logs no personal data`() {
+        val personal = "Marie Ngo marie.ngo@example.test"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doThrow(RuntimeException("boom $personal")).whenever(positionService)
+            .start(AGENT_ID, TELEGRAM_CAPABILITIES)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
+                command.replyTo(message("/position")),
+            )
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertNull(TenantContext.get())
+        appender.list.forEach { event ->
+            listOf(CHAT_ID.toString(), personal, "Marie", "Ngo").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
+    }
+
+    @Test
+    fun `AC5 - a location message maps coordinates to onPin and maps the reply`() {
+        val saved = ChatReply.one(ChatMessage("Position du bien enregistrée pour Appartement, Bastos · mandat n° 203."))
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            assertEquals(3.8925, it.getArgument<Double>(1))
+            assertEquals(11.5114, it.getArgument<Double>(2))
+            assertEquals(TELEGRAM_CAPABILITIES, it.getArgument<ChatCapabilities>(3))
+            saved
+        }.whenever(positionService).onPin(AGENT_ID, 3.8925, 11.5114, TELEGRAM_CAPABILITIES)
+
+        val reply = command.replyTo(locationMessage(3.8925, 11.5114))
+
+        assertEquals(TelegramOnboardingMapping.toReply(saved), reply)
+        verify(tenantSession).reopen()
+        verify(positionService).onPin(AGENT_ID, 3.8925, 11.5114, TELEGRAM_CAPABILITIES)
+        verifyNoInteractions(conversation)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - a location message in a group or unlinked chat is ignored and stores nothing`() {
+        assertNull(command.replyTo(locationMessage(3.8925, 11.5114, type = "group")))
+
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        assertNull(command.replyTo(locationMessage(3.8925, 11.5114)))
+
+        verifyNoInteractions(positionService, conversation, tenantSession, client)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC12 - a location failure replies unavailable and logs no coordinates or chat id`() {
+        val personal = "Marie Ngo marie.ngo@example.test"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doThrow(RuntimeException("boom 3.8925 11.5114 $CHAT_ID $personal")).whenever(positionService)
+            .onPin(AGENT_ID, 3.8925, 11.5114, TELEGRAM_CAPABILITIES)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val previousLevel = logger.level
+        logger.level = Level.DEBUG
+        logger.addAppender(appender)
+        try {
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
+                command.replyTo(locationMessage(3.8925, 11.5114)),
+            )
+        } finally {
+            logger.detachAppender(appender)
+            logger.level = previousLevel
+        }
+
+        assertNull(TenantContext.get())
+        assertTrue(appender.list.isNotEmpty())
+        appender.list.forEach { event ->
+            listOf("3.8925", "11.5114", CHAT_ID.toString(), personal, "Marie", "Ngo").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
+    }
+
+    @Test
+    fun `AC8 - annuler clears both a pending selection and an onboarding draft, and sends no message when both are empty`() {
+        val selectionCancelled = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.POSITION_CANCELLED,
+                listOf(ChatButton(OnboardingCopy.CAPTURER_POSITION, action = OnboardingActions.POSITION)),
+            ),
+        )
+        val draftCancelled = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(selectionCancelled).whenever(positionService).cancelCommand(AGENT_ID)
+        doReturn(draftCancelled).whenever(conversation).cancel(AGENT_ID)
+
+        val reply = command.replyTo(message("/annuler"))
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(
+                ChatReply(selectionCancelled.messages + draftCancelled.messages),
+            ),
+            reply,
+        )
+        verify(positionService).cancelCommand(AGENT_ID)
+        verify(conversation).cancel(AGENT_ID)
+        assertNull(TenantContext.get())
+
+        doReturn(null).whenever(positionService).cancelCommand(AGENT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+        assertEquals(TelegramReply(emptyList()), command.replyTo(message("/annuler")))
         assertNull(TenantContext.get())
     }
 }

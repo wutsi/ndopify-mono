@@ -548,7 +548,8 @@ class OnboardingSaleConversationServiceTest {
             "Mandat créé.\n" +
                 "Maison, Bonapriso · Vente\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                OnboardingCopy.POSITION_REMINDER,
             message.text,
         )
         assertEquals(
@@ -558,7 +559,7 @@ class OnboardingSaleConversationServiceTest {
             ),
             message.buttons,
         )
-        assertFalse(message.text.contains("position"))
+        assertTrue(message.text.contains(OnboardingCopy.POSITION_REMINDER))
         verify(creationService).create(verifiedAgent, tenant, 1L, "TELEGRAM")
         assertEquals(saves, saveCount)
         assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)

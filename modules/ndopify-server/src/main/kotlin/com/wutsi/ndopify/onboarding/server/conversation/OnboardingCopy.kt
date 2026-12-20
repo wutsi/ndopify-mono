@@ -8,11 +8,12 @@ import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.time.LocalDate
 
 /**
- * Every French string of the property onboarding conversation (rental and sale), in one place, built verbatim from
- * the approved prototype's slice states (entry with the configured conservation window, draft-exists, resumed,
- * draft-discarded, cancelled, expired, recap variants with *Annuler*, failed confirmation with *Annuler*; no
- * `/position` reminder and no proactive-reminder copy) plus the authored validation and unavailable messages. Dates,
- * amounts, currency and phone display go through [TenantFormatter], never a hard-coded pattern or currency.
+ * Every French string of the property onboarding conversation (rental and sale) and the later position capture, in one
+ * place, built verbatim from the approved prototype's states (entry with the configured conservation window,
+ * draft-exists, resumed, draft-discarded, cancelled, expired, recap variants with *Annuler*, failed confirmation with
+ * *Annuler*, the position chooser/pin/confirmation/cancel/expiry/unsupported states, the handoff reminder; no
+ * proactive-reminder copy) plus the authored validation and unavailable messages. Dates, amounts, currency and phone
+ * display go through [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -25,6 +26,31 @@ object OnboardingCopy {
     const val RECOMMENCER = "Recommencer"
     const val ANNULER = "Annuler"
     const val AJOUTER_UN_BIEN = "Ajouter un bien"
+
+    const val CAPTURER_POSITION = "Capturer la position d'un bien"
+    const val OUVRIR_PARTNER_CENTRAL = "Ouvrir Partner Central"
+    const val POSITION_LIST_PROMPT = "Choisissez le bien parmi tous vos biens en brouillon :"
+    const val POSITION_SOLE_TITLE = "Choisissez le bien :"
+    const val POSITION_PIN_META = "Envoyer la position du bien"
+    const val POSITION_PIN_REQUEST = "Envoyez la position du bien : pièce jointe › Position."
+    const val POSITION_REPLACE_REQUEST =
+        "Envoyez la nouvelle position du bien : elle remplacera la position enregistrée."
+    const val POSITION_OUTSIDE =
+        "La position est hors du quartier : elle est enregistrée telle quelle et signalée à la vérification."
+    const val POSITION_UNSOLICITED =
+        "Aucune position n'a été enregistrée. Sélectionnez d'abord un bien avec Capturer la position d'un bien."
+    const val POSITION_SAVE_FAILED =
+        "La position n'a pas pu être enregistrée. Renvoyez la position du bien pour réessayer."
+    const val POSITION_CANCELLED =
+        "Sélection annulée. Aucune position n'a été modifiée. Envoyez /position pour recommencer."
+    const val POSITION_EXPIRED =
+        "La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez /position pour recommencer."
+    const val POSITION_EMPTY =
+        "Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans Partner Central."
+    const val POSITION_UNSUPPORTED =
+        "La capture de position n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central."
+    const val POSITION_REMINDER =
+        "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central."
 
     const val TRANSACTION_META = "Étape 1 sur 8 · Transaction"
     const val TRANSACTION_PROMPT = "Location ou vente ?"
@@ -171,6 +197,27 @@ object OnboardingCopy {
     /** The availability confirmation line shown with the first owner question (`Disponible à partir du … .`). */
     fun availabilityConfirmation(date: LocalDate, formatter: TenantFormatter): String =
         "Disponible à partir du ${formatter.date(date)}."
+
+    /** The written position status shown on chooser labels and confirmation lines. */
+    fun positionStatus(hasPosition: Boolean): String =
+        if (hasPosition) "position enregistrée" else "position non enregistrée"
+
+    /** The chooser message when the agent has several draft listings. */
+    fun positionChooserMessage(): String = "$CAPTURER_POSITION\n\n$POSITION_LIST_PROMPT"
+
+    /** The sole-draft chooser message naming the listing and its position status. */
+    fun positionSoleMessage(identity: String, hasPosition: Boolean): String =
+        "$CAPTURER_POSITION\n\n$POSITION_SOLE_TITLE\n\nUn seul bien en brouillon — $identity (${positionStatus(hasPosition)})."
+
+    /** The pin request (or replacement warning) for the chosen [identity] and its position status. */
+    fun positionPinRequest(identity: String, hasPosition: Boolean): String =
+        "$POSITION_PIN_META\n\n$identity (${positionStatus(hasPosition)}).\n\n" +
+            if (hasPosition) POSITION_REPLACE_REQUEST else POSITION_PIN_REQUEST
+
+    /** The confirmation after a successful capture, optionally adding the outside-neighbourhood notice. */
+    fun positionSavedConfirmation(identity: String, replaced: Boolean, outside: Boolean): String =
+        (if (replaced) "Position du bien remplacée pour $identity." else "Position du bien enregistrée pour $identity.") +
+            if (outside) "\n\n$POSITION_OUTSIDE" else ""
 
     // --- Access and entry ---
 
@@ -598,8 +645,8 @@ object OnboardingCopy {
     )
 
     /**
-     * The handoff after a confirmed creation: the created line, `{type}, {neighbourhood} · {Location|Vente}` and the
-     * active/owner/draft line without the deferred position reminder. *Voir le mandat* opens
+     * The handoff after a confirmed creation: the created line, `{type}, {neighbourhood} · {Location|Vente}`, the
+     * active/owner/draft line and the later-capture reminder. *Voir le mandat* opens
      * `{partnerCentralUrl}/mandates/{mandateId}` only when a URL is configured; *Ajouter un autre bien* starts over.
      */
     fun handoff(
@@ -621,6 +668,7 @@ object OnboardingCopy {
                     "${OnboardingRules.typeLabel(type)}, $neighbourhoodName · ${transactionLabel(listingType)}",
                     "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
                         "jusqu'à sa soumission pour vérification.",
+                    POSITION_REMINDER,
                 ).joinToString("\n"),
                 buttons = buttons,
             ),

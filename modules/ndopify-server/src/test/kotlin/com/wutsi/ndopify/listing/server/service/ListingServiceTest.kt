@@ -44,6 +44,7 @@ import com.wutsi.ndopify.refdata.server.service.LocationService
 import org.mockito.Mockito.verifyNoInteractions
 import java.time.Clock
 import java.time.LocalDate
+import java.util.Date
 import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -553,6 +554,89 @@ class ListingServiceTest {
         verify(dao).save(captor.capture())
         assertEquals(3, captor.firstValue.rooms)
         assertNull(captor.firstValue.bathrooms)
+    }
+
+    private val positionListing = ListingEntity(
+        id = 101L,
+        tenantId = 1L,
+        version = 3L,
+        status = ListingStatus.DRAFT,
+        agent = agent,
+        cityId = 10L,
+        neighborhoodId = 100L,
+        propertyType = PropertyType.APARTMENT,
+        price = 150_000L,
+        currencyCode = "XAF",
+        pricePeriodicityType = PeriodicityType.MONTHLY,
+        title = "Bastos apartment",
+        createdAt = Date(1_000L),
+        modifiedAt = Date(2_000L),
+    )
+
+    @Test
+    fun `AC5 - updatePositionForAgent saves latitude and longitude on the agent's own DRAFT listing and leaves other fields untouched`() {
+        val now = 1_800_000_000_000L
+        doReturn(Optional.of(positionListing)).whenever(dao).findById(101L)
+        doReturn(now).whenever(clock).millis()
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        val updated = service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114)
+
+        val expected = positionListing.copy(
+            latitude = 3.8925,
+            longitude = 11.5114,
+            modifiedAt = Date(now),
+        )
+        assertEquals(expected, updated)
+        verify(dao).save(expected)
+        verifyNoInteractions(publishedNotifier, sentBackNotifier, sectionService, accessService, locationService, ownershipVerdictService)
+    }
+
+    @Test
+    fun `AC5 - updatePositionForAgent refuses another agent's, another tenant's or non-draft listing without saving`() {
+        doReturn(Optional.of(positionListing.copy(agent = AgentEntity(id = 30L)))).whenever(dao).findById(101L)
+        assertNull(service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114))
+
+        doReturn(Optional.empty<ListingEntity>()).whenever(dao).findById(101L)
+        assertNull(service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114))
+
+        doReturn(Optional.of(positionListing.copy(status = ListingStatus.PUBLISHED))).whenever(dao).findById(101L)
+        assertNull(service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114))
+
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC5 - updatePositionForAgent refuses out-of-range coordinates`() {
+        for ((latitude, longitude) in listOf(
+            90.1 to 11.5,
+            -90.1 to 11.5,
+            3.9 to 180.1,
+            3.9 to -180.1,
+        )) {
+            assertFailsWith<IllegalArgumentException> {
+                service.updatePositionForAgent(101L, 20L, latitude, longitude)
+            }
+        }
+        verify(dao, never()).findById(101L)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC5 - updatePositionForAgent replaces existing coordinates on a positioned draft`() {
+        val now = 1_800_000_000_000L
+        val positioned = positionListing.copy(latitude = 3.80, longitude = 11.40)
+        doReturn(Optional.of(positioned)).whenever(dao).findById(101L)
+        doReturn(now).whenever(clock).millis()
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        val updated = service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114)
+
+        assertEquals(3.8925, updated?.latitude)
+        assertEquals(11.5114, updated?.longitude)
+        assertEquals(ListingStatus.DRAFT, updated?.status)
+        assertEquals(Date(now), updated?.modifiedAt)
+        verify(dao).save(positioned.copy(latitude = 3.8925, longitude = 11.5114, modifiedAt = Date(now)))
     }
 
     private fun sections(): List<ListingSectionSummary> = listOf(

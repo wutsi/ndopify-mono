@@ -49,7 +49,8 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
             "Mandat créé.\n" +
                 "Appartement, Bastos · Location\n" +
                 "Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon " +
-                "jusqu'à sa soumission pour vérification.",
+                "jusqu'à sa soumission pour vérification.\n" +
+                "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central.",
             handoff.single().text,
         )
         assertEquals(
@@ -59,7 +60,7 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
             ),
             handoff.single().buttons,
         )
-        assertFalse(handoff.single().text.contains("/position"))
+        assertTrue(handoff.single().text.contains("Quand vous serez sur place, envoyez /position"))
 
         val mandateWithNeighborhoods = assertNotNull(mandateDao.findWithNeighborhoodsById(mandateId))
         assertEquals(MandateStatus.APPROVED, mandate.status)

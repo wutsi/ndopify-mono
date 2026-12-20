@@ -19,7 +19,10 @@ import kotlin.test.assertTrue
 class TelegramPollingTransportTest {
     private val client = mock<TelegramClient>()
     private val handler = TelegramUpdateHandler(client, emptyList())
-    private val menuCommands = listOf(TelegramBotCommand("ajouter", "Ajouter un bien"))
+    private val menuCommands = listOf(
+        TelegramBotCommand("ajouter", "Ajouter un bien"),
+        TelegramBotCommand("position", "Capturer la position d'un bien"),
+    )
 
     @Test
     fun `pollOnce handles every update and advances the offset`() {
