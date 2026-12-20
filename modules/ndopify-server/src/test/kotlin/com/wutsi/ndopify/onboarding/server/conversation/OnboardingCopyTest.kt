@@ -1033,7 +1033,7 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC10 - no position reminder or proactive-reminder copy appears in deferred copy`() {
+    fun `AC10 - no proactive-reminder copy appears in the bot copy`() {
         val all = allCopy()
         val deferred = listOf("rappel", "relance")
         for (text in all) {
