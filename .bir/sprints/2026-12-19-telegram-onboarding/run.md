@@ -10,6 +10,7 @@ Lanes: 1 of 4 — merges: 1 at a time
 | 759 | - | server, npc, web: move the customer e-mail confirmation page from Partner Central to ndopify-web | - | server, web, partner-central | no blocker, priority unset |
 | 783 | - | server: enter key facts as structured questions in chat onboarding | #748 | dto, web-core, server, cli, partner-central, esignature, web | no blocker, priority unset |
 | 786 | - | server: ask the property category before the type in chat onboarding | #748 | server | no blocker, priority unset |
+| 793 | - | server: make the owner's WhatsApp country code optional in chat onboarding | #748 | server | no open blocker, priority unset |
 
 ## Merge queue
 
