@@ -29,7 +29,7 @@ Package `com.wutsi.ndopify.npc`:
 - `config/` — `SecurityConfiguration` (which paths are public), REST clients, `Clock`, `ParallelConfiguration`, and
   `WebCoreConfiguration`: the web-core beans (`TenantContext` on `TenantPortal.PARTNER_CENTRAL`, `AccessTokenService`
   on the `__npc_access_token` session cookie, `JwtDecoder` accepting only `ApplicationCode.PARTNER_CENTRAL`) and
-  `@Import(NdTenantClient, NdTokenClient)`. `AccessTokenRenewalFilter` is built inside the security chain, after
+  `@Import(NdTenantClient, NdTokenClient)`. `AccessTokenRenewalFilter` is built inside the security chain, before
   `JwtAuthenticationFilter` — never as a `@Bean`, or Spring Boot would also register it and run it twice.
 
 ### Templates and fragments
@@ -168,9 +168,8 @@ read; every `Model` write stays on the request thread; each section still degrad
 
 ### Prototype
 
-`docs/prototype/partner-central/` holds the static mockups the templates were derived from: **never serve it**. A UI story ports its
-approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or `docs/prototype/partner-central/v2/`) into the templates. Never delete
-anything in it: a page with no route stays as the record.
+No standing prototype (root *Prototypes*): a UI story ports its PRD's approved `.bir/prd/<NNN>-<slug>/prototype/` (on
+the `bir` branch) into the templates.
 
 ## Testing Patterns
 

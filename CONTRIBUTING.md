@@ -58,7 +58,7 @@ To drive the story workflow you also need the agent runtime, not only the app:
 2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
    `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
 3. Export the key the agents use:
-   - `DEEPSEEK_API_KEY` (above) for all six agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
+   - `DEEPSEEK_API_KEY` (above) for all seven agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
      needs it for its AI features.
 4. Install the design skills the `designer` agent loads, under `~/.config/opencode/skills/` (or `~/.claude/skills/`):
    [`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
@@ -70,7 +70,8 @@ The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit
 skills directories of OpenCode and Claude Code, and updated with `python3 ~/.bir/tools/bir.py update`. Nothing of it
 is copied into this repository: change it in bir. The instructions are
 `AGENTS.md`; Claude Code reads them through `CLAUDE.md`, a one-line `@AGENTS.md` import. Models are set in
-[`opencode.jsonc`](opencode.jsonc) under `agents` and in the profile's `agent_models.claude`. See
+[`opencode.jsonc`](opencode.jsonc) under `agents` for OpenCode; on Claude Code every agent runs on the session's
+model (the profile sets no `agent_models.claude`). See
 [bir's `WORKFLOW.md`](https://github.com/wutsi/bir/blob/main/kit/WORKFLOW.md) for the workflow and [docs/agentic-workflow.md](docs/agentic-workflow.md)
 for this repository's board and models.
 

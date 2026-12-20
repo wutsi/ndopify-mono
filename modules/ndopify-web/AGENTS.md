@@ -114,9 +114,8 @@ offline-page rules are Partner Central's *Assets*; what follows is only where th
 
 ## Prototype
 
-`docs/prototype/web/mvp/` is the MVP prototype, the one to build from; `docs/prototype/web/v1/` is a backup of the pre-MVP
-prototype; `docs/prototype/web/` (root) is that original prototype, updated through a UI story's analyst → designer pass:
-never serve it, and never delete or "clean up" anything in it.
+No standing prototype (root *Prototypes*): a UI story ports its PRD's `.bir/prd/<NNN>-<slug>/prototype/` (on the `bir`
+branch) into the templates.
 
 ## Testing Patterns
 

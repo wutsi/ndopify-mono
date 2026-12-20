@@ -38,10 +38,9 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
 - `.bir/` (gitignored) — bir's records, on the orphan `bir` branch only, never on `main`: PRDs and their index
   (`.bir/prd/<NNN>-<slug>/`: `README.md`, `prototype/`, `images/`, `plans/`), plans (`.bir/plans/`: a story with no PRD
   files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), specs (`.bir/specs/`), sprints and demos; only
-  `~/.bir/kit/scripts/record.py` writes it. `docs/prd/` on `main` is the frozen pre-move copy of PRD-001…005, and
-  `docs/superpowers/` holds only a pointer `README.md`; `docs/reviews/` holds the code reviews (gitignored).
+  `~/.bir/kit/scripts/record.py` writes it. `docs/reviews/` holds the code reviews (gitignored).
 - `.agents/project-profile.yaml` — this repository's values for the bir agents; `docs/agentic-workflow.md` — the
-  board, agents and review loop.
+  board, the agents and their models (the review loop is bir's `WORKFLOW.md`).
 - `MEMORY.md` — the lessons with no other home (see *Memory*).
 
 ## Build & Test Commands
@@ -127,9 +126,11 @@ built from source, so a library change ships with its consumers. Shared web code
   UI copy, never a word it lists under *Avoid*; a new domain noun is added there in the same PR.
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
-- **Prototypes**: `docs/prototype/<component>/` is the standing prototype: never serve it,
-  never delete or "clean up" anything in it. An approved prototype (`.bir/prd/<NNN>-<slug>/prototype/`) is ported
-  there. Every page works without JavaScript; scripts only enhance.
+- **Prototypes**: there is no standing prototype on `main`; the record is each PRD's
+  `.bir/prd/<NNN>-<slug>/prototype/` on the `bir` branch, ported into the templates (what ships). Never recreate
+  `docs/prototype/<component>/` for a web app; for a UI story with no PRD, the analyst asks the user where its
+  prototype goes. `docs/prototype/server/` (Telegram onboarding) is the one left: never serve it. Every page works
+  without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
 - **Memory**: `MEMORY.md` holds lessons that recur, are true of this repository for every agent, and have no other
@@ -161,7 +162,7 @@ its patterns.
 ### Engineering principles
 
 bir's rule sets (`~/.bir/kit/references/engineering/`) are what the agents enforce: the `analyst` commits a plan to
-them, the `developer` and `reviewer` cite them in code and review, and the `designer` and `product-manager` read the
+them, the `developer` and `reviewer` cite them in code and review, and the `designer` and `product` read the
 web and privacy sets. They name no repository, module or framework, and each is listed by ID in the profile's
 `references.rules` — unlisted, it is read by nobody: `coding`, `security`, `tenancy`, `api-and-data`, `web`,
 `operations`, `privacy`.

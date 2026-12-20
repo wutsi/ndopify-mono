@@ -72,9 +72,8 @@ rounded:
     none: "0"
     full: "30px"
 assets:
-    logo-light: docs/prototype/partner-central/assets/images/logo.png
-    logo-dark: docs/prototype/partner-central/assets/images/logo-dark.png
-    icon-light: docs/prototype/partner-central/assets/images/icon.png
+    logo-light: modules/ndopify-partner-central/src/main/resources/public/assets/images/logo.png
+    icon-light: modules/ndopify-partner-central/src/main/resources/public/assets/images/icon.png
 components:
     button-primary:
         backgroundColor: "{colors.primary}"
@@ -157,13 +156,12 @@ calls to action, soft pill-shaped buttons, and a serif/sans pairing (Lora headin
 feels approachable but credible. Favor generous whitespace and one clear primary action per screen over dense,
 busy layouts.
 
-Logo and icon assets checked into this repo, under `docs/prototype/partner-central/assets/images/`:
+Logo and icon assets checked into this repo, under
+`modules/ndopify-partner-central/src/main/resources/public/assets/images/` (light variants only: no dark-variant file
+is checked in, so a dark surface needs one exported from the source doc first):
 
 - `logo.png` — full wordmark, dark/black-on-transparent, for use on light surfaces (Background/Default,
   Background/Secondary). Matches the source doc's "Logo (Light variant)" Canva design.
-- `logo-dark.png` — full wordmark, light/white-on-transparent, for use on dark surfaces (the primary blue or other
-  dark backgrounds). Renders as just the blue-and-black mark with no visible text when previewed on a white
-  background — that's expected, the wordmark is white. Matches the source doc's "Logo (Dark variant)" Canva design.
 - `icon.png` — mark only (no wordmark), dark/black-on-transparent, for use on light surfaces. Matches the source
   doc's "Icon (Light variant)".
 
