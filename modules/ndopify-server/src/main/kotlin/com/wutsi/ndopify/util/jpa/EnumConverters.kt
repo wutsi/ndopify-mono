@@ -178,6 +178,11 @@ class OfferSignatureDecisionConverter :
 class OnboardingStepConverter :
     EnumConverter<OnboardingStep>(OnboardingStep::class.java, OnboardingStep.UNKNOWN)
 
+// The onboarding draft's category is optional: null until chosen (and for migrated rows without a type)
+@Converter
+class OptionalPropertyCategoryConverter :
+    EnumConverter<PropertyCategory>(PropertyCategory::class.java, null)
+
 // party
 @Converter(autoApply = true)
 class IdentificationStatusConverter :

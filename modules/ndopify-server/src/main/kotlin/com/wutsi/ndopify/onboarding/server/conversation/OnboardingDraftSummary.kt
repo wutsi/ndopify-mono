@@ -13,7 +13,7 @@ object OnboardingDraftSummary {
     /** The one-based progress step shown as `(étape N sur 8)`. */
     fun stepNumber(step: OnboardingStep): Int = when (step) {
         OnboardingStep.TRANSACTION -> 1
-        OnboardingStep.PROPERTY_TYPE, OnboardingStep.PROPERTY_TYPE_MORE -> 2
+        OnboardingStep.PROPERTY_CATEGORY, OnboardingStep.PROPERTY_TYPE -> 2
         OnboardingStep.CITY, OnboardingStep.CITY_LIST,
         OnboardingStep.NEIGHBOURHOOD_SECTOR, OnboardingStep.NEIGHBOURHOOD_LIST,
         -> 3

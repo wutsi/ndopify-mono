@@ -6,8 +6,8 @@ package com.wutsi.ndopify.onboarding.server.domain
  */
 enum class OnboardingStep {
     UNKNOWN,
+    PROPERTY_CATEGORY,
     PROPERTY_TYPE,
-    PROPERTY_TYPE_MORE,
     TRANSACTION,
     CITY,
     CITY_LIST,

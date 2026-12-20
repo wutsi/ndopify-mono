@@ -31,7 +31,7 @@ class OnboardingDraftSummaryTest {
             OnboardingDraftSummary.describe(draft(), "Yaoundé", "Bastos"),
         )
         assertEquals(
-            "Vente · Maison · Douala — Bonapriso",
+            "Vente · Villa, maison · Douala — Bonapriso",
             OnboardingDraftSummary.describe(
                 draft(
                     listingType = ListingType.SALE,
@@ -56,7 +56,7 @@ class OnboardingDraftSummaryTest {
             OnboardingDraftSummary.describe(draft(cityId = null, neighborhoodId = null), null, null),
         )
         assertEquals(
-            "Vente · Maison",
+            "Vente · Villa, maison",
             OnboardingDraftSummary.describe(
                 draft(listingType = ListingType.SALE, propertyType = PropertyType.HOUSE, cityId = null, neighborhoodId = null),
                 null,
@@ -123,8 +123,8 @@ class OnboardingDraftSummaryTest {
         val expected = mapOf(
             OnboardingStep.UNKNOWN to 1,
             OnboardingStep.TRANSACTION to 1,
+            OnboardingStep.PROPERTY_CATEGORY to 2,
             OnboardingStep.PROPERTY_TYPE to 2,
-            OnboardingStep.PROPERTY_TYPE_MORE to 2,
             OnboardingStep.CITY to 3,
             OnboardingStep.CITY_LIST to 3,
             OnboardingStep.NEIGHBOURHOOD_SECTOR to 3,
