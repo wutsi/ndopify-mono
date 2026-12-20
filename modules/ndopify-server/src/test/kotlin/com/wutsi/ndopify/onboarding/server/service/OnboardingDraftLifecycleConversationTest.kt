@@ -10,6 +10,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
@@ -315,7 +316,7 @@ class OnboardingDraftLifecycleConversationTest {
             draftFixture(OnboardingStep.TRANSACTION, ListingType.RENTAL) to
                 "Étape 1 sur 8 · Transaction\nReprenons : Location · Appartement · Yaoundé — Bastos.\nLocation ou vente ?",
             draftFixture(OnboardingStep.SALE_PRICE, ListingType.SALE) to
-                "Étape 5 sur 8 · Prix de vente\nReprenons : Vente · Maison · Douala — Bonapriso.\n" +
+                "Étape 5 sur 8 · Prix de vente\nReprenons : Vente · Villa, maison · Douala — Bonapriso.\n" +
                 "Quel est le prix de vente ? Ex. : 45M FCFA",
         )
         for ((original, expectedText) in cases) {
@@ -387,6 +388,7 @@ class OnboardingDraftLifecycleConversationTest {
         assertEquals(ListingType.RENTAL, fresh.listingType)
         assertFalse(fresh.editing)
         assertFalse(fresh.changingTransaction)
+        assertNull(fresh.propertyCategory)
         assertNull(fresh.propertyType)
         assertNull(fresh.cityId)
         assertNull(fresh.neighborhoodId)
@@ -402,7 +404,7 @@ class OnboardingDraftLifecycleConversationTest {
     fun `AC3 - cancel discards the active draft, summarizes it and creates nothing`() {
         for ((draft, expectedSummary) in listOf(
             draftFixture(OnboardingStep.RECAP, ListingType.RENTAL) to "Location · Appartement · Yaoundé — Bastos",
-            draftFixture(OnboardingStep.RECAP, ListingType.SALE) to "Vente · Maison · Douala — Bonapriso",
+            draftFixture(OnboardingStep.RECAP, ListingType.SALE) to "Vente · Villa, maison · Douala — Bonapriso",
         )) {
             store(draft)
             val photos = listOf(photo(draft.id!!, "onboarding/drafts/${draft.id}/one.jpg"))
@@ -433,7 +435,7 @@ class OnboardingDraftLifecycleConversationTest {
         store(partial)
         val partialReply = service.onAction(AGENT_ID, OnboardingActions.CANCEL)!!
         assertEquals(
-            "Brouillon supprimé : Vente · Maison. Aucun mandat n'a été créé.\n\n" +
+            "Brouillon supprimé : Vente · Villa, maison. Aucun mandat n'a été créé.\n\n" +
                 "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
             partialReply.messages.single().text,
         )
@@ -739,6 +741,7 @@ class OnboardingDraftLifecycleConversationTest {
             agentId = AGENT_ID,
             step = step,
             listingType = listingType,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
             propertyType = if (sale) PropertyType.HOUSE else PropertyType.APARTMENT,
             cityId = if (sale) DOUALA_ID else YAOUNDE_ID,
             neighborhoodId = if (sale) BONAPRISO_ID else BASTOS_ID,
