@@ -45,7 +45,7 @@ class DemoListingsTest {
             assertTrue(listing.cityId in locations, "${listing.id}")
             assertTrue(listing.neighborhoodId in locations, "${listing.id}")
             listings.images(listing.id).forEach { image ->
-                assertTrue(image.url.startsWith("http://127.0.0.1:8090/demo/images/"), image.url)
+                assertTrue(image.url.startsWith("http://localhost:8090/demo/images/"), image.url)
                 assertTrue(image.url.substringAfterLast('/') in DemoListings.IMAGE_FILES, image.url)
                 assertTrue(image.variants.all { it.url == image.url }, image.url)
                 assertEquals(image.url, image.socialUrl)

@@ -86,7 +86,12 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
 
         /** The mock's own port (`server.port` in `application.yml`): the photo URLs never come from a request header. */
         const val PORT = 8090
-        const val IMAGE_BASE_URL = "http://127.0.0.1:$PORT/demo/images/"
+
+        /**
+         * The photos' base URL, loaded by the browser: `localhost`, the host of the sign-in links and of the bir
+         * presenter's `demo.origins`, whose allowlist tells `127.0.0.1` apart from `localhost` and blocks it.
+         */
+        const val IMAGE_BASE_URL = "http://localhost:$PORT/demo/images/"
 
         /** The committed pictures under `static/demo/images/`: generated illustrations, no real property or person. */
         val IMAGE_FILES = (1..6).map { "logement-$it.jpg" }
