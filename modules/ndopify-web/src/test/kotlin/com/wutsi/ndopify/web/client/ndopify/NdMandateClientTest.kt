@@ -3,8 +3,11 @@ package com.wutsi.ndopify.web.client.ndopify
 import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateConfirmationResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateConfirmation
+import com.wutsi.ndopify.mandate.dto.MandateConfirmationState
 import com.wutsi.ndopify.mandate.dto.MandateType
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.http.HttpMethod
@@ -120,5 +123,54 @@ class NdMandateClientTest {
         server.expect(requestTo("http://localhost:8080/v1/mandates")).andRespond(withStatus(HttpStatus.CONFLICT))
 
         assertFailsWith<HttpClientErrorException.Conflict> { client.create(CreateMandateRequest()) }
+    }
+
+    @Test
+    fun `confirmation reads the link state without consuming it`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/confirmation?token=t"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    JsonMapper.builder().build().writeValueAsString(
+                        GetMandateConfirmationResponse(
+                            MandateConfirmation(
+                                mandateId = 42,
+                                state = MandateConfirmationState.READY,
+                                maskedEmail = "ra•••@gmail.com",
+                                ttlHours = 72,
+                            ),
+                        ),
+                    ),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val confirmation = client.confirmation("t")
+
+        assertEquals(42L, confirmation.mandateId)
+        assertEquals(MandateConfirmationState.READY, confirmation.state)
+        assertEquals("ra•••@gmail.com", confirmation.maskedEmail)
+        assertEquals(72, confirmation.ttlHours)
+        server.verify()
+    }
+
+    @Test
+    fun `confirm posts the token as JSON and expects 204`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/confirmation"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(content().json("""{"token":"t"}"""))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT))
+
+        client.confirm("t")
+        server.verify()
+    }
+
+    @Test
+    fun `confirm - conflict`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/confirmation"))
+            .andRespond(withStatus(HttpStatus.CONFLICT))
+
+        assertFailsWith<HttpClientErrorException.Conflict> { client.confirm("t") }
     }
 }
