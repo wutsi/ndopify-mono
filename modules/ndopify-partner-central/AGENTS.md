@@ -168,8 +168,8 @@ read; every `Model` write stays on the request thread; each section still degrad
 
 ### Prototype
 
-No standing prototype (root *Prototypes*): a UI story ports its PRD's approved `.bir/prd/<NNN>-<slug>/prototype/` (on
-the `bir` branch) into the templates.
+Baseline: `docs/prototype/partner-central/` (root *Prototypes*), never served. A UI story ports its PRD's approved
+`.bir/prd/<NNN>-<slug>/prototype/` (on the `bir` branch) into the templates and folds it back into the baseline.
 
 ## Testing Patterns
 

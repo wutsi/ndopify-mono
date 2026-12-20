@@ -114,8 +114,8 @@ offline-page rules are Partner Central's *Assets*; what follows is only where th
 
 ## Prototype
 
-No standing prototype (root *Prototypes*): a UI story ports its PRD's `.bir/prd/<NNN>-<slug>/prototype/` (on the `bir`
-branch) into the templates.
+Baseline: `docs/prototype/web/` (root *Prototypes*), never served. A UI story ports its PRD's
+`.bir/prd/<NNN>-<slug>/prototype/` (on the `bir` branch) into the templates and folds it back into the baseline.
 
 ## Testing Patterns
 

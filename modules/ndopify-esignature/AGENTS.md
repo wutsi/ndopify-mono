@@ -81,5 +81,5 @@ A change to what the sign, offer or verify pages may show needs a template test 
 - One template per page, rendering only the current step, one `<form method="post">` per action so every step posts
   without JavaScript (a resend button with `form="resend-form"`, since forms cannot nest). Dates and amounts are already
   formatted by `TenantFormatter`: print them as-is. `esignature.js` only enhances and keeps no state.
-- No standing prototype (root *Prototypes*): a UI story ports its PRD's `.bir/prd/<NNN>-<slug>/prototype/` into
-  `templates/`, the only served pages.
+- Prototype baseline: `docs/prototype/esignature/` (root *Prototypes*), never served; a UI story ports its PRD's
+  `.bir/prd/<NNN>-<slug>/prototype/` into `templates/`, the only served pages, and folds it back into the baseline.

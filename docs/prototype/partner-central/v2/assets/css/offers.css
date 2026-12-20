@@ -1,0 +1,447 @@
+/*
+ * Offers between agents (#486, #487, #489): the match's one-line offer on the search mandate page, the mandate's
+ * "Offres" section (search roll-up and received offers), the offer page and its form, and the closed mandate's offer
+ * line.
+ *
+ * Tokens only: partner-central.css declares them (Tier 1 mirrors DESIGN.md, Tier 2 names the roles). No hex, no
+ * one-off size. The state panels reuse .mandate-panel and .alert; the sheet reuses .review; the lists are plain
+ * lists with a separator, never boxed cards inside a card.
+ */
+
+/* ---------- Header of the offer page and of its form ---------- */
+
+.offer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.offer-head .status-tag {
+    margin: 0;
+}
+
+.offer-meta {
+    font-size: var(--step-hint);
+}
+
+.offer-meta a {
+    color: inherit;
+}
+
+/* The form's three actions ("Annuler", "Enregistrer le brouillon", "Envoyer à mon client") keep their labels whole:
+   this page reads wider than a wizard's column, and a viewport too narrow for one row wraps the forward action to its
+   own line, still last and right. */
+[data-page="offer-new"] .column {
+    --column: 40rem;
+}
+
+[data-page="offer-new"] .form__actions {
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+[data-page="offer-new"] .form__actions .btn {
+    white-space: nowrap;
+}
+
+/* The dates of the offer's life: one row per step, the label and its date. */
+.offer-dates {
+    margin-top: var(--space-3);
+}
+
+.offer-dates .review__term {
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+.offer-state__body > * + * {
+    margin-top: var(--space-2);
+}
+
+/* The state's children, whether the panel is the plain one or an .alert (whose own children are icon + content). */
+.offer-state__content > * + * {
+    margin-top: var(--space-3);
+}
+
+.offer-state__icons {
+    display: flex;
+    flex: none;
+}
+
+/* Once the state panel becomes an .alert, the shared `.alert > div { flex: 1 }` would also stretch the icon block;
+   its box stays its content's size, like the icon itself. */
+.alert > .offer-state__icons {
+    flex: none;
+}
+
+.offer-state__icons[hidden] {
+    display: none;
+}
+
+.offer-state__icons .icon {
+    flex: none;
+}
+
+.offer-state__content > .offer-dates {
+    margin-top: var(--space-4);
+}
+
+/* The form's groups: one column of fields, each its own row. */
+.offer-terms {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* The fieldset's own margin 0 must not erase the form's rhythm between two groups. */
+.form > * + .offer-terms {
+    margin-top: var(--space-4);
+}
+
+.offer-terms > * {
+    margin: 0;
+}
+
+.offer-terms > legend {
+    margin-bottom: var(--space-3);
+}
+
+/* A field's help line (production's .field__hint), one size down; this page's only one. */
+[data-page="offer-new"] .field__hint,
+[data-page="offer-show"] .field__hint,
+[data-page="offer-received"] .field__hint {
+    font-size: var(--step-hint);
+}
+
+/* #591: the asking figure and the signed delta on one row (rent/price fields): ask left, delta right. */
+.field__reference {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    max-width: none;
+}
+
+.field__delta {
+    margin-inline-start: auto;
+    font-size: var(--step-hint);
+    line-height: 1.5;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.field__delta--below {
+    color: var(--color-error-fg);
+}
+
+.field__delta--above {
+    color: var(--color-success-fg);
+}
+
+/* #591 / page-level exception: the offer form's fieldset legends (Conditions, Documents) read as sub-block titles,
+   not field labels. Scoped to the offer form, so other pages' legends are untouched; the section h2 ("Le bien")
+   uses the shared section heading scale. */
+[data-page="offer-new"] .choices__legend {
+    font-family: var(--font-heading);
+    font-size: var(--step-h4);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* The sentence B needs under "Documents annoncés": the buyer brings these papers to the owner. */
+[data-page="offer-show"] [data-offer-documents-note] {
+    margin-top: var(--space-1);
+}
+
+/* ---------- The terms both customers read ---------- */
+
+/* The offer sheets are shared .section blocks inside a .section-list (partner-central.css): no page margin. */
+.offer-sheet .review__value {
+    font-variant-numeric: tabular-nums;
+}
+
+/* #591: the listing's key facts and asks inside the L'annonce section — a composition of the shipped
+   .listing-facts and .review--specs, no new colour, size, radius or spacing value. */
+.offer-comparison > * + * {
+    margin-top: var(--space-3);
+}
+
+.offer-documents {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offer-documents li {
+    padding-block: var(--space-2);
+}
+
+.offer-documents li + li {
+    border-top: 1px solid var(--color-border);
+}
+
+.offer-documents__type {
+    font-weight: 600;
+}
+
+.offer-documents__title {
+    display: block;
+    font-size: var(--step-hint);
+}
+
+/* ---------- The match's offer fragment and its "Faire une offre" action (search mandate page) ---------- */
+
+/* #630: the offer shares the visit's `.match-fragment` layout (visit.css, copied from the approved PRD-001 prototype
+   with the same names and values): the linked number "Offre n° ..." and its status badge on line 1, the compact price
+   and the date on line 2, or "Aucune offre" when there is none, and the one CTA ("Faire une offre" on the search
+   side, "Ouvrir et transmettre" on the listing side) under the body below 640 px and in the right-hand column from
+   640 px. The old `.match__offer-box` / `-line` / `-none` / `-new` rules are gone. */
+.match__offer {
+    margin-top: var(--space-2);
+}
+
+/* ---------- The mandate's "Offres" section (search roll-up and listing receipts) ---------- */
+
+/* #535: the Offres intro takes the Documents intro's hint size. */
+.offers__intro {
+    font-size: var(--step-hint);
+}
+
+.offer-list {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offer-list > li + li {
+    margin-top: var(--space-2);
+}
+
+/* #535: a bordered card like the document row, the first row included. Applies to .offer-row itself only: the match
+   cards use the .offer-row__* children, never .offer-row. */
+.offer-row {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+@media (max-width: 359px) {
+    .offer-row {
+        padding: var(--space-3);
+    }
+}
+
+.offer-row__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.offer-row__title {
+    min-width: 0;
+    font: 600 var(--step-body) / 1.3 var(--font-body);
+}
+
+/* The date of the offer's last step, then its context (property for a search, buyer for a listing). */
+.offer-row__facts {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+.offer-row__context {
+    font-size: var(--step-hint);
+}
+
+.offer-row__answer {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+/* ---------- The form's announced documents ---------- */
+
+.offer-document {
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.offer-document + .offer-document {
+    margin-top: var(--space-3);
+}
+
+.offer-document__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.offer-document__rank {
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+.offer-document__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.offer-documents__cap {
+    margin-top: var(--space-3);
+    font-size: var(--step-hint);
+}
+
+/* ---------- The withdrawal, the deletion and the relayed refusal ---------- */
+
+/* The destructive actions of the page, apart from the state's own action (never adjacent to it). */
+.offer-ending {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+
+.offer-ending__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.offer-ending__form {
+    margin-top: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.offer-ending__form > * + * {
+    margin-top: var(--space-3);
+}
+
+/* The status panel stands apart from the property line (#527); the hidden flash and error alerts may sit between. */
+.offer-meta ~ .offer-state {
+    margin-top: var(--space-4);
+}
+
+/* #516: B's received page reuses the offer page's panels and sheet; only its relay form sits in the panel's place. */
+[data-page="offer-received"] .offer-ending {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+[data-page="offer-received"] .offer-ending__form {
+    margin-top: 0;
+}
+
+/* The danger zone (#527; DESIGN.md, Danger zone (placement)): home.css's .mandate-close, the last .section of the
+   page's .section-list. */
+
+/* A prototype control, as the mandate page's "Simuler la signature": quiet, labelled as the prototype's. */
+.offer-prototype {
+    margin-top: var(--space-3);
+    font-size: var(--step-hint);
+}
+
+.offer-prototype__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+/* ---------- The closed mandate's offer line (#489) ---------- */
+
+.mandate-offer-line {
+    margin: 0;
+}
+
+.mandate-offer-line__dates {
+    display: block;
+    font-size: var(--step-hint);
+}
+
+/* ---------- #515: the buyer's signature and the send's confirmation ---------- */
+
+.signature-list .review__item {
+    padding-block: var(--space-2);
+}
+
+/* A signature's proof: the QR code beside the signer, the date and time and the hash — the shipped contract signature
+   block (96 px QR, then the lines), laid out with tokens only. The QR wraps above the lines when the row is too
+   narrow. Ported from PRD-001's approved app.css. */
+.signature-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.signature-qr__code {
+    flex: none;
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+}
+
+.signature-qr__lines {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.signature-qr__lines > * + * {
+    margin-top: var(--space-1);
+}
+
+/* A 64-character SHA-256: monospace, compared character by character, wrapped anywhere on a phone. */
+.hash {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375em;
+    overflow-wrap: anywhere;
+}
+
+/* #543: the Signature section. The wrapper is the shipped .section inside its page's .section-list; each signer is
+   the shipped .card box around the shipped .signature-qr block. The block is
+   deliberately denser than the card default: DESIGN.md's Cards allows a card that declares its own smaller inset,
+   and the signature record is short. */
+.signature.card {
+    padding: var(--space-3);
+}
+
+.signature + .signature {
+    margin-top: var(--space-3);
+}
+
+.signature > * + * {
+    margin-top: var(--space-3);
+}
+
+.signature__title {
+    font-size: var(--step-h4);
+}
+
+.signature__name {
+    font-weight: 600;
+}
+
+/* The details sit at the hint step; the shipped .hash keeps its monospace face and inherits this size. */
+.signature .signature-qr__lines {
+    font-size: var(--step-hint);
+}
+
+/* At 390 px (and 200 % zoom) the two columns stack: the QR above, the details below; the hash wraps in .hash. */
+@media (max-width: 639.98px) {
+    .signature .signature-qr {
+        flex-direction: column;
+    }
+
+    .signature .signature-qr__lines {
+        flex: none;
+    }
+}
