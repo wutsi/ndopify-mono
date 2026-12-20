@@ -8,12 +8,14 @@ import com.nhaarman.mockitokotlin2.any
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.slf4j.LoggerFactory
 import org.springframework.test.context.jdbc.Sql
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -116,19 +118,19 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         assertTrue(forged.isEmpty())
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
         verify(client, never()).editMessageText(any(), any(), any(), any())
-        assertEquals(tenant1Draft, draft(20L))
+        assertSameDraft(tenant1Draft, draft(20L))
         assertNoConversationCreation()
 
         val wrongStep = tap(CHAT_ID, "onb:type:VILLA")
         assertEquals(2, wrongStep.size)
         assertTrue(wrongStep[0].text.startsWith("Récapitulatif\n"))
         assertEquals("En appuyant sur Confirmer, vous attestez :\n$ATTESTATION", wrongStep[1].text)
-        assertEquals(tenant1Draft, draft(20L))
+        assertSameDraft(tenant1Draft, draft(20L))
 
         val unknown = tap(CHAT_ID, "onb:forged:action")
         assertEquals(2, unknown.size)
         assertTrue(unknown[0].text.startsWith("Récapitulatif\n"))
-        assertEquals(tenant1Draft, draft(20L))
+        assertSameDraft(tenant1Draft, draft(20L))
         assertNoConversationCreation()
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
 
@@ -138,7 +140,38 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         val wrongTenant2 = tap(OTHER_TENANT_CHAT_ID, "onb:confirm")
         assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", wrongTenant2.single().text)
         assertEquals(tenant2Draft, draft(90L, 2L))
-        assertEquals(tenant1Draft, draft(20L))
+        assertSameDraft(tenant1Draft, draft(20L))
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC6 - cancel and expiry stay tenant scoped`() {
+        sendText(CHAT_ID, "/ajouter")
+        sendText(OTHER_TENANT_CHAT_ID, "/ajouter")
+        val tenant1Draft = assertNotNull(draft(20L, 1L))
+        val tenant2Draft = assertNotNull(draft(90L, 2L))
+
+        val cancelled = tap(OTHER_TENANT_CHAT_ID, "onb:cancel")
+        assertEquals(1, cancelled.size)
+        assertEquals(
+            "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
+                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+            cancelled.single().text,
+        )
+        assertNull(draft(90L, 2L))
+        assertSameDraft(tenant1Draft, draft(20L))
+        assertEquals(1, countTableForTenant("T_ONBOARDING_DRAFT", 1L))
+        assertEquals(0, countTableForTenant("T_ONBOARDING_DRAFT", 2L))
+
+        sendText(OTHER_TENANT_CHAT_ID, "/ajouter")
+        val freshTenant2 = assertNotNull(draft(90L, 2L))
+        assertTrue(tenant2Draft.id != freshTenant2.id)
+        ageDraft(agentId = 20L, tenantId = 1L, modifiedAt = Date(FIXED_DATE.time - 48L * 3_600_000L - 60_000L))
+
+        val expired = sendText(CHAT_ID, "/ajouter")
+        assertEquals(OnboardingCopy.expired(), expired.single().text)
+        assertNull(draft(20L))
+        assertSameDraft(freshTenant2, draft(90L, 2L))
         assertNoConversationCreation()
     }
 
@@ -209,7 +242,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
                 assertTrue(other.isEmpty(), "tenant 2 has no draft so '$action' must send nothing")
                 verify(client).answerCallbackQuery("cb-1", "Action impossible.")
                 assertNull(draft(90L, 2L))
-                assertEquals(tenant1Draft, draft(20L))
+                assertSameDraft(tenant1Draft, draft(20L))
             }
             verify(client, never()).editMessageText(any(), any(), any(), any())
 
@@ -226,7 +259,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
                     "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
                     stale.single().text,
                 )
-                assertEquals(tenant1Draft, draft(20L))
+                assertSameDraft(tenant1Draft, draft(20L))
             }
             assertEquals(OnboardingStep.SALE_PRICE, assertNotNull(draft(20L)).step)
             assertEquals(ListingType.SALE, assertNotNull(draft(20L)).listingType)

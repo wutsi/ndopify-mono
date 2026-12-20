@@ -23,7 +23,8 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertTrue(sent.all { it.chatId == CHAT_ID })
         assertEquals(
             "Ajouter un bien\n" +
-                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
+                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
             sent[0].text,
         )
         assertTrue(sent[0].buttons.isEmpty())

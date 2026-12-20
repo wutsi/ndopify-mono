@@ -30,6 +30,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     private val confirmationButtons = listOf(
         TelegramButton("Confirmer", callbackData = "onb:confirm"),
         TelegramButton("Modifier", callbackData = "onb:modify"),
+        TelegramButton("Annuler", callbackData = "onb:cancel"),
     )
 
     @Test
@@ -52,7 +53,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals("Choisissez le type de bien dans la liste.", invalid[0].text)
         assertTrue(invalid[0].buttons.isEmpty())
         assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", invalid[1].text)
-        assertEquals(atType, draft(20L))
+        assertSameDraft(atType, draft(20L))
 
         val more = tap(CHAT_ID, "onb:type-more")
         assertEquals(1, more.size)
@@ -82,7 +83,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(2, invalidMore.size)
         assertEquals("Choisissez le type de bien dans la liste.", invalidMore[0].text)
         assertEquals("Étape 2 sur 8 · Type de bien\nAutres types de bien :", invalidMore[1].text)
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val back = tap(CHAT_ID, "onb:type-back")
         assertEquals("Étape 2 sur 8 · Type de bien\nQuel type de bien ?", back.single().text)
@@ -106,7 +107,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertNull(stored.neighborhoodId)
         assertEquals(FIXED_DATE, stored.modifiedAt)
 
-        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:restart")
         tap(CHAT_ID, "onb:transaction:RENTAL")
         tap(CHAT_ID, "onb:type-more")
         val room = tap(CHAT_ID, "onb:type:ROOM")
@@ -175,14 +176,14 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(1, noMatch.size)
         assertEquals("Aucune ville ne correspond. Essayez un autre nom.", noMatch.single().text)
         assertTrue(noMatch.single().buttons.isEmpty())
-        assertEquals(beforeNoMatch, draft(20L))
+        assertSameDraft(beforeNoMatch, draft(20L))
 
         val foreign = tap(CHAT_ID, "onb:city:151401")
         assertEquals(
             "Étape 3 sur 8 · Ville\nChoisissez la ville. Écrivez son nom ou choisissez dans la liste :",
             foreign.single().text,
         )
-        assertEquals(beforeNoMatch, draft(20L))
+        assertSameDraft(beforeNoMatch, draft(20L))
 
         val douala = sendText(CHAT_ID, " douala ")
         assertEquals(
@@ -241,7 +242,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val uncoveredAction = tap(CHAT_ID, "onb:neighbourhood:237010104")
         assertEquals("Étape 3 sur 8 · Quartier\nVotre secteur à Yaoundé :", uncoveredAction.single().text)
-        assertEquals(atSector, draft(20L))
+        assertSameDraft(atSector, draft(20L))
 
         val other = tap(CHAT_ID, "onb:neighbourhood-other")
         assertEquals(
@@ -298,11 +299,11 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
             ),
             search.single().buttons.map { it.callbackData },
         )
-        assertEquals(atList, draft(20L))
+        assertSameDraft(atList, draft(20L))
 
         val noMatch = sendText(CHAT_ID, "Bonapriso")
         assertEquals("Aucun quartier ne correspond. Essayez un autre nom.", noMatch.single().text)
-        assertEquals(atList, draft(20L))
+        assertSameDraft(atList, draft(20L))
 
         val wrongCity = tap(CHAT_ID, "onb:neighbourhood:237020103")
         assertEquals(
@@ -310,7 +311,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             wrongCity.single().text,
         )
-        assertEquals(atList, draft(20L))
+        assertSameDraft(atList, draft(20L))
 
         val selected = tap(CHAT_ID, "onb:neighbourhood:237010106")
         assertEquals(factsPromptText, selected.single().text)
@@ -352,7 +353,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
             ),
             search.single().buttons.map { it.callbackData },
         )
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val picked = tap(CHAT_ID, "onb:neighbourhood:237020103")
         assertEquals(factsPromptText, picked.single().text)
@@ -371,7 +372,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val unrecognised = sendText(CHAT_ID, "j'ai trois pièces peut-être")
         assertEquals(factsPromptText, unrecognised.single().text)
         assertEquals(listOf(TelegramButton("Passer", callbackData = "onb:skip")), unrecognised.single().buttons)
-        assertEquals(atFacts, draft(20L))
+        assertSameDraft(atFacts, draft(20L))
 
         val parsed = sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
         assertEquals(rentPromptText, parsed.single().text)
@@ -402,15 +403,15 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val unreadable = sendText(CHAT_ID, "150 mille")
         assertEquals(1, unreadable.size)
         assertEquals("Indiquez un loyer en chiffres, par exemple 150K FCFA.", unreadable.single().text)
-        assertEquals(atRent, draft(20L))
+        assertSameDraft(atRent, draft(20L))
 
         val foreign = sendText(CHAT_ID, "150 000 EUR")
         assertEquals("Indiquez le montant en FCFA, ou sans devise.", foreign.single().text)
-        assertEquals(atRent, draft(20L))
+        assertSameDraft(atRent, draft(20L))
 
         val belowFloor = sendText(CHAT_ID, "4 999")
         assertEquals("Indiquez un loyer d'au moins 5K FCFA par mois.", belowFloor.single().text)
-        assertEquals(atRent, draft(20L))
+        assertSameDraft(atRent, draft(20L))
 
         val accepted = listOf(
             "150 000" to 150_000L,
@@ -443,7 +444,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         for (input in listOf("25", "-1", "2,5")) {
             val reply = sendText(CHAT_ID, input)
             assertEquals("Indiquez un nombre de mois entre 0 et 24.", reply.single().text)
-            assertEquals(atDeposit, draft(20L))
+            assertSameDraft(atDeposit, draft(20L))
         }
 
         val deposit = sendText(CHAT_ID, "24")
@@ -456,7 +457,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         for (input in listOf("25", "-1", "2,5")) {
             val reply = sendText(CHAT_ID, input)
             assertEquals("Indiquez un nombre de mois entre 0 et 24.", reply.single().text)
-            assertEquals(atAdvance, draft(20L))
+            assertSameDraft(atAdvance, draft(20L))
         }
 
         val advance = sendText(CHAT_ID, "24")
@@ -469,7 +470,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         for (input in listOf("0", "13", "12,5")) {
             val reply = sendText(CHAT_ID, input)
             assertEquals("Indiquez une durée du bail entre 1 et 12 mois.", reply.single().text)
-            assertEquals(atLease, draft(20L))
+            assertSameDraft(atLease, draft(20L))
         }
 
         val lease = sendText(CHAT_ID, "12 mois")
@@ -564,15 +565,15 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val badFormat = sendText(CHAT_ID, "15 janvier")
         assertEquals("Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.", badFormat.single().text)
-        assertEquals(atDate, draft(20L))
+        assertSameDraft(atDate, draft(20L))
 
         val afterRange = sendText(CHAT_ID, "15/01/2028")
         assertEquals("Choisissez une date entre aujourd'hui et dans 12 mois.", afterRange.single().text)
-        assertEquals(atDate, draft(20L))
+        assertSameDraft(atDate, draft(20L))
 
         val yesterday = sendText(CHAT_ID, "17/12/2026")
         assertEquals("Choisissez une date entre aujourd'hui et dans 12 mois.", yesterday.single().text)
-        assertEquals(atDate, draft(20L))
+        assertSameDraft(atDate, draft(20L))
 
         val valid = sendText(CHAT_ID, "15/01/2027")
         assertEquals(
@@ -600,7 +601,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
             "Utilisez uniquement des lettres, des espaces, des tirets ou des apostrophes.",
             invalidFirstName.single().text,
         )
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val lastNamePrompt = sendText(CHAT_ID, "  Étienne  ")
         assertEquals("Étape 6 sur 8 · Propriétaire\nNom du propriétaire :", lastNamePrompt.single().text)
@@ -614,7 +615,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
             "Utilisez uniquement des lettres, des espaces, des tirets ou des apostrophes.",
             invalidLastName.single().text,
         )
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val emailPrompt = sendText(CHAT_ID, " Nkoulou ")
         assertEquals("Étape 6 sur 8 · Propriétaire\nE-mail du propriétaire :", emailPrompt.single().text)
@@ -624,7 +625,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val invalidEmail = sendText(CHAT_ID, "etienne.nkoulou@exemple")
         assertEquals("Adresse e-mail invalide. Exemple : nom@exemple.test.", invalidEmail.single().text)
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val whatsappPrompt = sendText(CHAT_ID, "  Etienne.Nkoulou@Exemple.TEST ")
         assertEquals(
@@ -641,7 +642,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
             "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42",
             invalidWhatsapp.single().text,
         )
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val photoPrompt = sendText(CHAT_ID, "6 90 00 00 42")
         assertEquals(photoPromptText, photoPrompt.single().text)
@@ -680,7 +681,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(confirmationButtons, recap[1].buttons)
         val fullCopy = recap.joinToString("\n") { it.text } +
             recap.flatMap { it.buttons }.joinToString("\n") { it.text }
-        for (absent in listOf("Annuler", "/position", "48 h", "Vente")) {
+        for (absent in listOf("/position", "Vente")) {
             assertFalse(fullCopy.contains(absent, ignoreCase = true), "recap must not contain '$absent'")
         }
         stored = assertNotNull(draft(20L))
@@ -724,8 +725,15 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertFalse(text.contains("Salles de bain :"))
         assertFalse(text.contains("Surface :"))
         assertTrue(text.contains("Photos\nPhotos : Aucune"))
-        assertFalse(text.contains("Annuler"))
         assertFalse(text.contains("/position"))
+        assertEquals(
+            listOf(
+                TelegramButton("Confirmer", callbackData = "onb:confirm"),
+                TelegramButton("Modifier", callbackData = "onb:modify"),
+                TelegramButton("Annuler", callbackData = "onb:cancel"),
+            ),
+            recap[2].buttons,
+        )
         assertNoConversationCreation()
     }
 
@@ -799,7 +807,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val invalidRent = sendText(CHAT_ID, "150 mille")
         assertEquals("Indiquez un loyer en chiffres, par exemple 150K FCFA.", invalidRent.single().text)
-        assertEquals(atRentEdit, draft(20L))
+        assertSameDraft(atRentEdit, draft(20L))
 
         val updatedRent = sendText(CHAT_ID, "165K FCFA")
         assertEquals(3, updatedRent.size)
@@ -851,7 +859,11 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     }
 
     private fun toCity() {
-        sendText(CHAT_ID, "/ajouter")
+        if (draft(20L) == null) {
+            sendText(CHAT_ID, "/ajouter")
+        } else {
+            tap(CHAT_ID, "onb:restart")
+        }
         tap(CHAT_ID, "onb:transaction:RENTAL")
         tap(CHAT_ID, "onb:type:APARTMENT")
     }

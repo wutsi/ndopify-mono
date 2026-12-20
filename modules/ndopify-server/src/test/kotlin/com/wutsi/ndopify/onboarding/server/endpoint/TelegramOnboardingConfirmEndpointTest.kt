@@ -139,7 +139,8 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
         assertEquals(2, restarted.size)
         assertEquals(
             "Ajouter un bien\n" +
-                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
+                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
             restarted[0].text,
         )
         assertTrue(restarted[0].buttons.isEmpty())
@@ -195,14 +196,14 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
         assertEquals(1, continued.size)
         assertEquals(unverifiedText, continued.single().text)
         assertEquals(unverifiedButtons, continued.single().buttons)
-        assertEquals(draftBefore, draft(20L))
+        assertSameDraft(draftBefore, draft(20L))
 
         val confirmation = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
         verify(client).answerCallbackQuery("cb-1", "")
         assertEquals(1, confirmation.size)
         assertEquals(unverifiedText, confirmation.single().text)
         assertEquals(unverifiedButtons, confirmation.single().buttons)
-        assertEquals(draftBefore, draft(20L))
+        assertSameDraft(draftBefore, draft(20L))
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertNoConversationCreation()
     }
