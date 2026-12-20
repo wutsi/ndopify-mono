@@ -126,11 +126,12 @@ built from source, so a library change ships with its consumers. Shared web code
   UI copy, never a word it lists under *Avoid*; a new domain noun is added there in the same PR.
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
-- **Prototypes**: there is no standing prototype on `main`; the record is each PRD's
-  `.bir/prd/<NNN>-<slug>/prototype/` on the `bir` branch, ported into the templates (what ships). Never recreate
-  `docs/prototype/<component>/` for a web app; for a UI story with no PRD, the analyst asks the user where its
-  prototype goes. `docs/prototype/server/` (Telegram onboarding) is the one left: never serve it. Every page works
-  without JavaScript; scripts only enhance.
+- **Prototypes**: `docs/prototype/<component>/` on `main` (`web`, `partner-central`, `esignature`, `server`) is the
+  baseline: a PRD's or story's prototype starts from a copy of its component's pages and assets, so it shows the change
+  against today's UI, never a blank page. The change is built in the PRD's `.bir/prd/<NNN>-<slug>/prototype/` on the
+  `bir` branch (a UI story with no PRD: the analyst asks the user where), then ported into the templates (what ships);
+  the PR porting it folds the approved change back into the baseline. Never delete the baseline, never serve it.
+  Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
 - **Memory**: `MEMORY.md` holds lessons that recur, are true of this repository for every agent, and have no other
