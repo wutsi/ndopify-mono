@@ -49,3 +49,5 @@
 2026-12-20T02:57:10Z event="phase.start" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" phase="revise"
 2026-12-20T02:59:04Z event="phase.end" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" outcome="gate" gate="question" approval="-" next="answer the questions"
 2026-12-20T02:59:04Z event="gate.open" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" type="question"
+2026-12-20T03:00:55Z event="gate.answer" story="753" decision="answered"
+2026-12-20T03:00:55Z event="phase.start" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" phase="revise" resume="yes"

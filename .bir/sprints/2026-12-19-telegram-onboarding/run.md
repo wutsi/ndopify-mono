@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A free; gated: #753 (analyst revise, session ses_d6e9e535dffeCZtB5n5lr6H2Js, GATE question — awaiting user answer on AC8 wording and prototype mirror; dev session ses_d6ea34704ffe771kMwac2N4oAA to resume after; keeps db lock); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
+Resume: lane A free; revising: #753 (analyst revise, session ses_d6e9e535dffeCZtB5n5lr6H2Js — user approved AC8 wording, chose to recreate mirror from bir; dev session ses_d6ea34704ffe771kMwac2N4oAA to resume after; keeps db lock); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
