@@ -38,3 +38,20 @@ data class IncomingPhoto(
     val declaredSize: Long = 0,
     val fileName: String? = null,
 )
+
+/**
+ * One turn at the optional photo step: the [reply] to send, and the [acknowledgement] when the reply is the batch
+ * acknowledgement (the count line or the cap notice with *Continuer*) that the channel updates in place for the
+ * batch. An acknowledgement reply carries exactly one message; [PhotoAcknowledgement.previousMessageId] is the id
+ * of the message already acknowledging this batch, or null for the first acknowledgement of a batch.
+ */
+data class PhotoReply(val reply: ChatReply, val acknowledgement: PhotoAcknowledgement? = null)
+
+/**
+ * How the channel delivers a photo batch acknowledgement: [previousMessageId] is the channel's opaque id of the
+ * message already acknowledging the batch, to update in place (null starts a new acknowledgement whose id the
+ * adapter records through
+ * [com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService.recordPhotoAcknowledgement]). Never
+ * logged.
+ */
+data class PhotoAcknowledgement(val previousMessageId: Long? = null)
