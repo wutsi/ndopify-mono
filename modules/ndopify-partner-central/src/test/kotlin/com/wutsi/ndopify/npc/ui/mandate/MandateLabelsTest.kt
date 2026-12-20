@@ -125,14 +125,14 @@ class MandateLabelsTest {
     }
 
     @Test
-    fun `a sale's parties are the seller and the buyer`() {
-        assertEquals("Vendeur", MandateLabels.party(MandateType.LISTING, ListingType.SALE))
+    fun `a sale's parties are the owner and the buyer`() {
+        assertEquals("Propriétaire", MandateLabels.party(MandateType.LISTING, ListingType.SALE))
         assertEquals("Acheteur", MandateLabels.party(MandateType.SEARCH, ListingType.SALE))
         assertEquals("Propriétaire", MandateLabels.party(MandateType.LISTING, ListingType.RENTAL))
         assertEquals("Locataire", MandateLabels.party(MandateType.SEARCH, ListingType.RENTAL))
 
         assertEquals(
-            "Vendeur · Terrain",
+            "Propriétaire · Terrain",
             MandateLabels.title(
                 Mandate(mandateType = MandateType.LISTING, listingType = ListingType.SALE, propertyType = PropertyType.LAND),
             ),

@@ -148,7 +148,7 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `the sale parties read Vendeur and Acheteur`() {
+    fun `the sale parties read Propriétaire and Acheteur`() {
         val view = ReceivedOfferViews.of(
             withAgent.copy(
                 listingType = com.wutsi.ndopify.listing.dto.ListingType.SALE,
@@ -163,7 +163,7 @@ class ReceivedOfferViewsTest {
             agentId = 30,
         )
 
-        assertEquals(listOf("Vendeur", "Acheteur", "Agent de l'acheteur"), view.parties.map { it.role })
+        assertEquals(listOf("Propriétaire", "Acheteur", "Agent de l'acheteur"), view.parties.map { it.role })
         assertEquals("M. Etoundi", view.parties.first().name)
     }
 

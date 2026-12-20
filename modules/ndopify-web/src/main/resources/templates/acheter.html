@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(
     |Ndopify — Confiez votre projet d'achat à un agent vérifié|,
-    |Maison, appartement ou terrain : décrivez votre projet d'achat, un agent vérifié de votre secteur le cherche pour vous, visite avec vous — sur place ou en vidéo — et vous met en relation avec le vendeur.|,
+    |Maison, appartement ou terrain : décrivez votre projet d'achat, un agent vérifié de votre secteur le cherche pour vous, visite avec vous — sur place ou en vidéo — et vous met en relation avec le propriétaire.|,
     ${#strings.isEmpty(tenant.publicPortalUrl) ? null : tenant.publicPortalUrl + '/acheter'},
     'Ndopify — Un agent vérifié pour votre achat immobilier',
     |Un agent vérifié de votre secteur cherche pour vous, vous propose des biens et organise vos visites, même depuis l'étranger.|,
@@ -55,7 +55,7 @@
             <div class="band__head band__head--prose">
                 <h2 id="aujourdhui-heading">Ce qui se passe aujourd'hui</h2>
                 <p>Des annonces sans photo, ou avec la photo d'un autre bien. Un bien affiché à un prix, puis proposé à
-                    un autre au moment de discuter. Des visites pour un logement déjà vendu, et personne pour dire ce
+                    un autre au moment de discuter. Des visites pour un bien déjà vendu, et personne pour dire ce
                     qui reste disponible.</p>
                 <p>Quand on achète depuis l'étranger, la distance ajoute un doute à chaque étape.</p>
             </div>
@@ -87,7 +87,7 @@
                     <p>Choisissez un créneau : votre agent le confirme et vous recevez un code de visite. Sur place, ou
                         en vidéo WhatsApp si vous êtes loin. Quand la vente est conclue, votre agent enregistre le prix
                         final et le mandat se ferme. L'acte, lui, se signe chez le notaire, entre vous et le
-                        vendeur.</p></li>
+                        propriétaire.</p></li>
             </ol>
             <div class="cta-row" th:if="${findPropertyUrl}">
                 <a class="btn btn-secondary" th:href="${findPropertyUrl}">Lancer ma recherche</a>
@@ -169,9 +169,9 @@
                         <td data-label="Avec Ndopify">Une visite en vidéo WhatsApp, à l'heure du créneau.</td>
                     </tr>
                     <tr>
-                        <th scope="row">Parler au vendeur</th>
+                        <th scope="row">Parler au propriétaire</th>
                         <td data-label="Aujourd'hui">Un prix annoncé, puis un autre au moment de discuter.</td>
-                        <td data-label="Avec Ndopify">Votre agent organise la discussion avec le vendeur ou son
+                        <td data-label="Avec Ndopify">Votre agent organise la discussion avec le propriétaire ou son
                             agent.</td>
                     </tr>
                     <tr>
@@ -253,9 +253,9 @@
                         <button aria-controls="faq-7" aria-expanded="false" class="faq-trigger">Comment se déroule la
                             vente ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-7"><p>Votre agent vous met en relation avec le vendeur ou son
+                    <div class="faq-panel" hidden id="faq-7"><p>Votre agent vous met en relation avec le propriétaire ou son
                         agent, et vous accompagne jusqu'à l'accord. La vente elle-même se signe chez un notaire de votre
-                        choix, entre vous et le vendeur : Ndopify ne prend pas part à l'acte. Quand la vente est
+                        choix, entre vous et le propriétaire : Ndopify ne prend pas part à l'acte. Quand la vente est
                         conclue, votre agent enregistre le prix final et le mandat se ferme.</p></div>
                 </div>
             </div>

@@ -176,7 +176,7 @@
   var ANSWERS = [
     {
       keys: ['charge', 'compteur', 'facture', 'électricité', 'electricite', 'courant'],
-      text: 'Le logement a ses propres compteurs d\'eau et d\'électricité : vous ne payez que votre consommation, ' +
+      text: 'Le bien a ses propres compteurs d\'eau et d\'électricité : vous ne payez que votre consommation, ' +
         'en plus du loyer de 175K FCFA par mois. Il y a aussi un groupe électrogène en cas de coupure.'
     },
     {
@@ -202,7 +202,7 @@
     },
     {
       keys: ['disponible', 'quand', 'emménager', 'date'],
-      text: 'Le logement est disponible à partir du 1er décembre 2026, pour un bail de 12 mois (préavis d\'un mois).'
+      text: 'Le bien est disponible à partir du 1er décembre 2026, pour un bail de 12 mois (préavis d\'un mois).'
     }
   ];
   var FALLBACK = {

@@ -9,7 +9,7 @@
   list read-only. The documents failing to load only affect this section ("unavailable"); the outcome of an add or a
   delete (MandateDocumentController's flash) shows here, the page coming back to #documents-title.
   #402: the head no longer carries a count pill; the number opens the intro — "2 documents sur 5. Identité et
-  propriété du vendeur, jamais publiés." — all types together, LISTING and SEARCH alike. At 5 the section hides
+  propriété du propriétaire, jamais publiés." — all types together, LISTING and SEARCH alike. At 5 the section hides
   *Ajouter un document* and shows "Un mandat peut avoir 5 documents au plus." in its place, and the intro drops its
   count lead; an unavailable list also drops the lead (the count isn't known); a closed or cancelled mandate keeps
   its read-only hint and no action, whatever the count.
@@ -26,7 +26,7 @@
            th:href="@{/mandates/{id}/documents/new(id=${mandateId})}" data-documents-add>Ajouter un document</a>
         <p class="documents__limit" th:if="${section.atLimit}">Un mandat peut avoir 5 documents au plus.</p>
     </div>
-    <p class="documents__intro" th:text="${section.intro}">2 documents sur 5. Identité et propriété du vendeur,
+    <p class="documents__intro" th:text="${section.intro}">2 documents sur 5. Identité et propriété du propriétaire,
         jamais publiés.</p>
 
     <div th:if="${outcomeText}" th:class="|alert alert--${outcomeStyle}|" tabindex="-1"
@@ -75,7 +75,7 @@
          data-documents-empty>
         <p th:unless="${section.writable}" data-documents-empty-state>Aucun document pour ce mandat.</p>
         <p th:if="${section.writable}" th:text="${section.emptyHint}" data-documents-empty-hint>Ajoutez la pièce
-            d'identité du vendeur.</p>
+            d'identité du propriétaire.</p>
     </div>
 </section>
 </body>

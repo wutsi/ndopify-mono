@@ -390,7 +390,7 @@ class ListingPagesTest {
             locations = listOf(douala),
         )
 
-        assertEquals("Logement à vendre à Douala", page.title)
+        assertEquals("Bien à vendre à Douala", page.title)
         assertEquals("À vendre", page.typeBadge)
     }
 

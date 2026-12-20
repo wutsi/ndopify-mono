@@ -155,7 +155,7 @@ class MatchPagesTest {
 
         assertEquals(12, page.id)
         assertEquals(AnswerState.PENDING, page.state)
-        assertEquals("Serge vous propose ce logement", page.title)
+        assertEquals("Serge vous propose ce bien", page.title)
         assertEquals("Serge", page.agentFirstName)
         assertEquals("Serge Ngono", page.agentName)
         assertEquals("SN", page.agentInitials)
@@ -268,7 +268,7 @@ class MatchPagesTest {
         val page = page(match = match.copy(status = MatchStatus.ACCEPTED), answer = "accepted", openVisit = open)
 
         assertEquals(AnswerState.ACCEPTED, page.state)
-        assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", page.flash)
+        assertEquals("C'est noté : ce bien vous intéresse, votre agent est prévenu.", page.flash)
         assertNull(page.confirmation)
     }
 
@@ -305,7 +305,7 @@ class MatchPagesTest {
         assertNull(page(match = accepted, mandate = approved).confirmation)
         assertNull(page(mandate = approved, answer = "accepted").confirmation)
         assertEquals(
-            "C'est noté : ce logement vous intéresse, votre agent est prévenu.",
+            "C'est noté : ce bien vous intéresse, votre agent est prévenu.",
             page(match = accepted, mandate = approved, answer = "accepted", openVisit = open).flash,
         )
     }
@@ -315,7 +315,7 @@ class MatchPagesTest {
         val page = page(match = match.copy(status = MatchStatus.REJECTED), answer = "rejected")
 
         assertEquals(AnswerState.REJECTED, page.state)
-        assertEquals("C'est noté : vous avez écarté ce logement, votre agent est prévenu.", page.flash)
+        assertEquals("C'est noté : vous avez refusé ce bien, votre agent est prévenu.", page.flash)
     }
 
     @Test
@@ -364,7 +364,7 @@ class MatchPagesTest {
         assertEquals(AnswerState.UNAVAILABLE, page.state)
         assertNull(page.listing)
         assertTrue(page.reasons.isEmpty())
-        assertEquals("Serge vous propose ce logement", page.title)
+        assertEquals("Serge vous propose ce bien", page.title)
     }
 
     @Test
@@ -391,7 +391,7 @@ class MatchPagesTest {
     fun `search summary - the city without neighbourhood, a room, no type`() {
         val page = page(mandate = mandate.copy(neighborhoodIds = emptyList(), rooms = "1", propertyType = null))
 
-        assertEquals("Pour votre recherche : logement 1 chambre à Douala, jusqu'à 250K\u00A0FCFA / mois.", page.searchSummary)
+        assertEquals("Pour votre recherche : bien 1 chambre à Douala, jusqu'à 250K\u00A0FCFA / mois.", page.searchSummary)
     }
 
     @Test
@@ -413,13 +413,13 @@ class MatchPagesTest {
     fun `agent without name nor WhatsApp`() {
         val page = page(agent = Agent(), answer = "accepted", match = match.copy(status = MatchStatus.ACCEPTED), openVisit = open)
 
-        assertEquals("Votre agent vous propose ce logement", page.title)
+        assertEquals("Votre agent vous propose ce bien", page.title)
         assertEquals("votre agent", page.agentFirstName)
         assertEquals("Votre agent", page.agentName)
         assertEquals("", page.agentInitials)
         assertNull(page.agentPhotoUrl)
         assertNull(page.agentWhatsappUrl)
-        assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", page.flash)
+        assertEquals("C'est noté : ce bien vous intéresse, votre agent est prévenu.", page.flash)
     }
 
     @Test
@@ -512,7 +512,7 @@ class MatchPagesTest {
             page(match = match.copy(status = MatchStatus.ACCEPTED), mandate = saleMandate, listing = saleListing, answer = "accepted", openVisit = open).flash,
         )
         assertEquals(
-            "C'est noté : vous avez écarté ce bien, votre agent est prévenu.",
+            "C'est noté : vous avez refusé ce bien, votre agent est prévenu.",
             page(match = match.copy(status = MatchStatus.REJECTED), mandate = saleMandate, listing = saleListing, answer = "rejected").flash,
         )
     }
@@ -536,7 +536,7 @@ class MatchPagesTest {
         val page = page()
 
         assertFalse(page.sale)
-        assertEquals("Serge vous propose ce logement", page.title)
+        assertEquals("Serge vous propose ce bien", page.title)
         assertEquals("Disponible le 01 déc. 2026, avant votre emménagement", page.reasons.last().text)
     }
 

@@ -113,7 +113,7 @@ class AssignmentViewsTest {
         )
 
         assertTrue(view.sale)
-        assertEquals("Vendeur", view.title)
+        assertEquals("Propriétaire", view.title)
         assertEquals("Prix", view.priceTerm)
         assertEquals("45M\u00a0FCFA", view.price)
         assertEquals("Disponibilité", view.movingTerm)

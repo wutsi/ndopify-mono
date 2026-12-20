@@ -195,7 +195,7 @@ class MatchControllerTest {
         assertEquals(MatchController.VIEW, result.modelAndView?.viewName)
         val page = page(result)
         assertEquals(AnswerState.PENDING, page.state)
-        assertEquals("Serge vous propose ce logement", page.title)
+        assertEquals("Serge vous propose ce bien", page.title)
         assertEquals("Appartement", page.listing?.title)
         assertEquals(1, page.listing?.photos?.size)
         assertNull(page.flash)
@@ -325,7 +325,7 @@ class MatchControllerTest {
 
         val result = request("/match/12")
 
-        assertEquals("Votre agent vous propose ce logement", page(result).title)
+        assertEquals("Votre agent vous propose ce bien", page(result).title)
         verify(agentClient, never()).get(any())
     }
 
@@ -348,7 +348,7 @@ class MatchControllerTest {
         val result = request("/match/12")
 
         assertEquals(MatchController.VIEW, result.modelAndView?.viewName)
-        assertEquals("Votre agent vous propose ce logement", page(result).title)
+        assertEquals("Votre agent vous propose ce bien", page(result).title)
     }
 
     @Test

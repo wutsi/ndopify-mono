@@ -536,12 +536,12 @@ class MandateViewsTest {
 
     @Test
     fun wording() {
-        val client = view(MANDATE)
-        assertEquals("le client", client.words.the)
-        assertFalse(client.owner)
+        val renter = view(MANDATE)
+        assertEquals("le locataire", renter.words.the)
+        assertFalse(renter.owner)
 
         val owner = view(MANDATE.copy(mandateType = MandateType.LISTING))
-        assertEquals("Le bailleur", owner.words.theUpper)
+        assertEquals("Le propriétaire", owner.words.theUpper)
         assertTrue(owner.owner)
         assertEquals("Propriétaire · Maison", owner.title)
     }
@@ -558,7 +558,7 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `a sale listing's page words the seller`() {
+    fun `a sale listing's page words the owner`() {
         val view = view(
             MANDATE.copy(
                 mandateType = MandateType.LISTING,
@@ -568,8 +568,8 @@ class MandateViewsTest {
         )
 
         assertTrue(view.sale)
-        assertEquals("Vendeur · Maison", view.title)
-        assertEquals("Vendeur", view.words.role)
+        assertEquals("Propriétaire · Maison", view.title)
+        assertEquals("Propriétaire", view.words.role)
         assertEquals(ReviewRowView("Prix", "45M\u00a0FCFA", multiline = true), view.keyCriteria[1])
         assertEquals(ReviewRowView("Disponibilité", "Dans 1 à 3\u00a0mois", multiline = true), view.keyCriteria[2])
     }

@@ -520,7 +520,7 @@ class HomeTemplateTest {
         assertEquals("status-tag status-tag--type", offer.selectFirst("[data-deal-tag]")?.className())
 
         val card = page.selectFirst("[data-mandate-id=301]")!!
-        assertEquals("Vendeur · Maison", card.selectFirst("a.mandate-card__link")?.text())
+        assertEquals("Propriétaire · Maison", card.selectFirst("a.mandate-card__link")?.text())
         assertEquals("Vente", card.selectFirst("[data-deal-tag]")?.text())
         assertEquals("status-tag status-tag--type", card.selectFirst("[data-deal-tag]")?.className())
     }

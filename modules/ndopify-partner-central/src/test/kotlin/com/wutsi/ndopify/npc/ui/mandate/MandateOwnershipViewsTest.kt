@@ -107,7 +107,7 @@ class MandateOwnershipViewsTest {
         assertTrue(view.overridden)
         assertEquals("Par Ndopify, après examen : l'annonce peut être publiée.", view.overriddenText)
         assertEquals(
-            "Ndopify vérifie que le vendeur est bien le propriétaire du bien.",
+            "Ndopify vérifie que le bien appartient bien au propriétaire.",
             view.intro,
         )
         assertEquals(501L, view.listingId)
@@ -228,7 +228,7 @@ class MandateOwnershipViewsTest {
             ).intro,
         )
         assertEquals(
-            "Ndopify vérifie que le vendeur est bien le propriétaire du bien.",
+            "Ndopify vérifie que le bien appartient bien au propriétaire.",
             MandateOwnershipViews.section(
                 mandate,
                 OwnershipVerification(VERIFIED, emptyList(), overridden = true),
@@ -236,7 +236,7 @@ class MandateOwnershipViewsTest {
             ).intro,
         )
         assertEquals(
-            "Ndopify vérifie que le bailleur est bien le propriétaire du bien.",
+            "Ndopify vérifie que le bien appartient bien au propriétaire.",
             MandateOwnershipViews.section(
                 mandate.copy(listingType = ListingType.RENTAL),
                 OwnershipVerification(VERIFIED, emptyList(), overridden = true),

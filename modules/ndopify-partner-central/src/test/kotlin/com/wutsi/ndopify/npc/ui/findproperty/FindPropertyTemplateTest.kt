@@ -672,6 +672,43 @@ class FindPropertyTemplateTest {
     }
 
     @Test
+    fun `AC1 - the budget and contact hints name the proprietaire`() {
+        session.setAttribute(
+            PendingMandate.SESSION_ATTRIBUTE,
+            complete.copy(
+                listingType = ListingType.SALE,
+                priceAmount = 10_000_000,
+                movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
+                financingType = FinancingType.CASH,
+            ),
+        )
+        val sale = render(get("/find-property?step=budget")).selectFirst("[data-price-hint]")!!
+        assertEquals(
+            "Votre agent ne vous propose que des biens dans ce budget. Le prix se négocie ensuite avec le propriétaire.",
+            sale.text(),
+        )
+        assertFalse(sale.text().contains("vendeur"))
+
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+        val rental = render(get("/find-property?step=budget")).selectFirst("[data-price-hint]")!!
+        assertEquals(
+            "Votre agent ne vous propose que des biens dans ce budget. La caution et les mois d'avance se " +
+                "discutent avec le propriétaire, lors de la visite.",
+            rental.text(),
+        )
+        assertFalse(rental.text().contains("bailleur"))
+
+        val hint = render(get("/find-property?step=contact")).selectFirst("#contact-hint")!!
+            .text().replace('\u00a0', ' ')
+        assertEquals(
+            "Votre agent vous écrit sur WhatsApp. Votre email sert à vous envoyer le suivi de votre demande ; " +
+                "il n'est jamais communiqué aux propriétaires.",
+            hint,
+        )
+        assertFalse(hint.contains("bailleur"))
+    }
+
+    @Test
     fun `the forms carry the listing type for the script`() {
         val rental = render(get("/find-property"))
         assertEquals("RENTAL", form(rental).attr("data-listing-type"))

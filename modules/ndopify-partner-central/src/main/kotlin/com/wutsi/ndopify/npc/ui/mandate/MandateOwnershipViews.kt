@@ -67,10 +67,9 @@ object MandateOwnershipViews {
         verification: OwnershipVerification?,
         listingId: Long?,
     ): OwnershipSectionView {
-        val owner = MandateRules.words(mandate.mandateType, mandate.listingType).the
         val status = verification?.status ?: OwnershipVerificationStatus.UNKNOWN
         val overridden = status == OwnershipVerificationStatus.VERIFIED && verification?.overridden == true
-        val intro = if (overridden) "Ndopify vérifie que $owner est bien le propriétaire du bien." else null
+        val intro = if (overridden) "Ndopify vérifie que le bien appartient bien au propriétaire." else null
         if (verification == null || status == OwnershipVerificationStatus.UNKNOWN) {
             return OwnershipSectionView(
                 status = OwnershipVerificationStatus.UNKNOWN,

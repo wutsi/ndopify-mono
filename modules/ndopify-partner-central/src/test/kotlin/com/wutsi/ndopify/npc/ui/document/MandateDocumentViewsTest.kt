@@ -88,27 +88,27 @@ class MandateDocumentViewsTest {
         )
         assertEquals("Titre foncier n° 4521", section.rows[1].title)
         assertEquals("Titre foncier", section.rows[1].typeLabel)
-        assertEquals("Ajoutez la pièce d'identité du vendeur", section.emptyHint.take(38))
-        assertEquals("2 documents sur 5. Identité et propriété du vendeur, jamais publiés.", section.intro)
+        assertEquals("Ajoutez la pièce d'identité du propriétaire", section.emptyHint.take(43))
+        assertEquals("2 documents sur 5. Identité et propriété du propriétaire, jamais publiés.", section.intro)
     }
 
     @Test
     fun `section - the intro carries the count`() {
         val two = MandateDocumentViews.section(mandate, List(2) { doc(id = it.toLong()) }, FORMATTER, TODAY)
-        assertEquals("2 documents sur 5. Identité et propriété du vendeur, jamais publiés.", two.intro)
+        assertEquals("2 documents sur 5. Identité et propriété du propriétaire, jamais publiés.", two.intro)
 
         val one = MandateDocumentViews.section(mandate, listOf(doc()), FORMATTER, TODAY)
-        assertEquals("1 document sur 5. Identité et propriété du vendeur, jamais publiés.", one.intro)
+        assertEquals("1 document sur 5. Identité et propriété du propriétaire, jamais publiés.", one.intro)
 
         val empty = MandateDocumentViews.section(mandate, emptyList(), FORMATTER, TODAY)
-        assertEquals("0 document sur 5. Identité et propriété du vendeur, jamais publiés.", empty.intro)
+        assertEquals("0 document sur 5. Identité et propriété du propriétaire, jamais publiés.", empty.intro)
 
         val five = MandateDocumentViews.section(mandate, List(5) { doc(id = it.toLong()) }, FORMATTER, TODAY)
-        assertEquals("Identité et propriété du vendeur, jamais publiés.", five.intro)
+        assertEquals("Identité et propriété du propriétaire, jamais publiés.", five.intro)
         assertTrue(five.atLimit)
 
         val unavailable = MandateDocumentViews.section(mandate, null, FORMATTER, TODAY)
-        assertEquals("Identité et propriété du vendeur, jamais publiés.", unavailable.intro)
+        assertEquals("Identité et propriété du propriétaire, jamais publiés.", unavailable.intro)
         assertFalse(unavailable.atLimit)
     }
 
@@ -166,8 +166,8 @@ class MandateDocumentViewsTest {
             FORMATTER,
             TODAY,
         )
-        assertTrue(rentalListing.emptyHint.contains("du bailleur"), rentalListing.emptyHint)
-        assertTrue(rentalListing.intro.contains("propriété du bailleur"), rentalListing.intro)
+        assertTrue(rentalListing.emptyHint.contains("du propriétaire"), rentalListing.emptyHint)
+        assertTrue(rentalListing.intro.contains("propriété du propriétaire"), rentalListing.intro)
 
         val saleSearch = MandateDocumentViews.section(
             mandate.copy(mandateType = MandateType.SEARCH, listingType = ListingType.SALE),
@@ -184,8 +184,8 @@ class MandateDocumentViewsTest {
             FORMATTER,
             TODAY,
         )
-        assertTrue(rentalSearch.emptyHint.contains("du client"), rentalSearch.emptyHint)
-        assertTrue(rentalSearch.intro.contains("financement du client"), rentalSearch.intro)
+        assertTrue(rentalSearch.emptyHint.contains("du locataire"), rentalSearch.emptyHint)
+        assertTrue(rentalSearch.intro.contains("financement du locataire"), rentalSearch.intro)
     }
 
     @Test

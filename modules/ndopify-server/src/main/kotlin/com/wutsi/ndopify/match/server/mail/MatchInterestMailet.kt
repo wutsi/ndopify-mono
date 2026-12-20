@@ -45,13 +45,7 @@ class MatchInterestMailet(
         val mandate = matches.first().mandate
         val tenant = tenantService.findById(mandate.tenantId!!)
         val formatter = TenantFormatter(tenant)
-        val sale = matches.first().listing.listingType == ListingType.SALE
-        val asset = when {
-            matches.size > 1 && sale -> "plusieurs biens"
-            matches.size > 1 -> "plusieurs logements"
-            sale -> "un bien"
-            else -> "un logement"
-        }
+        val asset = if (matches.size > 1) "plusieurs biens" else "un bien"
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val mandateUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/mandates/${mandate.id}" }

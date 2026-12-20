@@ -79,7 +79,7 @@ class LoginTemplateTest {
         val pageText = page.text().replace('\u00a0', ' ')
 
         assertTrue(text.contains("Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat."))
-        assertTrue(text.contains("Les contacts des bailleurs restent masqués : personne ne peut vous contourner."))
+        assertTrue(text.contains("Les contacts des propriétaires restent masqués : personne ne peut vous contourner."))
         assertFalse(pageText.contains("arrive directement sur votre compte Mobile Money"))
         assertFalse(pageText.contains("commission"))
         assertFalse(pageText.contains("indemnis"))

@@ -46,7 +46,7 @@
 
                 <div class="hint" th:if="${mandate.status.name() == 'PENDING_APPROVAL'}" data-edit-resend>
                     <svg th:replace="~{fragments/icon :: info}"></svg>
-                    <p>Ce mandat attend la signature <span th:text="${mandate.words.of}">du client</span>&nbsp;: en l'enregistrant,
+                    <p>Ce mandat attend la signature <span th:text="${mandate.words.of}">du locataire</span>&nbsp;: en l'enregistrant,
                         vous annulez le contrat qui lui a été envoyé. Il ne pourra plus le signer, et vous devrez lui
                         envoyer la nouvelle version.</p>
                 </div>
