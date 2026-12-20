@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #753 (reviewer, session ses_d6e4f593effewwvV2R0GDROYw3); merges: none; dropped: none
+Resume: lane A #783 (developer, session ses_d6e4e004affeO0yGMMcRSYQbhq); merges: #808 (deployer, session ses_d6e4e004bffexc8zF5PjRnhtrx); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -16,6 +16,7 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | PR | Story | Staged at |
 |---|---|---|
+| 808 | #753 | 2026-12-20T04:24Z |
 
 ## Progress
 
@@ -23,4 +24,5 @@ Lanes: 1 of 4 — merges: 1 at a time
 |---|---|---|---|---|---|---|
 | 752 | In Testing | 805 | merge | done — merged 6787071e9; deploy run attempt 2/3; worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/752-server-resume-cancel-or-expire-an-onboarding-draft.md#qa |
 | 759 | In Testing | 806 | merge | done — merged 5eea67f1b; deployed (3/3 main workflows, attempt 1); worktree+branch removed; issue closed | AC1, AC2, AC3, AC5, AC6 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/759-move-the-customer-e-mail-confirmation-page-to-ndopify-web.md#qa |
-| 753 | In review | 808 | review | Round 1 fixed (F1 test rename, notes N1/N2 addressed; main merged in f4725cd20; build green) | - | branch feat/753-server-capture-draft-listing-position |
+| 753 | In review | 808 | merge | Round 2 approved on f4725cd20 (build green) | - | staged to merge queue; branch feat/753-server-capture-draft-listing-position |
+| 783 | In progress | - | implement | - | - | lane A |
