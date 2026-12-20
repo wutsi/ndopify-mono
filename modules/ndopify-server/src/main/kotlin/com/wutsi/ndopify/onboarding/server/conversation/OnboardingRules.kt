@@ -20,8 +20,8 @@ sealed interface AnswerResult<out T> {
 /**
  * The fixed rules of the rental and sale onboarding conversation: the approved property type lists and categories,
  * the monthly/lease-term bounds, the owner-field validators and the photo limits (matching Partner Central's listing
- * photo rules). Rent parsing lives in [OnboardingPriceParser], key facts in [OnboardingFactsParser] and availability
- * dates in [OnboardingAvailability].
+ * photo rules). Rent parsing lives in [OnboardingPriceParser], the area answer in [OnboardingAreaParser] and
+ * availability dates in [OnboardingAvailability].
  */
 object OnboardingRules {
     const val MIN_MONTHLY_RENT = 5_000L
@@ -46,6 +46,15 @@ object OnboardingRules {
 
     /** The per-photo size cap in MiB, derived from [DirectUploadService.MAX_BYTES] so the copy follows the upload. */
     val MAX_PHOTO_MB: Int = (DirectUploadService.MAX_BYTES / (1024 * 1024)).toInt()
+
+    /**
+     * The room choices of the key-facts question, matching Partner Central's `OfferPropertyRules.ROOMS` (`1`, `2`,
+     * `3`, `4`, `5+`) because the server cannot depend on the web app; `5+` is stored as-is and shown as `5 et +`.
+     */
+    val ROOM_CHOICES = listOf("1", "2", "3", "4", "5+")
+
+    /** The bathroom choices of the key-facts question; bathrooms are stored as integers, so there is no `5 et +`. */
+    val BATHROOM_CHOICES = listOf(1, 2, 3, 4)
 
     val MAIN_TYPES = listOf(
         PropertyType.APARTMENT,
@@ -84,6 +93,9 @@ object OnboardingRules {
 
     /** The French label of [type] shown on the type buttons and the recap; an unknown type falls back to its name. */
     fun typeLabel(type: PropertyType): String = LABELS[type] ?: type.name
+
+    /** The label of a stored room count on the rooms buttons and the recap: `5 et +` for `5+`, the value otherwise. */
+    fun roomsLabel(rooms: String): String = if (rooms == "5+") "5 et +" else rooms
 
     /**
      * The category derived from [type]: commercial for retail, office and industrial; residential for every other

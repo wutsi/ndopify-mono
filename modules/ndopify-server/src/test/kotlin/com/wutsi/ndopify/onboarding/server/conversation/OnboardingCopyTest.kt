@@ -260,13 +260,46 @@ class OnboardingCopyTest {
 
     @Test
     fun `AC3 - facts and rental terms copy matches the approved prototype`() {
-        val facts = OnboardingCopy.factsPrompt().messages.single()
+        val rooms = OnboardingCopy.roomsPrompt().messages.single()
+        assertEquals("Étape 4 sur 8 · Informations clés (optionnel)\nCombien de pièces ?", rooms.text)
         assertEquals(
-            "Étape 4 sur 8 · Informations clés (optionnel)\n" +
-                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
-            facts.text,
+            listOf("1", "2", "3", "4", "5 et +", "Passer"),
+            rooms.buttons.map { it.label },
         )
-        assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), facts.buttons)
+        assertEquals(
+            listOf(
+                ChatButton("1", action = OnboardingActions.rooms("1")),
+                ChatButton("2", action = OnboardingActions.rooms("2")),
+                ChatButton("3", action = OnboardingActions.rooms("3")),
+                ChatButton("4", action = OnboardingActions.rooms("4")),
+                ChatButton("5 et +", action = OnboardingActions.rooms("5+")),
+                ChatButton("Passer", action = OnboardingActions.SKIP),
+            ),
+            rooms.buttons,
+        )
+
+        val bathrooms = OnboardingCopy.bathroomsPrompt().messages.single()
+        assertEquals("Étape 4 sur 8 · Informations clés (optionnel)\nCombien de salles de bain ?", bathrooms.text)
+        assertEquals(
+            listOf("1", "2", "3", "4", "Passer"),
+            bathrooms.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                ChatButton("1", action = OnboardingActions.bathrooms(1)),
+                ChatButton("2", action = OnboardingActions.bathrooms(2)),
+                ChatButton("3", action = OnboardingActions.bathrooms(3)),
+                ChatButton("4", action = OnboardingActions.bathrooms(4)),
+                ChatButton("Passer", action = OnboardingActions.SKIP),
+            ),
+            bathrooms.buttons,
+        )
+
+        val area = OnboardingCopy.areaPrompt().messages.single()
+        assertEquals("Étape 4 sur 8 · Informations clés (optionnel)\nQuelle est la surface ? (en m²)", area.text)
+        assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), area.buttons)
+        assertEquals("Indiquez une surface en m², par exemple 120.", OnboardingCopy.AREA_INVALID)
+        assertEquals("Informations clés mises à jour.", OnboardingCopy.FACTS_UPDATED)
 
         assertEquals(
             "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
@@ -301,6 +334,31 @@ class OnboardingCopyTest {
         assertEquals("Aucun", OnboardingCopy.DEPOSIT_NONE)
         assertEquals("Aucune", OnboardingCopy.ADVANCE_NONE)
         assertEquals("Non renseignées", OnboardingCopy.FACTS_NONE)
+    }
+
+    @Test
+    fun `AC1 - recap shows the chosen 5 et + rooms label`() {
+        val fivePlus = OnboardingCopy.recap(
+            draft(rooms = "5+", bathrooms = 2, area = 120),
+            "Yaoundé",
+            "Bastos",
+            formatter,
+        ).messages[0].text
+        assertTrue(fivePlus.contains("Pièces : 5 et +"))
+        assertFalse(fivePlus.contains("Pièces : 5+"))
+        assertTrue(fivePlus.contains("Salles de bain : 2"))
+        assertTrue(fivePlus.contains("Surface : 120 m²"))
+
+        val three = OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter).messages[0].text
+        assertTrue(three.contains("Pièces : 3"))
+
+        val empty = OnboardingCopy.recap(
+            draft(rooms = null, bathrooms = null, area = null),
+            "Yaoundé",
+            "Bastos",
+            formatter,
+        ).messages[0].text
+        assertTrue(empty.contains("Informations clés : Non renseignées"))
     }
 
     @Test
@@ -1063,7 +1121,9 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.neighbourhoodCityPrompt("Douala", 117, listOf(douala)).messages)
             addAll(OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ek", listOf(anguissa)).messages)
             addAll(OnboardingCopy.neighbourhoodInvalid("Yaoundé", listOf(bastos)).messages)
-            addAll(OnboardingCopy.factsPrompt().messages)
+            addAll(OnboardingCopy.roomsPrompt().messages)
+            addAll(OnboardingCopy.bathroomsPrompt().messages)
+            addAll(OnboardingCopy.areaPrompt().messages)
             addAll(OnboardingCopy.rentPrompt(formatter).messages)
             addAll(OnboardingCopy.salePricePrompt(formatter).messages)
             addAll(OnboardingCopy.salePricePrompt(formatter, 45_000_000L).messages)
@@ -1148,6 +1208,8 @@ class OnboardingCopyTest {
             OnboardingCopy.DEPOSIT_NONE,
             OnboardingCopy.ADVANCE_NONE,
             OnboardingCopy.FACTS_NONE,
+            OnboardingCopy.AREA_INVALID,
+            OnboardingCopy.FACTS_UPDATED,
             OnboardingCopy.CONFIRM_FAILED,
             OnboardingCopy.UNAVAILABLE,
             OnboardingCopy.rentInvalidMessage(formatter),

@@ -1,6 +1,9 @@
 package com.wutsi.ndopify.onboarding.server.domain
 
-/** The step of the property-onboarding conversation a draft is waiting on. */
+/**
+ * The step of the property-onboarding conversation a draft is waiting on. [FACTS] stays the stored name of the rooms
+ * question so existing drafts resume there; [FACTS_BATHROOMS] and [FACTS_AREA] complete the key-facts prompt.
+ */
 enum class OnboardingStep {
     UNKNOWN,
     PROPERTY_TYPE,
@@ -11,6 +14,8 @@ enum class OnboardingStep {
     NEIGHBOURHOOD_SECTOR,
     NEIGHBOURHOOD_LIST,
     FACTS,
+    FACTS_BATHROOMS,
+    FACTS_AREA,
     RENT,
     SALE_PRICE,
     DEPOSIT,

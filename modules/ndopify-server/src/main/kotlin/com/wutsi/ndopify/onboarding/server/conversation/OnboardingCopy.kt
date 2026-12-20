@@ -10,10 +10,11 @@ import java.time.LocalDate
 /**
  * Every French string of the property onboarding conversation (rental and sale) and the later position capture, in one
  * place, built verbatim from the approved prototype's states (entry with the configured conservation window,
- * draft-exists, resumed, draft-discarded, cancelled, expired, recap variants with *Annuler*, failed confirmation with
- * *Annuler*, the position chooser/pin/confirmation/cancel/expiry/unsupported states, the handoff reminder; no
- * proactive-reminder copy) plus the authored validation and unavailable messages. Dates, amounts, currency and phone
- * display go through [TenantFormatter], never a hard-coded pattern or currency.
+ * draft-exists, resumed, draft-discarded, cancelled, expired, the three structured key-facts prompts — rooms and
+ * bathrooms from buttons, area typed in m² —, recap variants with *Annuler*, failed confirmation with *Annuler*, the
+ * position chooser/pin/confirmation/cancel/expiry/unsupported states, the handoff reminder; no proactive-reminder
+ * copy) plus the authored validation and unavailable messages. Dates, amounts, currency and phone display go through
+ * [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -101,6 +102,8 @@ object OnboardingCopy {
     const val DEPOSIT_NONE = "Aucun"
     const val ADVANCE_NONE = "Aucune"
     const val FACTS_NONE = "Non renseignées"
+    const val AREA_INVALID = "Indiquez une surface en m², par exemple 120."
+    const val FACTS_UPDATED = "Informations clés mises à jour."
     const val CONFIRM_FAILED =
         "L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un instant."
     const val UNAVAILABLE =
@@ -445,13 +448,30 @@ object OnboardingCopy {
 
     // --- Key facts ---
 
-    /** The optional key-facts question with *Passer*. */
-    fun factsPrompt(): ChatReply = ChatReply.one(
+    /** The optional rooms question with the offer-property scale (*1*–*4*, *5 et +*) and *Passer*. */
+    fun roomsPrompt(): ChatReply = ChatReply.one(
         ChatMessage(
-            text = lines(
-                FACTS_META,
-                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
-            ),
+            text = lines(FACTS_META, "Combien de pièces ?"),
+            buttons = OnboardingRules.ROOM_CHOICES.map { value ->
+                ChatButton(OnboardingRules.roomsLabel(value), action = OnboardingActions.rooms(value))
+            } + ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP),
+        ),
+    )
+
+    /** The optional bathrooms question with *1*–*4* and *Passer*. */
+    fun bathroomsPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(FACTS_META, "Combien de salles de bain ?"),
+            buttons = OnboardingRules.BATHROOM_CHOICES.map { count ->
+                ChatButton(count.toString(), action = OnboardingActions.bathrooms(count))
+            } + ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP),
+        ),
+    )
+
+    /** The optional area question with a single *Passer*; the agent types the value alone in m². */
+    fun areaPrompt(): ChatReply = ChatReply.one(
+        ChatMessage(
+            text = lines(FACTS_META, "Quelle est la surface ? (en m²)"),
             buttons = listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
         ),
     )
@@ -544,8 +564,8 @@ object OnboardingCopy {
 
     /**
      * The recap and attestation pair for [draft], with the city and neighbourhood names resolved by the service.
-     * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines, or `Informations clés : Non renseignées`
-     * when none was given. A sale shows only `Prix de vente` (no rental terms); a rental shows `Loyer`, its terms
+     * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines (the rooms label maps the stored `5+` to
+     * `5 et +`), or `Informations clés : Non renseignées` when none was given. A sale shows only `Prix de vente` (no rental terms); a rental shows `Loyer`, its terms
      * (an absent deposit shows `Aucun`, an absent advance `Aucune`) and availability. The Photos block follows the
      * owner block and shows `Photos : {photoRecap(photoCount)}` (`Aucune` when none was kept or the step was skipped).
      */
@@ -568,7 +588,7 @@ object OnboardingCopy {
         if (rooms == null && draft.bathrooms == null && draft.area == null) {
             lines += "Informations clés : $FACTS_NONE"
         } else {
-            rooms?.let { lines += "Pièces : $it" }
+            rooms?.let { lines += "Pièces : ${OnboardingRules.roomsLabel(it)}" }
             draft.bathrooms?.let { lines += "Salles de bain : $it" }
             draft.area?.let { lines += "Surface : $it m²" }
         }

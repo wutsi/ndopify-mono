@@ -130,6 +130,8 @@ class OnboardingDraftSummaryTest {
             OnboardingStep.NEIGHBOURHOOD_SECTOR to 3,
             OnboardingStep.NEIGHBOURHOOD_LIST to 3,
             OnboardingStep.FACTS to 4,
+            OnboardingStep.FACTS_BATHROOMS to 4,
+            OnboardingStep.FACTS_AREA to 4,
             OnboardingStep.RENT to 5,
             OnboardingStep.DEPOSIT to 5,
             OnboardingStep.ADVANCE to 5,
