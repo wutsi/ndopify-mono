@@ -39,8 +39,17 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         TelegramButton("Location", callbackData = "onb:transaction:RENTAL"),
         TelegramButton("Vente", callbackData = "onb:transaction:SALE"),
     )
-    private val factsPromptText = OnboardingCopy.FACTS_META + "\n" +
-        "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²"
+    private val roomsPromptText = OnboardingCopy.FACTS_META + "\nCombien de pièces ?"
+    private val bathroomsPromptText = OnboardingCopy.FACTS_META + "\nCombien de salles de bain ?"
+    private val areaPromptText = OnboardingCopy.FACTS_META + "\nQuelle est la surface ? (en m²)"
+    private val roomsButtons = listOf(
+        TelegramButton("1", callbackData = "onb:rooms:1"),
+        TelegramButton("2", callbackData = "onb:rooms:2"),
+        TelegramButton("3", callbackData = "onb:rooms:3"),
+        TelegramButton("4", callbackData = "onb:rooms:4"),
+        TelegramButton("5 et +", callbackData = "onb:rooms:5+"),
+        TelegramButton("Passer", callbackData = "onb:skip"),
+    )
     private val photoPromptText = OnboardingCopy.PHOTOS_META + "\n" + OnboardingCopy.PHOTOS_PROMPT
     private val rentPromptText = OnboardingCopy.RENT_META + "\nQuel est le loyer mensuel ? Ex. : 150K FCFA"
 
@@ -69,7 +78,9 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         tap(chatId, "onb:city-other")
         tap(chatId, "onb:city:2370201")
         tap(chatId, "onb:neighbourhood:237020103")
-        sendText(chatId, "3 pièces, 2 salles de bain, 120 m²")
+        tap(chatId, "onb:rooms:3")
+        tap(chatId, "onb:bathrooms:2")
+        sendText(chatId, "120")
     }
 
     private fun expiredReply(): List<TelegramButton> =
@@ -84,7 +95,9 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(2370101L, atFacts.cityId)
         assertEquals(237010101L, atFacts.neighborhoodId)
 
-        val rent = sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
+        assertEquals(1, tap(CHAT_ID, "onb:rooms:3").size)
+        assertEquals(1, tap(CHAT_ID, "onb:bathrooms:2").size)
+        val rent = sendText(CHAT_ID, "120")
 
         assertEquals(1, rent.size)
         assertEquals(rentPromptText, rent.single().text)
@@ -211,10 +224,10 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(
             "Étape 4 sur 8 · Informations clés (optionnel)\n" +
                 "Reprenons : Location · Appartement · Yaoundé — Bastos.\n" +
-                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
+                "Combien de pièces ?",
             resumed.single().text,
         )
-        assertEquals(listOf(TelegramButton("Passer", callbackData = "onb:skip")), resumed.single().buttons)
+        assertEquals(roomsButtons, resumed.single().buttons)
         val afterResume = assertNotNull(draft(20L))
         assertEquals(atFacts.copy(version = null, modifiedAt = FIXED_DATE), afterResume.copy(version = null))
         assertTrue(afterResume.version!! > beforeSaves!!)
@@ -442,7 +455,9 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         startDraft()
         ageDraft(modifiedAt = Date(FIXED_DATE.time - 47L * 3_600_000L))
 
-        val reply = sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
+        tap(CHAT_ID, "onb:rooms:3")
+        tap(CHAT_ID, "onb:bathrooms:2")
+        val reply = sendText(CHAT_ID, "120")
 
         assertEquals(1, reply.size)
         assertEquals(rentPromptText, reply.single().text)
@@ -476,7 +491,9 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         for ((chatId, agentId, tenantId) in tenants) {
             startDraft(chatId)
             ageDraft(agentId = agentId, tenantId = tenantId, modifiedAt = almostExpired)
-            val alive = sendText(chatId, "3 pièces, 2 salles de bain, 120 m²")
+            tap(chatId, "onb:rooms:3")
+            tap(chatId, "onb:bathrooms:2")
+            val alive = sendText(chatId, "120")
             assertEquals(1, alive.size)
             assertEquals(rentPromptText, alive.single().text)
             val stored = assertNotNull(draft(agentId, tenantId))
@@ -522,7 +539,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
             // A fresh draft expires untouched; its input is not stored and no record is created.
             startDraft()
             ageDraft(modifiedAt = Date(FIXED_DATE.time - 48L * 3_600_000L - 60_000L))
-            sendText(CHAT_ID, "3 pièces, 2 salles de bain, 120 m²")
+            sendText(CHAT_ID, "trois")
             assertNull(draft(20L))
         } finally {
             logger.detachAppender(appender)
@@ -537,7 +554,8 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
             OWNER_EMAIL,
             OWNER_WHATSAPP,
             OWNER_WHATSAPP_E164,
-            "3 pièces, 2 salles de bain, 120 m²",
+            "trois",
+            "120",
             "150K FCFA",
             "2 mois",
             "12 mois",
@@ -593,9 +611,10 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(
             "Étape 4 sur 8 · Informations clés (optionnel)\n" +
                 "Reprenons : Location · Appartement · Yaoundé — Bastos.\n" +
-                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
+                "Combien de pièces ?",
             resumed.single().text,
         )
+        assertEquals(roomsButtons, resumed.single().buttons)
         val restarted = tap(CHAT_ID, "onb:restart")
         assertEquals(OnboardingCopy.draftDiscarded(), restarted[0].text)
         assertEquals(transactionText, restarted[1].text)

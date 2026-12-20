@@ -214,6 +214,29 @@ class OnboardingCreationTransactionTest {
     }
 
     @Test
+    fun `AC6 - create passes 5 et + rooms, bathrooms and area to the mandate and listing`() {
+        val draft = draft().copy(rooms = "5+", bathrooms = 4, area = 130)
+        val customer = CustomerEntity(id = 5L)
+        val mandate = MandateEntity(id = 9L)
+        val listing = ListingEntity(id = 11L)
+        doReturn(draft).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doReturn(listing).whenever(listingService).createForOnboarded(mandate, 4)
+
+        val created = service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+
+        assertEquals(OnboardingCreationService.Created(customer, mandate, listing), created)
+        val mandateRequest = argumentCaptor<OnboardedMandate>()
+        verify(mandateService).createOnboarded(mandateRequest.capture(), any())
+        assertEquals("5+", mandateRequest.firstValue.rooms)
+        assertEquals(130, mandateRequest.firstValue.area)
+        verify(listingService).createForOnboarded(mandate, 4)
+        verify(listingImageService).recordForOnboarded(11L, emptyList())
+    }
+
+    @Test
     fun `AC6 - a sale listing failure propagates and keeps the draft`() {
         val draft = draft().copy(listingType = ListingType.SALE)
         val customer = CustomerEntity(id = 5L)

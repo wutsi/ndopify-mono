@@ -339,23 +339,27 @@ class OnboardingSaleEditTransactionTest {
         assertEquals(OnboardingStep.RECAP, draft.step)
         assertFalse(draft.editing)
 
-        // Facts skip
+        // Facts skip keeps the existing answers
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.factsPrompt(),
+            OnboardingCopy.roomsPrompt(),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS)),
         )
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         assertEquals(3, factsDone.messages.size)
-        assertEquals(OnboardingCopy.UPDATED, factsDone.messages[0].text)
+        assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
         assertTrue(factsDone.messages[1].text.contains("Transaction : Vente"))
-        assertTrue(factsDone.messages[1].text.contains("Informations clés : Non renseignées"))
+        assertTrue(factsDone.messages[1].text.contains("Pièces : 3"))
+        assertTrue(factsDone.messages[1].text.contains("Salles de bain : 2"))
+        assertTrue(factsDone.messages[1].text.contains("Surface : 120 m²"))
         assertEquals(OnboardingCopy.confirmationPrompt(), factsDone.messages[2])
         draft = drafts[AGENT_ID]!!
-        assertNull(draft.rooms)
-        assertNull(draft.bathrooms)
-        assertNull(draft.area)
+        assertEquals("3", draft.rooms)
+        assertEquals(2, draft.bathrooms)
+        assertEquals(120, draft.area)
         assertEquals(ListingType.SALE, draft.listingType)
         assertEquals(OnboardingStep.RECAP, draft.step)
         assertFalse(draft.editing)

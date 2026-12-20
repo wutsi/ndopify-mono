@@ -50,6 +50,12 @@ object OnboardingActions {
     const val SKIP = "skip"
     const val CONTINUE = "continue"
 
+    /** The rooms choice action of the key-facts step, for a value of `OnboardingRules.ROOM_CHOICES`. */
+    fun rooms(value: String) = "rooms:$value"
+
+    /** The bathrooms choice action of the key-facts step, for a count of `OnboardingRules.BATHROOM_CHOICES`. */
+    fun bathrooms(count: Int) = "bathrooms:$count"
+
     fun availability(choice: AvailabilityChoice) = "availability:${choice.name.lowercase()}"
 
     const val CONFIRM = "confirm"

@@ -201,7 +201,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             OWNER_WHATSAPP,
             OWNER_WHATSAPP_E164,
             "6 90 00 00 42",
-            "3 pièces, 2 salles de bain, 120 m²",
+            "120",
             "120 m²",
             "150K FCFA",
             "2 mois",
@@ -231,6 +231,8 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             tap(CHAT_ID, "onb:city-other")
             tap(CHAT_ID, "onb:city:2370201")
             tap(CHAT_ID, "onb:neighbourhood:237020103")
+            tap(CHAT_ID, "onb:skip")
+            tap(CHAT_ID, "onb:skip")
             tap(CHAT_ID, "onb:skip")
             val tenant1Draft = assertNotNull(draft(20L))
             assertEquals(OnboardingStep.SALE_PRICE, tenant1Draft.step)
@@ -313,7 +315,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             "mireille.ebongue@exemple.test",
             "+237 6 90 00 01 17",
             "+237690000117",
-            "3 pièces, 2 salles de bain, 120 m²",
+            "120",
             "120 m²",
             "45 000 000",
             "45M FCFA",

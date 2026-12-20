@@ -12,11 +12,11 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.DateResult
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAreaParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAvailability
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingDraftSummary
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
-import com.wutsi.ndopify.onboarding.server.conversation.OnboardingFactsParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingPriceParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
@@ -60,8 +60,12 @@ import java.util.Date
  * before the configured window ([OnboardingDraftPolicy]) is discarded on the next message,
  * photo, action or [cancel] and processed no further. [onAction] resumes the interrupted step on [OnboardingActions.RESUME],
  * restarts a fresh draft on [OnboardingActions.RESTART], cancels on [OnboardingActions.CANCEL], and treats any action
- * that does not belong to the current step as stale and re-sends the current prompt. Facts flow into the rent for a
- * rental and into the sale price for a sale, which then skips the rental terms and availability. Commands (`/...`)
+ * that does not belong to the current step as stale and re-sends the current prompt. Key facts are three consecutive
+ * optional prompts at the key-facts step: rooms stored by [OnboardingStep.FACTS] (kept as the rooms question so
+ * existing drafts resume there), bathrooms at [OnboardingStep.FACTS_BATHROOMS] and area at
+ * [OnboardingStep.FACTS_AREA] (typed alone in m² and validated by [OnboardingAreaParser]), each skippable; editing
+ * them keeps an existing answer on *Passer* and confirms with [OnboardingCopy.FACTS_UPDATED]. Facts flow into the
+ * rent for a rental and into the sale price for a sale, which then skips the rental terms and availability. Commands (`/...`)
  * stay with the channel handler: [onText] returns null for them and when no draft exists; [onPhoto] returns null
  * without a draft and stores nothing outside the photo step. Cities and neighbourhoods are always validated against
  * the tenant's country and the chosen city.
@@ -129,8 +133,16 @@ class OnboardingConversationService(
                 answerNeighbourhoodSector(current, agent, tenant)
             OnboardingStep.NEIGHBOURHOOD_LIST ->
                 searchNeighbourhood(current, agent, tenant, formatter, text)
-            OnboardingStep.FACTS ->
-                answerFacts(current, tenant, formatter, text)
+            OnboardingStep.FACTS -> {
+                touch(current)
+                OnboardingCopy.roomsPrompt()
+            }
+            OnboardingStep.FACTS_BATHROOMS -> {
+                touch(current)
+                OnboardingCopy.bathroomsPrompt()
+            }
+            OnboardingStep.FACTS_AREA ->
+                answerArea(current, tenant, formatter, text)
             OnboardingStep.SALE_PRICE ->
                 answerSalePrice(current, tenant, formatter, text)
             OnboardingStep.RENT ->
@@ -214,17 +226,11 @@ class OnboardingConversationService(
             OnboardingStep.NEIGHBOURHOOD_LIST ->
                 onNeighbourhoodListAction(current, agent, tenant, formatter, action)
             OnboardingStep.FACTS ->
-                if (action == OnboardingActions.SKIP) {
-                    val skipped = current.copy(rooms = null, bathrooms = null, area = null)
-                    if (current.editing) {
-                        finishEdit(skipped, tenant, formatter)
-                    } else {
-                        advanceFromFacts(skipped, tenant, formatter)
-                    }
-                } else {
-                    touch(current)
-                    prompt(current, agent, tenant, formatter)
-                }
+                onRoomsAction(current, agent, tenant, formatter, action)
+            OnboardingStep.FACTS_BATHROOMS ->
+                onBathroomsAction(current, agent, tenant, formatter, action)
+            OnboardingStep.FACTS_AREA ->
+                onAreaAction(current, agent, tenant, formatter, action)
             OnboardingStep.AVAILABILITY ->
                 onAvailabilityAction(current, agent, tenant, formatter, action)
             OnboardingStep.PHOTOS ->
@@ -683,29 +689,84 @@ class OnboardingConversationService(
             return finishEdit(updated, tenant, formatter)
         }
         save(updated.copy(step = OnboardingStep.FACTS))
-        return OnboardingCopy.factsPrompt()
+        return OnboardingCopy.roomsPrompt()
     }
 
     // --- Facts and terms ---
 
-    private fun answerFacts(
+    private fun onRoomsAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val skip = action == OnboardingActions.SKIP
+        val rooms = OnboardingRules.ROOM_CHOICES.firstOrNull { OnboardingActions.rooms(it) == action }
+        if (!skip && rooms == null) {
+            touch(draft)
+            return prompt(draft, agent, tenant, formatter)!!
+        }
+        val updated = if (skip) {
+            draft.copy(rooms = if (draft.editing) draft.rooms else null)
+        } else {
+            draft.copy(rooms = rooms)
+        }
+        save(updated.copy(step = OnboardingStep.FACTS_BATHROOMS))
+        return OnboardingCopy.bathroomsPrompt()
+    }
+
+    private fun onBathroomsAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val skip = action == OnboardingActions.SKIP
+        val bathrooms = OnboardingRules.BATHROOM_CHOICES.firstOrNull { OnboardingActions.bathrooms(it) == action }
+        if (!skip && bathrooms == null) {
+            touch(draft)
+            return prompt(draft, agent, tenant, formatter)!!
+        }
+        val updated = if (skip) {
+            draft.copy(bathrooms = if (draft.editing) draft.bathrooms else null)
+        } else {
+            draft.copy(bathrooms = bathrooms)
+        }
+        save(updated.copy(step = OnboardingStep.FACTS_AREA))
+        return OnboardingCopy.areaPrompt()
+    }
+
+    private fun onAreaAction(
+        draft: OnboardingDraftEntity,
+        agent: AgentEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        if (action != OnboardingActions.SKIP) {
+            touch(draft)
+            return prompt(draft, agent, tenant, formatter)!!
+        }
+        val updated = draft.copy(area = if (draft.editing) draft.area else null)
+        if (draft.editing) {
+            return finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
+        }
+        return advanceFromFacts(updated, tenant, formatter)
+    }
+
+    private fun answerArea(
         draft: OnboardingDraftEntity,
         tenant: TenantEntity,
         formatter: TenantFormatter,
         text: String,
     ): ChatReply {
-        val facts = OnboardingFactsParser.parse(text)
-        if (facts == null) {
-            touch(draft)
-            return OnboardingCopy.factsPrompt()
-        }
-        val updated = draft.copy(
-            rooms = facts.rooms,
-            bathrooms = facts.bathrooms,
-            area = facts.area,
-        )
+        val area = OnboardingAreaParser.parse(text)
+            ?: return reject(draft, OnboardingCopy.AREA_INVALID)
+        val updated = draft.copy(area = area)
         if (draft.editing) {
-            return finishEdit(updated, tenant, formatter)
+            return finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
         }
         return advanceFromFacts(updated, tenant, formatter)
     }
@@ -957,7 +1018,9 @@ class OnboardingConversationService(
                     neighbourhoodListReply(city, tenant, reachedViaOther = covered.isNotEmpty())
                 }
             }
-        OnboardingStep.FACTS -> OnboardingCopy.factsPrompt()
+        OnboardingStep.FACTS -> OnboardingCopy.roomsPrompt()
+        OnboardingStep.FACTS_BATHROOMS -> OnboardingCopy.bathroomsPrompt()
+        OnboardingStep.FACTS_AREA -> OnboardingCopy.areaPrompt()
         OnboardingStep.SALE_PRICE ->
             if (draft.editing) {
                 OnboardingCopy.salePricePrompt(formatter, draft.price!!)

@@ -462,7 +462,7 @@ class OnboardingConversationServiceTest {
         assertEquals(now, draft.modifiedAt)
 
         val selected = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BIYEM_ASSI_ID))
-        assertEquals(OnboardingCopy.factsPrompt(), selected)
+        assertEquals(OnboardingCopy.roomsPrompt(), selected)
         draft = drafts[AGENT_ID]!!
         assertEquals(BIYEM_ASSI_ID, draft.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, draft.step)
@@ -516,7 +516,7 @@ class OnboardingConversationServiceTest {
         )
 
         val selected = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(EKIE_ID))
-        assertEquals(OnboardingCopy.factsPrompt(), selected)
+        assertEquals(OnboardingCopy.roomsPrompt(), selected)
         draft = drafts[AGENT_ID]!!
         assertEquals(EKIE_ID, draft.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, draft.step)
@@ -557,7 +557,7 @@ class OnboardingConversationServiceTest {
         assertEquals(saves + 1, saveCount)
 
         val picked = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BONAPRISO_ID))
-        assertEquals(OnboardingCopy.factsPrompt(), picked)
+        assertEquals(OnboardingCopy.roomsPrompt(), picked)
         draft = drafts[AGENT_ID]!!
         assertEquals(BONAPRISO_ID, draft.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, draft.step)
@@ -672,7 +672,7 @@ class OnboardingConversationServiceTest {
         assertEquals(now, draft.modifiedAt)
 
         val picked = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(EKIE_ID))
-        assertEquals(OnboardingCopy.factsPrompt(), picked)
+        assertEquals(OnboardingCopy.roomsPrompt(), picked)
         draft = drafts[AGENT_ID]!!
         assertEquals(EKIE_ID, draft.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, draft.step)
@@ -706,35 +706,198 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
-    fun `AC3 - facts parse or skip`() {
+    fun `AC1 - rooms prompt offers 1-4, 5 et plus and Passer, stores the count or 5+ and re-asks typed replies`() {
         toFacts()
-        val atFacts = drafts[AGENT_ID]!!
-        assertEquals(OnboardingStep.FACTS, atFacts.step)
+        val atRooms = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS, atRooms.step)
+        val prompt = OnboardingCopy.roomsPrompt()
+        assertEquals(
+            "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de pièces ?",
+            prompt.messages.single().text,
+        )
+        assertEquals(
+            listOf("1", "2", "3", "4", "5 et +", "Passer"),
+            prompt.messages.single().buttons.map { it.label },
+        )
+        assertEquals(
+            listOf("rooms:1", "rooms:2", "rooms:3", "rooms:4", "rooms:5+", "skip"),
+            prompt.messages.single().buttons.map { it.action },
+        )
 
         val saves = saveCount
-        assertEquals(OnboardingCopy.factsPrompt(), service.onText(AGENT_ID, "j'ai trois pièces peut-être"))
-        assertEquals(saves + 1, saveCount)
-        assertEquals(atFacts, drafts[AGENT_ID])
+        assertEquals(prompt, service.onText(AGENT_ID, "trois"))
+        assertEquals(prompt, service.onAction(AGENT_ID, OnboardingActions.rooms("9")))
+        assertEquals(saves + 2, saveCount)
+        assertEquals(atRooms, drafts[AGENT_ID])
 
-        val rentReply = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")
-        assertEquals(OnboardingCopy.rentPrompt(formatter), rentReply)
+        val bathrooms = service.onAction(AGENT_ID, OnboardingActions.rooms("3"))
+        assertEquals(OnboardingCopy.bathroomsPrompt(), bathrooms)
         var draft = drafts[AGENT_ID]!!
         assertEquals("3", draft.rooms)
-        assertEquals(2, draft.bathrooms)
-        assertEquals(120, draft.area)
-        assertEquals(OnboardingStep.RENT, draft.step)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, draft.step)
         assertEquals(now, draft.modifiedAt)
-        assertEquals(saves + 2, saveCount)
 
         toFacts()
-        val skipped = service.onAction(AGENT_ID, OnboardingActions.SKIP)
-        assertEquals(OnboardingCopy.rentPrompt(formatter), skipped)
+        val fivePlus = service.onAction(AGENT_ID, OnboardingActions.rooms("5+"))
+        assertEquals(OnboardingCopy.bathroomsPrompt(), fivePlus)
+        draft = drafts[AGENT_ID]!!
+        assertEquals("5+", draft.rooms)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, draft.step)
+        assertNull(draft.bathrooms)
+        assertNull(draft.area)
+    }
+
+    @Test
+    fun `AC2 - bathrooms prompt offers 1-4 and Passer, stores the integer and re-asks typed replies`() {
+        toBathrooms()
+        val atBathrooms = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, atBathrooms.step)
+        val prompt = OnboardingCopy.bathroomsPrompt()
+        assertEquals(
+            "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de salles de bain ?",
+            prompt.messages.single().text,
+        )
+        assertEquals(
+            listOf("1", "2", "3", "4", "Passer"),
+            prompt.messages.single().buttons.map { it.label },
+        )
+        assertEquals(
+            listOf("bathrooms:1", "bathrooms:2", "bathrooms:3", "bathrooms:4", "skip"),
+            prompt.messages.single().buttons.map { it.action },
+        )
+
+        val saves = saveCount
+        assertEquals(prompt, service.onText(AGENT_ID, "deux"))
+        assertEquals(prompt, service.onAction(AGENT_ID, "bathrooms:5"))
+        assertEquals(saves + 2, saveCount)
+        assertEquals(atBathrooms, drafts[AGENT_ID])
+
+        val area = service.onAction(AGENT_ID, OnboardingActions.bathrooms(2))
+        assertEquals(OnboardingCopy.areaPrompt(), area)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals("3", draft.rooms)
+        assertEquals(2, draft.bathrooms)
+        assertEquals(OnboardingStep.FACTS_AREA, draft.step)
+        assertEquals(now, draft.modifiedAt)
+    }
+
+    @Test
+    fun `AC3 - area prompt takes value only, validates and stores or re-asks`() {
+        toArea()
+        val atArea = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS_AREA, atArea.step)
+        assertEquals(
+            "Étape 4 sur 8 · Informations clés (optionnel)\nQuelle est la surface ? (en m²)",
+            OnboardingCopy.areaPrompt().messages.single().text,
+        )
+        assertEquals(
+            listOf(ChatButton("Passer", action = OnboardingActions.SKIP)),
+            OnboardingCopy.areaPrompt().messages.single().buttons,
+        )
+
+        val saves = saveCount
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.AREA_INVALID)),
+            service.onText(AGENT_ID, "100 mètres"),
+        )
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.AREA_INVALID)),
+            service.onText(AGENT_ID, "0"),
+        )
+        assertEquals(saves + 2, saveCount)
+        assertEquals(atArea, drafts[AGENT_ID])
+
+        val rent = service.onText(AGENT_ID, "1 200 m²")
+        assertEquals(OnboardingCopy.rentPrompt(formatter), rent)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(1200, draft.area)
+        assertEquals(OnboardingStep.RENT, draft.step)
+        assertEquals(now, draft.modifiedAt)
+    }
+
+    @Test
+    fun `AC4 - Passer on each key fact leaves it empty, advances and all three are asked`() {
+        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
+        service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE)
+        service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.OFFICE))
+        service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
+        val rooms = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        assertEquals(OnboardingCopy.roomsPrompt(), rooms)
+        assertEquals(OnboardingStep.FACTS, drafts[AGENT_ID]!!.step)
+
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        var draft = drafts[AGENT_ID]!!
+        assertNull(draft.rooms)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, draft.step)
+
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        draft = drafts[AGENT_ID]!!
+        assertNull(draft.rooms)
+        assertNull(draft.bathrooms)
+        assertEquals(OnboardingStep.FACTS_AREA, draft.step)
+
+        assertEquals(OnboardingCopy.rentPrompt(formatter), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         draft = drafts[AGENT_ID]!!
         assertNull(draft.rooms)
         assertNull(draft.bathrooms)
         assertNull(draft.area)
         assertEquals(OnboardingStep.RENT, draft.step)
         assertEquals(now, draft.modifiedAt)
+    }
+
+    @Test
+    fun `AC5 - editing key facts re-walks the three prompts, Passer keeps existing answers and new answers replace them`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(OnboardingCopy.roomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS)))
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS, draft.step)
+        assertTrue(draft.editing)
+        assertEquals("3", draft.rooms)
+
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        draft = drafts[AGENT_ID]!!
+        assertEquals("3", draft.rooms)
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, draft.step)
+        assertTrue(draft.editing)
+
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.bathrooms(4)))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(4, draft.bathrooms)
+        assertEquals(OnboardingStep.FACTS_AREA, draft.step)
+        assertTrue(draft.editing)
+
+        val done = service.onText(AGENT_ID, "130")!!
+        assertEquals(3, done.messages.size)
+        assertEquals(OnboardingCopy.FACTS_UPDATED, done.messages[0].text)
+        assertTrue(done.messages[0].buttons.isEmpty())
+        assertTrue(done.messages[1].text.contains("Pièces : 3"))
+        assertTrue(done.messages[1].text.contains("Salles de bain : 4"))
+        assertTrue(done.messages[1].text.contains("Surface : 130 m²"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), done.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertEquals("3", draft.rooms)
+        assertEquals(4, draft.bathrooms)
+        assertEquals(130, draft.area)
+        assertEquals(now, draft.modifiedAt)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - a draft persisted at FACTS resumes at the rooms question without failure`() {
+        storeDraft(OnboardingStep.FACTS)
+        assertEquals(OnboardingCopy.roomsPrompt(), service.onText(AGENT_ID, "trois"))
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS, draft.step)
+        assertNull(draft.rooms)
+
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.rooms("5+")))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FACTS_BATHROOMS, draft.step)
+        assertEquals("5+", draft.rooms)
     }
 
     @Test
@@ -1346,22 +1509,25 @@ class OnboardingConversationServiceTest {
         fullDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         val factsQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))!!
-        assertEquals(OnboardingCopy.factsPrompt(), factsQuestion)
+        assertEquals(OnboardingCopy.roomsPrompt(), factsQuestion)
         draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.FACTS, draft.step)
         assertTrue(draft.editing)
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         assertEquals(3, factsDone.messages.size)
-        assertEquals(OnboardingCopy.UPDATED, factsDone.messages[0].text)
-        assertTrue(factsDone.messages[1].text.contains("Informations clés : Non renseignées"))
-        assertFalse(factsDone.messages[1].text.contains("Pièces :"))
+        assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
+        assertTrue(factsDone.messages[1].text.contains("Pièces : 3"))
+        assertTrue(factsDone.messages[1].text.contains("Salles de bain : 2"))
+        assertTrue(factsDone.messages[1].text.contains("Surface : 120 m²"))
         assertEquals(OnboardingCopy.confirmationPrompt(), factsDone.messages[2])
         draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.RECAP, draft.step)
         assertFalse(draft.editing)
-        assertNull(draft.rooms)
-        assertNull(draft.bathrooms)
-        assertNull(draft.area)
+        assertEquals("3", draft.rooms)
+        assertEquals(2, draft.bathrooms)
+        assertEquals(120, draft.area)
         assertEquals(now, draft.modifiedAt)
         verifyNoInteractions(creationService)
     }
@@ -1490,8 +1656,10 @@ class OnboardingConversationServiceTest {
         fullDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))
-        val factsDone = service.onText(AGENT_ID, "4 pièces, 1 salle de bain, 90 m²")!!
-        assertEquals(OnboardingCopy.UPDATED, factsDone.messages[0].text)
+        service.onAction(AGENT_ID, OnboardingActions.rooms("4"))
+        service.onAction(AGENT_ID, OnboardingActions.bathrooms(1))
+        val factsDone = service.onText(AGENT_ID, "90")!!
+        assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
         assertTrue(factsDone.messages[1].text.contains("Pièces : 4"))
         assertTrue(factsDone.messages[1].text.contains("Salles de bain : 1"))
         assertTrue(factsDone.messages[1].text.contains("Surface : 90 m²"))
@@ -1708,9 +1876,19 @@ class OnboardingConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
     }
 
+    private fun toBathrooms() {
+        toFacts()
+        service.onAction(AGENT_ID, OnboardingActions.rooms("3"))
+    }
+
+    private fun toArea() {
+        toBathrooms()
+        service.onAction(AGENT_ID, OnboardingActions.bathrooms(2))
+    }
+
     private fun toRent() {
         toFacts()
-        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        repeat(3) { service.onAction(AGENT_ID, OnboardingActions.SKIP) }
     }
 
     private fun storeDraft(

@@ -208,7 +208,10 @@ class OnboardingDraftLifecycleConversationTest {
         val rental = draftFixture(OnboardingStep.FACTS, ListingType.RENTAL)
         store(rental)
 
-        val rentPrompt = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")!!
+        assertEquals(OnboardingCopy.roomsPrompt(), service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²"))
+        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.rooms("3")))
+        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)))
+        val rentPrompt = service.onText(AGENT_ID, "120")!!
 
         assertEquals(OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)), rentPrompt)
         val saved = drafts[AGENT_ID]!!
@@ -308,7 +311,7 @@ class OnboardingDraftLifecycleConversationTest {
             draftFixture(OnboardingStep.FACTS, ListingType.RENTAL) to
                 "Étape 4 sur 8 · Informations clés (optionnel)\n" +
                 "Reprenons : Location · Appartement · Yaoundé — Bastos.\n" +
-                "Combien de pièces, de salles de bain et de quelle surface ? Ex. : 3 pièces, 2 salles de bain, 120 m²",
+                "Combien de pièces ?",
             draftFixture(OnboardingStep.TRANSACTION, ListingType.RENTAL) to
                 "Étape 1 sur 8 · Transaction\nReprenons : Location · Appartement · Yaoundé — Bastos.\nLocation ou vente ?",
             draftFixture(OnboardingStep.SALE_PRICE, ListingType.SALE) to
@@ -587,7 +590,9 @@ class OnboardingDraftLifecycleConversationTest {
         val inside = Date(now.time - 47L * 3_600_000L)
         store(draftFixture(OnboardingStep.FACTS, ListingType.RENTAL, modifiedAt = inside))
 
-        val reply = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")!!
+        service.onAction(AGENT_ID, OnboardingActions.rooms("3"))
+        service.onAction(AGENT_ID, OnboardingActions.bathrooms(2))
+        val reply = service.onText(AGENT_ID, "120")!!
 
         assertEquals(OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)), reply)
         assertEquals(OnboardingStep.RENT, drafts[AGENT_ID]!!.step)
@@ -640,7 +645,7 @@ class OnboardingDraftLifecycleConversationTest {
         val before = saveCount
 
         val forged = service.onAction(AGENT_ID, "forged:action")!!
-        assertEquals(OnboardingCopy.factsPrompt(), forged)
+        assertEquals(OnboardingCopy.roomsPrompt(), forged)
         assertEquals(before + 1, saveCount)
         val stored = drafts[AGENT_ID]!!
         assertEquals(original.copy(modifiedAt = now), stored)
@@ -664,7 +669,7 @@ class OnboardingDraftLifecycleConversationTest {
     fun `AC7 - no position reminder or proactive-reminder copy appears in draft lifecycle replies`() {
         val replies = mutableListOf<ChatReply>()
         replies += OnboardingCopy.entry(48)
-        replies += OnboardingCopy.factsPrompt()
+        replies += OnboardingCopy.roomsPrompt()
         replies += ChatReply.one(
             ChatMessage(
                 "${OnboardingCopy.DRAFT_META}\n${OnboardingCopy.draftExists("Location · Appartement · Yaoundé — Bastos", 4)}",
