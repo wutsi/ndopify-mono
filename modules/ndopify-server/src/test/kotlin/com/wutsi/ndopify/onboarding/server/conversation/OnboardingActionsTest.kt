@@ -3,6 +3,8 @@ package com.wutsi.ndopify.onboarding.server.conversation
 import com.wutsi.ndopify.listing.dto.ListingType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class OnboardingActionsTest {
     @Test
@@ -22,5 +24,16 @@ class OnboardingActionsTest {
     fun `AC3 - sale and transaction edits use their stable keys`() {
         assertEquals("edit:transaction", OnboardingActions.edit(OnboardingEdit.TRANSACTION))
         assertEquals("edit:sale-price", OnboardingActions.edit(OnboardingEdit.SALE_PRICE))
+    }
+
+    @Test
+    fun `AC4 - position actions are recognised from their tokens including malformed listing choices`() {
+        assertTrue(OnboardingActions.isPosition(OnboardingActions.POSITION))
+        assertTrue(OnboardingActions.isPosition(OnboardingActions.POSITION_CANCEL))
+        assertTrue(OnboardingActions.isPosition(OnboardingActions.positionListing(10L)))
+        assertTrue(OnboardingActions.isPosition("position-listing:not-a-number"))
+        assertFalse(OnboardingActions.isPosition(OnboardingActions.CANCEL))
+        assertFalse(OnboardingActions.isPosition("something-else"))
+        assertFalse(OnboardingActions.isPosition(null))
     }
 }

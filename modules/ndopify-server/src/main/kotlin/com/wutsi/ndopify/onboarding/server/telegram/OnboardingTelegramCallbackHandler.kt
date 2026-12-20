@@ -84,7 +84,7 @@ class OnboardingTelegramCallbackHandler(
             TenantContext.set(link.tenantId)
             tenantSession.reopen()
 
-            val positionAction = action == OnboardingActions.POSITION || action.startsWith("position-")
+            val positionAction = OnboardingActions.isPosition(action)
             val reply: ChatReply? = try {
                 val result = if (positionAction) {
                     positionService.onAction(link.agentId, action, TELEGRAM_CAPABILITIES)
