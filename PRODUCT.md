@@ -157,9 +157,6 @@ not to collect a signature.
   cancelled and closed; visits assigned and completed; and the total value of their closed deals. Any agent of the
   tenant sees a compact *Performance* summary on another agent's profile. There is no ranking, composite score or
   customer data, and the figures don't feed dispatch scoring yet (a later PRD).
-- **Agent home:** what has just ended stays in view for a short grace window before it leaves the home: ended offers,
-  mandates and visits for 7 days (configurable). A closed listing's accepted match stays on the
-  buyer's mandate for 3 days after its last offer ended.
 - **Contracts:** numbered per tenant, one type per need — a rental search or listing (`SEARCH`, `LISTING`), a sale
   search or listing (`SALE_SEARCH`, `SALE_LISTING`), and the lease agreement (`LEASE_AGREEMENT`, numbered `BAIL`). The
   mandate contract is signed by the customer only (the agent is a party, not a signer); the last required signature

@@ -80,8 +80,8 @@ Required for local development:
 - The LOCAL and TEST databases seed the operator admin `admin@ndopify.com` with the bootstrap password `admin`; it is
   test-only, and the operator rotates the TEST password once their key exists (PRD-002).
 
-No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate offers
-and assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
+No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate
+assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
 server
 configured under `spring.mail` — `localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/).
 The LLM calls use `DEEPSEEK_API_KEY`: the vision client (`spring.ai.openai`, OpenAI-compatible: KYC documents,

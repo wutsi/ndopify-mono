@@ -168,8 +168,8 @@ class AssignmentService(
         close(ensurePending(findById(id), ignoreTtl = true), AssignmentStatus.EXPIRED)
 
     /**
-     * Expires the PENDING offers past their TTL; their mandates are re-dispatched after commit. Not @Transactional:
-     * each save commits on its own, so one failing offer doesn't roll back the others. Each offer logs its own
+     * Expires the PENDING assignments past their TTL; their mandates are re-dispatched after commit. Not @Transactional:
+     * each save commits on its own, so one failing assignment doesn't roll back the others. Each assignment logs its own
      * `EXPIRED` line, but adds nothing to the job's logger: `ASSIGN_EXPIRE_SUMMARY` sums the batch up.
      */
     fun expireDue(): Int {

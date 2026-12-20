@@ -22,7 +22,7 @@ class AssignmentEndpoints(
     private val mapper: AssignmentMapper,
     private val accessService: AssignmentAccessService,
 ) {
-    // Ex: an agent's pending offers: GET /v1/assignments?agent-id=12&status=PENDING
+    // Ex: an agent's pending assignments: GET /v1/assignments?agent-id=12&status=PENDING
     @GetMapping
     fun search(@ModelAttribute request: SearchAssignmentRequest): SearchAssignmentResponse {
         val restricted = accessService.restrict(request)

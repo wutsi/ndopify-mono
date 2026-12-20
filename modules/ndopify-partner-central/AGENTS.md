@@ -107,7 +107,7 @@ Package `com.wutsi.ndopify.npc`:
 
 ### Customer data and other agents
 
-- Before an agent accepts an offered mandate, its views carry **no customer data** (no id, contact, comments or
+- Before an agent accepts a mandate's assignment, its views carry **no customer data** (no id, contact, comments or
   nationality); the *Expat* badge from `MandateSummary.expat` is the one exception.
 - Another agent's mandate is protected: only the signed-in agent's own mandates (`NdMandateClient.searchByIds` with
   `agent-id`, re-checked on `agentId`) and their customers are looked up. Another agent's client is "Client d'un autre

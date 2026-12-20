@@ -16,21 +16,21 @@ import java.util.Date
 
 /**
  * The live agent-stats read model (#708, PRD-003 §5): aggregate counts per transaction type, from the existing
- * assignment offers and the visits assigned to the agent, in the current tenant.
+ * assignments and the visits assigned to the agent, in the current tenant.
  *
- * Definitions (one place for both surfaces): answered offers are `ACCEPTED`, `DECLINED` and `EXPIRED` assignment
- * offers (`PENDING` is excluded); mandates took on are the `ACCEPTED` offers, split into mutually exclusive
- * *Clôturés* (`CLOSED`), *Annulés* (`CANCELLED`) and *En cours* (any other current mandate status). Visits: every
- * visit assigned to the agent counts in `assignedVisits`, and only `COMPLETED` in `completedVisits`; the transaction
- * type is the listing's `listingType`. The closed-deals value is the raw sum of `finalPrice` over the `ACCEPTED`
- * offers whose mandate is `CLOSED`, grouped by transaction type: declined/expired offers, non-closed mandates and
- * unknown listing types contribute nothing, and a legacy closed mandate with a null `finalPrice` counts as closed
- * while contributing 0. An inactive type returns `0`, never `null`.
+ * Definitions (one place for both surfaces): answered assignments are the `ACCEPTED`, `DECLINED` and `EXPIRED`
+ * assignments (`PENDING` is excluded); mandates taken on are the `ACCEPTED` assignments, split into mutually
+ * exclusive *Clôturés* (`CLOSED`), *Annulés* (`CANCELLED`) and *En cours* (any other current mandate status). Visits:
+ * every visit assigned to the agent counts in `assignedVisits`, and only `COMPLETED` in `completedVisits`; the
+ * transaction type is the listing's `listingType`. The closed-deals value is the raw sum of `finalPrice` over the
+ * `ACCEPTED` assignments whose mandate is `CLOSED`, grouped by transaction type: declined/expired assignments,
+ * non-closed mandates and unknown listing types contribute nothing, and a legacy closed mandate with a null
+ * `finalPrice` counts as closed while contributing 0. An inactive type returns `0`, never `null`.
  *
- * Period cohort: `LAST_12_MONTHS` selects offers answered/mandates took on by `AssignmentEntity.modifiedAt` and visits
- * by `VisitEntity.createdAt` at or after the clock's instant minus 12 calendar months in UTC (inclusive), then reads
- * each item's current state; `ALL_TIME` passes no cutoff. Only `RENTAL` then `SALE` are returned, in that order,
- * always both with zeros when empty; any other listing type is ignored.
+ * Period cohort: `LAST_12_MONTHS` selects assignments answered/mandates taken on by `AssignmentEntity.modifiedAt` and
+ * visits by `VisitEntity.createdAt` at or after the clock's instant minus 12 calendar months in UTC (inclusive), then
+ * reads each item's current state; `ALL_TIME` passes no cutoff. Only `RENTAL` then `SALE` are returned, in that
+ * order, always both with zeros when empty; any other listing type is ignored.
  */
 @Service
 class AgentStatsService(
