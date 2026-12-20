@@ -262,7 +262,7 @@ class HomeController(
         return VIEW
     }
 
-    /** The agent's PENDING assignments still open, soonest expiry first; null when they can't be had. */
+    /** The agent's PENDING offers still open, soonest expiry first; null when they can't be had. */
     private fun openAssignments(agent: Agent, now: Long): List<AssignmentSummary>? =
         try {
             assignmentClient.pending(agent.id)

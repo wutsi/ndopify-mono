@@ -501,7 +501,7 @@ class MandateDispatcher(
     private fun pending(counts: List<AgentAssignmentCount>): Long =
         counts.filter { it.status == AssignmentStatus.PENDING }.sumOf { it.total }
 
-    // Smoothed acceptance rate, so that a new agent starts at 0.5. PENDING assignments aren't answered yet
+    // Smoothed acceptance rate, so that a new agent starts at 0.5. PENDING offers aren't answered yet
     private fun responsiveness(counts: List<AgentAssignmentCount>): Double {
         val accepted = counts.filter { it.status == AssignmentStatus.ACCEPTED }.sumOf { it.total }
         val answered = counts.filter { it.status != AssignmentStatus.PENDING }.sumOf { it.total }
