@@ -570,20 +570,20 @@ class OnboardingSaleConversationServiceTest {
     }
 
     @Test
-    fun `AC3 - the sale owner WhatsApp accepts a number without country code and shows the tenant example`() {
+    fun `AC5 - the sale owner WhatsApp shows the national example and accepts a number without country code`() {
         saleDraft(OnboardingStep.OWNER_EMAIL)
 
         val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
         assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
         assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             question!!.messages.single().text,
         )
 
         val invalid = service.onText(AGENT_ID, "abc")
         assertEquals(ChatReply.one(ChatMessage(OnboardingCopy.whatsappInvalidMessage(formatter))), invalid)
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             invalid!!.messages.single().text,
         )
 

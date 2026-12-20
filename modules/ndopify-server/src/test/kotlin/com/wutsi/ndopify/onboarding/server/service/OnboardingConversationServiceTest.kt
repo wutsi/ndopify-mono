@@ -1460,14 +1460,19 @@ class OnboardingConversationServiceTest {
         }
         saves = saveCount
         assertRejected(OnboardingCopy.WHATSAPP_REQUIRED, service.onText(AGENT_ID, " "))
-        assertRejected(OnboardingCopy.whatsappInvalidMessage(formatter), service.onText(AGENT_ID, "abc"))
+        val invalidWhatsapp = service.onText(AGENT_ID, "abc")
+        assertRejected(OnboardingCopy.whatsappInvalidMessage(formatter), invalidWhatsapp)
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
+            invalidWhatsapp!!.messages.single().text,
+        )
         assertEquals(saves + 2, saveCount)
         assertEquals(OnboardingStep.OWNER_WHATSAPP, drafts[AGENT_ID]!!.step)
         assertEquals(draft, drafts[AGENT_ID])
     }
 
     @Test
-    fun `AC1 - a Senegal tenant's WhatsApp question and refusal name the Senegal example`() {
+    fun `AC1 and AC2 - a Senegal tenant's WhatsApp question and refusal show the national example`() {
         val senegal = tenant.copy(countryCode = "SN")
         val senegalFormatter = TenantFormatter(senegal)
         doReturn(senegal).whenever(tenantService).findById(TENANT_ID)
@@ -1478,7 +1483,7 @@ class OnboardingConversationServiceTest {
         val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
         assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(senegalFormatter)), question)
         assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +221 70 123 45 67",
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : 7\u20600 1\u20602\u20603 4\u20605 6\u20607",
             question!!.messages.single().text,
         )
         var draft = drafts[AGENT_ID]!!
@@ -1491,7 +1496,7 @@ class OnboardingConversationServiceTest {
             invalid,
         )
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 7\u20600 1\u20602\u20603 4\u20605 6\u20607",
             invalid!!.messages.single().text,
         )
         assertEquals(draft, drafts[AGENT_ID])
@@ -1508,7 +1513,45 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
-    fun `AC4 - editing the owner WhatsApp from the recap keeps the tenant-aware question, refusal and prefix-less reading`() {
+    fun `AC3 - a rental number with narrow no-break spaces is accepted without prefix, stored and advances`() {
+        storeDraft(OnboardingStep.OWNER_EMAIL) {
+            copy(ownerFirstName = "Étienne", ownerLastName = "Nkoulou")
+        }
+
+        val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
+        assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
+
+        val photoPrompt = service.onText(AGENT_ID, "6\u202F90\u202F00\u202F00\u202F42")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals("+237690000042", draft.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+
+        val recap = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertTrue(recap.messages[1].text.contains("Numéro WhatsApp : +237 6 90 00 00 42"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC4 - a plus-prefixed rental number is accepted as given and advances`() {
+        storeDraft(OnboardingStep.OWNER_EMAIL) {
+            copy(ownerFirstName = "Étienne", ownerLastName = "Nkoulou")
+        }
+
+        val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
+        assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
+
+        val photoPrompt = service.onText(AGENT_ID, "+237 6 90 00 00 45")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals("+237690000045", draft.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+    }
+
+    @Test
+    fun `AC5 - editing the owner WhatsApp from the recap shows the national example and accepts a prefix-less number`() {
         fullDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
@@ -1520,7 +1563,7 @@ class OnboardingConversationServiceTest {
         val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
         assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
         assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             question!!.messages.single().text,
         )
 
@@ -1530,7 +1573,7 @@ class OnboardingConversationServiceTest {
             invalid,
         )
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             invalid!!.messages.single().text,
         )
 
