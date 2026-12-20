@@ -3,9 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Story:** #816 · **Epic:** none · **Blocked by:** #813 (shared paths `AssignmentViewsTest.kt`, `HomeTemplateTest.kt`)
-**Base:** f7fc99bc62774985a6c947fdbe8e3fa82d21075f
-**Builds on:** #813 ([plan](813-npc-web-server-use-the-glossary-s-french-terms-in-ui-copy.md))
+**Story:** #816 · **Epic:** none · **Blocked by:** none
+**Base:** 88fc2f25cc1d28546b5d19d64b5ee5e50bf81eca
+**Builds on:** none
 
 **Goal:** Every comment, KDoc, doc and test name in `ndopify-server`, `ndopify-partner-central` and
 `ndopify-demo` that describes a Mandate's dispatch calls it an **Assignment** (glossary: *Attribution*), never
@@ -108,7 +108,7 @@ no endpoint, no UI copy and no DTO change.
   - `modules/ndopify-partner-central/src/main/resources/templates/fragments/mandate-kind.html`
   - `modules/ndopify-partner-central/src/main/resources/templates/index.html`
   - `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt`
-- **Partner Central — test-name renames (Task 5; `AssignmentViewsTest.kt` and `HomeTemplateTest.kt` are also in #813's plan):**
+- **Partner Central — test-name renames (Task 5; `AssignmentViewsTest.kt` and `HomeTemplateTest.kt` already carry #813's merged copy edits):**
   - `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/assignment/AssignmentControllerTest.kt`
   - `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/AssignmentViewsTest.kt`
   - `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/home/HomeControllerTest.kt`
@@ -176,10 +176,10 @@ no endpoint, no UI copy and no DTO change.
   new name from the table, and keep the existing `AC<n>` prefixes on `MandateOfferBotletTest`,
   `AssignmentEndpointsTest`, `DemoMandatesTest`, `CustomerEndpointsTest`, `MandateEndpointsTest` and
   `MandatePageReadsTest`.
-- **#813 overlap**: `AssignmentViewsTest.kt` and `HomeTemplateTest.kt` are also modified by #813 (copy
-  assertions only; it renames no test function). Apply Tasks 2 and 5 on top of #813's changes, do not undo its copy
-  edits, and match its lines by the quoted text when line numbers shifted. Read its plan before starting (relative
-  link above).
+- **#813 merged on the default branch**: #813 is closed (merged in PR #825 at `88fc2f25c`); its copy assertions are
+  already in `AssignmentViewsTest.kt` (`Propriétaire` at line 116) and `HomeTemplateTest.kt` (`Propriétaire · Maison`
+  at line 523), and it renamed no test function. Apply Tasks 2 and 5 on top of the default branch as it is now, do
+  not undo its copy edits; every quoted line number and phrase was re-verified against `88fc2f25c` (none shifted).
 - **Real Offer / stats boundary**: `AgentStats*`, `AssignmentRepository.AgentStatsOfferCount` and
   `countByAgentIdAndStatusInSince` KDoc, `PerformanceRulesTest`, every `Offer*` class/template/mail/bot and
   `ui/offer/**` stay byte-for-byte untouched; do not change `GLOSSARY.md` or `PRODUCT.md`.
@@ -295,8 +295,8 @@ in the source).
 
 - [ ] **Step 3: Apply the server wording changes**
 
-Replace each `old` with its `new` in the file above it (the `L…` prefix is the line number on `main` at `f7fc99bc`;
-match by the quoted text if lines moved). Change nothing outside the quoted text.
+Replace each `old` with its `new` in the file above it (the `L…` prefix is the line number on `main` at `88fc2f25c`,
+verified for every row; match by the quoted text if lines moved). Change nothing outside the quoted text.
 
 ```text
 # modules/ndopify-server/README.md
@@ -545,9 +545,9 @@ Create `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/As
 ```
 
 Encode every row of the Step 3 table as a `Wording` entry (repo-root-relative paths from the `# <path>` headers).
-`AssignmentViewsTest.kt` and `HomeTemplateTest.kt` are also changed by #813; this task changes only the
-`AssignmentViewsTest` KDoc comment quoted in the table, on top of #813's copy edits (match by text if its lines
-shifted; #813 renames no test function).
+`AssignmentViewsTest.kt` and `HomeTemplateTest.kt` already carry #813's merged copy edits on the default branch (#813
+renamed no test function); this task changes only the `AssignmentViewsTest` KDoc comment quoted in the table, leaving
+#813's `Propriétaire` assertions intact.
 
 - [ ] **Step 2: Run the test to verify it fails**
 
@@ -927,8 +927,9 @@ Expected: FAIL — the AC4 test reports the first old test name still present.
 
 - [ ] **Step 3: Rename the Partner Central test functions**
 
-Replace each `old` with its `new` in the file above it. `AssignmentViewsTest.kt` and `HomeTemplateTest.kt` are
-also in #813's plan (copy assertions only); apply these renames on top of #813's edits, matching by the quoted name:
+Replace each `old` with its `new` in the file above it. `AssignmentViewsTest.kt` and `HomeTemplateTest.kt` already
+carry #813's merged copy assertions on the default branch; apply these renames on top of them, matching by the quoted
+name (every line number was re-verified against `88fc2f25c`):
 
 ```text
 # modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/assignment/AssignmentControllerTest.kt
