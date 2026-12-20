@@ -602,6 +602,13 @@ class ListingTemplateTest {
         assertEquals("Photos du bien", doc.selectFirst(".gallery")?.attr("aria-label"))
         assertEquals("Photos du bien", doc.selectFirst(".lightbox")?.attr("aria-label"))
         assertEquals("Conditions de location du bien", doc.selectFirst(".terms-table caption")?.text())
+        assertEquals("Une question sur ce bien ?", doc.selectFirst("#ask-title")?.text())
+        assertTrue(
+            doc.selectFirst("#ask .chat__msg--bot")!!.text().contains(
+                "Bonjour ! Je connais tous les détails de ce bien : loyer, conditions, équipements, quartier… " +
+                    "Que voulez-vous savoir ?",
+            ),
+        )
         assertFalse(content.text().contains("logement"))
     }
 
