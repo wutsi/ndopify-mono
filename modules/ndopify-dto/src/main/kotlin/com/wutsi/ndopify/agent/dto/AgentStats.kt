@@ -5,7 +5,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 /**
  * An agent's aggregate stats for one transaction type and one period.
  *
- * Invariants: [acceptedOffers] <= [answeredOffers] (pending assignments are excluded); [inProgressMandates] +
+ * Invariants: [acceptedOffers] <= [answeredOffers] (pending offers are excluded); [inProgressMandates] +
  * [cancelledMandates] + [closedMandates] == [mandatesTakenOn]; conversion is [closedMandates] / [mandatesTakenOn];
  * cancellation is [cancelledMandates] / [mandatesTakenOn]; [completedVisits] <= [assignedVisits] (every visit
  * assigned to the agent counts in the denominator). A type whose counts are all zero is inactive.
@@ -13,13 +13,13 @@ import com.wutsi.ndopify.listing.dto.ListingType
 data class AgentStats(
     /** The transaction type this row reports: RENTAL (Location) or SALE (Vente). */
     val listingType: ListingType = ListingType.UNKNOWN,
-    /** Assignments answered: accepted, declined or expired; pending assignments are excluded. */
+    /** Assignment offers answered: accepted, declined or expired; pending offers are excluded. */
     val answeredOffers: Int = 0,
-    /** Accepted assignments. */
+    /** Accepted assignment offers. */
     val acceptedOffers: Int = 0,
-    /** Mandates the agent took on: its accepted assignments, whatever happened after. */
+    /** Mandates the agent took on: its accepted assignment offers, whatever happened after. */
     val mandatesTakenOn: Int = 0,
-    /** Mandates taken on that are neither cancelled nor closed. */
+    /** Mandates took on that are neither cancelled nor closed. */
     val inProgressMandates: Int = 0,
     /** Mandates cancelled before closing. */
     val cancelledMandates: Int = 0,

@@ -5,7 +5,7 @@ enum class AgentStatsPeriod {
     UNKNOWN,
 
     /**
-     * The trailing 12-month start-event cohort: assignments answered and mandates taken on whose answer/acceptance
+     * The trailing 12-month start-event cohort: offers answered and mandates took on whose answer/acceptance
      * timestamp is within the last 12 months, and visits created within the last 12 months, each reported in its
      * current state as of today. The API's default.
      */

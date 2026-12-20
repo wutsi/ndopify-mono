@@ -20,7 +20,7 @@ interface AgentAssignmentCount {
 }
 
 /**
- * Number of assignments of an agent, by listing type, assignment status and mandate status, and the raw sum
+ * Number of assignment offers of an agent, by listing type, assignment status and mandate status, and the raw sum
  * of `MandateEntity.finalPrice` over the matching rows (a legacy null price contributes 0).
  */
 interface AgentStatsOfferCount {
