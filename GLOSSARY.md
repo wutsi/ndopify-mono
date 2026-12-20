@@ -93,6 +93,16 @@ _Avoid_: invitation, offer (an Offer is something else)
 The Customer signing the Mandate contract, which approves the Mandate. Without it, no visibility work starts.
 _Avoid_: validation, confirmation (that word means e-mail confirmation)
 
+**Chat onboarding** · *Ajouter un bien* (bot command `/ajouter`):
+An Agent bringing a Listing mandate they already hold outside Ndopify into the platform from a chat conversation. It
+creates the Mandate already approved, on the Agent's Attestation, with a draft Listing.
+_Avoid_: import, migration, upload
+
+**Attestation** · *Attestation*:
+An Agent's recorded statement that their Customer agreed to the Mandate, which stands in for the Mandate contract on
+a Chat onboarding. It is not a Signature: the Customer signs nothing.
+_Avoid_: signature, approval, consent
+
 **Under offer** · *Sous offre*:
 The state of a Buyer's mandate and an Owner's mandate once the Owner accepts an Offer. Both wait together for the deal
 to close.
