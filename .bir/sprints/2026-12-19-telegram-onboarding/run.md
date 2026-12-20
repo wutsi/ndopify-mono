@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A free; gated: #786 (analyst revise, session ses_d6c8b2427ffeDURB5vZAka0BU2, GATE question — awaiting user approval of AC1/AC2/AC4/AC5 changes; developer session ses_d6e1b842fffeCWbfQ9tKhQ9n4i to resume after; keeps db lock); merges: none; dropped: none
+Resume: lane A free; revising: #786 (analyst revise, session ses_d6c8b2427ffeDURB5vZAka0BU2 — user approved AC1/AC2/AC4/AC5 changes; developer session ses_d6e1b842fffeCWbfQ9tKhQ9n4i to resume after; keeps db lock); merges: none; dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
