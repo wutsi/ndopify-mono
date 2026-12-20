@@ -3,6 +3,7 @@ package com.wutsi.ndopify.refdata.server.service
 import com.google.i18n.phonenumbers.NumberParseException
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
+import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -29,7 +30,8 @@ private val THOUSAND = BigDecimal(1_000)
 /**
  * Formats dates, amounts and phone numbers with the tenant's rules: its patterns (`dateFormat`, `timeFormat`, `numberFormat`,
  * `monetaryFormat`), its first locale (month names, separators) and its `timeZone` (dates as its users read them).
- * A blank pattern falls back to a default.
+ * A blank pattern falls back to a default. The tenant country's mobile example number ([phoneExample]) gives copy a
+ * valid sample to show.
  */
 class TenantFormatter(private val tenant: TenantEntity) {
     companion object {
@@ -115,6 +117,18 @@ class TenantFormatter(private val tenant: TenantEntity) {
         val value = magnitude.movePointLeft(unit.shift).setScale(unit.decimals, RoundingMode.HALF_UP)
         val format = DecimalFormat("0." + "#".repeat(unit.decimals), symbols)
         return format.format(if (amount < 0) value.negate() else value) + unit.suffix
+    }
+
+    /**
+     * The mobile example number of the tenant's `countryCode` in the international format (ex: `+237 6 71 23 45 67`),
+     * from libphonenumber's metadata; null when the country is blank, unknown or has no mobile example.
+     */
+    fun phoneExample(): String? {
+        val region = tenant.countryCode.trim()
+        val util = PhoneNumberUtil.getInstance()
+        if (region.isEmpty() || region !in util.supportedRegions) return null
+        val example = util.getExampleNumberForType(region, PhoneNumberType.MOBILE) ?: return null
+        return util.format(example, PhoneNumberFormat.INTERNATIONAL)
     }
 
     /**

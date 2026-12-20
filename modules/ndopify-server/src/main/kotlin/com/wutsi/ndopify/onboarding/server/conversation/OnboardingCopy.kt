@@ -14,8 +14,8 @@ import java.time.LocalDate
  * draft-exists, resumed, draft-discarded, cancelled, expired, the three structured key-facts prompts — rooms and
  * bathrooms from buttons, area typed in m² —, recap variants with *Annuler*, failed confirmation with *Annuler*, the
  * position chooser/pin/confirmation/cancel/expiry/unsupported states, the handoff reminder; no proactive-reminder
- * copy) plus the authored validation and unavailable messages. Dates, amounts, currency and phone display go through
- * [TenantFormatter], never a hard-coded pattern or currency.
+ * copy) plus the authored validation and unavailable messages. Dates, amounts, currency, phone display and the
+ * tenant's mobile example go through [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -95,7 +95,6 @@ object OnboardingCopy {
     const val EMAIL_REQUIRED = "Ce champ est obligatoire. Envoyez l'e-mail du propriétaire."
     const val EMAIL_INVALID = "Adresse e-mail invalide. Exemple : nom@exemple.test."
     const val WHATSAPP_REQUIRED = "Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire."
-    const val WHATSAPP_INVALID = "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42"
     const val NAME_INVALID = "Utilisez uniquement des lettres, des espaces, des tirets ou des apostrophes."
     const val DATE_INVALID = "Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027."
     const val DATE_OUT_OF_RANGE = "Choisissez une date entre aujourd'hui et dans 12 mois."
@@ -114,13 +113,26 @@ object OnboardingCopy {
 
     private const val RENT_EXAMPLE = 150_000L
     private const val SALE_PRICE_EXAMPLE = 45_000_000L
-    private const val PHONE_EXAMPLE = "+237690000042"
     private const val CONFIRM = "Confirmer"
     private const val MODIFY = "Modifier"
     private const val RETRY = "Réessayer"
 
     /** The required-field message for an owner name field whose French label is [fieldLabel] ("prénom", "nom"). */
     fun requiredField(fieldLabel: String): String = "Ce champ est obligatoire. Envoyez le $fieldLabel du propriétaire."
+
+    /**
+     * The invalid-WhatsApp refusal, naming the tenant country's mobile example when one exists
+     * (`Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67`), or omitting the example when
+     * none exists.
+     */
+    fun whatsappInvalidMessage(formatter: TenantFormatter): String {
+        val example = formatter.phoneExample()
+        return if (example == null) {
+            "Ce numéro n'est pas un numéro mobile valide."
+        } else {
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : $example"
+        }
+    }
 
     /** The unreadable-rent refusal, its example compact-formatted for the tenant (`150K FCFA`). */
     fun rentInvalidMessage(formatter: TenantFormatter): String =
@@ -569,10 +581,18 @@ object OnboardingCopy {
 
     fun ownerEmailPrompt(): ChatMessage = ChatMessage(text = lines(OWNER_META, "E-mail du propriétaire :"))
 
-    /** The owner WhatsApp question, its example in the tenant's phone format. */
+    /**
+     * The owner WhatsApp question, its example being the tenant country's mobile example when one exists
+     * (`Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67`), or omitting the example when none exists.
+     */
     fun ownerWhatsappPrompt(formatter: TenantFormatter): ChatMessage {
-        val example = formatter.phone(PHONE_EXAMPLE) ?: PHONE_EXAMPLE
-        return ChatMessage(text = lines(OWNER_META, "Numéro WhatsApp du propriétaire : Ex. : $example"))
+        val example = formatter.phoneExample()
+        val body = if (example == null) {
+            "Numéro WhatsApp du propriétaire :"
+        } else {
+            "Numéro WhatsApp du propriétaire : Ex. : $example"
+        }
+        return ChatMessage(text = lines(OWNER_META, body))
     }
 
     // --- Recap, edits, handoff and failures ---

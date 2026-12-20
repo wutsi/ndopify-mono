@@ -321,6 +321,43 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     }
 
     @Test
+    fun `AC1 - the sale owner WhatsApp question and refusal use the tenant country example`() {
+        toSalePrice()
+        val priceReply = sendText(CHAT_ID, "45 000 000")
+        assertEquals(ownerFirstNamePromptText, priceReply.single().text)
+        sendText(CHAT_ID, saleOwnerFirstName)
+        sendText(CHAT_ID, saleOwnerLastName)
+        val whatsappQuestion = sendText(CHAT_ID, saleOwnerEmail)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\n" +
+                "Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            whatsappQuestion.single().text,
+        )
+        var stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.OWNER_WHATSAPP, stored.step)
+
+        val invalidWhatsapp = sendText(CHAT_ID, "abc")
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            invalidWhatsapp.single().text,
+        )
+        assertSameDraft(stored, draft(20L))
+
+        val photoPrompt = sendText(CHAT_ID, "6 90 00 01 18")
+        assertEquals(photoPromptText, photoPrompt.single().text)
+        stored = assertNotNull(draft(20L))
+        assertEquals("+237690000118", stored.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, stored.step)
+
+        val skipped = tap(CHAT_ID, "onb:skip")
+        assertEquals(3, skipped.size)
+        val recap = skipped[1].text
+        assertTrue(recap.contains("Numéro WhatsApp : +237 6 90 00 01 18"))
+        assertTrue(recap.contains("Transaction : Vente"))
+        assertNoConversationCreation()
+    }
+
+    @Test
     fun `AC4 - the sale recap is sent with attestation and creates nothing`() {
         toSalePrice()
         val atWhatsapp = toSaleOwner()

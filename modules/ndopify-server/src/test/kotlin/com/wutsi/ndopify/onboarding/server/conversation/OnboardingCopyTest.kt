@@ -518,7 +518,7 @@ class OnboardingCopyTest {
             OnboardingCopy.ownerEmailPrompt().text,
         )
         assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
             OnboardingCopy.ownerWhatsappPrompt(formatter).text,
         )
         assertEquals(
@@ -546,8 +546,8 @@ class OnboardingCopyTest {
             OnboardingCopy.EMAIL_INVALID,
         )
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42",
-            OnboardingCopy.WHATSAPP_INVALID,
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            OnboardingCopy.whatsappInvalidMessage(formatter),
         )
         assertEquals(
             "Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; renvoyez-la dans un instant.",
@@ -557,6 +557,53 @@ class OnboardingCopyTest {
             listOf(ChatButton("Réessayer", action = OnboardingActions.RETRY)),
             OnboardingCopy.unavailable().messages.single().buttons,
         )
+    }
+
+    @Test
+    fun `AC1 - owner WhatsApp question shows the tenant country example`() {
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            OnboardingCopy.ownerWhatsappPrompt(formatter).text,
+        )
+
+        val senegal = tenant.copy(countryCode = "SN")
+        val snQuestion = OnboardingCopy.ownerWhatsappPrompt(TenantFormatter(senegal)).text
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +221 70 123 45 67",
+            snQuestion,
+        )
+        assertFalse(snQuestion.contains("+237"))
+    }
+
+    @Test
+    fun `AC2 - invalid WhatsApp refusal names the tenant country example`() {
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            OnboardingCopy.whatsappInvalidMessage(formatter),
+        )
+
+        val senegal = tenant.copy(countryCode = "SN")
+        val snRefusal = OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67",
+            snRefusal,
+        )
+        assertFalse(snRefusal.contains("+237"))
+    }
+
+    @Test
+    fun `AC5 - WhatsApp question and refusal omit the example without a mobile example`() {
+        for (tenant in listOf(tenant.copy(countryCode = ""), tenant.copy(countryCode = "ZZ"))) {
+            val formatter = TenantFormatter(tenant)
+            assertEquals(
+                "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire :",
+                OnboardingCopy.ownerWhatsappPrompt(formatter).text,
+            )
+            assertEquals(
+                "Ce numéro n'est pas un numéro mobile valide.",
+                OnboardingCopy.whatsappInvalidMessage(formatter),
+            )
+        }
     }
 
     @Test
@@ -1292,7 +1339,7 @@ class OnboardingCopyTest {
             OnboardingCopy.EMAIL_REQUIRED,
             OnboardingCopy.EMAIL_INVALID,
             OnboardingCopy.WHATSAPP_REQUIRED,
-            OnboardingCopy.WHATSAPP_INVALID,
+            OnboardingCopy.whatsappInvalidMessage(formatter),
             OnboardingCopy.NAME_INVALID,
             OnboardingCopy.DATE_INVALID,
             OnboardingCopy.DATE_OUT_OF_RANGE,
