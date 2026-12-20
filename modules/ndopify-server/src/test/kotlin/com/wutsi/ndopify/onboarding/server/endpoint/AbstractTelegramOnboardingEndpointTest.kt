@@ -251,6 +251,22 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         }
     }
 
+    /** Compares two drafts' answers, step and timestamps, ignoring the optimistic-lock version a touch bumps. */
+    protected fun assertSameDraft(expected: OnboardingDraftEntity?, actual: OnboardingDraftEntity?) {
+        assertEquals(expected?.copy(version = null), actual?.copy(version = null))
+    }
+
+    /** Sets the draft's last-activity time through the repository, e.g. to age it past or inside a TTL. */
+    protected fun ageDraft(
+        agentId: Long = 20L,
+        tenantId: Long = TENANT_ID,
+        modifiedAt: Date = FIXED_DATE,
+    ) {
+        inTenant(tenantId) {
+            draftDao.findByAgentId(agentId)?.let { draftDao.save(it.copy(modifiedAt = modifiedAt)) }
+        }
+    }
+
     protected fun countTable(table: String): Int =
         jdbc.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java) ?: 0
 

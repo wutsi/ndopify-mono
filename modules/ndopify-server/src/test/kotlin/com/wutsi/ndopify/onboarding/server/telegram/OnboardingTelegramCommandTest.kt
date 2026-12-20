@@ -17,7 +17,11 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
@@ -115,12 +119,12 @@ class OnboardingTelegramCommandTest {
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
         doAnswer {
             assertEquals(TENANT_ID, TenantContext.get())
-            OnboardingCopy.entry()
+            OnboardingCopy.entry(48)
         }.whenever(conversation).start(AGENT_ID)
 
         val reply = command.replyTo(message("/ajouter"))
 
-        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.entry()), reply)
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.entry(48)), reply)
         verify(tenantSession).reopen()
         verify(conversation).start(AGENT_ID)
         assertNull(TenantContext.get())
@@ -149,6 +153,111 @@ class OnboardingTelegramCommandTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(telegramService)
         verifyNoInteractions(tenantSession)
+    }
+
+    @Test
+    fun `AC3 - annuler in a linked private chat cancels the draft in its tenant context and clears the context`() {
+        val cancelled = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            cancelled
+        }.whenever(conversation).cancel(AGENT_ID)
+
+        val reply = command.replyTo(message("/annuler"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(cancelled), reply)
+        verify(tenantSession).reopen()
+        verify(conversation).cancel(AGENT_ID)
+        assertNull(TenantContext.get())
+
+        doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+        assertEquals(emptyList(), command.replyTo(message("  /ANNULER@$BOT_USERNAME  "))?.messages)
+        verify(conversation, times(2)).cancel(AGENT_ID)
+    }
+
+    @Test
+    fun `AC3 - annuler in a group or unlinked chat changes nothing`() {
+        val group = command.replyTo(message("/annuler", type = "group"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.group(BOT_USERNAME)), group)
+        assertEquals("https://t.me/$BOT_USERNAME", group?.messages?.single()?.buttons?.single()?.url)
+
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        val unlinked = command.replyTo(message("/annuler"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()), unlinked)
+        assertEquals(emptyList(), unlinked?.messages?.single()?.buttons)
+
+        verifyNoInteractions(conversation)
+        verifyNoInteractions(tenantSession)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC3 - annuler with no draft sends no message`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+
+        val reply = command.replyTo(message("/annuler"))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(tenantSession).reopen()
+        verify(conversation).cancel(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC3 - a annuler failure replies unavailable and logs no personal data`() {
+        val personal = "Marie Ngo marie.ngo@example.test +237690000042"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doThrow(RuntimeException("boom $personal")).whenever(conversation).cancel(AGENT_ID)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
+                command.replyTo(message("/annuler")),
+            )
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertNull(TenantContext.get())
+        appender.list.forEach { event ->
+            listOf(CHAT_ID.toString(), personal, "Marie", "Ngo", "marie.ngo@example.test").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
+    }
+
+    @Test
+    fun `AC2 - ajouter with an existing draft maps the Reprendre and Recommencer buttons`() {
+        val draftExists = ChatReply.one(
+            ChatMessage(
+                text = "${OnboardingCopy.DRAFT_META}\n${OnboardingCopy.draftExists("Location · Appartement · Yaoundé — Bastos", 4)}",
+                buttons = listOf(
+                    ChatButton(OnboardingCopy.REPRENDRE, action = OnboardingActions.RESUME),
+                    ChatButton(OnboardingCopy.RECOMMENCER, action = OnboardingActions.RESTART),
+                ),
+            ),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(draftExists).whenever(conversation).start(AGENT_ID)
+
+        val reply = command.replyTo(message("/ajouter"))!!
+
+        assertEquals(TelegramOnboardingMapping.toReply(draftExists), reply)
+        assertEquals(listOf("Reprendre", "Recommencer"), reply.messages.single().buttons.map { it.text })
+        assertEquals(
+            listOf("onb:${OnboardingActions.RESUME}", "onb:${OnboardingActions.RESTART}"),
+            reply.messages.single().buttons.map { it.callbackData },
+        )
     }
 
     @Test

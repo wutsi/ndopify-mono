@@ -30,9 +30,12 @@ class OnboardingJobsTest {
     // Whether a KVLogger was installed on the scheduler thread during each call
     private val loggers = mutableListOf<Boolean>()
 
+    private val tenant1 = TenantEntity(id = 1L)
+    private val tenant2 = TenantEntity(id = 2L)
+
     @BeforeTest
     fun setUp() {
-        doReturn(listOf(TenantEntity(id = 1L), TenantEntity(id = 2L))).whenever(tenantService).search(true)
+        doReturn(listOf(tenant1, tenant2)).whenever(tenantService).search(true)
     }
 
     @AfterTest
@@ -55,6 +58,24 @@ class OnboardingJobsTest {
         verify(cleanupService, times(2)).expire()
         assertTrue(loggers.all { it }) // A KVLogger was installed on the scheduler thread
         assertNull(TenantContext.get()) // Removed: the scheduler threads are reused
+        assertNull(KVLoggerThreadLocal.get())
+    }
+
+    @Test
+    fun `AC5 - the expiry job runs the cleanup once per active tenant in its tenant context and clears tenant context on failure`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            loggers.add(KVLoggerThreadLocal.get() != null)
+            if (TenantContext.get() == 1L) throw IllegalStateException("boom")
+            0
+        }.whenever(cleanupService).expire()
+
+        jobs.expireDrafts()
+
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        verify(cleanupService, times(2)).expire()
+        assertTrue(loggers.all { it })
+        assertNull(TenantContext.get())
         assertNull(KVLoggerThreadLocal.get())
     }
 

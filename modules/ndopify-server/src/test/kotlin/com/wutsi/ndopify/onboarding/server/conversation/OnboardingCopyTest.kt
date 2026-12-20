@@ -87,9 +87,11 @@ class OnboardingCopyTest {
 
     @Test
     fun `AC1 - access and entry copy matches the approved prototype without deferred lines`() {
-        val intro = OnboardingCopy.intro()
+        val intro = OnboardingCopy.entry(48).messages[0]
         assertEquals(
-            "Ajouter un bien\nEnregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+            "Ajouter un bien\n" +
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
+                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
             intro.text,
         )
         assertTrue(intro.buttons.isEmpty())
@@ -115,7 +117,7 @@ class OnboardingCopyTest {
         assertEquals("transaction:RENTAL", OnboardingActions.transaction(ListingType.RENTAL))
         assertEquals("transaction:SALE", OnboardingActions.transaction(ListingType.SALE))
 
-        val entry = OnboardingCopy.entry()
+        val entry = OnboardingCopy.entry(48)
         assertEquals(2, entry.messages.size)
         assertEquals(intro, entry.messages[0])
         assertEquals(transaction, entry.messages[1])
@@ -438,6 +440,7 @@ class OnboardingCopyTest {
             listOf(
                 ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
                 ChatButton("Modifier", action = OnboardingActions.MODIFY),
+                ChatButton("Annuler", action = OnboardingActions.CANCEL),
             ),
             recap.messages[1].buttons,
         )
@@ -540,7 +543,13 @@ class OnboardingCopyTest {
             "L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un instant.",
             failed.text,
         )
-        assertEquals(listOf(ChatButton("Réessayer", action = OnboardingActions.CONFIRM)), failed.buttons)
+        assertEquals(
+            listOf(
+                ChatButton("Réessayer", action = OnboardingActions.CONFIRM),
+                ChatButton("Annuler", action = OnboardingActions.CANCEL),
+            ),
+            failed.buttons,
+        )
     }
 
     @Test
@@ -608,7 +617,6 @@ class OnboardingCopyTest {
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Annuler",
         )) {
             assertFalse(saleRecapText.contains(forbidden), "sale recap must not contain '$forbidden'")
         }
@@ -621,6 +629,7 @@ class OnboardingCopyTest {
             listOf(
                 ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
                 ChatButton("Modifier", action = OnboardingActions.MODIFY),
+                ChatButton("Annuler", action = OnboardingActions.CANCEL),
             ),
             saleRecap.messages[1].buttons,
         )
@@ -812,9 +821,74 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC8 - deferred copy stays absent`() {
+    fun `AC7 - intro shows the configured conservation window and annuler`() {
+        assertEquals(
+            "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
+                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
+            OnboardingCopy.intro(48),
+        )
+        assertTrue(OnboardingCopy.intro(24).contains("Vos réponses sont conservées 24 h ; envoyez /annuler pour effacer."))
+        assertFalse(OnboardingCopy.intro(24).contains("48 h"))
+        assertEquals(
+            "Ajouter un bien\n" + OnboardingCopy.intro(24),
+            OnboardingCopy.entry(24).messages[0].text,
+        )
+        assertEquals(OnboardingCopy.intro(24), OnboardingCopy.entry(24).messages[0].text.removePrefix("Ajouter un bien\n"))
+    }
+
+    @Test
+    fun `AC7 - draft exists, resumed, discarded, cancelled and expired copy matches the prototype`() {
+        assertEquals(
+            "Vous avez un brouillon en cours :\n\n" +
+                "Location · Appartement · Yaoundé — Bastos (étape 4 sur 8).\n\n" +
+                "Reprendre ou recommencer ? Recommencer efface ce brouillon.",
+            OnboardingCopy.draftExists("Location · Appartement · Yaoundé — Bastos", 4),
+        )
+        assertEquals(
+            "Vous avez un brouillon en cours (étape 4 sur 8).\n\n" +
+                "Reprendre ou recommencer ? Recommencer efface ce brouillon.",
+            OnboardingCopy.draftExists("", 4),
+        )
+        assertEquals(
+            "Vous avez un brouillon en cours (étape 4 sur 8).\n\n" +
+                "Reprendre ou recommencer ? Recommencer efface ce brouillon.",
+            OnboardingCopy.draftExists("   ", 4),
+        )
+        assertEquals(
+            "Reprenons : Location · Appartement · Yaoundé — Bastos.",
+            OnboardingCopy.resumed("Location · Appartement · Yaoundé — Bastos"),
+        )
+        assertEquals("Reprenons.", OnboardingCopy.resumed(""))
+        assertEquals("Brouillon supprimé. Aucun mandat n'a été créé.", OnboardingCopy.draftDiscarded())
+        assertEquals(
+            "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
+                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+            OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+        )
+        assertEquals(
+            "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
+                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+            OnboardingCopy.cancelled(""),
+        )
+        assertEquals(
+            "Ce brouillon a expiré. Envoyez Ajouter un bien pour recommencer.",
+            OnboardingCopy.expired(),
+        )
+    }
+
+    @Test
+    fun `AC7 - reopen, cancel and annuler labels are exact`() {
+        assertEquals("Brouillon en cours", OnboardingCopy.DRAFT_META)
+        assertEquals("Reprendre", OnboardingCopy.REPRENDRE)
+        assertEquals("Recommencer", OnboardingCopy.RECOMMENCER)
+        assertEquals("Annuler", OnboardingCopy.ANNULER)
+        assertEquals("Ajouter un bien", OnboardingCopy.AJOUTER_UN_BIEN)
+    }
+
+    @Test
+    fun `AC7 - no position reminder or proactive-reminder copy appears`() {
         val all = allCopy()
-        val deferred = listOf("48 h", "/annuler", "/position", "Annuler")
+        val deferred = listOf("/position", "rappel", "relance")
         for (text in all) {
             for (word in deferred) {
                 assertFalse(text.contains(word, ignoreCase = true), "copy must not contain '$word': $text")
@@ -824,8 +898,8 @@ class OnboardingCopyTest {
 
     private fun allCopy(): List<String> {
         val messages = buildList {
-            add(OnboardingCopy.intro())
-            addAll(OnboardingCopy.entry().messages)
+            addAll(OnboardingCopy.entry(48).messages)
+            addAll(OnboardingCopy.entry(24).messages)
             addAll(OnboardingCopy.transactionPrompt().messages)
             addAll(OnboardingCopy.unlinked().messages)
             addAll(OnboardingCopy.unverified("https://npc.example").messages)
@@ -867,7 +941,22 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.confirmFailed().messages)
             addAll(OnboardingCopy.unavailable().messages)
         }
-        return messages.flatMap { message -> listOf(message.text) + message.buttons.map { it.label } } + listOf(
+        val lifecycleCopy = listOf(
+            OnboardingCopy.draftExists("Location · Appartement · Yaoundé — Bastos", 4),
+            OnboardingCopy.draftExists("", 4),
+            OnboardingCopy.resumed("Location · Appartement · Yaoundé — Bastos"),
+            OnboardingCopy.resumed(""),
+            OnboardingCopy.draftDiscarded(),
+            OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+            OnboardingCopy.cancelled(""),
+            OnboardingCopy.expired(),
+            OnboardingCopy.DRAFT_META,
+            OnboardingCopy.REPRENDRE,
+            OnboardingCopy.RECOMMENCER,
+            OnboardingCopy.ANNULER,
+            OnboardingCopy.AJOUTER_UN_BIEN,
+        )
+        return messages.flatMap { message -> listOf(message.text) + message.buttons.map { it.label } } + lifecycleCopy + listOf(
             OnboardingCopy.INVALID_TYPE,
             OnboardingCopy.CITY_NO_MATCH,
             OnboardingCopy.NEIGHBOURHOOD_NO_MATCH,

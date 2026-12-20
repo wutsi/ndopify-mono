@@ -22,6 +22,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -114,6 +115,7 @@ class OnboardingSaleConversationServiceTest {
     private val locationService = mock<LocationService>()
     private val creationService = mock<OnboardingCreationService>()
     private val photoService = mock<OnboardingPhotoService>()
+    private val discardService = mock<OnboardingDraftDiscardService>()
     private val service = OnboardingConversationService(
         draftDao,
         agentService,
@@ -121,6 +123,8 @@ class OnboardingSaleConversationServiceTest {
         locationService,
         creationService,
         photoService,
+        discardService,
+        OnboardingDraftPolicy(48),
         clock,
     )
 
@@ -144,6 +148,11 @@ class OnboardingSaleConversationServiceTest {
             saved
         }.whenever(draftDao).save(any())
         doAnswer { invocation -> drafts[invocation.getArgument<Long>(0)] }.whenever(draftDao).findByAgentId(any())
+        doAnswer { invocation ->
+            val id = invocation.getArgument<Long>(0)
+            drafts.entries.removeIf { it.value.id == id }
+            Unit
+        }.whenever(draftDao).deleteById(any())
         stubLocations()
     }
 
@@ -156,12 +165,13 @@ class OnboardingSaleConversationServiceTest {
     fun `AC1 - start asks Location ou vente and keeps a transaction draft`() {
         val reply = service.start(AGENT_ID)
 
-        assertEquals(OnboardingCopy.entry(), reply)
+        assertEquals(OnboardingCopy.entry(48), reply)
         assertEquals(2, reply.messages.size)
-        assertEquals(OnboardingCopy.intro().text, reply.messages[0].text)
+        assertEquals("Ajouter un bien\n" + OnboardingCopy.intro(48), reply.messages[0].text)
         assertEquals(
             "Ajouter un bien\n" +
-                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.",
+                "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
+                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
             reply.messages[0].text,
         )
         assertEquals(
@@ -219,7 +229,18 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(ListingType.RENTAL, draft.listingType)
         assertEquals(OnboardingStep.RENT, draft.step)
 
-        assertEquals(OnboardingCopy.entry(), service.start(AGENT_ID))
+        val existing = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.START))
+        assertEquals("Brouillon en cours", existing.messages.single().text.lines().first())
+        assertEquals(
+            listOf(
+                ChatButton("Reprendre", action = OnboardingActions.RESUME),
+                ChatButton("Recommencer", action = OnboardingActions.RESTART),
+            ),
+            existing.messages.single().buttons,
+        )
+        val restarted = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.RESTART))
+        assertEquals(ChatMessage(OnboardingCopy.draftDiscarded()), restarted.messages[0])
+        assertEquals(OnboardingCopy.transactionPrompt().messages.single(), restarted.messages[1])
         val sale = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
         assertEquals(OnboardingCopy.typePrompt(), sale)
         draft = drafts[AGENT_ID]!!
@@ -255,7 +276,7 @@ class OnboardingSaleConversationServiceTest {
         )) {
             assertEquals(OnboardingCopy.transactionPrompt(), service.onAction(AGENT_ID, action))
         }
-        assertEquals(saves, saveCount)
+        assertEquals(saves + 6, saveCount)
         assertEquals(atStart, drafts[AGENT_ID])
         verifyNoInteractions(creationService)
     }
@@ -270,7 +291,7 @@ class OnboardingSaleConversationServiceTest {
         val atType = saveCount
         assertEquals(OnboardingCopy.typeInvalidPrompt(), service.onText(AGENT_ID, "Appartement"))
         assertEquals(OnboardingCopy.typePrompt(), service.onAction(AGENT_ID, "unknown"))
-        assertEquals(atType, saveCount)
+        assertEquals(atType + 2, saveCount)
         assertEquals(OnboardingStep.PROPERTY_TYPE, drafts[AGENT_ID]!!.step)
 
         assertEquals(OnboardingCopy.typeMorePrompt(), service.onAction(AGENT_ID, OnboardingActions.TYPE_MORE))
@@ -286,7 +307,7 @@ class OnboardingSaleConversationServiceTest {
             ChatReply.one(ChatMessage(OnboardingCopy.CITY_NO_MATCH)),
             service.onText(AGENT_ID, "Garoua"),
         )
-        assertEquals(atCity, saveCount)
+        assertEquals(atCity + 1, saveCount)
         assertEquals(OnboardingStep.CITY, drafts[AGENT_ID]!!.step)
 
         assertEquals(
@@ -314,7 +335,7 @@ class OnboardingSaleConversationServiceTest {
             listPrompt,
             service.onAction(AGENT_ID, OnboardingActions.neighbourhood(AKWA_ID)),
         )
-        assertEquals(atList, saveCount)
+        assertEquals(atList + 3, saveCount)
         assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, drafts[AGENT_ID]!!.step)
 
         assertEquals(
@@ -325,7 +346,7 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(BASTOS_ID, draft.neighborhoodId)
         assertEquals(OnboardingStep.FACTS, draft.step)
 
-        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.RESTART)
         service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
         service.onAction(AGENT_ID, OnboardingActions.CITY_OTHER)
@@ -339,7 +360,7 @@ class OnboardingSaleConversationServiceTest {
             OnboardingCopy.neighbourhoodSearchPrompt("Douala", "bo", listOf(bonanjo, bonapriso)),
             service.onText(AGENT_ID, "bo"),
         )
-        assertEquals(atDoualaList, saveCount)
+        assertEquals(atDoualaList + 1, saveCount)
         assertEquals(
             OnboardingCopy.factsPrompt(),
             service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BONAPRISO_ID)),
@@ -350,7 +371,7 @@ class OnboardingSaleConversationServiceTest {
 
         val atFacts = saveCount
         assertEquals(OnboardingCopy.factsPrompt(), service.onText(AGENT_ID, "j'ai trois pièces peut-être"))
-        assertEquals(atFacts, saveCount)
+        assertEquals(atFacts + 1, saveCount)
         val saleNext = service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²")!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter), saleNext)
         assertFalse(saleNext == OnboardingCopy.rentPrompt(formatter))
@@ -362,7 +383,7 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(OnboardingStep.SALE_PRICE, draft.step)
         assertEquals(ListingType.SALE, draft.listingType)
 
-        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.RESTART)
         service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
@@ -416,10 +437,12 @@ class OnboardingSaleConversationServiceTest {
             assertEquals(ChatReply.one(ChatMessage(message)), reply)
             assertEquals(message, reply.messages.single().text)
             assertTrue(reply.messages.single().buttons.isEmpty())
-            assertEquals(saves, saveCount)
-            assertEquals(draft, drafts[AGENT_ID])
-            assertNull(draft.price)
-            assertEquals(OnboardingStep.SALE_PRICE, draft.step)
+            assertEquals(saves + 1, saveCount)
+            val stored = drafts[AGENT_ID]!!
+            assertEquals(now, stored.modifiedAt)
+            assertNull(stored.price)
+            assertEquals(OnboardingStep.SALE_PRICE, stored.step)
+            assertEquals(draft.ownerEmail, stored.ownerEmail)
         }
         verifyNoInteractions(creationService)
     }
@@ -471,6 +494,7 @@ class OnboardingSaleConversationServiceTest {
             listOf(
                 ChatButton("Confirmer", action = OnboardingActions.CONFIRM),
                 ChatButton("Modifier", action = OnboardingActions.MODIFY),
+                ChatButton("Annuler", action = OnboardingActions.CANCEL),
             ),
             reply.messages[2].buttons,
         )
@@ -482,7 +506,6 @@ class OnboardingSaleConversationServiceTest {
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Annuler",
         )) {
             assertFalse(fullCopy.contains(absent, ignoreCase = true), "sale recap must not contain '$absent'")
         }
@@ -571,7 +594,7 @@ class OnboardingSaleConversationServiceTest {
             cityId = DOUALA_ID,
             neighborhoodId = BONAPRISO_ID,
             createdAt = Date(0),
-            modifiedAt = Date(0),
+            modifiedAt = now,
         ).transform()
         drafts[AGENT_ID] = draft
         return draft

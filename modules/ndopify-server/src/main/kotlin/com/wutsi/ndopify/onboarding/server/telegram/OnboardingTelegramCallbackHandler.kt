@@ -21,8 +21,9 @@ import org.springframework.stereotype.Service
  * message with its buttons.
  *
  * A forged, unparseable, chatless, non-private or unlinked callback changes nothing and sends nothing: it is answered
- * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft (null reply)
- * is ignored the same way. A failing confirmation replies with
+ * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft (null reply),
+ * including `resume`, `restart` or `cancel` from another chat or with no draft, is ignored the same way. An expired
+ * draft answers with the expired reply on the normal send path. A failing confirmation replies with
  * [OnboardingConversationService.confirmFailed]; any other conversation failure replies with
  * [OnboardingConversationService.unavailable] on the same edit/answer/send path. A failing keyboard edit is only
  * logged and never undoes the state or blocks sending. No exception escapes [handle], the callback is answered once,

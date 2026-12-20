@@ -9,6 +9,9 @@ import com.wutsi.ndopify.listing.dto.PropertyType
  */
 object OnboardingActions {
     const val START = "start"
+    const val RESUME = "resume"
+    const val RESTART = "restart"
+    const val CANCEL = "cancel"
 
     fun transaction(listingType: ListingType) = "transaction:${listingType.name}"
 

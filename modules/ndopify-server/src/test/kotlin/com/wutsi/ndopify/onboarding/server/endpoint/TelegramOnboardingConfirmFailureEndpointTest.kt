@@ -51,13 +51,16 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             failed.single().text,
         )
         assertEquals(
-            listOf(TelegramButton("Réessayer", callbackData = "onb:confirm")),
+            listOf(
+                TelegramButton("Réessayer", callbackData = "onb:confirm"),
+                TelegramButton("Annuler", callbackData = "onb:cancel"),
+            ),
             failed.single().buttons,
         )
         assertNoConversationCreation()
         assertEquals(0, countTable("T_MANDATE_NEIGHBORHOOD"))
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
-        assertEquals(draftBefore, draft(20L))
+        assertSameDraft(draftBefore, draft(20L))
 
         val retry = tap(
             CHAT_ID,
@@ -134,13 +137,16 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             failed.single().text,
         )
         assertEquals(
-            listOf(TelegramButton("Réessayer", callbackData = "onb:confirm")),
+            listOf(
+                TelegramButton("Réessayer", callbackData = "onb:confirm"),
+                TelegramButton("Annuler", callbackData = "onb:cancel"),
+            ),
             failed.single().buttons,
         )
         assertNoConversationCreation()
         assertEquals(0, countTable("T_MANDATE_NEIGHBORHOOD"))
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
-        assertEquals(draftBefore, draft(20L))
+        assertSameDraft(draftBefore, draft(20L))
 
         val retry = tap(
             CHAT_ID,

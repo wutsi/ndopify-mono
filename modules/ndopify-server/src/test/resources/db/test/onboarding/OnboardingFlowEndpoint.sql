@@ -1,4 +1,5 @@
--- Tenants referenced by the tenant-scoped rows below: only tenant 1 has a Partner Central URL
+-- Tenants referenced by the tenant-scoped rows below: only tenant 1 has a Partner Central URL; both use the
+-- configured onboarding draft window
 INSERT INTO T_TENANT(
     id, name, domain_name, locales, country_code, currency_code, currency_symbol,
     date_format, time_zone, partner_central_url

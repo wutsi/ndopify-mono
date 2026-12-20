@@ -34,6 +34,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     private val confirmationButtons = listOf(
         TelegramButton("Confirmer", callbackData = "onb:confirm"),
         TelegramButton("Modifier", callbackData = "onb:modify"),
+        TelegramButton("Annuler", callbackData = "onb:cancel"),
     )
 
     private val saleOwnerFirstName = "Mireille"
@@ -135,7 +136,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
             listOf("Bonamoussadi", "Bonanjo", "Bonapriso"),
             search.single().buttons.map { it.text },
         )
-        assertEquals(stored, draft(20L))
+        assertSameDraft(stored, draft(20L))
 
         val facts = tap(CHAT_ID, "onb:neighbourhood:237020103")
         assertEquals(factsPromptText, facts.single().text)
@@ -163,7 +164,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertEquals(FIXED_DATE, stored.modifiedAt)
         assertNoConversationCreation()
 
-        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:restart")
         tap(CHAT_ID, "onb:transaction:SALE")
         tap(CHAT_ID, "onb:type:HOUSE")
         tap(CHAT_ID, "onb:city:2370101")
@@ -282,9 +283,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
             "Avance",
             "Durée du bail",
             "Disponible à partir du",
-            "Annuler",
             "/position",
-            "48 h",
             "Location",
         )) {
             assertFalse(fullCopy.contains(absent, ignoreCase = true), "sale recap must not contain '$absent'")
@@ -359,7 +358,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
 
         val invalidPrice = sendText(CHAT_ID, "45 millions")
         assertEquals(salePriceInvalidText, invalidPrice.single().text)
-        assertEquals(atPriceEdit, draft(20L))
+        assertSameDraft(atPriceEdit, draft(20L))
 
         val updatedPrice = sendText(CHAT_ID, "50M FCFA")
         assertEquals(3, updatedPrice.size)
@@ -537,7 +536,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
 
         val invalidSalePrice = sendText(CHAT_ID, "45 millions")
         assertEquals(salePriceInvalidText, invalidSalePrice.single().text)
-        assertEquals(atSalePriceChange, draft(20L))
+        assertSameDraft(atSalePriceChange, draft(20L))
 
         val saleRecap = sendText(CHAT_ID, "60 000 000")
         assertEquals(2, saleRecap.size)
@@ -568,7 +567,11 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     }
 
     private fun toSalePrice(): OnboardingDraftEntity {
-        sendText(CHAT_ID, "/ajouter")
+        if (draft(20L) == null) {
+            sendText(CHAT_ID, "/ajouter")
+        } else {
+            tap(CHAT_ID, "onb:restart")
+        }
         tap(CHAT_ID, "onb:transaction:SALE")
         tap(CHAT_ID, "onb:type:HOUSE")
         tap(CHAT_ID, "onb:city-other")
