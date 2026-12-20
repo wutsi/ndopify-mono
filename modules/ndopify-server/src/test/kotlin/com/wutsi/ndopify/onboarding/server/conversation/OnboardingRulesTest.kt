@@ -8,6 +8,7 @@ import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -27,44 +28,90 @@ class OnboardingRulesTest {
     )
 
     @Test
-    fun `AC2 - the approved type lists and categories are stable`() {
+    fun `AC6 - category and type maps and labels mirror Proposer un bien`() {
+        val residential = PropertyCategory.RESIDENTIAL
+        val commercial = PropertyCategory.COMMERCIAL
+
         assertEquals(
-            listOf(PropertyType.APARTMENT, PropertyType.HOUSE, PropertyType.VILLA, PropertyType.STUDIO, PropertyType.LAND),
-            OnboardingRules.MAIN_TYPES,
+            listOf(
+                PropertyType.APARTMENT, PropertyType.HOUSE, PropertyType.ROOM, PropertyType.STUDIO,
+                PropertyType.DUPLEX,
+            ),
+            OnboardingRules.propertyTypes(residential, ListingType.RENTAL),
+        )
+        assertEquals(
+            listOf(PropertyType.OFFICE, PropertyType.RETAIL, PropertyType.INDUSTRIAL),
+            OnboardingRules.propertyTypes(commercial, ListingType.RENTAL),
+        )
+        assertFalse(OnboardingRules.propertyTypes(residential, ListingType.RENTAL).contains(PropertyType.LAND))
+        assertFalse(OnboardingRules.propertyTypes(residential, ListingType.RENTAL).contains(PropertyType.BUILDING))
+        assertFalse(OnboardingRules.propertyTypes(commercial, ListingType.RENTAL).contains(PropertyType.LAND))
+        assertFalse(OnboardingRules.propertyTypes(commercial, ListingType.RENTAL).contains(PropertyType.BUILDING))
+
+        assertEquals(
+            listOf(
+                PropertyType.APARTMENT, PropertyType.HOUSE, PropertyType.STUDIO, PropertyType.DUPLEX,
+                PropertyType.LAND,
+            ),
+            OnboardingRules.propertyTypes(residential, ListingType.SALE),
         )
         assertEquals(
             listOf(
-                PropertyType.ROOM,
-                PropertyType.DUPLEX,
+                PropertyType.OFFICE, PropertyType.RETAIL, PropertyType.INDUSTRIAL, PropertyType.LAND,
                 PropertyType.BUILDING,
-                PropertyType.RETAIL,
-                PropertyType.OFFICE,
-                PropertyType.INDUSTRIAL,
             ),
-            OnboardingRules.MORE_TYPES,
+            OnboardingRules.propertyTypes(commercial, ListingType.SALE),
         )
+        assertFalse(OnboardingRules.propertyTypes(residential, ListingType.SALE).contains(PropertyType.ROOM))
+        assertFalse(OnboardingRules.propertyTypes(commercial, ListingType.SALE).contains(PropertyType.ROOM))
+
+        assertTrue(OnboardingRules.typeFits(residential, PropertyType.APARTMENT, ListingType.RENTAL))
+        assertTrue(OnboardingRules.typeFits(commercial, PropertyType.OFFICE, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(commercial, PropertyType.APARTMENT, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(residential, PropertyType.LAND, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(residential, PropertyType.BUILDING, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(commercial, PropertyType.LAND, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(commercial, PropertyType.BUILDING, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(null, PropertyType.APARTMENT, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(residential, PropertyType.UNKNOWN, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(residential, PropertyType.VILLA, ListingType.RENTAL))
+        assertFalse(OnboardingRules.typeFits(residential, null, ListingType.RENTAL))
+        assertTrue(OnboardingRules.typeFits(residential, PropertyType.LAND, ListingType.SALE))
+        assertTrue(OnboardingRules.typeFits(commercial, PropertyType.LAND, ListingType.SALE))
+        assertTrue(OnboardingRules.typeFits(commercial, PropertyType.BUILDING, ListingType.SALE))
+        assertFalse(OnboardingRules.typeFits(residential, PropertyType.BUILDING, ListingType.SALE))
+        assertFalse(OnboardingRules.typeFits(residential, PropertyType.ROOM, ListingType.SALE))
+        assertFalse(OnboardingRules.typeFits(commercial, PropertyType.ROOM, ListingType.SALE))
+
         assertEquals(
-            listOf("Appartement", "Maison", "Villa", "Studio", "Terrain"),
-            OnboardingRules.MAIN_TYPES.map { OnboardingRules.typeLabel(it) },
+            listOf(
+                "Appartement",
+                "Villa, maison",
+                "Chambre",
+                "Studio",
+                "Duplex",
+                "Bureau",
+                "Boutique, local commercial",
+                "Entrepôt, local industriel",
+                "Terrain",
+                "Immeuble entier",
+            ),
+            listOf(
+                PropertyType.APARTMENT,
+                PropertyType.HOUSE,
+                PropertyType.ROOM,
+                PropertyType.STUDIO,
+                PropertyType.DUPLEX,
+                PropertyType.OFFICE,
+                PropertyType.RETAIL,
+                PropertyType.INDUSTRIAL,
+                PropertyType.LAND,
+                PropertyType.BUILDING,
+            ).map { OnboardingRules.typeLabel(it) },
         )
-        assertEquals(
-            listOf("Chambre", "Duplex", "Immeuble", "Local commercial", "Bureau", "Entrepôt"),
-            OnboardingRules.MORE_TYPES.map { OnboardingRules.typeLabel(it) },
-        )
-        listOf(
-            PropertyType.APARTMENT,
-            PropertyType.HOUSE,
-            PropertyType.VILLA,
-            PropertyType.STUDIO,
-            PropertyType.LAND,
-            PropertyType.ROOM,
-            PropertyType.DUPLEX,
-            PropertyType.BUILDING,
-        ).forEach { assertEquals(PropertyCategory.RESIDENTIAL, OnboardingRules.category(it), "category of $it") }
-        listOf(PropertyType.RETAIL, PropertyType.OFFICE, PropertyType.INDUSTRIAL).forEach {
-            assertEquals(PropertyCategory.COMMERCIAL, OnboardingRules.category(it), "category of $it")
-        }
-        assertEquals(PropertyCategory.UNKNOWN, OnboardingRules.category(PropertyType.UNKNOWN))
+        assertEquals("VILLA", OnboardingRules.typeLabel(PropertyType.VILLA))
+        assertEquals("Résidentiel", OnboardingRules.categoryLabel(PropertyCategory.RESIDENTIAL))
+        assertEquals("Commercial", OnboardingRules.categoryLabel(PropertyCategory.COMMERCIAL))
 
         assertEquals(5_000L, OnboardingRules.MIN_MONTHLY_RENT)
         assertEquals(RentalTerms.MAX_MONTHS, OnboardingRules.MAX_MONTHS)
