@@ -193,6 +193,41 @@ class ListingService(
         return createDraft(mandate, bathrooms)
     }
 
+    /**
+     * Saves the GPS position captured from the Telegram position-capture flow on the agent's own DRAFT listing:
+     * validates [latitude] (`-90.0..90.0`) and [longitude] (`-180.0..180.0`) before any read or write (throwing
+     * [IllegalArgumentException] when out of range), then loads the listing under the tenant filter, re-checks it
+     * belongs to [agentId] and is still [ListingStatus.DRAFT], and saves only `latitude`, `longitude` and `modifiedAt`
+     * (plus the optimistic-lock version). Returns null without saving when the listing is missing, another agent's or
+     * no longer DRAFT. Publishes no event and calls no notifier, access, photo, verifier or publication service; an
+     * outside-neighbourhood position is stored as sent.
+     */
+    @Transactional
+    fun updatePositionForAgent(
+        listingId: Long,
+        agentId: Long,
+        latitude: Double,
+        longitude: Double,
+    ): ListingEntity? {
+        if (latitude !in -90.0..90.0) {
+            throw IllegalArgumentException("latitude out of range")
+        }
+        if (longitude !in -180.0..180.0) {
+            throw IllegalArgumentException("longitude out of range")
+        }
+        val listing = dao.findById(listingId).orElse(null) ?: return null
+        if (listing.agent.id != agentId || listing.status != ListingStatus.DRAFT) {
+            return null
+        }
+        return dao.save(
+            listing.copy(
+                latitude = latitude,
+                longitude = longitude,
+                modifiedAt = Date(clock.millis()),
+            ),
+        )
+    }
+
     private fun createDraft(mandate: MandateEntity, bathrooms: Int?): ListingEntity {
         val agentId = mandate.agentId
             ?: throw ConflictException(Error(ErrorCode.MANDATE_NOT_ASSIGNED))

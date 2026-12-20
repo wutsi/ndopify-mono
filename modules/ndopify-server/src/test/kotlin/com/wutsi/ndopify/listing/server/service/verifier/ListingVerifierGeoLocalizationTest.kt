@@ -167,6 +167,44 @@ class ListingVerifierGeoLocalizationTest {
     }
 
     @Test
+    fun `AC6 - the shared neighbourhood rule marks a point outside only when the verifier would reject it and treats uncheckable neighbourhoods as not outside`() {
+        // Inside: at the neighborhood center
+        mockNearest(neighborhood, 0.0)
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT, LONG))
+
+        // Nearer to another neighborhood, within the slack: 2 km from Bastos, 1.5 km from the nearest
+        mockNearest(other, 1.5)
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 2 * KM, LONG))
+
+        // Nearer to another neighborhood, beyond the slack: verifier rejects and the helper agrees
+        mockNearest(other, 0.5)
+        assertEquals(false, verifier.verify(listing(latitude = LAT + 2 * KM)).success)
+        assertTrue(verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 2 * KM, LONG))
+
+        // Beyond the max distance: 6 km from the claimed neighborhood, nearest is the claimed one
+        mockNearest(neighborhood, 6.0)
+        assertEquals(false, verifier.verify(listing(latitude = LAT + 6 * KM)).success)
+        assertTrue(verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 6 * KM, LONG))
+
+        // Uncheckable: neighborhood without coordinates, missing neighborhood, wrong city, missing id
+        doReturn(neighborhood.copy(latitude = null, longitude = null))
+            .whenever(locationService).findByIdOrNull(neighborhood.id)
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 6 * KM, LONG))
+
+        doReturn(null).whenever(locationService).findByIdOrNull(anyOrNull())
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 6 * KM, LONG))
+
+        doReturn(neighborhood.copy(parentId = 99L)).whenever(locationService).findByIdOrNull(neighborhood.id)
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 6 * KM, LONG))
+
+        doReturn(neighborhood.copy(type = LocationType.CITY)).whenever(locationService).findByIdOrNull(neighborhood.id)
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, neighborhood.id, LAT + 6 * KM, LONG))
+
+        doReturn(neighborhood).whenever(locationService).findByIdOrNull(neighborhood.id)
+        assertTrue(!verifier.isOutsideNeighborhood(CITY_ID, null, LAT + 6 * KM, LONG))
+    }
+
+    @Test
     fun `neighborhood of another city`() {
         doReturn(neighborhood.copy(parentId = 99L)).whenever(locationService).findByIdOrNull(neighborhood.id)
 
