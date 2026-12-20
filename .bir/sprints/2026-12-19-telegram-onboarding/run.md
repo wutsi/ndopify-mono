@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #752 (reviewer, session ses_d6f0474ddffeKRpuvGPLm3inUK); merges: none; dropped: none
+Resume: lane A #752 (reviewer, session ses_d6ed92781ffehuzEE026Ag8W0e); merges: none; dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -20,4 +20,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 752 | In review | 805 | review | - | - | branch cut from origin/main e51ca389b |
+| 752 | In review | 805 | review | Round 1 findings addressed (F1/F2/N1/N2), head 28b500e7e | - | branch cut from origin/main e51ca389b |
