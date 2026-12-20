@@ -120,15 +120,16 @@ class TenantFormatter(private val tenant: TenantEntity) {
     }
 
     /**
-     * The mobile example number of the tenant's `countryCode` in the international format (ex: `+237 6 71 23 45 67`),
-     * from libphonenumber's metadata; null when the country is blank, unknown or has no mobile example.
+     * The mobile example number of the tenant's `countryCode` in the national format, without its country code
+     * (ex: `6 71 23 45 67`); from libphonenumber's metadata; null when the country is blank, unknown or has no mobile
+     * example.
      */
     fun phoneExample(): String? {
         val region = tenant.countryCode.trim()
         val util = PhoneNumberUtil.getInstance()
         if (region.isEmpty() || region !in util.supportedRegions) return null
         val example = util.getExampleNumberForType(region, PhoneNumberType.MOBILE) ?: return null
-        return util.format(example, PhoneNumberFormat.INTERNATIONAL)
+        return util.format(example, PhoneNumberFormat.NATIONAL)
     }
 
     /**

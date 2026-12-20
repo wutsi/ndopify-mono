@@ -850,7 +850,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val whatsappPrompt = sendText(CHAT_ID, "  Etienne.Nkoulou@Exemple.TEST ")
         assertEquals(
             "Étape 6 sur 8 · Propriétaire\n" +
-                "Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+                "Numéro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             whatsappPrompt.single().text,
         )
         stored = assertNotNull(draft(20L))
@@ -859,7 +859,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val invalidWhatsapp = sendText(CHAT_ID, "abc")
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             invalidWhatsapp.single().text,
         )
         assertSameDraft(stored, draft(20L))
@@ -908,6 +908,46 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertEquals(OnboardingStep.RECAP, stored.step)
         assertEquals(OWNER_WHATSAPP_E164, stored.ownerWhatsapp)
         assertEquals(FIXED_DATE, stored.modifiedAt)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC3 - a WhatsApp number formatted with narrow no-break spaces advances through the webhook`() {
+        toOwnerFirstName()
+        sendText(CHAT_ID, OWNER_FIRST_NAME)
+        sendText(CHAT_ID, OWNER_LAST_NAME)
+        val question = sendText(CHAT_ID, OWNER_EMAIL)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\n" +
+                "Numéro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
+            question.single().text,
+        )
+
+        val photoPrompt = sendText(CHAT_ID, "6\u202F90\u202F00\u202F00\u202F42")
+        assertEquals(photoPromptText, photoPrompt.single().text)
+        val stored = assertNotNull(draft(20L))
+        assertEquals(OWNER_WHATSAPP_E164, stored.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, stored.step)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC4 - a plus-prefixed WhatsApp number advances through the webhook`() {
+        toOwnerFirstName()
+        sendText(CHAT_ID, OWNER_FIRST_NAME)
+        sendText(CHAT_ID, OWNER_LAST_NAME)
+        val question = sendText(CHAT_ID, OWNER_EMAIL)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\n" +
+                "Numéro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
+            question.single().text,
+        )
+
+        val photoPrompt = sendText(CHAT_ID, "+237 6 90 00 00 42")
+        assertEquals(photoPromptText, photoPrompt.single().text)
+        val stored = assertNotNull(draft(20L))
+        assertEquals(OWNER_WHATSAPP_E164, stored.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, stored.step)
         assertNoConversationCreation()
     }
 

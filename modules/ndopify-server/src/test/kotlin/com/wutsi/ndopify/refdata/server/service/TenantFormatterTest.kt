@@ -112,13 +112,13 @@ class TenantFormatterTest {
     }
 
     @Test
-    fun `AC1 - phone example is the tenant country's mobile example in international format`() {
-        assertEquals("+237 6 71 23 45 67", TenantFormatter(tenant).phoneExample())
-        assertEquals("+221 70 123 45 67", TenantFormatter(tenant.copy(countryCode = "SN")).phoneExample())
+    fun `AC1 - phone example is the tenant country's mobile example in national format without country code`() {
+        assertEquals("6 71 23 45 67", TenantFormatter(tenant).phoneExample())
+        assertEquals("70 123 45 67", TenantFormatter(tenant.copy(countryCode = "SN")).phoneExample())
     }
 
     @Test
-    fun `AC5 - phone example is null when the tenant country has no mobile example`() {
+    fun `phone example is null when the tenant country has no mobile example`() {
         assertNull(TenantFormatter(tenant.copy(countryCode = "")).phoneExample())
         assertNull(TenantFormatter(tenant.copy(countryCode = "   ")).phoneExample())
         assertNull(TenantFormatter(tenant.copy(countryCode = "ZZ")).phoneExample())

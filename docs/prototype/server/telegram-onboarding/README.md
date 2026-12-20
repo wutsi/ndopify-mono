@@ -10,10 +10,11 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with two 
   optional photos), recap and attestation, correction (sale price refusals, sale recap picker and price edit,
   key-facts edit, owner edit, transaction change with the branch-specific questions and updated recap), atomic
   confirmation with retry, handoff to the mandate page, cancel and expiry. The owner WhatsApp question and refusal
-  use a mobile example from the tenant's country (`+237 6 71 23 45 67` for the Cameroonian sample tenant), a
-  number typed without its `+<country-code>` prefix is read in the tenant's country and shown in international
-  format, and variants show a Senegalese tenant (`+221 70 123 45 67`), a tenant country without a mobile example
-  (example omitted), the blank and invalid refusals, and the owner edit round trip. **94 pre-rendered states;
+  use the tenant country's mobile example **without** its country code, as plain text (`6 71 23 45 67` for the
+  Cameroonian sample tenant; production breaks Telegram's phone-link detection with invisible U+2060 word joiners
+  inside the groups), a number typed without its `+<country-code>` prefix is read in the tenant's country and shown
+  in international format, and variants show a Senegalese tenant (`70 123 45 67`), a tenant country without a mobile
+  example (example omitted), the blank and invalid refusals, and the owner edit round trip. **94 pre-rendered states;
   default `entry`.**
 - **`position.html`** — the separate, later position capture: menu *Capturer la position d'un bien* / `/position`,
   choosing among **all** the agent's draft listings — positioned ones included, shown *position enregistrée* and
@@ -106,7 +107,8 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | Key facts are ambiguous, mistyped or hard to type as one free-text line | `facts`, `facts-bathrooms`, `facts-bathrooms-skipped`, `facts-area`, `facts-area-invalid`, `facts-skipped`, `recap-five-plus`, `recap-edit-facts-rooms`, `recap-edit-facts-bathrooms`, `recap-edit-facts-area`, `recap-edited-facts` | Three short optional questions at the same step — rooms from buttons (*1*, *2*, *3*, *4*, *5 et +*, *Passer*), bathrooms from buttons (*1* to *4*, *Passer*), area typed as the value alone in m² (*Passer*) — each asked for every property type and independently skippable; an invalid area is explained in French with an example and re-asked; the recap keeps *Pièces* / *Salles de bain* / *Surface* and shows *Pièces : 5 et +* for the last rooms bucket; *Modifier* → *Informations clés* re-walks the three prompts and *Passer* keeps the existing answer before the updated recap and attestation. |
 | The client is asked to re-sign something or the agent doubts the rule | `entry`, `recap`/`recap-sale` | The intro says *Votre client n'a rien à signer.*; the attestation sentence is quoted before *Confirmer*; no contract or document is requested. |
 | A mis-typed owner e-mail creates a wrong customer | `recap`, `recap-modify`, `recap-edited` | The recap shows every answer as entered, owner *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp* included; every answer is changeable via *Modifier* before confirming; invalid e-mail is explained and re-asked. |
-| The owner's WhatsApp number is typed without its country code, or the agent copies a fixed example that is not from the tenant's country | `owner-whatsapp`, `owner-whatsapp-required`, `owner-whatsapp-invalid`, `owner-whatsapp-other-country`, `owner-whatsapp-other-country-invalid`, `owner-whatsapp-no-example`, `owner-whatsapp-no-example-invalid`, `owner-whatsapp-no-prefix`, `recap-whatsapp-no-prefix`, `recap-edit-owner-firstname`, `recap-edit-owner-lastname`, `recap-edit-owner-email`, `recap-edit-owner-whatsapp`, `recap-edited-owner` | The question and the refusal carry a mobile example from the tenant's country (`+237 6 71 23 45 67` for the Cameroonian sample tenant, `+221 70 123 45 67` for the Senegalese variant; the example is omitted when the tenant country has no mobile example); a number typed without its `+<country-code>` prefix is read in the tenant's country, stored E.164 and shown in international format in the recap and after *Modifier* → *Propriétaire*; a blank answer keeps the required-field message. |
+| The owner's WhatsApp number is typed without its country code, or the agent copies a fixed example that is not from the tenant's country | `owner-whatsapp`, `owner-whatsapp-required`, `owner-whatsapp-invalid`, `owner-whatsapp-other-country`, `owner-whatsapp-other-country-invalid`, `owner-whatsapp-no-example`, `owner-whatsapp-no-example-invalid`, `owner-whatsapp-no-prefix`, `recap-whatsapp-no-prefix`, `recap-edit-owner-firstname`, `recap-edit-owner-lastname`, `recap-edit-owner-email`, `recap-edit-owner-whatsapp`, `recap-edited-owner` | The question and the refusal carry the tenant country's mobile example **without** its country code (`6 71 23 45 67` for the Cameroonian sample tenant, `70 123 45 67` for the Senegalese variant; the example is omitted when the tenant country has no mobile example); a number typed without its `+<country-code>` prefix is prefixed with the tenant's calling code, read in the tenant's country, stored E.164 and always advances (photo prompt, or *Réponse mise à jour.* in the owner edit); a `+`-prefixed number is accepted as given; the recap shows the stored number in international format and a blank answer keeps the required-field message. |
+| The owner WhatsApp example is rendered as a tappable phone/call link and the agent calls it by accident | `owner-whatsapp`, `owner-whatsapp-required`, `owner-whatsapp-invalid`, `owner-whatsapp-other-country`, `owner-whatsapp-other-country-invalid`, `owner-whatsapp-no-prefix`, `recap-whatsapp-no-prefix`, `recap-edit-owner-whatsapp`, `recap-edited-owner` | The example is plain text inside the bot bubble — never an `<a href="tel:…">` link; in production the server inserts invisible word-joiner characters (U+2060) inside the example digit groups so Telegram does not auto-detect a phone number, while the visible text stays exactly the national copy (`6 71 23 45 67`, `70 123 45 67`); a number without its country code is now prefixed and accepted, so the conversation does not stall at the question. |
 | A price is typed without or with a currency, or in another currency | `rent-no-currency`, `rent-foreign-currency`, `sale-price-no-currency`, `rent-invalid` | Currency is optional: *150 000*, *150 000 FCFA* and *150K FCFA* (and *45 000 000*, *45 000 000 FCFA*, *45M FCFA* for a sale) are accepted and stored in the tenant's currency; another currency (*150 000 EUR*) gets a French error and retry; invalid input is explained. |
 | The availability choice is unclear or resolves to the wrong day | `availability`, `availability-now`, `availability-one-month`, `availability-three-months`, `availability-other`, `availability-other-date`, `availability-bad-format`, `availability-out-of-range` | *Maintenant*, *1 mois* and *3 mois* resolve to exact dates in the tenant's time zone (18 déc. 2026, 18 janv. 2027, 18 mars 2027), *Autre date* takes JJ/MM/AAAA and validates today..12 months; the bot states the resolved date and the recap shows it. |
 | A sale price is unreadable, typed in another currency or below the Partner Central floor | `sale-price-invalid`, `sale-price-foreign-currency`, `sale-price-below-minimum`, `recap-edit-sale-price`, `recap-edited-sale` | Each refusal is a French sentence naming what to send and re-asks without storing (*Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*, *Indiquez le montant en FCFA, ou sans devise.*, *Indiquez un prix d'au moins 1M FCFA.*); the edit re-asks with the current price and shows the updated recap before *Confirmer*. |
@@ -133,7 +135,7 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | **Onboarding entry and access** (`onboarding.html`) | `menu`, `entry` (default: menu command `/ajouter`, intro, step 1 *Location / Vente*), `draft-discarded` (restart after discarding) | — | `unlinked` (link instructions), `unverified` (KYC link), `group` (private chat requested), `expired` (draft expired copy + restart) | `draft-exists` (resume or discard), `resumed` (interrupted step 4), `unavailable` (service unavailable, answer kept) | One column, phone full width, flow switch hidden from the header, state index below the phone |
 | **Bien et localisation** | `type`, `type-more`, `city` (Yaoundé preselected), `city-list`, `neighbourhood` (Bastos, Biyem-Assi, Nlongkak first), `neighbourhood-other` (81 Yaoundé neighbourhoods), `neighbourhood-search` (« ek »), `neighbourhood-other-city` (Douala, 117 neighbourhoods) | `city-no-match`, `neighbourhood-no-match`, `neighbourhood-invalid` (free-form answer re-asked) | — | — | Pills stack full width; long lists and search instructions wrap |
 | **Key facts, price and terms** | `facts` (rooms prompt: *1*, *2*, *3*, *4*, *5 et +*, *Passer*), `facts-bathrooms` (after *3*), `facts-bathrooms-skipped` (after *Passer* on rooms), `facts-area` (after *3*, *2*), `facts-area-bathrooms-skipped` (after *3*, *Passer*), `facts-area-skipped` (after *Passer*, *Passer*), `rent` (typed *120* shown), `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `facts-area-invalid` (*100 mètres* → *Indiquez une surface en m², par exemple 120.*), `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-invalid` (*45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*), `sale-price-foreign-currency` (*45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-below-minimum` (*900 000* → *Indiquez un prix d'au moins 1M FCFA.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (last *Passer* on area → rent prompt; the *Passer* chain `facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped` walks all three questions) | Full-width pills and text answers, no overflow |
-| **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp` (CM tenant example `+237 6 71 23 45 67`), `owner-whatsapp-other-country` (SN tenant, `+221 70 123 45 67`), `owner-whatsapp-no-example` (question without example), `owner-whatsapp-no-prefix` (`6 90 00 00 42` typed without prefix, photo prompt next), `photos`, `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `owner-whatsapp-required` (blank answer, required message), `owner-whatsapp-invalid` (`abc` → refusal naming the CM example, draft stays on the question), `owner-whatsapp-other-country-invalid` (`70 12` → refusal naming the SN example), `owner-whatsapp-no-example-invalid` (refusal without example), `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word; long WhatsApp questions and refusals wrap inside the bubble |
+| **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp` (CM tenant national example `6 71 23 45 67`, plain text, no country code), `owner-whatsapp-other-country` (SN tenant, national example `70 123 45 67`), `owner-whatsapp-no-example` (question without example), `owner-whatsapp-no-prefix` (`6 90 00 00 42` typed without prefix, photo prompt next), `photos` (`+237 6 90 00 00 42` typed with its prefix, accepted as given → photo prompt, AC4), `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `owner-whatsapp-required` (blank answer, required message), `owner-whatsapp-invalid` (`abc` → refusal naming the CM national example, draft stays on the question), `owner-whatsapp-other-country-invalid` (`70 12` → refusal naming the SN national example), `owner-whatsapp-no-example-invalid` (refusal without example), `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word; long WhatsApp questions and refusals wrap inside the bubble; the national example stays on one line inside a bubble (`&nbsp;` between groups) |
 | **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-five-plus` (same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²*), `recap-whatsapp-no-prefix` (rental with `6 90 00 00 42` typed without prefix, photos skipped, recap *Numéro WhatsApp : +237 6 90 00 00 42*), `recap-edited` (rent changed to 165K FCFA), `recap-edited-owner` (*Modifier* → *Propriétaire*, typed `6 90 00 00 43`, *Réponse mise à jour.*, recap *Numéro WhatsApp : +237 6 90 00 00 43*), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers; `recap-whatsapp-no-prefix` with *Photos : Aucune* | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable; *Informations clés* opens `recap-edit-facts-rooms`, *Propriétaire* opens `recap-edit-owner-firstname`), `recap-edit-facts-rooms` (*Informations clés* → *Combien de pièces ?*, *Passer*), `recap-edit-facts-bathrooms` (*Passer* keeps 3 pièces, *Passer* to surface), `recap-edit-facts-area` (*Passer* keeps 2 salles de bain, typed *130*), `recap-edited-facts` (*Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* + attestation and *Confirmer* / *Modifier* / *Annuler*), `recap-edit-owner-firstname` (*Propriétaire* → *Prénom du propriétaire :*), `recap-edit-owner-lastname` (typed *Étienne* → *Nom du propriétaire :*), `recap-edit-owner-email` (typed *Nkoulou* → *E-mail du propriétaire :*), `recap-edit-owner-whatsapp` (typed e-mail → the same tenant-aware WhatsApp question), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt) | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
 | **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
 | **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
@@ -150,7 +152,13 @@ button itself; no product disabled state is drawn. *Empty, loading and denied fo
 no new state — the WhatsApp prompt is a text question with no list or empty view (a first-time tenant country does
 not create an empty state), the bot renders no skeleton or spinner while a typed answer is read, and access denial
 (`unlinked`, `unverified`, `group`) is unchanged from the access states above; the new variants are the tenant-country
-examples (`owner-whatsapp-other-country`, `owner-whatsapp-no-example`) and their refusals.
+examples (`owner-whatsapp-other-country`, `owner-whatsapp-no-example`) and their refusals. *Empty, loading and denied
+for the WhatsApp national-example delta (story #818):* no new state — the copy-only delta reuses the existing WhatsApp
+states (`AC4`'s `+`-prefixed accepted number is the existing `photos` state's typed `+237 6 90 00 00 42` → photo
+prompt; the sale owner questions share the same owner-whatsapp bubbles and `recap-sale` keeps the international
+format; the Senegalese stored number follows the same recap convention as `recap-whatsapp-no-prefix`; an invalid
+answer during the owner edit reuses `owner-whatsapp-invalid`'s refusal on `recap-edit-owner-whatsapp`), and the
+prompt has no empty, loading or denied variant beyond the states above.
 
 ## Design system reuse (DS-1, DS-2, UX-3)
 
@@ -206,6 +214,16 @@ from the spacing scale, not new tokens.
   `owner-firstname`, `owner-lastname`, `owner-email` and `owner-whatsapp` bubbles. `assets/css/chat.css`,
   `assets/css/partner-central.css` and `assets/js/prototype.js` are unchanged; the state switcher already handles
   the new `data-screen-state` sections.
+- **WhatsApp national-example delta (story #818):** no stylesheet rule, token or component was added or changed. The
+  nine updated states reuse the approved `owner-whatsapp` question bubble, `owner-email-invalid`'s three-bubble
+  refusal sequence (question, typed reply, refusal), `invalid-required`'s blank-answer pattern, `photos`' photo
+  prompt and `Passer` keyboard, and the existing recap bubble and attestation with *Confirmer* / *Modifier* /
+  *Annuler*; only the example text inside the existing bubbles changes — the tenant country's national mobile
+  example without its country code, as plain text (no `<a>`, no `tel:` link). In production the server inserts
+  invisible U+2060 word-joiner characters inside the digit groups so Telegram does not auto-link the example; the
+  prototype renders the visible text only (with `&nbsp;` between groups, as the prototype already did). The state
+  captions, index labels, hub and source links are unchanged; `assets/css/chat.css`, `assets/css/partner-central.css`
+  and `assets/js/prototype.js` are unchanged.
 
 ## Copy
 
@@ -241,9 +259,9 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   loyer mensuel ? Ex. : 150K FCFA*; *Combien de mois ? (0 pour aucun / aucune)*; *Durée du bail … Ex. : 12 mois*; *À
   quelle date le bien est-il disponible ? Ex. : 15 janv. 2027*; *Quel est le prix de vente ? Ex. : 45M FCFA*;
   *Prénom / Nom / E-mail du propriétaire :*; the owner WhatsApp question's example follows the tenant's country
-  (*Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67* for the Cameroonian sample tenant, *… Ex. : +221 70 123 45 67*
-  for the Senegalese variant, *Numéro WhatsApp du propriétaire :* when the tenant country has no mobile example —
-  see the story #793 lines below).
+  and is the national mobile example without its country code (*Numéro WhatsApp du propriétaire : Ex. : 6 71 23 45 67*
+  for the Cameroonian sample tenant, *… Ex. : 70 123 45 67* for the Senegalese variant, *Numéro WhatsApp du
+  propriétaire :* when the tenant country has no mobile example — see the story #793 and #818 lines below).
 - Key facts (story #783): the three prompts and their choices are the story's strings — *Combien de pièces ?*
   (*1*, *2*, *3*, *4*, *5 et +*, *Passer*), *Combien de salles de bain ?* (*1*, *2*, *3*, *4*, *Passer*),
   *Quelle est la surface ? (en m²)* (*Passer* alone, the value typed alone, e.g. *120*; *m²* appears only in the
@@ -256,23 +274,37 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   *Surface — réponse invalide*, *Informations clés passées — loyer demandé*, *Récapitulatif — Pièces 5 et +*,
   *Modifier — pièces*, *Modifier — salles de bain*, *Modifier — surface*, *Informations clés modifiées —
   récapitulatif mis à jour*.
-- Owner WhatsApp country-code delta (story #793): the question and refusal use the tenant's country mobile example —
-  *Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67* and *Ce numéro n'est pas un numéro mobile valide.
-  Exemple : +237 6 71 23 45 67* for the Cameroonian sample tenant; *Numéro WhatsApp du propriétaire : Ex. : +221 70
-  123 45 67* and *Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67* for the Senegalese
-  variant; *Numéro WhatsApp du propriétaire :* and *Ce numéro n'est pas un numéro mobile valide.* when the tenant
-  country has no mobile example. The blank answer keeps *Ce champ est obligatoire. Envoyez le numéro WhatsApp du
-  propriétaire.* (sample `owner-whatsapp-required`: attachment without text, as `invalid-required`). Samples: invalid
-  *abc* (CM) and *70 12* (SN); prefix-less *6 90 00 00 42* accepted, photo prompt next, then
-  `recap-whatsapp-no-prefix` shows *Numéro WhatsApp : +237 6 90 00 00 42* (photos skipped, *Photos : Aucune*). The
-  owner edit sample re-asks *Prénom du propriétaire :*, *Nom du propriétaire :*, *E-mail du propriétaire :*, then the
-  same tenant-aware WhatsApp question; after *6 90 00 00 43* the bot replies *Réponse mise à jour.* (the existing
-  server owner-edit confirmation) and shows the recap with *Numéro WhatsApp : +237 6 90 00 00 43*. State captions
-  and index labels: *Propriétaire — Numéro WhatsApp — réponse vide*, *Propriétaire — Numéro WhatsApp — réponse
-  invalide*, *Propriétaire — Numéro WhatsApp (Sénégal)*, *… — réponse invalide*, *Propriétaire — Numéro WhatsApp
-  (pays sans exemple mobile)*, *… — réponse invalide*, *Numéro WhatsApp sans indicatif — accepté*, *Numéro WhatsApp
-  sans indicatif — récapitulatif*, *Modifier — propriétaire : prénom / nom / e-mail / numéro WhatsApp*, *Propriétaire
-  modifié — récapitulatif mis à jour*.
+- Owner WhatsApp country-code delta (story #793; example format revised by story #818): the question and refusal
+  use the tenant's country mobile example — since story #818, its national format without the country code, as
+  plain text (see the story #818 lines below): *Numéro WhatsApp du propriétaire : Ex. : 6 71 23 45 67* and *Ce
+  numéro n'est pas un numéro mobile valide. Exemple : 6 71 23 45 67* for the Cameroonian sample tenant; *Numéro
+  WhatsApp du propriétaire : Ex. : 70 123 45 67* and *Ce numéro n'est pas un numéro mobile valide. Exemple : 70 123
+  45 67* for the Senegalese variant; *Numéro WhatsApp du propriétaire :* and *Ce numéro n'est pas un numéro mobile
+  valide.* when the tenant country has no mobile example. The blank answer keeps *Ce champ est obligatoire. Envoyez
+  le numéro WhatsApp du propriétaire.* (sample `owner-whatsapp-required`: attachment without text, as
+  `invalid-required`). Samples: invalid *abc* (CM) and *70 12* (SN); prefix-less *6 90 00 00 42* accepted, photo
+  prompt next, then `recap-whatsapp-no-prefix` shows *Numéro WhatsApp : +237 6 90 00 00 42* (photos skipped,
+  *Photos : Aucune*). The owner edit sample re-asks *Prénom du propriétaire :*, *Nom du propriétaire :*, *E-mail du
+  propriétaire :*, then the same tenant-aware WhatsApp question; after *6 90 00 00 43* the bot replies *Réponse mise
+  à jour.* (the existing server owner-edit confirmation) and shows the recap with *Numéro WhatsApp : +237 6 90 00 00
+  43*. State captions and index labels: *Propriétaire — Numéro WhatsApp — réponse vide*, *Propriétaire — Numéro
+  WhatsApp — réponse invalide*, *Propriétaire — Numéro WhatsApp (Sénégal)*, *… — réponse invalide*, *Propriétaire —
+  Numéro WhatsApp (pays sans exemple mobile)*, *… — réponse invalide*, *Numéro WhatsApp sans indicatif — accepté*,
+  *Numéro WhatsApp sans indicatif — récapitulatif*, *Modifier — propriétaire : prénom / nom / e-mail / numéro
+  WhatsApp*, *Propriétaire modifié — récapitulatif mis à jour*.
+- Owner WhatsApp national-example delta (story #818): the question and the invalid-number refusal show the tenant
+  country's mobile example **without** its country code, as plain text inside the same bubble — never an
+  `<a href="tel:…">` link. Exact copy: *Numéro WhatsApp du propriétaire : Ex. : 6 71 23 45 67* and *Ce numéro n'est
+  pas un numéro mobile valide. Exemple : 6 71 23 45 67* (CM); *Numéro WhatsApp du propriétaire : Ex. : 70 123 45
+  67* and *Ce numéro n'est pas un numéro mobile valide. Exemple : 70 123 45 67* (SN); the no-example tenant keeps
+  *Numéro WhatsApp du propriétaire :* and *Ce numéro n'est pas un numéro mobile valide.*; the blank answer keeps
+  *Ce champ est obligatoire. Envoyez le numéro WhatsApp du propriétaire.* **Telegram rendering convention:** in
+  production the server breaks Telegram's phone-number detection by inserting invisible word-joiner characters
+  (U+2060) inside the example digit groups (`6 71 23 45 67`, `70 123 45 67`), while the visible text stays exactly
+  the copy above. The prototype renders the visible text only (with `&nbsp;` between the digit groups, as the
+  prototype already did) and no link — a static page has no Telegram auto-link detection to break. The recap keeps
+  showing the stored number in international format (*Numéro WhatsApp : +237 6 90 00 00 42*, *+237 6 90 00 00 43*),
+  and a `+`-prefixed answer is accepted as given (the `photos` state's typed *+237 6 90 00 00 42* → photo prompt).
 - Invalid answers: *Indiquez un loyer en chiffres, par exemple 150K FCFA.*; *Indiquez une surface en m², par
   exemple 120.*; *Indiquez le montant en FCFA, ou sans devise.* (a foreign currency); *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *Indiquez un
   loyer d'au moins 5K FCFA par mois.*; *Indiquez un prix d'au moins 1M FCFA.*; *Adresse e-mail invalide. Exemple :
@@ -331,8 +363,8 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
 
 No real person, owner, e-mail, phone number, property or map. E-mails use the reserved `.test` TLD; sample owner
 answers use an obviously reserved `6 90 00 00 xx` pattern; the WhatsApp question and refusal examples are
-libphonenumber's mobile example for the tenant's country (`+237 6 71 23 45 67` for CM, `+221 70 123 45 67` for SN),
-not real numbers; photos and maps are authored placeholder SVGs.
+libphonenumber's mobile example for the tenant's country in its national format (`6 71 23 45 67` for CM, `70 123 45
+67` for SN), not real numbers; photos and maps are authored placeholder SVGs.
 
 | Item | Values |
 | --- | --- |
@@ -341,7 +373,7 @@ not real numbers; photos and maps are authored placeholder SVGs.
 | Rental — inside registered city | **Appartement, Bastos** (Yaoundé) · Location · Appartement · key facts entered as *3* (rooms tap), *2* (bathrooms tap), *120* (area typed alone, m² implied) → *3 pièces, 2 salles de bain, 120 m²* · loyer **150K FCFA / mois** (entered *150 000* without currency, or *150 000 FCFA*, or *150K FCFA*) · dépôt de garantie 2 mois · avance 1 mois · durée du bail 12 mois · disponible le **15 janv. 2027** (entered via *Autre date* `15/01/2027`; *Maintenant* on 18 déc. 2026 → `18 déc. 2026`, *1 mois* → `18 janv. 2027`, *3 mois* → `18 mars 2027`) · 2 placeholder photos (`photo-1.svg` séjour, `photo-2.svg` cuisine) · owner **Étienne Nkoulou**, `etienne.nkoulou@exemple.test`, `+237 6 90 00 00 42`. Edited-answer sample: rent **165K FCFA / mois**. |
 | Key facts (story #783 samples) | Sample path: `facts` (*Combien de pièces ?*) → *3* → `facts-bathrooms` (*Combien de salles de bain ?*) → *2* → `facts-area` (*Quelle est la surface ? (en m²)*) → typed *120* → `rent`; recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 120 m²*. *Passer* path: `facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped` (three skips, then *Loyer*); skipping all three leaves *Informations clés : Non renseignées* as in `recap-sale`. *5 et +* recap sample: same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²* (`recap-five-plus`). Invalid area sample: *100 mètres* → *Indiquez une surface en m², par exemple 120.* Edit sample: *Modifier* → *Informations clés* → *Passer* (rooms kept at 3) → *Passer* (bathrooms kept at 2) → typed *130* → *Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* before *Confirmer*. |
 | Sale — outside registered city | **Maison, Bonapriso** (Douala) · Vente · Maison · key facts skipped (*Non renseignées*) · no photos (*Aucune*) · prix de vente **45M FCFA** (entered *45 000 000* without currency, or *45 000 000 FCFA*, or *45M FCFA*) · owner **Mireille Ebongue**, `mireille.ebongue@exemple.test`, `+237 6 90 00 01 17`. Edited-answer sample: **50M FCFA** (entered *50M FCFA* → *Prix de vente mis à jour.*, updated recap with *Prix de vente : 50M FCFA*). Price refusals: *45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*; *900 000* → *Indiquez un prix d'au moins 1M FCFA.* |
-| Owner WhatsApp (story #793 samples) | **Cameroonian tenant (CM):** mobile example in the question and the refusal `+237 6 71 23 45 67`; sample invalid answers `abc` (and `70 12` for the Senegalese variant); sample no-prefix answer `6 90 00 00 42` → photos prompt → `recap-whatsapp-no-prefix` with `Numéro WhatsApp : +237 6 90 00 00 42` and `Photos : Aucune`. **Senegalese variant tenant (SN):** example `+221 70 123 45 67` at the question and in the refusal; synthetic owner e-mail `aida.diop@exemple.test` as the previous answer. **Tenant country without a mobile example:** question `Numéro WhatsApp du propriétaire :`, refusal `Ce numéro n'est pas un numéro mobile valide.`, synthetic owner e-mail `mariam.issa@exemple.test`; the prototype does not name the country, only the omitted-example copy. **Owner edit sample:** `Propriétaire` → `Étienne` → `Nkoulou` → `etienne.nkoulou@exemple.test` → typed `6 90 00 00 43` → `Réponse mise à jour.` → recap `Numéro WhatsApp : +237 6 90 00 00 43`. Phone numbers are libphonenumber's mobile examples (CM, SN) or the reserved `6 90 00 00 xx` synthetic pattern; owners, e-mails and answers are synthetic. |
+| Owner WhatsApp (stories #793, #818 samples) | **Cameroonian tenant (CM):** national mobile example without its country code in the question and the refusal `6 71 23 45 67` (in production, invisible U+2060 word joiners inside the groups prevent Telegram from auto-linking the example); sample invalid answers `abc` (and `70 12` for the Senegalese variant); sample no-prefix answer `6 90 00 00 42` → photos prompt → `recap-whatsapp-no-prefix` with `Numéro WhatsApp : +237 6 90 00 00 42` and `Photos : Aucune`; a `+237`-prefixed answer is accepted as given (`photos` shows the typed `+237 6 90 00 00 42` → photo prompt). **Senegalese variant tenant (SN):** national example `70 123 45 67` at the question and in the refusal; synthetic owner e-mail `aida.diop@exemple.test` as the previous answer. **Tenant country without a mobile example:** question `Numéro WhatsApp du propriétaire :`, refusal `Ce numéro n'est pas un numéro mobile valide.`, synthetic owner e-mail `mariam.issa@exemple.test`; the prototype does not name the country, only the omitted-example copy. **Owner edit sample:** `Propriétaire` → `Étienne` → `Nkoulou` → `etienne.nkoulou@exemple.test` → typed `6 90 00 00 43` → `Réponse mise à jour.` → recap `Numéro WhatsApp : +237 6 90 00 00 43`. Phone numbers are libphonenumber's national mobile examples (CM, SN) or the reserved `6 90 00 00 xx` synthetic pattern; owners, e-mails and answers are synthetic. |
 | Transaction change (samples) | **Vente → Location** keeps the sale's shared answers (Maison, Douala, Bonapriso, key facts skipped, Mireille Ebongue, no photos), clears the sale price, asks the rental terms (*175K FCFA / mois* — entered *175 000* —, dépôt 2 mois, avance 1 mois, bail 12 mois, disponibilité *15 janv. 2027* via *Autre date* `15/01/2027`), and shows the updated Location recap. **Location → Vente** keeps the rental's shared answers (Appartement, Yaoundé, Bastos, 3 pièces, 2 salles de bain, 120 m², Étienne Nkoulou, 2 photos), clears the rental terms, asks the sale price (*45M FCFA*) and shows the updated sale recap (*Prix de vente : 45M FCFA*, no rental line). Both samples use amounts, dates and owners already in this table. |
 | Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée**. **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position). The selection lists **all** the agent's draft listings, whatever their origin; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
 | Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
@@ -357,9 +389,10 @@ Central position fallback → `…/v2/listing/position.html?id=706`; the private
 
 **Tooling.** `impeccable context` ran on the PRD folder; `impeccable detect` ran on `index.html`, `onboarding.html`,
 `position.html` and `assets/css/chat.css` (re-run after the story #750 sale-correction delta, again after the
-story #783 key-facts delta, and again after the story #793 WhatsApp country-code delta: 94 onboarding states). On
-the story #793 pass the detector also scanned the locally served pages (`http://127.0.0.1:8765/…`), so the
-element-level rules (tiny-text, low-contrast, line length, etc.) ran on the changed states and the hub.
+story #783 key-facts delta, again after the story #793 WhatsApp country-code delta, and again after the story #818
+WhatsApp national-example delta: 94 onboarding states). On the story #793 and #818 passes the detector also scanned
+the locally served pages (`http://127.0.0.1:8766/…`), so the element-level rules (tiny-text, low-contrast, line
+length, etc.) ran on the changed states and the hub.
 The file-mode detector reports that element-level rules need a parsed page and do not run that way, so those were
 checked with the served-page run and by hand against the token table and the rendered states.
 
@@ -528,6 +561,25 @@ of the sticky state index and the hub cards reflow in two columns. The `recap-mo
 delta, so no CSS was changed. As in the #783 pass, the external Google Fonts stylesheet may not load offline and
 the sticky aside is checked by a browser glance on the full list.
 
+**Story #818 WhatsApp national-example pass.** `impeccable context` ran on the PRD folder and `impeccable detect`
+scanned the four files again (identical to the baseline: 7 pre-existing anti-patterns — `overused-font` on all
+three pages and `tight-leading` on the untouched `position.html` — plus the same 3 advisories; the delta adds no
+file-mode finding) and the locally served pages at **390x844, 768x900 and 1440x900** for all nine updated states,
+the AC4/AC5/AC6 neighbours (`photos`, `recap-sale`) and the unchanged no-example states
+(`owner-whatsapp-no-example`, `owner-whatsapp-no-example-invalid`), plus the hub. The served-page run repeats only
+the standing findings (`overused-font`, `em-dash-overuse`, `low-contrast` on the primary pill of the recap states,
+the hub's `line-length`, the page-intro `straggler` « synthétiques » at 390 px and the recap's existing « 2027 » /
+« Central. » / « mandat. » single-word lines); no finding lands on the new national-example question or refusal
+bubbles. Real Chromium renders (Playwright's cached Chrome for Testing `chromium-1255`, headless) were captured with
+JavaScript on at **390, 768 and 1440 px** for every updated state, the neighbours, the default `entry` render and
+the hub: each state renders alone (one visible `[data-screen-state]`, the matching state-index link
+`aria-current="page"`) and no page or state scrolls horizontally at the three widths; the national example stays
+whole on one line inside the bubble (the `&nbsp;` groups prevent a mid-number break), the longer CM question and
+refusal wrap inside the 390 px bubble as before, at 768 px the single column and state index below are unchanged,
+and at 1440 px the phone sits left of the sticky state index and the hub cards reflow in two columns. No prototype
+defect was found in the delta, so no CSS, JS, caption or hub note was changed. As before, the external Google Fonts
+stylesheet may not load offline (the declared fallback renders) and the sticky aside is checked by a browser
+glance on the full list.
 **Standing limitations.** White on `primary` is 4.12:1 (DESIGN.md documents the brand primary and hover; not
 "fixed" here). The 390 px render shows the state index after the phone; at 768 px the layout is a single centred
 column and the index follows; at 1440 px the phone and sticky state index sit side by side. No horizontal scroll path
@@ -605,9 +657,10 @@ and no fixed width exceeds 14.5 rem.
    (optionnel)`) while the #783 server slice counts six steps and answers `Étape 3 sur 6 · Informations clés
    (optionnel)`.
 10. **WhatsApp country-code delta (story #793).** Confirm: the tenant-country examples are libphonenumber's mobile
-    example for the tenant's country (`+237 6 71 23 45 67` for CM, `+221 70 123 45 67` for SN, omitted when the
-    country has no mobile example); the Senegalese and no-example variants are synthetic placeholders (previous
-    answer e-mails `aida.diop@exemple.test`, `mariam.issa@exemple.test`; SN invalid sample `70 12`; the
+    example for the tenant's country (in the national format since story #818: `6 71 23 45 67` for CM, `70 123 45
+    67` for SN, omitted when the country has no mobile example — see item 11); the Senegalese and no-example
+    variants are synthetic placeholders (previous answer e-mails `aida.diop@exemple.test`,
+    `mariam.issa@exemple.test`; SN invalid sample `70 12`; the
     no-example country is not named in the UI, only the omitted-example copy); the owner edit path walks the four
     owner prompts as the server slice does (*Modifier* → *Propriétaire* → *Prénom* → *Nom* → *E-mail* → *Numéro
     WhatsApp*), with the server's existing generic confirmation *Réponse mise à jour.* and sample `6 90 00 00 43`;
@@ -615,3 +668,15 @@ and no fixed width exceeds 14.5 rem.
     walk and the sale recaps already show *Numéro WhatsApp : +237 6 90 00 01 17* in international format);
     `recap-whatsapp-no-prefix` shows *Photos : Aucune* because its sample path skips the photo prompt; and the
     new state captions and index labels listed under *Copy*.
+11. **WhatsApp national-example delta (story #818).** Confirm: the question and refusal show the tenant country's
+    national mobile example **without** its country code (`6 71 23 45 67` for CM, `70 123 45 67` for SN; omitted
+    when the country has no mobile example), as plain text and never a link; in production the server inserts
+    invisible word-joiner characters (U+2060) inside the example digit groups so Telegram does not render the
+    example as a tappable phone/call link, while the visible text stays exactly the copy — the prototype shows the
+    visible text only (with `&nbsp;` between the groups, as before) and records the convention here. No new state
+    was added: AC4's `+`-prefixed accepted number is the existing `photos` state's typed `+237 6 90 00 00 42` →
+    photo prompt; the sale owner questions share the same owner-whatsapp bubbles and `recap-sale` keeps the
+    international format; AC3's Senegalese accepted number follows the same international recap convention as
+    `recap-whatsapp-no-prefix`; an invalid answer during the owner edit reuses `owner-whatsapp-invalid`'s refusal on
+    `recap-edit-owner-whatsapp`. State captions, index labels, `index.html`, CSS and JS are unchanged; the recap
+    keeps showing the stored number in international format.

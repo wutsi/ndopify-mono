@@ -121,18 +121,33 @@ object OnboardingCopy {
     fun requiredField(fieldLabel: String): String = "Ce champ est obligatoire. Envoyez le $fieldLabel du propriétaire."
 
     /**
-     * The invalid-WhatsApp refusal, naming the tenant country's mobile example when one exists
-     * (`Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67`), or omitting the example when
-     * none exists.
+     * The invalid-WhatsApp refusal, naming the tenant country's mobile example in the national format with U+2060
+     * separators between adjacent digits when one exists (`Ce numéro n'est pas un numéro mobile valide. Exemple :
+     * 6 71 23 45 67`), or omitting the example when none exists.
      */
     fun whatsappInvalidMessage(formatter: TenantFormatter): String {
-        val example = formatter.phoneExample()
+        val example = chatPhoneExample(formatter)
         return if (example == null) {
             "Ce numéro n'est pas un numéro mobile valide."
         } else {
             "Ce numéro n'est pas un numéro mobile valide. Exemple : $example"
         }
     }
+
+    /**
+     * The tenant country's mobile example formatted for chat copy: national format with a word joiner (U+2060) between
+     * every two adjacent digits, so Telegram does not detect a phone number and make the example a tappable call link.
+     * Null when the tenant country has no mobile example.
+     */
+    private fun chatPhoneExample(formatter: TenantFormatter): String? =
+        formatter.phoneExample()?.let { example ->
+            buildString {
+                example.forEachIndexed { index, char ->
+                    append(char)
+                    if (char.isDigit() && example.getOrNull(index + 1)?.isDigit() == true) append('\u2060')
+                }
+            }
+        }
 
     /** The unreadable-rent refusal, its example compact-formatted for the tenant (`150K FCFA`). */
     fun rentInvalidMessage(formatter: TenantFormatter): String =
@@ -582,11 +597,12 @@ object OnboardingCopy {
     fun ownerEmailPrompt(): ChatMessage = ChatMessage(text = lines(OWNER_META, "E-mail du propriétaire :"))
 
     /**
-     * The owner WhatsApp question, its example being the tenant country's mobile example when one exists
-     * (`Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67`), or omitting the example when none exists.
+     * The owner WhatsApp question, its example being the tenant country's mobile example in the national format with
+     * U+2060 separators between adjacent digits when one exists
+     * (`Numéro WhatsApp du propriétaire : Ex. : 6 71 23 45 67`), or omitting the example when none exists.
      */
     fun ownerWhatsappPrompt(formatter: TenantFormatter): ChatMessage {
-        val example = formatter.phoneExample()
+        val example = chatPhoneExample(formatter)
         val body = if (example == null) {
             "Numéro WhatsApp du propriétaire :"
         } else {

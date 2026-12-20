@@ -321,7 +321,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     }
 
     @Test
-    fun `AC1 - the sale owner WhatsApp question and refusal use the tenant country example`() {
+    fun `AC5 - the sale owner WhatsApp question and refusal use the national example`() {
         toSalePrice()
         val priceReply = sendText(CHAT_ID, "45 000 000")
         assertEquals(ownerFirstNamePromptText, priceReply.single().text)
@@ -330,7 +330,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         val whatsappQuestion = sendText(CHAT_ID, saleOwnerEmail)
         assertEquals(
             "Étape 6 sur 8 · Propriétaire\n" +
-                "Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+                "Numéro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             whatsappQuestion.single().text,
         )
         var stored = assertNotNull(draft(20L))
@@ -338,7 +338,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
 
         val invalidWhatsapp = sendText(CHAT_ID, "abc")
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
             invalidWhatsapp.single().text,
         )
         assertSameDraft(stored, draft(20L))
