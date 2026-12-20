@@ -12,10 +12,12 @@ import org.springframework.security.web.DefaultSecurityFilterChain
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @SpringBootTest
@@ -59,6 +61,17 @@ class SecurityConfigurationTest {
 
         assertEquals("health", profile.getProperty("management.endpoints.web.exposure.include"))
         assertEquals("never", profile.getProperty("management.endpoint.health.show-details"))
+    }
+
+    @Test
+    fun `AC7 - the old confirm-mandate path is no longer public`() {
+        val get = mvc().perform(get("/confirm-mandate")).andReturn().response
+        assertFalse(get.contentAsString.contains("Confirmation de votre demande"), "the confirmation page is gone")
+        assertTrue(get.contentAsString.contains("/login"), "the anonymous request goes to sign-in")
+
+        val post = mvc().perform(post("/confirm-mandate")).andReturn().response
+        assertEquals(302, post.status)
+        assertTrue(post.getHeader("Location").orEmpty().contains("/login"), "POST is not public either")
     }
 
     private fun mvc(): MockMvc = MockMvcBuilders.webAppContextSetup(context)

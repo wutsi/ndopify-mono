@@ -47,7 +47,6 @@ class SecurityConfiguration(
                     .requestMatchers("/join", "/join/**").permitAll()
                     .requestMatchers("/find-property", "/find-property/**").permitAll()
                     .requestMatchers("/offer-property", "/offer-property/**").permitAll()
-                    .requestMatchers("/confirm-mandate", "/confirm-mandate/**").permitAll()
                     .requestMatchers("/locations", "/locations/**").permitAll()
                     .requestMatchers("/actuator/health").permitAll() // Heroku's probe, without a session
                     .requestMatchers("/actuator/**").denyAll() // never beans, mappings, info or the others

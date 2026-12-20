@@ -1,22 +1,18 @@
-package com.wutsi.ndopify.npc.ui.confirmmandate
+package com.wutsi.ndopify.web.ui.confirmmandate
 
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.mandate.dto.MandateConfirmation
 import com.wutsi.ndopify.mandate.dto.MandateConfirmationState
-import com.wutsi.ndopify.mandate.dto.MandateType
-import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
-import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
-import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.refdata.dto.Tenant
-import com.wutsi.ndopify.web.core.service.TenantContext
+import com.wutsi.ndopify.web.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.web.core.service.TenantFormatter
+import com.wutsi.ndopify.web.ui.layout.TenantAdvice
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -25,16 +21,23 @@ import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.view.RedirectView
 
 /**
- * The public page a mandate's confirmation e-mail opens. A user-initiated navigation of the link confirms the address
- * with no further click and redirects to the token-free `/confirm-mandate?done=1`; every other client (a prefetcher,
- * a HEAD, one without `Sec-Fetch-Mode: navigate`) gets the recap and a real form POST ([ConfirmMandateRules]). The six states
- * are the prototype's, and the page works without JavaScript; the redirect is 303 so a reload cannot replay the token.
+ * The public page a mandate's confirmation e-mail opens, `/confirm-mandate?token=<link token>`.
+ *
+ * A user-initiated navigation of the link (#733: a GET with `Sec-Fetch-Mode: navigate`, neither `Purpose` nor
+ * `Sec-Purpose` prefetching or prerendering) confirms the address with no further click and redirects 303 to the
+ * token-free `/confirm-mandate?done=1`, so a reload cannot replay the token and the success page can be copied or
+ * shared without it. Every other client (a prefetcher, a HEAD, one without `Sec-Fetch-Mode: navigate`) gets the recap
+ * and a real form POST, and the page works without JavaScript ([ConfirmMandateRules]).
+ *
+ * The six states are the prototype's — `ready`, `success`, `expired`, `already-confirmed`, `invalid`, `unavailable`.
+ * An expired or invalid link offers the redo links to Partner Central's wizards ([ConfirmMandatePages.rebookUrl]),
+ * left out when the tenant has no `partnerCentralUrl`. The lookup and confirmation call ndopify-server, which checks
+ * the token; the tenant comes from [TenantAdvice]'s model attribute.
  */
 @Controller
 @RequestMapping("/confirm-mandate")
 class ConfirmMandateController(
     private val client: NdMandateClient,
-    private val tenantContext: TenantContext,
 ) {
     companion object {
         const val VIEW = "confirm-mandate"
@@ -47,13 +50,7 @@ class ConfirmMandateController(
         const val STATE_UNAVAILABLE = "unavailable"
 
         private const val SUCCESS_URL = "/confirm-mandate?done=1"
-        private const val REBOOK_SEARCH = "/find-property"
-        private const val REBOOK_LISTING = "/offer-property"
     }
-
-    /** The current tenant, for the page's header and its formatted recap. */
-    @ModelAttribute("tenant")
-    fun tenant(): Tenant = tenantContext.getTenant()
 
     /**
      * `done=1` renders the success state without any call. Otherwise the token names the link: a navigation consumes
@@ -131,17 +128,15 @@ class ConfirmMandateController(
         confirmation: MandateConfirmation? = null,
         token: String? = null,
     ): String {
+        val tenant = model.getAttribute("tenant") as Tenant
         model.addAttribute("state", state)
         model.addAttribute("token", token)
-        model.addAttribute("rebookUrl", rebookUrl(confirmation))
+        model.addAttribute("rebookUrl", ConfirmMandatePages.rebookUrl(tenant, confirmation))
         if (confirmation != null) {
             model.addAttribute("confirmation", confirmation)
-            model.addAttribute("requestLabel", requestLabel(confirmation))
-            model.addAttribute("amountTerm", MandateLabels.amountTerm(
-                owner = confirmation.mandateType == MandateType.LISTING,
-                listingType = confirmation.listingType,
-            ))
-            model.addAttribute("amount", amount(confirmation))
+            model.addAttribute("requestLabel", ConfirmMandatePages.requestLabel(confirmation))
+            model.addAttribute("amountTerm", ConfirmMandatePages.amountTerm(confirmation))
+            model.addAttribute("amount", ConfirmMandatePages.amount(confirmation, TenantFormatter(tenant)))
         }
         return VIEW
     }
@@ -152,29 +147,6 @@ class ConfirmMandateController(
         MandateConfirmationState.ALREADY_CONFIRMED -> STATE_ALREADY_CONFIRMED
         else -> STATE_INVALID
     }
-
-    private fun requestLabel(confirmation: MandateConfirmation): String {
-        val owner = confirmation.mandateType == MandateType.LISTING
-        val sale = FindPropertyRules.isSale(confirmation.listingType)
-        val kind = when {
-            owner && sale -> "Bien à vendre"
-            owner -> "Bien à louer"
-            sale -> "Recherche d'un bien à acheter"
-            else -> "Recherche d'un logement à louer"
-        }
-        val place = listOfNotNull(confirmation.neighborhoodName, confirmation.cityName)
-            .filter { it.isNotBlank() }
-            .joinToString(", ")
-        return if (place.isEmpty()) kind else "$kind · $place"
-    }
-
-    private fun amount(confirmation: MandateConfirmation): String {
-        val price = MandateLabels.price(confirmation.price, TenantFormatter(tenantContext.getTenant()))
-        return if (confirmation.mandateType == MandateType.LISTING) price else "Jusqu'à $price"
-    }
-
-    private fun rebookUrl(confirmation: MandateConfirmation?): String =
-        if (confirmation?.mandateType == MandateType.LISTING) REBOOK_LISTING else REBOOK_SEARCH
 
     private fun errorCode(ex: HttpClientErrorException): String? = try {
         ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.code

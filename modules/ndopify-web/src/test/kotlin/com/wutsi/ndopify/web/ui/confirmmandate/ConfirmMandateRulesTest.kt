@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.npc.ui.confirmmandate
+package com.wutsi.ndopify.web.ui.confirmmandate
 
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 class ConfirmMandateRulesTest {
     @Test
-    fun `AC1 - a GET navigating without Sec-Fetch-User is a user navigation`() {
+    fun `AC3 - a GET navigating is a user navigation`() {
         assertTrue(ConfirmMandateRules.isUserNavigation("GET", null, null, "navigate"))
         assertTrue(ConfirmMandateRules.isUserNavigation("GET", null, null, "NAVIGATE"))
     }
@@ -18,7 +18,7 @@ class ConfirmMandateRulesTest {
     }
 
     @Test
-    fun `AC2 - a HEAD is never a navigation, even with Sec-Fetch-Mode navigate`() {
+    fun `AC2 - a HEAD is never a navigation`() {
         assertFalse(ConfirmMandateRules.isUserNavigation("HEAD", null, null, "navigate"))
     }
 

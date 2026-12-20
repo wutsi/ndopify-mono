@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.npc.ui.confirmmandate
+package com.wutsi.ndopify.web.ui.confirmmandate
 
 /**
  * Whether a request is a user-initiated navigation of the confirmation link — the only case that consumes its token.

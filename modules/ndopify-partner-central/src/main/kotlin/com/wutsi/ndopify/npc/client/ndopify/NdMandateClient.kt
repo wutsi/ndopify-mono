@@ -2,15 +2,12 @@ package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
-import com.wutsi.ndopify.mandate.dto.ConfirmMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
-import com.wutsi.ndopify.mandate.dto.GetMandateConfirmationResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
 import com.wutsi.ndopify.mandate.dto.Mandate
-import com.wutsi.ndopify.mandate.dto.MandateConfirmation
 import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateSummary
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
@@ -56,24 +53,6 @@ class NdMandateClient(
             .retrieve()
             .body<CreateMandateResponse>()
             ?: CreateMandateResponse()
-
-    /** What a confirmation link resolves to, without consuming it; the DTO's default (UNKNOWN) when unavailable. */
-    fun confirmation(token: String): MandateConfirmation =
-        rest.get()
-            .uri { uri -> uri.path("/v1/mandates/confirmation").queryParam("token", token).build() }
-            .retrieve()
-            .body<GetMandateConfirmationResponse>()
-            ?.confirmation
-            ?: MandateConfirmation()
-
-    /** Consumes the link: confirms the address and dispatches the mandate, or throws the server's 404/409. */
-    fun confirm(token: String) {
-        rest.post()
-            .uri("/v1/mandates/confirmation")
-            .body(ConfirmMandateRequest(token))
-            .retrieve()
-            .toBodilessEntity()
-    }
 
     fun get(id: Long): Mandate =
         rest.get()

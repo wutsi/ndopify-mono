@@ -1552,18 +1552,3 @@ h1.mandate-title .mandate-title__icon .icon {
         line-height: 1.3;
     }
 }
-
-/* ---------- confirm-mandate: page-scoped heading hierarchy (story #733) ---------- */
-/*
- * Page-level exception (DS-2): the page's H1 sits in a column widened here to 42rem so it (609px natural)
- * stays on one line, and on the narrowest phones the H1 keeps at least the h3 step so it stays at least as
- * large as the section's h2. Shared tokens, the shared h2 scale and every other page are unchanged; the alert
- * titles of the expired/invalid/unavailable states are not matched and keep their body size.
- */
-body[data-page="confirm-mandate"] .column {
-    max-width: 42rem;
-}
-
-body[data-page="confirm-mandate"] .page-intro h1 {
-    font-size: max(var(--step-h1), var(--step-h3));
-}
