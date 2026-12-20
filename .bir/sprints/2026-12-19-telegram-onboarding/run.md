@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #753 (reviewer, session ses_d6e70001bffe80xTJq9ZsUxuj7); merges: none; dropped: none
+Resume: lane A #753 (developer, session ses_d6e6b9081ffeN7HFEXmwk955tb); merges: none; dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -23,4 +23,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 |---|---|---|---|---|---|---|
 | 752 | In Testing | 805 | merge | done — merged 6787071e9; deploy run attempt 2/3; worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/752-server-resume-cancel-or-expire-an-onboarding-draft.md#qa |
 | 759 | In Testing | 806 | merge | done — merged 5eea67f1b; deployed (3/3 main workflows, attempt 1); worktree+branch removed; issue closed | AC1, AC2, AC3, AC5, AC6 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/759-move-the-customer-e-mail-confirmation-page-to-ndopify-web.md#qa |
-| 753 | In review | 808 | review | - | - | branch feat/753-server-capture-draft-listing-position; verify green (4932 tests, JaCoCo met); CI build green |
+| 753 | In review | 808 | review | Round 1 changes requested (F1 stale AC10 test name in OnboardingCopyTest.kt:1036; 2 notes) | - | branch feat/753-server-capture-draft-listing-position; head aec9999ac |
