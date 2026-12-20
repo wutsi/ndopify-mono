@@ -221,6 +221,45 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
     }
 
     @Test
+    fun `AC4 - skipping all key facts creates the mandate and draft listing without rooms, bathrooms or area`() {
+        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:transaction:RENTAL")
+        tap(CHAT_ID, "onb:type:APARTMENT")
+        tap(CHAT_ID, "onb:city:2370101")
+        tap(CHAT_ID, "onb:neighbourhood:237010101")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        sendText(CHAT_ID, "150K FCFA")
+        sendText(CHAT_ID, "2 mois")
+        sendText(CHAT_ID, "1 mois")
+        sendText(CHAT_ID, "12 mois")
+        tap(CHAT_ID, "onb:availability:other")
+        sendText(CHAT_ID, "15/01/2027")
+        sendText(CHAT_ID, OWNER_FIRST_NAME)
+        sendText(CHAT_ID, OWNER_LAST_NAME)
+        sendText(CHAT_ID, OWNER_EMAIL)
+        sendText(CHAT_ID, OWNER_WHATSAPP)
+
+        val recap = tap(CHAT_ID, "onb:skip")
+        assertTrue(recap.any { it.text.contains("Informations clés : Non renseignées") })
+        assertFalse(recap.any { it.text.contains("Pièces :") })
+        assertFalse(recap.any { it.text.contains("Salles de bain :") })
+        assertFalse(recap.any { it.text.contains("Surface :") })
+        tap(CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
+
+        val mandate = mandateDao.findAll().single()
+        val listing = listingDao.findAll().single()
+        assertNull(mandate.rooms)
+        assertNull(mandate.area)
+        assertNull(listing.rooms)
+        assertNull(listing.bathrooms)
+        assertNull(listing.area)
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+    }
+
+    @Test
     fun `AC1 - an agent whose KYC is no longer verified is refused on continue and confirm and nothing is created`() {
         walkToRecap()
         val draftBefore = assertNotNull(draft(20L))
