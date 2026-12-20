@@ -54,8 +54,9 @@ import java.util.Date
  * no Telegram type. [start] refuses an agent whose party is not KYC-verified; with an active draft it offers
  * *Reprendre* or *Recommencer* without changing it, with an expired one it discards it and explains the expiry, and
  * only with none does it create the transaction-step draft. The same gate runs on every [onText], [onAction] and
- * [onPhoto] turn after the expiry check, so an agent whose party lost VERIFIED after starting the draft cannot
- * answer, send a photo, edit or confirm and keeps the draft and its photos unchanged. A draft last modified strictly
+ * [onPhoto] turn after the expiry check — except [OnboardingActions.CANCEL], which still discards the draft like
+ * [cancel] — so an agent whose party lost VERIFIED after starting the draft cannot answer, send a photo, edit or
+ * confirm and keeps the draft and its photos unchanged. A draft last modified strictly
  * before the tenant's configured window ([OnboardingDraftPolicy]) is discarded on the next message,
  * photo, action or [cancel] and processed no further. [onAction] resumes the interrupted step on [OnboardingActions.RESUME],
  * restarts a fresh draft on [OnboardingActions.RESTART], cancels on [OnboardingActions.CANCEL], and treats any action
@@ -177,6 +178,7 @@ class OnboardingConversationService(
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
         expireIfStale(draft, tenant)?.let { return it }
+        if (action == OnboardingActions.CANCEL) return cancelDraft(draft)
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
             return OnboardingCopy.unverified(tenant.partnerCentralUrl)
@@ -188,7 +190,6 @@ class OnboardingConversationService(
                 return withResumed(currentPrompt(touched, agent, tenant), summary(touched))
             }
             OnboardingActions.RESTART -> return restart(agentId, draft)
-            OnboardingActions.CANCEL -> return cancelDraft(draft)
         }
         if (action == OnboardingActions.RETRY) {
             val reply = prompt(draft, agent, tenant, formatter)

@@ -442,6 +442,39 @@ class OnboardingDraftLifecycleConversationTest {
     }
 
     @Test
+    fun `AC3 - Annuler still discards the draft when the agent is no longer KYC-verified`() {
+        val draft = draftFixture(OnboardingStep.RECAP, ListingType.RENTAL)
+        store(draft)
+        val photos = listOf(photo(draft.id!!, "onboarding/drafts/${draft.id}/one.jpg"))
+        draftPhotos[draft.id!!] = photos.toMutableList()
+        storedFiles += photos.single().path
+        doReturn(verifiedAgent.copy(party = verifiedAgent.party.copy(kycStatus = KycStatus.REJECTED)))
+            .whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+
+        assertEquals(
+            OnboardingCopy.unverified(tenant.partnerCentralUrl),
+            service.onAction(AGENT_ID, OnboardingActions.RESUME),
+        )
+        assertNotNull(drafts[AGENT_ID])
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.CANCEL)!!
+
+        assertEquals(
+            ChatReply.one(
+                ChatMessage(
+                    OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
+                    listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+                ),
+            ),
+            reply,
+        )
+        assertNull(drafts[AGENT_ID])
+        assertTrue(draftPhotos[draft.id!!].isNullOrEmpty())
+        assertTrue(storedFiles.isEmpty())
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
     fun `AC3 - cancel with no draft returns no messages`() {
         assertEquals(ChatReply(emptyList()), service.cancel(AGENT_ID))
         verifyNoInteractions(creationService)
