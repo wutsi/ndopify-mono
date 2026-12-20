@@ -407,6 +407,37 @@ class OnboardingSaleEditTransactionTest {
     }
 
     @Test
+    fun `AC4 - editing the sale owner WhatsApp accepts a number without country code`() {
+        saleDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(
+            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)),
+            service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.OWNER)),
+        )
+        assertEquals(ChatReply.one(OnboardingCopy.ownerLastNamePrompt()), service.onText(AGENT_ID, "Mireille"))
+        assertEquals(ChatReply.one(OnboardingCopy.ownerEmailPrompt()), service.onText(AGENT_ID, "Ebongue"))
+        val question = service.onText(AGENT_ID, "mireille.ebongue@exemple.test")
+        assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            question!!.messages.single().text,
+        )
+
+        val updated = service.onText(AGENT_ID, "6 90 00 01 18")!!
+        assertEquals(3, updated.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, updated.messages[0].text)
+        assertTrue(updated.messages[1].text.contains("Transaction : Vente"))
+        assertTrue(updated.messages[1].text.contains("Numéro WhatsApp : +237 6 90 00 01 18"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), updated.messages[2])
+        val draft = drafts[AGENT_ID]!!
+        assertEquals("+237690000118", draft.ownerWhatsapp)
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
     fun `AC5 - changing Transaction from Vente to Location clears the sale price and asks rent, deposit, advance, lease and availability before returning the Location recap`() {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)

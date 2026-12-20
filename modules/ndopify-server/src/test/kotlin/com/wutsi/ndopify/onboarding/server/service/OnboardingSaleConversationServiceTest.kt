@@ -570,6 +570,38 @@ class OnboardingSaleConversationServiceTest {
     }
 
     @Test
+    fun `AC3 - the sale owner WhatsApp accepts a number without country code and shows the tenant example`() {
+        saleDraft(OnboardingStep.OWNER_EMAIL)
+
+        val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
+        assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            question!!.messages.single().text,
+        )
+
+        val invalid = service.onText(AGENT_ID, "abc")
+        assertEquals(ChatReply.one(ChatMessage(OnboardingCopy.whatsappInvalidMessage(formatter))), invalid)
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            invalid!!.messages.single().text,
+        )
+
+        val photoPrompt = service.onText(AGENT_ID, "6 90 00 01 17")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals("+237690000117", draft.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+
+        val recap = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertTrue(recap.messages[1].text.contains("Numéro WhatsApp : +237 6 90 00 01 17"))
+        assertTrue(recap.messages[1].text.contains("Transaction : Vente"))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
     fun `AC4 - the sale recap lists sale answers and the attestation without rental lines and creates nothing`() {
         saleDraft(
             OnboardingStep.OWNER_WHATSAPP,

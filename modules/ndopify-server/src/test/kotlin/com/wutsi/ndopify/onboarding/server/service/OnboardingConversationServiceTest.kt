@@ -1467,6 +1467,87 @@ class OnboardingConversationServiceTest {
     }
 
     @Test
+    fun `AC1 - a Senegal tenant's WhatsApp question and refusal name the Senegal example`() {
+        val senegal = tenant.copy(countryCode = "SN")
+        val senegalFormatter = TenantFormatter(senegal)
+        doReturn(senegal).whenever(tenantService).findById(TENANT_ID)
+        storeDraft(OnboardingStep.OWNER_EMAIL) {
+            copy(ownerFirstName = "Étienne", ownerLastName = "Nkoulou")
+        }
+
+        val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
+        assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(senegalFormatter)), question)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +221 70 123 45 67",
+            question!!.messages.single().text,
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.OWNER_WHATSAPP, draft.step)
+        assertEquals("etienne.nkoulou@exemple.test", draft.ownerEmail)
+
+        val invalid = service.onText(AGENT_ID, "abc")
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.whatsappInvalidMessage(senegalFormatter))),
+            invalid,
+        )
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67",
+            invalid!!.messages.single().text,
+        )
+        assertEquals(draft, drafts[AGENT_ID])
+
+        val photoPrompt = service.onText(AGENT_ID, "70 123 45 67")
+        assertEquals(OnboardingCopy.photosPrompt(), photoPrompt)
+        draft = drafts[AGENT_ID]!!
+        assertEquals("+221701234567", draft.ownerWhatsapp)
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+
+        val recap = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertTrue(recap.messages[1].text.contains("Numéro WhatsApp : +221 70 123 45 67"))
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC4 - editing the owner WhatsApp from the recap keeps the tenant-aware question, refusal and prefix-less reading`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(
+            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)),
+            service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.OWNER)),
+        )
+        assertEquals(ChatReply.one(OnboardingCopy.ownerLastNamePrompt()), service.onText(AGENT_ID, "Étienne"))
+        assertEquals(ChatReply.one(OnboardingCopy.ownerEmailPrompt()), service.onText(AGENT_ID, "Nkoulou"))
+        val question = service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
+        assertEquals(ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter)), question)
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
+            question!!.messages.single().text,
+        )
+
+        val invalid = service.onText(AGENT_ID, "abc")
+        assertEquals(
+            ChatReply.one(ChatMessage(OnboardingCopy.whatsappInvalidMessage(formatter))),
+            invalid,
+        )
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
+            invalid!!.messages.single().text,
+        )
+
+        val updated = service.onText(AGENT_ID, "6 90 00 00 43")!!
+        assertEquals(3, updated.messages.size)
+        assertEquals(OnboardingCopy.UPDATED, updated.messages[0].text)
+        assertTrue(updated.messages[0].buttons.isEmpty())
+        assertTrue(updated.messages[1].text.contains("Numéro WhatsApp : +237 6 90 00 00 43"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), updated.messages[2])
+        val draft = drafts[AGENT_ID]!!
+        assertEquals("+237690000043", draft.ownerWhatsapp)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
     fun `AC6 - recap lists every answer and the attestation with Confirmer and Modifier and creates nothing`() {
         fullDraft(OnboardingStep.OWNER_WHATSAPP)
 

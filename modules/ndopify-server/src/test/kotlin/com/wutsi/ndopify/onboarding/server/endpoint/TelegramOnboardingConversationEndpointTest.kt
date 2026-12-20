@@ -850,7 +850,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val whatsappPrompt = sendText(CHAT_ID, "  Etienne.Nkoulou@Exemple.TEST ")
         assertEquals(
             "Étape 6 sur 8 · Propriétaire\n" +
-                "Numéro WhatsApp du propriétaire : Ex. : +237 6 90 00 00 42",
+                "Numéro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
             whatsappPrompt.single().text,
         )
         stored = assertNotNull(draft(20L))
@@ -859,7 +859,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
         val invalidWhatsapp = sendText(CHAT_ID, "abc")
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 90 00 00 42",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
             invalidWhatsapp.single().text,
         )
         assertSameDraft(stored, draft(20L))
