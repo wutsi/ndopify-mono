@@ -15,7 +15,10 @@ import kotlin.test.assertTrue
 
 class TelegramWebhookTransportTest {
     private val client = mock<TelegramClient>()
-    private val menuCommands = listOf(TelegramBotCommand("ajouter", "Ajouter un bien"))
+    private val menuCommands = listOf(
+        TelegramBotCommand("ajouter", "Ajouter un bien"),
+        TelegramBotCommand("position", "Capturer la position d'un bien"),
+    )
 
     @Test
     fun `webhook mode registers the URL, the secret and the bot menu`() {

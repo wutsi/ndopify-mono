@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.config.platform
 
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingMenu
+import com.wutsi.ndopify.onboarding.server.telegram.TELEGRAM_CAPABILITIES
 import com.wutsi.ndopify.platform.telegram.TelegramCallbackHandler
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.TelegramCommand
@@ -39,8 +41,9 @@ class TelegramConfiguration(
     private val httpClientSettings: HttpClientSettings,
 ) {
     companion object {
-        /** The bot menu published at startup; only `/ajouter` is registered in this slice. */
-        val MENU_COMMANDS: List<TelegramBotCommand> = listOf(TelegramBotCommand("ajouter", "Ajouter un bien"))
+        /** The bot menu published at startup: `/ajouter` and, on this pin-capable channel, `/position`. */
+        val MENU_COMMANDS: List<TelegramBotCommand> = OnboardingMenu.commands(TELEGRAM_CAPABILITIES)
+            .map { TelegramBotCommand(it.command, it.description) }
     }
 
     @Bean

@@ -19,8 +19,13 @@ class TelegramWebhookRegistrationTest : BaseEndpointIntegrationTest() {
     private lateinit var client: TelegramClient
 
     @Test
-    fun `the webhook and the bot menu are registered at startup`() {
+    fun `AC1 - bot menu registers ajouter as Ajouter un bien and position as Capturer la position d'un bien`() {
         verify(client).setWebhook("https://test.example/telegram/webhook", "test-secret")
-        verify(client).setMyCommands(listOf(TelegramBotCommand("ajouter", "Ajouter un bien")))
+        verify(client).setMyCommands(
+            listOf(
+                TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramBotCommand("position", "Capturer la position d'un bien"),
+            ),
+        )
     }
 }

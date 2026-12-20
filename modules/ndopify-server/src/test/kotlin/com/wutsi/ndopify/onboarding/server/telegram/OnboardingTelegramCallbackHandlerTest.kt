@@ -15,11 +15,13 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLogger
 import com.wutsi.ndopify.platform.telegram.TelegramClient
@@ -49,12 +51,14 @@ class OnboardingTelegramCallbackHandlerTest {
     }
 
     private val conversation = mock<OnboardingConversationService>()
+    private val positionService = mock<PositionCaptureService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
     private val client = mock<TelegramClient>()
     private val kvLogger = DefaultKVLogger()
     private val handler = OnboardingTelegramCallbackHandler(
         conversation,
+        positionService,
         telegramService,
         tenantSession,
         client,
@@ -295,6 +299,7 @@ class OnboardingTelegramCallbackHandlerTest {
             .add("telegram_action", OnboardingActions.TYPE_MORE)
         val failingHandler = OnboardingTelegramCallbackHandler(
             conversation,
+            positionService,
             telegramService,
             tenantSession,
             client,
@@ -317,6 +322,7 @@ class OnboardingTelegramCallbackHandlerTest {
         doThrow(RuntimeException("kv down")).whenever(failingLogger).add("telegram_action", "UNKNOWN")
         val failingHandler = OnboardingTelegramCallbackHandler(
             conversation,
+            positionService,
             telegramService,
             tenantSession,
             client,
@@ -459,5 +465,115 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
         assertEquals("telegram_action=${OnboardingActions.CANCEL} telegram_outcome=UNAVAILABLE", kvLogger.toString())
         assertNull(TenantContext.get())
+    }
+    @Test
+    fun `AC4 - onb position-listing selects the listing, answers the callback and sends the pin request`() {
+        val reply = ChatReply.one(ChatMessage("Envoyer la position du bien\n\nAppartement, Bastos · mandat n° 203"))
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            assertEquals(OnboardingActions.positionListing(10L), it.getArgument<String>(1))
+            assertEquals(TELEGRAM_CAPABILITIES, it.getArgument<ChatCapabilities>(2))
+            reply
+        }.whenever(positionService).onAction(AGENT_ID, OnboardingActions.positionListing(10L), TELEGRAM_CAPABILITIES)
+
+        handler.handle(callback("onb:${OnboardingActions.positionListing(10L)}"))
+
+        verify(tenantSession).reopen()
+        verify(positionService).onAction(AGENT_ID, OnboardingActions.positionListing(10L), TELEGRAM_CAPABILITIES)
+        verifyNoInteractions(conversation)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.positionListing(10L)} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC8 - onb position-cancel cancels the selection and sends the cancelled copy`() {
+        val reply = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.POSITION_CANCELLED,
+                listOf(ChatButton(OnboardingCopy.CAPTURER_POSITION, action = OnboardingActions.POSITION)),
+            ),
+        )
+        doReturn(reply).whenever(positionService)
+            .onAction(AGENT_ID, OnboardingActions.POSITION_CANCEL, TELEGRAM_CAPABILITIES)
+
+        handler.handle(callback("onb:${OnboardingActions.POSITION_CANCEL}"))
+
+        verify(positionService).onAction(AGENT_ID, OnboardingActions.POSITION_CANCEL, TELEGRAM_CAPABILITIES)
+        verifyNoInteractions(conversation)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.POSITION_CANCEL} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - a forged or foreign listing action changes nothing and sends nothing`() {
+        doReturn(null).whenever(positionService)
+            .onAction(AGENT_ID, OnboardingActions.positionListing(999L), TELEGRAM_CAPABILITIES)
+        doReturn(null).whenever(positionService)
+            .onAction(AGENT_ID, "position-listing:not-a-number", TELEGRAM_CAPABILITIES)
+
+        handler.handle(callback("onb:${OnboardingActions.positionListing(999L)}"))
+        handler.handle(callback("onb:position-listing:not-a-number"))
+
+        verify(positionService).onAction(AGENT_ID, OnboardingActions.positionListing(999L), TELEGRAM_CAPABILITIES)
+        verify(positionService).onAction(AGENT_ID, "position-listing:not-a-number", TELEGRAM_CAPABILITIES)
+        verifyNoInteractions(conversation)
+        verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        assertTrue(kvLogger.toString().contains("IGNORED:NO_ACTION"), kvLogger.toString())
+        assertFalse(kvLogger.toString().contains("OK"), kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC9 - onb position starts the chooser with Telegram capabilities`() {
+        val reply = ChatReply.one(ChatMessage(OnboardingCopy.positionChooserMessage()))
+        doReturn(reply).whenever(positionService)
+            .onAction(AGENT_ID, OnboardingActions.POSITION, TELEGRAM_CAPABILITIES)
+
+        handler.handle(callback("onb:${OnboardingActions.POSITION}"))
+
+        verify(positionService).onAction(AGENT_ID, OnboardingActions.POSITION, TELEGRAM_CAPABILITIES)
+        verifyNoInteractions(conversation)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.POSITION} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC12 - an exception in a position action answers once, logs no coordinates or chat id and clears TenantContext`() {
+        doThrow(RuntimeException("boom 3.8925 11.5114 $CHAT_ID Étienne"))
+            .whenever(positionService)
+            .onAction(AGENT_ID, OnboardingActions.positionListing(10L), TELEGRAM_CAPABILITIES)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+
+        handler.handle(callback("onb:${OnboardingActions.positionListing(10L)}"))
+
+        verify(positionService).onAction(AGENT_ID, OnboardingActions.positionListing(10L), TELEGRAM_CAPABILITIES)
+        verify(conversation).unavailable()
+        verify(conversation, never()).onAction(any(), any())
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        assertEquals("telegram_action=${OnboardingActions.positionListing(10L)} telegram_outcome=UNAVAILABLE", kvLogger.toString())
+        assertNull(TenantContext.get())
+        appender.list.forEach { event ->
+            listOf("3.8925", "11.5114", CHAT_ID.toString(), "Étienne").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
     }
 }

@@ -2,9 +2,11 @@ package com.wutsi.ndopify.onboarding.server.telegram
 
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
+import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.TelegramCommand
@@ -18,31 +20,35 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 /**
- * The Telegram entry point of the property-onboarding conversation: `/ajouter` and `/annuler` (also
- * `/ajouter@<bot>` / `/annuler@<bot>`, case-insensitive), the plain-text answers of a linked chat and inbound
- * photo/document messages.
+ * The Telegram entry point of the property-onboarding conversation and the later position capture: `/ajouter`,
+ * `/position` and `/annuler` (also `<command>@<bot>`, case-insensitive), the plain-text answers of a linked chat,
+ * location pins and inbound photo/document messages.
  *
- * The webhook carries no tenant: `/ajouter` and `/annuler` refuse a group chat with the private-chat link before any
- * lookup, tell an unlinked chat how to link without naming a tenant, and otherwise run
- * [OnboardingConversationService.start] or [OnboardingConversationService.cancel] in the chat link's tenant (set in
- * [TenantContext], session reopened). An empty cancel reply maps to no outgoing message, so nothing is sent (not even
- * a default `OK` message). A plain-text answer is never consumed in a group chat or for an unlinked chat (it returns
- * null, so the update handler answers `OK`); a linked chat runs [OnboardingConversationService.onText] in the link's
- * tenant and leaves a null reply unconsumed.
+ * The webhook carries no tenant: `/ajouter`, `/position` and `/annuler` refuse a group chat with the private-chat link
+ * before any lookup, tell an unlinked chat how to link without naming a tenant, and otherwise run in the chat link's
+ * tenant (set in [TenantContext], session reopened). `/ajouter` calls [OnboardingConversationService.start],
+ * `/position` calls [PositionCaptureService.start] with [TELEGRAM_CAPABILITIES], and `/annuler` clears both the
+ * pending position selection ([PositionCaptureService.cancelCommand]) and the onboarding draft
+ * ([OnboardingConversationService.cancel]), concatenating their non-empty messages with the position selection reply
+ * first; an empty combined reply maps to no outgoing message (not even a default `OK`). A plain-text answer is never
+ * consumed in a group chat or for an unlinked chat (it returns null, so the update handler answers `OK`); a linked
+ * chat runs [OnboardingConversationService.onText] in the link's tenant and leaves a null reply unconsumed.
  *
- * A photo or document message in a private linked chat picks the largest photo size (or the document), refuses a
- * file declared over [DirectUploadService.MAX_BYTES] before any `getFile`/download, downloads it through the bounded
- * [TelegramClient.downloadFile] and hands a channel-neutral [IncomingPhoto] to
- * [OnboardingConversationService.onPhoto]. A group, unlinked or no-draft message is ignored (null, `OK`) and stores
- * nothing; the caption is never read.
+ * A location message in a private linked chat hands its coordinates to [PositionCaptureService.onPin] with
+ * [TELEGRAM_CAPABILITIES]; a group or unlinked location is ignored (null, `OK`) and stores nothing. A photo or
+ * document message in a private linked chat picks the largest photo size (or the document), refuses a file declared
+ * over [DirectUploadService.MAX_BYTES] before any `getFile`/download, downloads it through the bounded
+ * [TelegramClient.downloadFile] and hands a channel-neutral [IncomingPhoto] to [OnboardingConversationService.onPhoto].
+ * A group, unlinked or no-draft message is ignored (null, `OK`) and stores nothing; the caption is never read.
  *
  * Every failure is contained and answered with [OnboardingConversationService.unavailable]; logs carry only the
- * action and outcome, never the chat id, message text, file id/path/name, storage path, bytes, owner data or token.
- * [TenantContext] is always removed.
+ * action and outcome, never the chat id, message text, coordinates, file id/path/name, storage path, bytes, owner data
+ * or token. [TenantContext] is always removed.
  */
 @Component
 class OnboardingTelegramCommand(
     private val conversation: OnboardingConversationService,
+    private val positionService: PositionCaptureService,
     private val telegramService: AgentTelegramService,
     private val tenantSession: TenantSessionScope,
     private val client: TelegramClient,
@@ -51,29 +57,36 @@ class OnboardingTelegramCommand(
     companion object {
         private val LOGGER = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java)
         private const val ADD_COMMAND = "/ajouter"
+        private const val POSITION_COMMAND = "/position"
         private const val CANCEL_COMMAND = "/annuler"
         private const val PRIVATE_CHAT = "private"
         private const val ACTION_ADD = "AJOUTER"
+        private const val ACTION_POSITION = "POSITION"
         private const val ACTION_CANCEL = "ANNULER"
         private const val ACTION_TEXT = "TEXT"
+        private const val ACTION_LOCATION = "LOCATION"
         private const val ACTION_MEDIA = "MEDIA"
         private val WHITESPACE = Regex("\\s+")
     }
 
     override fun replyTo(message: TelegramMessage): TelegramReply? {
-        if (!message.photo.isNullOrEmpty() || message.document != null) {
-            return media(message)
+        if (message.location != null) {
+            return location(message)
         }
-        val text = message.text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val head = text.split(WHITESPACE, limit = 2)[0].lowercase()
-        if (head.startsWith("/")) {
-            return when {
-                head == ADD_COMMAND || head.startsWith("$ADD_COMMAND@") -> start(message)
-                head == CANCEL_COMMAND || head.startsWith("$CANCEL_COMMAND@") -> cancel(message)
-                else -> null
+        if (message.photo.isNullOrEmpty() && message.document == null) {
+            val text = message.text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val head = text.split(WHITESPACE, limit = 2)[0].lowercase()
+            if (head.startsWith("/")) {
+                return when {
+                    head == ADD_COMMAND || head.startsWith("$ADD_COMMAND@") -> start(message)
+                    head == POSITION_COMMAND || head.startsWith("$POSITION_COMMAND@") -> position(message)
+                    head == CANCEL_COMMAND || head.startsWith("$CANCEL_COMMAND@") -> cancel(message)
+                    else -> null
+                }
             }
+            return plainText(message, text)
         }
-        return plainText(message, text)
+        return media(message)
     }
 
     private fun start(message: TelegramMessage): TelegramReply {
@@ -93,6 +106,25 @@ class OnboardingTelegramCommand(
         }
     }
 
+    private fun position(message: TelegramMessage): TelegramReply {
+        if (message.chat.type != PRIVATE_CHAT) {
+            return TelegramOnboardingMapping.toReply(OnboardingCopy.group(botUsername))
+        }
+        return try {
+            val link = telegramService.findByChatId(message.chat.id)
+            if (link == null) {
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked())
+            } else {
+                TelegramOnboardingMapping.toReply(
+                    inTenant(link) { positionService.start(link.agentId, TELEGRAM_CAPABILITIES) },
+                )
+            }
+        } catch (ex: Exception) {
+            logOutcome(ACTION_POSITION, "UNAVAILABLE")
+            TelegramOnboardingMapping.toReply(conversation.unavailable())
+        }
+    }
+
     private fun cancel(message: TelegramMessage): TelegramReply {
         if (message.chat.type != PRIVATE_CHAT) {
             return TelegramOnboardingMapping.toReply(OnboardingCopy.group(botUsername))
@@ -102,10 +134,38 @@ class OnboardingTelegramCommand(
             if (link == null) {
                 TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked())
             } else {
-                TelegramOnboardingMapping.toReply(inTenant(link) { conversation.cancel(link.agentId) })
+                TelegramOnboardingMapping.toReply(
+                    inTenant(link) {
+                        val positionReply = positionService.cancelCommand(link.agentId)
+                        val draftReply = conversation.cancel(link.agentId)
+                        ChatReply(positionReply?.messages.orEmpty() + draftReply.messages)
+                    },
+                )
             }
         } catch (ex: Exception) {
             logOutcome(ACTION_CANCEL, "UNAVAILABLE")
+            TelegramOnboardingMapping.toReply(conversation.unavailable())
+        }
+    }
+
+    private fun location(message: TelegramMessage): TelegramReply? {
+        if (message.chat.type != PRIVATE_CHAT) {
+            return null
+        }
+        return try {
+            val link = telegramService.findByChatId(message.chat.id) ?: return null
+            val coordinates = message.location ?: return null
+            val reply = inTenant(link) {
+                positionService.onPin(
+                    link.agentId,
+                    coordinates.latitude,
+                    coordinates.longitude,
+                    TELEGRAM_CAPABILITIES,
+                )
+            } ?: return null
+            TelegramOnboardingMapping.toReply(reply)
+        } catch (ex: Exception) {
+            logOutcome(ACTION_LOCATION, "UNAVAILABLE")
             TelegramOnboardingMapping.toReply(conversation.unavailable())
         }
     }

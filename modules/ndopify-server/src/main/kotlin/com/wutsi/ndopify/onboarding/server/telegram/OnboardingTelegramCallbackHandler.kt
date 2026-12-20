@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.logger.KVLogger
 import com.wutsi.ndopify.platform.telegram.TelegramCallbackHandler
 import com.wutsi.ndopify.platform.telegram.TelegramClient
@@ -15,27 +16,30 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * Answers the taps on the onboarding conversation's inline buttons (`onb:` callback data): runs
- * [OnboardingConversationService.onAction] in the chat link's tenant (set in [TenantContext], session reopened),
+ * Answers the taps on the onboarding conversation's and the position capture's inline buttons (`onb:` callback data):
+ * runs a position action (`position`, `position-cancel`, `position-listing:<id>`) through
+ * [PositionCaptureService.onAction] with [TELEGRAM_CAPABILITIES], and any other action through
+ * [OnboardingConversationService.onAction], in the chat link's tenant (set in [TenantContext], session reopened);
  * answers the callback with an empty toast, removes the tapped message's keyboard, then sends each mapped reply
  * message with its buttons.
  *
  * A forged, unparseable, chatless, non-private or unlinked callback changes nothing and sends nothing: it is answered
- * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft (null reply),
- * including `resume`, `restart` or `cancel` from another chat or with no draft, is ignored the same way. An expired
- * draft answers with the expired reply on the normal send path. A failing confirmation replies with
- * [OnboardingConversationService.confirmFailed]; any other conversation failure replies with
- * [OnboardingConversationService.unavailable] on the same edit/answer/send path. A failing keyboard edit is only
- * logged and never undoes the state or blocks sending. No exception escapes [handle], the callback is answered once,
- * and [TenantContext] is always removed.
+ * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft or selection
+ * (null reply), including a forged or foreign listing choice, `resume`, `restart` or `cancel` from another chat or
+ * with no draft, is ignored the same way. An expired draft or selection answers with the expired reply on the normal
+ * send path. A failing confirmation replies with [OnboardingConversationService.confirmFailed]; any other failure
+ * replies with [OnboardingConversationService.unavailable] on the same edit/answer/send path. A failing keyboard edit
+ * is only logged and never undoes the state or blocks sending. No exception escapes [handle], the callback is answered
+ * once, and [TenantContext] is always removed.
  *
  * Every tap logs one line, `>>> Onboarding TELEGRAM_CALLBACK action=… agent_id=… outcome=…`, and adds only
  * `telegram_action` / `telegram_outcome` to the request's [KVLogger] (`OK`, `CONFIRM_FAILED`, `UNAVAILABLE`,
- * `IGNORED:<reason>` or `FAILED`); the chat id, message text, owner data and token are never logged.
+ * `IGNORED:<reason>` or `FAILED`); the chat id, message text, coordinates, owner data and token are never logged.
  */
 @Service
 class OnboardingTelegramCallbackHandler(
     private val conversation: OnboardingConversationService,
+    private val positionService: PositionCaptureService,
     private val telegramService: AgentTelegramService,
     private val tenantSession: TenantSessionScope,
     private val client: TelegramClient,
@@ -80,8 +84,13 @@ class OnboardingTelegramCallbackHandler(
             TenantContext.set(link.tenantId)
             tenantSession.reopen()
 
+            val positionAction = action == OnboardingActions.POSITION || action.startsWith("position-")
             val reply: ChatReply? = try {
-                val result = conversation.onAction(link.agentId, action)
+                val result = if (positionAction) {
+                    positionService.onAction(link.agentId, action, TELEGRAM_CAPABILITIES)
+                } else {
+                    conversation.onAction(link.agentId, action)
+                }
                 outcome = "OK"
                 result
             } catch (ex: Exception) {
@@ -94,7 +103,7 @@ class OnboardingTelegramCallbackHandler(
                 }
             }
             if (reply == null) {
-                outcome = "IGNORED:NO_DRAFT"
+                outcome = if (positionAction) "IGNORED:NO_ACTION" else "IGNORED:NO_DRAFT"
                 return
             }
 

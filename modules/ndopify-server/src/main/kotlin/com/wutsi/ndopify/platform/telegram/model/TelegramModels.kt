@@ -44,6 +44,13 @@ data class TelegramMessage(
     @get:JsonProperty("photo") val photo: List<TelegramPhotoSize>? = null,
     @get:JsonProperty("document") val document: TelegramDocument? = null,
     @get:JsonProperty("caption") val caption: String? = null,
+    @get:JsonProperty("location") val location: TelegramLocation? = null,
+)
+
+/** A Telegram location pin: the coordinates the Bot API sends in `message.location`. */
+data class TelegramLocation(
+    @get:JsonProperty("latitude") val latitude: Double = 0.0,
+    @get:JsonProperty("longitude") val longitude: Double = 0.0,
 )
 
 /** One size of a Telegram photo message: the largest pixels wins and the largest file breaks ties. */
