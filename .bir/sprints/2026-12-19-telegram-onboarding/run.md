@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A #783 (reviewer, session ses_d6e1c7e51ffeT57hy1XyvXPuGI); merges: none; dropped: none
+Resume: lane A #786 (developer, session ses_d6e1b842fffeCWbfQ9tKhQ9n4i); merges: #809 (deployer, session ses_d6e1b8430ffeggRwvO0iPf1QBQ); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -16,6 +16,7 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | PR | Story | Staged at |
 |---|---|---|
+| 809 | #783 | 2026-12-20T05:19Z |
 
 ## Progress
 
@@ -24,4 +25,5 @@ Lanes: 1 of 4 — merges: 1 at a time
 | 752 | In Testing | 805 | merge | done — merged 6787071e9; deploy run attempt 2/3; worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/752-server-resume-cancel-or-expire-an-onboarding-draft.md#qa |
 | 759 | In Testing | 806 | merge | done — merged 5eea67f1b; deployed (3/3 main workflows, attempt 1); worktree+branch removed; issue closed | AC1, AC2, AC3, AC5, AC6 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/759-move-the-customer-e-mail-confirmation-page-to-ndopify-web.md#qa |
 | 753 | In Testing | 808 | merge | done — merged e41b0e849; deployed (attempt 1/3 green); worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7, AC8, AC10 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/753-server-capture-a-draft-listing-s-position-with-a-location-pi.md#qa |
-| 783 | In review | 809 | review | Round 1 fixed on head d15e3043a (F1 AC4 endpoint test, N1 KDoc, N2 PR body); verify green 4948 tests, CI build green | - | branch feat/783-server-key-facts-structured-questions |
+| 783 | In review | 809 | merge | Round 2 approved on d15e3043a (build green) | - | staged to merge queue; branch feat/783-server-key-facts-structured-questions |
+| 786 | In progress | - | implement | - | - | lane A |
