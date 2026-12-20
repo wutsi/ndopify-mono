@@ -132,6 +132,24 @@ class BuyerTemplateTest {
     }
 
     @Test
+    fun `AC1 - the buyer page names the proprietaire`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+        val text = page.text()
+
+        assertTrue(text.contains("Parler au propriétaire"))
+        assertTrue(text.contains("avec le propriétaire ou son agent"))
+        assertFalse(text.contains("vendeur"))
+    }
+
+    @Test
+    fun `AC3 - the buyer page names le bien`() {
+        val text = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl).text()
+
+        assertTrue(text.contains("Des visites pour un bien déjà vendu"))
+        assertFalse(text.contains("logement"))
+    }
+
+    @Test
     fun `no call to action without find-property URL`() {
         val page = render("tenant" to tenant)
 

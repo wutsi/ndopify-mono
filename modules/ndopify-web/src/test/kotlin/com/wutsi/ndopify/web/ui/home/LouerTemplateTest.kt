@@ -70,16 +70,26 @@ class LouerTemplateTest {
     fun `the renter page keeps its rental wording`() {
         val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
 
-        assertEquals("Confiez votre recherche de logement à un agent vérifié", page.selectFirst("h1")?.text())
+        assertEquals("Confiez votre recherche d'un bien à un agent vérifié", page.selectFirst("h1")?.text())
         assertEquals(
-            "Ndopify — Confiez votre recherche de logement à un agent vérifié",
+            "Ndopify — Confiez votre recherche d'un bien à un agent vérifié",
             page.title(),
         )
         assertEquals("https://www.ndopify.cm/louer", page.selectFirst("link[rel=canonical]")?.attr("href"))
         val text = page.text()
-        assertTrue(text.contains("recherche de logement"), text)
+        assertTrue(text.contains("recherche d'un bien"), text)
         assertTrue(text.contains("votre avis"), text)
         assertTrue(text.contains("Lancer ma recherche"))
+    }
+
+    @Test
+    fun `AC3 - the renter page names le bien`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        assertEquals("Confiez votre recherche d'un bien à un agent vérifié", page.selectFirst("h1")?.text())
+        assertEquals("Ndopify — Confiez votre recherche d'un bien à un agent vérifié", page.title())
+        assertTrue(page.text().contains("pour un autre bien"))
+        assertFalse(page.text().contains("logement"))
     }
 
     @Test

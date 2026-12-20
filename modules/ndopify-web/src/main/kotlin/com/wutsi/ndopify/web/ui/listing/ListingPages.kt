@@ -206,7 +206,7 @@ object ListingPages {
     }
 
     private fun fallbackTitle(listing: Listing, place: String?): String {
-        val type = PROPERTY_TYPE_LABELS[listing.propertyType] ?: "Logement"
+        val type = PROPERTY_TYPE_LABELS[listing.propertyType] ?: "Bien"
         val project = if (listing.listingType == ListingType.SALE) "à vendre" else "à louer"
         return listOfNotNull("$type $project", place?.let { "à $it" }).joinToString(" ")
     }

@@ -34,7 +34,7 @@ class ConfirmMandatePagesTest {
     @Test
     fun `AC4 - the request label names every type and place`() {
         assertEquals(
-            "Recherche d'un logement à louer · Bonapriso, Douala",
+            "Recherche d'un bien à louer · Bonapriso, Douala",
             ConfirmMandatePages.requestLabel(confirmation(MandateType.SEARCH, ListingType.RENTAL)),
         )
         assertEquals(

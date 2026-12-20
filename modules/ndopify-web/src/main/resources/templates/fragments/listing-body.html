@@ -38,7 +38,7 @@
 
 <!--/* Gallery: the hero and the 4 next photos; the viewer (#listing-photos) has them all. */-->
 <section class="gallery" th:fragment="gallery(listing)" th:unless="${#lists.isEmpty(listing.photos)}"
-         th:attr="aria-label=${listing.sale} ? 'Photos du bien' : 'Photos du logement'">
+         aria-label="Photos du bien">
     <a th:each="photo, it : ${listing.photos}" th:if="${it.index < 5}"
        class="gallery__item" th:classappend="${it.first} ? 'gallery__item--hero'"
        th:data-photo="${it.index}" th:href="${photo.fullSrc}">
@@ -69,9 +69,8 @@
             <ul class="audit-note__list">
                 <li class="audit-note__item">
                     <svg aria-hidden="true" class="icon audit-note__check"><use href="#i-check"/></svg>
-                    <span th:text="${agent != null ? agent + (listing.sale ? ' a visité le bien.' : ' a visité le logement.')
-                        : (listing.sale ? 'Un agent a visité le bien.' : 'Un agent a visité le logement.')}">Un agent a
-                        visité le logement.</span>
+                    <span th:text="${agent != null ? agent + ' a visité le bien.' : 'Un agent a visité le bien.'}">Un
+                        agent a visité le bien.</span>
                 </li>
                 <li class="audit-note__item">
                     <svg aria-hidden="true" class="icon audit-note__check"><use href="#i-check"/></svg>
@@ -102,8 +101,7 @@
 */-->
 <th:block th:fragment="sections(listing, agent)">
     <section aria-labelledby="description-heading" class="section" th:unless="${#lists.isEmpty(listing.description)}">
-        <h2 id="description-heading" th:text="${listing.sale} ? 'À propos de ce bien' : 'À propos de ce logement'">À propos
-            de ce logement</h2>
+        <h2 id="description-heading">À propos de ce bien</h2>
         <p th:each="paragraph : ${listing.description}" th:text="${paragraph}">Au 2e étage d'un petit immeuble calme.</p>
     </section>
 
@@ -130,8 +128,8 @@
         <h2 id="terms-heading" th:text="${listing.conditionsTitle}">Conditions de location</h2>
         <table class="terms-table">
             <caption class="visually-hidden"
-                     th:text="${listing.sale} ? 'Prix et conditions du bien' : 'Conditions de location du logement'">Conditions
-                de location du logement</caption>
+                     th:text="${listing.sale} ? 'Prix et conditions du bien' : 'Conditions de location du bien'">Conditions
+                de location du bien</caption>
             <tbody>
             <tr th:each="term : ${listing.terms}"><th scope="row" th:text="${term.first}">Loyer</th><td th:text="${term.second}">175K FCFA / mois</td></tr>
             </tbody>

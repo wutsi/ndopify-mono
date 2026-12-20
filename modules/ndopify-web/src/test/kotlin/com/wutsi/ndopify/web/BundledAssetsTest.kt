@@ -52,6 +52,16 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun `AC3 - the public listing's assistant replies speak of a bien`() {
+        val js = resource("public/assets/dist/app.min.js")
+
+        assertTrue(js.contains("Le bien a ses propres compteurs"))
+        assertTrue(js.contains("Le bien est disponible"))
+        assertFalse(js.contains("Le logement a ses propres compteurs"))
+        assertFalse(js.contains("Le logement est disponible"))
+    }
+
+    @Test
     fun jsBundleRegistersTheServiceWorker() {
         assertTrue(resource("public/assets/dist/app.min.js").contains("serviceWorker"))
     }

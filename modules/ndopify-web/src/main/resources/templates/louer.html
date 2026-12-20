@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(
-    'Ndopify — Confiez votre recherche de logement à un agent vérifié',
+    |Ndopify — Confiez votre recherche d'un bien à un agent vérifié|,
     |Décrivez votre recherche : elle devient un mandat, confié à un seul agent vérifié de vos quartiers. Il vous propose des biens un par un, organise vos visites, et le mandat se ferme à la signature du bail.|,
     ${#strings.isEmpty(tenant.publicPortalUrl) ? null : tenant.publicPortalUrl + '/louer'},
-    'Ndopify — Un agent vérifié pour votre recherche de logement',
+    |Ndopify — Un agent vérifié pour votre recherche d'un bien|,
     |Un seul agent vérifié sur votre recherche, des propositions expliquées, des visites confirmées, et un mandat qui se ferme à la signature du bail.|,
     null,
     null,
@@ -35,7 +35,7 @@
                 <a th:href="@{/acheter}">Acheter</a>
             </nav>
             <span class="hero__eyebrow">Un agent vérifié, dans votre secteur</span>
-            <h1>Confiez votre recherche de logement à un agent vérifié</h1>
+            <h1>Confiez votre recherche d'un bien à un agent vérifié</h1>
             <p class="hero__sub">Votre recherche devient un mandat, confié à un seul agent vérifié de vos quartiers.
                 Il vous propose des biens un par un, organise vos visites, et le mandat se ferme à la signature du
                 bail.</p>
@@ -55,7 +55,7 @@
             <div class="band__head band__head--prose">
                 <h2 id="aujourdhui-heading">Ce qui se passe aujourd'hui</h2>
                 <p>Une annonce relayée dans un groupe WhatsApp ne dit ni qui la suit, ni si le bien est libre, ni qui
-                    doit rappeler. Des numéros qui ne répondent pas, ou qui répondent pour un autre logement. Des
+                    doit rappeler. Des numéros qui ne répondent pas, ou qui répondent pour un autre bien. Des
                     visites fixées puis annulées, sans explication.</p>
                 <p>Votre demande se perd entre deux messages, et le propriétaire attend toujours une visite.</p>
             </div>
