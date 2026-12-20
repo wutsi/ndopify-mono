@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.mandate.server.bot
 
 /**
- * The `callback_data` of an offer's buttons: `<accept|decline>:<assignment_id>`, far under Telegram's 64-byte limit.
+ * The `callback_data` of an assignment's buttons: `<accept|decline>:<assignment_id>`, far under Telegram's 64-byte limit.
  *
  * Anything else (another bot message, a button of an older version) is [parse]d as null, so that the callback handler
  * answers it generically instead of acting on it.

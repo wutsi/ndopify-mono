@@ -33,8 +33,8 @@ INSERT INTO T_MANDATE(
     (9, 2, 90, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NOW(), NOW());
 
 -- 1: offered to agent 20   2: offered to agent 20, past its TTL   3: accepted   9: other tenant
--- 4, 5: expired offers of mandate 4   6: its 3rd offer, pending
--- 51: agent 20 declined mandate 5   52: its offer to agent 30, the only agent left (agent 20 has 3 PENDING offers)
+-- 4, 5: expired assignments of mandate 4   6: its 3rd assignment, pending
+-- 51: agent 20 declined mandate 5   52: its assignment to agent 30, the only agent left (agent 20 has 3 PENDING assignments)
 INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
     (1, 1, 1, 20, 'PENDING', 0.8, NOW(), NOW(), '2099-01-01 00:00:00'),
     (2, 1, 2, 20, 'PENDING', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),

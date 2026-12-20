@@ -12,8 +12,8 @@ import org.springframework.stereotype.Service
  * Tells an agent about the mandate it's offered: over Telegram when #135's link gives it a chat, by e-mail otherwise.
  *
  * The e-mail is also the fallback of a failed Telegram send (a blocked bot, a deleted chat, Telegram down), so that
- * an offer is never lost. The failure is logged without the bot token nor the Telegram URL. No retry, no delivery
- * tracking: the offer's own deadline and re-dispatch are the only safety net.
+ * an assignment is never lost. The failure is logged without the bot token nor the Telegram URL. No retry, no delivery
+ * tracking: the assignment's own deadline and re-dispatch are the only safety net.
  *
  * Each delivery logs `OFFER_SENT channel=telegram|email|email_fallback` (`email`: the agent has no chat;
  * `email_fallback`: Telegram failed), never the chat id.
@@ -40,7 +40,7 @@ class AssignmentOfferNotifier(
         try {
             botlet.send(assignment, agent, chatId)
         } catch (ex: Exception) {
-            // Any transport failure falls back, not only TelegramException: an offer is never lost
+            // Any transport failure falls back, not only TelegramException: an assignment is never lost
             LOGGER.warn("Telegram offer failed for Assignment#${assignment.id}, falling back to e-mail", ex)
             mailet.send(assignment, agent)
             sent(assignment, agent, "email_fallback")

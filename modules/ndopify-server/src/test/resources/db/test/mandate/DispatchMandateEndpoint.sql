@@ -22,7 +22,7 @@ INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
     (90, 2, 900, 2370201);
 
 -- 1: already offered   3: waiting   4: assigned to agent 20, so agent 30 is the idle one   5: waiting for too long
--- 11: 3 expired offers   12: 2 expired offers and 1 declined, under the limit   9: other tenant
+-- 11: 3 expired assignments   12: 2 expired assignments and 1 declined, under the limit   9: other tenant
 -- 13: agent 30 declined, agent 20 let it expire once   14: agent 30 declined, agent 20 let it expire twice
 -- (6 and 7 are inserted by `query count does not grow with the number of candidates`)
 INSERT INTO T_MANDATE(

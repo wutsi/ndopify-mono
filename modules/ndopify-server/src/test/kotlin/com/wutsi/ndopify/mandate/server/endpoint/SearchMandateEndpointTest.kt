@@ -27,7 +27,7 @@ class SearchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         private const val OFFERED_AGENT_USER_ID = 16L
     }
 
-    // Admin, but for user 16: agent 30, offered mandate 1
+    // Admin, but for user 16: agent 30, pending assignment on mandate 1
     override val roles: Array<String>
         get() = if (userId == OFFERED_AGENT_USER_ID) arrayOf("ROLE_USER") else arrayOf(RoleCode.ADMIN)
 

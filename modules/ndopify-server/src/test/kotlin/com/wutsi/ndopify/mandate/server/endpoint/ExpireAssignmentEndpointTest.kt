@@ -58,7 +58,7 @@ class ExpireAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         rest.postForEntity("/v1/assignments/52/expire", null, Any::class.java)
         awaitAsyncTasks() // Re-dispatched after commit
 
-        // Agent 20 declined it: agent 30, whose offer just expired, is offered it again
+        // Agent 20 declined it: agent 30, whose assignment just expired, is offered it again
         val reoffer = pending(5).single()
         assertEquals(30L, reoffer.agentId)
         assertNotEquals(52L, reoffer.id)
@@ -68,7 +68,7 @@ class ExpireAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     }
 
     @Test
-    fun `the third expired offer - moved to manual assignment`() {
+    fun `the third expired assignment - moved to manual assignment`() {
         rest.postForEntity("/v1/assignments/6/expire", null, Any::class.java)
         awaitAsyncTasks() // Re-dispatched after commit
 

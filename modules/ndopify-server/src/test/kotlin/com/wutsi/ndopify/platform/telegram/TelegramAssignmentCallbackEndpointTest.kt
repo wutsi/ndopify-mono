@@ -54,7 +54,7 @@ class TelegramAssignmentCallbackEndpointTest : TenantAwareEndpointIntegrationTes
     }
 
     @Test
-    fun `accept answers the offer`() {
+    fun `accept answers the assignment`() {
         assertEquals(HttpStatus.OK, tap("accept:1", 1000L).statusCode)
 
         assertEquals(AssignmentStatus.ACCEPTED, assignmentDao.findById(1L).get().status)
@@ -71,7 +71,7 @@ class TelegramAssignmentCallbackEndpointTest : TenantAwareEndpointIntegrationTes
     }
 
     @Test
-    fun `a tap from another tenant's chat answers that tenant's offer`() {
+    fun `a tap from another tenant's chat answers that tenant's assignment`() {
         assertEquals(HttpStatus.OK, tap("decline:9", 2000L).statusCode)
 
         TenantContext.set(2L)
@@ -85,7 +85,7 @@ class TelegramAssignmentCallbackEndpointTest : TenantAwareEndpointIntegrationTes
     }
 
     @Test
-    fun `a tap on an expired offer changes nothing`() {
+    fun `a tap on an expired assignment changes nothing`() {
         assertEquals(HttpStatus.OK, tap("accept:4", 1000L).statusCode)
 
         assertEquals(AssignmentStatus.PENDING, assignmentDao.findById(4L).get().status)

@@ -65,7 +65,7 @@ class MandateAccessServiceTest {
 
     @Test
     fun `canSeeNationality - not the agent it's only offered to`() {
-        caller(partyId = 300L) // Agent 30, PENDING offer: may read the mandate, not the nationality
+        caller(partyId = 300L) // Agent 30, PENDING assignment: may read the mandate, not the nationality
         doReturn(true).whenever(assignmentDao).existsByMandateAndAgentIdAndStatus(
             mandate,
             30L,

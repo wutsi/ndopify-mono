@@ -54,7 +54,7 @@ class MandateDispatcher(
     @param:Value("\${ndopify.mandate.assignment.ttl-minutes}") private val ttlMinutes: Long,
     @param:Value("\${ndopify.mandate.assignment.manual-after-days}") private val manualAfterDays: Long,
     @param:Value("\${ndopify.mandate.assignment.manual-after-expirations}") private val manualAfterExpirations: Long,
-    // Remove once the post-launch numbers (source=fallback_expired offers and their acceptance) decide whether it stays
+    // Remove once the post-launch numbers (source=fallback_expired assignments and their acceptance) decide whether it stays
     @param:Value("\${ndopify.mandate.assignment.expired-fallback.enabled}") private val expiredFallbackEnabled: Boolean,
     @param:Value("\${ndopify.mandate.assignment.expired-fallback.max-reoffers}") private val maxReoffers: Int,
     @param:Value("\${ndopify.mandate.assignment.max-load}") private val maxLoad: Int,
@@ -95,15 +95,15 @@ class MandateDispatcher(
 
     /**
      * Offers the mandate to the best candidate. Returns the PENDING assignment, or null when the mandate
-     * isn't waiting for an agent, already has a pending offer, is moved to MANUAL_ASSIGNMENT (too old, or too many
-     * expired offers), it's night, or it has no candidate left (nobody new, and nobody whose offer expired at most
+     * isn't waiting for an agent, already has a pending assignment, is moved to MANUAL_ASSIGNMENT (too old, or too many
+     * expired assignments), it's night, or it has no candidate left (nobody new, and nobody whose assignment expired at most
      * `max-reoffers` times).
      */
     @Transactional
     fun dispatch(mandateId: Long): AssignmentEntity? = dispatchResult(mandateId).assignmentOrNull
 
     /**
-     * Same as [dispatch], keeping the reason and the candidate details instead of only the offer. Called by
+     * Same as [dispatch], keeping the reason and the candidate details instead of only the assignment. Called by
      * [AssignmentService.dispatchPending] to aggregate a batch summary; [dispatch] stays the public entry point.
      */
     @Transactional
@@ -131,8 +131,8 @@ class MandateDispatcher(
             return skip(mandateId, DispatchReason.OVERDUE_MANUAL, "manual_after_days=$manualAfterDays")
         }
 
-        // Offers that keep expiring (all agents together): handed over to a human sooner than the days limit.
-        // Checked before the night, never while an offer is pending (ALREADY_PENDING above). DECLINED doesn't count
+        // Assignments that keep expiring (all agents together): handed over to a human sooner than the days limit.
+        // Checked before the night, never while an assignment is pending (ALREADY_PENDING above). DECLINED doesn't count
         val expired = assignmentDao.countByMandateAndStatus(mandate, AssignmentStatus.EXPIRED)
         if (expired >= manualAfterExpirations) {
             logger.add("mandate_max_expirations", true)
@@ -147,7 +147,7 @@ class MandateDispatcher(
             )
         }
 
-        // No offer at night, in the tenant's time zone: the mandate is picked up again in the morning
+        // No assignment at night, in the tenant's time zone: the mandate is picked up again in the morning
         val zoneId = ZoneId.of(tenantService.findById(mandate.tenantId!!).timeZone)
         if (dispatchHours.isNight(now.toInstant(), zoneId)) {
             logger.add("is_night", true)
@@ -159,7 +159,7 @@ class MandateDispatcher(
             mandate,
             listOf(AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
         )
-        // A decline is final. An expired offer isn't a refusal: out of the first pass, but the fallback's pool
+        // A decline is final. An expired assignment isn't a refusal: out of the first pass, but the fallback's pool
         val declinedIds = history.filter { it.status == AssignmentStatus.DECLINED }.map { it.agentId }.toSet()
         val expiredByAgent = history.filter { it.status == AssignmentStatus.EXPIRED }.groupBy { it.agentId }
         val excludeIds = declinedIds + expiredByAgent.keys
@@ -172,8 +172,8 @@ class MandateDispatcher(
         val scored = if (preferred != null) listOf(preferred) else score(mandate, candidates.eligible, distances, excluded)
         val primary = scored.maxByOrNull { it.total }
 
-        // Nobody new left: offered again to the agent whose offer expired most recently, at most max-reoffers times
-        // per agent. Each re-offer that expires counts toward manual-after-expirations, which stops the loop
+        // Nobody new left: offered again to the agent whose assignment expired most recently, at most max-reoffers times
+        // per agent. Each re-assignment that expires counts toward manual-after-expirations, which stops the loop
         val fallbackExcluded = mutableMapOf<CandidateRuleOut, Int>()
         val fallbackRan = primary == null && expiredFallbackEnabled
         val fallback = if (fallbackRan) {
@@ -228,7 +228,7 @@ class MandateDispatcher(
             )
         )
 
-        // On offer, not on accept: an agent who ignores offers still moves down the rotation
+        // On assignment, not on accept: an agent who ignores assignments still moves down the rotation
         agentService.markAssigned(best.agent, now)
 
         // Notifies the agent asynchronously, after commit
@@ -359,11 +359,11 @@ class MandateDispatcher(
         if (agent.party.id == customer.party.id) {
             return null
         }
-        // The same caps as any candidate: at capacity or too many offers, it's dropped and the ranking decides
+        // The same caps as any candidate: at capacity or too many assignments, it's dropped and the ranking decides
         return score(mandate, listOf(agent), distances, excluded).firstOrNull()
     }
 
-    // The fallback's candidate: the agents whose offer on the mandate expired, who never declined it, and within their
+    // The fallback's candidate: the agents whose assignment on the mandate expired, who never declined it, and within their
     // max-reoffers, most recent expiry first. Looked up by id, not taken from the city search, so that an agent the
     // search cuts off is still re-offered; the same hard filters and caps as any candidate. The first one passing them
     // is offered: no scoring decides between them. Null: nobody to re-offer
@@ -430,7 +430,7 @@ class MandateDispatcher(
                 )
                 return@forEach
             }
-            // Offers still unanswered: not flooded with more until answering one, or until they expire
+            // Assignments still unanswered: not flooded with more until answering one, or until they expire
             val pendingOffers = pending(counts[agent.id].orEmpty())
             if (pendingOffers >= maxPending) {
                 excluded.merge(CandidateRuleOut.MAX_PENDING, 1, Int::plus)
@@ -487,7 +487,7 @@ class MandateDispatcher(
         return 0.5 * (1.0 - nearest / nearbyRadiusKm)
     }
 
-    // 0 right after an offer, back to 1 after FAIRNESS_WINDOW_HOURS. Never offered: 1
+    // 0 right after an assignment, back to 1 after FAIRNESS_WINDOW_HOURS. Never offered: 1
     private fun fairness(agent: AgentEntity, now: Long): Double {
         val last = agent.lastAssignedAt ?: return 1.0
         val hours = (now - last.time) / HOUR_MILLIS
@@ -501,7 +501,7 @@ class MandateDispatcher(
     private fun pending(counts: List<AgentAssignmentCount>): Long =
         counts.filter { it.status == AssignmentStatus.PENDING }.sumOf { it.total }
 
-    // Smoothed acceptance rate, so that a new agent starts at 0.5. PENDING offers aren't answered yet
+    // Smoothed acceptance rate, so that a new agent starts at 0.5. PENDING assignments aren't answered yet
     private fun responsiveness(counts: List<AgentAssignmentCount>): Double {
         val accepted = counts.filter { it.status == AssignmentStatus.ACCEPTED }.sumOf { it.total }
         val answered = counts.filter { it.status != AssignmentStatus.PENDING }.sumOf { it.total }

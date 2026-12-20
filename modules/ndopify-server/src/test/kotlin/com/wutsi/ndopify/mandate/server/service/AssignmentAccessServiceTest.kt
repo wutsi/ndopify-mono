@@ -39,7 +39,7 @@ class AssignmentAccessServiceTest {
     }
 
     @Test
-    fun `the offer's agent may read it`() {
+    fun `the assignment's agent may read it`() {
         whenever(callerService.findPartyIdOrNull(principal)).thenReturn(200L)
         whenever(agentService.findByPartyIdOrNull(200L)).thenReturn(AgentEntity(id = 20L))
         service.ensureCanRead(AssignmentEntity(id = 1, agentId = 20L))

@@ -113,7 +113,7 @@ class MandateEndpoints(
     @GetMapping("/{id}/ownership")
     fun getOwnership(@PathVariable id: Long): GetOwnershipVerificationResponse {
         val mandate = service.findById(id)
-        access.ensureCanUpdate(mandate) // The assigned agent or an admin; never the customer nor the offered agent
+        access.ensureCanUpdate(mandate) // The assigned agent or an admin; never the customer nor the pending assignment's agent
         if (mandate.mandateType != MandateType.LISTING) {
             throw BadRequestException(error = Error(code = ErrorCode.MANDATE_NOT_LISTING))
         }
@@ -148,7 +148,7 @@ class MandateEndpoints(
     }
 
     // Offers the mandate now. The same rules apply: nothing offered at night, MANUAL_ASSIGNMENT if overdue, nothing if
-    // it already has a PENDING offer
+    // it already has a PENDING assignment
     @OpsEndpoint
     @PostMapping("/{id}/dispatch")
     fun dispatch(@PathVariable id: Long): DispatchMandateResponse {

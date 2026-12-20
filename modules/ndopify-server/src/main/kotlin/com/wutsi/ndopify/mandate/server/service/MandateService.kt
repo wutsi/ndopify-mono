@@ -127,7 +127,7 @@ class MandateService(
                 )
             }
             request.offeredTo?.let { agentId ->
-                // A subquery rather than a join: the mandates offered to the agent, whatever its other offers
+                // A subquery rather than a join: the mandates offered to the agent, whatever its other assignments
                 val sub = query.subquery(Long::class.java)
                 val assignment = sub.from(AssignmentEntity::class.java)
                 sub.select(assignment.get<MandateEntity>("mandate").get("id"))
@@ -729,7 +729,7 @@ class MandateService(
     }
 
     /**
-     * Cancels a mandate that isn't closed yet, whatever its status. Its PENDING offer, if any, is expired so the agent
+     * Cancels a mandate that isn't closed yet, whatever its status. Its PENDING assignment, if any, is expired so the agent
      * can no longer accept it (not re-dispatched: no AssignmentClosedEvent), and its contract, if any, is cancelled so
      * the customer can no longer sign it. Locked, so it can't be closed meanwhile. The contract is locked (and
      * cancelled) before the mandate, like a signature does: a failed check below rolls its cancellation back.

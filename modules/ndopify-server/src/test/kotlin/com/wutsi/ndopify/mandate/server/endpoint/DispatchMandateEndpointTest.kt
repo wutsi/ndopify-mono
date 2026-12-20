@@ -57,7 +57,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `the agent is e-mailed the offer`() {
+    fun `the agent is e-mailed the assignment`() {
         dispatch(3)
 
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received") // sent asynchronously
@@ -104,19 +104,19 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `too many expired offers - moved to manual assignment`() {
+    fun `too many expired assignments - moved to manual assignment`() {
         val response = dispatch(11)
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertNull(response.body!!.assignmentId)
-        assertEquals(listOf(111L, 112L, 113L), assignments(11).map { it.id }.sorted()) // no new PENDING offer
+        assertEquals(listOf(111L, 112L, 113L), assignments(11).map { it.id }.sorted()) // no new PENDING assignment
 
         val mandate = rest.getForEntity("/v1/mandates/11", GetMandateResponse::class.java).body!!.mandate
         assertEquals(MandateStatus.MANUAL_ASSIGNMENT, mandate.status)
     }
 
     @Test
-    fun `expired and declined offers under the limit - offered`() {
+    fun `expired and declined assignments under the limit - offered`() {
         val response = dispatch(12)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -132,7 +132,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `nobody new left - offered again to the agent whose offer expired`() {
+    fun `nobody new left - offered again to the agent whose assignment expired`() {
         val response = dispatch(13)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -154,12 +154,12 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `re-offers used up - nothing offered`() {
+    fun `re-assignments used up - nothing offered`() {
         val response = dispatch(14)
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertNull(response.body!!.assignmentId)
-        assertEquals(listOf(141L, 142L, 143L), assignments(14).map { it.id }.sorted()) // no new PENDING offer
+        assertEquals(listOf(141L, 142L, 143L), assignments(14).map { it.id }.sorted()) // no new PENDING assignment
 
         val mandate = rest.getForEntity("/v1/mandates/14", GetMandateResponse::class.java).body!!.mandate
         assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
@@ -186,7 +186,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
         insertMandate(6)
         val few = countQueries {
             dispatch(6)
-            awaitAsyncTasks() // the offer e-mail runs on another thread: count its queries too, or the comparison races
+            awaitAsyncTasks() // the assignment e-mail runs on another thread: count its queries too, or the comparison races
         }
 
         (1..60).forEach { i ->

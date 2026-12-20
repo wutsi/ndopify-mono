@@ -42,8 +42,8 @@ class AssignmentRepositoryTest : TenantAwareEndpointIntegrationTest() {
     @Test
     fun `exists by mandate and status`() {
         TenantContext.set(TENANT_ID)
-        val mandate1 = mandateDao.findById(1).get() // PENDING offer
-        val mandate5 = mandateDao.findById(5).get() // DECLINED offer only
+        val mandate1 = mandateDao.findById(1).get() // PENDING assignment
+        val mandate5 = mandateDao.findById(5).get() // DECLINED assignment only
 
         assertTrue(dao.existsByMandateAndStatus(mandate1, AssignmentStatus.PENDING))
         assertFalse(dao.existsByMandateAndStatus(mandate5, AssignmentStatus.PENDING))
@@ -58,7 +58,7 @@ class AssignmentRepositoryTest : TenantAwareEndpointIntegrationTest() {
             .map { Triple(it.agentId, it.status, it.total) }
             .toSet()
 
-        // Agent 20: offers 1, 4 PENDING, 3 ACCEPTED. Agent 30: offer 2 PENDING, 5 DECLINED
+        // Agent 20: assignments 1, 4 PENDING, 3 ACCEPTED. Agent 30: assignment 2 PENDING, 5 DECLINED
         assertEquals(
             setOf(
                 Triple(20L, AssignmentStatus.PENDING, 2L),

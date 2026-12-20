@@ -23,7 +23,7 @@ Code is organized by business domain under `com.wutsi.ndopify.<domain>.server`, 
 | **party**    | Parties, identifications (with uploaded images), KYC cases/verifications, and payment methods. KYC cases are verified offline (`KycJobs`) via pluggable `KycVerifier` strategies (`KycVerifierIdentification`, `KycVerifierMoMo`, `KycVerifierManual`). Identity-document data is extracted by an LLM via Spring AI (`IdentificationInfoExtractorAi`). Tenant-scoped. |
 | **agent**    | Mobile-money agents. Sends a welcome e-mail (`WelcomeMailet`) when a tenant has a `partnerCentralUrl`. Tenant-scoped. |
 | **customer** | The people behind the mandates — tenants searching for a property and owners offering one — linked to a party (`CustomerService.findOrCreate`). Tenant-scoped. |
-| **mandate**  | A customer's SEARCH or LISTING mandate and its lifecycle (pending assignment → assigned → pending approval → approved → closed / cancelled). `MandateDispatcher` offers each new mandate, exclusively and for a limited time, to its best-scoring agent (`Assignment`); `MandateJobs` expires and re-dispatches offers. Access: an admin or the mandate's agent. Tenant-scoped. |
+| **mandate**  | A customer's SEARCH or LISTING mandate and its lifecycle (pending assignment → assigned → pending approval → approved → closed / cancelled). `MandateDispatcher` offers each new mandate, exclusively and for a limited time, to its best-scoring agent (`Assignment`); `MandateJobs` expires and re-dispatches assignments. Access: an admin or the mandate's agent. Tenant-scoped. |
 | **contract** | Contracts to be signed by their parties, numbered per tenant (`ContractNumberGenerator`). A request for signature gives the signers an `e-signature` membership and e-mails them a link to [ndopify-esignature](../ndopify-esignature); the last required signature makes the contract `SIGNED`. `ContractJobs` expires them. Access: an admin or one of the contract's parties; only the party itself can sign. Tenant-scoped. |
 | **listing**  | The property a LISTING mandate offers, checked on site by its agent: a checklist of sections and photos, asynchronous verification, then LLM-generated content, hero image and public URL (`ListingJobs`, `ListingPublisherService`). Public search/get for PUBLISHED listings; changes for an admin or the listing's agent. Tenant-scoped. |
 | **match**    | The listings of an agent's inventory that match its APPROVED SEARCH mandates (`Matcher`, `MatchService`): scored, notified to the agent (`MatchJobs.notifyAgents`), proposed to the customer, then accepted or rejected by the customer, and expired if unanswered (`MatchJobs.expire`). Tenant-scoped. |
@@ -80,8 +80,8 @@ Required for local development:
 - The LOCAL and TEST databases seed the operator admin `admin@ndopify.com` with the bootstrap password `admin`; it is
   test-only, and the operator rotates the TEST password once their key exists (PRD-002).
 
-No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate offers
-and assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
+No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate
+assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
 server
 configured under `spring.mail` — `localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/).
 The LLM calls use `DEEPSEEK_API_KEY`: the vision client (`spring.ai.openai`, OpenAI-compatible: KYC documents,

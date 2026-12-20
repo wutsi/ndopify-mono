@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component
 import java.util.Date
 
 /**
- * Writes the lines of an offer's life after the dispatch, in `MandateDispatcher`'s format:
+ * Writes the lines of an assignment's life after the dispatch, in `MandateDispatcher`'s format:
  * `>>> Mandate#<m> Assignment#<a> - <EVENT> key=value ...` (or `>>> Mandate#<m> - <EVENT> ...` for the mandate), one
  * event per line, fields in the given order, null values skipped. The INFO lines also copy their fields to the
  * thread's [KVLogger]; DEBUG lines never do.
@@ -35,7 +35,7 @@ class AssignmentLog(private val logger: KVLogger) {
         logger.add("assignment_status", assignment.status)
     }
 
-    /** Logs [event] at INFO, and adds its fields to the [KVLogger] unless [kv] is false (a batch job's offers). */
+    /** Logs [event] at INFO, and adds its fields to the [KVLogger] unless [kv] is false (a batch job's assignments). */
     fun info(assignment: AssignmentEntity, event: String, fields: Map<String, Any?>, kv: Boolean = true) {
         LOGGER.info(line(prefix(assignment), event, fields))
         if (kv) {

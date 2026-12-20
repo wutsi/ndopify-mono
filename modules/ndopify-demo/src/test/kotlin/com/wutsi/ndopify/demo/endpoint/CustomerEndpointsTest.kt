@@ -21,7 +21,7 @@ class CustomerEndpointsTest : DemoTest() {
     }
 
     @Test
-    fun `AC7 - the offered mandate's customer is not the busy agent's to read`() {
+    fun `AC7 - the customer of a mandate with a pending assignment is not the busy agent's to read`() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val response = get("/v1/customers/2001", token, ErrorResponse::class.java)

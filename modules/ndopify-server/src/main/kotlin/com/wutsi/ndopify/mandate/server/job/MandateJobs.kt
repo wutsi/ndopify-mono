@@ -24,11 +24,11 @@ class MandateJobs(
         private val LOGGER = LoggerFactory.getLogger(MandateJobs::class.java)
     }
 
-    /** Expires the offers past their TTL; their mandates go to the next agent. */
+    /** Expires the assignments past their TTL; their mandates go to the next agent. */
     @Scheduled(cron = "\${ndopify.mandate.assignment.expire.cron}")
     fun expire() = forEachTenant("expire") { service.expireDue() }
 
-    /** Offers the mandates waiting without an offer: came at night (first run after it), or had no candidate yet. */
+    /** Offers the mandates waiting without an assignment: came at night (first run after it), or had no candidate yet. */
     @Scheduled(cron = "\${ndopify.mandate.assignment.dispatch.cron}")
     fun dispatch() = forEachTenant("dispatch") { service.dispatchPending() }
 

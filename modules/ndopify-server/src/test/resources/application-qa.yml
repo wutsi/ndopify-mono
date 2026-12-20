@@ -96,6 +96,6 @@ ndopify:
                 start: "00:00"
                 end: "00:00"
             expire:
-                cron: "-" # Never on its own: a run mid-suite would expire the fixtures' offers. Tests call MandateJobs
+                cron: "-" # Never on its own: a run mid-suite would expire the fixtures' assignments. Tests call MandateJobs
             dispatch:
                 cron: "-"

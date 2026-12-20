@@ -105,7 +105,7 @@ class MandateOfferMailetTest {
     }
 
     @Test
-    fun `send the offer to the agent`() {
+    fun `send the assignment to the agent`() {
         assertEquals(
             mapOf(
                 "tenant_logo_url" to "https://cdn.ndopify.com/logo.png",
@@ -147,7 +147,7 @@ class MandateOfferMailetTest {
     }
 
     @Test
-    fun `the offer opens the agent's conversation`() {
+    fun `the assignment opens the agent's conversation`() {
         mailet.send(assignment, agent)
 
         val email = argumentCaptor<Email>()
@@ -160,7 +160,7 @@ class MandateOfferMailetTest {
     }
 
     @Test
-    fun `a later offer e-mail continues the conversation`() {
+    fun `a later assignment e-mail continues the conversation`() {
         doReturn(
             AgentConversation(
                 "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",

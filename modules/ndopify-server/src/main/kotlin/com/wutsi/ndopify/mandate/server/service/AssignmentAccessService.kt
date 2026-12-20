@@ -10,7 +10,7 @@ import com.wutsi.ndopify.security.server.service.CallerService
 import org.springframework.stereotype.Service
 
 /**
- * Who may read an assignment (a mandate's offer to an agent), which is the offer's agent or an admin (see
+ * Who may read an assignment, which is the assignment's agent or an admin (see
  * [CallerService.isAdmin]). 401 AUTH_UNAUTHORIZED without a token, 403 ASSIGNMENT_ACCESS_DENIED otherwise. Only for
  * the API's callers: the server's own reads (Telegram callbacks, jobs) aren't checked.
  */
@@ -21,7 +21,7 @@ class AssignmentAccessService(
 ) {
     /**
      * Its agent or an admin. 401 AUTH_UNAUTHORIZED without a token, then 403 ASSIGNMENT_ACCESS_DENIED unless the
-     * caller's agent (JWT user → membership → party → agent) is the offer's, with a null party id or no agent a 403
+     * caller's agent (JWT user → membership → party → agent) is the assignment's, with a null party id or no agent a 403
      * before the entity comparison.
      */
     fun ensureCanRead(assignment: AssignmentEntity) {
@@ -52,7 +52,7 @@ class AssignmentAccessService(
     }
 
     /**
-     * The search the caller may run: an admin's as asked; an agent's restricted to its own offers (`agent-id` forced).
+     * The search the caller may run: an admin's as asked; an agent's restricted to its own assignments (`agent-id` forced).
      * 401 AUTH_UNAUTHORIZED without a token, 403 ASSIGNMENT_ACCESS_DENIED without an agent, or when the request names
      * another agent.
      */

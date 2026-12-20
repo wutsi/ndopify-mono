@@ -35,7 +35,7 @@ class MandateAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `agent gets the mandate offered to it`() {
+    fun `agent gets the mandate of its pending assignment`() {
         assertEquals("Offered", get(3).comments)
     }
 
@@ -94,20 +94,20 @@ class MandateAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `agent searches the mandates offered to it`() {
+    fun `agent searches the mandates of its pending assignments`() {
         // Not the one it accepted (its own), nor the one it declined
         assertEquals(listOf(3L), search("offered-to=20").map { it.id })
         assertEquals(listOf(3L), search("offered-to=20&id=3&id=4").map { it.id })
     }
 
     @Test
-    fun `agent can't search the mandates offered to another agent`() {
+    fun `agent can't search the mandates of another agent's pending assignments`() {
         assertDenied(rest.getForEntity("/v1/mandates?offered-to=30", ErrorResponse::class.java))
         assertDenied(rest.getForEntity("/v1/mandates?offered-to=20&agent-id=30", ErrorResponse::class.java))
     }
 
     @Test
-    fun `admin searches the mandates offered to an agent`() {
+    fun `admin searches the mandates of an agent's pending assignments`() {
         admin = true
 
         assertEquals(listOf(3L), search("offered-to=20").map { it.id })
@@ -140,7 +140,7 @@ class MandateAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `agent can't update the mandate offered to it`() {
+    fun `agent can't update the mandate of its pending assignment`() {
         val response = rest.postForEntity(
             "/v1/mandates/3",
             UpdateMandateRequest(comments = "Hacked"),

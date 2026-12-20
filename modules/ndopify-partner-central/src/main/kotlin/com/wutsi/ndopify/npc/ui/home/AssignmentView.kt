@@ -3,7 +3,7 @@ package com.wutsi.ndopify.npc.ui.home
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 
 /**
- * An offer, as its card on the Espace agent shows it. Anti-bypass: nothing about the customer (no id, no comments),
+ * An assignment, as its card on the Espace agent shows it. Anti-bypass: nothing about the customer (no id, no comments),
  * and the neighbourhoods are the only location, until the agent accepts.
  */
 data class AssignmentView(
