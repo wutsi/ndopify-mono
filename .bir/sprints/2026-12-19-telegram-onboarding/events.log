@@ -51,3 +51,8 @@
 2026-12-20T02:59:04Z event="gate.open" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" type="question"
 2026-12-20T03:00:55Z event="gate.answer" story="753" decision="answered"
 2026-12-20T03:00:55Z event="phase.start" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" phase="revise" resume="yes"
+2026-12-20T03:01:11Z event="run.wakeup" recovered="759"
+2026-12-20T03:01:11Z event="phase.start" story="759" agent="deployer" session="ses_d6ea34705ffe6qU1YM7zuU3Ib8" phase="merge" pr="806" resume="yes"
+2026-12-20T03:03:35Z event="phase.end" story="753" agent="analyst" session="ses_d6e9e535dffeCZtB5n5lr6H2Js" outcome="done" gate="-" approval="yes" next="re-read the plan, then resume"
+2026-12-20T03:03:35Z event="lane.assign" story="753" lane="A" locks="db"
+2026-12-20T03:03:35Z event="phase.start" story="753" agent="developer" session="ses_d6ea34704ffe771kMwac2N4oAA" phase="implement" lane="A" resume="yes"

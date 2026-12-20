@@ -1,6 +1,6 @@
 # Sprint 2026-12-19
 
-Resume: lane A free; revising: #753 (analyst revise, session ses_d6e9e535dffeCZtB5n5lr6H2Js — user approved AC8 wording, chose to recreate mirror from bir; dev session ses_d6ea34704ffe771kMwac2N4oAA to resume after; keeps db lock); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
+Resume: lane A #753 (developer, session ses_d6ea34704ffe771kMwac2N4oAA, resumed after plan revision); merges: #806 (deployer, session ses_d6ea34705ffe6qU1YM7zuU3Ib8); dropped: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -24,4 +24,4 @@ Lanes: 1 of 4 — merges: 1 at a time
 |---|---|---|---|---|---|---|
 | 752 | In Testing | 805 | merge | done — merged 6787071e9; deploy run attempt 2/3; worktree+branch removed; issue closed | AC1, AC2, AC3, AC4, AC7 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/752-server-resume-cancel-or-expire-an-onboarding-draft.md#qa |
 | 759 | In review | 806 | merge | Round 1 approved on 3faf9b5cc | - | staged to merge queue; branch feat/759-web-confirm-mandate-page |
-| 753 | In progress | - | revise | GATE question on revise: approve AC8 system-wide TTL wording; prototype mirror absent on main vs recreate | - | keeps db lock; revise worktree .worktrees/753-capture-listing-position-pin; impl branch feat/753-server-capture-draft-listing-position |
+| 753 | In progress | - | implement | plan revised (system-wide TTL, recreate prototype mirror from bir); developer session resumed | - | lane A; branch feat/753-server-capture-draft-listing-position |
