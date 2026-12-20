@@ -35,7 +35,7 @@ data class AssignmentEntity(
     val modifiedAt: Date = Date(),
     val expiresAt: Date = Date(),
 
-    // Optimistic locking: of 2 concurrent transitions of the same offer (double-click accept/decline, accept vs
+    // Optimistic locking: of 2 concurrent transitions of the same assignment (double-click accept/decline, accept vs
     // expire), the 2nd write fails instead of silently overwriting the 1st
     @Version
     val version: Long? = null,

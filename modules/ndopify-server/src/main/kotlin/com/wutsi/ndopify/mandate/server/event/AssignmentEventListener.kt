@@ -16,7 +16,7 @@ class AssignmentEventListener(
     private val dispatcher: MandateDispatcher,
 ) {
     /**
-     * Offers the mandate of a declined or expired offer to the next agent, once the offer is committed: a dispatch
+     * Offers the mandate of a declined or expired assignment to the next agent, once the assignment is committed: a dispatch
      * failure never fails, nor rolls back, the decline or the expiry. It's only logged, and `MandateJobs.dispatch`
      * retries the mandate later. Same thread handling as [onAssignmentAccepted].
      *
@@ -50,7 +50,7 @@ class AssignmentEventListener(
     }
 
     /**
-     * Notifies the agent the mandate it's offered (Telegram or e-mail), once the offer is committed, so nothing goes
+     * Notifies the agent the mandate it's offered (Telegram or e-mail), once the assignment is committed, so nothing goes
      * out for a rolled-back dispatch. Same thread handling as [onAssignmentAccepted].
      */
     @Async

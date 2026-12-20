@@ -80,7 +80,7 @@ class AssignmentServiceTest {
 
     private val minute = 60_000L
 
-    // Offered 7 min 59 s ago, on a mandate created 95 min ago: its 2nd offer, after a decline
+    // Offered 7 min 59 s ago, on a mandate created 95 min ago: its 2nd assignment, after a decline
     private fun answerable() = offer(1, 10).copy(
         mandate = MandateEntity(id = 10L, status = MandateStatus.PENDING_ASSIGNMENT, createdAt = Date(now - 95 * minute)),
         score = 0.75,
@@ -185,7 +185,7 @@ class AssignmentServiceTest {
             ),
             lines.filter { "- EXPIRED " in it },
         )
-        // Counted after the save, so the offer just expired is included
+        // Counted after the save, so the assignment just expired is included
         val order = inOrder(dao)
         order.verify(dao).save(any())
         order.verify(dao).countByMandateAndAgentIdAndStatus(any(), eq(20L), eq(AssignmentStatus.EXPIRED))

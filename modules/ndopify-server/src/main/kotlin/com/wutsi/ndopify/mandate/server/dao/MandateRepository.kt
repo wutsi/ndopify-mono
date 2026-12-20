@@ -141,7 +141,7 @@ interface MandateRepository : CrudRepository<MandateEntity, Long>, JpaSpecificat
         statuses: Collection<MandateStatus>,
     ): List<AgentMandateCount>
 
-    // Mandates in [status] without an offer in [assignmentStatus] (ex: waiting for an agent, without a PENDING offer:
+    // Mandates in [status] without an assignment in [assignmentStatus] (ex: waiting for an agent, without a PENDING assignment:
     // came at night, or had no candidate). Oldest first
     @Query(
         "SELECT m.id FROM MandateEntity m WHERE m.status = :status AND NOT EXISTS (" +

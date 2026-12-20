@@ -13,10 +13,10 @@ import org.springframework.stereotype.Service
 /**
  * Offers a mandate to an agent over Telegram: the event line `📋 Nouveau mandat`, the mandate line (criteria,
  * neighbourhoods, compact price), the buyer's purchase details line when present (financing and documents), then the
- * offer's expiry. The offer stays short on purpose — the agent decides from the buttons.
+ * assignment's expiry. The assignment stays short on purpose — the agent decides from the buttons.
  *
- * The message is plain text with the two callback rows `Accepter` / `Refuser`, which answer the offer, then a
- * `Voir détails` button to the offer's card on Partner Central's home page when the tenant has a `partnerCentralUrl`.
+ * The message is plain text with the two callback rows `Accepter` / `Refuser`, which answer the assignment, then a
+ * `Voir détails` button to the assignment's card on Partner Central's home page when the tenant has a `partnerCentralUrl`.
  * It stays text-only so its callback can edit `message.text`. [send]'s recipient is the agent's chat, from #135's link
  * (`AgentTelegramService.chatId`), never the agent's e-mail. Telegram refusing the message throws
  * ([com.wutsi.ndopify.platform.telegram.TelegramException]): the notifier then falls back to the e-mail.

@@ -12,7 +12,7 @@ import org.springframework.data.repository.CrudRepository
 import org.springframework.stereotype.Repository
 import java.util.Date
 
-/** Number of offers of an agent in a given status. */
+/** Number of assignments of an agent in a given status. */
 interface AgentAssignmentCount {
     val agentId: Long
     val status: AssignmentStatus
@@ -41,7 +41,7 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
 
     fun countByMandate(mandate: MandateEntity): Long
 
-    /** The offer's rank among its mandate's offers: 1 for the first. */
+    /** The assignment's rank among its mandate's assignments: 1 for the first. */
     fun countByMandateAndIdLessThanEqual(mandate: MandateEntity, id: Long): Long
 
     fun countByMandateAndAgentIdAndStatus(mandate: MandateEntity, agentId: Long, status: AssignmentStatus): Long

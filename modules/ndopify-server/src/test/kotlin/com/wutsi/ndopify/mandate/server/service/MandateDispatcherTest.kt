@@ -717,7 +717,7 @@ class MandateDispatcherTest {
         }
     }
 
-    // --- The offer
+    // --- The assignment
 
     @Test
     fun `offer - the best scoring agent gets a PENDING offer for the TTL`() {
@@ -896,7 +896,7 @@ class MandateDispatcherTest {
         verify(mandateDao, never()).save(any())
     }
 
-    // --- Manual assignment after expired offers
+    // --- Manual assignment after expired assignments
 
     private fun expired(n: Long) {
         doReturn(n).whenever(assignmentDao).countByMandateAndStatus(any(), eq(AssignmentStatus.EXPIRED))
@@ -1097,7 +1097,7 @@ class MandateDispatcherTest {
         assertNull(offered.diagnostics.excluded[CandidateRuleOut.MAX_PENDING])
     }
 
-    // --- Fallback: offered again to the agents whose offer expired
+    // --- Fallback: offered again to the agents whose assignment expired
 
     private fun history(vararg rows: AssignmentEntity) {
         doReturn(rows.toList()).whenever(assignmentDao).findByMandateAndStatusIn(any(), any())

@@ -27,7 +27,7 @@ INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, content_url, duratio
     ('c-6', 1, 'MNDT-2026-000006', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/6.html', 6),
     ('c-7', 1, 'MNDT-2026-000007', 'SEARCH', 'EXPIRED', 'https://cdn.ndopify.com/7.html', 6);
 
--- 1: waiting for an agent, with a PENDING offer   2: approved   3: closed   4: cancelled   9: other tenant
+-- 1: waiting for an agent, with a PENDING assignment   2: approved   3: closed   4: cancelled   9: other tenant
 -- 5: assigned, with a draft contract   6: waiting for approval   7: assigned, with an expired contract
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, contract_id, status, mandate_type, listing_type, city_id, property_type,

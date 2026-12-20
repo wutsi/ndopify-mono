@@ -99,7 +99,7 @@ class AssignmentEventListenerTest {
         return appender.list.single().formattedMessage
     }
 
-    // --- Created: offer notification
+    // --- Created: assignment notification
 
     @Test
     fun `created - the agent is notified, in its tenant`() {

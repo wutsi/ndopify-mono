@@ -109,7 +109,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertNull(response.body!!.assignmentId)
-        assertEquals(listOf(111L, 112L, 113L), assignments(11).map { it.id }.sorted()) // no new PENDING offer
+        assertEquals(listOf(111L, 112L, 113L), assignments(11).map { it.id }.sorted()) // no new PENDING assignment
 
         val mandate = rest.getForEntity("/v1/mandates/11", GetMandateResponse::class.java).body!!.mandate
         assertEquals(MandateStatus.MANUAL_ASSIGNMENT, mandate.status)
@@ -159,7 +159,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertNull(response.body!!.assignmentId)
-        assertEquals(listOf(141L, 142L, 143L), assignments(14).map { it.id }.sorted()) // no new PENDING offer
+        assertEquals(listOf(141L, 142L, 143L), assignments(14).map { it.id }.sorted()) // no new PENDING assignment
 
         val mandate = rest.getForEntity("/v1/mandates/14", GetMandateResponse::class.java).body!!.mandate
         assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
@@ -186,7 +186,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
         insertMandate(6)
         val few = countQueries {
             dispatch(6)
-            awaitAsyncTasks() // the offer e-mail runs on another thread: count its queries too, or the comparison races
+            awaitAsyncTasks() // the assignment e-mail runs on another thread: count its queries too, or the comparison races
         }
 
         (1..60).forEach { i ->

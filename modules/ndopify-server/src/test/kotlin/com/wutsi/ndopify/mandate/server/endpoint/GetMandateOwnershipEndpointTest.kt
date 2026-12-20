@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The ownership verdict of a LISTING mandate: the assigned agent or an admin, never the customer nor the offered agent. */
+/** The ownership verdict of a LISTING mandate: the assigned agent or an admin, never the customer nor the pending assignment's agent. */
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/GetMandateOwnershipEndpoint.sql"])
 class GetMandateOwnershipEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired

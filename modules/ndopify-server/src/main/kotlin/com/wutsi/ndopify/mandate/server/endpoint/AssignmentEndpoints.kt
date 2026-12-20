@@ -22,7 +22,7 @@ class AssignmentEndpoints(
     private val mapper: AssignmentMapper,
     private val accessService: AssignmentAccessService,
 ) {
-    // Ex: an agent's pending offers: GET /v1/assignments?agent-id=12&status=PENDING
+    // Ex: an agent's pending assignments: GET /v1/assignments?agent-id=12&status=PENDING
     @GetMapping
     fun search(@ModelAttribute request: SearchAssignmentRequest): SearchAssignmentResponse {
         val restricted = accessService.restrict(request)
@@ -49,7 +49,7 @@ class AssignmentEndpoints(
         service.decline(id)
     }
 
-    // Expires the offer now, even before its TTL; the mandate goes to the next agent after commit
+    // Expires the assignment now, even before its TTL; the mandate goes to the next agent after commit
     @OpsEndpoint
     @PostMapping("/{id}/expire")
     fun expire(@PathVariable id: Long) {
