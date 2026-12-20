@@ -4,24 +4,21 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
-import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.slf4j.LoggerFactory
-import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -35,11 +32,14 @@ import kotlin.test.assertTrue
 
 class OnboardingDraftCleanupServiceTest {
     private val clock: Clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
-    private val cutoff = Date(clock.millis() - 48L * 3_600_000)
+    private val now = Date(clock.millis())
+    private val cutoff = Date(now.time - 48L * 3_600_000)
     private val draftDao = mock<OnboardingDraftRepository>()
-    private val draftPhotoDao = mock<OnboardingDraftPhotoRepository>()
-    private val photoService = mock<OnboardingPhotoService>()
-    private val service = OnboardingDraftCleanupService(draftDao, draftPhotoDao, photoService, clock, 48)
+    private val discardService = mock<OnboardingDraftDiscardService>()
+    private val service = OnboardingDraftCleanupService(draftDao, discardService, clock)
+
+    private val tenant48 = com.wutsi.ndopify.refdata.server.domain.TenantEntity(id = 1L, onboardingDraftTtlHours = 48)
+    private val tenant24 = tenant48.copy(id = 2L, onboardingDraftTtlHours = 24)
 
     private val stale = OnboardingDraftEntity(
         id = 10L,
@@ -62,65 +62,110 @@ class OnboardingDraftCleanupServiceTest {
 
     @BeforeTest
     fun setUp() {
-        doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(any())
+        TenantContext.set(1L)
     }
 
     @AfterTest
     fun tearDown() {
         TenantContext.remove()
-        KVLoggerThreadLocal.remove()
     }
 
     @Test
-    fun `AC6 - tenant scoping and modifiedAt cutoff still hold`() {
-        TenantContext.set(1L)
+    fun `AC5 - cleanup purges drafts older than the tenant's window and keeps fresh drafts`() {
         doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
 
-        val count = service.expire()
+        val count = service.expire(tenant48)
 
         assertEquals(1, count)
         verify(draftDao).findByModifiedAtBefore(cutoff)
-        val deleted = argumentCaptor<List<OnboardingDraftEntity>>()
-        verify(draftDao).deleteAll(deleted.capture())
-        assertEquals(listOf(stale), deleted.firstValue)
-        verify(draftDao, never()).deleteAll(listOf(fresh))
-        verify(draftPhotoDao, never()).findByDraftIdOrderById(fresh.id!!)
-        verify(draftPhotoDao, never()).deleteByDraftId(fresh.id!!)
+        verify(discardService).discard(10L)
+        verify(discardService, never()).discard(11L)
         assertEquals(1L, TenantContext.get()) // The tenant context is the caller's and stays untouched
     }
 
     @Test
-    fun `expire deletes nothing when no draft is past the TTL`() {
-        doReturn(emptyList<OnboardingDraftEntity>()).whenever(draftDao).findByModifiedAtBefore(cutoff)
+    fun `AC5 - cleanup uses each tenant's configured window`() {
+        val thirtyHoursOld = OnboardingDraftEntity(
+            id = 12L,
+            agentId = 40L,
+            modifiedAt = Date(now.time - 30L * 3_600_000L),
+        )
+        doAnswer { invocation ->
+            val threshold = invocation.getArgument<Date>(0)
+            listOf(thirtyHoursOld).filter { it.modifiedAt.before(threshold) }
+        }.whenever(draftDao).findByModifiedAtBefore(any())
 
-        val count = service.expire()
+        val purgedFor24 = service.expire(tenant24)
+        val purgedFor48 = service.expire(tenant48)
 
-        assertEquals(0, count)
-        verify(draftDao).findByModifiedAtBefore(cutoff)
-        verify(draftDao).deleteAll(emptyList<OnboardingDraftEntity>())
-        verify(draftPhotoDao, never()).deleteByDraftId(any())
-        verify(photoService).deleteStored(emptyList())
+        assertEquals(1, purgedFor24)
+        assertEquals(0, purgedFor48)
+        verify(draftDao).findByModifiedAtBefore(Date(now.time - 24L * 3_600_000L))
+        verify(draftDao).findByModifiedAtBefore(Date(now.time - 48L * 3_600_000L))
+        verify(discardService).discard(12L)
     }
 
     @Test
-    fun `AC6 - purge deletes the stored files of expired draft photos and keeps fresh drafts and files`() {
-        TenantContext.set(1L)
-        val first = photo(1L, "onboarding/drafts/10/first.png")
-        val second = photo(2L, "onboarding/drafts/10/second.jpg")
-        doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
-        doReturn(listOf(first, second)).whenever(draftPhotoDao).findByDraftIdOrderById(10L)
+    fun `expire deletes nothing when no draft is past the window`() {
+        doReturn(emptyList<OnboardingDraftEntity>()).whenever(draftDao).findByModifiedAtBefore(cutoff)
 
-        val count = service.expire()
+        val count = service.expire(tenant48)
+
+        assertEquals(0, count)
+        verify(draftDao).findByModifiedAtBefore(cutoff)
+        verify(discardService, never()).discard(any())
+    }
+
+    @Test
+    fun `AC5 - one draft discard failure does not stop the purge`() {
+        val second = stale.copy(id = 13L, agentId = 50L)
+        doReturn(listOf(stale, second)).whenever(draftDao).findByModifiedAtBefore(cutoff)
+        doThrow(RuntimeException("delete failed for ${stale.ownerFirstName}")).whenever(discardService).discard(10L)
+        val logger = LoggerFactory.getLogger(OnboardingDraftCleanupService::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            val count = service.expire(tenant48)
+            assertEquals(1, count)
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        verify(discardService).discard(10L)
+        verify(discardService).discard(13L)
+        val messages = appender.list.map { it.formattedMessage }
+        assertTrue(messages.any { it.contains("Failed to purge expired onboarding draft#10") }, messages.toString())
+        assertTrue(messages.any { it.contains("Expired 1 onboarding draft(s)") }, messages.toString())
+        messages.forEach { message ->
+            for (secret in listOf("Marie", "Ngo", "marie.ngo@example.test", "+237670000123", "delete failed")) {
+                assertFalse(message.contains(secret), "log leaked '$secret': $message")
+            }
+        }
+    }
+
+    @Test
+    fun `AC6 - cleanup deletes stored photos of expired drafts and keeps fresh files`() {
+        val photoService = mock<OnboardingPhotoService>()
+        val realDiscard = OnboardingDraftDiscardService(draftDao, photoService)
+        val cleanup = OnboardingDraftCleanupService(draftDao, realDiscard, clock)
+        val expiredPhoto = OnboardingDraftPhotoEntity(
+            id = 1L,
+            draftId = 10L,
+            path = "onboarding/drafts/10/first.png",
+            mimeType = "image/png",
+            sizeBytes = 42L,
+        )
+        doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
+        doReturn(listOf(expiredPhoto)).whenever(photoService).list(10L)
+
+        val count = cleanup.expire(tenant48)
 
         assertEquals(1, count)
-        verify(draftPhotoDao).findByDraftIdOrderById(10L)
-        verify(draftPhotoDao).deleteByDraftId(10L)
-        verify(photoService).deleteStored(listOf(first.path, second.path))
-        val deleted = argumentCaptor<List<OnboardingDraftEntity>>()
-        verify(draftDao).deleteAll(deleted.capture())
-        assertEquals(listOf(stale), deleted.firstValue)
-        verify(draftPhotoDao, never()).findByDraftIdOrderById(fresh.id!!)
-        verify(draftPhotoDao, never()).deleteByDraftId(fresh.id!!)
+        verify(photoService).list(10L)
+        verify(draftDao).deleteById(10L)
+        verify(photoService).deleteStored(listOf(expiredPhoto.path))
+        verify(photoService, never()).list(fresh.id!!)
+        verify(draftDao, never()).deleteById(fresh.id!!)
         verify(photoService, never()).deleteStored(listOf("onboarding/drafts/11/fresh.png"))
     }
 
@@ -129,29 +174,40 @@ class OnboardingDraftCleanupServiceTest {
         val storage = mock<StorageService>()
         val storageProvider = mock<StorageServiceProvider>()
         doReturn(storage).whenever(storageProvider).get()
-        val realPhotoService = OnboardingPhotoService(
+        val draftPhotoDao = mock<com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository>()
+        val photoService = OnboardingPhotoService(
             draftPhotoDao,
             mock<DirectUploadService>(),
             storageProvider,
             clock,
         )
-        val cleanup = OnboardingDraftCleanupService(draftDao, draftPhotoDao, realPhotoService, clock, 48)
+        val realDiscard = OnboardingDraftDiscardService(draftDao, photoService)
+        val cleanup = OnboardingDraftCleanupService(draftDao, realDiscard, clock)
         val path = "onboarding/drafts/10/secret-photo.jpg"
         doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
-        doReturn(listOf(photo(1L, path))).whenever(draftPhotoDao).findByDraftIdOrderById(10L)
+        doReturn(
+            listOf(
+                OnboardingDraftPhotoEntity(
+                    id = 1L,
+                    draftId = 10L,
+                    path = path,
+                    mimeType = "image/jpeg",
+                    sizeBytes = 42L,
+                ),
+            ),
+        ).whenever(draftPhotoDao).findByDraftIdOrderById(10L)
         doThrow(RuntimeException("storage down")).whenever(storage).delete(path)
         val logger = LoggerFactory.getLogger(OnboardingPhotoService::class.java) as Logger
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {
-            val count = cleanup.expire()
+            val count = cleanup.expire(tenant48)
             assertEquals(1, count)
         } finally {
             logger.detachAppender(appender)
         }
 
-        verify(draftPhotoDao).deleteByDraftId(10L)
-        verify(draftDao).deleteAll(listOf(stale))
+        verify(draftDao).deleteById(10L)
         verify(storage).delete(path)
         assertTrue(appender.list.any { it.formattedMessage.contains("Failed to delete 1 of 1") })
         appender.list.forEach { event ->
@@ -162,36 +218,18 @@ class OnboardingDraftCleanupServiceTest {
     }
 
     @Test
-    fun `AC6 - purge deletes stored files only after the transaction commits`() {
-        val first = photo(1L, "onboarding/drafts/10/first.png")
-        doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
-        doReturn(listOf(first)).whenever(draftPhotoDao).findByDraftIdOrderById(10L)
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            service.expire()
-
-            verify(photoService, never()).deleteStored(any<List<String>>())
-            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
-            verify(photoService).deleteStored(listOf(first.path))
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
-    }
-
-    @Test
-    fun `expire logs only the count, never the drafts' personal data`() {
+    fun `AC6 - expire logs only counts and failing ids, never the drafts' personal data`() {
         doReturn(listOf(stale)).whenever(draftDao).findByModifiedAtBefore(cutoff)
         val logger = LoggerFactory.getLogger(OnboardingDraftCleanupService::class.java) as Logger
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {
-            service.expire()
+            service.expire(tenant48)
         } finally {
             logger.detachAppender(appender)
         }
 
-        assertEquals(1, appender.list.size)
-        assertEquals("Expired 1 onboarding draft(s)", appender.list.single().formattedMessage)
+        assertEquals(listOf("Expired 1 onboarding draft(s)"), appender.list.map { it.formattedMessage })
         assertTrue(
             appender.list.none { event ->
                 listOf("Marie", "Ngo", "marie.ngo@example.test", "+237670000123")
@@ -199,12 +237,4 @@ class OnboardingDraftCleanupServiceTest {
             },
         )
     }
-
-    private fun photo(id: Long, path: String) = OnboardingDraftPhotoEntity(
-        id = id,
-        draftId = 10L,
-        path = path,
-        mimeType = "image/jpeg",
-        sizeBytes = 42,
-    )
 }

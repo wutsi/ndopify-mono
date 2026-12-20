@@ -6,6 +6,8 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.server.dao.TenantRepository
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.test.context.jdbc.Sql
@@ -25,11 +27,25 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
     private lateinit var dao: OnboardingDraftRepository
 
     @Autowired
+    private lateinit var tenantDao: TenantRepository
+
+    @Autowired
     private lateinit var transactionTemplate: TransactionTemplate
 
     @AfterTest
     fun cleanup() {
         TenantContext.remove()
+    }
+
+    @Test
+    fun `AC5 - the tenant row defaults onboarding draft TTL to 48 hours and stores a configured value`() {
+        TenantContext.set(TENANT_ID)
+        val defaultTenant = transactionTemplate.execute { tenantDao.findById(1L).orElse(null) }
+        val configuredTenant = transactionTemplate.execute { tenantDao.findById(2L).orElse(null) }
+
+        assertEquals(TenantEntity.DEFAULT_ONBOARDING_DRAFT_TTL_HOURS, defaultTenant?.onboardingDraftTtlHours)
+        assertEquals(48, defaultTenant?.onboardingDraftTtlHours)
+        assertEquals(24, configuredTenant?.onboardingDraftTtlHours)
     }
 
     @Test
