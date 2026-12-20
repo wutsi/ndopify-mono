@@ -31,7 +31,7 @@ class AssignmentViewsTest {
         const val NOW = 1_800_000_000_000L
         private const val MINUTE = 60_000L
 
-        /** An offer of [MANDATE] to the agent of ProfileFixtures, 52 min left at [NOW]. */
+        /** An assignment of [MANDATE] to the agent of ProfileFixtures, 52 min left at [NOW]. */
         val ASSIGNMENT = AssignmentSummary(
             id = 7,
             mandateId = 101,

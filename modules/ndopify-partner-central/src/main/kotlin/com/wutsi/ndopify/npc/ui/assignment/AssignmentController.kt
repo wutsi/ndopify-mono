@@ -12,15 +12,15 @@ import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 
 /**
- * Accepting or declining an offer of the Espace agent.
+ * Accepting or declining an assignment of the Espace agent.
  *
- * Accepting reads the offer first for its mandate id and only then accepts: the agent lands on the mandate it just
- * took (its contact details and its next step), so a page we cannot route to must not consume the offer — a failed
+ * Accepting reads the assignment first for its mandate id and only then accepts: the agent lands on the mandate it just
+ * took (its contact details and its next step), so a page we cannot route to must not consume the assignment — a failed
  * read leaves it untouched. The two outcomes live under different flash keys because they show on different pages:
- * [OUTCOME] (`declined`, [CLOSED], [FAILED]) on the offers, `MandateController.OUTCOME` (`accepted`) on the mandate.
+ * [OUTCOME] (`declined`, [CLOSED], [FAILED]) on the assignments, `MandateController.OUTCOME` (`accepted`) on the mandate.
  *
- * The assignment id comes from the URL: ndopify-server only lets the offer's agent (from the token) act on it. An
- * offer that's no longer open (expired, already answered: 409; someone else's: 403; gone: 404) is [CLOSED], not an
+ * The assignment id comes from the URL: ndopify-server only lets the assignment's agent (from the token) act on it. An
+ * assignment that's no longer open (expired, already answered: 409; someone else's: 403; gone: 404) is [CLOSED], not an
  * error: the page it was on was just stale.
  */
 @Controller
@@ -71,7 +71,7 @@ class AssignmentController(
         return offers(DECLINED, redirect)
     }
 
-    /** The outcome for a call that failed on offer [id]: [CLOSED] when the offer is no longer open, [FAILED] otherwise. */
+    /** The outcome for a call that failed on assignment [id]: [CLOSED] when the assignment is no longer open, [FAILED] otherwise. */
     private fun failure(id: Long, action: String, ex: RestClientException): String {
         if (ex is HttpClientErrorException) {
             LOGGER.warn("Offer $id not $action: ${ex.statusCode}")
@@ -83,7 +83,7 @@ class AssignmentController(
 
     private fun offers(outcome: String, redirect: RedirectAttributes): String {
         redirect.addFlashAttribute(OUTCOME, outcome)
-        // The outcome shows at the top of the offers, below the profile: land there, not at the top of the page.
+        // The outcome shows at the top of the assignments, below the profile: land there, not at the top of the page.
         return "redirect:/#assignments-title"
     }
 }

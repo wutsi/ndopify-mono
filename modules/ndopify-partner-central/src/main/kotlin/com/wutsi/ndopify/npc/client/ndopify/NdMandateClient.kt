@@ -126,7 +126,7 @@ class NdMandateClient(
             ?: emptyList()
     }
 
-    /** The mandates offered to the agent (a PENDING offer), in one call. */
+    /** The mandates offered to the agent (a PENDING assignment), in one call. */
     fun offered(agentId: Long): List<MandateSummary> =
         rest.get()
             .uri("/v1/mandates?offered-to={agentId}", agentId)

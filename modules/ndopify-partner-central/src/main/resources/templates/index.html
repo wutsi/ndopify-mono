@@ -5,11 +5,11 @@
   The Espace agent (HomeController), where every agent lands. Its profile section only invites the agent to add the
   photo or the biography while one is missing ("photoMissing", "biographyMissing"), or confirms a save: a complete
   profile shows nothing. Then the mandates offered to the agent (Mandats proposés), each to accept or decline
-  (AssignmentController): no section without any offer, nor an outcome or an error to show.
+  (AssignmentController): no section without any assignment, nor an outcome or an error to show.
   "kyc" is the banner of an agent who isn't verified yet ("todo", "pending" or "rejected"), null once verified.
   "saved" is the flash attribute the profile pages leave ("profile" or "photo").
-  "assignments" are the offers (AssignmentView), null for an agent who isn't verified (no section);
-  "assignmentsUnavailable" when they couldn't be loaded; "declining" the id of the offer whose decline confirmation
+  "assignments" are the assignments (AssignmentView), null for an agent who isn't verified (no section);
+  "assignmentsUnavailable" when they couldn't be loaded; "declining" the id of the assignment whose decline confirmation
   is open without JS (GET /?decline={id}); "assignment" the flash attribute AssignmentController leaves ("declined",
   "closed" or "error"; any other value, such as a stale "accepted", renders nothing).
   "offers" are the agent's offers, live and ended within the server's grace window (HomeOffersView: "received",

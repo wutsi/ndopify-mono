@@ -303,7 +303,7 @@
     }
 }
 
-/* #448: the offer's CTA row. The customer's profile badge (Expat) sits on the left and the actions on the right;
+/* #448: the assignment's CTA row. The customer's profile badge (Expat) sits on the left and the actions on the right;
    below 640px the row wraps, the badge on its own line above the full-width buttons. Only the actions carry
    [data-actions], so hiding them on accept / decline-confirm leaves the badge in place. Without a badge the
    actions fill the row and stay right-aligned, as before. Scoped under .assignment__cta: the mandate pages'
@@ -453,7 +453,7 @@
     color: var(--color-fg);
 }
 
-/* On an offer card the badge sits on the title's line; on a Mes mandats card it is the last line of the title block,
+/* On an assignment card the badge sits on the title's line; on a Mes mandats card it is the last line of the title block,
    a step below the party-and-type line. */
 .mandate-title > .status-tag--type {
     align-self: center;
@@ -465,7 +465,7 @@
 
 /* #448: a profile badge says what the customer is ("Expat"), not a state: a filled ink pill, white text (about 20:1
    on text-default), never a status colour. It sits in the contact card, beside "Nationalité : <pays>", and on the
-   offer card's CTA row, never in the mandate header, which keeps its own tags. */
+   assignment card's CTA row, never in the mandate header, which keeps its own tags. */
 .status-tag--profile {
     border-color: var(--color-fg);
     background: var(--color-fg);
