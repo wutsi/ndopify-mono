@@ -72,7 +72,7 @@ Central; if never captured, the agent completes the GPS position in Partner Cent
 
 Prices shown in the conversation use the tenant's compact format (K/M/G, tenant currency; e.g. 150K FCFA / mois,
 45M FCFA), and price entry accepts the currency optionally, always storing the tenant's currency. The draft
-conversation saves each step for 48 hours (tenant-configurable) and resumes on the next
+conversation saves each step for 48 hours (one system-wide setting, the same for every tenant) and resumes on the next
 message; `/annuler` discards it. The core flow uses only text, buttons or quick replies, links and optional
 images; position capture is an optional channel enhancement. Telegram is the only channel built now.
 
@@ -107,7 +107,7 @@ intake); a Telegram-specific flow (channel neutrality required).
    Central.
 6. **Recap and correction:** answers as entered, owner details included; any answer changeable before confirming.
 7. **Draft conversation** saved per step and resumable; one active draft per agent (starting again offers resume
-   or discard); `/annuler` discards; 48h tenant-configurable expiry explained, creating nothing.
+   or discard); `/annuler` discards; the 48h expiry (system-wide, every tenant) explained, creating nothing.
 8. **Handoff:** link to the mandate page in Partner Central, reminder of the later position capture, and offer to
    add another property; the listing stays draft until submitted for verification.
 9. **Position capture later (optional channel enhancement):** from the bot menu *Capturer la position d'un bien*
@@ -317,7 +317,7 @@ carry a draft listing; customers match by e-mail; a pin carries coordinates the 
 | 8 | Minimal steps, skippable key facts; city/neighbourhood from tenant reference data via buttons or numbered search, never free-form; registered city defaulted, covered neighbourhoods first, any other neighbourhood of the city still selectable | Short phone flow, tenant-consistent, channel-neutral; an agent covers one city and up to three neighbourhoods but may hold property elsewhere | Full wizard; free-text location; maps; restricting to the sector; unfiltered list first |
 | 9 | Photos optional in chat, attached to draft listing under existing rules; more later | Owner asked for optional chat photos | Required; none in chat |
 | 10 | Any answer changeable at recap; nothing before confirmation; atomic creation; retry keeps draft; no duplicate detection; edit/delete in Partner Central | No partial records; v1 scope | Progressive creation; duplicate check; chat editing |
-| 11 | Per-step resumable draft, one active per agent (resume or discard), `/annuler`, 48h tenant-configurable expiry | Owner: 48h configurable; resumable phone flow | Single session; fixed expiry |
+| 11 | Per-step resumable draft, one active per agent (resume or discard), `/annuler`, 48h expiry for every tenant | Owner: 48h, one system-wide setting (not per tenant); resumable phone flow | Single session; per-tenant expiry |
 | 12 | Channel-neutral core primitives; Telegram only built now; optional channel enhancements where supported | Owner: later Messenger/WhatsApp without redesign; Telegram may add capabilities others lack | Telegram-only core; WhatsApp/Messenger now |
 | 13 | Position capture is a separate later action from the bot menu *Capturer la position d'un bien* / `/position`: choose one of the agent's draft listings, send a location pin where supported; channels without pins omit it or explain and point to Partner Central; never captured means Partner Central completion | Owner: mandate at the office, position later on site; listing already has a GPS section required before verification | Pin inside the onboarding conversation; requiring it; pin in the core flow |
 | 14 | The chosen listing binds the next pin in that chat; **all** the agent's draft listings are listed whatever created them, already-positioned ones shown *position enregistrée* and offered so a new pin replaces it; a listing that left draft is not offered; the list is empty only when the agent has no draft listing; an unsolicited pin attaches to nothing and is explained | Owner: every draft listing can be located or corrected from the bot; a pin must never land on the wrong listing | Auto-attach to the only listing; one-shot capture without correction; listing only onboarded or only positioned listings |
@@ -345,7 +345,7 @@ carry a draft listing; customers match by e-mail; a pin carries coordinates the 
 | **Onboarded mandate** | Listing mandate created from the conversation, assigned to the initiating agent, active on attestation |
 | **Attestation** | The agent's recorded statement that the client agreement is in place |
 | **Owner agreement** | Existing agent-owner agreement accepted instead of a new Ndopify signature |
-| **Draft conversation** | Saved answers of an interrupted conversation, resumed for 48h (configurable) or discarded |
+| **Draft conversation** | Saved answers of an interrupted conversation, resumed for 48h (one system-wide setting) or discarded |
 | **Mandate page** | Partner Central page of a mandate, the unit of work reaching its customer, listing and search |
 | **Channel-neutral flow** | Conversation using only text, buttons/quick replies, links and optional images, adapted to another channel without redesign |
 | **Agent's sector** | The agent's registered city and covered (preferred) neighbourhoods (up to three); the flow defaults to that city and offers those neighbourhoods first while any other neighbourhood of the city remains selectable |
