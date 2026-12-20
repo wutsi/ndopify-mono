@@ -508,7 +508,7 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC5 - owner copy matches the prototype and authored additions`() {
+    fun `owner copy matches the prototype and authored additions`() {
         assertEquals(
             "Étape 6 sur 8 · Propriétaire\nNom du propriétaire :",
             OnboardingCopy.ownerLastNamePrompt().text,
@@ -516,10 +516,6 @@ class OnboardingCopyTest {
         assertEquals(
             "Étape 6 sur 8 · Propriétaire\nE-mail du propriétaire :",
             OnboardingCopy.ownerEmailPrompt().text,
-        )
-        assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
-            OnboardingCopy.ownerWhatsappPrompt(formatter).text,
         )
         assertEquals(
             "Ce champ est obligatoire. Envoyez le prénom du propriétaire.",
@@ -546,10 +542,6 @@ class OnboardingCopyTest {
             OnboardingCopy.EMAIL_INVALID,
         )
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
-            OnboardingCopy.whatsappInvalidMessage(formatter),
-        )
-        assertEquals(
             "Le service est indisponible pour le moment. Votre réponse n'a pas été enregistrée ; renvoyez-la dans un instant.",
             OnboardingCopy.unavailable().messages.single().text,
         )
@@ -560,39 +552,53 @@ class OnboardingCopyTest {
     }
 
     @Test
-    fun `AC1 - owner WhatsApp question shows the tenant country example`() {
+    fun `AC1 - owner WhatsApp question shows the national example with word joiners and no country code`() {
+        val question = OnboardingCopy.ownerWhatsappPrompt(formatter).text
         assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +237 6 71 23 45 67",
-            OnboardingCopy.ownerWhatsappPrompt(formatter).text,
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : 6 7\u20601 2\u20603 4\u20605 6\u20607",
+            question,
         )
+        assertEquals(
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : 6 71 23 45 67",
+            question.replace("\u2060", ""),
+        )
+        assertFalse(question.contains("+237"))
 
         val senegal = tenant.copy(countryCode = "SN")
         val snQuestion = OnboardingCopy.ownerWhatsappPrompt(TenantFormatter(senegal)).text
         assertEquals(
-            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : +221 70 123 45 67",
+            "Étape 6 sur 8 · Propriétaire\nNuméro WhatsApp du propriétaire : Ex. : 7\u20600 1\u20602\u20603 4\u20605 6\u20607",
             snQuestion,
         )
+        assertFalse(snQuestion.contains("+221"))
         assertFalse(snQuestion.contains("+237"))
     }
 
     @Test
-    fun `AC2 - invalid WhatsApp refusal names the tenant country example`() {
+    fun `AC2 - invalid WhatsApp refusal repeats the national example with word joiners`() {
+        val refusal = OnboardingCopy.whatsappInvalidMessage(formatter)
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +237 6 71 23 45 67",
-            OnboardingCopy.whatsappInvalidMessage(formatter),
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 7\u20601 2\u20603 4\u20605 6\u20607",
+            refusal,
         )
+        assertEquals(
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 6 71 23 45 67",
+            refusal.replace("\u2060", ""),
+        )
+        assertFalse(refusal.contains("+237"))
 
         val senegal = tenant.copy(countryCode = "SN")
         val snRefusal = OnboardingCopy.whatsappInvalidMessage(TenantFormatter(senegal))
         assertEquals(
-            "Ce numéro n'est pas un numéro mobile valide. Exemple : +221 70 123 45 67",
+            "Ce numéro n'est pas un numéro mobile valide. Exemple : 7\u20600 1\u20602\u20603 4\u20605 6\u20607",
             snRefusal,
         )
+        assertFalse(snRefusal.contains("+221"))
         assertFalse(snRefusal.contains("+237"))
     }
 
     @Test
-    fun `AC5 - WhatsApp question and refusal omit the example without a mobile example`() {
+    fun `AC1 and AC2 - WhatsApp question and refusal omit the example without a mobile example`() {
         for (tenant in listOf(tenant.copy(countryCode = ""), tenant.copy(countryCode = "ZZ"))) {
             val formatter = TenantFormatter(tenant)
             assertEquals(
