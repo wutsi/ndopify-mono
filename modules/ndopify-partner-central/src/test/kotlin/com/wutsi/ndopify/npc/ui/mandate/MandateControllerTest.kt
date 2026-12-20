@@ -1675,7 +1675,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201").flashAttr("match", "proposed").flashAttr("matchListing", 3012L))
             .andReturn()
 
-        assertEquals("Annonce n° 3012 envoyée au client.", model(result)["matchOutcomeText"])
+        assertEquals("Annonce n° 3012 envoyée au locataire.", model(result)["matchOutcomeText"])
     }
 
     @Test
@@ -1710,7 +1710,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201").flashAttr("match", "resent").flashAttr("matchListing", 3012L))
             .andReturn()
 
-        assertEquals("Annonce n° 3012 renvoyée au client.", model(result)["matchOutcomeText"])
+        assertEquals("Annonce n° 3012 renvoyée au locataire.", model(result)["matchOutcomeText"])
     }
 
     @Test
@@ -1875,7 +1875,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201").flashAttr("outcome", MandateController.ACCEPTED)).andReturn()
 
         assertEquals(
-            "Mandat accepté. Le client est prévenu et reçoit vos coordonnées : contactez-le dès maintenant pour démarrer " +
+            "Mandat accepté. Le locataire est prévenu et reçoit vos coordonnées : contactez-le dès maintenant pour démarrer " +
                 "l'accompagnement.",
             model(result)["outcomeText"],
         )
@@ -1894,9 +1894,9 @@ class MandateControllerTest {
             .whenever(mandateClient).get(201)
         val seller = mvc.perform(get("/mandates/201").flashAttr("outcome", MandateController.ACCEPTED)).andReturn()
 
-        assertTrue((model(landlord)["outcomeText"] as String).startsWith("Mandat accepté. Le bailleur est prévenu"))
+        assertTrue((model(landlord)["outcomeText"] as String).startsWith("Mandat accepté. Le propriétaire est prévenu"))
         assertTrue((model(buyer)["outcomeText"] as String).startsWith("Mandat accepté. L'acheteur est prévenu"))
-        assertTrue((model(seller)["outcomeText"] as String).startsWith("Mandat accepté. Le vendeur est prévenu"))
+        assertTrue((model(seller)["outcomeText"] as String).startsWith("Mandat accepté. Le propriétaire est prévenu"))
     }
 
     @Test
@@ -1905,7 +1905,7 @@ class MandateControllerTest {
 
         val result = mvc.perform(get("/mandates/201").flashAttr("outcome", "resent")).andReturn()
 
-        assertEquals("Mandat renvoyé au client pour signature.", model(result)["outcomeText"])
+        assertEquals("Mandat renvoyé au locataire pour signature.", model(result)["outcomeText"])
     }
 
     @Test
@@ -1913,7 +1913,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201").flashAttr("outcome", "saved-unsent")).andReturn()
 
         assertEquals(
-            "Mandat modifié. L'ancienne version ne peut plus être signée : envoyez-le à nouveau pour que le client " +
+            "Mandat modifié. L'ancienne version ne peut plus être signée : envoyez-le à nouveau pour que le locataire " +
                 "signe la nouvelle.",
             model(result)["outcomeText"],
         )
@@ -1930,7 +1930,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201").flashAttr("outcome", "email-conflict")).andReturn()
 
         assertEquals(
-            "L'adresse e-mail du client est déjà utilisée par un autre compte : corrigez-la avant de demander sa signature.",
+            "L'adresse e-mail du locataire est déjà utilisée par un autre compte : corrigez-la avant de demander sa signature.",
             model(result)["outcomeText"],
         )
         assertEquals("error", model(result)["outcomeStyle"])

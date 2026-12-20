@@ -80,25 +80,30 @@ object MandateRules {
         MandateCancellationCode.OTHER to "autre raison",
     )
 
-    /** How the pages name the agent's customer: a landlord for a listing, else a client; a sale's seller or buyer. */
+    /** How the pages name the agent's customer: the owner for a listing, the renter or buyer for a search. */
     data class PartyWords(
         val the: String,
         val theUpper: String,
         val of: String,
         val search: String,
         val searchUpper: String,
-        /** "envoyé au client". */
+        /** "envoyé au propriétaire". */
         val to: String,
-        /** "Client": the label before the customer's name on the contact card. */
+        /** "Propriétaire": the label before the customer's name on the contact card. */
         val role: String,
     )
 
-    private val OWNER = PartyWords("le bailleur", "Le bailleur", "du bailleur", "son bien", "Son bien", "au bailleur", "Bailleur")
-    private val CLIENT = PartyWords("le client", "Le client", "du client", "sa recherche", "Sa recherche", "au client", "Client")
+    // The owner's words, for a rental listing and a sale alike: GLOSSARY.md's *Propriétaire*.
+    private val OWNER =
+        PartyWords("le propriétaire", "Le propriétaire", "du propriétaire", "son bien", "Son bien", "au propriétaire", "Propriétaire")
 
-    // A sale's parties, as the prototype's `partyWords`: the buyer's elided "l'acheteur". The search words stay
-    // neutral: the seller has a bien, the buyer a recherche.
-    private val SELLER = PartyWords("le vendeur", "Le vendeur", "du vendeur", "son bien", "Son bien", "au vendeur", "Vendeur")
+    // The renter's words for a rental search: GLOSSARY.md's *Locataire*.
+    private val CLIENT =
+        PartyWords("le locataire", "Le locataire", "du locataire", "sa recherche", "Sa recherche", "au locataire", "Locataire")
+
+    // A sale's listing mandate names the owner too; its buyer elides "l'acheteur". The search words stay neutral:
+    // the owner has a bien, the buyer a recherche.
+    private val SELLER = OWNER
     private val BUYER = PartyWords("l'acheteur", "L'acheteur", "de l'acheteur", "sa recherche", "Sa recherche", "à l'acheteur", "Acheteur")
 
     /** An unknown status reads as the neutral "Fermé" tag: the page never shows one anyway (see [SHOWN]). */
@@ -112,11 +117,11 @@ object MandateRules {
     /** The ended card's date words: "Clôturé le" for a closed mandate, "Annulé le" for a cancelled one. */
     fun closedWord(status: MandateStatus): String = CLOSED_WORDS[status] ?: CLOSED_WORDS.getValue(MandateStatus.CLOSED)
 
-    /** Who the customer is in words: a sale's seller or buyer, else today's landlord or client. */
+    /** Who the customer is in words: the owner for a listing (rental or sale), the renter or buyer for a search. */
     fun words(type: MandateType, listingType: ListingType? = null): PartyWords = when {
-        !FindPropertyRules.isSale(listingType) -> if (type == MandateType.LISTING) OWNER else CLIENT
-        type == MandateType.LISTING -> SELLER
-        else -> BUYER
+        type == MandateType.LISTING -> if (FindPropertyRules.isSale(listingType)) SELLER else OWNER
+        FindPropertyRules.isSale(listingType) -> BUYER
+        else -> CLIENT
     }
 
     fun cancellation(code: MandateCancellationCode?): String =

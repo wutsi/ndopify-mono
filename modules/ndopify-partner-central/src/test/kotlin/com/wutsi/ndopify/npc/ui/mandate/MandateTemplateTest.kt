@@ -465,8 +465,8 @@ class MandateTemplateTest {
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
         assertEquals("listing", page.selectFirst("h1 [data-mandate-kind]")?.attr("data-mandate-kind"))
-        assertEquals("Le bailleur", page.selectFirst("#contact-title")?.text())
-        assertEquals("Bailleur", page.selectFirst("[data-contact-role]")?.text())
+        assertEquals("Le propriétaire", page.selectFirst("#contact-title")?.text())
+        assertEquals("Propriétaire", page.selectFirst("[data-contact-role]")?.text())
         assertNull(page.selectFirst("[data-contact-edit]"))
         assertEquals("Son bien", page.selectFirst("#search-title")?.text())
     }
@@ -1188,16 +1188,38 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `a sale listing's page words the seller`() {
+    fun `a sale listing's page words the owner`() {
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE))
 
-        assertEquals("Vendeur · Maison", page.selectFirst("[data-mandate-title]")?.text())
+        assertEquals("Propriétaire · Maison", page.selectFirst("[data-mandate-title]")?.text())
         assertEquals("Vente", page.selectFirst(".mandate-intro__tags [data-deal-tag]")?.text())
-        assertEquals("Vendeur", page.selectFirst("[data-contact-role]")?.text())
-        assertEquals("Le vendeur", page.selectFirst("#contact-title")?.text())
+        assertEquals("Propriétaire", page.selectFirst("[data-contact-role]")?.text())
+        assertEquals("Le propriétaire", page.selectFirst("#contact-title")?.text())
         assertNull(page.selectFirst("[data-contact-edit]"))
         assertFalse(page.text().contains("Présentez le bien"))
+        assertFalse(page.text().contains("vendeur"))
         assertFalse(page.text().contains("bailleur"))
+    }
+
+    @Test
+    fun `AC1 - a sale listing's page names the proprietaire`() {
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE))
+
+        assertEquals("Propriétaire · Maison", page.selectFirst("[data-mandate-title]")?.text())
+        assertEquals("Propriétaire", page.selectFirst("[data-contact-role]")?.text())
+        assertEquals("Le propriétaire", page.selectFirst("#contact-title")?.text())
+        assertFalse(page.text().contains("vendeur"))
+        assertFalse(page.text().contains("bailleur"))
+    }
+
+    @Test
+    fun `AC2 - a rental search's mandate page names the locataire`() {
+        val page = render(PENDING)
+
+        assertEquals("Locataire · Maison", page.selectFirst("[data-mandate-title]")?.text())
+        assertEquals("Locataire", page.selectFirst("[data-contact-role]")?.text())
+        assertEquals("Le locataire", page.selectFirst("#contact-title")?.text())
+        assertFalse(page.text().contains("au client"))
     }
 
     @Test
@@ -1444,7 +1466,7 @@ class MandateTemplateTest {
         val page = render(PENDING.copy(preferredContactPeriod = com.wutsi.ndopify.listing.dto.ContactPeriodType.MORNING))
 
         val card = page.selectFirst(".contact-card")!!
-        assertEquals("Le client", page.selectFirst("#contact-title")?.text())
+        assertEquals("Le locataire", page.selectFirst("#contact-title")?.text())
         assertEquals("visually-hidden", page.selectFirst("#contact-title")?.className()) // For screen readers only
         // Right under the title, above the progress
         val contact = page.selectFirst("section[aria-labelledby=contact-title]")!!
@@ -1453,7 +1475,7 @@ class MandateTemplateTest {
             contact.nextElementSiblings().first { it.tagName() == "section" }.className(),
         )
         assertNull(page.selectFirst(".contact-person"))
-        assertEquals("Client", card.selectFirst("[data-contact-role]")?.text())
+        assertEquals("Locataire", card.selectFirst("[data-contact-role]")?.text())
         assertEquals("Ray Sponsible", card.selectFirst("[data-contact=name]")?.text())
         assertEquals("à appeler le matin", card.selectFirst("[data-contact-period]")?.text())
         // The number is a tel: link, with a compact WhatsApp button beside it
@@ -1585,7 +1607,7 @@ class MandateTemplateTest {
         assertEquals("Documents exigés", documents.selectFirst("dt")?.text())
         assertEquals("Titre foncier · Plan de bornage", documents.selectFirst("dd")?.text())
         assertEquals(
-            "Les biens à vendre dont le vendeur n'a déclaré aucun de ces documents ne vous sont pas proposés. " +
+            "Les biens à vendre dont le propriétaire n'a déclaré aucun de ces documents ne vous sont pas proposés. " +
                 "Un seul de ces documents déclaré suffit.",
             page.selectFirst("[data-mandate-documents-note]")?.text(),
         )
@@ -1612,7 +1634,7 @@ class MandateTemplateTest {
         val page = render(LAND_SALE.copy(propertyType = PropertyType.HOUSE))
 
         assertEquals(
-            "Les biens à vendre dont le vendeur n'a déclaré aucun de ces documents ne vous sont pas proposés. " +
+            "Les biens à vendre dont le propriétaire n'a déclaré aucun de ces documents ne vous sont pas proposés. " +
                 "Un seul de ces documents déclaré suffit.",
             page.selectFirst("[data-mandate-documents-note]")?.text(),
         )
@@ -1659,7 +1681,7 @@ class MandateTemplateTest {
             "closed | success | Mandat fermé : félicitations pour ce bail !",
             "cancelled | success | Mandat annulé. Il ne figure plus dans vos mandats en cours.",
             "saved | success | Mandat modifié.",
-            "saved-unsent | success | Mandat modifié. L'ancienne version ne peut plus être signée : envoyez-le à nouveau pour que le client signe la nouvelle.",
+            "saved-unsent | success | Mandat modifié. L'ancienne version ne peut plus être signée : envoyez-le à nouveau pour que le locataire signe la nouvelle.",
             "changed | warning | Ce mandat a changé entre-temps : vérifiez son état avant de recommencer.",
             "error | error | Action impossible pour le moment. Réessayez dans quelques instants.",
         ],
@@ -2542,9 +2564,9 @@ class MandateTemplateTest {
         val send = card.selectFirst("form[data-match-send-form]")!!
         assertEquals("/mandates/201/matches/9001/propose", send.attr("action"))
         assertEquals("post", send.attr("method"))
-        assertEquals("Envoyer au client", send.selectFirst("button")?.text())
+        assertEquals("Envoyer au locataire", send.selectFirst("button")?.text())
         assertEquals("btn btn--primary", send.selectFirst("button")?.className())
-        assertEquals("au client", send.selectFirst("button .visually-hidden")?.text())
+        assertEquals("au locataire", send.selectFirst("button .visually-hidden")?.text())
         assertEquals("/mandates/201?dismiss=9001#match-9001-title", card.selectFirst("a[data-match-dismiss]")?.attr("href"))
         assertFalse(card.selectFirst("[data-match-actions]")!!.hasAttr("hidden"))
         assertTrue(card.selectFirst("[data-match-confirm]")!!.hasAttr("hidden"))
@@ -3149,7 +3171,7 @@ class MandateTemplateTest {
         assertEquals("btn btn--secondary btn--compact", add.className())
         assertEquals("/mandates/201/documents/new", add.attr("href"))
         assertEquals(
-            "2 documents sur 5. Identité et financement du client, jamais publiés.",
+            "2 documents sur 5. Identité et financement du locataire, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
 
@@ -3186,7 +3208,7 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-documents-add]"))
         assertNull(section.selectFirst(".documents__count"))
         assertEquals(
-            "Identité et financement du client, jamais publiés.",
+            "Identité et financement du locataire, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
     }
@@ -3199,7 +3221,7 @@ class MandateTemplateTest {
 
         assertNull(section.selectFirst(".documents__count"))
         assertEquals(
-            "2 documents sur 5. Identité et financement du client, jamais publiés.",
+            "2 documents sur 5. Identité et financement du locataire, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
         assertNotNull(section.selectFirst("[data-documents-add]"))
@@ -3216,7 +3238,7 @@ class MandateTemplateTest {
         assertTrue(empty.selectFirst("[data-documents-empty-hint]")!!.text().contains("bulletin de paie"))
         assertNull(section.selectFirst("[data-documents-list]"))
         assertEquals(
-            "0 document sur 5. Identité et financement du client, jamais publiés.",
+            "0 document sur 5. Identité et financement du locataire, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
     }
@@ -3248,7 +3270,7 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-documents-list]"))
         assertNull(section.selectFirst(".documents__count"))
         assertEquals(
-            "Identité et financement du client, jamais publiés.",
+            "Identité et financement du locataire, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
         // The mandate itself is there

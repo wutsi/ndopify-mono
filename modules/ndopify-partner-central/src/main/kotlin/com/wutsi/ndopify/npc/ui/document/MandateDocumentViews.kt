@@ -12,18 +12,18 @@ import java.time.LocalDate
 /**
  * Builds the *Documents* section of the mandate page and a document's page from ndopify-server's DTOs. The documents
  * are listed newest first (the endpoint's order, by `createdAt` to be sure); a page carries no URL nor path, only the
- * Partner Central preview route built from the ids. The text of the empty state says what to add for a landlord's
- * listing or a client's search.
+ * Partner Central preview route built from the ids. The text of the empty state says what to add for an owner's
+ * listing or a renter's or buyer's search.
  */
 object MandateDocumentViews {
     private const val RENTAL_HINT =
-        "Ajoutez la pièce d'identité du bailleur et un document de propriété du bien : titre foncier ou certificat " +
+        "Ajoutez la pièce d'identité du propriétaire et un document de propriété du bien : titre foncier ou certificat " +
             "de propriété (et sa procuration s'il loue pour un autre)."
     private const val SALE_HINT =
-        "Ajoutez la pièce d'identité du vendeur et ses documents de propriété : titre foncier, certificat de " +
+        "Ajoutez la pièce d'identité du propriétaire et ses documents de propriété : titre foncier, certificat de " +
             "propriété ou plan de bornage (et sa procuration s'il vend pour un autre)."
     private const val RENTAL_SEARCH_HINT =
-        "Ajoutez la pièce d'identité du client et un justificatif de revenus, comme un bulletin de paie."
+        "Ajoutez la pièce d'identité du locataire et un justificatif de revenus, comme un bulletin de paie."
     private const val SALE_SEARCH_HINT =
         "Ajoutez la pièce d'identité de l'acheteur et un justificatif de son financement : bulletin de paie, accord " +
             "de principe bancaire ou justificatif de fonds."

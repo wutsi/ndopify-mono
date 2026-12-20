@@ -383,7 +383,7 @@ class MandateEditTemplateTest {
         val page = render(PENDING)
 
         assertEquals(
-            "Ce mandat attend la signature du client : en l'enregistrant, vous annulez le contrat qui lui a été envoyé. " +
+            "Ce mandat attend la signature du locataire : en l'enregistrant, vous annulez le contrat qui lui a été envoyé. " +
                 "Il ne pourra plus le signer, et vous devrez lui envoyer la nouvelle version.",
             page.selectFirst("[data-edit-resend]")?.text()?.replace('\u00a0', ' '),
         )

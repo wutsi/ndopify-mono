@@ -645,14 +645,14 @@ class OfferViewsTest {
     }
 
     @Test
-    fun `the sale parties read Vendeur, Acheteur and their agents`() {
+    fun `the sale parties read Propriétaire, Acheteur and their agents`() {
         val view = partiesView(
             SALE_OFFER.copy(customerName = "Patrice Owona", sellerName = "M. Etoundi"),
             SALE,
         )
 
         assertEquals(
-            listOf("Vendeur", "Agent du vendeur", "Acheteur"),
+            listOf("Propriétaire", "Agent du propriétaire", "Acheteur"),
             view.parties.map { it.role },
         )
         assertEquals(listOf("M. Etoundi", "Marlyse Tchana", "Patrice Owona"), view.parties.map { it.name })

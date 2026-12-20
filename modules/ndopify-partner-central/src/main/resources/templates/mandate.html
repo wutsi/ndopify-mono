@@ -133,9 +133,10 @@
                 <!--/* The contact first, under the title: who the agent works for, a tap to write on WhatsApp. Its title is
                      for screen readers only. */-->
                 <section class="section mandate-contact" aria-labelledby="contact-title">
-                    <h2 id="contact-title" class="visually-hidden" th:text="${m.words.theUpper}">Le client</h2>
+                    <h2 id="contact-title" class="visually-hidden" th:text="${m.words.theUpper}">Le locataire</h2>
                     <!--/*
-                        Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
+                        Unboxed and compact: the party word ("Propriétaire", "Locataire" or "Acheteur") and the name with the best
+                        time to call on one line,
                         then the number (tel:, as phones expect of a number) with its WhatsApp button beside it, then
                         the e-mail, then the nationality. The nationality is corrected through "Modifier le mandat" (the
                         edit page's Nationalité group), not from the card; the customer's own details still change only
@@ -143,7 +144,7 @@
                     */-->
                     <div class="contact-card" th:if="${m.contact}" th:with="c=${m.contact}">
                         <p class="contact-card__headline">
-                            <span class="contact-card__role" data-contact-role th:text="${m.words.role}">Client</span>
+                            <span class="contact-card__role" data-contact-role th:text="${m.words.role}">Locataire</span>
                             <strong data-contact="name" th:text="${c.name}">Ray Sponsible</strong><span
                                 class="contact-card__period" data-contact-period th:if="${c.period}">à appeler <span
                                     data-contact="period" th:text="${c.period}">le matin</span></span>
@@ -177,7 +178,7 @@
                                   th:if="${m.nationality.expat}">Expat</span>
                         </p>
                     </div>
-                    <p th:unless="${m.contact}" data-contact-unavailable>Les coordonnées <span th:text="${m.words.of}">du client</span>
+                    <p th:unless="${m.contact}" data-contact-unavailable>Les coordonnées <span th:text="${m.words.of}">du locataire</span>
                         ne peuvent pas être affichées pour le moment. Réessayez dans quelques instants.</p>
                 </section>
 
@@ -580,7 +581,7 @@
                                                           th:action="@{/mandates/{mid}/matches/{id}/propose(mid=${m.id},id=${match.id})}">
                                                         <button type="submit"
                                                                 th:class="${ms.hasPendingVisit} ? 'btn btn--secondary' : 'btn btn--primary'"
-                                                                data-match-send>Envoyer<span class="visually-hidden"> au client</span></button>
+                                                                data-match-send>Envoyer<span class="visually-hidden" th:text="| ${m.words.to}|"> au locataire</span></button>
                                                     </form>
                                                     <a class="btn btn--outline" data-match-dismiss
                                                        th:href="@{|/mandates/${m.id}?dismiss=${match.id}#match-${match.id}-title|}">Écarter</a>
@@ -800,7 +801,7 @@
                             <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
                             <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
                         </svg>
-                        <p>Les biens à vendre dont le vendeur n'a déclaré aucun de ces documents ne vous sont pas proposés. Un seul
+                        <p>Les biens à vendre dont le propriétaire n'a déclaré aucun de ces documents ne vous sont pas proposés. Un seul
                             de ces documents déclaré suffit.</p>
                     </div>
                     <details class="assignment__details mandate-more" th:unless="${#lists.isEmpty(m.moreCriteria)}"

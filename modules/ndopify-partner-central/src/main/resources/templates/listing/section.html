@@ -45,7 +45,7 @@
                         <th:block th:case="'gps'">Placez-vous devant l'entrée du bien, à l'extérieur, puis relevez sa position.</th:block>
                         <th:block th:case="'property'">Comptez les pièces sur place et corrigez ce qui ne correspond pas aux réponses du propriétaire.</th:block>
                         <th:block th:case="'amenities'">Cochez ce que vous constatez sur place, pas seulement ce qu'annonce le propriétaire.</th:block>
-                        <th:block th:case="'terms'"><th:block th:if="${sale}">Indiquez le prix et les conditions convenus avec le vendeur&nbsp;: ils peuvent différer du mandat.</th:block><th:block th:unless="${sale}">Indiquez les conditions convenues avec le propriétaire&nbsp;: elles peuvent différer du mandat.</th:block></th:block>
+                        <th:block th:case="'terms'"><th:block th:if="${sale}">Indiquez le prix et les conditions convenus avec le propriétaire&nbsp;: ils peuvent différer du mandat.</th:block><th:block th:unless="${sale}">Indiquez les conditions convenues avec le propriétaire&nbsp;: elles peuvent différer du mandat.</th:block></th:block>
                         <th:block th:case="'remarks'">Ce que le formulaire ne demande pas, et qui aide à mieux décrire le bien.</th:block>
                     </p>
                 </div>

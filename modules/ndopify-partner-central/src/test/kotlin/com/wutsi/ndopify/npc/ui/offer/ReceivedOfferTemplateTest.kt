@@ -386,7 +386,7 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `AC2 - an ended sale's copy says vendeur`() {
+    fun `AC2 - an ended sale's copy says proprietaire`() {
         ended()
         doReturn(OfferFixtures.SALE.copy(id = 3012, mandateId = 203, agentId = AGENT.id))
             .whenever(listingClient).get(3012)
@@ -397,7 +397,7 @@ class ReceivedOfferTemplateTest {
         val toSendPanel = toSend.selectFirst("[data-received-state]")!!
         assertTrue(
             plain(toSendPanel)!!
-                .contains("Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre vendeur."),
+                .contains("Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire."),
         )
 
         doReturn(
@@ -410,7 +410,7 @@ class ReceivedOfferTemplateTest {
         val withOwner = render(get("/mandates/203/offers-received/8002"))
         val withOwnerPanel = withOwner.selectFirst("[data-received-state]")!!
         assertTrue(
-            plain(withOwnerPanel)!!.contains("Le mandat s'est terminé avant la réponse de votre vendeur."),
+            plain(withOwnerPanel)!!.contains("Le mandat s'est terminé avant la réponse de votre propriétaire."),
         )
         assertEquals(
             listOf("Échéance de réponse" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
@@ -427,7 +427,7 @@ class ReceivedOfferTemplateTest {
         val expired = render(get("/mandates/203/offers-received/8002"))
         assertTrue(
             plain(expired.selectFirst("[data-received-state]"))!!
-                .contains("Votre vendeur n'a pas répondu avant la fin du délai."),
+                .contains("Votre propriétaire n'a pas répondu avant la fin du délai."),
         )
 
         doReturn(
@@ -441,7 +441,7 @@ class ReceivedOfferTemplateTest {
         val approvedPanel = approved.selectFirst("[data-received-state]")!!
         assertEquals("Offre acceptée", approvedPanel.selectFirst("h2.alert__title")?.text())
         assertTrue(
-            plain(approvedPanel)!!.contains("Le mandat s'est terminé après l'acceptation du vendeur."),
+            plain(approvedPanel)!!.contains("Le mandat s'est terminé après l'acceptation du propriétaire."),
         )
         assertEquals("Voir l'annonce", approvedPanel.selectFirst("a")?.text())
 
@@ -454,7 +454,7 @@ class ReceivedOfferTemplateTest {
             ),
         ).whenever(offerClient).get(8002)
         val refused = render(get("/mandates/203/offers-received/8002"))
-        assertEquals("Refus du vendeur", refused.selectFirst("[data-received-state] h2")?.text())
+        assertEquals("Refus du propriétaire", refused.selectFirst("[data-received-state] h2")?.text())
 
         doReturn(
             sale.copy(
@@ -467,7 +467,7 @@ class ReceivedOfferTemplateTest {
         val closedByAcceptance = render(get("/mandates/203/offers-received/8002"))
         assertTrue(
             plain(closedByAcceptance.selectFirst("[data-received-state]"))!!
-                .contains("Votre vendeur avait accepté une autre offre : cette offre a été fermée par cette acceptation."),
+                .contains("Votre propriétaire avait accepté une autre offre : cette offre a été fermée par cette acceptation."),
         )
     }
 
