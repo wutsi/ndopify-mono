@@ -44,14 +44,17 @@ prototype's French strings verbatim. The previous slices' plans are the baseline
 [751 plan](751-server-attach-optional-photos-during-the-chat-onboarding.md),
 [752 plan](752-server-resume-cancel-or-expire-an-onboarding-draft.md).
 The standing prototype mirror `docs/prototype/server/telegram-onboarding/` (created by `#750`, verified by `#751`)
-must still match the approved PRD-004 prototype; never edit the PRD prototype or `docs/prototype/server/mail/`.
+was removed from `main` by commit `46133897c` ("remove unused files", which also dropped `docs/prd/`); the approved
+PRD-004 prototype remains on `bir` at `.bir/prd/004-telegram-property-onboarding/prototype/`. Task 1 recreates the
+mirror from that approved `bir` prototype; never edit the PRD prototype on `bir` or `docs/prototype/server/mail/`.
 
 ## Global Constraints
 
 - **Scope and module rules (BIND-1, SOC-1, SOC-3, SOC-4, KISS-1, YAGNI-1, YAGNI-2, DOC-2, DOC-3):**
   `modules/ndopify-server` only — the `onboarding` domain, one `ListingService` system write, the shared
   `ListingVerifierGeoLocalization` rule, `platform/telegram`, one forward migration, `clean.sql`, tests — and
-  verifying the standing prototype mirror; no `ndopify-dto`, REST endpoint, web app, e-mail template, PRD
+  recreating the standing prototype mirror `docs/prototype/server/telegram-onboarding/` from the approved `bir`
+  prototype; no `ndopify-dto`, REST endpoint, web app, e-mail template, PRD
   `README.md`/index, `AGENTS.md`, `pom.xml` or CLI change; never narrate the feature in `AGENTS.md`. Follow
   [root `AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/AGENTS.md) and
   [`ndopify-server/AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/AGENTS.md):
@@ -71,13 +74,14 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   strings, channel-neutral `ChatCapabilities`/`ChatMenuCommand` and neutral `ChatReply` values; the adapter owns the
   `onb:` callback prefix, `/position` and location-message parsing, Telegram mapping and menu registration.
 - **Selection, expiry and draft-only semantics (TDD-1, TDD-2, TDD-8, YAGNI-1, API-6, DATA-3):** one forward,
-  expand-only migration `V50_0__position-capture-selection.sql` (the next version after `main`'s head
-  `V47_0__property-onboarding-sale.sql`, `#751`'s `V48_0__property-onboarding-photos.sql` and `#752`'s
-  `V49_0__property-onboarding-draft-ttl.sql`, Flyway out-of-order off) adds only the new tenant-scoped
+  expand-only migration `V50_0__position-capture-selection.sql` (the next version after `common/`'s head
+  `V48_0__property-onboarding-photos.sql`; `#752` shipped no migration and `TenantEntity` has no TTL field, so
+  `V50_0` is the next version with Flyway out-of-order off) adds only the new tenant-scoped
   `T_POSITION_SELECTION` table with a unique `(tenant_id, agent_id)`, tenant key and indexes from its first
   migration; no existing migration edited. One active pending
-  selection per agent, replaced when another listing is chosen. The selection uses the same `OnboardingDraftPolicy`
-  tenant window (`onboarding_draft_ttl_hours`, 48 h default) and strict cutoff as onboarding drafts; expiry wins over
+  selection per agent, replaced when another listing is chosen. The selection uses the same system-wide
+  `OnboardingDraftPolicy` window (`ndopify.onboarding.draft.ttl-hours`, 48 h default in `application.yml`) and strict
+  cutoff as onboarding drafts; expiry wins over
   input processing and cancellation on the next interaction, and expired selections are discarded lazily on that
   interaction (no background job, so the expired reply is still delivered). A position is written only for the
   linked agent's own listing still in `DRAFT`; a listing that left `DRAFT` is neither offered nor written. Every
@@ -123,9 +127,10 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
    selection must write nothing; tests pin each case, including two similar apartments in the same neighbourhood.
 2. **The selection is lost on a save failure, or expiry drifts from the draft window.** A failed GPS write must keep
    the same pending selection and return the retry copy so the next pin succeeds once; the selection must use
-   `OnboardingDraftPolicy`'s tenant window and strict boundary, expiry must win over cancel/input on the next
-   interaction, and an expired selection must be discarded lazily with the expired copy (not turned into an
-   unsolicited pin, not deleted by a job that hides it). Tests pin exact boundary, per-tenant windows and retry.
+   `OnboardingDraftPolicy`'s system-wide window (`ndopify.onboarding.draft.ttl-hours`) and strict boundary, expiry must
+   win over cancel/input on the next interaction, and an expired selection must be discarded lazily with the expired
+   copy (not turned into an unsolicited pin, not deleted by a job that hides it). Tests pin exact boundary,
+   configured-window changes and retry.
 3. **Exact coordinates or owner/chat data leak through logs, errors, replies or DTOs.** Logs and error responses must
    carry ids/outcomes only — never latitude/longitude, owner name/e-mail/WhatsApp, listing label, message text or chat
    id; the confirmation stays inside the agent's private chat and no new API/notification/public field exposes the
@@ -150,6 +155,13 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 
 ## File Structure
 
+**Standing prototype (recreated from the approved `bir` prototype):**
+
+- `docs/prototype/server/telegram-onboarding/` — the server's standing prototype mirror (`index.html`,
+  `onboarding.html`, `position.html`, `README.md`, `assets/`), restored from
+  `.bir/prd/004-telegram-property-onboarding/prototype/` (absent on `main` since `46133897c`); never served,
+  `docs/prototype/server/mail/` untouched.
+
 **Production (under `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/`):**
 
 - `onboarding/server/conversation/ChatModels.kt` — adds `ChatCapabilities`, `ChatMenuCommand`.
@@ -162,7 +174,8 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   resolved fragments (omits missing fragments, never null/ids).
 - `onboarding/server/domain/PositionSelectionEntity.kt` — tenant/agent-scoped pending selection row.
 - `onboarding/server/dao/PositionSelectionRepository.kt` — `findByAgentId` (tenant-filtered) and delete support.
-- `onboarding/server/domain/OnboardingDraftPolicy.kt` — shared `isExpired(modifiedAt, tenant, now)` overload.
+- `onboarding/server/domain/OnboardingDraftPolicy.kt` — shared `isExpired(modifiedAt, now)` overload used by
+  position selections.
 - `onboarding/server/service/PositionCaptureService.kt` — channel-neutral chooser, selection, pin save/replace,
   cancel, expiry, capability and fallback flow.
 - `onboarding/server/service/OnboardingConversationService.kt` — handoff includes the position reminder.
@@ -206,9 +219,10 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 ### Task 1: Port the approved position copy, actions, capability/menu values and handoff reminder
 
 **Files:**
-- Verify/update (copy only if out of sync): `docs/prototype/server/telegram-onboarding/` from
-  `docs/prd/004-telegram-property-onboarding/prototype/` (never edit the PRD prototype; never touch
-  `docs/prototype/server/mail/`).
+- Create (restore): `docs/prototype/server/telegram-onboarding/` from the approved PRD-004 prototype on `bir`
+  (`.bir/prd/004-telegram-property-onboarding/prototype/`: `index.html`, `onboarding.html`, `position.html`,
+  `README.md` and `assets/`), since `main` commit `46133897c` removed the mirror and `docs/prd/`; never edit the PRD
+  prototype on `bir` or `docs/prototype/server/mail/`.
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/ChatModels.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingActions.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingCopy.kt`
@@ -317,11 +331,14 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
       assert the reminder is present in both Location and Vente handoffs; remove only the obsolete `/position`
       absence check.
 
-- [ ] **Step 1: Verify the standing prototype mirror.** Run
-  `diff -rq docs/prd/004-telegram-property-onboarding/prototype docs/prototype/server/telegram-onboarding` (after
-  `#750`/`#751` are merged). If any approved file is missing, copy it into the standing mirror
-  (`rsync -a` without `--delete`); never edit `docs/prd/.../prototype/` or `docs/prototype/server/mail/`. Record that
-  no PRD prototype file changes.
+- [ ] **Step 1: Recreate the standing prototype mirror.** `main` commit `46133897c` ("remove unused files") deleted
+  both `docs/prd/` and `docs/prototype/`, so `docs/prototype/server/telegram-onboarding/` is absent on `main` while
+  the approved PRD-004 prototype remains on `bir` at `.bir/prd/004-telegram-property-onboarding/prototype/`. Restore
+  the mirror from that approved `bir` prototype into `docs/prototype/server/telegram-onboarding/` — the same files
+  (`index.html`, `onboarding.html`, `position.html`, `README.md` and `assets/`) copied verbatim (e.g. `git fetch
+  origin bir`, extract `.bir/prd/004-telegram-property-onboarding/prototype/` and copy it there; `record.py fetch`
+  then a copy works too). Never edit the PRD prototype on `bir` or `docs/prototype/server/mail/` (if present), and
+  record that the mirror was recreated with no PRD prototype change and no new prototype state.
 - [ ] **Step 2: Write the failing copy/menu/label tests** named above; run
   `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='OnboardingCopyTest,OnboardingMenuTest,PositionListingLabelTest' -Dsurefire.failIfNoSpecifiedTests=false`;
   expected: FAIL — helpers/constants/classes absent.
@@ -329,7 +346,8 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   `#752` copy and `#749`–`#751` prompts unchanged; no Telegram import in this package.
 - [ ] **Step 4: Run the tests and expect PASS** (same command), then
   `mvn -Pfast -pl modules/ndopify-server -am test-compile`.
-- [ ] **Step 5: Commit.** `git add` the conversation files/tests (and any missing mirror file); commit
+- [ ] **Step 5: Commit.** `git add` the conversation files/tests and the recreated
+  `docs/prototype/server/telegram-onboarding/` mirror; commit
   `feat(server): port the approved position capture copy and handoff reminder`.
 
 ---
@@ -338,9 +356,9 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 
 **Files:**
 - Create: `modules/ndopify-server/src/main/resources/db/migration/common/V50_0__position-capture-selection.sql`
-  (the next version after `main`'s head `V47_0__property-onboarding-sale.sql`, `#751`'s
-  `V48_0__property-onboarding-photos.sql` and `#752`'s `V49_0__property-onboarding-draft-ttl.sql` — confirm
-  `common/` still ends at `V49_0` before creating it, never a lower version with Flyway out-of-order off)
+  (the next version after `common/`'s head `V48_0__property-onboarding-photos.sql`: `#752` shipped no migration, its
+  TTL being system-wide in `application.yml`, so `V50_0` is the next version with Flyway out-of-order off; confirm
+  `common/` still ends at `V48_0` before creating it, never a lower version)
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/PositionSelectionEntity.kt`
 - Create: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/dao/PositionSelectionRepository.kt`
 - Modify: `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftPolicy.kt`
@@ -351,8 +369,9 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/domain/OnboardingDraftPolicyTest.kt`
 
 **Interfaces:**
-- Consumes: `#752`'s `TenantEntity.onboardingDraftTtlHours` and `OnboardingDraftPolicy`, `@TenantId`,
-  `TenantContext`, existing `T_AGENT`, `T_LISTING`, `T_TENANT` fixtures.
+- Consumes: `#752`'s system-wide `OnboardingDraftPolicy` (`ndopify.onboarding.draft.ttl-hours`, 48 h default in
+  `application.yml`; no `TenantEntity` TTL field), `@TenantId`, `TenantContext`, existing `T_AGENT`, `T_LISTING`,
+  `T_TENANT` fixtures.
 - Produces:
   - Migration `V50_0__position-capture-selection.sql`:
     ```sql
@@ -380,17 +399,19 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   - `PositionSelectionRepository : CrudRepository<PositionSelectionEntity, Long>`:
     `fun findByAgentId(agentId: Long): PositionSelectionEntity?` (tenant-filtered by `@TenantId`; no manual tenant
     predicate).
-  - `OnboardingDraftPolicy` adds `fun isExpired(modifiedAt: Date, tenant: TenantEntity, now: Date): Boolean =
-    modifiedAt.before(cutoff(tenant, now))`; its draft overload delegates to it, keeping the strict boundary
-    (exactly at cutoff is active, older expired).
+  - `OnboardingDraftPolicy` adds `fun isExpired(modifiedAt: Date, now: Date): Boolean =
+    modifiedAt.before(cutoff(now))`; its draft overload `isExpired(draft: OnboardingDraftEntity, now: Date)` delegates
+    to it, keeping the configured system-wide window and strict boundary (exactly at cutoff is active, older
+    expired).
   - `clean.sql` adds `DELETE FROM T_POSITION_SELECTION;` before `DELETE FROM T_LISTING;` (and therefore before
     `T_AGENT`/`T_TENANT`).
   - Tests:
     - `PositionSelectionRepositoryTest`: `AC8 - a pending selection round-trips for its tenant and agent and only one
       row is allowed per agent` (save/read by `findByAgentId`, unique `(tenant_id, agent_id)` violation);
       `AC12 - another tenant's selection is never visible under tenant 1`.
-    - `OnboardingDraftPolicyTest`: `AC8 - the shared expiry policy uses the tenant window and treats exactly the cutoff
-      as active for both drafts and position selections` (tenant 48/24/72, one millisecond boundary).
+    - `OnboardingDraftPolicyTest`: `AC8 - the shared expiry policy uses the configured system-wide window and treats
+      exactly the cutoff as active for both drafts and position selections` (configured 48/24/72, one millisecond
+      boundary).
 
 - [ ] **Step 1: Write the failing repository/policy tests and fixture** (tenant 1/2, verified agents, DRAFT listings,
   existing draft/listings fixtures reused; synthetic data only). Run
@@ -401,7 +422,7 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 - [ ] **Step 3: Run the focused tests and expect PASS**, then
   `mvn -Pfast -pl modules/ndopify-server -am test-compile`.
 - [ ] **Step 4: Commit.** `git add` the migration, entity, repository, policy, `clean.sql`, fixture and tests; commit
-  `feat(server): persist pending position selections with the tenant expiry policy`.
+  `feat(server): persist pending position selections with the shared expiry policy`.
 
 ---
 
@@ -557,8 +578,8 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
     - `AC8 - cancel discards an active selection without touching the listing and returns the cancelled copy`;
       `AC8 - cancel with no selection returns no message`.
     - `AC8 - an expired selection is discarded with the expired copy on pin, action, start and cancel`; `AC8 - a
-      selection inside the tenant window stays active and saves normally`; `AC8 - expiry uses each tenant's
-      configured window`.
+      selection inside the configured window stays active and saves normally`; `AC8 - expiry uses the configured
+      system-wide window and the same boundary for every tenant`.
     - `AC9 - a pin-less channel returns the unsupported explanation and optional Partner Central button and writes
       nothing`.
     - `AC12 - a selected listing that left draft is not written and the selection clears with the expired copy`;
@@ -690,7 +711,8 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
 - Consumes: `#749`–`#752` endpoint test base/helpers (`sendText`, `tap`, `sendPhotoMessage`, mocked `TelegramClient`,
   `@MockitoBean Clock`, MySQL repos, GreenMail, storage) and production code from Tasks 1–5.
 - Produces:
-  - Fixture `OnboardingPositionEndpoint.sql`: reuse tenants 1 (48 h TTL, `partnerCentralUrl`) and 2 (e.g., 24 h TTL);
+  - Fixture `OnboardingPositionEndpoint.sql`: reuse tenants 1 (`partnerCentralUrl`) and 2 with the system-wide
+    configured TTL (48 h by default — no per-tenant TTL column or value);
     verified agents 20 (tenant 1) and 90 (tenant 2), unverified linked agent, linked chats 1000/2000; locations
     Yaoundé with Bastos/Biyem-Assi/Nlongkak and Douala with Bonapriso; customers/parties Étienne Nkoulou (mandate 203,
     Appartement/Bastos, rental 150 000 XAF/month, DRAFT, no position), Chantal Mbarga (mandate 208, Appartement/Bastos,
@@ -705,7 +727,7 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
       `AC4 - tapping a listing saves the selection and sends the pin request or replacement warning; forged/foreign/non-draft choices select nothing`;
       `AC5 - sending a location pin saves the selected listing coordinates, clears the selection and sends the saved/replaced confirmation; a second pin replaces again`;
       `AC6 - an outside-neighbourhood pin is stored as sent with the outside notice and an inside pin has no notice`;
-      `AC8 - /annuler, Annuler and an expired selection clear the selection with the cancelled/expired copy; a selection within the window saves; per-tenant window applies`;
+      `AC8 - /annuler, Annuler and an expired selection clear the selection with the cancelled/expired copy; a selection within the configured window saves; the system-wide window applies to both tenant 1 and tenant 2`;
       `AC10 - Location and Vente onboarding handoff messages include the later-position reminder`.
     - `TelegramPositionCaptureErrorEndpointTest`:
       `AC7 - an unselected pin attaches to nothing and returns the explanation and chooser button`;
@@ -731,9 +753,10 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   `mvn -pl modules/ndopify-server antrun:run@ktlint-format` if ktlint complains); expect BUILD SUCCESS including the
   JaCoCo gate.
 - [ ] **Step 4: Scope and copy audit.** `git status --short` and `git diff --stat origin/main` show only
-  `modules/ndopify-server` and the verified standing prototype mirror (if any missing file was copied), the new
-  migration and tests; no `ndopify-dto`, web app, `docs/prd` README/index, `AGENTS.md`, `pom.xml` or CLI change;
-  `docs/prototype/server/mail/` and the PRD prototype untouched. Grep that
+  `modules/ndopify-server` and the recreated standing prototype mirror
+  `docs/prototype/server/telegram-onboarding/`, the new migration and tests; no `ndopify-dto`, web app, `docs/prd`
+  README/index, `AGENTS.md`, `pom.xml` or CLI change; `docs/prototype/server/mail/` (if present) and the PRD
+  prototype on `bir` untouched. Grep that
   `onboarding/server/{domain,dao,conversation,service,job}` imports no `platform.telegram` class; grep copy for exact
   prototype strings and absence of scheduled-reminder copy; grep that logs/errors never include latitude/longitude,
   owner data, listing label, message text or chat id; confirm no hard-coded `FCFA`/date patterns in copy logic and no
@@ -750,22 +773,22 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   type: manual
   title: Bot menu and /position gate linked verified agents and refuse unlinked, unverified and group chats
   note: The Telegram bot menu entry and chat gating need a real bot chat; the ui/api runners are off in the profile (verify in TEST Telegram).
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/position.html
+  prototype: docs/prototype/server/telegram-onboarding/position.html
 - ac: AC2
   type: manual
   title: All of the agent's draft listings are listed and labelled to tell similar properties apart
   note: Telegram inline listing buttons and their rendering cannot be driven by the ui/api runners (both off in the profile); verify in TEST Telegram.
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/position.html
+  prototype: docs/prototype/server/telegram-onboarding/position.html
 - ac: AC3
   type: manual
   title: A sole draft is offered directly and an empty list points to Partner Central
   note: The sole-listing and empty-list bot screens need a real Telegram chat; the ui/api runners are off in the profile (verify in TEST Telegram).
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/position.html
+  prototype: docs/prototype/server/telegram-onboarding/position.html
 - ac: AC4
   type: manual
   title: Choosing a listing binds the selection and asks for the location pin or replacement
   note: Tapping a Telegram inline listing choice and receiving the pin-request (or replacement) message needs a real bot chat; no runner is active in the profile.
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/position.html
+  prototype: docs/prototype/server/telegram-onboarding/position.html
 - ac: AC5
   type: covered
   title: A location pin saves or replaces the chosen draft listing's position and confirms it
@@ -778,12 +801,12 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   type: manual
   title: An unselected pin attaches to nothing and a save failure is explained and retryable
   note: Sending a location pin without a selection and retrying after a failed save need a real Telegram bot conversation; the ui/api runners are off in the profile.
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/position.html
+  prototype: docs/prototype/server/telegram-onboarding/position.html
 - ac: AC8
   type: manual
   title: /annuler, Annuler or the expiry window clears an unfinished selection
   note: The Telegram /annuler command, Annuler buttons and the expired-selection reply need a real bot chat; the server-side expiry logic is covered by AC8 tests, no runner is active in the profile.
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/position.html
+  prototype: docs/prototype/server/telegram-onboarding/position.html
 - ac: AC9
   type: covered
   title: A channel without pin support omits the action or explains and points to Partner Central
@@ -792,7 +815,7 @@ must still match the approved PRD-004 prototype; never edit the PRD prototype or
   type: manual
   title: The onboarding handoff reminds of the later capture and never-captured stays draft
   note: The handoff message with the later-capture reminder must be seen in a real Telegram onboarding confirmation; the ui/api runners are off in the profile.
-  prototype: docs/prd/004-telegram-property-onboarding/prototype/onboarding.html
+  prototype: docs/prototype/server/telegram-onboarding/onboarding.html
 - ac: AC11
   type: covered
   title: The position-capture core is channel-neutral and the Telegram adapter only translates
