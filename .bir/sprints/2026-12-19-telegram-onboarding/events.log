@@ -76,3 +76,5 @@
 2026-12-20T04:24:53Z event="phase.start" story="783" agent="developer" session="ses_d6e4e004affeO0yGMMcRSYQbhq" phase="implement" lane="A"
 2026-12-20T04:39:42Z event="phase.end" story="753" agent="deployer" session="ses_d6e4e004bffexc8zF5PjRnhtrx" outcome="done" gate="-" approval="yes" next="none" pr="808"
 2026-12-20T04:39:42Z event="story.shipped" story="753" pr="808" qa_left="AC1, AC2, AC3, AC4, AC7, AC8, AC10 (manual)"
+2026-12-20T04:49:57Z event="phase.end" story="783" agent="developer" session="ses_d6e4e004affeO0yGMMcRSYQbhq" outcome="done" gate="-" approval="-" next="review 809" pr="809"
+2026-12-20T04:50:00Z event="phase.start" story="783" agent="reviewer" session="ses_d6e370027ffeFRD84IqQOmfaZS" phase="review" lane="A" round="1" pr="809"
