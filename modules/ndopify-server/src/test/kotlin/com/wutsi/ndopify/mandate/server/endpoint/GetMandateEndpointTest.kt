@@ -100,7 +100,7 @@ class GetMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `hides the nationality from the offered agent`() {
+    fun `hides the nationality from the pending assignment's agent`() {
         userId = 16L // Agent 30, only pending assignment on mandate 3
 
         val mandate = get(3)

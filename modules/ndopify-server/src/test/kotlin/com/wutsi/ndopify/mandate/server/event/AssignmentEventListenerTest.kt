@@ -60,7 +60,7 @@ class AssignmentEventListenerTest {
     }
 
     @Test
-    fun `closed - a declined offer's re-dispatch logs closed_status next to new_assignment_id`() {
+    fun `closed - a declined assignment's re-dispatch logs closed_status next to new_assignment_id`() {
         doReturn(AssignmentEntity(id = 2L)).whenever(dispatcher).dispatch(10L)
 
         val line = captureKVLine {
@@ -74,7 +74,7 @@ class AssignmentEventListenerTest {
     }
 
     @Test
-    fun `closed - an expired offer's re-dispatch logs closed_status=EXPIRED`() {
+    fun `closed - an expired assignment's re-dispatch logs closed_status=EXPIRED`() {
         doReturn(AssignmentEntity(id = 2L)).whenever(dispatcher).dispatch(10L)
 
         val line = captureKVLine {

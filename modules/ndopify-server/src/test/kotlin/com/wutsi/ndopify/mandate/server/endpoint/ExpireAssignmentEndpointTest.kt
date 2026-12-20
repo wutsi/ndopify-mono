@@ -68,7 +68,7 @@ class ExpireAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     }
 
     @Test
-    fun `the third expired offer - moved to manual assignment`() {
+    fun `the third expired assignment - moved to manual assignment`() {
         rest.postForEntity("/v1/assignments/6/expire", null, Any::class.java)
         awaitAsyncTasks() // Re-dispatched after commit
 

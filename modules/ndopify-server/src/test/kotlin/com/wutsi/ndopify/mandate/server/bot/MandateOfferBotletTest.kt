@@ -52,7 +52,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `AC3 - a mandate offer sends the event line, the mandate line, the purchase detail and the expiry`() {
+    fun `AC3 - a mandate's assignment sends the event line, the mandate line, the purchase detail and the expiry`() {
         val assignment = assignment(
             99L,
             MandateEntity(
@@ -77,7 +77,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `AC1 - the mandate offer stays a plain text message with its callback rows`() {
+    fun `AC1 - a mandate's assignment stays a plain text message with its callback rows`() {
         val assignment = assignment(
             99L,
             MandateEntity(
@@ -94,7 +94,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `the offer's third button opens its card on Partner Central`() {
+    fun `the assignment's third button opens its card on Partner Central`() {
         doReturn(tenant.copy(partnerCentralUrl = "https://partner.ndopify.com/")).whenever(tenantService).findById(1L)
         val assignment = assignment(99L, MandateEntity(id = 1L, tenantId = 1L, listingType = ListingType.RENTAL))
 
@@ -111,7 +111,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `a land purchase offer carries its financing and its documents`() {
+    fun `a land purchase assignment carries its financing and its documents`() {
         val assignment = assignment(
             99L,
             MandateEntity(
@@ -181,7 +181,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `a listing offer is short - no details line and no ownership documents`() {
+    fun `a listing assignment is short - no details line and no ownership documents`() {
         val assignment = assignment(
             99L,
             MandateEntity(
@@ -210,7 +210,7 @@ class MandateOfferBotletTest {
     }
 
     @Test
-    fun `a building sale offer is short too`() {
+    fun `a building sale assignment is short too`() {
         val assignment = assignment(
             99L,
             MandateEntity(

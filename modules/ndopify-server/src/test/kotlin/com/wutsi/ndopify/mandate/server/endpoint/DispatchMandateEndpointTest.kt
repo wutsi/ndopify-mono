@@ -57,7 +57,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `the agent is e-mailed the offer`() {
+    fun `the agent is e-mailed the assignment`() {
         dispatch(3)
 
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received") // sent asynchronously
@@ -104,7 +104,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `too many expired offers - moved to manual assignment`() {
+    fun `too many expired assignments - moved to manual assignment`() {
         val response = dispatch(11)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -116,7 +116,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `expired and declined offers under the limit - offered`() {
+    fun `expired and declined assignments under the limit - offered`() {
         val response = dispatch(12)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -132,7 +132,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `nobody new left - offered again to the agent whose offer expired`() {
+    fun `nobody new left - offered again to the agent whose assignment expired`() {
         val response = dispatch(13)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -154,7 +154,7 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
-    fun `re-offers used up - nothing offered`() {
+    fun `re-assignments used up - nothing offered`() {
         val response = dispatch(14)
 
         assertEquals(HttpStatus.OK, response.statusCode)

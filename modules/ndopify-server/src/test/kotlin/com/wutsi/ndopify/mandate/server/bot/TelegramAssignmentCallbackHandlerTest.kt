@@ -112,7 +112,7 @@ class TelegramAssignmentCallbackHandlerTest {
     }
 
     @Test
-    fun `accept answers the offer and edits it with the mandate link`() {
+    fun `accept answers the assignment and edits it with the mandate link`() {
         handler.handle(callback("accept:99"))
 
         verify(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
@@ -139,7 +139,7 @@ class TelegramAssignmentCallbackHandlerTest {
     }
 
     @Test
-    fun `decline answers the offer and edits the message, without a button`() {
+    fun `decline answers the assignment and edits the message, without a button`() {
         handler.handle(callback("decline:99"))
 
         verify(service).declineForAgent(20L, 99L, AnswerChannel.TELEGRAM)
@@ -150,7 +150,7 @@ class TelegramAssignmentCallbackHandlerTest {
     }
 
     @Test
-    fun `an offer that is no longer pending says so and drops the buttons`() {
+    fun `an assignment that is no longer pending says so and drops the buttons`() {
         doThrow(ConflictException(Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING)))
             .whenever(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
 
@@ -165,7 +165,7 @@ class TelegramAssignmentCallbackHandlerTest {
     }
 
     @Test
-    fun `another agent's offer changes nothing and reveals nothing`() {
+    fun `another agent's assignment changes nothing and reveals nothing`() {
         doThrow(ForbiddenException(Error(code = ErrorCode.ASSIGNMENT_ACCESS_DENIED)))
             .whenever(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
 
