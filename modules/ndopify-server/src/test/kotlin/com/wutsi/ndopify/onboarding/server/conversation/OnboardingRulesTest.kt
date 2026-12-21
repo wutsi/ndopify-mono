@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -323,5 +324,53 @@ class OnboardingRulesTest {
     fun `AC1 - transaction labels are Location and Vente`() {
         assertEquals("Location", OnboardingCopy.transactionLabel(ListingType.RENTAL))
         assertEquals("Vente", OnboardingCopy.transactionLabel(ListingType.SALE))
+    }
+
+    @Test
+    fun `AC1 - asks furniture for residential types but land`() {
+        for (listingType in listOf(ListingType.RENTAL, ListingType.SALE)) {
+            for (category in listOf(PropertyCategory.RESIDENTIAL, PropertyCategory.COMMERCIAL)) {
+                for (type in OnboardingRules.propertyTypes(category, listingType)) {
+                    val expected = category == PropertyCategory.RESIDENTIAL &&
+                        type != PropertyType.LAND &&
+                        type != PropertyType.BUILDING
+                    assertEquals(
+                        expected,
+                        OnboardingRules.asksFurniture(category, type),
+                        "asksFurniture($category, $type) for $listingType",
+                    )
+                }
+            }
+        }
+        assertFalse(OnboardingRules.asksFurniture(null, PropertyType.APARTMENT))
+        assertFalse(OnboardingRules.asksFurniture(PropertyCategory.RESIDENTIAL, null))
+
+        assertEquals(
+            listOf(FurnitureType.FULLY_FURNISHED, FurnitureType.UNFURNISHED),
+            OnboardingRules.FURNITURE_CHOICES,
+        )
+        assertEquals("Meublé", OnboardingRules.furnitureLabel(FurnitureType.FULLY_FURNISHED))
+        assertEquals("Non meublé", OnboardingRules.furnitureLabel(FurnitureType.UNFURNISHED))
+    }
+
+    @Test
+    fun `AC5 - asks amenities for every type but a building sale`() {
+        for (listingType in listOf(ListingType.RENTAL, ListingType.SALE)) {
+            for (category in listOf(PropertyCategory.RESIDENTIAL, PropertyCategory.COMMERCIAL)) {
+                for (type in OnboardingRules.propertyTypes(category, listingType)) {
+                    val expected = !(listingType == ListingType.SALE && type == PropertyType.BUILDING)
+                    assertEquals(
+                        expected,
+                        OnboardingRules.asksAmenities(listingType, type),
+                        "asksAmenities($listingType, $type) for $category",
+                    )
+                }
+            }
+        }
+        assertTrue(OnboardingRules.asksAmenities(ListingType.SALE, PropertyType.LAND))
+        assertTrue(OnboardingRules.asksAmenities(ListingType.RENTAL, PropertyType.BUILDING))
+        assertFalse(OnboardingRules.asksAmenities(ListingType.SALE, PropertyType.BUILDING))
+        assertTrue(OnboardingRules.asksAmenities(null, PropertyType.BUILDING))
+        assertTrue(OnboardingRules.asksAmenities(ListingType.SALE, null))
     }
 }

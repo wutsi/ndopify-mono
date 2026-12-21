@@ -69,6 +69,7 @@
           <li><a href="onboarding.html?state=group">Groupe — continuer en privé</a> <code>group</code></li>
           <li><a href="onboarding.html?state=draft-exists">Brouillon existant — reprendre ou recommencer</a> <code>draft-exists</code></li>
           <li><a href="onboarding.html?state=resumed">Brouillon repris — étape 4</a> <code>resumed</code></li>
+          <li><a href="onboarding.html?state=resumed-amenities">Brouillon repris — eau, choix conservés</a> <code>resumed-amenities</code></li>
           <li><a href="onboarding.html?state=draft-discarded">Brouillon supprimé — nouveau départ</a> <code>draft-discarded</code></li>
           <li><a href="onboarding.html?state=expired">Brouillon expiré</a> <code>expired</code></li>
           </ul>
@@ -92,7 +93,7 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — informations clés, prix et conditions</h2>
-          <p class="hub-note">Informations clés optionnelles en trois questions successives — pièces (<em>1</em>, <em>2</em>, <em>3</em>, <em>4</em>, <em>5 et +</em> ou <em>Passer</em>), salles de bain (<em>1</em> à <em>4</em> ou <em>Passer</em>), surface saisie en m² (ou <em>Passer</em>), chacune passable ; puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; prix de vente illisible ou sous 1M FCFA refusé ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
+          <p class="hub-note">Informations clés optionnelles en trois questions successives — pièces (<em>1</em>, <em>2</em>, <em>3</em>, <em>4</em>, <em>5 et +</em> ou <em>Passer</em>), salles de bain (<em>1</em> à <em>4</em> ou <em>Passer</em>), surface saisie en m² (ou <em>Passer</em>), chacune passable ; puis <em>Meublé ?</em> pour un bien résidentiel autre qu'un terrain, et les équipements — eau et électricité à plusieurs choix (choix cochés <em>✓</em> sur le même message, <em>Valider</em>), accès à un choix —, chacun passable, sauf pour un immeuble entier vendu ; puis Location (loyer, dépôt de garantie et avance en mois, durée du bail, disponibilité) ou Vente (prix de vente) ; loyer et prix de vente acceptent la devise en option — montant seul (<em>150 000</em>), avec devise du tenant (<em>150 000 FCFA</em>) ou en K/M/G (<em>150K FCFA</em>), toujours enregistré dans la devise du tenant ; devise étrangère refusée ; prix de vente illisible ou sous 1M FCFA refusé ; disponibilité en choix (<em>Maintenant</em>, <em>1 mois</em>, <em>3 mois</em>, <em>Autre date</em>) résolu en date exacte, format JJ/MM/AAAA, date passée ou hors 12 mois refusée ; réponses invalides expliquées et redemandées.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=facts">Informations clés — pièces</a> <code>facts</code></li>
           <li><a href="onboarding.html?state=facts-bathrooms">Informations clés — salles de bain</a> <code>facts-bathrooms</code></li>
@@ -101,7 +102,18 @@
           <li><a href="onboarding.html?state=facts-area-bathrooms-skipped">Surface — salles de bain passées</a> <code>facts-area-bathrooms-skipped</code></li>
           <li><a href="onboarding.html?state=facts-area-skipped">Surface — pièces et salles de bain passées</a> <code>facts-area-skipped</code></li>
           <li><a href="onboarding.html?state=facts-area-invalid">Surface — réponse invalide</a> <code>facts-area-invalid</code></li>
-          <li><a href="onboarding.html?state=facts-skipped">Informations clés passées — loyer demandé</a> <code>facts-skipped</code></li>
+          <li><a href="onboarding.html?state=facts-skipped">Informations clés passées — eau demandée</a> <code>facts-skipped</code></li>
+          <li><a href="onboarding.html?state=facts-furniture">Informations clés — meublé ?</a> <code>facts-furniture</code></li>
+          <li><a href="onboarding.html?state=amenities-water">Équipements — eau, rien de coché</a> <code>amenities-water</code></li>
+          <li><a href="onboarding.html?state=amenities-water-ticked">Équipements — eau, deux choix cochés</a> <code>amenities-water-ticked</code></li>
+          <li><a href="onboarding.html?state=amenities-water-unticked">Équipements — eau, un choix décoché</a> <code>amenities-water-unticked</code></li>
+          <li><a href="onboarding.html?state=amenities-water-typed">Équipements — eau, réponse tapée</a> <code>amenities-water-typed</code></li>
+          <li><a href="onboarding.html?state=amenities-electricity">Équipements — électricité, rien de coché</a> <code>amenities-electricity</code></li>
+          <li><a href="onboarding.html?state=amenities-electricity-ticked">Équipements — électricité, deux choix cochés</a> <code>amenities-electricity-ticked</code></li>
+          <li><a href="onboarding.html?state=amenities-access">Équipements — accès</a> <code>amenities-access</code></li>
+          <li><a href="onboarding.html?state=amenities-skipped">Équipements passés — loyer demandé</a> <code>amenities-skipped</code></li>
+          <li><a href="onboarding.html?state=amenities-water-commercial">Équipements — Bureau, sans « Meublé ? »</a> <code>amenities-water-commercial</code></li>
+          <li><a href="onboarding.html?state=sale-building-no-amenities">Vente — Immeuble entier, sans équipements</a> <code>sale-building-no-amenities</code></li>
           <li><a href="onboarding.html?state=rent">Loyer</a> <code>rent</code></li>
           <li><a href="onboarding.html?state=rent-invalid">Loyer — réponse invalide</a> <code>rent-invalid</code></li>
           <li><a href="onboarding.html?state=rent-no-currency">Loyer — montant sans devise accepté</a> <code>rent-no-currency</code></li>
@@ -155,11 +167,17 @@
           <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
           <li><a href="onboarding.html?state=recap-five-plus">Récapitulatif — Pièces 5 et +</a> <code>recap-five-plus</code></li>
           <li><a href="onboarding.html?state=recap-whatsapp-no-prefix">Récapitulatif — numéro WhatsApp sans indicatif</a> <code>recap-whatsapp-no-prefix</code></li>
+          <li><a href="onboarding.html?state=recap-amenities-none">Récapitulatif — équipements non renseignés</a> <code>recap-amenities-none</code></li>
           <li><a href="onboarding.html?state=recap-modify">Modifier une réponse</a> <code>recap-modify</code></li>
           <li><a href="onboarding.html?state=recap-edit-facts-rooms">Modifier — pièces</a> <code>recap-edit-facts-rooms</code></li>
           <li><a href="onboarding.html?state=recap-edit-facts-bathrooms">Modifier — salles de bain</a> <code>recap-edit-facts-bathrooms</code></li>
           <li><a href="onboarding.html?state=recap-edit-facts-area">Modifier — surface</a> <code>recap-edit-facts-area</code></li>
+          <li><a href="onboarding.html?state=recap-edit-facts-furniture">Modifier — meublé ?</a> <code>recap-edit-facts-furniture</code></li>
           <li><a href="onboarding.html?state=recap-edited-facts">Informations clés modifiées — récapitulatif mis à jour</a> <code>recap-edited-facts</code></li>
+          <li><a href="onboarding.html?state=recap-edit-amenities-water">Modifier — équipements : eau</a> <code>recap-edit-amenities-water</code></li>
+          <li><a href="onboarding.html?state=recap-edit-amenities-electricity">Modifier — équipements : électricité</a> <code>recap-edit-amenities-electricity</code></li>
+          <li><a href="onboarding.html?state=recap-edit-amenities-access">Modifier — équipements : accès</a> <code>recap-edit-amenities-access</code></li>
+          <li><a href="onboarding.html?state=recap-edited-amenities">Équipements modifiés — récapitulatif mis à jour</a> <code>recap-edited-amenities</code></li>
           <li><a href="onboarding.html?state=recap-edit-owner-firstname">Modifier — propriétaire : prénom</a> <code>recap-edit-owner-firstname</code></li>
           <li><a href="onboarding.html?state=recap-edit-owner-lastname">Modifier — propriétaire : nom</a> <code>recap-edit-owner-lastname</code></li>
           <li><a href="onboarding.html?state=recap-edit-owner-email">Modifier — propriétaire : e-mail</a> <code>recap-edit-owner-email</code></li>

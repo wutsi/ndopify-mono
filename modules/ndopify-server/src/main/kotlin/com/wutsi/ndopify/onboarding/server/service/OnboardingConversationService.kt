@@ -192,7 +192,10 @@ class OnboardingConversationService(
                 touch(current)
                 OnboardingCopy.editPickerPrompt(current.listingType)
             }
-            OnboardingStep.UNKNOWN -> {
+            OnboardingStep.FURNITURE, OnboardingStep.AMENITIES_WATER,
+            OnboardingStep.AMENITIES_ELECTRICITY, OnboardingStep.AMENITIES_ACCESS,
+            OnboardingStep.UNKNOWN,
+            -> {
                 touch(current)
                 null
             }
@@ -1168,7 +1171,10 @@ class OnboardingConversationService(
         OnboardingStep.PHOTOS -> photosPromptReply(draft)
         OnboardingStep.RECAP -> recapReply(draft, formatter)
         OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(draft.listingType)
-        OnboardingStep.UNKNOWN -> null
+        OnboardingStep.FURNITURE, OnboardingStep.AMENITIES_WATER,
+        OnboardingStep.AMENITIES_ELECTRICITY, OnboardingStep.AMENITIES_ACCESS,
+        OnboardingStep.UNKNOWN,
+        -> null
     }
 
     private fun recapReply(draft: OnboardingDraftEntity, formatter: TenantFormatter): ChatReply {
