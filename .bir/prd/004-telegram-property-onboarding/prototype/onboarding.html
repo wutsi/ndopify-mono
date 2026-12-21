@@ -274,6 +274,44 @@
   </div>
 </div>
 </section>
+<section class="state" data-screen-state="resumed-amenities" aria-labelledby="resumed-amenities-title" data-state-label="Brouillon repris — eau, choix conservés" data-title="Brouillon repris — eau, choix conservés — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="resumed-amenities-title"><span>Brouillon repris — eau, choix conservés</span> <code>resumed-amenities</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Brouillon en cours</p>
+<p>Vous avez un brouillon en cours :</p><p>Location · Appartement · Yaoundé — Bastos (étape 4 sur 8).</p><p><strong>Reprendre ou recommencer ? Recommencer efface ce brouillon.</strong></p><p>Réponse : Reprendre</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p>Reprenons : Location · Appartement · Yaoundé — Bastos.</p><p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<span class="btn btn--secondary">✓ Forage</span>
+<a class="btn btn--primary" href="?state=amenities-electricity">Valider</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
 <section class="state" data-screen-state="draft-discarded" aria-labelledby="draft-discarded-title" data-state-label="Brouillon supprimé — nouveau départ" data-title="Brouillon supprimé — nouveau départ — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
   <h2 class="state__caption" id="draft-discarded-title"><span>Brouillon supprimé — nouveau départ</span> <code>draft-discarded</code></h2>
   <div class="phone">
@@ -1026,8 +1064,8 @@
   </div>
 </div>
 </section>
-<section class="state" data-screen-state="facts-skipped" aria-labelledby="facts-skipped-title" data-state-label="Informations clés passées" data-title="Informations clés passées — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
-  <h2 class="state__caption" id="facts-skipped-title"><span>Informations clés passées</span> <code>facts-skipped</code></h2>
+<section class="state" data-screen-state="facts-skipped" aria-labelledby="facts-skipped-title" data-state-label="Informations clés passées — eau demandée" data-title="Informations clés passées — eau demandée — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="facts-skipped-title"><span>Informations clés passées — eau demandée</span> <code>facts-skipped</code></h2>
   <div class="phone">
   <header class="phone__bar">
     <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -1045,8 +1083,452 @@
 <p><strong>Quelle est la surface ? (en m²)</strong></p><p>Réponse : Passer</p></div>
 </li>
 <li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p><p>Réponse : Passer</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<span class="btn btn--secondary">Forage</span>
+<a class="btn btn--outline" href="?state=amenities-skipped">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="facts-furniture" aria-labelledby="facts-furniture-title" data-state-label="Informations clés — meublé ?" data-title="Informations clés — meublé ? — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="facts-furniture-title"><span>Informations clés — meublé ?</span> <code>facts-furniture</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Combien de salles de bain ?</strong></p><p>Réponse : 2</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Quelle est la surface ? (en m²)</strong></p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>120</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Meublé</span>
+<a class="btn btn--secondary" href="?state=amenities-water">Non meublé</a>
+<span class="btn btn--outline">Passer</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-water" aria-labelledby="amenities-water-title" data-state-label="Équipements — eau, rien de coché" data-title="Équipements — eau, rien de coché — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-water-title"><span>Équipements — eau, rien de coché</span> <code>amenities-water</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p><p>Réponse : Non meublé</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=amenities-water-ticked">Compteur d'eau</a>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<span class="btn btn--secondary">Forage</span>
+<a class="btn btn--outline" href="?state=amenities-skipped">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-water-ticked" aria-labelledby="amenities-water-ticked-title" data-state-label="Équipements — eau, deux choix cochés" data-title="Équipements — eau, deux choix cochés — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-water-ticked-title"><span>Équipements — eau, deux choix cochés</span> <code>amenities-water-ticked</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p><p>Réponse : Non meublé</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<a class="btn btn--secondary" href="?state=amenities-water-unticked">✓ Forage</a>
+<a class="btn btn--primary" href="?state=amenities-electricity">Valider</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-water-unticked" aria-labelledby="amenities-water-unticked-title" data-state-label="Équipements — eau, un choix décoché" data-title="Équipements — eau, un choix décoché — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-water-unticked-title"><span>Équipements — eau, un choix décoché</span> <code>amenities-water-unticked</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p><p>Réponse : Non meublé</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<a class="btn btn--secondary" href="?state=amenities-water-ticked">Forage</a>
+<span class="btn btn--primary">Valider</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-water-typed" aria-labelledby="amenities-water-typed-title" data-state-label="Équipements — eau, réponse tapée" data-title="Équipements — eau, réponse tapée — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-water-typed-title"><span>Équipements — eau, réponse tapée</span> <code>amenities-water-typed</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>Forage et citerne</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p>Choisissez une ou plusieurs réponses avec les boutons.</p><p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<span class="btn btn--secondary">Forage</span>
+<span class="btn btn--primary">Valider</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-electricity" aria-labelledby="amenities-electricity-title" data-state-label="Équipements — électricité, rien de coché" data-title="Équipements — électricité, rien de coché — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-electricity-title"><span>Équipements — électricité, rien de coché</span> <code>amenities-electricity</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur d'eau, Forage</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=amenities-electricity-ticked">Compteur électrique</a>
+<span class="btn btn--secondary">Compteur électrique individuel</span>
+<span class="btn btn--secondary">Groupe électrogène</span>
+<span class="btn btn--secondary">Panneaux solaires</span>
+<span class="btn btn--outline">Passer</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-electricity-ticked" aria-labelledby="amenities-electricity-ticked-title" data-state-label="Équipements — électricité, deux choix cochés" data-title="Équipements — électricité, deux choix cochés — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-electricity-ticked-title"><span>Équipements — électricité, deux choix cochés</span> <code>amenities-electricity-ticked</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur d'eau, Forage</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur électrique</span>
+<span class="btn btn--secondary">Compteur électrique individuel</span>
+<span class="btn btn--secondary">✓ Groupe électrogène</span>
+<span class="btn btn--secondary">Panneaux solaires</span>
+<a class="btn btn--primary" href="?state=amenities-access">Valider</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-access" aria-labelledby="amenities-access-title" data-state-label="Équipements — accès" data-title="Équipements — accès — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-access-title"><span>Équipements — accès</span> <code>amenities-access</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur électrique, Groupe électrogène</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Comment accède-t-on au bien&nbsp;?</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=rent">Route bitumée</a>
+<span class="btn btn--secondary">Piste accessible en voiture</span>
+<span class="btn btn--secondary">Piste accessible à pied seulement</span>
+<span class="btn btn--outline">Passer</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-skipped" aria-labelledby="amenities-skipped-title" data-state-label="Équipements passés — loyer demandé" data-title="Équipements passés — loyer demandé — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-skipped-title"><span>Équipements passés — loyer demandé</span> <code>amenities-skipped</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Passer</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Passer</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Comment accède-t-on au bien&nbsp;?</strong></p><p>Réponse : Passer</p></div>
+</li>
+<li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
 <p><strong>Quel est le loyer mensuel ? Ex. : 150K FCFA</strong></p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="amenities-water-commercial" aria-labelledby="amenities-water-commercial-title" data-state-label="Équipements — Bureau, sans « Meublé ? »" data-title="Équipements — Bureau, sans « Meublé ? » — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="amenities-water-commercial-title"><span>Équipements — Bureau, sans « Meublé ? »</span> <code>amenities-water-commercial</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 2 sur 8 · Type de bien</p>
+<p><strong>Autres types de bien :</strong></p><p>Réponse : Bureau</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Quelle est la surface ? (en m²)</strong></p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>80</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<span class="btn btn--secondary">Forage</span>
+<span class="btn btn--outline">Passer</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="sale-building-no-amenities" aria-labelledby="sale-building-no-amenities-title" data-state-label="Vente — Immeuble entier, sans équipements" data-title="Vente — Immeuble entier, sans équipements — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="sale-building-no-amenities-title"><span>Vente — Immeuble entier, sans équipements</span> <code>sale-building-no-amenities</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 2 sur 8 · Type de bien</p>
+<p><strong>Autres types de bien :</strong></p><p>Réponse : Immeuble entier</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Quelle est la surface ? (en m²)</strong></p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>450</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Prix de vente</p>
+<p><strong>Quel est le prix de vente ? Ex. : 45M FCFA</strong></p></div>
 </li>
   </ol>
 
@@ -1073,19 +1555,16 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--bot">
-<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
-<p><strong>Combien de pièces ?</strong></p><p>Réponse : 3</p></div>
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur d'eau, Forage</p></div>
 </li>
 <li class="msg msg--bot">
-<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
-<p><strong>Combien de salles de bain ?</strong></p><p>Réponse : 2</p></div>
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur électrique, Groupe électrogène</p></div>
 </li>
 <li class="msg msg--bot">
-<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
-<p><strong>Quelle est la surface ? (en m²)</strong></p></div>
-</li>
-<li class="msg msg--me">
-<div class="msg__bubble"><p>120</p></div>
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Comment accède-t-on au bien&nbsp;?</strong></p><p>Réponse : Route bitumée</p></div>
 </li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Étape 5 sur 8 · Loyer</p>
@@ -2314,6 +2793,10 @@
 <p><span class="msg__key">Pièces :</span> 3</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Loyer :</span> 150K FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -2368,6 +2851,10 @@
 <p><span class="msg__key">Pièces :</span> 5 et +</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Loyer :</span> 150K FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -2436,6 +2923,10 @@
 <p><span class="msg__key">Pièces :</span> 3</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 120&nbsp;m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Loyer :</span> 150K&nbsp;FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -2448,6 +2939,62 @@
 <p><span class="msg__key">Numéro WhatsApp :</span> +237&nbsp;6&nbsp;90&nbsp;00&nbsp;00&nbsp;42</p>
 <p class="msg__label">Photos</p>
 <p><span class="msg__key">Photos :</span> Aucune</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>En appuyant sur Confirmer, vous attestez :</p><p>Je confirme avoir l'accord de mon client pour enregistrer ce mandat.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=handoff">Confirmer</a>
+<a class="btn btn--secondary" href="?state=recap-modify">Modifier</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-amenities-none" aria-labelledby="recap-amenities-none-title" data-state-label="Récapitulatif — équipements non renseignés" data-title="Récapitulatif — équipements non renseignés — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-amenities-none-title"><span>Récapitulatif — équipements non renseignés</span> <code>recap-amenities-none</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p class="msg__label">Bien</p>
+<p><span class="msg__key">Transaction :</span> Location</p>
+<p><span class="msg__key">Type de bien :</span> Appartement</p>
+<p><span class="msg__key">Ville :</span> Yaoundé</p>
+<p><span class="msg__key">Quartier :</span> Bastos</p>
+<p><span class="msg__key">Pièces :</span> 3</p>
+<p><span class="msg__key">Salles de bain :</span> 2</p>
+<p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Équipements :</span> Non renseignés</p>
+<p><span class="msg__key">Loyer :</span> 150K FCFA / mois</p>
+<p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
+<p><span class="msg__key">Avance :</span> 1 mois</p>
+<p><span class="msg__key">Durée du bail :</span> 12 mois</p>
+<p><span class="msg__key">Disponible à partir du :</span> 15 janv. 2027</p>
+<p class="msg__label">Propriétaire</p>
+<p><span class="msg__key">Prénom :</span> Étienne</p>
+<p><span class="msg__key">Nom :</span> Nkoulou</p>
+<p><span class="msg__key">E-mail :</span> etienne.nkoulou@exemple.test</p>
+<p><span class="msg__key">Numéro WhatsApp :</span> +237 6 90 00 00 42</p>
+<p class="msg__label">Photos</p>
+<p><span class="msg__key">Photos :</span> 2 photos</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p>En appuyant sur Confirmer, vous attestez :</p><p>Je confirme avoir l'accord de mon client pour enregistrer ce mandat.</p></div>
@@ -2489,10 +3036,11 @@
 <div class="keys keys--grid" role="group" aria-label="Réponses possibles">
 <div class="keys__row"><a class="btn btn--secondary" href="?state=recap-change-transaction">Transaction</a><span class="btn btn--secondary">Type de bien</span></div>
 <div class="keys__row"><span class="btn btn--secondary">Ville</span><a class="btn btn--secondary" href="?state=neighbourhood">Quartier</a></div>
-<div class="keys__row"><a class="btn btn--secondary" href="?state=recap-edit-facts-rooms">Informations clés</a><a class="btn btn--secondary" href="?state=recap-edited">Loyer</a></div>
-<div class="keys__row"><span class="btn btn--secondary">Dépôt de garantie</span><span class="btn btn--secondary">Avance</span></div>
-<div class="keys__row"><span class="btn btn--secondary">Durée du bail</span><span class="btn btn--secondary">Disponible à partir du</span></div>
-<div class="keys__row"><a class="btn btn--secondary" href="?state=recap-edit-owner-firstname">Propriétaire</a><span class="btn btn--secondary">Photos</span></div>
+<div class="keys__row"><a class="btn btn--secondary" href="?state=recap-edit-facts-rooms">Informations clés</a><a class="btn btn--secondary" href="?state=recap-edit-amenities-water">Équipements</a></div>
+<div class="keys__row"><a class="btn btn--secondary" href="?state=recap-edited">Loyer</a><span class="btn btn--secondary">Dépôt de garantie</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Avance</span><span class="btn btn--secondary">Durée du bail</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Disponible à partir du</span><a class="btn btn--secondary" href="?state=recap-edit-owner-firstname">Propriétaire</a></div>
+<div class="keys__row"><span class="btn btn--secondary">Photos</span></div>
 <div class="keys__row"><a class="btn btn--outline keys__wide" href="?state=recap">Retour au récapitulatif</a></div>
 </div>
 </li>
@@ -2543,6 +3091,10 @@
 <p><span class="msg__key">Pièces :</span> 3</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Loyer :</span> 165K FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -2695,8 +3247,8 @@
   </div>
 </div>
 </section>
-<section class="state" data-screen-state="recap-edited-facts" aria-labelledby="recap-edited-facts-title" data-state-label="Informations clés modifiées — récapitulatif mis à jour" data-title="Informations clés modifiées — récapitulatif mis à jour — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
-  <h2 class="state__caption" id="recap-edited-facts-title"><span>Informations clés modifiées — récapitulatif mis à jour</span> <code>recap-edited-facts</code></h2>
+<section class="state" data-screen-state="recap-edit-facts-furniture" aria-labelledby="recap-edit-facts-furniture-title" data-state-label="Modifier — meublé ?" data-title="Modifier — meublé ? — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edit-facts-furniture-title"><span>Modifier — meublé ?</span> <code>recap-edit-facts-furniture</code></h2>
   <div class="phone">
   <header class="phone__bar">
     <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -2716,6 +3268,42 @@
 <li class="msg msg--me">
 <div class="msg__bubble"><p>130</p></div>
 </li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Meublé</span>
+<span class="btn btn--secondary">Non meublé</span>
+<a class="btn btn--outline" href="?state=recap-edited-facts">Passer</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-edited-facts" aria-labelledby="recap-edited-facts-title" data-state-label="Informations clés modifiées — récapitulatif mis à jour" data-title="Informations clés modifiées — récapitulatif mis à jour — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edited-facts-title"><span>Informations clés modifiées — récapitulatif mis à jour</span> <code>recap-edited-facts</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Meublé&nbsp;?</strong></p><p>Réponse : Passer</p></div>
+</li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p>Informations clés mises à jour.</p></div>
 </li>
@@ -2729,6 +3317,10 @@
 <p><span class="msg__key">Pièces :</span> 3</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 130 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Loyer :</span> 150K FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -2739,6 +3331,192 @@
 <p><span class="msg__key">Nom :</span> Nkoulou</p>
 <p><span class="msg__key">E-mail :</span> etienne.nkoulou@exemple.test</p>
 <p><span class="msg__key">Numéro WhatsApp :</span> +237 6 90 00 00 42</p>
+<p class="msg__label">Photos</p>
+<p><span class="msg__key">Photos :</span> 2 photos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>En appuyant sur Confirmer, vous attestez :</p><p>Je confirme avoir l'accord de mon client pour enregistrer ce mandat.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="?state=handoff">Confirmer</a>
+<a class="btn btn--secondary" href="?state=recap-modify">Modifier</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-edit-amenities-water" aria-labelledby="recap-edit-amenities-water-title" data-state-label="Modifier — équipements : eau" data-title="Modifier — équipements : eau — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edit-amenities-water-title"><span>Modifier — équipements : eau</span> <code>recap-edit-amenities-water</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p><strong>Que voulez-vous modifier ?</strong></p><p>Réponse : Équipements</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur d'eau</span>
+<span class="btn btn--secondary">Compteur d'eau individuel</span>
+<span class="btn btn--secondary">Citerne</span>
+<span class="btn btn--secondary">✓ Forage</span>
+<a class="btn btn--primary" href="?state=recap-edit-amenities-electricity">Valider</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-edit-amenities-electricity" aria-labelledby="recap-edit-amenities-electricity-title" data-state-label="Modifier — équipements : électricité" data-title="Modifier — équipements : électricité — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edit-amenities-electricity-title"><span>Modifier — équipements : électricité</span> <code>recap-edit-amenities-electricity</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p><strong>Que voulez-vous modifier ?</strong></p><p>Réponse : Équipements</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur d'eau, Forage</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">✓ Compteur électrique</span>
+<span class="btn btn--secondary">Compteur électrique individuel</span>
+<span class="btn btn--secondary">✓ Groupe électrogène</span>
+<span class="btn btn--secondary">Panneaux solaires</span>
+<a class="btn btn--primary" href="?state=recap-edit-amenities-access">Valider</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-edit-amenities-access" aria-labelledby="recap-edit-amenities-access-title" data-state-label="Modifier — équipements : accès" data-title="Modifier — équipements : accès — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edit-amenities-access-title"><span>Modifier — équipements : accès</span> <code>recap-edit-amenities-access</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'eau&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur d'eau, Forage</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Quel accès à l'électricité&nbsp;? (plusieurs choix possibles)</strong></p><p>Réponse : Compteur électrique, Groupe électrogène</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Comment accède-t-on au bien&nbsp;?</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">Route bitumée</span>
+<a class="btn btn--secondary" href="?state=recap-edited-amenities">Piste accessible en voiture</a>
+<span class="btn btn--secondary">Piste accessible à pied seulement</span>
+<span class="btn btn--outline">Passer</span>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="recap-edited-amenities" aria-labelledby="recap-edited-amenities-title" data-state-label="Équipements modifiés — récapitulatif mis à jour" data-title="Équipements modifiés — récapitulatif mis à jour — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="recap-edited-amenities-title"><span>Équipements modifiés — récapitulatif mis à jour</span> <code>recap-edited-amenities</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Équipements (optionnel)</p>
+<p><strong>Comment accède-t-on au bien&nbsp;?</strong></p><p>Réponse : Piste accessible en voiture</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Équipements mis à jour.</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Récapitulatif</p>
+<p class="msg__label">Bien</p>
+<p><span class="msg__key">Transaction :</span> Location</p>
+<p><span class="msg__key">Type de bien :</span> Appartement</p>
+<p><span class="msg__key">Ville :</span> Yaoundé</p>
+<p><span class="msg__key">Quartier :</span> Bastos</p>
+<p><span class="msg__key">Pièces :</span> 3</p>
+<p><span class="msg__key">Salles de bain :</span> 2</p>
+<p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Piste accessible en voiture</p>
+<p><span class="msg__key">Loyer :</span> 150K FCFA / mois</p>
+<p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
+<p><span class="msg__key">Avance :</span> 1 mois</p>
+<p><span class="msg__key">Durée du bail :</span> 12 mois</p>
+<p><span class="msg__key">Disponible à partir du :</span> 15 janv. 2027</p>
+<p class="msg__label">Propriétaire</p>
+<p><span class="msg__key">Prénom :</span> Étienne</p>
+<p><span class="msg__key">Nom :</span> Nkoulou</p>
+<p><span class="msg__key">E-mail :</span> etienne.nkoulou@exemple.test</p>
+<p><span class="msg__key">Numéro WhatsApp :</span> +237 6 90 00 00 42</p>
 <p class="msg__label">Photos</p>
 <p><span class="msg__key">Photos :</span> 2 photos</p></div>
 </li>
@@ -2935,6 +3713,10 @@
 <p><span class="msg__key">Pièces :</span> 3</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 120&nbsp;m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Loyer :</span> 150K&nbsp;FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -2988,6 +3770,7 @@
 <p><span class="msg__key">Ville :</span> Douala</p>
 <p><span class="msg__key">Quartier :</span> Bonapriso</p>
 <p><span class="msg__key">Informations clés :</span> Non renseignées</p>
+<p><span class="msg__key">Équipements :</span> Non renseignés</p>
 <p><span class="msg__key">Prix de vente :</span> 45M FCFA</p>
 <p class="msg__label">Propriétaire</p>
 <p><span class="msg__key">Prénom :</span> Mireille</p>
@@ -3037,8 +3820,9 @@
 <div class="keys keys--grid" role="group" aria-label="Réponses possibles">
 <div class="keys__row"><a class="btn btn--secondary" href="?state=recap-change-transaction">Transaction</a><span class="btn btn--secondary">Type de bien</span></div>
 <div class="keys__row"><span class="btn btn--secondary">Ville</span><a class="btn btn--secondary" href="?state=neighbourhood-other-city">Quartier</a></div>
-<div class="keys__row"><span class="btn btn--secondary">Informations clés</span><a class="btn btn--secondary" href="?state=recap-edit-sale-price">Prix de vente</a></div>
-<div class="keys__row"><span class="btn btn--secondary">Propriétaire</span><span class="btn btn--secondary">Photos</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Informations clés</span><span class="btn btn--secondary">Équipements</span></div>
+<div class="keys__row"><a class="btn btn--secondary" href="?state=recap-edit-sale-price">Prix de vente</a><span class="btn btn--secondary">Propriétaire</span></div>
+<div class="keys__row"><span class="btn btn--secondary">Photos</span></div>
 <div class="keys__row"><a class="btn btn--outline keys__wide" href="?state=recap-sale">Retour au récapitulatif</a></div>
 </div>
 </li>
@@ -3114,6 +3898,7 @@
 <p><span class="msg__key">Ville :</span> Douala</p>
 <p><span class="msg__key">Quartier :</span> Bonapriso</p>
 <p><span class="msg__key">Informations clés :</span> Non renseignées</p>
+<p><span class="msg__key">Équipements :</span> Non renseignés</p>
 <p><span class="msg__key">Prix de vente :</span> 50M FCFA</p>
 <p class="msg__label">Propriétaire</p>
 <p><span class="msg__key">Prénom :</span> Mireille</p>
@@ -3232,6 +4017,7 @@
 <p><span class="msg__key">Ville :</span> Douala</p>
 <p><span class="msg__key">Quartier :</span> Bonapriso</p>
 <p><span class="msg__key">Informations clés :</span> Non renseignées</p>
+<p><span class="msg__key">Équipements :</span> Non renseignés</p>
 <p><span class="msg__key">Loyer :</span> 175K FCFA / mois</p>
 <p><span class="msg__key">Dépôt de garantie :</span> 2 mois</p>
 <p><span class="msg__key">Avance :</span> 1 mois</p>
@@ -3321,6 +4107,10 @@
 <p><span class="msg__key">Pièces :</span> 3</p>
 <p><span class="msg__key">Salles de bain :</span> 2</p>
 <p><span class="msg__key">Surface :</span> 120 m²</p>
+<p><span class="msg__key">Meublé :</span> Non meublé</p>
+<p><span class="msg__key">Eau :</span> Compteur d'eau, Forage</p>
+<p><span class="msg__key">Électricité :</span> Compteur électrique, Groupe électrogène</p>
+<p><span class="msg__key">Accès :</span> Route bitumée</p>
 <p><span class="msg__key">Prix de vente :</span> 45M FCFA</p>
 <p class="msg__label">Propriétaire</p>
 <p><span class="msg__key">Prénom :</span> Étienne</p>
@@ -3568,6 +4358,7 @@
 <li><a href="?state=group">Groupe — continuer en privé</a></li>
 <li><a href="?state=draft-exists">Brouillon existant — reprendre ou recommencer</a></li>
 <li><a href="?state=resumed">Brouillon repris — étape 4</a></li>
+<li><a href="?state=resumed-amenities">Brouillon repris — eau, choix conservés</a></li>
 <li><a href="?state=draft-discarded">Brouillon supprimé — nouveau départ</a></li>
 <li><a href="?state=expired">Brouillon expiré</a></li>
   </ul>
@@ -3598,7 +4389,18 @@
 <li><a href="?state=facts-area-bathrooms-skipped">Surface — salles de bain passées</a></li>
 <li><a href="?state=facts-area-skipped">Surface — pièces et salles de bain passées</a></li>
 <li><a href="?state=facts-area-invalid">Surface — réponse invalide</a></li>
-<li><a href="?state=facts-skipped">Informations clés passées — loyer demandé</a></li>
+<li><a href="?state=facts-skipped">Informations clés passées — eau demandée</a></li>
+<li><a href="?state=facts-furniture">Informations clés — meublé ?</a></li>
+<li><a href="?state=amenities-water">Équipements — eau, rien de coché</a></li>
+<li><a href="?state=amenities-water-ticked">Équipements — eau, deux choix cochés</a></li>
+<li><a href="?state=amenities-water-unticked">Équipements — eau, un choix décoché</a></li>
+<li><a href="?state=amenities-water-typed">Équipements — eau, réponse tapée</a></li>
+<li><a href="?state=amenities-electricity">Équipements — électricité, rien de coché</a></li>
+<li><a href="?state=amenities-electricity-ticked">Équipements — électricité, deux choix cochés</a></li>
+<li><a href="?state=amenities-access">Équipements — accès</a></li>
+<li><a href="?state=amenities-skipped">Équipements passés — loyer demandé</a></li>
+<li><a href="?state=amenities-water-commercial">Équipements — Bureau, sans « Meublé ? »</a></li>
+<li><a href="?state=sale-building-no-amenities">Vente — Immeuble entier, sans équipements</a></li>
 <li><a href="?state=rent">Loyer</a></li>
 <li><a href="?state=rent-invalid">Loyer — réponse invalide</a></li>
 <li><a href="?state=rent-no-currency">Loyer — montant sans devise accepté</a></li>
@@ -3650,11 +4452,17 @@
 <li><a href="?state=recap">Récapitulatif et attestation</a></li>
 <li><a href="?state=recap-five-plus">Récapitulatif — Pièces 5 et +</a></li>
 <li><a href="?state=recap-whatsapp-no-prefix">Récapitulatif — numéro WhatsApp sans indicatif</a></li>
+<li><a href="?state=recap-amenities-none">Récapitulatif — équipements non renseignés</a></li>
 <li><a href="?state=recap-modify">Modifier une réponse</a></li>
 <li><a href="?state=recap-edit-facts-rooms">Modifier — pièces</a></li>
 <li><a href="?state=recap-edit-facts-bathrooms">Modifier — salles de bain</a></li>
 <li><a href="?state=recap-edit-facts-area">Modifier — surface</a></li>
+<li><a href="?state=recap-edit-facts-furniture">Modifier — meublé ?</a></li>
 <li><a href="?state=recap-edited-facts">Informations clés modifiées — récapitulatif mis à jour</a></li>
+<li><a href="?state=recap-edit-amenities-water">Modifier — équipements : eau</a></li>
+<li><a href="?state=recap-edit-amenities-electricity">Modifier — équipements : électricité</a></li>
+<li><a href="?state=recap-edit-amenities-access">Modifier — équipements : accès</a></li>
+<li><a href="?state=recap-edited-amenities">Équipements modifiés — récapitulatif mis à jour</a></li>
 <li><a href="?state=recap-edit-owner-firstname">Modifier — propriétaire : prénom</a></li>
 <li><a href="?state=recap-edit-owner-lastname">Modifier — propriétaire : nom</a></li>
 <li><a href="?state=recap-edit-owner-email">Modifier — propriétaire : e-mail</a></li>
