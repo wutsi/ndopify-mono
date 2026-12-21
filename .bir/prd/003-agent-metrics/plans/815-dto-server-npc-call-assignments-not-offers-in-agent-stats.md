@@ -3,9 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Story:** #815 · **PRD:** PRD-003 (agent metrics) · **Blocked by:** #816 (shared path `AssignmentRepository.kt`)
-**Base:** f7fc99bc62774985a6c947fdbe8e3fa82d21075f
-**Builds on:** #816 ([plan](../../../plans/816-assignment-not-offer-in-server-npc-demo-comments-docs.md))
+**Story:** #815 · **PRD:** PRD-003 (agent metrics) · **Blocked by:** none
+**Base:** 7c36e7804bfecac89f76a80d1410f5fc00617a20
+**Builds on:** none
 
 **Goal:** The agent stats read model calls a mandate's assignment an **Assignment** (*Attribution*) in its wire
 contract, its code and its documentation, and on *Ma performance*'s definition line: `GET /v1/agents/{id}/stats` (and
@@ -35,8 +35,9 @@ AC1–AC4, prototype mapping, dependencies, risks, assumptions, approved French 
 existing screens unchanged — **delta: none**, no designer pass, no screen or state added. The story's approved French
 copy (`Acceptées sur attributions répondues`) is the approval record for the served definition line; the prototype
 record on `bir` and `docs/prototype/` keep the pre-change baseline and are not edited by this story. The prerequisite
-plan is #816's: it edits the dispatch KDocs in `AssignmentRepository.kt` (lines 15 and 44) and explicitly leaves
-`AgentStatsOfferCount` and `countByAgentIdAndStatusInSince`'s KDoc to this story.
+#816 has merged: the dispatch KDocs in `AssignmentRepository.kt` (lines 15 and 44) already say assignment, pinned by
+`modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/AssignmentWordingTest.kt`, and `AgentStatsOfferCount` and
+`countByAgentIdAndStatusInSince`'s KDoc remain this story's.
 
 ## File Structure
 
@@ -48,7 +49,7 @@ plan is #816's: it edits the dispatch KDocs in `AssignmentRepository.kt` (lines 
 - **Server (`ndopify-server`)**
   - `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/dao/AssignmentRepository.kt` — rename
     `AgentStatsOfferCount` to `AgentStatsAssignmentCount` and update the stats projection/query KDoc only (the
-    dispatcher KDocs at lines 15 and 44 belong to #816).
+    dispatcher KDocs at lines 15 and 44 are #816's merged wording, pinned by the server `AssignmentWordingTest`).
   - `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/stats/server/service/AgentStatsService.kt` — fill both
     field pairs, rename its private `Counts` fields and the `offers` local, update the definitions KDoc.
   - `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/stats/server/service/AgentStatsServiceTest.kt` —
@@ -84,7 +85,8 @@ plan is #816's: it edits the dispatch KDocs in `AssignmentRepository.kt` (lines 
     AC2 parsing test for a new-server payload and an old-server payload.
 - **Untouched:** `AgentStatsEndpoints.kt`, `GetAgentStatsResponse.kt`, `AgentStats`' other fields, `NdAgentClient.kt`,
   `agent.html`, `fragments/performance-states.html`, CSS/JS, every migration, the offer domain, `MandateOfferBotlet`,
-  `offered-to`, the dispatcher KDocs of `AssignmentRepository.kt` (lines 15 and 44), `docs/prototype/`, the PRD-003
+  `offered-to`, the dispatcher KDocs of `AssignmentRepository.kt` (lines 15 and 44), the server `AssignmentWordingTest`
+  that pins #816's wording, `docs/prototype/`, the PRD-003
   prototype on `bir`, PRD-003 `README.md` and the PRD index, `GLOSSARY.md`, `PRODUCT.md`, every `AGENTS.md`.
 
 ## Acceptance Criteria → Tests
@@ -101,8 +103,8 @@ plan is #816's: it edits the dispatch KDocs in `AssignmentRepository.kt` (lines 
 - **Scope (YAGNI-1, YAGNI-2, BIND-1, SOC-4):** only the files listed in *File Structure* and their tests. No other
   module, template, CSS/JS, route, error code, migration, stored field, prototype, PRD README/index, `AGENTS.md`,
   `GLOSSARY.md` or `PRODUCT.md` change. `ndopify-dto`, `ndopify-server` and `ndopify-partner-central` are the three
-  components; #816 owns the dispatch KDocs of `AssignmentRepository.kt` (lines 15 and 44) and every other
-  assignment-context "offer" outside this read model.
+  components; merged #816 already reworded the dispatch KDocs of `AssignmentRepository.kt` (lines 15 and 44) — pinned
+  by the server `AssignmentWordingTest` — and every other assignment-context "offer" outside this read model.
 - **Approved copy (DS-4, DS-5, WEB-5):** the *Ma performance* definition under *Taux d'acceptation* is exactly
   `Acceptées sur attributions répondues`; replace `Acceptées sur offres répondues` in
   `PerformanceCopy.DEFINITION_ACCEPTANCE` and in the `performance.html` static fallback. No other label, definition,
@@ -132,7 +134,7 @@ plan is #816's: it edits the dispatch KDocs in `AssignmentRepository.kt` (lines 
   Hibernate tenant-filtered and the endpoint rules unchanged; fixtures stay synthetic; *Ma performance* and the
   profile stay server-rendered and work without JavaScript; no new log or personal data.
 - **Verification:** DTO compile `mvn -Pfast -pl modules/ndopify-dto -am test-compile`; server tests
-  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='AgentStatsServiceTest,AgentStatsEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='AgentStatsServiceTest,AgentStatsEndpointTest,AssignmentWordingTest' -Dsurefire.failIfNoSpecifiedTests=false`
   (needs the local MySQL with root/no password and SMTP on localhost:1025 from `modules/ndopify-server/AGENTS.md`);
   Partner Central tests
   `mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='NdAgentClientTest,PerformanceRulesTest,PerformanceViewsTest,PerformanceTemplateTest,PerformanceControllerTest,AgentStatsSummaryViewsTest,AgentProfileTemplateTest,AgentProfileControllerTest,AgentProfileViewsTest,AgentProfileRulesTest' -Dsurefire.failIfNoSpecifiedTests=false`;
@@ -141,10 +143,10 @@ plan is #816's: it edits the dispatch KDocs in `AssignmentRepository.kt` (lines 
 
 ## Review Focus
 
-1. **#816 overlap in `AssignmentRepository.kt`.** Apply Task 3 on top of #816's wording change to lines 15 and 44;
-   edit only the stats projection name/KDoc and `countByAgentIdAndStatusInSince`'s KDoc, and never revert or rename the
-   dispatcher KDocs. Match by text when line numbers have shifted; read #816's plan before starting (relative link
-   above).
+1. **Merged #816 wording in `AssignmentRepository.kt`.** #816 is merged: lines 15 and 44 already say assignment, and
+   the server `AssignmentWordingTest` pins both strings. Apply Task 3 on top of that state; edit only the stats
+   projection name/KDoc and `countByAgentIdAndStatusInSince`'s KDoc, and never revert or rename the dispatcher KDocs
+   (or `AssignmentWordingTest` fails).
 2. **The deprecated fields drift from the new ones.** The server must fill `answeredAssignments` / `acceptedAssignments`
    and `answeredOffers` / `acceptedOffers` with the same values on every returned row (active, zero-closed, inactive);
    `AgentStatsEndpointTest.expected` and the zero-row equality must include the new fields, and the raw JSON field set
@@ -427,15 +429,15 @@ In `AgentStatsEndpointTest`:
 ```
 
 - [ ] **Step 2: Run the server tests red.** Run
-  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='AgentStatsServiceTest,AgentStatsEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='AgentStatsServiceTest,AgentStatsEndpointTest,AssignmentWordingTest' -Dsurefire.failIfNoSpecifiedTests=false`
   (needs local MySQL root/no password and SMTP on localhost:1025). Expected: compile failure on
   `AgentStatsAssignmentCount` (the projection rename is not implemented yet); once it compiles, the new counts and the
   12-field JSON set fail until `AgentStatsService` fills the assignment fields and the deprecated fields equally.
 - [ ] **Step 3: Implement the server read model.**
   - `AssignmentRepository.kt`: rename `AgentStatsOfferCount` → `AgentStatsAssignmentCount` (declaration, KDoc, the
     `countByAgentIdAndStatusInSince` return type) and update the projection KDoc and the query KDoc to say
-    "assignments". Do not touch lines 15 / 44 (`AgentAssignmentCount` and the rank KDoc: #816's, already reworded if
-    #816 is merged) or the query.
+    "assignments". Do not touch lines 15 / 44 (`AgentAssignmentCount` and the rank KDoc: #816's merged wording,
+    pinned by `AssignmentWordingTest`) or the query.
   - `AgentStatsService.kt`: rename the private `Counts` fields to `answeredAssignments` / `acceptedAssignments` and the
     `offers` local to `assignments`; in `toStats` set `answeredOffers = answeredAssignments,
     answeredAssignments = answeredAssignments, acceptedOffers = acceptedAssignments, acceptedAssignments =
