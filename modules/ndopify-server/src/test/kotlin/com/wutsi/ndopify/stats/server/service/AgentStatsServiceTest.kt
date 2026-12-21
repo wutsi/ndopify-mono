@@ -7,7 +7,7 @@ import com.wutsi.ndopify.agent.dto.AgentStatsPeriod
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
-import com.wutsi.ndopify.mandate.server.dao.AgentStatsOfferCount
+import com.wutsi.ndopify.mandate.server.dao.AgentStatsAssignmentCount
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.server.dao.AgentStatsVisitCount
@@ -25,13 +25,13 @@ class AgentStatsServiceTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-14T10:00:00Z"), ZoneOffset.UTC)
     private val service = AgentStatsService(assignmentDao, visitDao, clock)
 
-    private data class OfferCount(
+    private data class AssignmentCount(
         override val listingType: ListingType,
         override val assignmentStatus: AssignmentStatus,
         override val mandateStatus: MandateStatus,
         override val total: Long,
         override val closedDealsValue: Long = 0,
-    ) : AgentStatsOfferCount
+    ) : AgentStatsAssignmentCount
 
     private data class VisitCount(
         override val listingType: ListingType,
@@ -79,15 +79,15 @@ class AgentStatsServiceTest {
             ),
         ).thenReturn(
             listOf(
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 4),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.ASSIGNED, 2),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CANCELLED, 1),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.UNDER_OFFER, 1),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.EXPIRED, MandateStatus.ASSIGNED, 1),
-                OfferCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 5),
-                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2),
-                OfferCount(ListingType.SALE, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 4),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.ASSIGNED, 2),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CANCELLED, 1),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.UNDER_OFFER, 1),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.EXPIRED, MandateStatus.ASSIGNED, 1),
+                AssignmentCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 5),
+                AssignmentCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2),
+                AssignmentCount(ListingType.SALE, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
             ),
         )
 
@@ -97,6 +97,8 @@ class AgentStatsServiceTest {
         val rental = stats.first()
         assertEquals(10, rental.answeredOffers)
         assertEquals(8, rental.acceptedOffers)
+        assertEquals(10, rental.answeredAssignments)
+        assertEquals(8, rental.acceptedAssignments)
         assertEquals(8, rental.mandatesTakenOn)
         assertEquals(3, rental.inProgressMandates)
         assertEquals(1, rental.cancelledMandates)
@@ -108,6 +110,8 @@ class AgentStatsServiceTest {
         val sale = stats.last()
         assertEquals(3, sale.answeredOffers)
         assertEquals(2, sale.acceptedOffers)
+        assertEquals(3, sale.answeredAssignments)
+        assertEquals(2, sale.acceptedAssignments)
         assertEquals(2, sale.mandatesTakenOn)
         assertEquals(0, sale.inProgressMandates)
         assertEquals(0, sale.cancelledMandates)
@@ -153,15 +157,15 @@ class AgentStatsServiceTest {
             ),
         ).thenReturn(
             listOf(
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 1_200_000L),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 0L),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CANCELLED, 1, 9_000_000L),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.ASSIGNED, 1, 8_000_000L),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.CLOSED, 1, 7_000_000L),
-                OfferCount(ListingType.RENTAL, AssignmentStatus.EXPIRED, MandateStatus.CLOSED, 1, 6_000_000L),
-                OfferCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 5_000_000L),
-                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 55_000_000L),
-                OfferCount(ListingType.SALE, AssignmentStatus.DECLINED, MandateStatus.CLOSED, 1, 4_000_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 1_200_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 0L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CANCELLED, 1, 9_000_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.ASSIGNED, 1, 8_000_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.CLOSED, 1, 7_000_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.EXPIRED, MandateStatus.CLOSED, 1, 6_000_000L),
+                AssignmentCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 5_000_000L),
+                AssignmentCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 55_000_000L),
+                AssignmentCount(ListingType.SALE, AssignmentStatus.DECLINED, MandateStatus.CLOSED, 1, 4_000_000L),
             ),
         )
 
@@ -181,15 +185,15 @@ class AgentStatsServiceTest {
         val statuses = listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED)
         whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, cutoff)).thenReturn(
             listOf(
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 4, 18_000_000L),
-                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 125_000_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 4, 18_000_000L),
+                AssignmentCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 125_000_000L),
             ),
         )
         whenever(visitDao.countByAgentIdSince(20L, cutoff)).thenReturn(emptyList())
         whenever(assignmentDao.countByAgentIdAndStatusInSince(20L, statuses, null)).thenReturn(
             listOf(
-                OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 6, 27_000_000L),
-                OfferCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 125_000_000L),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 6, 27_000_000L),
+                AssignmentCount(ListingType.SALE, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2, 125_000_000L),
             ),
         )
         whenever(visitDao.countByAgentIdSince(20L, null)).thenReturn(emptyList())
@@ -226,7 +230,7 @@ class AgentStatsServiceTest {
                 listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
                 null,
             ),
-        ).thenReturn(listOf(OfferCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 0L)))
+        ).thenReturn(listOf(AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 1, 0L)))
 
         val legacyNull = service.get(20L, AgentStatsPeriod.ALL_TIME)
 
@@ -244,7 +248,7 @@ class AgentStatsServiceTest {
                 listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
                 null,
             ),
-        ).thenReturn(listOf(OfferCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 3)))
+        ).thenReturn(listOf(AssignmentCount(ListingType.UNKNOWN, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 3)))
         whenever(visitDao.countByAgentIdSince(20L, null))
             .thenReturn(listOf(VisitCount(ListingType.UNKNOWN, VisitStatus.COMPLETED, 4)))
 
@@ -253,11 +257,37 @@ class AgentStatsServiceTest {
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), stats.map { it.listingType })
         assertEquals(listOf(0), stats.map { it.answeredOffers }.distinct())
         assertEquals(listOf(0), stats.map { it.acceptedOffers }.distinct())
+        assertEquals(listOf(0), stats.map { it.answeredAssignments }.distinct())
+        assertEquals(listOf(0), stats.map { it.acceptedAssignments }.distinct())
         assertEquals(listOf(0), stats.map { it.mandatesTakenOn }.distinct())
         assertEquals(listOf(0), stats.map { it.inProgressMandates }.distinct())
         assertEquals(listOf(0), stats.map { it.cancelledMandates }.distinct())
         assertEquals(listOf(0), stats.map { it.closedMandates }.distinct())
         assertEquals(listOf(0), stats.map { it.assignedVisits }.distinct())
         assertEquals(listOf(0), stats.map { it.completedVisits }.distinct())
+    }
+
+    @Test
+    fun `AC4 - the assignment count projection maps answered and accepted counts`() {
+        emptyAllTime()
+        whenever(
+            assignmentDao.countByAgentIdAndStatusInSince(
+                20L,
+                listOf(AssignmentStatus.ACCEPTED, AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
+                null,
+            ),
+        ).thenReturn(
+            listOf(
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.ACCEPTED, MandateStatus.CLOSED, 2),
+                AssignmentCount(ListingType.RENTAL, AssignmentStatus.DECLINED, MandateStatus.APPROVED, 1),
+            ),
+        )
+
+        val rental = service.get(20L, AgentStatsPeriod.ALL_TIME).first()
+
+        assertEquals(3, rental.answeredAssignments)
+        assertEquals(2, rental.acceptedAssignments)
+        assertEquals(3, rental.answeredOffers)
+        assertEquals(2, rental.acceptedOffers)
     }
 }

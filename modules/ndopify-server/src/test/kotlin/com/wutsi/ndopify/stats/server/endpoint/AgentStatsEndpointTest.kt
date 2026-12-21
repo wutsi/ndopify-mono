@@ -51,7 +51,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `AC4 - the stats response keeps existing JSON fields and adds closedDealsValue additively`() {
+    fun `AC1 - the stats response keeps existing JSON fields and adds the assignment counts beside the legacy counts`() {
         val response = rest.getForEntity("/v1/agents/20/stats", String::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -61,7 +61,9 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val expectedFields = setOf(
             "listingType",
             "answeredOffers",
+            "answeredAssignments",
             "acceptedOffers",
+            "acceptedAssignments",
             "mandatesTakenOn",
             "inProgressMandates",
             "cancelledMandates",
@@ -72,7 +74,11 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         )
         for (row in root.get("performances")) {
             assertEquals(expectedFields, row.fieldNames().asSequence().toSet())
+            assertEquals(row.get("answeredOffers").asInt(), row.get("answeredAssignments").asInt())
+            assertEquals(row.get("acceptedOffers").asInt(), row.get("acceptedAssignments").asInt())
         }
+        assertEquals(6, root.get("performances").first().get("answeredAssignments").asInt())
+        assertEquals(4, root.get("performances").first().get("acceptedAssignments").asInt())
         assertEquals(300_000L, root.get("performances").first().get("closedDealsValue").asLong())
 
         val statsAll = rest.getForEntity("/v1/agents/20/stats?period=ALL_TIME", String::class.java)
@@ -85,6 +91,21 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(statsTree, aliasTree)
         assertEquals(300_000L, statsTree.get("performances").first().get("closedDealsValue").asLong())
         assertEquals(55_000_000L, statsTree.get("performances").last().get("closedDealsValue").asLong())
+    }
+
+    @Test
+    fun `AC1 - the deprecated stats alias answers the same assignment counts`() {
+        val stats = rest.getForEntity("/v1/agents/20/stats?period=ALL_TIME", GetAgentStatsResponse::class.java)
+        val alias = rest.getForEntity("/v1/agents/20/performance?period=ALL_TIME", GetAgentStatsResponse::class.java)
+
+        assertEquals(HttpStatus.OK, stats.statusCode)
+        assertEquals(HttpStatus.OK, alias.statusCode)
+        assertEquals(stats.body, alias.body)
+        val rental = alias.body!!.performances[0]
+        assertEquals(7, rental.answeredAssignments)
+        assertEquals(7, rental.answeredOffers)
+        assertEquals(5, rental.acceptedAssignments)
+        assertEquals(5, rental.acceptedOffers)
     }
 
     @Test
@@ -146,7 +167,15 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(1, response.performances[0].assignedVisits)
         assertEquals(1, response.performances[0].completedVisits)
         assertEquals(300_000L, response.performances[0].closedDealsValue)
-        assertEquals(AgentStats(listingType = ListingType.SALE, closedDealsValue = 0L), response.performances[1])
+        assertEquals(
+            AgentStats(
+                listingType = ListingType.SALE,
+                answeredAssignments = 0,
+                acceptedAssignments = 0,
+                closedDealsValue = 0L,
+            ),
+            response.performances[1],
+        )
     }
 
     @Test
@@ -266,7 +295,9 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     ) = AgentStats(
         listingType = listingType,
         answeredOffers = answered,
+        answeredAssignments = answered,
         acceptedOffers = accepted,
+        acceptedAssignments = accepted,
         mandatesTakenOn = took,
         inProgressMandates = progress,
         cancelledMandates = cancelled,
