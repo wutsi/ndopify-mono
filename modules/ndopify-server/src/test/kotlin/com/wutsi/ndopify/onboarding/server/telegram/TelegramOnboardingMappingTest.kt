@@ -5,10 +5,14 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
+import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.platform.telegram.TelegramOutgoing
 import com.wutsi.ndopify.platform.telegram.TelegramReply
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramChat
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -131,5 +135,39 @@ class TelegramOnboardingMappingTest {
         assertNull(OnboardingActions.parsePositionListing(OnboardingActions.POSITION))
         assertNull(OnboardingActions.parsePositionListing("position-listing:"))
         assertNull(OnboardingActions.parsePositionListing(null))
+    }
+
+    @Test
+    fun `AC1 - a ChatMessage emphasis maps to a bold entity on the asked line and plain messages carry none`() {
+        val text = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val start = text.length - "Location ou vente ?".length
+        val mapped = TelegramOnboardingMapping.toReply(
+            ChatReply.one(ChatMessage(text, emphasis = listOf(ChatSpan(start, text.length)))),
+        )
+        assertEquals(TelegramOutgoing(text, emptyList(), listOf(TelegramMessageEntity("bold", start, "Location ou vente ?".length))), mapped.messages.single())
+        assertEquals(TelegramOutgoing("Réponse mise à jour."), TelegramOnboardingMapping.toReply(ChatReply.one(ChatMessage("Réponse mise à jour."))).messages.single())
+    }
+
+    @Test
+    fun `AC2 - an edited answered message appends the answer line and keeps its bold entities`() {
+        val text = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val start = text.length - "Location ou vente ?".length
+        val entity = TelegramMessageEntity("bold", start, "Location ou vente ?".length)
+        val message = TelegramMessage(messageId = 50L, chat = TelegramChat(id = 123L), text = text, entities = listOf(entity))
+
+        val edited = TelegramOnboardingMapping.editedMessage(message, "Réponse : Location")
+        assertEquals("$text\nRéponse : Location", edited.text)
+        assertEquals(listOf(entity), edited.entities)
+
+        assertEquals(TelegramEditedMessage(text, listOf(entity)), TelegramOnboardingMapping.editedMessage(message, null))
+        assertEquals(TelegramEditedMessage("Réponse : Location"), TelegramOnboardingMapping.editedMessage(message.copy(text = null, entities = null), "Réponse : Location"))
+    }
+
+    @Test
+    fun `AC5 - position capture messages carry no bold entity and no answer line`() {
+        val reply = ChatReply.one(ChatMessage("Capturer la position d'un bien\n\nChoisissez le bien parmi tous vos biens en brouillon :", listOf(ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL))))
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        assertTrue(outgoing.entities.isEmpty())
+        assertNull(reply.answerLine)
     }
 }

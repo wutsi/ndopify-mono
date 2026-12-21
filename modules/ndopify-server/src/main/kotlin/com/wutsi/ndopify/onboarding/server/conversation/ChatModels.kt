@@ -11,11 +11,31 @@ data class ChatButton(val label: String, val action: String? = null, val url: St
     }
 }
 
-/** One outgoing message: its [text] and the buttons offered under it. */
-data class ChatMessage(val text: String, val buttons: List<ChatButton> = emptyList())
+/** A non-empty half-open range [start, end) of a [ChatMessage]'s text a channel renders emphasized (bold). */
+data class ChatSpan(val start: Int, val end: Int) {
+    init {
+        require(start in 0 until end) { "a span must be a non-empty range" }
+    }
+}
 
-/** The ordered messages one conversation turn sends. */
-data class ChatReply(val messages: List<ChatMessage>) {
+/**
+ * One outgoing message: its [text], the [buttons] offered under it and the [emphasis] spans within [text] a channel
+ * renders emphasized (bold). Emphasis is channel-neutral: a channel without emphasis renders [text] alone.
+ */
+data class ChatMessage(
+    val text: String,
+    val buttons: List<ChatButton> = emptyList(),
+    val emphasis: List<ChatSpan> = emptyList(),
+)
+
+/**
+ * The ordered messages one conversation turn sends, and the [answerLine] (`Réponse : …`) a channel appends to the
+ * tapped prompt when the turn accepted a button that answered a question, or null otherwise.
+ */
+data class ChatReply(
+    val messages: List<ChatMessage>,
+    val answerLine: String? = null,
+) {
     companion object {
         fun one(message: ChatMessage) = ChatReply(listOf(message))
 

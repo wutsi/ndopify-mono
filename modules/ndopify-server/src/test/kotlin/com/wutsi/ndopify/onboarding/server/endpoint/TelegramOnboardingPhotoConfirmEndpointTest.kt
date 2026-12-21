@@ -48,7 +48,7 @@ class TelegramOnboardingPhotoConfirmEndpointTest : AbstractTelegramOnboardingEnd
         val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
 
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList())
+        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList(), emptyList())
         assertEquals(1, handoff.size)
         assertEquals(CHAT_ID, handoff.single().chatId)
         assertEquals(

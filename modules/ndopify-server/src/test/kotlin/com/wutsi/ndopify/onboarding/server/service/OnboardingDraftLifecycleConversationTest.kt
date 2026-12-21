@@ -212,8 +212,14 @@ class OnboardingDraftLifecycleConversationTest {
         store(rental)
 
         assertEquals(OnboardingCopy.roomsPrompt(), service.onText(AGENT_ID, "3 pièces, 2 salles de bain, 120 m²"))
-        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.rooms("3")))
-        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)))
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), "3"),
+            service.onAction(AGENT_ID, OnboardingActions.rooms("3")),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), "2"),
+            service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)),
+        )
         val rentPrompt = service.onText(AGENT_ID, "120")!!
 
         assertEquals(OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)), rentPrompt)
@@ -373,9 +379,12 @@ class OnboardingDraftLifecycleConversationTest {
         val reply = service.onAction(AGENT_ID, OnboardingActions.RESTART)!!
 
         assertEquals(
-            ChatReply.of(
-                ChatMessage(OnboardingCopy.draftDiscarded()),
-                OnboardingCopy.transactionPrompt().messages.single(),
+            OnboardingCopy.answering(
+                ChatReply.of(
+                    ChatMessage(OnboardingCopy.draftDiscarded()),
+                    OnboardingCopy.transactionPrompt().messages.single(),
+                ),
+                OnboardingCopy.RECOMMENCER,
             ),
             reply,
         )

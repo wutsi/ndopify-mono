@@ -86,6 +86,148 @@ class OnboardingCopyTest {
         availableFrom = null,
     )
 
+    private fun assertAskingLine(message: ChatMessage) {
+        val lastLine = message.text.substringAfterLast('\n')
+        assertEquals(
+            listOf(ChatSpan(message.text.length - lastLine.length, message.text.length)),
+            message.emphasis,
+        )
+    }
+
+    @Test
+    fun `AC1 - every question prompt emphasizes only its asking line`() {
+        val availableFrom = LocalDate.of(2027, 1, 15)
+        val prompts = listOf(
+            OnboardingCopy.transactionPrompt().messages.single(),
+            OnboardingCopy.categoryPrompt().messages.single(),
+            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL).messages.single(),
+            OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single(),
+            OnboardingCopy.cityListPrompt(listOf(douala, yaounde)).messages.single(),
+            OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", listOf(bastos)).messages.single(),
+            OnboardingCopy.neighbourhoodOtherPrompt(
+                "Yaoundé",
+                81,
+                listOf(LocationEntity(id = 103L, name = "Anguissa", country = "CM", parentId = 10L)),
+            ).messages.single(),
+            OnboardingCopy.neighbourhoodCityPrompt(
+                "Douala",
+                3,
+                listOf(LocationEntity(id = 20L, name = "Akwa", country = "CM", parentId = 11L)),
+            ).messages.single(),
+            OnboardingCopy.neighbourhoodSearchPrompt(
+                "Yaoundé",
+                "ek",
+                listOf(LocationEntity(id = 103L, name = "Ekié", country = "CM", parentId = 10L)),
+            ).messages.single(),
+            OnboardingCopy.roomsPrompt().messages.single(),
+            OnboardingCopy.bathroomsPrompt().messages.single(),
+            OnboardingCopy.areaPrompt().messages.single(),
+            OnboardingCopy.salePricePrompt(formatter).messages.single(),
+            OnboardingCopy.rentPrompt(formatter).messages.single(),
+            OnboardingCopy.depositPrompt().messages.single(),
+            OnboardingCopy.advancePrompt().messages.single(),
+            OnboardingCopy.leaseTermPrompt().messages.single(),
+            OnboardingCopy.availabilityPrompt().messages.single(),
+            OnboardingCopy.availabilityDatePrompt().messages.single(),
+            OnboardingCopy.ownerFirstNamePrompt(formatter, availableFrom),
+            OnboardingCopy.ownerLastNamePrompt(),
+            OnboardingCopy.ownerEmailPrompt(),
+            OnboardingCopy.ownerWhatsappPrompt(formatter),
+            OnboardingCopy.photosPrompt().messages.single(),
+            OnboardingCopy.editPickerPrompt().messages.single(),
+            OnboardingCopy.editPickerPrompt(ListingType.SALE).messages.single(),
+            OnboardingCopy.editRentPrompt(150_000L, formatter).messages.single(),
+            OnboardingCopy.draftExistsPrompt("Location · Appartement · Yaoundé — Bastos", 4),
+        )
+        prompts.forEach { assertAskingLine(it) }
+
+        val firstName = OnboardingCopy.ownerFirstNamePrompt(formatter, availableFrom)
+        assertTrue(firstName.text.startsWith("Étape 6 sur 8 · Propriétaire\nDisponible à partir du "))
+        assertTrue(firstName.emphasis.single().start == firstName.text.length - "Prénom du propriétaire :".length)
+
+        val draft = OnboardingCopy.draftExistsPrompt("Location · Appartement · Yaoundé — Bastos", 4)
+        assertTrue(draft.text.startsWith("Brouillon en cours\n"))
+        assertTrue(draft.text.endsWith("\n\nReprendre ou recommencer ? Recommencer efface ce brouillon."))
+    }
+
+    @Test
+    fun `AC1 - acknowledgement, refusal, recap, attestation and handoff messages carry no emphasis`() {
+        val plain = listOf(
+            OnboardingCopy.unlinked().messages.single(),
+            OnboardingCopy.unverified(null).messages.single(),
+            OnboardingCopy.group("@ndopify_bot").messages.single(),
+            OnboardingCopy.categoryInvalidPrompt().messages[0],
+            OnboardingCopy.typeInvalidPrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL).messages[0],
+            OnboardingCopy.neighbourhoodInvalid("Yaoundé", listOf(bastos)).messages.single(),
+            OnboardingCopy.photosCountPrompt(1).messages.single(),
+            OnboardingCopy.photosLimitPrompt().messages.single(),
+            OnboardingCopy.photosInvalidPrompt().messages.single(),
+            OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter, photoCount = 2).messages[0],
+            OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter, photoCount = 2).messages[1],
+            OnboardingCopy.handoff(PropertyType.APARTMENT, "Bastos", 203L, "https://npc.example").messages.single(),
+            OnboardingCopy.confirmFailed().messages.single(),
+            OnboardingCopy.unavailable().messages.single(),
+            ChatMessage("Réponse mise à jour."),
+            ChatMessage("Loyer mis à jour."),
+            ChatMessage("Adresse e-mail invalide. Exemple : nom@exemple.test."),
+            ChatMessage(OnboardingCopy.expired()),
+            ChatMessage(OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos")),
+        )
+        plain.forEach { assertTrue(it.emphasis.isEmpty(), it.text) }
+    }
+
+    @Test
+    fun `AC2 - answerLine and answering carry the tapped button label without changing the messages`() {
+        assertEquals("Réponse : Location", OnboardingCopy.answerLine("Location"))
+        val prompt = OnboardingCopy.transactionPrompt()
+        val answered = OnboardingCopy.answering(prompt, "Location")
+        assertEquals("Réponse : Location", answered.answerLine)
+        assertEquals(prompt.messages, answered.messages)
+
+        assertEquals(
+            listOf("Maintenant", "1 mois", "3 mois", "Autre date"),
+            AvailabilityChoice.entries.map { OnboardingCopy.availabilityLabel(it) },
+        )
+        assertEquals(
+            listOf(
+                "Transaction",
+                "Type de bien",
+                "Ville",
+                "Quartier",
+                "Informations clés",
+                "Prix de vente",
+                "Loyer",
+                "Dépôt de garantie",
+                "Avance",
+                "Durée du bail",
+                "Disponible à partir du",
+                "Propriétaire",
+                "Photos",
+            ),
+            listOf(
+                OnboardingEdit.TRANSACTION,
+                OnboardingEdit.TYPE,
+                OnboardingEdit.CITY,
+                OnboardingEdit.NEIGHBOURHOOD,
+                OnboardingEdit.FACTS,
+                OnboardingEdit.SALE_PRICE,
+                OnboardingEdit.RENT,
+                OnboardingEdit.DEPOSIT,
+                OnboardingEdit.ADVANCE,
+                OnboardingEdit.LEASE_TERM,
+                OnboardingEdit.AVAILABILITY,
+                OnboardingEdit.OWNER,
+                OnboardingEdit.PHOTOS,
+            ).map { OnboardingCopy.editLabel(it) },
+        )
+        assertEquals("Autre ville", OnboardingCopy.OTHER_CITY_LABEL)
+        assertEquals("Autre quartier", OnboardingCopy.OTHER_NEIGHBOURHOOD_LABEL)
+        val values = OnboardingCopy.availabilityPrompt().messages.single().buttons.map { it.label }
+        assertEquals(listOf("Maintenant", "1 mois", "3 mois", "Autre date"), values)
+        val edits = OnboardingCopy.editPickerPrompt().messages.single().buttons.map { it.label }
+        assertTrue(edits.containsAll(listOf("Transaction", "Type de bien", "Propriétaire", "Loyer", "Photos")))
+    }
+
     @Test
     fun `AC1 - access and entry copy matches the approved prototype without deferred lines`() {
         val intro = OnboardingCopy.entry(48).messages[0]

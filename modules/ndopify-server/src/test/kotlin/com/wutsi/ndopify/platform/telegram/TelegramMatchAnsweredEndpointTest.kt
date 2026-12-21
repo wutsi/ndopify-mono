@@ -44,7 +44,7 @@ class TelegramMatchAnsweredEndpointTest : AuthorizationAwareEndpointIntegrationT
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals("✅ Ray Sponsible a accepté la proposition\nSmall apartment - 140K/mois", text.firstValue)
         assertEquals(
             listOf(TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/1")),
@@ -65,7 +65,7 @@ class TelegramMatchAnsweredEndpointTest : AuthorizationAwareEndpointIntegrationT
         awaitAsyncTasks()
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "❌ Ray Sponsible a refusé la proposition\nSmall apartment - 140K/mois\nMotif : Trop cher · « Trop loin du travail. »",
             text.firstValue,

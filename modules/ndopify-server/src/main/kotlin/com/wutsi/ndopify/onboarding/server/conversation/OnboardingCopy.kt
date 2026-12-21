@@ -82,6 +82,8 @@ object OnboardingCopy {
             "Continuez ; vous pourrez compléter dans Partner Central."
     const val SKIP_LABEL = "Passer"
     const val CONTINUE_LABEL = "Continuer"
+    const val OTHER_CITY_LABEL = "Autre ville"
+    const val OTHER_NEIGHBOURHOOD_LABEL = "Autre quartier"
 
     const val FIRST_NAME_LABEL = "prénom"
     const val LAST_NAME_LABEL = "nom"
@@ -181,11 +183,11 @@ object OnboardingCopy {
         else -> "$count photos"
     }
 
-    /** The optional photo prompt with its progress line and *Passer*. */
+    /** The optional photo prompt with its progress line, the bold instruction and *Passer*. */
     fun photosPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(PHOTOS_META, PHOTOS_PROMPT),
-            buttons = listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
+        question(
+            lines(PHOTOS_META, PHOTOS_PROMPT),
+            listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
         ),
     )
 
@@ -217,6 +219,47 @@ object OnboardingCopy {
     fun transactionLabel(listingType: ListingType): String = when (listingType) {
         ListingType.SALE -> "Vente"
         ListingType.RENTAL, ListingType.UNKNOWN -> "Location"
+    }
+
+    /** The answer line a channel appends to the tapped prompt, carrying the label of the button tapped. */
+    fun answerLine(label: String): String = "Réponse : $label"
+
+    /** A copy of [reply] carrying the [answerLine] of the tapped [label], leaving its messages unchanged. */
+    fun answering(reply: ChatReply, label: String): ChatReply = reply.copy(answerLine = answerLine(label))
+
+    /** The button label of an [AvailabilityChoice], so the availability button and the answer line cannot drift. */
+    fun availabilityLabel(choice: AvailabilityChoice): String = when (choice) {
+        AvailabilityChoice.NOW -> "Maintenant"
+        AvailabilityChoice.ONE_MONTH -> "1 mois"
+        AvailabilityChoice.THREE_MONTHS -> "3 mois"
+        AvailabilityChoice.OTHER -> "Autre date"
+    }
+
+    /** The button label of an [OnboardingEdit], so the edit picker button and the answer line cannot drift. */
+    fun editLabel(edit: OnboardingEdit): String = when (edit) {
+        OnboardingEdit.TRANSACTION -> "Transaction"
+        OnboardingEdit.TYPE -> "Type de bien"
+        OnboardingEdit.CITY -> "Ville"
+        OnboardingEdit.NEIGHBOURHOOD -> "Quartier"
+        OnboardingEdit.FACTS -> "Informations clés"
+        OnboardingEdit.SALE_PRICE -> "Prix de vente"
+        OnboardingEdit.RENT -> "Loyer"
+        OnboardingEdit.DEPOSIT -> "Dépôt de garantie"
+        OnboardingEdit.ADVANCE -> "Avance"
+        OnboardingEdit.LEASE_TERM -> "Durée du bail"
+        OnboardingEdit.AVAILABILITY -> "Disponible à partir du"
+        OnboardingEdit.OWNER -> "Propriétaire"
+        OnboardingEdit.PHOTOS -> "Photos"
+    }
+
+    /** Builds a question message whose last line is its asking line, emphasized as a [ChatSpan]. */
+    private fun question(text: String, buttons: List<ChatButton> = emptyList()): ChatMessage {
+        val lastLine = text.substringAfterLast('\n')
+        return ChatMessage(
+            text = text,
+            buttons = buttons,
+            emphasis = listOf(ChatSpan(text.length - lastLine.length, text.length)),
+        )
     }
 
     /** The unreadable-sale-price refusal, its example compact-formatted for the tenant (`45M FCFA`). */
@@ -275,6 +318,15 @@ object OnboardingCopy {
         return "$heading\n\nReprendre ou recommencer ? Recommencer efface ce brouillon."
     }
 
+    /** The draft-resume prompt with *Reprendre* and *Recommencer*; its asking line is the last line. */
+    fun draftExistsPrompt(summary: String, step: Int): ChatMessage = question(
+        lines(DRAFT_META, draftExists(summary, step)),
+        listOf(
+            ChatButton(REPRENDRE, action = OnboardingActions.RESUME),
+            ChatButton(RECOMMENCER, action = OnboardingActions.RESTART),
+        ),
+    )
+
     /** The resumed-prefix sentence naming the drafted [summary], or `Reprenons.` for a blank one. */
     fun resumed(summary: String): String = if (summary.isBlank()) "Reprenons." else "Reprenons : $summary."
 
@@ -302,9 +354,9 @@ object OnboardingCopy {
 
     /** The transaction question with *Location* and *Vente*. */
     fun transactionPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(TRANSACTION_META, TRANSACTION_PROMPT),
-            buttons = listOf(
+        question(
+            lines(TRANSACTION_META, TRANSACTION_PROMPT),
+            listOf(
                 ChatButton(
                     transactionLabel(ListingType.RENTAL),
                     action = OnboardingActions.transaction(ListingType.RENTAL),
@@ -361,9 +413,9 @@ object OnboardingCopy {
 
     /** The category question with *Résidentiel* and *Commercial*, the two categories of *Proposer un bien*. */
     fun categoryPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(PROPERTY_CATEGORY_META, "Le bien est-il pour y habiter ou pour une activité ?"),
-            buttons = listOf(
+        question(
+            lines(PROPERTY_CATEGORY_META, "Le bien est-il pour y habiter ou pour une activité ?"),
+            listOf(
                 ChatButton(
                     OnboardingRules.categoryLabel(PropertyCategory.RESIDENTIAL),
                     action = OnboardingActions.category(PropertyCategory.RESIDENTIAL),
@@ -385,9 +437,9 @@ object OnboardingCopy {
      * transaction, in its order and with its labels, plus *Retour* to change category.
      */
     fun typePrompt(category: PropertyCategory, listingType: ListingType): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(TYPE_META, "Quel type de bien ?"),
-            buttons = OnboardingRules.propertyTypes(category, listingType).map { type ->
+        question(
+            lines(TYPE_META, "Quel type de bien ?"),
+            OnboardingRules.propertyTypes(category, listingType).map { type ->
                 ChatButton(OnboardingRules.typeLabel(type), action = OnboardingActions.type(type))
             } + ChatButton("Retour", action = OnboardingActions.TYPE_BACK),
         ),
@@ -401,20 +453,20 @@ object OnboardingCopy {
 
     /** The registered-city question with the city itself and *Autre ville*. */
     fun cityPrompt(cityId: Long, cityName: String): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(CITY_META, "Votre ville enregistrée est $cityName. On continue à $cityName ?"),
-            buttons = listOf(
+        question(
+            lines(CITY_META, "Votre ville enregistrée est $cityName. On continue à $cityName ?"),
+            listOf(
                 ChatButton(cityName, action = OnboardingActions.city(cityId)),
-                ChatButton("Autre ville", action = OnboardingActions.CITY_OTHER),
+                ChatButton(OTHER_CITY_LABEL, action = OnboardingActions.CITY_OTHER),
             ),
         ),
     )
 
     /** The city list question offering up to the service's [OnboardingRules.LIST_LIMIT] cities as buttons. */
     fun cityListPrompt(cities: List<LocationEntity>): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(CITY_META, "Choisissez la ville. Écrivez son nom ou choisissez dans la liste :"),
-            buttons = cities.map { ChatButton(it.name, action = OnboardingActions.city(it.id)) },
+        question(
+            lines(CITY_META, "Choisissez la ville. Écrivez son nom ou choisissez dans la liste :"),
+            cities.map { ChatButton(it.name, action = OnboardingActions.city(it.id)) },
         ),
     )
 
@@ -422,10 +474,10 @@ object OnboardingCopy {
 
     /** The covered-sectors question with the agent's covered neighbourhoods and *Autre quartier*. */
     fun neighbourhoodSectorPrompt(cityName: String, covered: List<LocationEntity>): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(NEIGHBOURHOOD_META, "Votre secteur à $cityName :"),
-            buttons = covered.map { ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id)) } +
-                ChatButton("Autre quartier", action = OnboardingActions.NEIGHBOURHOOD_OTHER),
+        question(
+            lines(NEIGHBOURHOOD_META, "Votre secteur à $cityName :"),
+            covered.map { ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id)) } +
+                ChatButton(OTHER_NEIGHBOURHOOD_LABEL, action = OnboardingActions.NEIGHBOURHOOD_OTHER),
         ),
     )
 
@@ -435,13 +487,13 @@ object OnboardingCopy {
         total: Long,
         neighbourhoods: List<LocationEntity>,
     ): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(
+        question(
+            lines(
                 NEIGHBOURHOOD_META,
                 "Tous les quartiers de $cityName ($total). " +
                     "Écrivez le nom du quartier pour le rechercher, ou choisissez dans la liste :",
             ),
-            buttons = neighbourhoods.map {
+            neighbourhoods.map {
                 ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id))
             },
         ),
@@ -453,13 +505,13 @@ object OnboardingCopy {
         total: Long,
         neighbourhoods: List<LocationEntity>,
     ): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(
+        question(
+            lines(
                 NEIGHBOURHOOD_META,
                 "Choisissez le quartier à $cityName ($total quartiers). " +
                     "Écrivez son nom ou choisissez dans la liste :",
             ),
-            buttons = neighbourhoods.map {
+            neighbourhoods.map {
                 ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id))
             },
         ),
@@ -471,9 +523,9 @@ object OnboardingCopy {
         keyword: String,
         neighbourhoods: List<LocationEntity>,
     ): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(NEIGHBOURHOOD_META, "Quartiers de $cityName pour « $keyword » :"),
-            buttons = neighbourhoods.map {
+        question(
+            lines(NEIGHBOURHOOD_META, "Quartiers de $cityName pour « $keyword » :"),
+            neighbourhoods.map {
                 ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id))
             },
         ),
@@ -482,9 +534,9 @@ object OnboardingCopy {
     /** The invalid-neighbourhood refusal re-offering the covered sectors and *Autre quartier*. */
     fun neighbourhoodInvalid(cityName: String, covered: List<LocationEntity>): ChatReply = ChatReply.one(
         ChatMessage(
-            text = "Choisissez un quartier dans la liste, ou Autre quartier pour tous les quartiers de $cityName.",
+            text = "Choisissez un quartier dans la liste, ou $OTHER_NEIGHBOURHOOD_LABEL pour tous les quartiers de $cityName.",
             buttons = covered.map { ChatButton(it.name, action = OnboardingActions.neighbourhood(it.id)) } +
-                ChatButton("Autre quartier", action = OnboardingActions.NEIGHBOURHOOD_OTHER),
+                ChatButton(OTHER_NEIGHBOURHOOD_LABEL, action = OnboardingActions.NEIGHBOURHOOD_OTHER),
         ),
     )
 
@@ -492,9 +544,9 @@ object OnboardingCopy {
 
     /** The optional rooms question with the offer-property scale (*1*–*4*, *5 et +*) and *Passer*. */
     fun roomsPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(FACTS_META, "Combien de pièces ?"),
-            buttons = OnboardingRules.ROOM_CHOICES.map { value ->
+        question(
+            lines(FACTS_META, "Combien de pièces ?"),
+            OnboardingRules.ROOM_CHOICES.map { value ->
                 ChatButton(OnboardingRules.roomsLabel(value), action = OnboardingActions.rooms(value))
             } + ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP),
         ),
@@ -502,9 +554,9 @@ object OnboardingCopy {
 
     /** The optional bathrooms question with *1*–*4* and *Passer*. */
     fun bathroomsPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(FACTS_META, "Combien de salles de bain ?"),
-            buttons = OnboardingRules.BATHROOM_CHOICES.map { count ->
+        question(
+            lines(FACTS_META, "Combien de salles de bain ?"),
+            OnboardingRules.BATHROOM_CHOICES.map { count ->
                 ChatButton(count.toString(), action = OnboardingActions.bathrooms(count))
             } + ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP),
         ),
@@ -512,9 +564,9 @@ object OnboardingCopy {
 
     /** The optional area question with a single *Passer*; the agent types the value alone in m². */
     fun areaPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(FACTS_META, "Quelle est la surface ? (en m²)"),
-            buttons = listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
+        question(
+            lines(FACTS_META, "Quelle est la surface ? (en m²)"),
+            listOf(ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)),
         ),
     )
 
@@ -525,8 +577,8 @@ object OnboardingCopy {
      * question repeating the current price (`Actuel : 45M FCFA`) when [current] is set.
      */
     fun salePricePrompt(formatter: TenantFormatter, current: Long? = null): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(
+        question(
+            lines(
                 SALE_PRICE_META,
                 if (current == null) {
                     "Quel est le prix de vente ? Ex. : ${formatter.compactMoney(SALE_PRICE_EXAMPLE)}"
@@ -541,65 +593,73 @@ object OnboardingCopy {
 
     /** The monthly-rent question, its example compact-formatted in the tenant's currency (`150K FCFA`). */
     fun rentPrompt(formatter: TenantFormatter): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(RENT_META, "Quel est le loyer mensuel ? Ex. : ${formatter.compactMoney(RENT_EXAMPLE)}"),
+        question(
+            lines(RENT_META, "Quel est le loyer mensuel ? Ex. : ${formatter.compactMoney(RENT_EXAMPLE)}"),
         ),
     )
 
     fun depositPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(text = lines(DEPOSIT_META, "Combien de mois ? (0 pour aucun)")),
+        question(lines(DEPOSIT_META, "Combien de mois ? (0 pour aucun)")),
     )
 
     fun advancePrompt(): ChatReply = ChatReply.one(
-        ChatMessage(text = lines(ADVANCE_META, "Combien de mois ? (0 pour aucune)")),
+        question(lines(ADVANCE_META, "Combien de mois ? (0 pour aucune)")),
     )
 
     fun leaseTermPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(text = lines(LEASE_TERM_META, "Combien de mois ? Ex. : 12 mois")),
+        question(lines(LEASE_TERM_META, "Combien de mois ? Ex. : 12 mois")),
     )
 
     // --- Availability ---
 
     /** The availability question with *Maintenant*, *1 mois*, *3 mois* and *Autre date*. */
     fun availabilityPrompt(): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(AVAILABILITY_META, "Quand le bien est-il disponible ?"),
-            buttons = listOf(
-                ChatButton("Maintenant", action = OnboardingActions.availability(AvailabilityChoice.NOW)),
-                ChatButton("1 mois", action = OnboardingActions.availability(AvailabilityChoice.ONE_MONTH)),
-                ChatButton("3 mois", action = OnboardingActions.availability(AvailabilityChoice.THREE_MONTHS)),
-                ChatButton("Autre date", action = OnboardingActions.availability(AvailabilityChoice.OTHER)),
+        question(
+            lines(AVAILABILITY_META, "Quand le bien est-il disponible ?"),
+            listOf(
+                ChatButton(availabilityLabel(AvailabilityChoice.NOW), action = OnboardingActions.availability(AvailabilityChoice.NOW)),
+                ChatButton(
+                    availabilityLabel(AvailabilityChoice.ONE_MONTH),
+                    action = OnboardingActions.availability(AvailabilityChoice.ONE_MONTH),
+                ),
+                ChatButton(
+                    availabilityLabel(AvailabilityChoice.THREE_MONTHS),
+                    action = OnboardingActions.availability(AvailabilityChoice.THREE_MONTHS),
+                ),
+                ChatButton(availabilityLabel(AvailabilityChoice.OTHER), action = OnboardingActions.availability(AvailabilityChoice.OTHER)),
             ),
         ),
     )
 
     /** The typed-date question for *Autre date*. */
     fun availabilityDatePrompt(): ChatReply = ChatReply.one(
-        ChatMessage(text = lines(AVAILABILITY_META, "Quelle date ? Ex. : 15/01/2027")),
+        question(lines(AVAILABILITY_META, "Quelle date ? Ex. : 15/01/2027")),
     )
 
     // --- Owner ---
 
     /**
      * The owner first-name question. When [availableFrom] is set (a relative availability choice or accepted typed
-     * date), the confirmation `Disponible à partir du {date}.` is shown as its first body line.
+     * date), the confirmation `Disponible à partir du {date}.` is shown as its first body line, regular, and the
+     * question on the last line is emphasized.
      */
     fun ownerFirstNamePrompt(formatter: TenantFormatter, availableFrom: LocalDate? = null): ChatMessage {
         val body = buildList {
             if (availableFrom != null) add(availabilityConfirmation(availableFrom, formatter))
             add("Prénom du propriétaire :")
         }
-        return ChatMessage(text = lines(OWNER_META, *body.toTypedArray()))
+        return question(lines(OWNER_META, *body.toTypedArray()))
     }
 
-    fun ownerLastNamePrompt(): ChatMessage = ChatMessage(text = lines(OWNER_META, "Nom du propriétaire :"))
+    fun ownerLastNamePrompt(): ChatMessage = question(lines(OWNER_META, "Nom du propriétaire :"))
 
-    fun ownerEmailPrompt(): ChatMessage = ChatMessage(text = lines(OWNER_META, "E-mail du propriétaire :"))
+    fun ownerEmailPrompt(): ChatMessage = question(lines(OWNER_META, "E-mail du propriétaire :"))
 
     /**
      * The owner WhatsApp question, its example being the tenant country's mobile example in the national format with
      * U+2060 separators between adjacent digits when one exists
-     * (`Numéro WhatsApp du propriétaire : Ex. : 6 71 23 45 67`), or omitting the example when none exists.
+     * (`Numéro WhatsApp du propriétaire : Ex. : 6 71 23 45 67`), or omitting the example when none exists. The whole
+     * asking line, example included, is emphasized.
      */
     fun ownerWhatsappPrompt(formatter: TenantFormatter): ChatMessage {
         val example = chatPhoneExample(formatter)
@@ -608,7 +668,7 @@ object OnboardingCopy {
         } else {
             "Numéro WhatsApp du propriétaire : Ex. : $example"
         }
-        return ChatMessage(text = lines(OWNER_META, body))
+        return question(lines(OWNER_META, body))
     }
 
     // --- Recap, edits, handoff and failures ---
@@ -680,36 +740,41 @@ object OnboardingCopy {
      */
     fun editPickerPrompt(listingType: ListingType = ListingType.RENTAL): ChatReply {
         val buttons = buildList {
-            add(ChatButton("Transaction", action = OnboardingActions.edit(OnboardingEdit.TRANSACTION)))
-            add(ChatButton("Type de bien", action = OnboardingActions.edit(OnboardingEdit.TYPE)))
-            add(ChatButton("Ville", action = OnboardingActions.edit(OnboardingEdit.CITY)))
-            add(ChatButton("Quartier", action = OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD)))
-            add(ChatButton("Informations clés", action = OnboardingActions.edit(OnboardingEdit.FACTS)))
+            add(ChatButton(editLabel(OnboardingEdit.TRANSACTION), action = OnboardingActions.edit(OnboardingEdit.TRANSACTION)))
+            add(ChatButton(editLabel(OnboardingEdit.TYPE), action = OnboardingActions.edit(OnboardingEdit.TYPE)))
+            add(ChatButton(editLabel(OnboardingEdit.CITY), action = OnboardingActions.edit(OnboardingEdit.CITY)))
+            add(ChatButton(editLabel(OnboardingEdit.NEIGHBOURHOOD), action = OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD)))
+            add(ChatButton(editLabel(OnboardingEdit.FACTS), action = OnboardingActions.edit(OnboardingEdit.FACTS)))
             if (listingType == ListingType.SALE) {
-                add(ChatButton("Prix de vente", action = OnboardingActions.edit(OnboardingEdit.SALE_PRICE)))
+                add(ChatButton(editLabel(OnboardingEdit.SALE_PRICE), action = OnboardingActions.edit(OnboardingEdit.SALE_PRICE)))
             } else {
-                add(ChatButton("Loyer", action = OnboardingActions.edit(OnboardingEdit.RENT)))
-                add(ChatButton("Dépôt de garantie", action = OnboardingActions.edit(OnboardingEdit.DEPOSIT)))
-                add(ChatButton("Avance", action = OnboardingActions.edit(OnboardingEdit.ADVANCE)))
-                add(ChatButton("Durée du bail", action = OnboardingActions.edit(OnboardingEdit.LEASE_TERM)))
-                add(ChatButton("Disponible à partir du", action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY)))
+                add(ChatButton(editLabel(OnboardingEdit.RENT), action = OnboardingActions.edit(OnboardingEdit.RENT)))
+                add(ChatButton(editLabel(OnboardingEdit.DEPOSIT), action = OnboardingActions.edit(OnboardingEdit.DEPOSIT)))
+                add(ChatButton(editLabel(OnboardingEdit.ADVANCE), action = OnboardingActions.edit(OnboardingEdit.ADVANCE)))
+                add(ChatButton(editLabel(OnboardingEdit.LEASE_TERM), action = OnboardingActions.edit(OnboardingEdit.LEASE_TERM)))
+                add(
+                    ChatButton(
+                        editLabel(OnboardingEdit.AVAILABILITY),
+                        action = OnboardingActions.edit(OnboardingEdit.AVAILABILITY),
+                    ),
+                )
             }
-            add(ChatButton("Propriétaire", action = OnboardingActions.edit(OnboardingEdit.OWNER)))
-            add(ChatButton("Photos", action = OnboardingActions.edit(OnboardingEdit.PHOTOS)))
+            add(ChatButton(editLabel(OnboardingEdit.OWNER), action = OnboardingActions.edit(OnboardingEdit.OWNER)))
+            add(ChatButton(editLabel(OnboardingEdit.PHOTOS), action = OnboardingActions.edit(OnboardingEdit.PHOTOS)))
             add(ChatButton("Retour au récapitulatif", action = OnboardingActions.RECAP))
         }
         return ChatReply.one(
-            ChatMessage(
-                text = lines(RECAP_META, "Que voulez-vous modifier ?"),
-                buttons = buttons,
+            question(
+                lines(RECAP_META, "Que voulez-vous modifier ?"),
+                buttons,
             ),
         )
     }
 
     /** The rent edit question showing the current rent in compact form (`Actuel : 150K FCFA`). */
     fun editRentPrompt(currentPrice: Long, formatter: TenantFormatter): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = lines(
+        question(
+            lines(
                 RENT_META,
                 "Nouveau loyer mensuel ? Actuel : ${formatter.compactMoney(currentPrice)}",
             ),
