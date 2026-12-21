@@ -1,6 +1,6 @@
 # Sprint 2026-12-21
 
-Resume: merge slot #845 (deployer, session ses_d65470e02ffe3bVjqgUJE4lDMn); merges: PR 847; lanes idle; #836 dropped (blocked on #835's unticked AC8 QA)
+Resume: none — sprint complete (4 stories In Testing, merge queue empty, 1 dropped: #836 blocked on #835's unticked AC8 QA)
 Lanes: 0 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -15,7 +15,6 @@ Lanes: 0 of 4 — merges: 1 at a time
 
 | PR | Story | Staged at |
 |---|---|---|
-| 847 | #845 | 2026-12-21T22:25:38Z |
 
 ## Progress
 
@@ -25,4 +24,4 @@ Lanes: 0 of 4 — merges: 1 at a time
 | 835 | In Testing | 843 | merge | done — merged 5c3f91926; 8 deployment runs green attempt 1; worktree+branch removed; issue closed | AC1, AC3, AC8 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/835-server-partner-central-move-the-visit-fee-from-the-contract.md#qa; demo: https://github.com/wutsi/ndopify-mono/issues/835#issuecomment-7924664405 (run 20261221T195141Z) |
 | 836 | Ready (dropped) | - | implement | blocked — plan Task 0 precondition unmet: #835's AC8 QA item is unticked on TEST | - | unblock: tick #835's AC8 QA item on TEST, then ship 836; plan re-based on c8a20ca8f |
 | 841 | In Testing | 846 | merge | done — merged 2e6036830; deployed (attempt 1/1 green: server); worktree+branch removed; issue closed | AC1, AC2, AC4, AC5, AC6, AC7, AC8 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/prd/004-telegram-property-onboarding/plans/841-server-add-photos-to-a-draft-listing-from-the-chat.md#qa; demo: nothing to demo (manual QA starts on server) |
-| 845 | In review | 847 | merge | running | - | approved head 780fdd375 (round 1); demo: https://github.com/wutsi/ndopify-mono/issues/845#issuecomment-7928760585 (AC1 both viewports); plan https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/845-npc-the-visit-fee-does-not-auto-format-as-typed-and-all-edit.md |
+| 845 | In Testing | 847 | merge | done — merged bd5746466; deployed (attempt 1/1 green: partner-central); worktree+branch removed; issue closed | AC1 (manual) | QA: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/845-npc-the-visit-fee-does-not-auto-format-as-typed-and-all-edit.md#qa; demo: https://github.com/wutsi/ndopify-mono/issues/845#issuecomment-7928760585 (AC1 both viewports) |

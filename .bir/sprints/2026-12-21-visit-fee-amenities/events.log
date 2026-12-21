@@ -126,3 +126,6 @@
 2026-12-21T22:29:01Z event="phase.end" story="845" agent="presenter" session="ses_d654a1d5cffeEoc5GPE24wUpxY" outcome="done" gate="-" approval="-" next="none" pr="847" findings="-"
 2026-12-21T22:29:01Z event="phase.note" story="845" agent="presenter" session="ses_d654a1d5cffeEoc5GPE24wUpxY" kind="tooling" text="playwright-cli's default chrome and chromium-1259 are absent, so every session had to be opened with PLAYWRIGHT_MCP_EXECUTABLE_PATH pointing at the cached chromium-1255"
 2026-12-21T22:29:04Z event="phase.start" story="845" agent="deployer" session="ses_d65470e02ffe3bVjqgUJE4lDMn" phase="merge" pr="847"
+2026-12-21T22:32:04Z event="phase.end" story="845" agent="deployer" session="ses_d65470e02ffe3bVjqgUJE4lDMn" outcome="done" gate="-" approval="yes" next="none" pr="847" findings="-"
+2026-12-21T22:32:04Z event="story.shipped" story="845" pr="847" qa_left="AC1 (manual)"
+2026-12-21T22:32:08Z event="run.end" shipped="4" dropped="1" skipped="0" left="0"
