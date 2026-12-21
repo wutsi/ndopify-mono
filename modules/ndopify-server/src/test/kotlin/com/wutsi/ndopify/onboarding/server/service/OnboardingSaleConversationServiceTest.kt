@@ -16,11 +16,13 @@ import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
@@ -214,13 +216,16 @@ class OnboardingSaleConversationServiceTest {
     fun `AC1 - tapping Location keeps the rental path and tapping Vente enters the sale path`() {
         service.start(AGENT_ID)
         val rental = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))!!
-        assertEquals(OnboardingCopy.categoryPrompt(), rental)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Location"), rental)
         assertEquals("Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?", rental.messages.single().text)
         var draft = drafts[AGENT_ID]!!
         assertEquals(ListingType.RENTAL, draft.listingType)
         assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
         assertEquals(
-            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            OnboardingCopy.answering(
+                OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+                "Résidentiel",
+            ),
             service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
         )
         draft = drafts[AGENT_ID]!!
@@ -230,10 +235,16 @@ class OnboardingSaleConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
-        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
-        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         assertEquals(
-            OnboardingCopy.rentPrompt(formatter),
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), OnboardingCopy.SKIP_LABEL),
             service.onAction(AGENT_ID, OnboardingActions.SKIP),
         )
         draft = drafts[AGENT_ID]!!
@@ -253,12 +264,15 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(ChatMessage(OnboardingCopy.draftDiscarded()), restarted.messages[0])
         assertEquals(OnboardingCopy.transactionPrompt().messages.single(), restarted.messages[1])
         val sale = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
-        assertEquals(OnboardingCopy.categoryPrompt(), sale)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Vente"), sale)
         draft = drafts[AGENT_ID]!!
         assertEquals(ListingType.SALE, draft.listingType)
         assertEquals(OnboardingStep.PROPERTY_CATEGORY, draft.step)
         assertEquals(
-            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+            OnboardingCopy.answering(
+                OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+                "Résidentiel",
+            ),
             service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
         )
         draft = drafts[AGENT_ID]!!
@@ -267,10 +281,16 @@ class OnboardingSaleConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
-        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
-        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
         assertEquals(
-            OnboardingCopy.salePricePrompt(formatter),
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.salePricePrompt(formatter), OnboardingCopy.SKIP_LABEL),
             service.onAction(AGENT_ID, OnboardingActions.SKIP),
         )
         draft = drafts[AGENT_ID]!!
@@ -283,7 +303,7 @@ class OnboardingSaleConversationServiceTest {
     fun `AC1 - tapping Vente asks the category question before the sale type question`() {
         service.start(AGENT_ID)
         val category = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
-        assertEquals(OnboardingCopy.categoryPrompt(), category)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Vente"), category)
         assertEquals(
             "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
             category.messages.single().text,
@@ -296,7 +316,10 @@ class OnboardingSaleConversationServiceTest {
         assertNull(draft.propertyType)
 
         val type = service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL))!!
-        assertEquals(OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE), type)
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE), "Résidentiel"),
+            type,
+        )
         draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.PROPERTY_TYPE, draft.step)
         assertEquals(PropertyCategory.RESIDENTIAL, draft.propertyCategory)
@@ -354,7 +377,10 @@ class OnboardingSaleConversationServiceTest {
             commercial.messages.single().buttons.map { it.label },
         )
         val selected = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.BUILDING))!!
-        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), selected)
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), "Immeuble entier"),
+            selected,
+        )
         val draft = drafts[AGENT_ID]!!
         assertEquals(PropertyCategory.COMMERCIAL, draft.propertyCategory)
         assertEquals(PropertyType.BUILDING, draft.propertyType)
@@ -388,11 +414,14 @@ class OnboardingSaleConversationServiceTest {
     fun `AC2 - the sale branch reuses type, city, neighbourhood and key facts rules`() {
         service.start(AGENT_ID)
         assertEquals(
-            OnboardingCopy.categoryPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Vente"),
             service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE)),
         )
         assertEquals(
-            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+            OnboardingCopy.answering(
+                OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+                "Résidentiel",
+            ),
             service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
         )
         val atType = saveCount
@@ -412,7 +441,7 @@ class OnboardingSaleConversationServiceTest {
             service.onAction(AGENT_ID, "type:type-more"),
         )
         val otherType = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.DUPLEX))!!
-        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), otherType)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), "Duplex"), otherType)
         var draft = drafts[AGENT_ID]!!
         assertEquals(PropertyType.DUPLEX, draft.propertyType)
         assertEquals(ListingType.SALE, draft.listingType)
@@ -427,12 +456,15 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(OnboardingStep.CITY, drafts[AGENT_ID]!!.step)
 
         assertEquals(
-            OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde),
+            OnboardingCopy.answering(OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", coveredYaounde), "Yaoundé"),
             service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID)),
         )
         assertEquals(OnboardingStep.NEIGHBOURHOOD_SECTOR, drafts[AGENT_ID]!!.step)
         assertEquals(
-            OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 3, yaoundeNeighbourhoods),
+            OnboardingCopy.answering(
+                OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 3, yaoundeNeighbourhoods),
+                "Autre quartier",
+            ),
             service.onAction(AGENT_ID, OnboardingActions.NEIGHBOURHOOD_OTHER),
         )
         assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, drafts[AGENT_ID]!!.step)
@@ -455,7 +487,7 @@ class OnboardingSaleConversationServiceTest {
         assertEquals(OnboardingStep.NEIGHBOURHOOD_LIST, drafts[AGENT_ID]!!.step)
 
         assertEquals(
-            OnboardingCopy.roomsPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.roomsPrompt(), "Bastos"),
             service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID)),
         )
         draft = drafts[AGENT_ID]!!
@@ -479,7 +511,7 @@ class OnboardingSaleConversationServiceTest {
         )
         assertEquals(atDoualaList + 1, saveCount)
         assertEquals(
-            OnboardingCopy.roomsPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.roomsPrompt(), "Bonapriso"),
             service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BONAPRISO_ID)),
         )
         draft = drafts[AGENT_ID]!!
@@ -489,8 +521,14 @@ class OnboardingSaleConversationServiceTest {
         val atFacts = saveCount
         assertEquals(OnboardingCopy.roomsPrompt(), service.onText(AGENT_ID, "j'ai trois pièces peut-être"))
         assertEquals(atFacts + 1, saveCount)
-        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.rooms("3")))
-        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)))
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), "3"),
+            service.onAction(AGENT_ID, OnboardingActions.rooms("3")),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), "2"),
+            service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)),
+        )
         val saleNext = service.onText(AGENT_ID, "120")!!
         assertEquals(OnboardingCopy.salePricePrompt(formatter), saleNext)
         assertFalse(saleNext == OnboardingCopy.rentPrompt(formatter))
@@ -508,10 +546,16 @@ class OnboardingSaleConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE))
         service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
         service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
-        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
-        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
         val skipped = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
-        assertEquals(OnboardingCopy.salePricePrompt(formatter), skipped)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.salePricePrompt(formatter), OnboardingCopy.SKIP_LABEL), skipped)
         draft = drafts[AGENT_ID]!!
         assertNull(draft.rooms)
         assertNull(draft.bathrooms)
@@ -733,6 +777,38 @@ class OnboardingSaleConversationServiceTest {
         )
         assertTrue(rentalReply.messages.single().text.contains("Appartement, Bastos · Location"))
         verify(creationService, times(2)).create(verifiedAgent, tenant, 1L, "TELEGRAM")
+    }
+
+    @Test
+    fun `AC2 - sale choice actions carry the tapped button label in answerLine`() {
+        service.start(AGENT_ID)
+        val vente = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE)))
+        assertEquals("Réponse : Vente", vente.answerLine)
+        assertEquals(OnboardingCopy.categoryPrompt().messages, vente.messages)
+
+        val residential = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)))
+        assertEquals("Réponse : Résidentiel", residential.answerLine)
+        val house = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.HOUSE)))
+        assertEquals("Réponse : Villa, maison", house.answerLine)
+        assertEquals("Réponse : Yaoundé", assertNotNull(service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))).answerLine)
+        assertEquals(
+            "Réponse : Bastos",
+            assertNotNull(service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))).answerLine,
+        )
+
+        rentalDraft(OnboardingStep.AVAILABILITY)
+        val availability = assertNotNull(
+            service.onAction(AGENT_ID, OnboardingActions.availability(AvailabilityChoice.ONE_MONTH)),
+        )
+        assertEquals("Réponse : 1 mois", availability.answerLine)
+        assertEquals(
+            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, LocalDate.of(2027, 1, 18))).messages,
+            availability.messages,
+        )
+
+        saleDraft(OnboardingStep.EDIT_PICKER)
+        val salePrice = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.SALE_PRICE)))
+        assertEquals("Réponse : Prix de vente", salePrice.answerLine)
     }
 
     private fun storeDraft(

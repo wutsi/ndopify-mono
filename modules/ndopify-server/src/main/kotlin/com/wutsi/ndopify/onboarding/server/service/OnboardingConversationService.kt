@@ -10,6 +10,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.AvailabilityChoice
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
+import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.DateResult
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
@@ -212,9 +213,15 @@ class OnboardingConversationService(
         when (action) {
             OnboardingActions.RESUME -> {
                 val touched = touch(normalized(draft, agent, tenant))
-                return withResumed(currentPrompt(touched, agent, tenant), summary(touched))
+                return OnboardingCopy.answering(
+                    withResumed(currentPrompt(touched, agent, tenant), summary(touched)),
+                    OnboardingCopy.REPRENDRE,
+                )
             }
-            OnboardingActions.RESTART -> return restart(agentId, draft)
+            OnboardingActions.RESTART -> return OnboardingCopy.answering(
+                restart(agentId, draft),
+                OnboardingCopy.RECOMMENCER,
+            )
         }
         if (action == OnboardingActions.RETRY) {
             val reply = prompt(draft, agent, tenant, formatter)
@@ -420,7 +427,10 @@ class OnboardingConversationService(
             touch(draft)
             return OnboardingCopy.editPickerPrompt(draft.listingType)
         }
-        return startEdit(draft, agent, tenant, formatter, edit)
+        return OnboardingCopy.answering(
+            startEdit(draft, agent, tenant, formatter, edit),
+            OnboardingCopy.editLabel(edit),
+        )
     }
 
     /** Whether [edit] is offered by the picker of the draft's current transaction. */
@@ -496,6 +506,7 @@ class OnboardingConversationService(
                 touch(draft)
                 return OnboardingCopy.transactionPrompt()
             }
+        val label = OnboardingCopy.transactionLabel(listingType)
         if (!draft.changingTransaction) {
             save(
                 draft.copy(
@@ -505,7 +516,7 @@ class OnboardingConversationService(
                     step = OnboardingStep.PROPERTY_CATEGORY,
                 ),
             )
-            return OnboardingCopy.categoryPrompt()
+            return OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), label)
         }
         val cleared = draft.copy(
             listingType = listingType,
@@ -519,15 +530,18 @@ class OnboardingConversationService(
         )
         if (!OnboardingRules.typeFits(draft.propertyCategory, draft.propertyType, listingType)) {
             save(cleared.copy(propertyCategory = null, propertyType = null, step = OnboardingStep.PROPERTY_CATEGORY))
-            return OnboardingCopy.categoryPrompt()
+            return OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), label)
         }
-        return if (listingType == ListingType.SALE) {
-            save(cleared.copy(step = OnboardingStep.SALE_PRICE))
-            OnboardingCopy.salePricePrompt(formatter)
-        } else {
-            save(cleared.copy(step = OnboardingStep.RENT))
-            OnboardingCopy.rentPrompt(formatter)
-        }
+        return OnboardingCopy.answering(
+            if (listingType == ListingType.SALE) {
+                save(cleared.copy(step = OnboardingStep.SALE_PRICE))
+                OnboardingCopy.salePricePrompt(formatter)
+            } else {
+                save(cleared.copy(step = OnboardingStep.RENT))
+                OnboardingCopy.rentPrompt(formatter)
+            },
+            label,
+        )
     }
 
     // --- Category and type ---
@@ -544,7 +558,10 @@ class OnboardingConversationService(
                 return OnboardingCopy.categoryPrompt()
             }
         save(draft.copy(propertyCategory = category, propertyType = null, step = OnboardingStep.PROPERTY_TYPE))
-        return OnboardingCopy.typePrompt(category, draft.listingType)
+        return OnboardingCopy.answering(
+            OnboardingCopy.typePrompt(category, draft.listingType),
+            OnboardingRules.categoryLabel(category),
+        )
     }
 
     private fun onPropertyTypeAction(
@@ -565,7 +582,10 @@ class OnboardingConversationService(
             return category?.let { OnboardingCopy.typePrompt(it, draft.listingType) }
                 ?: OnboardingCopy.categoryPrompt()
         }
-        return selectType(draft, agent, tenant, formatter, type)
+        return OnboardingCopy.answering(
+            selectType(draft, agent, tenant, formatter, type),
+            OnboardingRules.typeLabel(type),
+        )
     }
 
     private fun selectType(
@@ -603,7 +623,10 @@ class OnboardingConversationService(
     ): ChatReply {
         if (action == OnboardingActions.CITY_OTHER) {
             val saved = save(draft.copy(step = OnboardingStep.CITY_LIST))
-            return prompt(saved, agent, tenant, formatter)!!
+            return OnboardingCopy.answering(
+                prompt(saved, agent, tenant, formatter)!!,
+                OnboardingCopy.OTHER_CITY_LABEL,
+            )
         }
         val registered = registeredCity(agent, tenant)
         val cityId = cityActionId(action)
@@ -611,7 +634,10 @@ class OnboardingConversationService(
             touch(draft)
             return prompt(draft, agent, tenant, formatter)!!
         }
-        return selectCity(draft, agent, tenant, formatter, registered)
+        return OnboardingCopy.answering(
+            selectCity(draft, agent, tenant, formatter, registered),
+            registered.name,
+        )
     }
 
     private fun onCityListAction(
@@ -626,7 +652,7 @@ class OnboardingConversationService(
             touch(draft)
             return prompt(draft, agent, tenant, formatter)!!
         }
-        return selectCity(draft, agent, tenant, formatter, city)
+        return OnboardingCopy.answering(selectCity(draft, agent, tenant, formatter, city), city.name)
     }
 
     private fun answerCity(
@@ -670,15 +696,20 @@ class OnboardingConversationService(
         }
         if (action == OnboardingActions.NEIGHBOURHOOD_OTHER) {
             val saved = save(draft.copy(step = OnboardingStep.NEIGHBOURHOOD_LIST))
-            return prompt(saved, agent, tenant, formatter)
+            return prompt(saved, agent, tenant, formatter)?.let {
+                OnboardingCopy.answering(it, OnboardingCopy.OTHER_NEIGHBOURHOOD_LABEL)
+            }
         }
-        val neighbourhoodId = neighbourhoodActionId(action)
         val covered = coveredNeighbourhoods(agent, city.id, tenant)
-        if (neighbourhoodId == null || covered.none { it.id == neighbourhoodId }) {
+        val coveredNeighbourhood = neighbourhoodActionId(action)?.let { id -> covered.firstOrNull { it.id == id } }
+        if (coveredNeighbourhood == null) {
             touch(draft)
             return prompt(draft, agent, tenant, formatter)
         }
-        return selectNeighbourhood(draft, neighbourhoodId, tenant, formatter)
+        return OnboardingCopy.answering(
+            selectNeighbourhood(draft, coveredNeighbourhood.id, tenant, formatter),
+            coveredNeighbourhood.name,
+        )
     }
 
     private fun onNeighbourhoodListAction(
@@ -703,7 +734,10 @@ class OnboardingConversationService(
             touch(draft)
             return prompt(draft, agent, tenant, formatter)
         }
-        return selectNeighbourhood(draft, neighbourhood.id, tenant, formatter)
+        return OnboardingCopy.answering(
+            selectNeighbourhood(draft, neighbourhood.id, tenant, formatter),
+            neighbourhood.name,
+        )
     }
 
     private fun answerNeighbourhoodSector(
@@ -777,7 +811,10 @@ class OnboardingConversationService(
             draft.copy(rooms = rooms)
         }
         save(updated.copy(step = OnboardingStep.FACTS_BATHROOMS))
-        return OnboardingCopy.bathroomsPrompt()
+        return OnboardingCopy.answering(
+            OnboardingCopy.bathroomsPrompt(),
+            if (skip) OnboardingCopy.SKIP_LABEL else OnboardingRules.roomsLabel(rooms!!),
+        )
     }
 
     private fun onBathroomsAction(
@@ -799,7 +836,10 @@ class OnboardingConversationService(
             draft.copy(bathrooms = bathrooms)
         }
         save(updated.copy(step = OnboardingStep.FACTS_AREA))
-        return OnboardingCopy.areaPrompt()
+        return OnboardingCopy.answering(
+            OnboardingCopy.areaPrompt(),
+            if (skip) OnboardingCopy.SKIP_LABEL else bathrooms!!.toString(),
+        )
     }
 
     private fun onAreaAction(
@@ -814,10 +854,14 @@ class OnboardingConversationService(
             return prompt(draft, agent, tenant, formatter)!!
         }
         val updated = draft.copy(area = if (draft.editing) draft.area else null)
-        if (draft.editing) {
-            return finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
-        }
-        return advanceFromFacts(updated, tenant, formatter)
+        return OnboardingCopy.answering(
+            if (draft.editing) {
+                finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
+            } else {
+                advanceFromFacts(updated, tenant, formatter)
+            },
+            OnboardingCopy.SKIP_LABEL,
+        )
     }
 
     private fun answerArea(
@@ -962,23 +1006,30 @@ class OnboardingConversationService(
                 touch(draft)
                 return prompt(draft, agent, tenant, formatter)!!
             }
+        val label = OnboardingCopy.availabilityLabel(choice)
         if (choice == AvailabilityChoice.OTHER) {
             save(draft.copy(step = OnboardingStep.AVAILABILITY_DATE))
-            return OnboardingCopy.availabilityDatePrompt()
+            return OnboardingCopy.answering(OnboardingCopy.availabilityDatePrompt(), label)
         }
         val date = OnboardingAvailability.choice(choice, OnboardingAvailability.today(tenant, clock))!!
         if (draft.editing) {
-            return finishEdit(draft.copy(availableFrom = date), tenant, formatter)
+            return OnboardingCopy.answering(
+                finishEdit(draft.copy(availableFrom = date), tenant, formatter),
+                label,
+            )
         }
         val updated = draft.copy(availableFrom = date)
         if (draft.changingTransaction) {
             val saved = save(
                 updated.copy(step = OnboardingStep.RECAP, editing = false, changingTransaction = false),
             )
-            return recapReply(saved, formatter)
+            return OnboardingCopy.answering(recapReply(saved, formatter), label)
         }
         save(updated.copy(step = OnboardingStep.OWNER_FIRST_NAME))
-        return ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, date))
+        return OnboardingCopy.answering(
+            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter, date)),
+            label,
+        )
     }
 
     private fun answerAvailabilityDate(
@@ -1296,16 +1347,7 @@ class OnboardingConversationService(
 
     /** The draft-exists reply with *Reprendre* and *Recommencer*; [draft] is left unchanged apart from its touch. */
     private fun draftExistsReply(draft: OnboardingDraftEntity): ChatReply = ChatReply.one(
-        ChatMessage(
-            text = listOf(
-                OnboardingCopy.DRAFT_META,
-                OnboardingCopy.draftExists(summary(draft), OnboardingDraftSummary.stepNumber(draft.step)),
-            ).joinToString("\n"),
-            buttons = listOf(
-                ChatButton(OnboardingCopy.REPRENDRE, action = OnboardingActions.RESUME),
-                ChatButton(OnboardingCopy.RECOMMENCER, action = OnboardingActions.RESTART),
-            ),
-        ),
+        OnboardingCopy.draftExistsPrompt(summary(draft), OnboardingDraftSummary.stepNumber(draft.step)),
     )
 
     /** Discards the draft and explains what was discarded, with *Ajouter un bien*. Never creates anything. */
@@ -1357,7 +1399,11 @@ class OnboardingConversationService(
             hasMeta -> "${parts[0]}\n$resumed"
             else -> "$resumed\n${first.text}"
         }
-        return reply.copy(messages = listOf(first.copy(text = text)) + reply.messages.drop(1))
+        val shift = resumed.length + 1
+        val emphasis = first.emphasis.map { ChatSpan(it.start + shift, it.end + shift) }
+        return reply.copy(
+            messages = listOf(first.copy(text = text, emphasis = emphasis)) + reply.messages.drop(1),
+        )
     }
 
     private fun tenant(): TenantEntity {
