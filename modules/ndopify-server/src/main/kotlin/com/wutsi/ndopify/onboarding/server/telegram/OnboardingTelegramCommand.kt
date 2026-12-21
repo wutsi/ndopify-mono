@@ -5,12 +5,14 @@ import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.TelegramCommand
 import com.wutsi.ndopify.platform.telegram.TelegramException
+import com.wutsi.ndopify.platform.telegram.TelegramOutgoing
 import com.wutsi.ndopify.platform.telegram.TelegramReply
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -41,9 +43,18 @@ import org.springframework.stereotype.Component
  * [TelegramClient.downloadFile] and hands a channel-neutral [IncomingPhoto] to [OnboardingConversationService.onPhoto].
  * A group, unlinked or no-draft message is ignored (null, `OK`) and stores nothing; the caption is never read.
  *
- * Every failure is contained and answered with [OnboardingConversationService.unavailable]; logs carry only the
- * action and outcome, never the chat id, message text, coordinates, file id/path/name, storage path, bytes, owner data
- * or token. [TenantContext] is always removed.
+ * An accepted photo's batch acknowledgement (the count line or the cap notice with *Continuer*) is delivered straight
+ * through [TelegramClient] rather than returned as the reply: a stored [PhotoAcknowledgement.previousMessageId] is
+ * updated in place with [TelegramClient.editMessageText], falling back to a new message when the update fails, and the
+ * id of a sent message is recorded through [OnboardingConversationService.recordPhotoAcknowledgement] inside the same
+ * tenant context. A refusal, prompt, replay or extra photo at the cap (no acknowledgement) maps to the returned reply.
+ * An acknowledgement delivery failure is contained, logged as `ACK_FAILED` and never turned into the `unavailable`
+ * reply because the photo is already kept.
+ *
+ * Download, validation and [OnboardingConversationService.onPhoto] failures are contained and answered with
+ * [OnboardingConversationService.unavailable]. Logs carry only the action and outcome, never the chat id, message id,
+ * message text, coordinates, file id/path/name, storage path, bytes, owner data or token. [TenantContext] is always
+ * removed.
  */
 @Component
 class OnboardingTelegramCommand(
@@ -193,13 +204,47 @@ class OnboardingTelegramCommand(
         return try {
             val link = telegramService.findByChatId(message.chat.id) ?: return null
             val selected = selectMedia(message) ?: return null
-            val reply = inTenant(link) {
-                conversation.onPhoto(link.agentId, download(selected))?.reply
-            } ?: return null
-            TelegramOnboardingMapping.toReply(reply)
+            inTenant(link) {
+                val turn = conversation.onPhoto(link.agentId, download(selected)) ?: return@inTenant null
+                val acknowledgement = turn.acknowledgement
+                    ?: return@inTenant TelegramOnboardingMapping.toReply(turn.reply)
+                val outgoing = TelegramOnboardingMapping.toReply(turn.reply).messages.single()
+                deliverAcknowledgement(link, message.chat.id, acknowledgement, outgoing)
+                TelegramReply(emptyList())
+            }
         } catch (ex: Exception) {
             logOutcome(ACTION_MEDIA, "UNAVAILABLE")
             TelegramOnboardingMapping.toReply(conversation.unavailable())
+        }
+    }
+
+    /**
+     * Updates the batch acknowledgement in place when [acknowledgement] holds a previous id, falling back to a new
+     * message when that update fails, and records the sent message's id. Any send or record failure is contained and
+     * logged as `ACK_FAILED` without the chat id, message id, text or file data.
+     */
+    private fun deliverAcknowledgement(
+        link: AgentTelegramEntity,
+        chatId: Long,
+        acknowledgement: PhotoAcknowledgement,
+        outgoing: TelegramOutgoing,
+    ) {
+        try {
+            val previousMessageId = acknowledgement.previousMessageId
+            if (previousMessageId != null) {
+                try {
+                    client.editMessageText(chatId, previousMessageId, outgoing.text, outgoing.buttons)
+                    return
+                } catch (ex: Exception) {
+                    // A deleted message or a Telegram refusal falls back to a fresh acknowledgement below.
+                }
+            }
+            val sentId = client.sendMessage(chatId, outgoing.text, outgoing.buttons)
+            if (sentId != null) {
+                conversation.recordPhotoAcknowledgement(link.agentId, sentId)
+            }
+        } catch (ex: Exception) {
+            logOutcome(ACTION_MEDIA, "ACK_FAILED")
         }
     }
 

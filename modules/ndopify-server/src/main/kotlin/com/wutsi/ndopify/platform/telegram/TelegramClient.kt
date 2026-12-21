@@ -29,7 +29,12 @@ open class TelegramClient(
         private const val BASE_URL = "https://api.telegram.org"
     }
 
-    open fun sendMessage(chatId: Long, text: String, buttons: List<TelegramButton> = emptyList()) {
+    /**
+     * Sends [text] with [buttons] as its inline keyboard and returns the sent message's id, opaque to the caller and
+     * never logged, or null when Telegram's answer carries no result. A failed or empty answer is a [TelegramException]
+     * whose message carries no URL or token.
+     */
+    open fun sendMessage(chatId: Long, text: String, buttons: List<TelegramButton> = emptyList()): Long? {
         val payload = buildMap<String, Any> {
             put("chat_id", chatId)
             put("text", text)
@@ -37,12 +42,12 @@ open class TelegramClient(
                 put("reply_markup", mapOf("inline_keyboard" to buttons.toKeyboard()))
             }
         }
-        http.post(
+        return http.post(
             url("sendMessage"),
             payload,
             TelegramMessageResponse::class.java,
             emptyMap(),
-        ).check()
+        ).check().result?.messageId
     }
 
     /**

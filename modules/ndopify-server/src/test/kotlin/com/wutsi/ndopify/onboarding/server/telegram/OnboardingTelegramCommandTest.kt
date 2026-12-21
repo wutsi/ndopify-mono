@@ -24,6 +24,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
@@ -31,6 +32,7 @@ import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.TelegramException
 import com.wutsi.ndopify.platform.telegram.TelegramReply
+import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
 import com.wutsi.ndopify.platform.telegram.model.TelegramDocument
 import com.wutsi.ndopify.platform.telegram.model.TelegramFile
@@ -101,6 +103,13 @@ class OnboardingTelegramCommandTest {
     ) = TelegramMessage(
         chat = TelegramChat(id = chatId, type = type),
         location = TelegramLocation(latitude = latitude, longitude = longitude),
+    )
+
+    private fun continueButtons(): List<TelegramButton> = listOf(
+        TelegramButton(
+            OnboardingCopy.CONTINUE_LABEL,
+            callbackData = TelegramOnboardingMapping.encodeAction(OnboardingActions.CONTINUE),
+        ),
     )
 
     @AfterTest
@@ -626,6 +635,265 @@ class OnboardingTelegramCommandTest {
             }
         }
         assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - the first accepted photo sends one acknowledgement and records its message id`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(1), PhotoAcknowledgement(null)))
+            .whenever(conversation).onPhoto(any(), any())
+        val ackText = OnboardingCopy.photoCount(1)
+        val buttons = continueButtons()
+        doReturn(77L).whenever(client).sendMessage(CHAT_ID, ackText, buttons)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+        }.whenever(conversation).recordPhotoAcknowledgement(AGENT_ID, 77L)
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(client).sendMessage(CHAT_ID, ackText, buttons)
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(conversation).recordPhotoAcknowledgement(AGENT_ID, 77L)
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - a following photo updates the recorded acknowledgement instead of sending`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(2), PhotoAcknowledgement(501L)))
+            .whenever(conversation).onPhoto(any(), any())
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(client).editMessageText(CHAT_ID, 501L, OnboardingCopy.photoCount(2), continueButtons())
+        verify(client, never()).sendMessage(any(), any(), any())
+        verify(conversation, never()).recordPhotoAcknowledgement(any(), any())
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC2 - a refusal is sent as its own message and leaves the acknowledgement alone`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosInvalidPrompt()))
+            .whenever(conversation).onPhoto(any(), any())
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.photosInvalidPrompt()), reply)
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any())
+        verify(conversation, never()).recordPhotoAcknowledgement(any(), any())
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC3 - the cap notice is updated as the acknowledgement and an extra photo at the cap sends nothing`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosLimitPrompt(), PhotoAcknowledgement(501L)))
+            .whenever(conversation).onPhoto(any(), any())
+        val first = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+        doReturn(PhotoReply(ChatReply(emptyList()))).whenever(conversation).onPhoto(any(), any())
+        val second = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), first)
+        assertEquals(TelegramReply(emptyList()), second)
+        verify(client).editMessageText(CHAT_ID, 501L, OnboardingCopy.PHOTOS_LIMIT, continueButtons())
+        verify(client, never()).sendMessage(any(), any(), any())
+        verify(conversation, never()).recordPhotoAcknowledgement(any(), any())
+        verify(conversation, never()).unavailable()
+        verify(tenantSession, times(2)).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - a later batch without a recorded reference sends a new acknowledgement`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(1), PhotoAcknowledgement(null)))
+            .whenever(conversation).onPhoto(any(), any())
+        val ackText = OnboardingCopy.photoCount(1)
+        val buttons = continueButtons()
+        doReturn(77L).whenever(client).sendMessage(CHAT_ID, ackText, buttons)
+        val first = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+        doReturn(101L).whenever(client).sendMessage(CHAT_ID, ackText, buttons)
+        val second = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), first)
+        assertEquals(TelegramReply(emptyList()), second)
+        verify(client, times(2)).sendMessage(CHAT_ID, ackText, buttons)
+        verify(conversation).recordPhotoAcknowledgement(AGENT_ID, 77L)
+        verify(conversation).recordPhotoAcknowledgement(AGENT_ID, 101L)
+        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(conversation, never()).unavailable()
+        verify(tenantSession, times(2)).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - a deleted acknowledgement falls back to a new message and records the new id`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(2), PhotoAcknowledgement(501L)))
+            .whenever(conversation).onPhoto(any(), any())
+        val ackText = OnboardingCopy.photoCount(2)
+        val buttons = continueButtons()
+        doThrow(TelegramException("Bad Request: message to edit not found"))
+            .whenever(client).editMessageText(CHAT_ID, 501L, ackText, buttons)
+        doReturn(88L).whenever(client).sendMessage(CHAT_ID, ackText, buttons)
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(client).editMessageText(CHAT_ID, 501L, ackText, buttons)
+        verify(client).sendMessage(CHAT_ID, ackText, buttons)
+        verify(conversation).recordPhotoAcknowledgement(AGENT_ID, 88L)
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - a failed acknowledgement send is contained and never replies unavailable`() {
+        val fileId = "secret-file-id"
+        val filePath = "photos/secret-path.jpg"
+        val fileName = "secret-name.pdf"
+        val owner = "Marie Ngo marie.ngo@example.test +237690000042"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = fileId, fileSize = 3L, filePath = filePath))
+            .whenever(client).getFile(fileId)
+        doReturn(byteArrayOf(65, 66, 67))
+            .whenever(client).downloadFile(filePath, DirectUploadService.MAX_BYTES.toInt())
+        doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(1), PhotoAcknowledgement(null)))
+            .whenever(conversation).onPhoto(any(), any())
+        val ackText = OnboardingCopy.photoCount(1)
+        doThrow(TelegramException("send failed $owner $CHAT_ID $fileId $ackText"))
+            .whenever(client).sendMessage(CHAT_ID, ackText, continueButtons())
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        val reply = try {
+            command.replyTo(
+                documentMessage(TelegramDocument(fileId = fileId, fileSize = 3L, fileName = fileName)),
+            )
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(conversation, never()).unavailable()
+        verify(conversation, never()).recordPhotoAcknowledgement(any(), any())
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+        val event = appender.list.single()
+        assertEquals(Level.WARN, event.level)
+        assertEquals(">>> Onboarding TELEGRAM_COMMAND action=MEDIA outcome=ACK_FAILED", event.formattedMessage)
+        listOf(CHAT_ID.toString(), fileId, filePath, fileName, owner, ackText, "77").forEach { secret ->
+            assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+        }
+    }
+
+    @Test
+    fun `AC5 - media logs carry no chat id, message id, file id, path, name, bytes or owner data`() {
+        val fileId = "secret-file-id"
+        val filePath = "photos/secret-path.jpg"
+        val fileName = "secret-name.pdf"
+        val bytes = byteArrayOf(65, 66, 67)
+        val owner = "Marie Ngo marie.ngo@example.test +237690000042"
+        val previousMessageId = 501L
+        val sentId = 88L
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = fileId, fileSize = bytes.size.toLong(), filePath = filePath))
+            .whenever(client).getFile(fileId)
+        doReturn(bytes).whenever(client).downloadFile(filePath, DirectUploadService.MAX_BYTES.toInt())
+        val photo = documentMessage(TelegramDocument(fileId = fileId, fileSize = bytes.size.toLong(), fileName = fileName))
+        val buttons = continueButtons()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(1), PhotoAcknowledgement(null)))
+                .whenever(conversation).onPhoto(any(), any())
+            doThrow(RuntimeException("send failed $owner $CHAT_ID $fileId $filePath $fileName"))
+                .whenever(client).sendMessage(CHAT_ID, OnboardingCopy.photoCount(1), buttons)
+            assertEquals(TelegramReply(emptyList()), command.replyTo(photo))
+
+            doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(2), PhotoAcknowledgement(previousMessageId)))
+                .whenever(conversation).onPhoto(any(), any())
+            doThrow(TelegramException("message to edit not found $previousMessageId $owner"))
+                .whenever(client).editMessageText(CHAT_ID, previousMessageId, OnboardingCopy.photoCount(2), buttons)
+            doReturn(sentId).whenever(client).sendMessage(CHAT_ID, OnboardingCopy.photoCount(2), buttons)
+            assertEquals(TelegramReply(emptyList()), command.replyTo(photo))
+
+            doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(3), PhotoAcknowledgement(previousMessageId)))
+                .whenever(conversation).onPhoto(any(), any())
+            assertEquals(TelegramReply(emptyList()), command.replyTo(photo))
+
+            doReturn(PhotoReply(OnboardingCopy.photosCountPrompt(4), PhotoAcknowledgement(null)))
+                .whenever(conversation).onPhoto(any(), any())
+            doReturn(sentId + 1).whenever(client).sendMessage(CHAT_ID, OnboardingCopy.photoCount(4), buttons)
+            doThrow(RuntimeException("record failed $owner $previousMessageId $sentId"))
+                .whenever(conversation).recordPhotoAcknowledgement(AGENT_ID, sentId + 1)
+            assertEquals(TelegramReply(emptyList()), command.replyTo(photo))
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        verify(conversation).recordPhotoAcknowledgement(AGENT_ID, sentId)
+        verify(conversation).recordPhotoAcknowledgement(AGENT_ID, sentId + 1)
+        verify(conversation, never()).unavailable()
+        assertNull(TenantContext.get())
+        assertTrue(appender.list.isNotEmpty())
+        val secrets = listOf(
+            CHAT_ID.toString(),
+            previousMessageId.toString(),
+            sentId.toString(),
+            (sentId + 1).toString(),
+            fileId,
+            filePath,
+            fileName,
+            bytes.joinToString(","),
+            "Marie",
+            "Ngo",
+            "marie.ngo@example.test",
+            "+237690000042",
+            OnboardingCopy.photoCount(1),
+            OnboardingCopy.photoCount(2),
+            OnboardingCopy.photoCount(3),
+            OnboardingCopy.photoCount(4),
+        )
+        appender.list.forEach { event ->
+            assertEquals(
+                ">>> Onboarding TELEGRAM_COMMAND action=MEDIA outcome=ACK_FAILED",
+                event.formattedMessage,
+            )
+            secrets.forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
     }
 
     @Test
