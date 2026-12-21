@@ -183,11 +183,9 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val mandate = dao.findById(1L).get()
         assertEquals(2000, mandate.visitFeeAmount)
         assertEquals("XAF", mandate.visitFeeCurrency)
-        // The contract no longer carries a fee, even when the older client sends one
         val captured = argumentCaptor<CreateContractRequest>()
         verify(contractService).create(captured.capture())
         assertEquals(3, captured.firstValue.durationMonths)
-        assertNull(captured.firstValue.visitFee)
     }
 
     @Test

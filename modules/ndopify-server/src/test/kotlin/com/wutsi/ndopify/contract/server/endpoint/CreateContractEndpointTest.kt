@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.contract.server.endpoint
 
+import com.fasterxml.jackson.core.type.TypeReference
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
@@ -7,12 +9,10 @@ import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.CreateContractParty
 import com.wutsi.ndopify.contract.dto.CreateContractRequest
 import com.wutsi.ndopify.contract.dto.CreateContractResponse
-import com.wutsi.ndopify.contract.dto.GetContractResponse
 import com.wutsi.ndopify.contract.server.dao.ContractPartyRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
-import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -101,21 +101,19 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `create - ignores the visit fee whatever the request carries`() {
-        for (fee in listOf(Money(5000, "XAF"), Money(5000, ""), Money(-1, "EUR"))) {
-            val response = rest.postForEntity(
-                "/v1/contracts",
-                request.copy(visitFee = fee),
-                CreateContractResponse::class.java,
-            )
+    fun `AC2 - a visitFee sent by an older client is ignored`() {
+        val body = ObjectMapper().convertValue(request, object : TypeReference<MutableMap<String, Any>>() {})
+        body["visitFee"] = mapOf("amount" to 5000, "currency" to "XAF")
 
-            assertEquals(HttpStatus.OK, response.statusCode, fee.toString())
-            val contract = rest.getForEntity(
-                "/v1/contracts/${response.body!!.contractId}",
-                GetContractResponse::class.java,
-            ).body!!.contract
-            assertEquals(Money(), contract.visitFee, fee.toString())
-        }
+        val response = rest.postForEntity("/v1/contracts", body, CreateContractResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val contract = dao.findById(response.body!!.contractId).get()
+        assertEquals(request.type, contract.type)
+        assertEquals(request.durationMonths, contract.durationMonths)
+        val json = rest.getForEntity("/v1/contracts/${response.body!!.contractId}", String::class.java)
+        assertEquals(HttpStatus.OK, json.statusCode)
+        assertFalse(json.body!!.contains("visitFee"))
     }
 
     @Test

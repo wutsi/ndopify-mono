@@ -67,8 +67,6 @@ class SearchSaleTemplateTest {
                 "electricity" to "Groupe électrogène",
                 "road_access" to "Route bitumée",
                 "security" to "Gardien, Vidéosurveillance",
-                "has_visit_fee" to true,
-                "visit_fee" to "5 000 XAF",
                 "has_contact" to true,
                 "preferred_contact_period" to "le matin",
                 "comments" to "Proche du marché",
