@@ -19,4 +19,7 @@ interface ListingImageRepository : CrudRepository<ListingImageEntity, Long> {
     fun findByIdAndListingId(id: Long, listingId: Long): ListingImageEntity?
 
     fun findByPath(path: String): ListingImageEntity?
+
+    /** Every image row of the listing whichever its status: the 20-photo cap counts pending, verified and rejected. */
+    fun countByListingId(listingId: Long): Long
 }

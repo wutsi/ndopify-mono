@@ -15,9 +15,11 @@ import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
+import com.wutsi.ndopify.onboarding.server.dao.PhotoSelectionRepository
 import com.wutsi.ndopify.onboarding.server.dao.PositionSelectionRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPhotoEntity
+import com.wutsi.ndopify.onboarding.server.domain.PhotoSelectionEntity
 import com.wutsi.ndopify.onboarding.server.domain.PositionSelectionEntity
 import com.wutsi.ndopify.party.server.dao.PartyRepository
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
@@ -111,6 +113,9 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
 
     @Autowired
     protected lateinit var positionSelectionDao: PositionSelectionRepository
+
+    @Autowired
+    protected lateinit var photoSelectionDao: PhotoSelectionRepository
 
     @Autowired
     protected lateinit var listingImageDao: ListingImageRepository
@@ -326,6 +331,21 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         inTenant(tenantId) {
             positionSelectionDao.findByAgentId(agentId)?.let {
                 positionSelectionDao.save(it.copy(modifiedAt = modifiedAt))
+            }
+        }
+    }
+
+    protected fun photoSelection(agentId: Long = 20L, tenantId: Long = TENANT_ID): PhotoSelectionEntity? =
+        inTenant(tenantId) { photoSelectionDao.findByAgentId(agentId) }
+
+    protected fun agePhotoSelection(
+        agentId: Long = 20L,
+        tenantId: Long = TENANT_ID,
+        modifiedAt: Date = FIXED_DATE,
+    ) {
+        inTenant(tenantId) {
+            photoSelectionDao.findByAgentId(agentId)?.let {
+                photoSelectionDao.save(it.copy(modifiedAt = modifiedAt))
             }
         }
     }

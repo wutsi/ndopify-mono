@@ -88,7 +88,7 @@ import java.util.Date
  * electricity and access back to the recap with [OnboardingCopy.AMENITIES_UPDATED]. *Passer* while editing keeps the
  * current furnishing and access choice. Commands (`/...`)
  * stay with the channel handler: [onText] returns null for them and when no draft exists; [onPhoto] returns null
- * without a draft and stores nothing outside the photo step. Cities and neighbourhoods are always validated against
+ * without a draft and when the draft is not at the photo step (storing nothing and leaving the draft untouched). Cities and neighbourhoods are always validated against
  * the tenant's country and the chosen city.
  */
 @Service
@@ -306,11 +306,12 @@ class OnboardingConversationService(
     }
 
     /**
-     * Handles an incoming channel-neutral photo: null without a draft; an expired draft is discarded and receives the
-     * expired reply; when the draft is not at the photo step it stores nothing and re-sends the current prompt; at the
-     * photo step it validates and keeps the photo through [OnboardingPhotoService] and replies with the count and
-     * *Continuer*, the cap notice, or the refusal and *Passer*. The count and cap notices are the batch
-     * acknowledgement ([PhotoReply.acknowledgement]) carrying the draft's opaque stored message id
+     * Handles an incoming channel-neutral photo: null without a draft or when the draft is not at the photo step (it
+     * stores nothing and leaves the draft untouched, so the adapter routes the photo to the photo-upload flow or the
+     * unsolicited-photo reply); at the photo step an expired draft is discarded and receives the expired reply; then
+     * it validates and keeps the photo through [OnboardingPhotoService] and replies with the count and *Continuer*,
+     * the cap notice, or the refusal and *Passer*. The count and cap notices are the batch acknowledgement
+     * ([PhotoReply.acknowledgement]) carrying the draft's opaque stored message id
      * ([PhotoAcknowledgement.previousMessageId], null on the first acknowledgement of a batch); the refusal and every
      * prompt or replay reply are not acknowledgements. At the cap with a reference already held the reply is empty
      * (the cap notice is already displayed); without one the cap notice is the acknowledgement. Every handled turn
@@ -318,6 +319,7 @@ class OnboardingConversationService(
      */
     fun onPhoto(agentId: Long, photo: IncomingPhoto): PhotoReply? {
         val draft = draftDao.findByAgentId(agentId) ?: return null
+        if (draft.step != OnboardingStep.PHOTOS) return null
         val tenant = tenant()
         expireIfStale(draft)?.let { return PhotoReply(it) }
         val agent = agentService.findWithNeighborhoodsById(agentId)

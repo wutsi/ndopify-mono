@@ -34,6 +34,25 @@ object OnboardingActions {
     fun isPosition(action: String?): Boolean =
         action == POSITION || action == POSITION_CANCEL || action?.startsWith(POSITION_LISTING_PREFIX) == true
 
+    /** The photo-upload chooser/restart action; [PHOTO_UPLOAD_CANCEL] is its *Annuler* button. */
+    const val PHOTO_UPLOAD = "photo-upload"
+    const val PHOTO_UPLOAD_CANCEL = "photo-upload-cancel"
+    private const val PHOTO_UPLOAD_LISTING_PREFIX = "photo-upload-listing:"
+
+    /** The choice of one draft listing in the photo-upload chooser. */
+    fun photoUploadListing(listingId: Long): String = "$PHOTO_UPLOAD_LISTING_PREFIX$listingId"
+
+    /** Parses a [photoUploadListing] action back to the listing id, or null for any other action. */
+    fun parsePhotoUploadListing(action: String?): Long? =
+        action?.removePrefix(PHOTO_UPLOAD_LISTING_PREFIX)?.takeIf { it != action }?.toLongOrNull()
+
+    /**
+     * True for every photo-upload action token, including a malformed listing choice so the handler routes it to
+     * the photo-upload flow (where it changes nothing) instead of the onboarding conversation.
+     */
+    fun isPhotoUpload(action: String?): Boolean =
+        action == PHOTO_UPLOAD || action == PHOTO_UPLOAD_CANCEL || action?.startsWith(PHOTO_UPLOAD_LISTING_PREFIX) == true
+
     fun transaction(listingType: ListingType) = "transaction:${listingType.name}"
 
     fun category(category: PropertyCategory) = "category:${category.name}"

@@ -9,15 +9,16 @@ import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.time.LocalDate
 
 /**
- * Every French string of the property onboarding conversation (rental and sale) and the later position capture, in one
- * place, built verbatim from the approved prototype's states (entry with the configured conservation window,
- * draft-exists, resumed, draft-discarded, cancelled, expired, the three structured key-facts prompts — rooms and
- * bathrooms from buttons, area typed in m² —, the furnishing question, the water/electricity toggle prompts and their
- * refusal, the single-choice access prompt, recap variants with their furnishing and amenity lines and *Annuler*, the
- * edit picker, failed confirmation with *Annuler*, the position chooser/pin/confirmation/cancel/expiry/unsupported
- * states, the handoff reminder; no proactive-reminder copy) plus the authored validation and unavailable messages.
- * Dates, amounts, currency, phone display and the tenant's mobile example go through [TenantFormatter], never a
- * hard-coded pattern or currency.
+ * Every French string of the property onboarding conversation (rental and sale), the later position capture and the
+ * photo upload to a draft listing, in one place, built verbatim from the approved prototype's states (entry with the
+ * configured conservation window, draft-exists, resumed, draft-discarded, cancelled, expired, the three structured
+ * key-facts prompts — rooms and bathrooms from buttons, area typed in m² —, the furnishing question, the
+ * water/electricity toggle prompts and their refusal, the single-choice access prompt, recap variants with their
+ * furnishing and amenity lines and *Annuler*, the edit picker, failed confirmation with *Annuler*, the position
+ * chooser/pin/confirmation/cancel/expiry/unsupported states, the photo-upload chooser/request/acknowledgement/cap/
+ * refusal/cancel/expiry states, the handoff reminder; no proactive-reminder copy) plus the authored validation and
+ * unavailable messages. Dates, amounts, currency, phone display and the tenant's mobile example go through
+ * [TenantFormatter], never a hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -30,11 +31,12 @@ object OnboardingCopy {
     const val RECOMMENCER = "Recommencer"
     const val ANNULER = "Annuler"
     const val AJOUTER_UN_BIEN = "Ajouter un bien"
+    const val AJOUTER_DES_PHOTOS = "Ajouter des photos"
 
     const val CAPTURER_POSITION = "Capturer la position d'un bien"
     const val OUVRIR_PARTNER_CENTRAL = "Ouvrir Partner Central"
-    const val POSITION_LIST_PROMPT = "Choisissez le bien parmi tous vos biens en brouillon :"
-    const val POSITION_SOLE_TITLE = "Choisissez le bien :"
+    const val LISTING_CHOOSER_PROMPT = "Choisissez le bien parmi tous vos biens en brouillon :"
+    const val LISTING_CHOOSER_SOLE_TITLE = "Choisissez le bien :"
     const val POSITION_PIN_META = "Envoyer la position du bien"
     const val POSITION_PIN_REQUEST = "Envoyez la position du bien : pièce jointe › Position."
     const val POSITION_REPLACE_REQUEST =
@@ -292,11 +294,11 @@ object OnboardingCopy {
         if (hasPosition) "position enregistrée" else "position non enregistrée"
 
     /** The chooser message when the agent has several draft listings. */
-    fun positionChooserMessage(): String = "$CAPTURER_POSITION\n\n$POSITION_LIST_PROMPT"
+    fun positionChooserMessage(): String = "$CAPTURER_POSITION\n\n$LISTING_CHOOSER_PROMPT"
 
     /** The sole-draft chooser message naming the listing and its position status. */
     fun positionSoleMessage(identity: String, hasPosition: Boolean): String =
-        "$CAPTURER_POSITION\n\n$POSITION_SOLE_TITLE\n\nUn seul bien en brouillon — $identity (${positionStatus(hasPosition)})."
+        "$CAPTURER_POSITION\n\n$LISTING_CHOOSER_SOLE_TITLE\n\nUn seul bien en brouillon — $identity (${positionStatus(hasPosition)})."
 
     /** The pin request (or replacement warning) for the chosen [identity] and its position status. */
     fun positionPinRequest(identity: String, hasPosition: Boolean): String =
@@ -307,6 +309,158 @@ object OnboardingCopy {
     fun positionSavedConfirmation(identity: String, replaced: Boolean, outside: Boolean): String =
         (if (replaced) "Position du bien remplacée pour $identity." else "Position du bien enregistrée pour $identity.") +
             if (outside) "\n\n$POSITION_OUTSIDE" else ""
+
+    // --- Photo upload ---
+
+    val PHOTO_UPLOAD_CAP =
+        "Vous avez atteint la limite de ${OnboardingRules.MAX_PHOTOS} photos. " +
+            "Pour en ajouter d'autres, complétez dans Partner Central."
+    const val PHOTO_UPLOAD_MORE = "Envoyez d'autres photos, ou /annuler pour terminer."
+    val PHOTO_UPLOAD_INVALID = "Photo refusée : envoyez une image de ${OnboardingRules.MAX_PHOTO_MB} Mo au plus."
+    const val PHOTO_UPLOAD_SAVE_FAILED =
+        "La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer."
+    const val PHOTO_UPLOAD_CANCELLED =
+        "Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer."
+    const val PHOTO_UPLOAD_EXPIRED =
+        "La sélection du bien a expiré. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer."
+    const val PHOTO_UPLOAD_EMPTY =
+        "Vous n'avez aucune annonce en brouillon pour le moment. Complétez vos annonces dans Partner Central."
+    const val PHOTO_UPLOAD_UNSOLICITED =
+        "Aucune photo n'a été enregistrée. Sélectionnez d'abord un bien avec Ajouter des photos."
+
+    /** The photo count shown in the chooser label, the request and the cap notice (`N photo(s) / 20`). */
+    fun photoRatio(count: Int): String =
+        if (count <= 1) "$count photo / ${OnboardingRules.MAX_PHOTOS}" else "$count photos / ${OnboardingRules.MAX_PHOTOS}"
+
+    /** The label of one draft listing in the photo-upload chooser: its identity and its photo count. */
+    fun photoUploadChoiceLabel(identity: String, count: Int): String = "$identity — ${photoRatio(count)}"
+
+    /** The chooser of all the agent's draft listings with their identity and photo count, plus *Annuler*. */
+    fun photoUploadChooser(choices: List<ChatButton>): ChatReply = ChatReply.one(
+        question(
+            "$AJOUTER_DES_PHOTOS\n\n$LISTING_CHOOSER_PROMPT",
+            choices + photoUploadCancelButton(),
+        ),
+    )
+
+    /** The sole-draft chooser naming the listing and its photo count, with its choice and *Annuler*. */
+    fun photoUploadSole(identity: String, count: Int, choice: ChatButton): ChatReply {
+        val text = "$AJOUTER_DES_PHOTOS\n\n$LISTING_CHOOSER_SOLE_TITLE\n\n" +
+            "Un seul bien en brouillon — $identity (${photoRatio(count)})."
+        val start = text.indexOf(LISTING_CHOOSER_SOLE_TITLE)
+        return ChatReply.one(
+            ChatMessage(
+                text,
+                listOf(choice, photoUploadCancelButton()),
+                listOf(ChatSpan(start, start + LISTING_CHOOSER_SOLE_TITLE.length)),
+            ),
+        )
+    }
+
+    /** The reply when the agent has no draft listing, with the Partner Central button only with a URL. */
+    fun photoUploadEmpty(partnerCentralUrl: String?): ChatReply = ChatReply.one(
+        ChatMessage(
+            "$AJOUTER_DES_PHOTOS\n\n$PHOTO_UPLOAD_EMPTY",
+            partnerCentralButton(partnerCentralUrl),
+        ),
+    )
+
+    /** The photo request naming the chosen listing with its photo count, the bold photo rules and *Annuler*. */
+    fun photoUploadPrompt(identity: String, count: Int): ChatReply = ChatReply.one(
+        question(
+            "$AJOUTER_DES_PHOTOS\n\n$identity (${photoRatio(count)}).\n\n$PHOTOS_PROMPT",
+            listOf(photoUploadCancelButton()),
+        ),
+    )
+
+    /**
+     * The cap notice naming the chosen listing at [OnboardingRules.MAX_PHOTOS] photos, with *Ouvrir Partner Central*
+     * pointing at the listing's photos page when a URL is configured, and *Annuler*.
+     */
+    fun photoUploadCapNotice(identity: String, count: Int, listingId: Long, partnerCentralUrl: String?): ChatReply =
+        ChatReply.one(
+            ChatMessage(
+                "$AJOUTER_DES_PHOTOS\n\n$identity (${photoRatio(count)}).\n\n$PHOTO_UPLOAD_CAP",
+                partnerCentralButton(partnerCentralUrl, "/listings/$listingId/photos") + photoUploadCancelButton(),
+            ),
+        )
+
+    /**
+     * The batch acknowledgement after an accepted photo: [added] photos in the current batch and the listing's
+     * updated [total], with the cap notice and *Ouvrir Partner Central* at [OnboardingRules.MAX_PHOTOS], and
+     * *Annuler*.
+     */
+    fun photoUploadAcknowledgement(
+        identity: String,
+        added: Int,
+        total: Int,
+        listingId: Long,
+        partnerCentralUrl: String?,
+    ): ChatReply {
+        val batch = if (added == 1) "Photo ajoutée à $identity." else "$added photos ajoutées à $identity."
+        val buttons = if (total >= OnboardingRules.MAX_PHOTOS) {
+            partnerCentralButton(partnerCentralUrl, "/listings/$listingId/photos") + photoUploadCancelButton()
+        } else {
+            listOf(photoUploadCancelButton())
+        }
+        return ChatReply.one(ChatMessage("$batch\n\n${photoUploadTotalLine(total)}", buttons))
+    }
+
+    private fun photoUploadTotalLine(total: Int): String = when {
+        total >= OnboardingRules.MAX_PHOTOS ->
+            "${OnboardingRules.MAX_PHOTOS} photos sur ${OnboardingRules.MAX_PHOTOS} enregistrées. $PHOTO_UPLOAD_CAP"
+        total == 1 -> "1 photo sur ${OnboardingRules.MAX_PHOTOS} enregistrée. $PHOTO_UPLOAD_MORE"
+        else -> "$total photos sur ${OnboardingRules.MAX_PHOTOS} enregistrées. $PHOTO_UPLOAD_MORE"
+    }
+
+    /** The refusal of an invalid photo, keeping the selection, with *Annuler*. */
+    fun photoUploadInvalid(): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_INVALID, listOf(photoUploadCancelButton())),
+    )
+
+    /** The save-failure reply asking to resend the photo, keeping the selection, with *Annuler*. */
+    fun photoUploadSaveFailed(): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_SAVE_FAILED, listOf(photoUploadCancelButton())),
+    )
+
+    /** The cancelled-selection reply with *Ajouter des photos* to restart the chooser. */
+    fun photoUploadCancelled(): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_CANCELLED, listOf(photoUploadRestartButton())),
+    )
+
+    /** The expired-selection reply with *Ajouter des photos* to restart the chooser. */
+    fun photoUploadExpired(): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_EXPIRED, listOf(photoUploadRestartButton())),
+    )
+
+    /** The reply when the chosen listing left draft, naming its [identity], with *Ajouter des photos*. */
+    fun photoUploadLeftDraft(identity: String): ChatReply = ChatReply.one(
+        ChatMessage(
+            "L'annonce $identity n'est plus en brouillon. Aucune photo n'a été enregistrée. " +
+                "Envoyez /photos pour choisir un autre bien.",
+            listOf(photoUploadRestartButton()),
+        ),
+    )
+
+    /** The reply to a photo sent with no chosen listing, explaining how to add with *Ajouter des photos*. */
+    fun photoUploadUnsolicited(): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_UNSOLICITED, listOf(photoUploadRestartButton())),
+    )
+
+    private fun photoUploadCancelButton(): ChatButton =
+        ChatButton(ANNULER, action = OnboardingActions.PHOTO_UPLOAD_CANCEL)
+
+    private fun photoUploadRestartButton(): ChatButton =
+        ChatButton(AJOUTER_DES_PHOTOS, action = OnboardingActions.PHOTO_UPLOAD)
+
+    /**
+     * The *Ouvrir Partner Central* button for [partnerCentralUrl] plus [path], omitted when the configured URL is
+     * blank.
+     */
+    private fun partnerCentralButton(partnerCentralUrl: String?, path: String = ""): List<ChatButton> {
+        val base = partnerCentralUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return listOf(ChatButton(OUVRIR_PARTNER_CENTRAL, url = "$base$path"))
+    }
 
     // --- Access and entry ---
 

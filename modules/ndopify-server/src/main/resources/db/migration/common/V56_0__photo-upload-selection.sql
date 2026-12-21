@@ -1,0 +1,17 @@
+CREATE TABLE T_PHOTO_SELECTION (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    tenant_id BIGINT NOT NULL,
+    agent_id BIGINT NOT NULL,
+    listing_id BIGINT NOT NULL,
+    photo_ack_message_id BIGINT DEFAULT NULL,
+    photo_ack_count INT NOT NULL DEFAULT 0,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT NOW(),
+    modified_at DATETIME NOT NULL DEFAULT NOW(),
+    UNIQUE (tenant_id, agent_id),
+    CONSTRAINT FK_PHOTO_SELECTION_tenant FOREIGN KEY (tenant_id) REFERENCES T_TENANT(id),
+    CONSTRAINT FK_PHOTO_SELECTION_agent FOREIGN KEY (agent_id) REFERENCES T_AGENT(id),
+    CONSTRAINT FK_PHOTO_SELECTION_listing FOREIGN KEY (listing_id) REFERENCES T_LISTING(id),
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
+CREATE INDEX I_PHOTO_SELECTION_tenant_modified ON T_PHOTO_SELECTION(tenant_id, modified_at);

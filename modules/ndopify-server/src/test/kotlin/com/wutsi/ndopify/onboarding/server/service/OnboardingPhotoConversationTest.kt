@@ -427,7 +427,7 @@ class OnboardingPhotoConversationTest {
     }
 
     @Test
-    fun `AC6 - a photo sent outside the photo step or with no draft stores nothing and re-sends the current prompt`() {
+    fun `AC7 - a photo sent outside the photo step or with no draft returns null and stores nothing`() {
         assertNull(service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10)))
         verify(photoService, never()).count(any())
         verify(photoService, never()).accept(any(), any())
@@ -437,9 +437,8 @@ class OnboardingPhotoConversationTest {
         photoCount = 0
         val atRent = drafts[AGENT_ID]!!
         val rentSaves = saveCount
-        val rentReply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertEquals(OnboardingCopy.rentPrompt(formatter), rentReply.reply)
-        assertEquals(rentSaves + 1, saveCount)
+        assertNull(service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10)))
+        assertEquals(rentSaves, saveCount)
         assertEquals(atRent, drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
 
@@ -447,9 +446,8 @@ class OnboardingPhotoConversationTest {
         photoCount = 2
         val atRecap = drafts[AGENT_ID]!!
         val recapSaves = saveCount
-        val recapReply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertTrue(recapReply.reply.messages[0].text.contains("Photos\nPhotos : 2 photos"))
-        assertEquals(recapSaves + 1, saveCount)
+        assertNull(service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10)))
+        assertEquals(recapSaves, saveCount)
         assertEquals(atRecap, drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
         verifyNoInteractions(creationService)
@@ -681,10 +679,10 @@ class OnboardingPhotoConversationTest {
 
         storeDraft(OnboardingStep.RECAP, ListingType.RENTAL, photoAckMessageId = 501L)
         photoCount = 2
-        val atRecap = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertNull(atRecap.acknowledgement)
-        assertTrue(atRecap.reply.messages[0].text.contains("Photos\nPhotos : 2 photos"), atRecap.reply.messages[0].text)
-        assertEquals(OnboardingCopy.confirmationPrompt(), atRecap.reply.messages[1])
+        val recapSaves = saveCount
+        val atRecap = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))
+        assertNull(atRecap)
+        assertEquals(recapSaves, saveCount)
         assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
         assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
         verify(photoService, never()).accept(any(), any())
