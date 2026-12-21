@@ -483,9 +483,9 @@ class KycService(
     }
 
     /**
-     * Resolves a case that reached its final status: persists it, moves its party's KYC status to the case's and
-     * publishes [KycCaseCompletedEvent] — `KycEventListener` mails the status after commit,
-     * `AgentKycEventListener` acts inside this transaction. Only a REJECTED case reaches it (#356).
+     * Resolves a case that reached its final status — VERIFIED or REJECTED: persists it, moves its party's KYC status
+     * to the case's and publishes [KycCaseCompletedEvent] — `KycEventListener` mails the status after commit,
+     * `AgentKycEventListener` acts inside this transaction.
      */
     private fun resolve(case: KycCaseEntity): KycCaseEntity {
         val resolved = dao.save(case)
@@ -507,8 +507,11 @@ class KycService(
     }
 
     /**
-     * The case is REJECTED whatever the verifications say: the vision model is a pre-screen, and no human or
-     * independent check exists yet (#356). The score and the error code still tell why.
+     * Resolves the case from the verification verdicts: VERIFIED when the Identification verification is VERIFIED
+     * and the Selfie verification is VERIFIED or absent, REJECTED otherwise. The score is the mean of the two
+     * verification scores (a missing score counts as 0), or the Identification score alone when there is no Selfie
+     * verification; the error code names the first failing verification (`IDENTIFICATION_REJECTED`, else
+     * `SELFIE_REJECTED`, else empty).
      */
     private fun updateCaseStatus(case: KycCaseEntity, verifications: List<KycVerificationEntity>): KycCaseEntity {
         val idVerification = verifications.first { verification ->
@@ -518,9 +521,15 @@ class KycService(
             verification.type == KycVerificationType.SELFIE
         }
 
-        // The vision model is a pre-screen: no human or independent check exists yet, so a case it accepts resolves
-        // REJECTED like one it rejects (#356). Never VERIFIED.
-        val status = KycStatus.REJECTED
+        // The verifications decide: VERIFIED when the Identification passes and the Selfie passes or is absent, as
+        // before #356; any failing verification rejects the case.
+        val status = if (idVerification.status == KycStatus.VERIFIED &&
+            (selfieVerification == null || selfieVerification.status == KycStatus.VERIFIED)
+        ) {
+            KycStatus.VERIFIED
+        } else {
+            KycStatus.REJECTED
+        }
         val score = if (selfieVerification != null) {
             ((idVerification.score ?: 0) + (selfieVerification.score ?: 0)) / 2
         } else {
