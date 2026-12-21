@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mandat n° 301 — Ndopify Partner Central</title>
+    <meta name="description" content="Détail d'un mandat de l'agent : suivi, coordonnées du client, termes et frais de visite.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/documents.css">
+</head>
+<!--
+    PROTOTYPE #835 — Listing mandate, draft listing, no fee: editable (AC2).
+    Static, no script: every state is its own file (see index.html). Copy of the shipped templates/mandate.html
+    markup with the baseline's (docs/prototype/partner-central/v2) stylesheets. The sections #835 does not touch
+    (progress, matches or proposals, documents, ownership, the search criteria, the danger zone) are left out to keep
+    the change in view; they are unchanged and keep their place.
+-->
+<body data-page="mandate">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <span class="user-menu__toggle" aria-hidden="true">SN</span>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-toolbar">
+                <p class="back-link"><a href="index.html">← Accueil</a></p>
+                <a class="btn btn--secondary btn--compact" href="#" data-edit-link>Modifier le mandat</a>
+            </div>
+
+            <div class="stack" data-mandate>
+                <div class="page-intro mandate-intro">
+                    <div class="mandate-intro__head">
+                        <h1 class="mandate-title"><span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span><span data-mandate-title>Vendeur · Villa</span></h1>
+                        <div class="mandate-intro__tags">
+                            <span class="status-tag status-tag--type">Vente</span>
+                            <span class="status-tag status-tag--success">Actif</span>
+                        </div>
+                    </div>
+                    <p class="mandate__meta">Mandat n° <span>301</span> · accepté le <span>10 octobre 2026</span></p>
+                </div>
+
+
+                <div class="section-list">
+                <section class="section mandate-contact" aria-labelledby="contact-title">
+                    <h2 id="contact-title" class="visually-hidden">Le client</h2>
+                    <div class="contact-card">
+                        <p class="contact-card__headline">
+                            <span class="contact-card__role">Vendeur</span>
+                            <strong>Marie Ngo Bassa</strong>
+                        </p>
+                        <div class="contact-card__line contact-card__phone">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+                            <a href="tel:+237699456789"><span class="visually-hidden">Appeler le </span>+237 6 99 45 67 89</a>
+                            <a class="btn btn--secondary btn--compact" href="https://wa.me/237699456789" target="_blank" rel="noopener">WhatsApp</a>
+                        </div>
+                        <p class="contact-card__line contact-card__email">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>
+                            <span><span class="visually-hidden">Adresse e-mail&nbsp;: </span><a href="#">m.ngobassa@example.com</a></span>
+                        </p>
+                    </div>
+                </section>
+
+                <!--
+                    #835: "Termes du contrat" no longer lists "Frais de visite" — the contract carries the duration, the
+                    commission and the signing dates only. Nothing else in the section changes.
+                -->
+                <section class="section" aria-labelledby="terms-title" data-terms-section>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span>5 % — 12,5M FCFA</span>
+                                <div class="hint terms__hint">
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p>Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value">20 octobre 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">20 avril 2027</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!-- L'annonce: unchanged; shown for context (a draft keeps the fee editable, a published one locks it). -->
+                <section class="section" aria-labelledby="listing-title" data-listing-section>
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="#">Modifier l'annonce</a>
+                    </div>
+                    <article class="listing-card">
+                        <div class="listing-card__media">
+                            <img src="assets/images/listing-photo-1.svg" alt="" width="360" height="240">
+                        </div>
+                        <div class="listing-card__body">
+                            <h3 class="listing-card__title"><a class="listing-card__link" href="#">Villa, Bonapriso<span class="visually-hidden">, annonce n°&nbsp;3012</span></a></h3>
+                            <ul class="listing-facts">
+                                <li><strong>4 chambres</strong></li>
+                                <li><strong>3 salles de bains</strong></li>
+                                <li><strong>320&nbsp;m²</strong></li>
+                            </ul>
+                        </div>
+                        <div class="listing-card__aside">
+                            <p class="listing-card__price"><strong>250M&nbsp;FCFA</strong></p>
+                            <span class="status-tag status-tag--info">Brouillon</span>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Co-courtage: unchanged (a LISTING mandate only, #525); the visit fee now follows it. -->
+                <section class="section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
+                    <div class="co-brokerage__head">
+                        <h2 id="co-brokerage-title">Co-courtage</h2>
+                        <a class="btn btn--secondary btn--compact" href="#"
+                           aria-label="Modifier le co-courtage du mandat n° 301" data-co-brokerage-edit>Modifier</a>
+                    </div>
+                    <p class="co-brokerage__intro">La part de votre commission que reçoit l'agent qui conclut la vente
+                        avec vous.</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Votre co-courtage</dt>
+                            <dd class="review__value co-brokerage__value"><span class="co-brokerage__share">50&nbsp;%</span><span>&nbsp;—&nbsp;<strong>6,25M&nbsp;FCFA</strong></span><span> (sur&nbsp;250M&nbsp;FCFA)</span></dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--
+                    #835: the mandate's visit fee, a mandate condition like the co-brokerage, no longer a contract term.
+                    On every mandate type, every status the page shows. The amount reads short (compactMoney, values.md:
+                    "5K FCFA"), "Aucun frais de visite" for none (0). "Modifier" (compact secondary, like Co-courtage)
+                    while the mandate is active and, for a LISTING mandate, its listing is not published; a published
+                    listing adds the one-line lock note; a closed or cancelled mandate shows the fee alone.
+                -->
+                <section class="section" aria-labelledby="visit-fee-title" data-visit-fee>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="visit-fee-title">Frais de visite</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" href="mandate/visit-fee-listing.html"
+                           aria-label="Modifier les frais de visite du mandat n° 301" data-visit-fee-edit>Modifier</a>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Par visite</dt>
+                            <dd class="review__value" data-visit-fee-value>Aucun frais de visite</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

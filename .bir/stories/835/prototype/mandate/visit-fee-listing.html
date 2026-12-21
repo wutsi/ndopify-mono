@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Modifier les frais de visite — Ndopify Partner Central</title>
+    <meta name="description" content="Régler les frais que les visiteurs vous versent à chaque visite.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+    <link rel="stylesheet" href="../assets/css/listing.css">
+    <link rel="stylesheet" href="../assets/css/documents.css">
+</head>
+<!--
+    PROTOTYPE #835 — Listing mandate (draft listing), no fee yet: the rule note says the fee can change until the listing is published.
+    The visit-fee page (route /mandates/{id}/visit-fee, a new MandateVisitFeeController), reached from the mandate
+    page's "Frais de visite" "Modifier" link. Modelled on mandate/co-brokerage.html: one field, one primary action, a
+    plain form that posts without JavaScript (the rules are re-checked server-side), then back to the mandate page with
+    its flash ("Frais de visite enregistrés." / the "mandate changed" warning on a 409 MANDATE_VERSION_CONFLICT).
+    The amount is edited in full ("5 000", values.md), pre-filled with the mandate's fee, 0 for none; the hidden
+    "version" carries the mandate's version for the optimistic check. A direct URL on a mandate whose fee can't change
+    (closed or cancelled, or a LISTING mandate with a published listing) redirects to the mandate page, as the
+    co-brokerage page does; this static file cannot redirect.
+-->
+<body data-page="mandate-visit-fee">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <span class="user-menu__toggle" aria-hidden="true">SN</span>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a href="../mandate-listing.html" data-back-link>← Mandat</a>
+            </p>
+
+            <div class="page-intro">
+                <h1>Modifier les frais de visite</h1>
+            </div>
+
+            <form class="form" method="post" action="../mandate-listing.html" novalidate data-visit-fee-form>
+                <input type="hidden" name="version" value="7">
+                <div class="mandate-terms__fields">
+                    <div class="field">
+                        <label class="field__label" for="visitFee">Frais de visite</label>
+                        <div class="input-unit">
+                            <input class="input" id="visitFee" name="visitFee" type="text" inputmode="numeric"
+                                   autocomplete="off" required aria-describedby="visitFee-hint" value="0">
+                            <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
+                        </div>
+                        <p class="field__hint" id="visitFee-hint">0 = aucun frais</p>
+                    </div>
+                </div>
+
+                <div class="form__actions form__actions--end">
+                    <a class="btn btn--outline" href="../mandate-listing.html">Annuler</a>
+                    <button type="submit" class="btn btn--primary" data-visit-fee-submit>Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

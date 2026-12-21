@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#835 Frais de visite sur le mandat — prototype</title>
+    <meta name="description" content="Prototype de la story #835 : les frais de visite passent du contrat au mandat.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/documents.css">
+</head>
+<!--
+    PROTOTYPE #835, the review index (not a Partner Central page). Each state is its own static file, no script, so
+    every page reads as the server renders it. Baseline: docs/prototype/partner-central/v2 (its stylesheets, copied
+    under assets/), with the markup of the shipped templates (mandate.html, mandate/co-brokerage.html,
+    mandate/contract.html).
+-->
+<body>
+    <main id="main" class="page">
+        <div class="column">
+            <div class="page-intro">
+                <h1>Frais de visite sur le mandat</h1>
+                <p>Story #835 — états du prototype.</p>
+            </div>
+            <div class="section-list">
+                <section class="section" aria-labelledby="mandate-title">
+                    <h2 id="mandate-title">Page du mandat</h2>
+                    <ul>
+                        <li><a href="mandate-search.html">Mandat de recherche actif, 5K FCFA, modifiable</a> (AC1)</li>
+                        <li><a href="mandate-search-saved.html">Après enregistrement : « Frais de visite enregistrés. »</a> (AC1)</li>
+                        <li><a href="mandate-search-nofee.html">Enregistré avec 0 : « Aucun frais de visite »</a> (AC5)</li>
+                        <li><a href="mandate-search-changed.html">Mandat modifié entre-temps : avertissement</a> (AC6)</li>
+                        <li><a href="mandate-listing.html">Mandat de vente, annonce en brouillon, sans frais, modifiable</a> (AC2)</li>
+                        <li><a href="mandate-listing-published.html">Mandat de vente, annonce publiée : frais figés</a> (AC3)</li>
+                        <li><a href="mandate-closed.html">Mandat fermé : lecture seule</a> (AC4)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="fee-title">
+                    <h2 id="fee-title">Page « Modifier les frais de visite »</h2>
+                    <ul>
+                        <li><a href="mandate/visit-fee.html">Mandat de recherche, pré-rempli</a> (AC1, AC9)</li>
+                        <li><a href="mandate/visit-fee-listing.html">Mandat de vente, annonce non publiée</a> (AC2)</li>
+                        <li><a href="mandate/visit-fee-error.html">Montant refusé</a> (AC5)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="contract-title">
+                    <h2 id="contract-title">Envoi du contrat</h2>
+                    <ul>
+                        <li><a href="mandate/contract.html">Formulaire sans le champ « Frais de visite »</a> (AC7)</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
