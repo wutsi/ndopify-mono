@@ -3,9 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Story:** #817 · **Epic:** #748 (PRD-004) · **Prerequisites:** #749, #750, #751, #752, #753, #783, #786, #793 (merged), #818 (Ready, blocked), #819 (Ready, blocked)
-**Base:** f7fc99bc62774985a6c947fdbe8e3fa82d21075f
-**Builds on:** #818 ([818 plan](818-server-show-a-national-whatsapp-example-and-unblock-numbers.md)), #819 ([819 plan](819-server-show-a-single-acknowledgement-per-photo-batch-in-chat.md))
+**Story:** #817 · **Epic:** #748 (PRD-004) · **Prerequisites:** #749, #750, #751, #752, #753, #783, #786, #793, #818, #819 (all merged on `main`)
+**Base:** 64f702a8f8881ad724a2f6467bddd5b9c4fa84fc
+**Builds on:** none
 
 **Goal:** In the Telegram chat onboarding conversation, every prompt that asks for an answer shows its asking text in
 bold (progress/title and extra confirmation, resume or draft-summary lines regular); when the Agent taps an inline
@@ -74,18 +74,21 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
   [`ndopify-server/AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/AGENTS.md):
   UI copy French, code/comments/KDoc/tests English; `kotlin.test` assertions and `mockito-kotlin` mocks; tests mirror
   the main package. No new dependency.
-- **Builds on #818 and #819 (DRY-1, API-5):** this plan is written against the code after both blockers.
-  #818: the owner WhatsApp question and refusal use `TenantFormatter.phoneExample()` (national format) and the owner
-  prompt inserts U+2060 word joiners (`OnboardingCopy.chatPhoneExample`); the bold asking line includes the example
-  exactly as #818's copy renders it. #819: `TelegramClient.sendMessage` returns the sent message id (`Long?`) and
-  gains this plan's optional `entities` parameter after `buttons` keeping that return; `ChatModels` keeps
+- **Baseline #818 and #819 on `main` (DRY-1, API-5):** this plan is written against the code now on `main`, which
+  already includes both merged slices (`#818`: commits `015ec90d8`, `1fc46f36a`, `3fc6fa1fb`, `3e2306237`; `#819`:
+  commits `58de56b39`, `912bee684`, `1b0de851e`, `92bf26975`); do not reimplement their work. #818: the owner
+  WhatsApp question and refusal use `TenantFormatter.phoneExample()` (national format) and the owner prompt inserts
+  U+2060 word joiners (`OnboardingCopy.chatPhoneExample`); the bold asking line includes the example exactly as
+  #818's copy renders it. #819: `TelegramClient.sendMessage` returns the sent message id (`Long?`) and gains this
+  plan's optional `entities` parameter after `buttons` keeping that return; `ChatModels` keeps
   `PhotoReply`/`PhotoAcknowledgement`; `OnboardingConversationService.onPhoto` keeps returning `PhotoReply?` and its
   photo-step clearing of `photoAckMessageId`; `OnboardingDraftEntity.photoAckMessageId` and its migration are
   untouched; `OnboardingTelegramCommand`'s acknowledgement send/update/record path is untouched (its acknowledgement
   messages are not question prompts and carry no entities); the endpoint test helper keeps #819's
   `EditedMessage`/`editedMessages()` and its id-returning `sendMessage` stub, extended for the fourth `entities`
-  argument. If either #818 or #819 is not on `main` when implementing, stop and report the blocker; do not
-  reimplement their work.
+  argument. The #819 photo tests (`OnboardingPhotoConversationTest`,
+  `TelegramOnboardingPhotosEndpointTest`, `TelegramOnboardingDraftLifecycleEndpointTest`) stay green: no assertion is
+  loosened, only the accepted-action expectations and the mock arity are updated where this plan changes them.
 - **Approved prototype and copy truth (DS-4, DS-5, DRY-1, WEB-5, PRIV-22, KISS-5):** port the approved delta's
   copy only; no prompt or state is redesigned. Exact user-visible strings:
   - the answer line is `Réponse : <label>` (one space after the colon), `<label>` the visible text of the tapped
@@ -178,22 +181,28 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
 
 - `onboarding/server/conversation/ChatModels.kt` — `ChatSpan(start, end)`, `ChatMessage.emphasis`,
   `ChatReply.answerLine`; clear KDoc that spans are channel-neutral bold ranges and `answerLine` is the line to
-  append to the tapped prompt when the turn accepted an answer.
+  append to the tapped prompt when the turn accepted an answer. Keeps #819's `PhotoReply`/`PhotoAcknowledgement`
+  unchanged.
 - `onboarding/server/conversation/OnboardingCopy.kt` — private `question(text, buttons)` prompt builder marking
   the asking (last) line; all prompt builders return emphasized messages; `answerLine(label)` / `answering(reply,
   label)`; shared label builders `availabilityLabel`, `editLabel`, `OTHER_CITY_LABEL`, `OTHER_NEIGHBOURHOOD_LABEL`;
   `draftExistsPrompt(summary, step)`; button builders reuse the same label helpers; non-question builders keep
-  `ChatMessage(...)` with no emphasis.
+  `ChatMessage(...)` with no emphasis. Keeps #818's national, U+2060-joined owner WhatsApp example
+  (`chatPhoneExample`) and the refusal untouched; the bold asking line includes that example as rendered.
 - `onboarding/server/service/OnboardingConversationService.kt` — attach `OnboardingCopy.answering(reply, label)`
   on every accepted answer action; reuse `OnboardingCopy.draftExistsPrompt`; `withResumed` shifts the emphasis span
-  past the inserted `Reprenons : …` line; no Telegram import.
+  past the inserted `Reprenons : …` line; no Telegram import. Keeps #819's `PhotoReply?` `onPhoto` return,
+  `recordPhotoAcknowledgement`, the `photoAckMessageId` clearing on leaving the photo step and the empty at-cap
+  reply; no `onPhoto` reply gains an `answerLine`.
 - `onboarding/server/telegram/TelegramOnboardingMapping.kt` — map `ChatMessage.emphasis` to
   `TelegramMessageEntity(type = "bold", offset = start, length = end - start)` in `toOutgoing`;
   `TelegramEditedMessage(text, entities)` + `editedMessage(message, answerLine)` (append the answer line after the
   message text, keep the message's entities).
 - `onboarding/server/telegram/OnboardingTelegramCallbackHandler.kt` — edit the tapped message through
   `TelegramOnboardingMapping.editedMessage(message, reply.answerLine)` passing `emptyList()` buttons and the edited
-  entities to `client.editMessageText`; a failing edit is still only logged.
+  entities to `client.editMessageText`; send each mapped reply message with its `outgoing.entities` too
+  (`client.sendMessage(chat.id, outgoing.text, outgoing.buttons, outgoing.entities)`); a failing edit is still only
+  logged.
 - `platform/telegram/model/TelegramModels.kt` — `TelegramMessageEntity(type, offset, length)` and
   `TelegramMessage.entities`.
 - `platform/telegram/TelegramCommand.kt` — `TelegramOutgoing.entities` default empty.
@@ -221,7 +230,11 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
 - `onboarding/server/service/OnboardingSaleEditTransactionTest.kt` — AC4 transaction change and sale edit walks
   carry the new prompt's answer line; updated expectations.
 - `onboarding/server/service/OnboardingDraftLifecycleConversationTest.kt` — AC2 Reprendre/Recommencer labels and
-  the resumed bold question; updated expectations.
+  the resumed bold question; updated expectations (including the `rooms`/`bathrooms` accepted actions and the
+  `RESTART` reply).
+- `onboarding/server/service/OnboardingPhotoConversationTest.kt` — #819's photo tests; only the accepted-action
+  expectations (`edit(TRANSACTION)`, `transaction(SALE)`, `edit(RENT)`, `edit(PHOTOS)`) are updated to
+  `OnboardingCopy.answering(...)`; every #819 photo assertion stays as it is.
 - `onboarding/server/service/PositionCaptureServiceTest.kt` — AC5 no emphasis or answer line on position replies.
 - `onboarding/server/telegram/TelegramOnboardingMappingTest.kt` — AC1 emphasis → bold entity, AC2 edited message
   keeps entities + appends answer, AC5 plain/position mapping has no entities.
@@ -234,8 +247,8 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
   endpoint tests — `SentMessage.entities`, capture of the new argument, AC1/AC2/AC4 webhook flows.
 - `mandate/server/bot/TelegramAssignmentCallbackHandlerTest.kt` and the assignment endpoint tests — matcher arity
   update for the optional `entities` parameter only.
-- `platform/telegram/TelegramOnboardingMappingTest` (onboarding), `OnboardingTelegramCommandTest` — expected
-  outgoing built through the mapping or updated with the bold entities where a prompt is mapped by hand.
+- `onboarding/server/telegram/OnboardingTelegramCommandTest.kt` — expected outgoing built through the mapping;
+  touch only if a hand-built expected reply misses the new bold entity.
 
 ---
 
@@ -280,6 +293,7 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
           OnboardingCopy.cityPrompt(10L, "Yaoundé").messages.single(),
           OnboardingCopy.cityListPrompt(listOf(douala, yaounde)).messages.single(),
           OnboardingCopy.neighbourhoodSectorPrompt("Yaoundé", listOf(bastos)).messages.single(),
+          OnboardingCopy.neighbourhoodOtherPrompt("Yaoundé", 81, listOf(LocationEntity(id = 103L, name = "Anguissa", country = "CM", parentId = 10L))).messages.single(),
           OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, listOf(LocationEntity(id = 20L, name = "Akwa", country = "CM", parentId = 11L))).messages.single(),
           OnboardingCopy.neighbourhoodSearchPrompt("Yaoundé", "ek", listOf(LocationEntity(id = 103L, name = "Ekié", country = "CM", parentId = 10L))).messages.single(),
           OnboardingCopy.roomsPrompt().messages.single(),
@@ -299,6 +313,7 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
           OnboardingCopy.photosPrompt().messages.single(),
           OnboardingCopy.editPickerPrompt().messages.single(),
           OnboardingCopy.editPickerPrompt(ListingType.SALE).messages.single(),
+          OnboardingCopy.editRentPrompt(150_000L, formatter).messages.single(),
           OnboardingCopy.draftExistsPrompt("Location · Appartement · Yaoundé — Bastos", 4),
       )
       prompts.forEach { assertAskingLine(it) }
@@ -401,7 +416,8 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
 
     Update the class KDocs: `emphasis` is channel-neutral (channels without emphasis render `text` alone);
     `answerLine` is the `Réponse : …` line a channel appends to the tapped prompt when the turn accepted a button
-    that answered a question, null otherwise.
+    that answered a question, null otherwise. Leave #819's `PhotoReply` and `PhotoAcknowledgement` in the file
+    unchanged.
 
   - In `OnboardingCopy.kt`, add public constants/builders:
 
@@ -465,8 +481,11 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
     `OTHER_CITY_LABEL`/`OTHER_NEIGHBOURHOOD_LABEL` in the button lists. Leave `intro`, `unlinked`, `unverified`,
     `group`, `recap`, `confirmationPrompt`, `handoff`, `confirmFailed`, `unavailable`, `photosCountPrompt`,
     `photosLimitPrompt`, `photosInvalidPrompt`, `neighbourhoodInvalid`, `draftDiscarded`/`cancelled`/`expired` texts
-    as plain `ChatMessage(...)` with no emphasis. Update the KDocs (`ownerFirstNamePrompt` says the confirmation
-    line is regular and the question bold; `photosPrompt` says the instruction is bold; `draftExistsPrompt`).
+    as plain `ChatMessage(...)` with no emphasis. Keep #818's private `chatPhoneExample` and
+    `whatsappInvalidMessage` unchanged; `ownerWhatsappPrompt` puts its last line — the question with the
+    U+2060-joined national example when present — in `question(...)`, so the example stays bold with the question.
+    Update the KDocs (`ownerFirstNamePrompt` says the confirmation line is regular and the question bold;
+    `photosPrompt` says the instruction is bold; `draftExistsPrompt`).
 
 - [ ] **Step 4: Run the focused test and expect PASS.**
 
@@ -492,6 +511,7 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
 - Test: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingSaleConversationServiceTest.kt`
 - Test: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingSaleEditTransactionTest.kt`
 - Test: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingDraftLifecycleConversationTest.kt`
+- Test: `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingPhotoConversationTest.kt`
 
 **Interfaces:**
 - Consumes `OnboardingCopy.answering`, `OnboardingCopy.answerLine`, `availabilityLabel`, `editLabel`, `OTHER_*`,
@@ -499,7 +519,10 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
   SKIP_LABEL/REPRENDRE/RECOMMENCER`.
 - Produces: no public signature change — every `onAction` reply for an accepted answer carries
   `answerLine = "Réponse : <tapped label>"`; all other replies keep `answerLine = null`; `withResumed` shifts the
-  first message's emphasis spans so the resumed line stays regular and the question last line stays bold.
+  first message's emphasis spans so the resumed line stays regular and the question last line stays bold. `onPhoto`
+  keeps #819's `PhotoReply?` return and every `PhotoReply.reply` keeps `answerLine = null`; `onPhotosAction` keeps
+  clearing `photoAckMessageId` when the photo step is left and the photo acknowledgement path in
+  `OnboardingTelegramCommand` is untouched.
 - Dependencies: in-process service logic with the existing mocked repository/tenant/location seams; tests cross the
   `OnboardingConversationService` public methods (`start`, `onText`, `onAction`, `onPhoto`, `cancel`) as today
   (DEEP-5). DEEP-7 alternative considered: a separate `ActionReply(reply, answerLine)` return type (rejected — it
@@ -610,17 +633,27 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
   availability choice; in `OnboardingSaleEditTransactionTest` add an `AC4 - changing the transaction through Modifier
   returns a new answerLine and the updated recap` test (starting from a rental draft at `RECAP`, `MODIFY` → `edit:
   transaction` → `transaction:SALE` gives `answerLine = "Réponse : Vente"` and the sale prompt; the earlier location
-  answer line remains as the earlier reply object). Test helpers (`fullDraft`, `saleDraft`, `rentalDraft`,
-  `storeDraft`) already exist in each class.
+  answer line remains as the earlier reply object). Test helpers (`fullDraft` in `OnboardingConversationServiceTest`,
+  `saleDraft`/`rentalDraft`/`storeDraft` in the sale tests and `storeDraft` in `OnboardingPhotoConversationTest`)
+  already exist in each class.
 
   Update existing assertions: every `service.onAction(...)` expectation for an accepted answer action now expects
   `OnboardingCopy.answering(expectedReply, "<label>")` (for example the category prompt after
   `transaction:RENTAL` is `OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Location")`; the rooms prompt
   after `city(...)`; the bathrooms prompt after `rooms("3")`; the availability-date prompt after
   `availability(OTHER)`; the `finishEdit` replies after an edit field choice; the `RESUME`/`RESTART` replies), while
-  non-answer actions keep the existing expectations. Add `AC2 - a Passer tap on each key-fact question carries
-  Passer and the next prompt` and `AC4 - a changed key-fact or availability answer returns the new prompt's label and
-  the updated recap` tests as needed.
+  non-answer actions keep the existing expectations. In `OnboardingDraftLifecycleConversationTest` update
+  `rooms("3")`/`bathrooms(2)` to `answering(bathroomsPrompt(), "3")`/`answering(areaPrompt(), "2")` and the
+  `RESTART` reply to `answering(ChatReply.of(...), OnboardingCopy.RECOMMENCER)` (the rest of its RESUME/CANCEL
+  assertions read `.messages` or compare unverified/expired replies and stay unchanged). In #819's
+  `OnboardingPhotoConversationTest` update only the accepted-action expectations: `edit(TRANSACTION)` →
+  `answering(transactionPrompt(), "Transaction")`, `transaction(SALE)` →
+  `answering(salePricePrompt(formatter), "Vente")`, `edit(RENT)` → `answering(editRentPrompt(150_000L, formatter),
+  "Loyer")` and the reopened photo step `edit(PHOTOS)` →
+  `answering(photosCountPrompt(2), "Photos")`; its photo acknowledgement assertions are untouched. Add
+  `AC2 - a Passer tap on each key-fact question carries Passer and the next prompt` and
+  `AC4 - a changed key-fact or availability answer returns the new prompt's label and the updated recap` tests as
+  needed.
 
 - [ ] **Step 2: Run the focused tests and expect FAIL.**
 
@@ -659,7 +692,9 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
     `val shift = resumed.length + 1; val emphasis = first.emphasis.map { ChatSpan(it.start + shift, it.end + shift) }`
     and use `first.copy(text = text, emphasis = emphasis)`; keep the rest of the reply unchanged and keep its
     `answerLine` (the caller wraps the result with *Reprendre*).
-  - No Telegram imports; no change to position capture.
+  - No Telegram imports; no change to position capture. Leave #819's `onPhoto` (`PhotoReply?`),
+    `recordPhotoAcknowledgement`, the at-cap empty reply and `onPhotosAction`'s `photoAckMessageId = null` exactly
+    as they are.
 
 - [ ] **Step 4: Run the focused tests and expect PASS, then commit.**
 
@@ -670,7 +705,8 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
     modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingConversationServiceTest.kt \
     modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingSaleConversationServiceTest.kt \
     modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingSaleEditTransactionTest.kt \
-    modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingDraftLifecycleConversationTest.kt
+    modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingDraftLifecycleConversationTest.kt \
+    modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/OnboardingPhotoConversationTest.kt
   git commit -m "feat(server): carry the tapped answer label through the onboarding conversation"
   ```
 
@@ -800,10 +836,13 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
   ```
 
   Update the existing test stubs/verifications in this module for the new optional parameter: every
-  `verify(client, ...).sendMessage(any(), any(), any())` / `editMessageText(any(), any(), any(), any())` becomes
-  four/five matchers (the last for `entities`), and every plain stub/verify that passes a bold prompt uses
-  `outgoing.entities` (or `any()`). Keep the existing plain-payload tests in `TelegramClientTest` proving an empty
-  entities list adds no `entities` key.
+  `verify(client, ...).sendMessage(any(), any(), any())` / `editMessageText(any(), any(), any(), any())` that must
+  match any entities becomes four/five matchers (the last for `entities`), and every plain stub/verify that passes a
+  bold prompt uses `outgoing.entities` (or `any()`). The existing #819 `TelegramClientTest` cases (`sendMessage`
+  returns the id / null) and plain-payload tests keep passing: entities are omitted when empty, so an existing plain
+  payload is byte-for-byte unchanged. Existing `TelegramUpdateHandlerTest` plain cases need no change (their default
+  `entities` is `emptyList()`); leave `OnboardingTelegramCommandTest`'s #819 photo tests as they are when they carry
+  no entities, and update a stub/verify there only if it passes a bold prompt.
 
 - [ ] **Step 2: Run the focused tests and expect FAIL.**
 
@@ -1004,10 +1043,12 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
     }
     ```
 
+  - In the reply send loop, forward the mapped entities:
+    `mapped.messages.forEach { outgoing -> client.sendMessage(chat.id, outgoing.text, outgoing.buttons, outgoing.entities) }`.
   - Update the class KDoc: the tapped message is edited to append the `Réponse : <label>` line when the action
     answered a question and to remove its keyboard, keeping the bold entities on the question; a utility or invalid
-    tap only removes the keyboard; a failing edit is logged and does not block the reply. Never log the message text
-    or answer line.
+    tap only removes the keyboard; reply messages carry their bold entities; a failing edit is logged and does not
+    block the reply. Never log the message text or answer line.
   - Position actions (`positionService.onAction`) return replies with `answerLine = null`, so the same edit removes
     the keyboard without appending anything (AC5); no change to position capture.
 
@@ -1051,8 +1092,10 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
 
   In `AbstractTelegramOnboardingEndpointTest` (on top of #819's version):
 
-  - Add `val entities: List<TelegramMessageEntity>` to `SentMessage` and to `EditedMessage`; keep #819's
-    per-test increasing id stub for `sendMessage` and add the fourth `any()` entities matcher to it.
+  - Add `val entities: List<TelegramMessageEntity> = emptyList()` to `SentMessage` and to `EditedMessage` (the
+    default keeps #819's existing 3-/4-argument constructors compiling); keep #819's per-test increasing id stub
+    for `sendMessage` and add the fourth `any()` entities matcher to it:
+    `.whenever(client).sendMessage(any(), any(), any(), any())`.
   - Capture the fourth argument in `sentMessages()`:
 
     ```kotlin
@@ -1064,15 +1107,17 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
     ```
 
   - Update #819's `editedMessages()` capture to the five-argument `editMessageText` (capturing `entities` too), and
-    its `EditedMessage` data class accordingly; the existing photo-acknowledgement assertions match empty entities.
+    its `EditedMessage` data class accordingly (default `entities = emptyList()`); the existing photo-acknowledgement
+    assertions match empty entities.
   - Update the #819 photo endpoint tests (`TelegramOnboardingPhotosEndpointTest`,
     `TelegramOnboardingDraftLifecycleEndpointTest`) only for the new mock arity where a stub or verification uses
-    `any()` or a concrete argument; no assertion is loosened.
-
+    `any()` or a concrete argument; no assertion is loosened. Their photo/acknowledgement expectations stay the same
+    (empty entities).
   - Update every direct `sendMessage`/`editMessageText` stub or verify in the endpoint tests to pass the new
     argument (`emptyList()` for plain messages, the captured `entities`/`any()` where a bold prompt is expected; e.g.
-    the `TelegramOnboardingConversationEndpointTest` deposit failure stub uses the bold advance prompt's entities, and
-    the `never()` checks in `TelegramOnboardingIsolationEndpointTest` add the trailing matcher).
+    the `TelegramOnboardingConversationEndpointTest` deposit failure stub uses the bold advance prompt's entities
+    (`advancePromptText`'s last line `Combien de mois ? (0 pour aucune)`), and the `never()` checks in
+    `TelegramOnboardingIsolationEndpointTest` add a fifth `any()` matcher).
   - Add in `TelegramOnboardingEntryEndpointTest`:
 
     ```kotlin
@@ -1123,11 +1168,11 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
     }
     ```
 
-    Extend the endpoint `tap(chatId, action, messageId, text, type, entities = emptyList())` helper so the callback
-    JSON carries `"entities":[{"type":"bold","offset":…,"length":…}]` when given. Use a dedicated message id or the
-    default 50L and the captured arguments; keep the existing `tap` callers compiling (the new parameter defaults to
-    empty). Note the test's `clearInvocations(client)` runs in `tap`; assert edit calls after `tap` returns (or
-    verify before clearing by keeping the existing helper shape).
+    Extend the existing endpoint `tap(chatId, action, messageId = 50L, text = "…", type = "private", entities =
+    emptyList())` helper so the callback JSON carries `"entities":[{"type":"bold","offset":…,"length":…}]` when
+    given (the new parameter defaults to empty so the existing callers compile). `tap` calls
+    `clearInvocations(client)` before posting the update, so the edits made during the tap stay verifiable after
+    `tap` returns; assert them there. Import `TelegramMessageEntity` in the endpoint test classes that use it.
 
   In `TelegramOnboardingSaleEndpointTest` add an `AC2 - the sale branch appends the tapped label` test covering
   `Vente` (and a sale edit-picker field) through the webhook, and in `TelegramOnboardingConversationEndpointTest`
@@ -1176,7 +1221,7 @@ plan](749-server-onboard-an-existing-rental-property-mandate-from-the.md).
   Run the focused endpoint/service/command tests (needs local MySQL root/no password and GreenMail on 3025; lock
   `db`):
 
-  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='TelegramOnboardingEntryEndpointTest,TelegramOnboardingConversationEndpointTest,TelegramOnboardingSaleEndpointTest,TelegramOnboardingConfirmEndpointTest,TelegramOnboardingConfirmFailureEndpointTest,TelegramOnboardingPhotoConfirmEndpointTest,TelegramOnboardingSaleConfirmEndpointTest,TelegramOnboardingIsolationEndpointTest,TelegramOnboardingPhotosEndpointTest,TelegramOnboardingDraftLifecycleEndpointTest,PositionCaptureServiceTest,OnboardingTelegramCommandTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='TelegramOnboardingEntryEndpointTest,TelegramOnboardingConversationEndpointTest,TelegramOnboardingSaleEndpointTest,TelegramOnboardingConfirmEndpointTest,TelegramOnboardingConfirmFailureEndpointTest,TelegramOnboardingPhotoConfirmEndpointTest,TelegramOnboardingSaleConfirmEndpointTest,TelegramOnboardingIsolationEndpointTest,TelegramOnboardingPhotosEndpointTest,TelegramOnboardingDraftLifecycleEndpointTest,OnboardingPhotoConversationTest,PositionCaptureServiceTest,OnboardingTelegramCommandTest' -Dsurefire.failIfNoSpecifiedTests=false`
 
   Expected: PASS. Then run `mvn -pl modules/ndopify-server -am verify` (ktlint + all tests + JaCoCo coverage gate);
   run `mvn -pl modules/ndopify-server antrun:run@ktlint-format` if formatting complains. Confirm no DTO, web app,
