@@ -27,7 +27,7 @@ data class AgentStats(
     val acceptedOffers: Int = 0,
     /** Accepted assignments; `null` only when an older server omits the field. */
     val acceptedAssignments: Int? = null,
-    /** Mandates the agent took on: its accepted assignments, whatever happened after. */
+    /** Mandates taken on: the agent's accepted assignments, whatever happened after. */
     val mandatesTakenOn: Int = 0,
     /** Mandates taken on that are neither cancelled nor closed. */
     val inProgressMandates: Int = 0,
