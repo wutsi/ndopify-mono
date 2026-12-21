@@ -1,0 +1,857 @@
+{
+  "sprint": "2026-12-20-glossary-onboarding",
+  "run": {
+    "start": "2026-12-20T19:17:01Z",
+    "end": "2026-12-21T08:20:33Z",
+    "ended": true,
+    "wall_seconds": 47012,
+    "stopped_seconds": 0,
+    "active_seconds": 47012,
+    "lanes": 4,
+    "lane_utilization": 0.2372,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 10
+  },
+  "counts": {
+    "stories": {
+      "shipped": 7,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 0,
+    "revises": 3,
+    "handoffs": 0,
+    "notes": {
+      "env": 9,
+      "kit": 2,
+      "off-plan": 8,
+      "plan": 10,
+      "repo": 3,
+      "tooling": 9
+    },
+    "findings": {
+      "readiness": 1
+    }
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 7581,
+      "reviewer": 2231,
+      "presenter": 121,
+      "deployer": 6811,
+      "analyst": 593
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {
+      "#813": 10837,
+      "#816": 36049,
+      "#818": 38233,
+      "lock:db": 64176
+    },
+    "merge_queue_seconds": 240
+  },
+  "stories": [
+    {
+      "id": 813,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "825",
+      "lead_seconds": 7624,
+      "agent_seconds": {
+        "developer": 114,
+        "reviewer": 439,
+        "presenter": 26,
+        "deployer": 903
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 44,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "none",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "MatchInterestMailetTest plan AC3 snippet calls context() twice against a single-verify helper"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "filtered -Dtest runs of partner-central trigger page-script npm tests that fail without the full template suite's fixtures"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5 Step 1 (MatchInterestMailetTest AC3): context() now captures atLeast(1) lastValue because the plan's two-send test called a single-verify helper twice"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 test list: added AC1 tests to FindPropertyTemplateTest and OfferPropertyTemplateTest plus drawer/meta assertions in ListingTemplateTest and BuyerTemplateTest after the whole-branch review flagged unpinned changed copy"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "env",
+          "text": "local origin/main was 77 commits behind; git fetch origin main needed before diffing the PR"
+        },
+        {
+          "agent": "presenter",
+          "kind": "kit",
+          "text": "the story-PR search for #813 matches two open PRs (#823 docs prototype, #825 feat copy), which would stop and ask; the empty plan QA short-circuited before it"
+        },
+        {
+          "agent": "deployer",
+          "kind": "tooling",
+          "text": "gh-board.sh snapshot timed out once while listing the project"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T20:59:08Z",
+          "seconds": 114,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 825",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T21:01:08Z",
+          "seconds": 439,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 825",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T21:08:42Z",
+          "seconds": 26,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T21:09:11Z",
+          "seconds": 903,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 815,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "829",
+      "lead_seconds": 4355,
+      "agent_seconds": {
+        "analyst": 135,
+        "developer": 797,
+        "reviewer": 81,
+        "presenter": 19,
+        "deployer": 635
+      },
+      "gates": [],
+      "wait_seconds": 36049,
+      "merge_queue_seconds": 42,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "none",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the Untouched `docs/prototype/` entry made two unrelated onboarding prototype commits appear as drift"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "filtered partner-central -Dtest runs fail page-script-tests on missing unrelated template fixtures"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "one PR check job took about 18 minutes and triggered the phase alarm"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 Step 1 code snippet: AgentStats.mandatesTakenOn KDoc says \"Mandates taken on\" instead of the snippet's \"took on\", per AC4 and Global Constraints"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "ndopify-web-main deployment run failed on Maven Central 429 and was restarted as attempt 2/3"
+        },
+        {
+          "agent": "deployer",
+          "kind": "tooling",
+          "text": "a zsh loop never word-split the run ids so a 30-minute poll watched a 404 instead of the runs"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T05:18:34Z",
+          "seconds": 135,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-21T05:39:55Z",
+          "seconds": 797,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 829",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-21T05:53:14Z",
+          "seconds": 81,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 829",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T05:54:56Z",
+          "seconds": 19,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-21T06:20:16Z",
+          "seconds": 635,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 816,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "827",
+      "lead_seconds": 7399,
+      "agent_seconds": {
+        "analyst": 142,
+        "developer": 2642,
+        "reviewer": 1013,
+        "presenter": 17,
+        "deployer": 64
+      },
+      "gates": [],
+      "wait_seconds": 10837,
+      "merge_queue_seconds": 33,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "none",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "header, blockedBy and overlap notes still named #813 after it merged on the default branch"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "first ndopify-demo-pr run failed on a Maven Central 429 and passed on rerun"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "gh refuses APPROVE on the developer's own PR, verdict posted via gh pr review --comment"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "ndopify-partner-central-main deployment failed on attempt 1 and succeeded on attempt 2"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T22:18:13Z",
+          "seconds": 142,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T22:25:14Z",
+          "seconds": 2642,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 827",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T23:09:20Z",
+          "seconds": 1013,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 827",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T23:26:27Z",
+          "seconds": 17,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-21T00:20:19Z",
+          "seconds": 64,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 817,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "830",
+      "lead_seconds": 5537,
+      "agent_seconds": {
+        "analyst": 316,
+        "developer": 252,
+        "reviewer": 225,
+        "presenter": 20,
+        "deployer": 1074
+      },
+      "gates": [],
+      "wait_seconds": 38233,
+      "merge_queue_seconds": 35,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3, AC4 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 4 omitted forwarding outgoing.entities in the callback handler's send loop"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 4 and Task 5 briefs used Kotlin test names containing ':' that cannot compile, and Task 5's example asserted empty buttons on the next category prompt which legitimately has two choice buttons"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 4 Step 1: AC2 callback test named \"appends the R\u00e9ponse label\" instead of literal \"R\u00e9ponse : label\""
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5 Step 1: entry AC2 test named \"with the answer line\" and asserted the exact category buttons plus empty keyboard on the edited message instead of `assertEquals(emptyList(), category.buttons)`"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5 Step 1: PositionCaptureServiceTest AC5 uses existing listing fixture id 10L"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3/5: mock arity updated across all module tests for the new optional `entities` parameter (including #829 assignment tests), per Global Constraints"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "`gh pr review --approve` is refused on the user's own PR so the verdict was posted as a COMMENTED review"
+        },
+        {
+          "agent": "presenter",
+          "kind": "repo",
+          "text": "local main checkout was behind origin/main and its profile lacked the glossary key, so instructions and GLOSSARY.md were read from origin/main"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "PR checks and the main deployment run each took ~17 minutes"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T05:54:56Z",
+          "seconds": 316,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-21T07:00:23Z",
+          "seconds": 252,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 830",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-21T07:04:38Z",
+          "seconds": 225,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 830",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T07:08:35Z",
+          "seconds": 20,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T07:08:58Z",
+          "seconds": 1074,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 818,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "826",
+      "lead_seconds": 5198,
+      "agent_seconds": {
+        "developer": 1699,
+        "reviewer": 283,
+        "presenter": 13,
+        "deployer": 598
+      },
+      "gates": [],
+      "wait_seconds": 6672,
+      "merge_queue_seconds": 26,
+      "review_rounds": 2,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3, AC4, AC5 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 1 Step 7's whole-file prototype copy had to be narrowed to the #818 delta because origin/bir also carries the unmerged #817 bold-question delta"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 7: wrote only the #818 delta into docs/prototype/server/telegram-onboarding/{onboarding.html,README.md} (nine states' national example + #818 design note, 94 states) instead of copying the whole origin/bir prototype, which would also import #817's 95th state recap-edit-answer-kept and <strong> markup"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "plan",
+          "text": "Task 1 Step 7's literal sync from origin/bir would import the unmerged #817 delta"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "GitHub refuses REQUEST_CHANGES on the user's own PR so the verdict posted as COMMENT"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "plan",
+          "text": "Task 1 Step 7's literal prototype copy would import the concurrent #817 delta so the #818-only sync was verified by diff"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "GitHub can neither patch nor delete a submitted review so a typo in the first approval body left a duplicate Round 2 approval"
+        },
+        {
+          "agent": "deployer",
+          "kind": "tooling",
+          "text": "closing issue #818 auto-moved the card to Done, re-applied In Testing"
+        }
+      ],
+      "findings": {
+        "readiness": 1
+      },
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T21:44:54Z",
+          "seconds": 458,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 826",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-20T21:52:35Z",
+          "seconds": 138,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 818",
+          "findings": {
+            "readiness": 1
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T21:54:55Z",
+          "seconds": 1241,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 826",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-20T22:15:38Z",
+          "seconds": 145,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 826",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-20T22:18:13Z",
+          "seconds": 13,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-20T22:25:14Z",
+          "seconds": 598,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 819,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "828",
+      "lead_seconds": 22351,
+      "agent_seconds": {
+        "developer": 198,
+        "reviewer": 152,
+        "presenter": 14,
+        "deployer": 1204
+      },
+      "gates": [],
+      "wait_seconds": 14936,
+      "merge_queue_seconds": 38,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC4, AC6 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "full server verify on the merged tree took 82 min with multi-minute machine pauses and unrelated email-wait flakes that required reruns"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "gh-board.sh item refused after clear until a fresh snapshot"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "gh refused APPROVE on the user-authored PR so the Round 1 \u2014 Approved verdict was posted with gh pr review --comment"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "deployment run ndopify-server-main took about 18 minutes after the 12-minute PR build"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-21T05:12:19Z",
+          "seconds": 198,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 828",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-21T05:15:40Z",
+          "seconds": 152,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 828",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T05:18:34Z",
+          "seconds": 14,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T05:18:50Z",
+          "seconds": 1204,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 824,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "831",
+      "lead_seconds": 4319,
+      "agent_seconds": {
+        "developer": 1879,
+        "reviewer": 38,
+        "presenter": 12,
+        "deployer": 2333
+      },
+      "gates": [],
+      "wait_seconds": 42568,
+      "merge_queue_seconds": 22,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Step 4's grep expected no `#356` hit yet the plan's own new status comment includes \"as before #356\""
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "primary checkout AGENTS.md was stale vs origin/main (GLOSSARY.md absent locally, present in worktree)"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "gh pr review --approve was refused on the user's own PR, so the approval was posted as a --comment review with the same \"Round 1 \u2014 Approved\" body"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "deployment run 50753418228 attempt 1 failed on VerifyKycCaseEndpointTest.case not found (no email expected); rerun succeeded at attempt 2/3"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T07:08:35Z",
+          "seconds": 1879,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 831",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": true,
+          "started": "2026-12-21T07:40:29Z",
+          "seconds": 38,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 831",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T07:41:14Z",
+          "seconds": 12,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-21T07:41:29Z",
+          "seconds": 2333,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [
+    "#813 developer session ses_d6b1cecddffeBKnW3SWKbmQBdY started twice without a phase.end",
+    "#818 developer session ses_d6ab6ff00ffeETgfQvj1p688gU started twice without a phase.end",
+    "#816 developer session ses_d6a750e69ffeFG4Sw0p4iDMFgF started twice without a phase.end",
+    "#818 deployer session ses_d6a771936ffeU4lXV8lWwKGJ6C started twice without a phase.end",
+    "#816 deployer session ses_d6a389463ffeSnghd56KyYll7X started twice without a phase.end",
+    "#819 developer session ses_d6a38e5b3ffewm0anP75TkUX8E started twice without a phase.end",
+    "#819 developer session ses_d6a38e5b3ffewm0anP75TkUX8E started twice without a phase.end",
+    "#819 developer session ses_d6a38e5b3ffewm0anP75TkUX8E started twice without a phase.end",
+    "#819 developer session ses_d6a38e5b3ffewm0anP75TkUX8E started twice without a phase.end",
+    "#815 developer session ses_d68f45d9bffeB0RnLD71BoqkBh started twice without a phase.end",
+    "#815 deployer session ses_d68d4e24bffeR6LwiAdaiIZb3A started twice without a phase.end",
+    "#817 developer session ses_d68d047efffeyHrVs8pngvBxYm started twice without a phase.end",
+    "#817 developer session ses_d68d047efffeyHrVs8pngvBxYm started twice without a phase.end",
+    "#824 reviewer session ses_d68751273ffeJaFnuuX3qjZJMN started twice without a phase.end"
+  ],
+  "unparsed_lines": []
+}
