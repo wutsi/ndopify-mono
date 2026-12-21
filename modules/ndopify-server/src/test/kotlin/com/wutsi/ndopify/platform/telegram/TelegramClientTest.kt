@@ -14,6 +14,7 @@ import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramFile
 import com.wutsi.ndopify.platform.telegram.model.TelegramFileResponse
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdatesResponse
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TelegramClientTest {
@@ -49,6 +51,32 @@ class TelegramClientTest {
             eq(TelegramMessageResponse::class.java),
             eq(emptyMap()),
         )
+    }
+
+    @Test
+    fun `AC1 - sendMessage returns the sent message id`() {
+        doReturn(TelegramMessageResponse(ok = true, result = TelegramMessage(messageId = 77L)))
+            .whenever(http).post(
+                eq("$base/sendMessage"),
+                eq(mapOf("chat_id" to 123L, "text" to "OK")),
+                eq(TelegramMessageResponse::class.java),
+                eq(emptyMap()),
+            )
+
+        assertEquals(77L, client.sendMessage(123L, "OK"))
+    }
+
+    @Test
+    fun `AC1 - sendMessage returns null when the response carries no message`() {
+        doReturn(TelegramMessageResponse(ok = true))
+            .whenever(http).post(
+                eq("$base/sendMessage"),
+                eq(mapOf("chat_id" to 123L, "text" to "OK")),
+                eq(TelegramMessageResponse::class.java),
+                eq(emptyMap()),
+            )
+
+        assertNull(client.sendMessage(123L, "OK"))
     }
 
     @Test

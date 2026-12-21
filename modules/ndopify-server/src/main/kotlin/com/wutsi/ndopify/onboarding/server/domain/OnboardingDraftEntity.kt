@@ -69,4 +69,11 @@ data class OnboardingDraftEntity(
 
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
+
+    /**
+     * The channel's opaque identifier of the message that acknowledges the current photo batch; written by the
+     * channel adapter after the first acknowledgement is sent, handed back on the next photo to update that message
+     * in place, cleared when the photo step is left and dropped with the draft. Channel-opaque, never logged.
+     */
+    val photoAckMessageId: Long? = null,
 )

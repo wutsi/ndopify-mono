@@ -20,6 +20,8 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingDraftSummary
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingPriceParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
@@ -44,7 +46,11 @@ import java.util.Date
  * accepted answer; every handled interaction on an active draft refreshes its last activity (`modified_at`). After the
  * owner's WhatsApp answer the conversation enters the optional photo step: [onPhoto] validates and keeps an
  * [IncomingPhoto] with the draft through [OnboardingPhotoService] and replies with the count, the cap notice or the
- * refusal; *Passer* or *Continuer* moves to the recap, which shows the kept count. Editing updates the draft and
+ * refusal. A batch of photos is acknowledged once in the chat: the count and cap notices are a [PhotoReply] carrying
+ * the draft's opaque [OnboardingDraftEntity.photoAckMessageId] for the channel to update in place (null for the first
+ * acknowledgement of a batch, whose id the adapter records through [recordPhotoAcknowledgement]); the refusal is its
+ * own message, an extra photo at the cap replies nothing once a reference is held, and leaving the photo step clears
+ * the reference. *Passer* or *Continuer* moves to the recap, which shows the kept count. Editing updates the draft and
  * returns to the recap without creating anything; the picker offers the current transaction's answers (including
  * Photos), and changing the transaction clears its branch-specific answers before walking the new branch back to the
  * recap while preserving the draft's photos. Confirmation delegates the atomic customer/mandate/listing and image
@@ -256,41 +262,63 @@ class OnboardingConversationService(
      * Handles an incoming channel-neutral photo: null without a draft; an expired draft is discarded and receives the
      * expired reply; when the draft is not at the photo step it stores nothing and re-sends the current prompt; at the
      * photo step it validates and keeps the photo through [OnboardingPhotoService] and replies with the count and
-     * *Continuer*, the cap notice, or the refusal and *Passer*. Every handled turn refreshes the draft's last activity.
-     * A storage failure propagates to the adapter's unavailable path.
+     * *Continuer*, the cap notice, or the refusal and *Passer*. The count and cap notices are the batch
+     * acknowledgement ([PhotoReply.acknowledgement]) carrying the draft's opaque stored message id
+     * ([PhotoAcknowledgement.previousMessageId], null on the first acknowledgement of a batch); the refusal and every
+     * prompt or replay reply are not acknowledgements. At the cap with a reference already held the reply is empty
+     * (the cap notice is already displayed); without one the cap notice is the acknowledgement. Every handled turn
+     * refreshes the draft's last activity. A storage failure propagates to the adapter's unavailable path.
      */
-    fun onPhoto(agentId: Long, photo: IncomingPhoto): ChatReply? {
+    fun onPhoto(agentId: Long, photo: IncomingPhoto): PhotoReply? {
         val draft = draftDao.findByAgentId(agentId) ?: return null
         val tenant = tenant()
-        expireIfStale(draft)?.let { return it }
+        expireIfStale(draft)?.let { return PhotoReply(it) }
         val agent = agentService.findWithNeighborhoodsById(agentId)
         if (agent.party.kycStatus != KycStatus.VERIFIED) {
-            return OnboardingCopy.unverified(tenant.partnerCentralUrl)
+            return PhotoReply(OnboardingCopy.unverified(tenant.partnerCentralUrl))
         }
         val formatter = TenantFormatter(tenant)
         val current = normalized(draft, agent, tenant)
         if (current.step != OnboardingStep.PHOTOS) {
             touch(current)
-            return prompt(current, agent, tenant, formatter)
+            return prompt(current, agent, tenant, formatter)?.let { PhotoReply(it) }
         }
         return when (val outcome = photoService.accept(current, photo)) {
             is PhotoOutcome.Accepted -> {
                 save(current)
-                if (outcome.count >= OnboardingRules.MAX_PHOTOS) {
+                val acknowledgement = if (outcome.count >= OnboardingRules.MAX_PHOTOS) {
                     OnboardingCopy.photosLimitPrompt()
                 } else {
                     OnboardingCopy.photosCountPrompt(outcome.count)
                 }
+                PhotoReply(acknowledgement, PhotoAcknowledgement(previousMessageId = current.photoAckMessageId))
             }
             PhotoOutcome.Limit -> {
                 touch(current)
-                OnboardingCopy.photosLimitPrompt()
+                if (current.photoAckMessageId != null) {
+                    PhotoReply(ChatReply(emptyList()))
+                } else {
+                    PhotoReply(OnboardingCopy.photosLimitPrompt(), PhotoAcknowledgement(previousMessageId = null))
+                }
             }
             PhotoOutcome.Invalid -> {
                 touch(current)
-                OnboardingCopy.photosInvalidPrompt()
+                PhotoReply(OnboardingCopy.photosInvalidPrompt())
             }
         }
+    }
+
+    /**
+     * Records the channel's opaque id of the message acknowledging the agent's current photo batch, written by the
+     * adapter after sending the first acknowledgement of a batch; the id is handed back on the next photo to update
+     * that message in place. No-op without a draft or while the draft is not at [OnboardingStep.PHOTOS] (the photo
+     * step has ended); otherwise saves the reference and refreshes the draft's last activity. Reads the draft in the
+     * caller's [TenantContext].
+     */
+    fun recordPhotoAcknowledgement(agentId: Long, messageId: Long) {
+        val draft = draftDao.findByAgentId(agentId) ?: return
+        if (draft.step != OnboardingStep.PHOTOS) return
+        save(draft.copy(photoAckMessageId = messageId))
     }
 
     /**
@@ -318,7 +346,14 @@ class OnboardingConversationService(
                 touch(draft)
                 return photosPromptReply(draft)
             }
-            val saved = save(draft.copy(step = OnboardingStep.RECAP, editing = false, changingTransaction = false))
+            val saved = save(
+                draft.copy(
+                    step = OnboardingStep.RECAP,
+                    editing = false,
+                    changingTransaction = false,
+                    photoAckMessageId = null,
+                ),
+            )
             val recap = recapReply(saved, formatter)
             return if (action == OnboardingActions.SKIP && count == 0) {
                 ChatReply.of(ChatMessage(OnboardingCopy.PHOTOS_NONE), *recap.messages.toTypedArray())

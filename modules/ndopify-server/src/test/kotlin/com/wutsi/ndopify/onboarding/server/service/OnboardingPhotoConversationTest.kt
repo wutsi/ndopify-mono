@@ -20,6 +20,8 @@ import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
@@ -237,21 +239,21 @@ class OnboardingPhotoConversationTest {
             IncomingPhoto(bytes = png, declaredSize = png.size.toLong(), fileName = "one.png"),
         )!!
 
-        assertEquals(OnboardingCopy.photosCountPrompt(1), first)
+        assertEquals(OnboardingCopy.photosCountPrompt(1), first.reply)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
         assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
         val second = service.onPhoto(
             AGENT_ID,
             IncomingPhoto(bytes = png, declaredSize = png.size.toLong(), fileName = "two.png"),
         )!!
-        assertEquals(OnboardingCopy.photosCountPrompt(2), second)
+        assertEquals(OnboardingCopy.photosCountPrompt(2), second.reply)
         assertEquals(
             "2 photos sur 20 enregistrées. Envoyez d'autres photos ou continuez.",
-            second.messages.single().text,
+            second.reply.messages.single().text,
         )
         assertEquals(
             listOf(ChatButton("Continuer", action = OnboardingActions.CONTINUE)),
-            second.messages.single().buttons,
+            second.reply.messages.single().buttons,
         )
         assertEquals(saves + 2, saveCount)
         assertEquals(2, photoCount)
@@ -283,11 +285,11 @@ class OnboardingPhotoConversationTest {
 
         assertEquals(
             "1 photo sur 20 enregistrée. Envoyez d'autres photos ou continuez.",
-            reply.messages.single().text,
+            reply.reply.messages.single().text,
         )
         assertEquals(
             listOf(ChatButton("Continuer", action = OnboardingActions.CONTINUE)),
-            reply.messages.single().buttons,
+            reply.reply.messages.single().buttons,
         )
         val recap = service.onAction(AGENT_ID, OnboardingActions.CONTINUE)!!
         assertTrue(recap.messages[0].text.contains("Photos\nPhotos : 1 photo"), recap.messages[0].text)
@@ -305,31 +307,31 @@ class OnboardingPhotoConversationTest {
             IncomingPhoto(bytes = "%PDF-1.7".toByteArray(), declaredSize = 9, fileName = "dossier.pdf"),
         )!!
 
-        assertEquals(OnboardingCopy.photosInvalidPrompt(), invalid)
+        assertEquals(OnboardingCopy.photosInvalidPrompt(), invalid.reply)
         assertEquals(
             "Photo refusée : envoyez une image de 5 Mo au plus, ou passez.",
-            invalid.messages.single().text,
+            invalid.reply.messages.single().text,
         )
-        assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), invalid.messages.single().buttons)
+        assertEquals(listOf(ChatButton("Passer", action = OnboardingActions.SKIP)), invalid.reply.messages.single().buttons)
         assertEquals(saves + 1, saveCount)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
         assertEquals(2, photoCount)
 
         doReturn(PhotoOutcome.Limit).whenever(photoService).accept(any(), any())
         val limit = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertEquals(OnboardingCopy.photosLimitPrompt(), limit)
+        assertEquals(OnboardingCopy.photosLimitPrompt(), limit.reply)
         assertEquals(
             "Vous avez atteint la limite de 20 photos. Continuez ; vous pourrez compléter dans Partner Central.",
-            limit.messages.single().text,
+            limit.reply.messages.single().text,
         )
-        assertEquals(listOf(ChatButton("Continuer", action = OnboardingActions.CONTINUE)), limit.messages.single().buttons)
+        assertEquals(listOf(ChatButton("Continuer", action = OnboardingActions.CONTINUE)), limit.reply.messages.single().buttons)
         assertEquals(saves + 2, saveCount)
         assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
 
         photoCount = 19
         doReturn(PhotoOutcome.Accepted(20)).whenever(photoService).accept(any(), any())
         val twentieth = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertEquals(OnboardingCopy.photosLimitPrompt(), twentieth)
+        assertEquals(OnboardingCopy.photosLimitPrompt(), twentieth.reply)
         assertEquals(saves + 3, saveCount)
         photoCount = 20
 
@@ -436,7 +438,7 @@ class OnboardingPhotoConversationTest {
         val atRent = drafts[AGENT_ID]!!
         val rentSaves = saveCount
         val rentReply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertEquals(OnboardingCopy.rentPrompt(formatter), rentReply)
+        assertEquals(OnboardingCopy.rentPrompt(formatter), rentReply.reply)
         assertEquals(rentSaves + 1, saveCount)
         assertEquals(atRent, drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
@@ -446,7 +448,7 @@ class OnboardingPhotoConversationTest {
         val atRecap = drafts[AGENT_ID]!!
         val recapSaves = saveCount
         val recapReply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
-        assertTrue(recapReply.messages[0].text.contains("Photos\nPhotos : 2 photos"))
+        assertTrue(recapReply.reply.messages[0].text.contains("Photos\nPhotos : 2 photos"))
         assertEquals(recapSaves + 1, saveCount)
         assertEquals(atRecap, drafts[AGENT_ID])
         verify(photoService, never()).accept(any(), any())
@@ -496,11 +498,215 @@ class OnboardingPhotoConversationTest {
         }
     }
 
+    @Test
+    fun `AC1 - a batch of accepted photos returns the same acknowledgement reference on each photo`() {
+        storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL)
+        photoCount = 0
+        doAnswer {
+            photoCount++
+            PhotoOutcome.Accepted(photoCount)
+        }.whenever(photoService).accept(any(), any())
+        val png = Images.png(1, 1)
+
+        val first = service.onPhoto(
+            AGENT_ID,
+            IncomingPhoto(bytes = png, declaredSize = png.size.toLong(), fileName = "one.png"),
+        )!!
+
+        assertEquals(OnboardingCopy.photosCountPrompt(1), first.reply)
+        assertEquals(PhotoAcknowledgement(previousMessageId = null), first.acknowledgement)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+        assertNull(drafts[AGENT_ID]!!.photoAckMessageId)
+        assertEquals(1, photoCount)
+
+        service.recordPhotoAcknowledgement(AGENT_ID, 501L)
+        assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+
+        val second = service.onPhoto(
+            AGENT_ID,
+            IncomingPhoto(bytes = png, declaredSize = png.size.toLong(), fileName = "two.png"),
+        )!!
+
+        assertEquals(OnboardingCopy.photosCountPrompt(2), second.reply)
+        assertEquals(PhotoAcknowledgement(previousMessageId = 501L), second.acknowledgement)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.PHOTOS, draft.step)
+        assertEquals(501L, draft.photoAckMessageId)
+        assertEquals(2, photoCount)
+        assertEquals(now, draft.modifiedAt)
+    }
+
+    @Test
+    fun `AC2 - an invalid file is not an acknowledgement and leaves the batch reference untouched`() {
+        storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL, photoAckMessageId = 501L)
+        photoCount = 2
+        doReturn(PhotoOutcome.Invalid).whenever(photoService).accept(any(), any())
+        val saves = saveCount
+
+        val result = service.onPhoto(
+            AGENT_ID,
+            IncomingPhoto(bytes = "%PDF-1.7".toByteArray(), declaredSize = 9, fileName = "dossier.pdf"),
+        )!!
+
+        assertEquals(PhotoReply(OnboardingCopy.photosInvalidPrompt()), result)
+        assertNull(result.acknowledgement)
+        assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
+        assertEquals(2, photoCount)
+        assertEquals(saves + 1, saveCount)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+        assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
+    }
+
+    @Test
+    fun `AC3 - the 20th photo acknowledges with the cap notice and an extra photo at the cap replies nothing`() {
+        storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL, photoAckMessageId = 501L)
+        photoCount = 19
+        doAnswer {
+            photoCount++
+            PhotoOutcome.Accepted(photoCount)
+        }.whenever(photoService).accept(any(), any())
+        val saves = saveCount
+
+        val twentieth = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
+        assertEquals(
+            PhotoReply(OnboardingCopy.photosLimitPrompt(), PhotoAcknowledgement(previousMessageId = 501L)),
+            twentieth,
+        )
+        assertEquals(saves + 1, saveCount)
+        assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
+        assertEquals(20, photoCount)
+
+        doReturn(PhotoOutcome.Limit).whenever(photoService).accept(any(), any())
+        val capped = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
+        assertEquals(PhotoReply(ChatReply(emptyList())), capped)
+        assertNull(capped.acknowledgement)
+        assertEquals(saves + 2, saveCount)
+        assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
+        assertEquals(20, photoCount)
+
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(photoAckMessageId = null)
+        val uncapped = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
+        assertEquals(
+            PhotoReply(OnboardingCopy.photosLimitPrompt(), PhotoAcknowledgement(previousMessageId = null)),
+            uncapped,
+        )
+        assertEquals(saves + 3, saveCount)
+        assertEquals(20, photoCount)
+        assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+    }
+
+    @Test
+    fun `AC4 - leaving the photo step clears the acknowledgement reference so a later batch starts a new one`() {
+        for (action in listOf(OnboardingActions.SKIP, OnboardingActions.CONTINUE)) {
+            storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL, photoAckMessageId = 501L)
+            photoCount = 2
+            val saves = saveCount
+
+            val reply = service.onAction(AGENT_ID, action)!!
+
+            assertEquals(2, reply.messages.size)
+            assertTrue(reply.messages[0].text.contains("Photos\nPhotos : 2 photos"), reply.messages[0].text)
+            assertEquals(OnboardingCopy.confirmationPrompt(), reply.messages[1])
+            val draft = drafts[AGENT_ID]!!
+            assertEquals(OnboardingStep.RECAP, draft.step)
+            assertFalse(draft.editing)
+            assertFalse(draft.changingTransaction)
+            assertNull(draft.photoAckMessageId)
+            assertEquals(now, draft.modifiedAt)
+            assertEquals(saves + 1, saveCount)
+        }
+
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        assertEquals(
+            OnboardingCopy.photosCountPrompt(2),
+            service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.PHOTOS)),
+        )
+        doAnswer {
+            photoCount++
+            PhotoOutcome.Accepted(photoCount)
+        }.whenever(photoService).accept(any(), any())
+        val png = Images.png(1, 1)
+        val reopened = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = png, declaredSize = png.size.toLong()))!!
+        assertEquals(OnboardingCopy.photosCountPrompt(3), reopened.reply)
+        assertEquals(PhotoAcknowledgement(previousMessageId = null), reopened.acknowledgement)
+
+        service.recordPhotoAcknowledgement(AGENT_ID, 777L)
+        assertEquals(777L, drafts[AGENT_ID]!!.photoAckMessageId)
+        assertEquals(OnboardingStep.PHOTOS, drafts[AGENT_ID]!!.step)
+
+        val atRecap = drafts[AGENT_ID]!!.copy(step = OnboardingStep.RECAP, editing = false)
+        drafts[AGENT_ID] = atRecap
+        val recapSaves = saveCount
+        service.recordPhotoAcknowledgement(AGENT_ID, 888L)
+        assertEquals(atRecap, drafts[AGENT_ID])
+        assertEquals(recapSaves, saveCount)
+
+        drafts.clear()
+        service.recordPhotoAcknowledgement(AGENT_ID, 999L)
+        assertTrue(drafts.isEmpty())
+        assertEquals(recapSaves, saveCount)
+    }
+
+    @Test
+    fun `AC5 - another agent's draft and a photo outside the photo step neither hold nor change a reference`() {
+        val noDraftSaves = saveCount
+        service.recordPhotoAcknowledgement(OTHER_AGENT_ID, 501L)
+        assertTrue(drafts.isEmpty())
+        assertEquals(noDraftSaves, saveCount)
+
+        storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL, photoAckMessageId = 501L)
+        val otherAgentSaves = saveCount
+        service.recordPhotoAcknowledgement(OTHER_AGENT_ID, 777L)
+        assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
+        assertEquals(otherAgentSaves, saveCount)
+
+        val stale = Date(now.time - 48L * 3_600_000L - 1)
+        drafts[AGENT_ID] = draftFixture(OnboardingStep.PHOTOS, ListingType.RENTAL).copy(
+            modifiedAt = stale,
+            photoAckMessageId = 501L,
+        )
+        val expired = service.onPhoto(AGENT_ID, IncomingPhoto(declaredSize = 10))!!
+        val expiredReply = ChatReply.one(
+            ChatMessage(
+                OnboardingCopy.expired(),
+                listOf(ChatButton(OnboardingCopy.AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+            ),
+        )
+        assertEquals(expiredReply, expired.reply)
+        assertNull(expired.acknowledgement)
+        verify(discardService).discard(DRAFT_ID)
+        verify(photoService, never()).accept(any(), any())
+
+        storeDraft(OnboardingStep.RECAP, ListingType.RENTAL, photoAckMessageId = 501L)
+        photoCount = 2
+        val atRecap = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
+        assertNull(atRecap.acknowledgement)
+        assertTrue(atRecap.reply.messages[0].text.contains("Photos\nPhotos : 2 photos"), atRecap.reply.messages[0].text)
+        assertEquals(OnboardingCopy.confirmationPrompt(), atRecap.reply.messages[1])
+        assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
+        assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
+        verify(photoService, never()).accept(any(), any())
+
+        storeDraft(OnboardingStep.PHOTOS, ListingType.RENTAL, photoAckMessageId = 501L)
+        doReturn(verifiedAgent.copy(party = verifiedAgent.party.copy(kycStatus = KycStatus.REJECTED)))
+            .whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+        val unverifiedSaves = saveCount
+        val unverified = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = Images.png(1, 1), declaredSize = 10))!!
+        assertEquals(PhotoReply(OnboardingCopy.unverified(tenant.partnerCentralUrl)), unverified)
+        assertNull(unverified.acknowledgement)
+        assertEquals(unverifiedSaves, saveCount)
+        assertEquals(501L, drafts[AGENT_ID]!!.photoAckMessageId)
+        verify(photoService, never()).accept(any(), any())
+    }
+
     private fun draftFixture(
         step: OnboardingStep,
         listingType: ListingType,
         price: Long? = null,
         editing: Boolean = false,
+        photoAckMessageId: Long? = null,
     ): OnboardingDraftEntity {
         val sale = listingType == ListingType.SALE
         return OnboardingDraftEntity(
@@ -527,6 +733,7 @@ class OnboardingPhotoConversationTest {
             ownerWhatsapp = "+237690000042",
             createdAt = Date(0),
             modifiedAt = now,
+            photoAckMessageId = photoAckMessageId,
         )
     }
 
@@ -534,8 +741,9 @@ class OnboardingPhotoConversationTest {
         step: OnboardingStep,
         listingType: ListingType = ListingType.RENTAL,
         price: Long? = null,
+        photoAckMessageId: Long? = null,
     ): OnboardingDraftEntity {
-        val draft = draftFixture(step, listingType, price)
+        val draft = draftFixture(step, listingType, price, photoAckMessageId = photoAckMessageId)
         drafts[AGENT_ID] = draft
         return draft
     }
@@ -543,6 +751,7 @@ class OnboardingPhotoConversationTest {
     companion object {
         private const val TENANT_ID = 1L
         private const val AGENT_ID = 7L
+        private const val OTHER_AGENT_ID = 8L
         private const val DRAFT_ID = 1L
         private const val YAOUNDE_ID = 10L
         private const val DOUALA_ID = 20L

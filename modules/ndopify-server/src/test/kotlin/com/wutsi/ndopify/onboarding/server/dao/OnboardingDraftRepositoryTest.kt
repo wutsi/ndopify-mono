@@ -57,6 +57,7 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
                     ownerLastName = "Ngo",
                     ownerEmail = "marie.ngo@example.test",
                     ownerWhatsapp = "+237670000123",
+                    photoAckMessageId = 77L,
                 )
             )
         }
@@ -84,6 +85,48 @@ class OnboardingDraftRepositoryTest : TenantAwareEndpointIntegrationTest() {
         assertEquals("Ngo", row?.ownerLastName)
         assertEquals("marie.ngo@example.test", row?.ownerEmail)
         assertEquals("+237670000123", row?.ownerWhatsapp)
+        assertEquals(77L, row?.photoAckMessageId)
+    }
+
+    @Test
+    fun `AC5 - the acknowledgement reference is null by default and scoped to its tenant`() {
+        TenantContext.set(TENANT_ID)
+        transactionTemplate.execute {
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 20,
+                    step = OnboardingStep.PHOTOS,
+                    photoAckMessageId = 501L,
+                )
+            )
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 30,
+                    step = OnboardingStep.PHOTOS,
+                )
+            )
+        }
+
+        val ack = transactionTemplate.execute { dao.findByAgentId(20) }
+        val none = transactionTemplate.execute { dao.findByAgentId(30) }
+
+        assertEquals(501L, ack?.photoAckMessageId)
+        assertNull(none?.photoAckMessageId)
+
+        TenantContext.set(2L)
+        transactionTemplate.execute {
+            dao.save(
+                OnboardingDraftEntity(
+                    agentId = 90,
+                    step = OnboardingStep.PHOTOS,
+                    photoAckMessageId = 902L,
+                )
+            )
+        }
+
+        assertNull(transactionTemplate.execute { dao.findByAgentId(20) })
+        val other = transactionTemplate.execute { dao.findByAgentId(90) }
+        assertEquals(902L, other?.photoAckMessageId)
     }
 
     @Test

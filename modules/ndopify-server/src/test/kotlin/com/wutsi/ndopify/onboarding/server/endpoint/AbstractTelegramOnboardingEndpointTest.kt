@@ -74,6 +74,13 @@ data class SentMessage(
     val buttons: List<TelegramButton>,
 )
 
+data class EditedMessage(
+    val chatId: Long,
+    val messageId: Long,
+    val text: String,
+    val buttons: List<TelegramButton>,
+)
+
 @TestPropertySource(
     properties = [
         "ndopify.telegram.transport=webhook",
@@ -87,6 +94,11 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
 
     @MockitoBean
     protected lateinit var clock: Clock
+
+    private var nextMessageId = 9000L
+
+    /** The id the mocked [TelegramClient.sendMessage] returned on its last call in the current request. */
+    protected var lastSentMessageId: Long = 0L
 
     @Autowired
     protected lateinit var draftDao: OnboardingDraftRepository
@@ -133,6 +145,16 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
     fun setUpStorage() {
         storage = StorageServiceLocal(storageDir.absolutePath, "/storage", 8080)
         doReturn(storage).whenever(storageProvider).get()
+    }
+
+    @BeforeEach
+    fun stubSendMessage() {
+        nextMessageId = 9000L
+        lastSentMessageId = 0L
+        doAnswer {
+            lastSentMessageId = nextMessageId++
+            lastSentMessageId
+        }.whenever(client).sendMessage(any(), any(), any())
     }
 
     @BeforeEach
@@ -251,6 +273,27 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         verify(client, atLeast(0)).sendMessage(chats.capture(), texts.capture(), buttons.capture())
         return chats.allValues.indices.map {
             SentMessage(chats.allValues[it], texts.allValues[it], buttons.allValues[it])
+        }
+    }
+
+    protected fun editedMessages(): List<EditedMessage> {
+        val chats = argumentCaptor<Long>()
+        val messageIds = argumentCaptor<Long>()
+        val texts = argumentCaptor<String>()
+        val buttons = argumentCaptor<List<TelegramButton>>()
+        verify(client, atLeast(0)).editMessageText(
+            chats.capture(),
+            messageIds.capture(),
+            texts.capture(),
+            buttons.capture(),
+        )
+        return chats.allValues.indices.map {
+            EditedMessage(
+                chats.allValues[it],
+                messageIds.allValues[it],
+                texts.allValues[it],
+                buttons.allValues[it],
+            )
         }
     }
 

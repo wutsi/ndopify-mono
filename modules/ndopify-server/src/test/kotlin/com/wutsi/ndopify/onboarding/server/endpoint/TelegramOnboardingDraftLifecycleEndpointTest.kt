@@ -118,9 +118,24 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         walkToPhotos()
         val png = Images.png(1, 1)
         val first = upload(fileId = "resume-photo-1", path = "photos/resume-1.png", bytes = png)
+        assertEquals(1, first.size)
         assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        val ackId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, ackId)
         val second = upload(fileId = "resume-photo-2", path = "photos/resume-2.png", bytes = png)
-        assertEquals(OnboardingCopy.photoCount(2), second.single().text)
+        assertTrue(second.isEmpty())
+        assertEquals(
+            listOf(
+                EditedMessage(
+                    CHAT_ID,
+                    ackId,
+                    OnboardingCopy.photoCount(2),
+                    listOf(TelegramButton("Continuer", callbackData = "onb:continue")),
+                ),
+            ),
+            editedMessages(),
+        )
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
         val atPhotos = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.PHOTOS, atPhotos.step)
         assertEquals(2, draftPhotos().size)
@@ -251,6 +266,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertNull(fresh.cityId)
         assertNull(fresh.neighborhoodId)
         assertNull(fresh.ownerEmail)
+        assertNull(fresh.photoAckMessageId)
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertNoConversationCreation()
 
@@ -259,6 +275,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         walkToPhotos()
         upload(fileId = "restart-photo", path = "photos/restart-photo.png")
         val withPhoto = assertNotNull(draft(20L))
+        assertNotNull(withPhoto.photoAckMessageId)
         assertEquals(1, draftPhotos().size)
         assertEquals(1, storedFiles("onboarding/drafts").size)
         val withPhotoRestarted = tap(CHAT_ID, "onb:restart")
@@ -271,6 +288,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertTrue(freshAfterPhotos.id != withPhoto.id)
         assertTrue(freshAfterPhotos.id != old.id)
         assertEquals(OnboardingStep.TRANSACTION, freshAfterPhotos.step)
+        assertNull(freshAfterPhotos.photoAckMessageId)
         assertNull(freshAfterPhotos.ownerWhatsapp)
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertNoConversationCreation()
@@ -282,6 +300,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         val png = Images.png(1, 1)
         upload(fileId = "cancel-photo", path = "photos/cancel-photo.png", bytes = png)
         val oldDraft = assertNotNull(draft(20L))
+        assertNotNull(oldDraft.photoAckMessageId)
         val photoPath = draftPhotos().single().path
         val file = File(storageDir, photoPath)
         assertTrue(file.isFile)
@@ -299,6 +318,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
             cancelled.single().buttons,
         )
         assertNull(draft(20L))
+        assertNull(draft(20L)?.photoAckMessageId)
         assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
         assertEquals(0, countTable("T_ONBOARDING_DRAFT_PHOTO"))
         assertFalse(file.exists())
@@ -312,6 +332,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         val freshDraft = assertNotNull(draft(20L))
         assertTrue(freshDraft.id != oldDraft.id)
         assertEquals(OnboardingStep.TRANSACTION, freshDraft.step)
+        assertNull(freshDraft.photoAckMessageId)
         assertNull(freshDraft.ownerEmail)
         assertNoConversationCreation()
 
@@ -429,6 +450,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         // Next photo
         walkToPhotos()
         upload(fileId = "expired-photo-1", path = "photos/expired-1.png")
+        assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
         assertEquals(1, countTable("T_ONBOARDING_DRAFT_PHOTO"))
         assertEquals(1, storedFiles("onboarding/drafts").size)
         ageDraft(modifiedAt = stale)
@@ -436,6 +458,8 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(OnboardingCopy.expired(), expiredPhoto.single().text)
         assertEquals(expiredReply(), expiredPhoto.single().buttons)
         assertNull(draft(20L))
+        assertNull(draft(20L)?.photoAckMessageId)
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
         assertEquals(0, countTable("T_ONBOARDING_DRAFT_PHOTO"))
         assertTrue(storedFiles("onboarding/drafts").isEmpty())
         assertNoConversationCreation()
