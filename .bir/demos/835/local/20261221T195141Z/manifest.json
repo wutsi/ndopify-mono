@@ -1,0 +1,109 @@
+{
+  "story": 835,
+  "title": "server, partner-central: move the visit fee from the contract to the mandate",
+  "target": "local",
+  "run": "20261221T195141Z",
+  "url": "http://localhost:8081",
+  "commit": "2e43713cb37f10739f18d9266a2e1dffd84f70b4",
+  "pr": 843,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "An agent sets the visit fee of a search mandate from its page",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "In the \"Frais de visite\" section, click \"Modifier\"",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Type 5000 in \"Frais de visite\"",
+          "shots": {
+            "mobile": "AC1-2-mobile.webp",
+            "desktop": "AC1-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Click \"Enregistrer\"",
+          "shots": {
+            "mobile": "AC1-3-mobile.webp",
+            "desktop": "AC1-3-desktop.webp"
+          }
+        },
+        {
+          "text": "Click \"Modifier\" again, type the amount the mandate had before, and click \"Enregistrer\"",
+          "shots": {
+            "mobile": "AC1-4-mobile.webp",
+            "desktop": "AC1-4-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "After the first save, the mandate page shows \"Frais de visite enregistrés.\"",
+        "The \"Frais de visite\" section reads \"Par visite\" 5K FCFA",
+        "After the second save, the section shows the previous amount again (or \"Aucun frais de visite\" for 0)",
+        "\"Termes du contrat\" has no \"Frais de visite\" row"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "A listing mandate whose listing is published shows its fee locked",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Look at the \"Frais de visite\" section",
+          "shots": {}
+        },
+        {
+          "text": "Open /mandates/<the same id>/visit-fee in the address bar",
+          "shots": {
+            "mobile": "AC3-2-mobile.webp",
+            "desktop": "AC3-2-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "The section shows the fee (or \"Aucun frais de visite\") and has no \"Modifier\"",
+        "Opening the visit-fee page lands back on the mandate page, with no form"
+      ],
+      "final": {
+        "mobile": "AC3-end-mobile.webp",
+        "desktop": "AC3-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC3-prototype-mobile.webp"
+      }
+    }
+  ],
+  "skipped": [
+    "AC2 is covered by tests",
+    "AC4 is covered by tests",
+    "AC5 is covered by tests",
+    "AC6 is covered by tests",
+    "AC7 is covered by tests",
+    "AC8 starts on server",
+    "AC9 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
