@@ -13,8 +13,8 @@ import java.math.RoundingMode
  *
  * `?period=all` selects all time; `12m`, absent or any unknown value selects the trailing 12 months (the default).
  * A rate is a whole percentage rounded half-up, formatted through the tenant formatter plus a no-break space and `%`;
- * a zero denominator reads a dash (`—`). A type is active only when it has answered offers, mandates took on or
- * assigned visits.
+ * a zero denominator reads a dash (`—`). A type is active only when it has answered assignments, mandates taken on
+ * or assigned visits.
  */
 object PerformanceRules {
     private const val ALL_TIME_VALUE = "all"
@@ -55,9 +55,21 @@ object PerformanceRules {
     fun fraction(numerator: Int, denominator: Int, formatter: TenantFormatter): String =
         "${formatter.count(numerator.toLong())} sur ${formatter.count(denominator.toLong())}"
 
-    /** True when the type has answered offers, mandates took on or assigned visits. */
+    /**
+     * The assignments answered count: the current assignment field, falling back to the deprecated legacy field
+     * when an older server omits it.
+     */
+    fun answered(performance: AgentStats): Int = performance.answeredAssignments ?: performance.answeredOffers
+
+    /**
+     * The accepted assignments count: the current assignment field, falling back to the deprecated legacy field
+     * when an older server omits it.
+     */
+    fun accepted(performance: AgentStats): Int = performance.acceptedAssignments ?: performance.acceptedOffers
+
+    /** True when the type has answered assignments, mandates taken on or assigned visits. */
     fun active(performance: AgentStats): Boolean =
-        performance.answeredOffers > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
+        answered(performance) > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
 
     /**
      * The tenant-formatted short money of a closed-deals total: `null` when the server omitted the field (an older

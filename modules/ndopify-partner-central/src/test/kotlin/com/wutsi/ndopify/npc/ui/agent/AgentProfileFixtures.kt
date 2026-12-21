@@ -99,8 +99,8 @@ object AgentProfileFixtures {
     /** The approved synthetic peer sample (PRIV-19): Clarisse's trailing-12-month rows. */
     val RENTAL_12M = AgentStats(
         listingType = ListingType.RENTAL,
-        answeredOffers = 13,
-        acceptedOffers = 11,
+        answeredAssignments = 13,
+        acceptedAssignments = 11,
         mandatesTakenOn = 11,
         inProgressMandates = 2,
         cancelledMandates = 1,
@@ -110,8 +110,8 @@ object AgentProfileFixtures {
     )
     val SALE_12M = AgentStats(
         listingType = ListingType.SALE,
-        answeredOffers = 5,
-        acceptedOffers = 4,
+        answeredAssignments = 5,
+        acceptedAssignments = 4,
         mandatesTakenOn = 4,
         inProgressMandates = 1,
         cancelledMandates = 1,
@@ -121,8 +121,8 @@ object AgentProfileFixtures {
     )
     val RENTAL_ALL_TIME = AgentStats(
         listingType = ListingType.RENTAL,
-        answeredOffers = 23,
-        acceptedOffers = 20,
+        answeredAssignments = 23,
+        acceptedAssignments = 20,
         mandatesTakenOn = 20,
         inProgressMandates = 5,
         cancelledMandates = 3,
@@ -132,8 +132,8 @@ object AgentProfileFixtures {
     )
     val SALE_ALL_TIME = AgentStats(
         listingType = ListingType.SALE,
-        answeredOffers = 10,
-        acceptedOffers = 8,
+        answeredAssignments = 10,
+        acceptedAssignments = 8,
         mandatesTakenOn = 8,
         inProgressMandates = 2,
         cancelledMandates = 2,

@@ -67,7 +67,11 @@ object AgentStatsSummaryViews {
     private fun rates(performance: AgentStats, formatter: TenantFormatter) = listOf(
         AgentStatsRateView(
             label = PerformanceCopy.RATE_ACCEPTANCE,
-            value = PerformanceRules.rate(performance.acceptedOffers, performance.answeredOffers, formatter),
+            value = PerformanceRules.rate(
+                PerformanceRules.accepted(performance),
+                PerformanceRules.answered(performance),
+                formatter,
+            ),
         ),
         AgentStatsRateView(
             label = PerformanceCopy.RATE_CONVERSION,

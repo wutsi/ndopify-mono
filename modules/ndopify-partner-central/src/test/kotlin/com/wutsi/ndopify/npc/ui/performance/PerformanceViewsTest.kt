@@ -84,6 +84,22 @@ class PerformanceViewsTest {
     }
 
     @Test
+    fun `AC2 - a legacy server payload renders the same acceptance rate on Ma performance`() {
+        val legacy = RENTAL_12M.copy(
+            answeredAssignments = null,
+            acceptedAssignments = null,
+            answeredOffers = 9,
+            acceptedOffers = 7,
+        )
+
+        val view = PerformanceViews.of(listOf(legacy, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+
+        assertTrue(view.types[0].active)
+        assertEquals("78\u00A0%", view.types[0].rates[0].value)
+        assertEquals("7 sur 9", view.types[0].rates[0].count)
+    }
+
+    @Test
     fun `AC1 - each active card carries the tenant-formatted total after Clôturés`() {
         val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
 
