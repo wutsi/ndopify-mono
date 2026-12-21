@@ -12,10 +12,12 @@ import java.time.LocalDate
  * Every French string of the property onboarding conversation (rental and sale) and the later position capture, in one
  * place, built verbatim from the approved prototype's states (entry with the configured conservation window,
  * draft-exists, resumed, draft-discarded, cancelled, expired, the three structured key-facts prompts — rooms and
- * bathrooms from buttons, area typed in m² —, recap variants with *Annuler*, failed confirmation with *Annuler*, the
- * position chooser/pin/confirmation/cancel/expiry/unsupported states, the handoff reminder; no proactive-reminder
- * copy) plus the authored validation and unavailable messages. Dates, amounts, currency, phone display and the
- * tenant's mobile example go through [TenantFormatter], never a hard-coded pattern or currency.
+ * bathrooms from buttons, area typed in m² —, the furnishing question, the water/electricity toggle prompts and their
+ * refusal, the single-choice access prompt, recap variants with their furnishing and amenity lines and *Annuler*, the
+ * edit picker, failed confirmation with *Annuler*, the position chooser/pin/confirmation/cancel/expiry/unsupported
+ * states, the handoff reminder; no proactive-reminder copy) plus the authored validation and unavailable messages.
+ * Dates, amounts, currency, phone display and the tenant's mobile example go through [TenantFormatter], never a
+ * hard-coded pattern or currency.
  *
  * Prompts that offer buttons return a [ChatReply]; single questions return a [ChatMessage]; error and update texts are
  * [String] constants or builders so parsers, rules and the conversation service share the same wording.
@@ -61,6 +63,7 @@ object OnboardingCopy {
     const val CITY_META = "Étape 3 sur 8 · Ville"
     const val NEIGHBOURHOOD_META = "Étape 3 sur 8 · Quartier"
     const val FACTS_META = "Étape 4 sur 8 · Informations clés (optionnel)"
+    const val AMENITIES_META = "Étape 4 sur 8 · Équipements (optionnel)"
     const val SALE_PRICE_META = "Étape 5 sur 8 · Prix de vente"
     const val RENT_META = "Étape 5 sur 8 · Loyer"
     const val DEPOSIT_META = "Étape 5 sur 8 · Dépôt de garantie"
@@ -81,6 +84,7 @@ object OnboardingCopy {
         "Vous avez atteint la limite de ${OnboardingRules.MAX_PHOTOS} photos. " +
             "Continuez ; vous pourrez compléter dans Partner Central."
     const val SKIP_LABEL = "Passer"
+    const val VALIDATE_LABEL = "Valider"
     const val CONTINUE_LABEL = "Continuer"
     const val OTHER_CITY_LABEL = "Autre ville"
     const val OTHER_NEIGHBOURHOOD_LABEL = "Autre quartier"
@@ -108,6 +112,9 @@ object OnboardingCopy {
     const val FACTS_NONE = "Non renseignées"
     const val AREA_INVALID = "Indiquez une surface en m², par exemple 120."
     const val FACTS_UPDATED = "Informations clés mises à jour."
+    const val AMENITIES_INVALID = "Choisissez une ou plusieurs réponses avec les boutons."
+    const val AMENITIES_UPDATED = "Équipements mis à jour."
+    const val AMENITIES_NONE = "Non renseignés"
     const val CONFIRM_FAILED =
         "L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un instant."
     const val UNAVAILABLE =
@@ -118,6 +125,11 @@ object OnboardingCopy {
     private const val CONFIRM = "Confirmer"
     private const val MODIFY = "Modifier"
     private const val RETRY = "Réessayer"
+    private const val FURNITURE_ASK = "Meublé\u00A0?"
+    private const val WATER_ASK = "Quel accès à l'eau\u00A0? (plusieurs choix possibles)"
+    private const val ELECTRICITY_ASK = "Quel accès à l'électricité\u00A0? (plusieurs choix possibles)"
+    private const val ACCESS_ASK = "Comment accède-t-on au bien\u00A0?"
+    private const val CHECK_PREFIX = "✓ "
 
     /** The required-field message for an owner name field whose French label is [fieldLabel] ("prénom", "nom"). */
     fun requiredField(fieldLabel: String): String = "Ce champ est obligatoire. Envoyez le $fieldLabel du propriétaire."
@@ -242,6 +254,7 @@ object OnboardingCopy {
         OnboardingEdit.CITY -> "Ville"
         OnboardingEdit.NEIGHBOURHOOD -> "Quartier"
         OnboardingEdit.FACTS -> "Informations clés"
+        OnboardingEdit.AMENITIES -> "Équipements"
         OnboardingEdit.SALE_PRICE -> "Prix de vente"
         OnboardingEdit.RENT -> "Loyer"
         OnboardingEdit.DEPOSIT -> "Dépôt de garantie"
@@ -570,6 +583,76 @@ object OnboardingCopy {
         ),
     )
 
+    // --- Furnishing and amenities ---
+
+    /**
+     * The optional *Meublé ?* question with *Meublé* and *Non meublé* (in [OnboardingRules.FURNITURE_CHOICES] order)
+     * and *Passer*, its asking line emphasized last.
+     */
+    fun furniturePrompt(): ChatReply = ChatReply.one(
+        question(
+            lines(FACTS_META, FURNITURE_ASK),
+            OnboardingRules.FURNITURE_CHOICES.map { type ->
+                ChatButton(OnboardingRules.furnitureLabel(type), action = OnboardingActions.furniture(type))
+            } + ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP),
+        ),
+    )
+
+    /**
+     * The amenity question for [group] showing [draft]'s stored ticks: one button per `OnboardingAmenity.of(group)` in
+     * button order, labelled `✓ <label>` for a water or electricity choice that is set and `<label>` otherwise, then
+     * *Valider* when at least one water or electricity choice is ticked, else *Passer*. The single-choice access
+     * question never shows a tick and always ends with *Passer*.
+     */
+    fun amenitiesPrompt(group: OnboardingAmenity.Group, draft: OnboardingDraftEntity): ChatReply = ChatReply.one(
+        question(lines(AMENITIES_META, amenityAsk(group)), amenityButtons(group, draft)),
+    )
+
+    /**
+     * The refusal of a typed answer at a toggle question: one message with the meta, [AMENITIES_INVALID] and the
+     * [group] asking line emphasized last, keeping the same buttons and ticks as [amenitiesPrompt].
+     */
+    fun amenitiesInvalidPrompt(group: OnboardingAmenity.Group, draft: OnboardingDraftEntity): ChatReply = ChatReply.one(
+        question(lines(AMENITIES_META, AMENITIES_INVALID, amenityAsk(group)), amenityButtons(group, draft)),
+    )
+
+    /**
+     * The answer line of a toggle or access question for [draft]: the labels of the set amenities of [group] joined
+     * with `, ` in button order, or [SKIP_LABEL] when none is set.
+     */
+    fun selectedLabels(group: OnboardingAmenity.Group, draft: OnboardingDraftEntity): String =
+        OnboardingAmenity.of(group)
+            .filter { it.isSet(draft) }
+            .map { it.label }
+            .ifEmpty { listOf(SKIP_LABEL) }
+            .joinToString(", ")
+
+    private fun amenityAsk(group: OnboardingAmenity.Group): String = when (group) {
+        OnboardingAmenity.Group.WATER -> WATER_ASK
+        OnboardingAmenity.Group.ELECTRICITY -> ELECTRICITY_ASK
+        OnboardingAmenity.Group.ACCESS -> ACCESS_ASK
+    }
+
+    private fun amenityGroupLabel(group: OnboardingAmenity.Group): String = when (group) {
+        OnboardingAmenity.Group.WATER -> "Eau"
+        OnboardingAmenity.Group.ELECTRICITY -> "Électricité"
+        OnboardingAmenity.Group.ACCESS -> "Accès"
+    }
+
+    private fun amenityButtons(group: OnboardingAmenity.Group, draft: OnboardingDraftEntity): List<ChatButton> {
+        val multiple = group != OnboardingAmenity.Group.ACCESS
+        val choices = OnboardingAmenity.of(group).map { amenity ->
+            val label = if (multiple && amenity.isSet(draft)) "$CHECK_PREFIX${amenity.label}" else amenity.label
+            ChatButton(label, action = OnboardingActions.amenity(amenity))
+        }
+        val anySet = multiple && OnboardingAmenity.of(group).any { it.isSet(draft) }
+        return choices + if (anySet) {
+            ChatButton(VALIDATE_LABEL, action = OnboardingActions.VALIDATE)
+        } else {
+            ChatButton(SKIP_LABEL, action = OnboardingActions.SKIP)
+        }
+    }
+
     // --- Sale price ---
 
     /**
@@ -676,10 +759,13 @@ object OnboardingCopy {
     /**
      * The recap and attestation pair for [draft], with the city and neighbourhood names resolved by the service.
      * Key facts show their known `Pièces`/`Salles de bain`/`Surface` lines (the rooms label maps the stored `5+` to
-     * `5 et +`), or `Informations clés : Non renseignées` when none was given. A sale shows only `Prix de vente` (no
-     * rental terms); a rental shows `Loyer`, its terms (an absent deposit shows `Aucun`, an absent advance `Aucune`)
-     * and availability. The Photos block follows the owner block and shows `Photos : {photoRecap(photoCount)}`
-     * (`Aucune` when none was kept or the step was skipped).
+     * `5 et +`), or `Informations clés : Non renseignées` when none was given. After them, *Meublé* shows
+     * `Meublé : <label>` when the type asks it and it was answered; when the type asks amenities, each answered group
+     * shows `Eau`, `Électricité` or `Accès` with [selectedLabels], or the single `Équipements : Non renseignés` line
+     * when none is set; a question the type does not ask shows nothing. A sale shows only `Prix de vente` (no rental
+     * terms); a rental shows `Loyer`, its terms (an absent deposit shows `Aucun`, an absent advance `Aucune`) and
+     * availability. The Photos block follows the owner block and shows `Photos : {photoRecap(photoCount)}` (`Aucune`
+     * when none was kept or the step was skipped).
      */
     fun recap(
         draft: OnboardingDraftEntity,
@@ -703,6 +789,21 @@ object OnboardingCopy {
             rooms?.let { lines += "Pièces : ${OnboardingRules.roomsLabel(it)}" }
             draft.bathrooms?.let { lines += "Salles de bain : $it" }
             draft.area?.let { lines += "Surface : $it m²" }
+        }
+        if (OnboardingRules.asksFurniture(draft.propertyCategory, draft.propertyType)) {
+            draft.furnitureType?.let { lines += "Meublé : ${OnboardingRules.furnitureLabel(it)}" }
+        }
+        if (OnboardingRules.asksAmenities(draft.listingType, draft.propertyType)) {
+            val answered = OnboardingAmenity.Group.entries.filter { group ->
+                OnboardingAmenity.of(group).any { it.isSet(draft) }
+            }
+            if (answered.isEmpty()) {
+                lines += "Équipements : $AMENITIES_NONE"
+            } else {
+                answered.forEach { group ->
+                    lines += "${amenityGroupLabel(group)} : ${selectedLabels(group, draft)}"
+                }
+            }
         }
         if (draft.listingType == ListingType.SALE) {
             lines += "Prix de vente : ${formatter.compactMoney(draft.price ?: 0L)}"
@@ -735,16 +836,20 @@ object OnboardingCopy {
     )
 
     /**
-     * The Modifier picker: *Transaction*, the shared answers, then the rental terms or the sale price, *Propriétaire*,
-     * *Photos* and *Retour au récapitulatif*.
+     * The Modifier picker: *Transaction*, the shared answers, then *Équipements* right after *Informations clés* when
+     * [amenities] applies to the draft, the rental terms or the sale price, *Propriétaire*, *Photos* and *Retour au
+     * récapitulatif*.
      */
-    fun editPickerPrompt(listingType: ListingType = ListingType.RENTAL): ChatReply {
+    fun editPickerPrompt(listingType: ListingType = ListingType.RENTAL, amenities: Boolean): ChatReply {
         val buttons = buildList {
             add(ChatButton(editLabel(OnboardingEdit.TRANSACTION), action = OnboardingActions.edit(OnboardingEdit.TRANSACTION)))
             add(ChatButton(editLabel(OnboardingEdit.TYPE), action = OnboardingActions.edit(OnboardingEdit.TYPE)))
             add(ChatButton(editLabel(OnboardingEdit.CITY), action = OnboardingActions.edit(OnboardingEdit.CITY)))
             add(ChatButton(editLabel(OnboardingEdit.NEIGHBOURHOOD), action = OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD)))
             add(ChatButton(editLabel(OnboardingEdit.FACTS), action = OnboardingActions.edit(OnboardingEdit.FACTS)))
+            if (amenities) {
+                add(ChatButton(editLabel(OnboardingEdit.AMENITIES), action = OnboardingActions.edit(OnboardingEdit.AMENITIES)))
+            }
             if (listingType == ListingType.SALE) {
                 add(ChatButton(editLabel(OnboardingEdit.SALE_PRICE), action = OnboardingActions.edit(OnboardingEdit.SALE_PRICE)))
             } else {

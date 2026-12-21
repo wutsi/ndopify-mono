@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -12,6 +13,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OnboardingCopyTest {
@@ -40,6 +42,8 @@ class OnboardingCopyTest {
     private fun draft(
         listingType: ListingType = ListingType.RENTAL,
         propertyType: PropertyType = PropertyType.APARTMENT,
+        propertyCategory: PropertyCategory? = null,
+        furnitureType: FurnitureType? = null,
         rooms: String? = "3",
         bathrooms: Int? = 2,
         area: Int? = 120,
@@ -52,6 +56,7 @@ class OnboardingCopyTest {
         id = 1L,
         step = OnboardingStep.RECAP,
         listingType = listingType,
+        propertyCategory = propertyCategory,
         propertyType = propertyType,
         cityId = 10L,
         neighborhoodId = 100L,
@@ -67,15 +72,21 @@ class OnboardingCopyTest {
         ownerLastName = "Nkoulou",
         ownerEmail = "etienne.nkoulou@exemple.test",
         ownerWhatsapp = "+237690000042",
+        furnitureType = furnitureType,
     )
 
     private fun saleDraft(
+        propertyType: PropertyType = PropertyType.HOUSE,
+        propertyCategory: PropertyCategory? = null,
+        furnitureType: FurnitureType? = null,
         rooms: String? = null,
         bathrooms: Int? = null,
         area: Int? = null,
     ) = draft(
         listingType = ListingType.SALE,
-        propertyType = PropertyType.HOUSE,
+        propertyType = propertyType,
+        propertyCategory = propertyCategory,
+        furnitureType = furnitureType,
         rooms = rooms,
         bathrooms = bathrooms,
         area = area,
@@ -85,6 +96,11 @@ class OnboardingCopyTest {
         leaseTerm = null,
         availableFrom = null,
     )
+
+    private fun draftWithAmenities(
+        vararg amenities: OnboardingAmenity,
+        draft: OnboardingDraftEntity = draft(),
+    ): OnboardingDraftEntity = amenities.fold(draft) { current, amenity -> amenity.set(current, true) }
 
     private fun assertAskingLine(message: ChatMessage) {
         val lastLine = message.text.substringAfterLast('\n')
@@ -122,6 +138,11 @@ class OnboardingCopyTest {
             OnboardingCopy.roomsPrompt().messages.single(),
             OnboardingCopy.bathroomsPrompt().messages.single(),
             OnboardingCopy.areaPrompt().messages.single(),
+            OnboardingCopy.furniturePrompt().messages.single(),
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft()).messages.single(),
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, draft()).messages.single(),
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft()).messages.single(),
+            OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.WATER, draft()).messages.single(),
             OnboardingCopy.salePricePrompt(formatter).messages.single(),
             OnboardingCopy.rentPrompt(formatter).messages.single(),
             OnboardingCopy.depositPrompt().messages.single(),
@@ -134,8 +155,8 @@ class OnboardingCopyTest {
             OnboardingCopy.ownerEmailPrompt(),
             OnboardingCopy.ownerWhatsappPrompt(formatter),
             OnboardingCopy.photosPrompt().messages.single(),
-            OnboardingCopy.editPickerPrompt().messages.single(),
-            OnboardingCopy.editPickerPrompt(ListingType.SALE).messages.single(),
+            OnboardingCopy.editPickerPrompt(amenities = true).messages.single(),
+            OnboardingCopy.editPickerPrompt(ListingType.SALE, amenities = true).messages.single(),
             OnboardingCopy.editRentPrompt(150_000L, formatter).messages.single(),
             OnboardingCopy.draftExistsPrompt("Location · Appartement · Yaoundé — Bastos", 4),
         )
@@ -195,6 +216,7 @@ class OnboardingCopyTest {
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Prix de vente",
                 "Loyer",
                 "Dépôt de garantie",
@@ -210,6 +232,7 @@ class OnboardingCopyTest {
                 OnboardingEdit.CITY,
                 OnboardingEdit.NEIGHBOURHOOD,
                 OnboardingEdit.FACTS,
+                OnboardingEdit.AMENITIES,
                 OnboardingEdit.SALE_PRICE,
                 OnboardingEdit.RENT,
                 OnboardingEdit.DEPOSIT,
@@ -224,7 +247,7 @@ class OnboardingCopyTest {
         assertEquals("Autre quartier", OnboardingCopy.OTHER_NEIGHBOURHOOD_LABEL)
         val values = OnboardingCopy.availabilityPrompt().messages.single().buttons.map { it.label }
         assertEquals(listOf("Maintenant", "1 mois", "3 mois", "Autre date"), values)
-        val edits = OnboardingCopy.editPickerPrompt().messages.single().buttons.map { it.label }
+        val edits = OnboardingCopy.editPickerPrompt(amenities = true).messages.single().buttons.map { it.label }
         assertTrue(edits.containsAll(listOf("Transaction", "Type de bien", "Propriétaire", "Loyer", "Photos")))
     }
 
@@ -769,6 +792,7 @@ class OnboardingCopyTest {
                 "Pièces : 3",
                 "Salles de bain : 2",
                 "Surface : 120 m²",
+                "Équipements : Non renseignés",
                 "Loyer : 150K FCFA / mois",
                 "Dépôt de garantie : 2 mois",
                 "Avance : 1 mois",
@@ -823,7 +847,7 @@ class OnboardingCopyTest {
         assertFalse(partialRecap.contains("Surface :"))
         assertFalse(partialRecap.contains("Non renseignées"))
 
-        val picker = OnboardingCopy.editPickerPrompt().messages.single()
+        val picker = OnboardingCopy.editPickerPrompt(amenities = true).messages.single()
         assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
         assertEquals(
             listOf(
@@ -832,6 +856,7 @@ class OnboardingCopyTest {
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Loyer",
                 "Dépôt de garantie",
                 "Avance",
@@ -850,6 +875,7 @@ class OnboardingCopyTest {
                 OnboardingActions.edit(OnboardingEdit.CITY),
                 OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
                 OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.AMENITIES),
                 OnboardingActions.edit(OnboardingEdit.RENT),
                 OnboardingActions.edit(OnboardingEdit.DEPOSIT),
                 OnboardingActions.edit(OnboardingEdit.ADVANCE),
@@ -953,6 +979,7 @@ class OnboardingCopyTest {
                 "Ville : Douala",
                 "Quartier : Bonapriso",
                 "Informations clés : Non renseignées",
+                "Équipements : Non renseignés",
                 "Prix de vente : 45M FCFA",
                 "Propriétaire",
                 "Prénom : Étienne",
@@ -1001,7 +1028,7 @@ class OnboardingCopyTest {
         assertFalse(saleWithFacts.contains("Non renseignées"))
         assertFalse(saleWithFacts.contains("Loyer"))
 
-        val picker = OnboardingCopy.editPickerPrompt(ListingType.SALE).messages.single()
+        val picker = OnboardingCopy.editPickerPrompt(ListingType.SALE, amenities = true).messages.single()
         assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
         assertEquals(
             listOf(
@@ -1010,6 +1037,7 @@ class OnboardingCopyTest {
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Prix de vente",
                 "Propriétaire",
                 "Photos",
@@ -1024,6 +1052,7 @@ class OnboardingCopyTest {
                 OnboardingActions.edit(OnboardingEdit.CITY),
                 OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
                 OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.AMENITIES),
                 OnboardingActions.edit(OnboardingEdit.SALE_PRICE),
                 OnboardingActions.edit(OnboardingEdit.OWNER),
                 "edit:photos",
@@ -1127,7 +1156,7 @@ class OnboardingCopyTest {
     @Test
     fun `AC4 - both pickers offer Photos before Retour au récapitulatif`() {
         for (type in listOf(ListingType.RENTAL, ListingType.SALE)) {
-            val picker = OnboardingCopy.editPickerPrompt(type).messages.single()
+            val picker = OnboardingCopy.editPickerPrompt(type, amenities = true).messages.single()
             val labels = picker.buttons.map { it.label }
             val actions = picker.buttons.map { it.action }
             val photosIndex = labels.indexOf("Photos")
@@ -1399,6 +1428,285 @@ class OnboardingCopyTest {
         }
     }
 
+    @Test
+    fun `AC1 - furniture prompt offers the two furnishing choices and Passer`() {
+        val reply = OnboardingCopy.furniturePrompt()
+        assertEquals(1, reply.messages.size)
+        assertNull(reply.answerLine)
+        val message = reply.messages.single()
+        assertEquals("Étape 4 sur 8 · Informations clés (optionnel)\nMeublé\u00A0?", message.text)
+        assertFalse(message.text.contains("Meublé ?"))
+        assertAskingLine(message)
+        assertEquals(
+            listOf(
+                ChatButton("Meublé", action = OnboardingActions.furniture(FurnitureType.FULLY_FURNISHED)),
+                ChatButton("Non meublé", action = OnboardingActions.furniture(FurnitureType.UNFURNISHED)),
+                ChatButton("Passer", action = OnboardingActions.SKIP),
+            ),
+            message.buttons,
+        )
+        assertEquals("furniture:FULLY_FURNISHED", message.buttons[0].action)
+        assertEquals("furniture:UNFURNISHED", message.buttons[1].action)
+    }
+
+    @Test
+    fun `AC2 - water toggle prompt lists unticked choices and Passer when nothing is ticked`() {
+        val message = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft()).messages.single()
+        assertEquals(
+            "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'eau\u00A0? (plusieurs choix possibles)",
+            message.text,
+        )
+        assertFalse(message.text.contains("l'eau ?"))
+        assertAskingLine(message)
+        assertEquals(
+            listOf(
+                ChatButton("Compteur d'eau", action = "amenity:waterMeter"),
+                ChatButton("Compteur d'eau individuel", action = "amenity:dedicatedWaterMeter"),
+                ChatButton("Citerne", action = "amenity:waterTank"),
+                ChatButton("Forage", action = "amenity:waterWell"),
+                ChatButton("Passer", action = OnboardingActions.SKIP),
+            ),
+            message.buttons,
+        )
+        assertNull(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft()).answerLine)
+    }
+
+    @Test
+    fun `AC2 - electricity toggle prompt lists its choices with the U+00A0 asking line`() {
+        val message = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, draft()).messages.single()
+        assertEquals(
+            "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'électricité\u00A0? (plusieurs choix possibles)",
+            message.text,
+        )
+        assertAskingLine(message)
+        assertEquals(
+            listOf(
+                ChatButton("Compteur électrique", action = "amenity:electricityMeter"),
+                ChatButton("Compteur électrique individuel", action = "amenity:dedicatedElectricityMeter"),
+                ChatButton("Groupe électrogène", action = "amenity:generatorSet"),
+                ChatButton("Panneaux solaires", action = "amenity:solarPanel"),
+                ChatButton("Passer", action = OnboardingActions.SKIP),
+            ),
+            message.buttons,
+        )
+    }
+
+    @Test
+    fun `AC3 - a ticked choice is prefixed with a check mark and Valider replaces Passer`() {
+        val water = draftWithAmenities(OnboardingAmenity.WATER_METER, OnboardingAmenity.WATER_WELL)
+        val waterMessage = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, water).messages.single()
+        assertEquals(
+            listOf("✓ Compteur d'eau", "Compteur d'eau individuel", "Citerne", "✓ Forage", "Valider"),
+            waterMessage.buttons.map { it.label },
+        )
+        assertEquals(
+            listOf(
+                "amenity:waterMeter",
+                "amenity:dedicatedWaterMeter",
+                "amenity:waterTank",
+                "amenity:waterWell",
+                "validate",
+            ),
+            waterMessage.buttons.map { it.action },
+        )
+        assertEquals('\u2713', waterMessage.buttons[0].label[0])
+        assertEquals(' ', waterMessage.buttons[0].label[1])
+
+        val electricity = draftWithAmenities(
+            OnboardingAmenity.ELECTRICITY_METER,
+            OnboardingAmenity.DEDICATED_ELECTRICITY_METER,
+        )
+        val electricityMessage = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, electricity)
+            .messages.single()
+        assertEquals(
+            listOf(
+                "✓ Compteur électrique",
+                "✓ Compteur électrique individuel",
+                "Groupe électrogène",
+                "Panneaux solaires",
+                "Valider",
+            ),
+            electricityMessage.buttons.map { it.label },
+        )
+        assertEquals("validate", electricityMessage.buttons.last().action)
+    }
+
+    @Test
+    fun `AC8 - the toggle refusal keeps the asking line last and the ticks`() {
+        val draft = draftWithAmenities(OnboardingAmenity.WATER_METER, OnboardingAmenity.WATER_WELL)
+        val reply = OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.WATER, draft)
+        assertEquals(1, reply.messages.size)
+        val message = reply.messages.single()
+        assertEquals(
+            "Étape 4 sur 8 · Équipements (optionnel)\n" +
+                "Choisissez une ou plusieurs réponses avec les boutons.\n" +
+                "Quel accès à l'eau\u00A0? (plusieurs choix possibles)",
+            message.text,
+        )
+        assertAskingLine(message)
+        assertEquals(
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft).messages.single().buttons,
+            message.buttons,
+        )
+        assertEquals(
+            listOf("✓ Compteur d'eau", "Compteur d'eau individuel", "Citerne", "✓ Forage", "Valider"),
+            message.buttons.map { it.label },
+        )
+        assertEquals("Étape 4 sur 8 · Équipements (optionnel)", OnboardingCopy.AMENITIES_META)
+        assertEquals("Choisissez une ou plusieurs réponses avec les boutons.", OnboardingCopy.AMENITIES_INVALID)
+        assertEquals("Équipements mis à jour.", OnboardingCopy.AMENITIES_UPDATED)
+    }
+
+    @Test
+    fun `AC4 - access prompt offers the three access choices and Passer without ticks`() {
+        for (draft in listOf(draft(), draftWithAmenities(OnboardingAmenity.ROAD_PAVED))) {
+            val message = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft).messages.single()
+            assertEquals(
+                "Étape 4 sur 8 · Équipements (optionnel)\nComment accède-t-on au bien\u00A0?",
+                message.text,
+            )
+            assertAskingLine(message)
+            assertEquals(
+                listOf(
+                    ChatButton("Route bitumée", action = "amenity:roadPaved"),
+                    ChatButton("Piste accessible en voiture", action = "amenity:trackAccessibleByCar"),
+                    ChatButton("Piste accessible à pied seulement", action = "amenity:trackInaccessibleByCar"),
+                    ChatButton("Passer", action = OnboardingActions.SKIP),
+                ),
+                message.buttons,
+            )
+            assertTrue(message.buttons.none { it.label.startsWith("✓") })
+        }
+    }
+
+    @Test
+    fun `AC2 - selected labels join the ticked labels in button order or Passer`() {
+        assertEquals("Passer", OnboardingCopy.selectedLabels(OnboardingAmenity.Group.WATER, draft()))
+        assertEquals(
+            "Compteur d'eau, Forage",
+            OnboardingCopy.selectedLabels(
+                OnboardingAmenity.Group.WATER,
+                draftWithAmenities(OnboardingAmenity.WATER_WELL, OnboardingAmenity.WATER_METER),
+            ),
+        )
+        assertEquals(
+            "Compteur électrique, Groupe électrogène",
+            OnboardingCopy.selectedLabels(
+                OnboardingAmenity.Group.ELECTRICITY,
+                draftWithAmenities(OnboardingAmenity.GENERATOR_SET, OnboardingAmenity.ELECTRICITY_METER),
+            ),
+        )
+        assertEquals(
+            "Route bitumée",
+            OnboardingCopy.selectedLabels(
+                OnboardingAmenity.Group.ACCESS,
+                draftWithAmenities(OnboardingAmenity.ROAD_PAVED),
+            ),
+        )
+        assertEquals("Passer", OnboardingCopy.selectedLabels(OnboardingAmenity.Group.ACCESS, draft()))
+    }
+
+    @Test
+    fun `AC6 - recap shows furnishing and answered amenity groups after the key facts`() {
+        val draft = draftWithAmenities(
+            OnboardingAmenity.WATER_METER,
+            OnboardingAmenity.WATER_WELL,
+            OnboardingAmenity.ELECTRICITY_METER,
+            OnboardingAmenity.GENERATOR_SET,
+            OnboardingAmenity.ROAD_PAVED,
+            draft = draft(
+                propertyCategory = PropertyCategory.RESIDENTIAL,
+                furnitureType = FurnitureType.UNFURNISHED,
+            ),
+        )
+        val lines = OnboardingCopy.recap(draft, "Yaoundé", "Bastos", formatter, photoCount = 2)
+            .messages[0].text.split("\n")
+        val expected = listOf(
+            "Surface : 120 m²",
+            "Meublé : Non meublé",
+            "Eau : Compteur d'eau, Forage",
+            "Électricité : Compteur électrique, Groupe électrogène",
+            "Accès : Route bitumée",
+            "Loyer : 150K FCFA / mois",
+        )
+        val indexes = expected.map { line ->
+            lines.indexOf(line).also { assertTrue(it >= 0, "missing '$line' in ${lines.joinToString(" | ")}") }
+        }
+        assertEquals(indexes.sorted(), indexes)
+    }
+
+    @Test
+    fun `AC6 - recap without amenities shows Équipements Non renseignés and answered furnishing`() {
+        val draft = draft(
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            rooms = null,
+            bathrooms = null,
+            area = null,
+        )
+        val text = OnboardingCopy.recap(draft, "Yaoundé", "Bastos", formatter).messages[0].text
+        assertEquals("Non renseignés", OnboardingCopy.AMENITIES_NONE)
+        assertTrue(
+            text.contains(
+                "Informations clés : Non renseignées\nMeublé : Meublé\nÉquipements : Non renseignés\nLoyer :",
+            ),
+            text,
+        )
+    }
+
+    @Test
+    fun `AC6 - recap omits furnishing and amenities when the type does not ask them`() {
+        val sale = OnboardingCopy.recap(saleDraft(), "Douala", "Bonapriso", formatter).messages[0].text
+        assertTrue(
+            sale.contains("Informations clés : Non renseignées\nÉquipements : Non renseignés\nPrix de vente : 45M FCFA"),
+            sale,
+        )
+        assertFalse(sale.contains("Meublé :"))
+
+        val building = draftWithAmenities(
+            OnboardingAmenity.WATER_METER,
+            draft = saleDraft(
+                propertyType = PropertyType.BUILDING,
+                propertyCategory = PropertyCategory.COMMERCIAL,
+                furnitureType = FurnitureType.FULLY_FURNISHED,
+            ),
+        )
+        val buildingText = OnboardingCopy.recap(building, "Douala", "Bonapriso", formatter).messages[0].text
+        assertFalse(buildingText.contains("Équipements"))
+        assertFalse(buildingText.contains("Eau :"))
+        assertFalse(buildingText.contains("Meublé"))
+
+        val office = draftWithAmenities(
+            OnboardingAmenity.WATER_METER,
+            draft = draft(
+                propertyType = PropertyType.OFFICE,
+                propertyCategory = PropertyCategory.COMMERCIAL,
+                furnitureType = FurnitureType.FULLY_FURNISHED,
+            ),
+        )
+        val officeText = OnboardingCopy.recap(office, "Yaoundé", "Bastos", formatter).messages[0].text
+        assertFalse(officeText.contains("Meublé"))
+        assertTrue(officeText.contains("Eau : Compteur d'eau"), officeText)
+    }
+
+    @Test
+    fun `AC6 - edit picker offers Équipements right after Informations clés when amenities apply`() {
+        for (listingType in listOf(ListingType.RENTAL, ListingType.SALE)) {
+            val buttons = OnboardingCopy.editPickerPrompt(listingType, amenities = true).messages.single().buttons
+            val labels = buttons.map { it.label }
+            val facts = labels.indexOf("Informations clés")
+            assertTrue(facts >= 0)
+            assertEquals(facts + 1, labels.indexOf("Équipements"), "picker $listingType")
+            assertEquals("edit:amenities", buttons[facts + 1].action)
+            assertFalse(
+                OnboardingCopy.editPickerPrompt(listingType, amenities = false).messages.single()
+                    .buttons.any { it.label == "Équipements" },
+                "picker without amenities $listingType",
+            )
+        }
+        assertEquals("Équipements", OnboardingCopy.editLabel(OnboardingEdit.AMENITIES))
+    }
+
     private fun allCopy(): List<String> {
         val messages = buildList {
             addAll(OnboardingCopy.entry(48).messages)
@@ -1425,6 +1733,11 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.roomsPrompt().messages)
             addAll(OnboardingCopy.bathroomsPrompt().messages)
             addAll(OnboardingCopy.areaPrompt().messages)
+            addAll(OnboardingCopy.furniturePrompt().messages)
+            addAll(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft()).messages)
+            addAll(OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.WATER, draft()).messages)
+            addAll(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, draft()).messages)
+            addAll(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft()).messages)
             addAll(OnboardingCopy.rentPrompt(formatter).messages)
             addAll(OnboardingCopy.salePricePrompt(formatter).messages)
             addAll(OnboardingCopy.salePricePrompt(formatter, 45_000_000L).messages)
@@ -1437,8 +1750,8 @@ class OnboardingCopyTest {
             add(OnboardingCopy.ownerLastNamePrompt())
             add(OnboardingCopy.ownerEmailPrompt())
             add(OnboardingCopy.ownerWhatsappPrompt(formatter))
-            addAll(OnboardingCopy.editPickerPrompt().messages)
-            addAll(OnboardingCopy.editPickerPrompt(ListingType.SALE).messages)
+            addAll(OnboardingCopy.editPickerPrompt(amenities = true).messages)
+            addAll(OnboardingCopy.editPickerPrompt(ListingType.SALE, amenities = true).messages)
             addAll(OnboardingCopy.editRentPrompt(150_000L, formatter).messages)
             addAll(OnboardingCopy.recap(draft(), "Yaoundé", "Bastos", formatter).messages)
             addAll(OnboardingCopy.recap(draft(rooms = null, bathrooms = null, area = null), "Yaoundé", "Bastos", formatter).messages)
@@ -1512,6 +1825,10 @@ class OnboardingCopyTest {
             OnboardingCopy.FACTS_NONE,
             OnboardingCopy.AREA_INVALID,
             OnboardingCopy.FACTS_UPDATED,
+            OnboardingCopy.AMENITIES_META,
+            OnboardingCopy.AMENITIES_INVALID,
+            OnboardingCopy.AMENITIES_UPDATED,
+            OnboardingCopy.AMENITIES_NONE,
             OnboardingCopy.CONFIRM_FAILED,
             OnboardingCopy.UNAVAILABLE,
             OnboardingCopy.rentInvalidMessage(formatter),

@@ -29,6 +29,12 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
     private val roomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de pièces ?"
     private val bathroomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de salles de bain ?"
     private val areaPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nQuelle est la surface ? (en m²)"
+    private val furniturePromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nMeublé\u00A0?"
+    private val waterPromptText =
+        "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'eau\u00A0? (plusieurs choix possibles)"
+    private val electricityPromptText =
+        "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'électricité\u00A0? (plusieurs choix possibles)"
+    private val accessPromptText = "Étape 4 sur 8 · Équipements (optionnel)\nComment accède-t-on au bien\u00A0?"
     private val roomsButtons = listOf(
         TelegramButton("1", callbackData = "onb:rooms:1"),
         TelegramButton("2", callbackData = "onb:rooms:2"),
@@ -524,9 +530,20 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertSameDraft(atArea, draft(20L))
 
         val valid = sendText(CHAT_ID, "1 200 m²")
-        assertEquals(rentPromptText, valid.single().text)
-        val stored = assertNotNull(draft(20L))
+        assertEquals(furniturePromptText, valid.single().text)
+        var stored = assertNotNull(draft(20L))
         assertEquals(1200, stored.area)
+        assertEquals(OnboardingStep.FURNITURE, stored.step)
+        assertEquals(FIXED_DATE, stored.modifiedAt)
+        val water = tap(CHAT_ID, "onb:skip")
+        assertEquals(waterPromptText, water.single().text)
+        val electricity = tap(CHAT_ID, "onb:skip")
+        assertEquals(electricityPromptText, electricity.single().text)
+        val access = tap(CHAT_ID, "onb:skip")
+        assertEquals(accessPromptText, access.single().text)
+        val rent = tap(CHAT_ID, "onb:skip")
+        assertEquals(rentPromptText, rent.single().text)
+        stored = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.RENT, stored.step)
         assertEquals(FIXED_DATE, stored.modifiedAt)
         assertNoConversationCreation()
@@ -553,6 +570,18 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertNull(stored.rooms)
         assertNull(stored.bathrooms)
 
+        val furniture = tap(CHAT_ID, "onb:skip")
+        assertEquals(furniturePromptText, furniture.single().text)
+        stored = assertNotNull(draft(20L))
+        assertEquals(OnboardingStep.FURNITURE, stored.step)
+        assertEquals(FIXED_DATE, stored.modifiedAt)
+
+        val water = tap(CHAT_ID, "onb:skip")
+        assertEquals(waterPromptText, water.single().text)
+        val electricity = tap(CHAT_ID, "onb:skip")
+        assertEquals(electricityPromptText, electricity.single().text)
+        val access = tap(CHAT_ID, "onb:skip")
+        assertEquals(accessPromptText, access.single().text)
         val rent = tap(CHAT_ID, "onb:skip")
         assertEquals(rentPromptText, rent.single().text)
         stored = assertNotNull(draft(20L))
@@ -560,6 +589,10 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertNull(stored.rooms)
         assertNull(stored.bathrooms)
         assertNull(stored.area)
+        assertNull(stored.furnitureType)
+        assertFalse(stored.waterMeter)
+        assertFalse(stored.electricityMeter)
+        assertFalse(stored.roadPaved)
         assertEquals(FIXED_DATE, stored.modifiedAt)
         assertNoConversationCreation()
     }
@@ -577,7 +610,10 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val area = tap(CHAT_ID, "onb:bathrooms:4")
         assertEquals(areaPromptText, area.single().text)
 
-        val updated = sendText(CHAT_ID, "130")
+        val furniture = sendText(CHAT_ID, "130")
+        assertEquals(furniturePromptText, furniture.single().text)
+        assertEquals(OnboardingStep.FURNITURE, assertNotNull(draft(20L)).step)
+        val updated = tap(CHAT_ID, "onb:skip")
         assertEquals(3, updated.size)
         assertEquals("Informations clés mises à jour.", updated[0].text)
         assertTrue(updated[0].buttons.isEmpty())
@@ -888,6 +924,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "Pièces : 3",
                 "Salles de bain : 2",
                 "Surface : 120 m²",
+                "Équipements : Non renseignés",
                 "Loyer : 150K FCFA / mois",
                 "Dépôt de garantie : 2 mois",
                 "Avance : 1 mois",
@@ -1000,6 +1037,10 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:skip")
         tap(CHAT_ID, "onb:skip")
         tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
         sendText(CHAT_ID, "150K FCFA")
         sendText(CHAT_ID, "0")
         sendText(CHAT_ID, "0")
@@ -1013,6 +1054,8 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val recap = tap(CHAT_ID, "onb:skip")
         val text = recap[1].text
         assertTrue(text.contains("Informations clés : Non renseignées"))
+        assertTrue(text.contains("Équipements : Non renseignés"))
+        assertFalse(text.contains("Meublé :"))
         assertTrue(text.contains("Dépôt de garantie : Aucun"))
         assertTrue(text.contains("Avance : Aucune"))
         assertTrue(text.contains("Loyer : 150K FCFA / mois"))
@@ -1053,6 +1096,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Loyer",
                 "Dépôt de garantie",
                 "Avance",
@@ -1071,6 +1115,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
                 "onb:edit:city",
                 "onb:edit:neighbourhood",
                 "onb:edit:facts",
+                "onb:edit:amenities",
                 "onb:edit:rent",
                 "onb:edit:deposit",
                 "onb:edit:advance",
@@ -1183,6 +1228,10 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:rooms:3")
         tap(CHAT_ID, "onb:bathrooms:2")
         tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
+        tap(CHAT_ID, "onb:skip")
         sendText(CHAT_ID, "150K FCFA")
         sendText(CHAT_ID, "2")
         sendText(CHAT_ID, "1")
@@ -1292,7 +1341,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
 
     private fun toRent() {
         toFacts()
-        repeat(3) { tap(CHAT_ID, "onb:skip") }
+        repeat(7) { tap(CHAT_ID, "onb:skip") }
     }
 
     private fun toDeposit() {
@@ -1305,6 +1354,7 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         tap(CHAT_ID, "onb:rooms:3")
         tap(CHAT_ID, "onb:bathrooms:2")
         sendText(CHAT_ID, "120")
+        repeat(4) { tap(CHAT_ID, "onb:skip") }
         sendText(CHAT_ID, "150K FCFA")
         sendText(CHAT_ID, "2")
         sendText(CHAT_ID, "1")

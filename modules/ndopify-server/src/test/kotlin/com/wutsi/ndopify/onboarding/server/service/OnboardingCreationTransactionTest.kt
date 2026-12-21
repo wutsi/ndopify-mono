@@ -14,6 +14,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.dto.CreateCustomerRequest
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -41,6 +42,9 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class OnboardingCreationTransactionTest {
     private val tenant = TenantEntity(
@@ -476,6 +480,105 @@ class OnboardingCreationTransactionTest {
         verify(listingImageService).recordForOnboarded(11L, prepared)
         verify(draftPhotoDao, never()).deleteByDraftId(any())
         verify(draftDao, never()).deleteById(any())
+    }
+
+    @Test
+    fun `AC7 - stores the answers on the mandate`() {
+        val draft = draft().copy(
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            waterMeter = true,
+            dedicatedWaterMeter = true,
+            waterTank = true,
+            waterWell = true,
+            electricityMeter = true,
+            dedicatedElectricityMeter = true,
+            generatorSet = true,
+            solarPanel = true,
+            roadPaved = true,
+            trackAccessibleByCar = true,
+            trackInaccessibleByCar = true,
+        )
+        val customer = CustomerEntity(id = 5L)
+        val mandate = MandateEntity(id = 9L)
+        val listing = ListingEntity(id = 11L)
+        doReturn(draft).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doReturn(listing).whenever(listingService).createForOnboarded(mandate, 2)
+
+        val created = service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+
+        assertEquals(OnboardingCreationService.Created(customer, mandate, listing), created)
+        val request = argumentCaptor<OnboardedMandate>()
+        verify(mandateService).createOnboarded(request.capture(), any())
+        assertEquals(FurnitureType.FULLY_FURNISHED, request.firstValue.furnitureType)
+        assertTrue(request.firstValue.waterMeter)
+        assertTrue(request.firstValue.dedicatedWaterMeter)
+        assertTrue(request.firstValue.waterTank)
+        assertTrue(request.firstValue.waterWell)
+        assertTrue(request.firstValue.electricityMeter)
+        assertTrue(request.firstValue.dedicatedElectricityMeter)
+        assertTrue(request.firstValue.generatorSet)
+        assertTrue(request.firstValue.solarPanel)
+        assertTrue(request.firstValue.roadPaved)
+        assertTrue(request.firstValue.trackAccessibleByCar)
+        assertTrue(request.firstValue.trackInaccessibleByCar)
+    }
+
+    @Test
+    fun `AC7 - drops answers the final type does not ask`() {
+        val office = draft().copy(
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.OFFICE,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            waterWell = true,
+        )
+        val customer = CustomerEntity(id = 5L)
+        val mandate = MandateEntity(id = 9L)
+        val listing = ListingEntity(id = 11L)
+        doReturn(office).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        doReturn(emptyList<OnboardingDraftPhotoEntity>()).whenever(draftPhotoDao).findByDraftIdOrderById(DRAFT_ID)
+        doReturn(customer).whenever(customerService).findOrCreate(any())
+        doReturn(mandate).whenever(mandateService).createOnboarded(any(), any())
+        doReturn(listing).whenever(listingService).createForOnboarded(mandate, 2)
+
+        service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+
+        val buildingSale = draft().copy(
+            listingType = ListingType.SALE,
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.BUILDING,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            waterWell = true,
+            roadPaved = true,
+            trackInaccessibleByCar = true,
+        )
+        doReturn(buildingSale).whenever(draftDao).findByIdForUpdate(DRAFT_ID)
+        service.create(agent, tenant, DRAFT_ID, "TELEGRAM", emptyList())
+
+        val requests = argumentCaptor<OnboardedMandate>()
+        verify(mandateService, times(2)).createOnboarded(requests.capture(), any())
+
+        val officeMandate = requests.firstValue
+        assertNull(officeMandate.furnitureType)
+        assertTrue(officeMandate.waterWell)
+        assertFalse(officeMandate.waterMeter)
+
+        val buildingMandate = requests.secondValue
+        assertNull(buildingMandate.furnitureType)
+        assertFalse(buildingMandate.waterMeter)
+        assertFalse(buildingMandate.dedicatedWaterMeter)
+        assertFalse(buildingMandate.waterTank)
+        assertFalse(buildingMandate.waterWell)
+        assertFalse(buildingMandate.electricityMeter)
+        assertFalse(buildingMandate.dedicatedElectricityMeter)
+        assertFalse(buildingMandate.generatorSet)
+        assertFalse(buildingMandate.solarPanel)
+        assertFalse(buildingMandate.roadPaved)
+        assertFalse(buildingMandate.trackAccessibleByCar)
+        assertFalse(buildingMandate.trackInaccessibleByCar)
     }
 
     private fun photo(id: Long, path: String, mimeType: String) = OnboardingDraftPhotoEntity(

@@ -411,7 +411,9 @@ class MandateService(
      * Creates an already active LISTING mandate from the property an agent onboarded over Telegram: the mandate is
      * APPROVED on the agent's attestation, with no dispatch, contract or signature, and publishes no event. An invalid
      * rental term is refused first with 400 `HTTP_INVALID_PARAMETER` on `securityDeposit`/`advanceRent` and writes
-     * nothing; a sale is priced once (`NONE`), a rental monthly.
+     * nothing; a sale is priced once (`NONE`), a rental monthly. The optional furnishing and the eleven water,
+     * electricity and access amenities are stored as given (an unanswered or unasked one stays null / false); the
+     * caller decides from the final property type which answers are sent.
      */
     @Transactional
     fun createOnboarded(request: OnboardedMandate, now: Date = Date(clock.millis())): MandateEntity {
@@ -429,6 +431,7 @@ class MandateService(
                 cityId = request.cityId,
                 neighborhoodIds = request.neighborhoodIds,
                 propertyType = request.propertyType,
+                furnitureType = request.furnitureType,
                 rooms = request.rooms,
                 area = request.area,
                 price = request.price,
@@ -442,6 +445,17 @@ class MandateService(
                 advanceRent = request.advanceRent,
                 leaseTerm = request.leaseTerm,
                 availableFrom = request.availableFrom,
+                waterMeter = request.waterMeter,
+                dedicatedWaterMeter = request.dedicatedWaterMeter,
+                waterTank = request.waterTank,
+                waterWell = request.waterWell,
+                electricityMeter = request.electricityMeter,
+                dedicatedElectricityMeter = request.dedicatedElectricityMeter,
+                generatorSet = request.generatorSet,
+                solarPanel = request.solarPanel,
+                roadPaved = request.roadPaved,
+                trackAccessibleByCar = request.trackAccessibleByCar,
+                trackInaccessibleByCar = request.trackInaccessibleByCar,
                 attestationText = request.attestationText,
                 attestedAt = now,
                 attestationSource = request.attestationSource,

@@ -8,6 +8,7 @@ import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.logger.KVLogger
 import com.wutsi.ndopify.platform.telegram.TelegramCallbackHandler
 import com.wutsi.ndopify.platform.telegram.TelegramClient
+import com.wutsi.ndopify.platform.telegram.TelegramOutgoing
 import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -23,6 +24,12 @@ import org.springframework.stereotype.Service
  * answers the callback with an empty toast, edits the tapped message with [TelegramOnboardingMapping.editedMessage]
  * to append the `Réponse : <label>` line when the action answered a question and to remove its keyboard, keeping the
  * bold entities on the question, then sends each mapped reply message with its buttons and bold entities.
+ *
+ * When the reply is in place ([ChatReply.inPlace], a water or electricity toggle), the tapped message is instead
+ * replaced with the reply's single mapped message via [TelegramOnboardingMapping.toOutgoing] — its text, its buttons
+ * with the new ticks and its bold entities — no answer line is appended and nothing else is sent; a channel that
+ * cannot edit would send it as a new message. A failing in-place edit is only logged (warn): the saved toggle stays,
+ * the outcome is `OK` and the callback is still answered with the empty toast, never [FAILED].
  *
  * A forged, unparseable, chatless, non-private or unlinked callback changes nothing and sends nothing: it is answered
  * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft or selection
@@ -111,12 +118,19 @@ class OnboardingTelegramCallbackHandler(
                 return
             }
 
-            val mapped = TelegramOnboardingMapping.toReply(reply)
-            answered = true
-            answer(callback, "")
-            editTappedMessage(message, reply.answerLine)
-            mapped.messages.forEach { outgoing ->
-                client.sendMessage(chat.id, outgoing.text, outgoing.buttons, outgoing.entities)
+            if (reply.inPlace) {
+                val outgoing = TelegramOnboardingMapping.toOutgoing(reply.messages.single())
+                answered = true
+                answer(callback, "")
+                editInPlace(message, outgoing)
+            } else {
+                val mapped = TelegramOnboardingMapping.toReply(reply)
+                answered = true
+                answer(callback, "")
+                editTappedMessage(message, reply.answerLine)
+                mapped.messages.forEach { outgoing ->
+                    client.sendMessage(chat.id, outgoing.text, outgoing.buttons, outgoing.entities)
+                }
             }
         } catch (ex: Exception) {
             // The link lookup, the session, the transition, the sends: logged and contained so the webhook answers 200
@@ -163,6 +177,15 @@ class OnboardingTelegramCallbackHandler(
         try {
             val edited = TelegramOnboardingMapping.editedMessage(message, answerLine)
             client.editMessageText(message.chat.id, message.messageId, edited.text, emptyList(), edited.entities)
+        } catch (ex: Exception) {
+            LOGGER.warn("Unable to edit Telegram message {}", message.messageId)
+        }
+    }
+
+    // A deleted message or a failing edit only logs: the toggle is already saved and the outcome stays OK
+    private fun editInPlace(message: TelegramMessage, outgoing: TelegramOutgoing) {
+        try {
+            client.editMessageText(message.chat.id, message.messageId, outgoing.text, outgoing.buttons, outgoing.entities)
         } catch (ex: Exception) {
             LOGGER.warn("Unable to edit Telegram message {}", message.messageId)
         }

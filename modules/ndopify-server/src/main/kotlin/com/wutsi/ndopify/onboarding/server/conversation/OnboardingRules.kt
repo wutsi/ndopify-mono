@@ -4,6 +4,7 @@ import com.google.i18n.phonenumbers.NumberParseException
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
 import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -58,6 +59,17 @@ object OnboardingRules {
 
     /** The bathroom choices of the key-facts question; bathrooms are stored as integers, so there is no `5 et +`. */
     val BATHROOM_CHOICES = listOf(1, 2, 3, 4)
+
+    /**
+     * The furnishing choices in button order, *Meublé* then *Non meublé*, matching Partner Central's
+     * `MandateLabels.FURNITURE_TYPE_LABELS` (the server cannot depend on the web app).
+     */
+    val FURNITURE_CHOICES = listOf(FurnitureType.FULLY_FURNISHED, FurnitureType.UNFURNISHED)
+
+    private val FURNITURE_LABELS = mapOf(
+        FurnitureType.FULLY_FURNISHED to "Meublé",
+        FurnitureType.UNFURNISHED to "Non meublé",
+    )
 
     /**
      * The category each property type belongs to for a rental, in *Proposer un bien* form order (matching
@@ -131,6 +143,28 @@ object OnboardingRules {
 
     /** The French label of [type] shown on the type buttons, the recap, the handoff and position capture. */
     fun typeLabel(type: PropertyType): String = LABELS[type] ?: type.name
+
+    /**
+     * Whether the *Meublé ?* question applies to [category] and [type], mirroring Partner Central's
+     * `OfferPropertyRules.needsFurniture` (the server cannot depend on the web app): residential types other than
+     * land and a whole building, sale and rental alike.
+     */
+    fun asksFurniture(category: PropertyCategory?, type: PropertyType?): Boolean =
+        category == PropertyCategory.RESIDENTIAL && type != null && type != PropertyType.BUILDING && type != PropertyType.LAND
+
+    /**
+     * Whether the amenity questions apply to [listingType] and [type], mirroring Partner Central's
+     * `OfferPropertyRules.needsAmenities` (the server cannot depend on the web app): every type but a sale of a whole
+     * building, a residential land sale included.
+     */
+    fun asksAmenities(listingType: ListingType?, type: PropertyType?): Boolean =
+        !(listingType == ListingType.SALE && type == PropertyType.BUILDING)
+
+    /**
+     * The French label of a furnishing [type] on the buttons and the recap ("Meublé" / "Non meublé"), matching
+     * Partner Central's `MandateLabels.FURNITURE_TYPE_LABELS`; an unknown value falls back to its name.
+     */
+    fun furnitureLabel(type: FurnitureType): String = FURNITURE_LABELS[type] ?: type.name
 
     /** The French label of [category] on the category buttons; an unknown category falls back to its name. */
     fun categoryLabel(category: PropertyCategory): String = CATEGORY_LABELS[category] ?: category.name

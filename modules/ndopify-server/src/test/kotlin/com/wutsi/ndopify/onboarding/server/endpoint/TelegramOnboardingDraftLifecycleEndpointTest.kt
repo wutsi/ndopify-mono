@@ -83,6 +83,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         tap(chatId, "onb:rooms:3")
         tap(chatId, "onb:bathrooms:2")
         sendText(chatId, "120")
+        repeat(4) { tap(chatId, "onb:skip") }
     }
 
     private fun expiredReply(): List<TelegramButton> =
@@ -99,7 +100,25 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
 
         assertEquals(1, tap(CHAT_ID, "onb:rooms:3").size)
         assertEquals(1, tap(CHAT_ID, "onb:bathrooms:2").size)
-        val rent = sendText(CHAT_ID, "120")
+        val furniture = sendText(CHAT_ID, "120")
+
+        assertEquals(
+            OnboardingCopy.FACTS_META + "\nMeublé\u00A0?",
+            furniture.single().text,
+        )
+        assertEquals(
+            OnboardingCopy.AMENITIES_META + "\nQuel accès à l'eau\u00A0? (plusieurs choix possibles)",
+            tap(CHAT_ID, "onb:skip").single().text,
+        )
+        assertEquals(
+            OnboardingCopy.AMENITIES_META + "\nQuel accès à l'électricité\u00A0? (plusieurs choix possibles)",
+            tap(CHAT_ID, "onb:skip").single().text,
+        )
+        assertEquals(
+            OnboardingCopy.AMENITIES_META + "\nComment accède-t-on au bien\u00A0?",
+            tap(CHAT_ID, "onb:skip").single().text,
+        )
+        val rent = tap(CHAT_ID, "onb:skip")
 
         assertEquals(1, rent.size)
         assertEquals(rentPromptText, rent.single().text)
@@ -483,7 +502,9 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
 
         tap(CHAT_ID, "onb:rooms:3")
         tap(CHAT_ID, "onb:bathrooms:2")
-        val reply = sendText(CHAT_ID, "120")
+        sendText(CHAT_ID, "120")
+        repeat(3) { tap(CHAT_ID, "onb:skip") }
+        val reply = tap(CHAT_ID, "onb:skip")
 
         assertEquals(1, reply.size)
         assertEquals(rentPromptText, reply.single().text)
@@ -519,7 +540,9 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
             ageDraft(agentId = agentId, tenantId = tenantId, modifiedAt = almostExpired)
             tap(chatId, "onb:rooms:3")
             tap(chatId, "onb:bathrooms:2")
-            val alive = sendText(chatId, "120")
+            sendText(chatId, "120")
+            repeat(3) { tap(chatId, "onb:skip") }
+            val alive = tap(chatId, "onb:skip")
             assertEquals(1, alive.size)
             assertEquals(rentPromptText, alive.single().text)
             val stored = assertNotNull(draft(agentId, tenantId))

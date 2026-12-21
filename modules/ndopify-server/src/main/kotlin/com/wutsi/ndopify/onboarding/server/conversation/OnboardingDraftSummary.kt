@@ -17,7 +17,10 @@ object OnboardingDraftSummary {
         OnboardingStep.CITY, OnboardingStep.CITY_LIST,
         OnboardingStep.NEIGHBOURHOOD_SECTOR, OnboardingStep.NEIGHBOURHOOD_LIST,
         -> 3
-        OnboardingStep.FACTS, OnboardingStep.FACTS_BATHROOMS, OnboardingStep.FACTS_AREA -> 4
+        OnboardingStep.FACTS, OnboardingStep.FACTS_BATHROOMS, OnboardingStep.FACTS_AREA,
+        OnboardingStep.FURNITURE, OnboardingStep.AMENITIES_WATER,
+        OnboardingStep.AMENITIES_ELECTRICITY, OnboardingStep.AMENITIES_ACCESS,
+        -> 4
         OnboardingStep.RENT, OnboardingStep.DEPOSIT, OnboardingStep.ADVANCE,
         OnboardingStep.LEASE_TERM, OnboardingStep.AVAILABILITY, OnboardingStep.AVAILABILITY_DATE,
         OnboardingStep.SALE_PRICE,

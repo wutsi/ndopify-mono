@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -35,6 +36,38 @@ class OnboardingActionsTest {
     fun `AC3 - sale and transaction edits use their stable keys`() {
         assertEquals("edit:transaction", OnboardingActions.edit(OnboardingEdit.TRANSACTION))
         assertEquals("edit:sale-price", OnboardingActions.edit(OnboardingEdit.SALE_PRICE))
+    }
+
+    @Test
+    fun `AC1 - furniture actions carry the furniture type name`() {
+        assertEquals("furniture:FULLY_FURNISHED", OnboardingActions.furniture(FurnitureType.FULLY_FURNISHED))
+        assertEquals("furniture:UNFURNISHED", OnboardingActions.furniture(FurnitureType.UNFURNISHED))
+        assertEquals("furniture:UNKNOWN", OnboardingActions.furniture(FurnitureType.UNKNOWN))
+    }
+
+    @Test
+    fun `AC2 - amenity actions carry the amenity key and validate is a plain string`() {
+        assertEquals("amenity:waterMeter", OnboardingActions.amenity(OnboardingAmenity.WATER_METER))
+        assertEquals(
+            "amenity:dedicatedElectricityMeter",
+            OnboardingActions.amenity(OnboardingAmenity.DEDICATED_ELECTRICITY_METER),
+        )
+        assertEquals(
+            "amenity:trackInaccessibleByCar",
+            OnboardingActions.amenity(OnboardingAmenity.TRACK_INACCESSIBLE_BY_CAR),
+        )
+        for (amenity in OnboardingAmenity.entries) {
+            assertEquals("amenity:${amenity.key}", OnboardingActions.amenity(amenity))
+        }
+        assertEquals("validate", OnboardingActions.VALIDATE)
+    }
+
+    @Test
+    fun `AC6 - the amenities edit follows facts with its stable key`() {
+        assertEquals("edit:amenities", OnboardingActions.edit(OnboardingEdit.AMENITIES))
+        assertEquals("amenities", OnboardingEdit.AMENITIES.key)
+        val entries = OnboardingEdit.entries
+        assertEquals(entries.indexOf(OnboardingEdit.FACTS) + 1, entries.indexOf(OnboardingEdit.AMENITIES))
     }
 
     @Test

@@ -22,6 +22,12 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
     private val roomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de pièces ?"
     private val bathroomsPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nCombien de salles de bain ?"
     private val areaPromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nQuelle est la surface ? (en m²)"
+    private val furniturePromptText = "Étape 4 sur 8 · Informations clés (optionnel)\nMeublé\u00A0?"
+    private val waterPromptText =
+        "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'eau\u00A0? (plusieurs choix possibles)"
+    private val electricityPromptText =
+        "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'électricité\u00A0? (plusieurs choix possibles)"
+    private val accessPromptText = "Étape 4 sur 8 · Équipements (optionnel)\nComment accède-t-on au bien\u00A0?"
     private val salePricePromptText = "Étape 5 sur 8 · Prix de vente\n" +
         "Quel est le prix de vente ? Ex. : 45M FCFA"
     private val salePriceInvalidText = "Indiquez un prix de vente en chiffres, par exemple 45M FCFA."
@@ -299,7 +305,15 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertEquals(bathroomsPromptText, bathrooms.single().text)
         val area = tap(CHAT_ID, "onb:bathrooms:2")
         assertEquals(areaPromptText, area.single().text)
-        val salePrice = sendText(CHAT_ID, "120")
+        val furniture = sendText(CHAT_ID, "120")
+        assertEquals(furniturePromptText, furniture.single().text)
+        stored = assertNotNull(draft(20L))
+        assertEquals(120, stored.area)
+        assertEquals(OnboardingStep.FURNITURE, stored.step)
+        assertEquals(waterPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(electricityPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(accessPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        val salePrice = tap(CHAT_ID, "onb:skip")
         assertEquals(salePricePromptText, salePrice.single().text)
         assertTrue(salePrice.single().buttons.isEmpty())
         assertFalse(salePrice.single().text.contains("Loyer"))
@@ -325,6 +339,10 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         tap(CHAT_ID, "onb:neighbourhood:237010101")
         assertEquals(bathroomsPromptText, tap(CHAT_ID, "onb:skip").single().text)
         assertEquals(areaPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(furniturePromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(waterPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(electricityPromptText, tap(CHAT_ID, "onb:skip").single().text)
+        assertEquals(accessPromptText, tap(CHAT_ID, "onb:skip").single().text)
         val skipped = tap(CHAT_ID, "onb:skip")
         assertEquals(salePricePromptText, skipped.single().text)
         assertFalse(skipped.single().text.contains("Loyer"))
@@ -454,6 +472,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Pièces : 3",
                 "Salles de bain : 2",
                 "Surface : 120 m²",
+                "Équipements : Non renseignés",
                 "Prix de vente : 45M FCFA",
                 "Propriétaire",
                 "Prénom : Mireille",
@@ -510,6 +529,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Prix de vente",
                 "Propriétaire",
                 "Photos",
@@ -524,6 +544,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "onb:edit:city",
                 "onb:edit:neighbourhood",
                 "onb:edit:facts",
+                "onb:edit:amenities",
                 "onb:edit:sale-price",
                 "onb:edit:owner",
                 "onb:edit:photos",
@@ -675,6 +696,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
                 "Pièces : 3",
                 "Salles de bain : 2",
                 "Surface : 120 m²",
+                "Équipements : Non renseignés",
                 "Loyer : 175K FCFA / mois",
                 "Dépôt de garantie : 2 mois",
                 "Avance : 1 mois",
@@ -774,6 +796,7 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         tap(CHAT_ID, "onb:rooms:3")
         tap(CHAT_ID, "onb:bathrooms:2")
         sendText(CHAT_ID, "120")
+        repeat(4) { tap(CHAT_ID, "onb:skip") }
         return assertNotNull(draft(20L))
     }
 

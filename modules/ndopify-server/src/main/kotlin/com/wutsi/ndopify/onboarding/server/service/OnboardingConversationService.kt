@@ -14,6 +14,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.DateResult
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAreaParser
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAvailability
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
@@ -72,8 +73,20 @@ import java.util.Date
  * optional prompts at the key-facts step: rooms stored by [OnboardingStep.FACTS] (kept as the rooms question so
  * existing drafts resume there), bathrooms at [OnboardingStep.FACTS_BATHROOMS] and area at
  * [OnboardingStep.FACTS_AREA] (typed alone in m² and validated by [OnboardingAreaParser]), each skippable; editing
- * them keeps an existing answer on *Passer* and confirms with [OnboardingCopy.FACTS_UPDATED]. Facts flow into the
- * rent for a rental and into the sale price for a sale, which then skips the rental terms and availability. Commands (`/...`)
+ * them keeps an existing answer on *Passer* and confirms with [OnboardingCopy.FACTS_UPDATED]. After them the optional
+ * *Meublé ?* question ([OnboardingStep.FURNITURE]) is asked when [OnboardingRules.asksFurniture] holds for the
+ * category and type, then the optional water, electricity and access questions ([OnboardingStep.AMENITIES_WATER],
+ * [OnboardingStep.AMENITIES_ELECTRICITY], [OnboardingStep.AMENITIES_ACCESS]) when [OnboardingRules.asksAmenities] holds
+ * for the transaction and type, before the rent for a rental or the sale price for a sale, which then skips the rental
+ * terms and availability. A water or electricity tap toggles its amenity, saves the draft and returns an in-place reply
+ * ([ChatReply.inPlace]) re-rendering the prompt with its ticks; *Valider* or *Passer* keeps the selection and moves on
+ * with the selected labels. The single-choice access question sets one choice, clears the other two, and *Passer*
+ * clears all three, then moves on to the price. Typed text at water or electricity is refused with the prompt and its
+ * ticks kept, at *Meublé ?* or access it re-sends the prompt, and none stores an answer. Editing the key facts ends with
+ * *Meublé ?* when it applies before confirming with [OnboardingCopy.FACTS_UPDATED]; *Équipements* from the picker
+ * (offered only when [OnboardingRules.asksAmenities] holds) opens the water question with the stored ticks and walks
+ * electricity and access back to the recap with [OnboardingCopy.AMENITIES_UPDATED]. *Passer* while editing keeps the
+ * current furnishing and access choice. Commands (`/...`)
  * stay with the channel handler: [onText] returns null for them and when no draft exists; [onPhoto] returns null
  * without a draft and stores nothing outside the photo step. Cities and neighbourhoods are always validated against
  * the tenant's country and the chosen city.
@@ -190,7 +203,26 @@ class OnboardingConversationService(
             }
             OnboardingStep.EDIT_PICKER -> {
                 touch(current)
-                OnboardingCopy.editPickerPrompt(current.listingType)
+                OnboardingCopy.editPickerPrompt(
+                    current.listingType,
+                    OnboardingRules.asksAmenities(current.listingType, current.propertyType),
+                )
+            }
+            OnboardingStep.FURNITURE -> {
+                touch(current)
+                OnboardingCopy.furniturePrompt()
+            }
+            OnboardingStep.AMENITIES_WATER -> {
+                touch(current)
+                OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.WATER, current)
+            }
+            OnboardingStep.AMENITIES_ELECTRICITY -> {
+                touch(current)
+                OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.ELECTRICITY, current)
+            }
+            OnboardingStep.AMENITIES_ACCESS -> {
+                touch(current)
+                OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, current)
             }
             OnboardingStep.UNKNOWN -> {
                 touch(current)
@@ -250,6 +282,14 @@ class OnboardingConversationService(
                 onBathroomsAction(current, agent, tenant, formatter, action)
             OnboardingStep.FACTS_AREA ->
                 onAreaAction(current, agent, tenant, formatter, action)
+            OnboardingStep.FURNITURE ->
+                onFurnitureAction(current, tenant, formatter, action)
+            OnboardingStep.AMENITIES_WATER ->
+                onToggleAction(current, OnboardingAmenity.Group.WATER, action)
+            OnboardingStep.AMENITIES_ELECTRICITY ->
+                onToggleAction(current, OnboardingAmenity.Group.ELECTRICITY, action)
+            OnboardingStep.AMENITIES_ACCESS ->
+                onAccessAction(current, tenant, formatter, action)
             OnboardingStep.AVAILABILITY ->
                 onAvailabilityAction(current, agent, tenant, formatter, action)
             OnboardingStep.PHOTOS ->
@@ -405,7 +445,10 @@ class OnboardingConversationService(
         }
         if (action == OnboardingActions.MODIFY && !draft.editing) {
             save(draft.copy(editing = false, step = OnboardingStep.EDIT_PICKER))
-            return OnboardingCopy.editPickerPrompt(draft.listingType)
+            return OnboardingCopy.editPickerPrompt(
+                draft.listingType,
+                OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+            )
         }
         touch(draft)
         return prompt(draft, agent, tenant, formatter)!!
@@ -425,7 +468,10 @@ class OnboardingConversationService(
         val edit = OnboardingEdit.entries.firstOrNull { OnboardingActions.edit(it) == action }
         if (edit == null || !allowsEdit(draft, edit)) {
             touch(draft)
-            return OnboardingCopy.editPickerPrompt(draft.listingType)
+            return OnboardingCopy.editPickerPrompt(
+                draft.listingType,
+                OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+            )
         }
         return OnboardingCopy.answering(
             startEdit(draft, agent, tenant, formatter, edit),
@@ -433,9 +479,12 @@ class OnboardingConversationService(
         )
     }
 
-    /** Whether [edit] is offered by the picker of the draft's current transaction. */
-    private fun allowsEdit(draft: OnboardingDraftEntity, edit: OnboardingEdit): Boolean =
-        edit in if (draft.listingType == ListingType.SALE) SALE_EDITS else RENTAL_EDITS
+    /** Whether [edit] is offered by the picker of the draft's current transaction and type rules. */
+    private fun allowsEdit(draft: OnboardingDraftEntity, edit: OnboardingEdit): Boolean {
+        val offered = edit in if (draft.listingType == ListingType.SALE) SALE_EDITS else RENTAL_EDITS
+        return offered && (edit != OnboardingEdit.AMENITIES ||
+            OnboardingRules.asksAmenities(draft.listingType, draft.propertyType))
+    }
 
     private fun startEdit(
         draft: OnboardingDraftEntity,
@@ -456,7 +505,10 @@ class OnboardingConversationService(
             OnboardingEdit.NEIGHBOURHOOD -> {
                 val city = cityOf(draft, tenant) ?: run {
                     touch(draft)
-                    return OnboardingCopy.editPickerPrompt(draft.listingType)
+                    return OnboardingCopy.editPickerPrompt(
+                        draft.listingType,
+                        OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+                    )
                 }
                 if (coveredNeighbourhoods(agent, city.id, tenant).isNotEmpty()) {
                     OnboardingStep.NEIGHBOURHOOD_SECTOR
@@ -465,6 +517,7 @@ class OnboardingConversationService(
                 }
             }
             OnboardingEdit.FACTS -> OnboardingStep.FACTS
+            OnboardingEdit.AMENITIES -> OnboardingStep.AMENITIES_WATER
             OnboardingEdit.RENT -> OnboardingStep.RENT
             OnboardingEdit.DEPOSIT -> OnboardingStep.DEPOSIT
             OnboardingEdit.ADVANCE -> OnboardingStep.ADVANCE
@@ -854,14 +907,7 @@ class OnboardingConversationService(
             return prompt(draft, agent, tenant, formatter)!!
         }
         val updated = draft.copy(area = if (draft.editing) draft.area else null)
-        return OnboardingCopy.answering(
-            if (draft.editing) {
-                finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
-            } else {
-                advanceFromFacts(updated, tenant, formatter)
-            },
-            OnboardingCopy.SKIP_LABEL,
-        )
+        return OnboardingCopy.answering(afterFacts(updated, tenant, formatter), OnboardingCopy.SKIP_LABEL)
     }
 
     private fun answerArea(
@@ -872,24 +918,146 @@ class OnboardingConversationService(
     ): ChatReply {
         val area = OnboardingAreaParser.parse(text)
             ?: return reject(draft, OnboardingCopy.AREA_INVALID)
-        val updated = draft.copy(area = area)
-        if (draft.editing) {
-            return finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
-        }
-        return advanceFromFacts(updated, tenant, formatter)
+        return afterFacts(draft.copy(area = area), tenant, formatter)
     }
 
-    private fun advanceFromFacts(
+    /**
+     * Moves on after the key facts: *Meublé ?* when [OnboardingRules.asksFurniture] holds, otherwise the amenities or
+     * the price; while editing, a type that does not ask the furnishing question finishes the key-facts edit instead.
+     */
+    private fun afterFacts(
         draft: OnboardingDraftEntity,
         tenant: TenantEntity,
         formatter: TenantFormatter,
-    ): ChatReply = if (draft.listingType == ListingType.SALE) {
-        save(draft.copy(step = OnboardingStep.SALE_PRICE))
-        OnboardingCopy.salePricePrompt(formatter)
-    } else {
-        save(draft.copy(step = OnboardingStep.RENT))
-        OnboardingCopy.rentPrompt(formatter)
+    ): ChatReply = when {
+        OnboardingRules.asksFurniture(draft.propertyCategory, draft.propertyType) -> {
+            save(draft.copy(step = OnboardingStep.FURNITURE))
+            OnboardingCopy.furniturePrompt()
+        }
+        draft.editing -> finishEdit(draft, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
+        else -> amenitiesOrPrice(draft, formatter)
     }
+
+    // --- Furnishing and amenities ---
+
+    private fun onFurnitureAction(
+        draft: OnboardingDraftEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val skip = action == OnboardingActions.SKIP
+        val type = OnboardingRules.FURNITURE_CHOICES.firstOrNull { OnboardingActions.furniture(it) == action }
+        if (!skip && type == null) {
+            touch(draft)
+            return OnboardingCopy.furniturePrompt()
+        }
+        val updated = when {
+            skip -> draft.copy(furnitureType = if (draft.editing) draft.furnitureType else null)
+            else -> draft.copy(furnitureType = type)
+        }
+        val label = if (skip) OnboardingCopy.SKIP_LABEL else OnboardingRules.furnitureLabel(type!!)
+        val next = if (draft.editing) {
+            finishEdit(updated, tenant, formatter, OnboardingCopy.FACTS_UPDATED)
+        } else {
+            amenitiesOrPrice(updated, formatter)
+        }
+        return OnboardingCopy.answering(next, label)
+    }
+
+    /**
+     * Handles a water or electricity action: an amenity tap of the step's [group] flips it and returns the prompt
+     * re-rendered in place from the saved draft; *Valider* or *Passer* keeps the ticks and moves on with the selected
+     * labels; any other action is stale and re-sends the current prompt.
+     */
+    private fun onToggleAction(
+        draft: OnboardingDraftEntity,
+        group: OnboardingAmenity.Group,
+        action: String,
+    ): ChatReply {
+        val amenity = amenityOf(action)?.takeIf { it.group == group }
+        if (amenity != null) {
+            val saved = save(amenity.set(draft, !amenity.isSet(draft)))
+            return ChatReply(
+                messages = OnboardingCopy.amenitiesPrompt(group, saved).messages,
+                inPlace = true,
+            )
+        }
+        if (action == OnboardingActions.VALIDATE || action == OnboardingActions.SKIP) {
+            val nextGroup = if (group == OnboardingAmenity.Group.WATER) {
+                OnboardingAmenity.Group.ELECTRICITY
+            } else {
+                OnboardingAmenity.Group.ACCESS
+            }
+            val nextStep = if (nextGroup == OnboardingAmenity.Group.ELECTRICITY) {
+                OnboardingStep.AMENITIES_ELECTRICITY
+            } else {
+                OnboardingStep.AMENITIES_ACCESS
+            }
+            val saved = save(draft.copy(step = nextStep))
+            return OnboardingCopy.answering(
+                OnboardingCopy.amenitiesPrompt(nextGroup, saved),
+                OnboardingCopy.selectedLabels(group, saved),
+            )
+        }
+        touch(draft)
+        return OnboardingCopy.amenitiesPrompt(group, draft)
+    }
+
+    /**
+     * Handles an access action: an access tap sets that choice and clears the other two, *Passer* clears all three
+     * (keeping the current one while editing); then the price, or the recap while editing, with the tapped label or
+     * *Passer* as answer line. Any other action is stale and re-sends the prompt.
+     */
+    private fun onAccessAction(
+        draft: OnboardingDraftEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+        action: String,
+    ): ChatReply {
+        val skip = action == OnboardingActions.SKIP
+        val chosen = amenityOf(action)?.takeIf { it.group == OnboardingAmenity.Group.ACCESS }
+        if (!skip && chosen == null) {
+            touch(draft)
+            return OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft)
+        }
+        val updated = when {
+            skip && draft.editing -> draft
+            skip -> OnboardingAmenity.of(OnboardingAmenity.Group.ACCESS).fold(draft) { d, a -> a.set(d, false) }
+            else -> OnboardingAmenity.of(OnboardingAmenity.Group.ACCESS).fold(draft) { d, a -> a.set(d, a == chosen) }
+        }
+        val label = if (skip) OnboardingCopy.SKIP_LABEL else chosen!!.label
+        val next = if (draft.editing) {
+            finishEdit(updated, tenant, formatter, OnboardingCopy.AMENITIES_UPDATED)
+        } else {
+            askPrice(updated, formatter)
+        }
+        return OnboardingCopy.answering(next, label)
+    }
+
+    private fun amenityOf(action: String): OnboardingAmenity? {
+        val key = action.takeIf { it.startsWith("amenity:") }?.removePrefix("amenity:") ?: return null
+        return OnboardingAmenity.byKey(key)
+    }
+
+    /** Moves on from *Meublé ?* or the key facts: the water question when [OnboardingRules.asksAmenities] holds, else the price. */
+    private fun amenitiesOrPrice(draft: OnboardingDraftEntity, formatter: TenantFormatter): ChatReply =
+        if (OnboardingRules.asksAmenities(draft.listingType, draft.propertyType)) {
+            val saved = save(draft.copy(step = OnboardingStep.AMENITIES_WATER))
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, saved)
+        } else {
+            askPrice(draft, formatter)
+        }
+
+    /** Saves [draft] at the price question of its transaction and returns that prompt. */
+    private fun askPrice(draft: OnboardingDraftEntity, formatter: TenantFormatter): ChatReply =
+        if (draft.listingType == ListingType.SALE) {
+            save(draft.copy(step = OnboardingStep.SALE_PRICE))
+            OnboardingCopy.salePricePrompt(formatter)
+        } else {
+            save(draft.copy(step = OnboardingStep.RENT))
+            OnboardingCopy.rentPrompt(formatter)
+        }
 
     private fun answerSalePrice(
         draft: OnboardingDraftEntity,
@@ -1167,7 +1335,15 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
         OnboardingStep.PHOTOS -> photosPromptReply(draft)
         OnboardingStep.RECAP -> recapReply(draft, formatter)
-        OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(draft.listingType)
+        OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(
+            draft.listingType,
+            OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+        )
+        OnboardingStep.FURNITURE -> OnboardingCopy.furniturePrompt()
+        OnboardingStep.AMENITIES_WATER -> OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft)
+        OnboardingStep.AMENITIES_ELECTRICITY ->
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, draft)
+        OnboardingStep.AMENITIES_ACCESS -> OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft)
         OnboardingStep.UNKNOWN -> null
     }
 
@@ -1418,6 +1594,7 @@ class OnboardingConversationService(
             OnboardingEdit.CITY,
             OnboardingEdit.NEIGHBOURHOOD,
             OnboardingEdit.FACTS,
+            OnboardingEdit.AMENITIES,
             OnboardingEdit.SALE_PRICE,
             OnboardingEdit.OWNER,
             OnboardingEdit.PHOTOS,
@@ -1428,6 +1605,7 @@ class OnboardingConversationService(
             OnboardingEdit.CITY,
             OnboardingEdit.NEIGHBOURHOOD,
             OnboardingEdit.FACTS,
+            OnboardingEdit.AMENITIES,
             OnboardingEdit.RENT,
             OnboardingEdit.DEPOSIT,
             OnboardingEdit.ADVANCE,

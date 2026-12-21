@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.domain
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -19,6 +20,8 @@ import java.util.Date
  * One agent's in-progress property-onboarding conversation: one active draft per tenant and agent. The answers are
  * temporary; the owner's personal data ([ownerFirstName], [ownerLastName], [ownerEmail], [ownerWhatsapp]) is deleted in
  * the confirmation transaction that creates the mandate and listing, and a draft abandoned beyond the TTL is purged.
+ * A skipped, unasked or not-yet-answered furnishing or amenity question stores nothing: [furnitureType] stays null and
+ * the amenity booleans stay false. The owner-data deletion rule is unchanged.
  */
 @Entity
 @Table(name = "T_ONBOARDING_DRAFT")
@@ -66,6 +69,45 @@ data class OnboardingDraftEntity(
     val ownerLastName: String? = null,
     val ownerEmail: String? = null,
     val ownerWhatsapp: String? = null,
+
+    /**
+     * The furnishing answer: null when the question was skipped, not asked for the type, or not answered yet. Stored
+     * by name through the optional `FurnitureTypeConverter` (no explicit `@Convert`).
+     */
+    val furnitureType: FurnitureType? = null,
+
+    /** Whether the agent ticked *Compteur d'eau*; false when skipped, not asked or unanswered. */
+    val waterMeter: Boolean = false,
+
+    /** Whether the agent ticked *Compteur d'eau individuel*; false when skipped, not asked or unanswered. */
+    val dedicatedWaterMeter: Boolean = false,
+
+    /** Whether the agent ticked *Citerne*; false when skipped, not asked or unanswered. */
+    val waterTank: Boolean = false,
+
+    /** Whether the agent ticked *Forage*; false when skipped, not asked or unanswered. */
+    val waterWell: Boolean = false,
+
+    /** Whether the agent ticked *Compteur électrique*; false when skipped, not asked or unanswered. */
+    val electricityMeter: Boolean = false,
+
+    /** Whether the agent ticked *Compteur électrique individuel*; false when skipped, not asked or unanswered. */
+    val dedicatedElectricityMeter: Boolean = false,
+
+    /** Whether the agent ticked *Groupe électrogène*; false when skipped, not asked or unanswered. */
+    val generatorSet: Boolean = false,
+
+    /** Whether the agent ticked *Panneaux solaires*; false when skipped, not asked or unanswered. */
+    val solarPanel: Boolean = false,
+
+    /** Whether the agent ticked *Route bitumée*; false when skipped, not asked or unanswered. */
+    val roadPaved: Boolean = false,
+
+    /** Whether the agent ticked *Piste accessible en voiture*; false when skipped, not asked or unanswered. */
+    val trackAccessibleByCar: Boolean = false,
+
+    /** Whether the agent ticked *Piste accessible à pied seulement*; false when skipped, not asked or unanswered. */
+    val trackInaccessibleByCar: Boolean = false,
 
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
