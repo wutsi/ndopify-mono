@@ -76,7 +76,6 @@ class DemoMandatesTest {
             assertEquals(ContractStatus.SIGNED, contract.status)
             assertEquals(6, contract.durationMonths)
             assertTrue(contract.commissionRate!! in 1.0..20.0)
-            assertEquals(Money(), contract.visitFee)
             assertEquals(
                 setOf(ContractPartyRole.MANDATOR, ContractPartyRole.AGENT),
                 contract.parties.map { it.role }.toSet(),
@@ -208,7 +207,6 @@ class DemoMandatesTest {
         assertTrue(Regex("^MNDT-\\d{4}-000005$").matches(contract.number), contract.number)
         assertEquals(6, contract.durationMonths)
         assertEquals(5.0, contract.commissionRate)
-        assertEquals(Money(), contract.visitFee)
         assertEquals("http://127.0.0.1:8090/demo/contracts/ctr-3005.html", contract.contentUrl)
         assertTrue(contract.signatureRequestedAt!!.toInstant().isBefore(start))
         assertTrue(contract.signatureDeadline!!.toInstant().isAfter(start))

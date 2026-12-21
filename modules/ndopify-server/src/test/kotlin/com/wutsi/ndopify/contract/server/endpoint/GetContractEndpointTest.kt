@@ -9,7 +9,6 @@ import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
-import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import com.wutsi.ndopify.security.dto.ApiKeyScope
 import com.wutsi.ndopify.security.server.service.AccessTokenService
@@ -88,11 +87,11 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `AC7 - a contract answers no visit fee`() {
-        val response = rest.getForEntity("/v1/contracts/c-1", GetContractResponse::class.java)
+    fun `AC2 - a contract answers no visitFee`() {
+        val response = rest.getForEntity("/v1/contracts/c-1", String::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals(Money(), response.body!!.contract.visitFee)
+        assertFalse(response.body!!.contains("visitFee"))
     }
 
     @Test

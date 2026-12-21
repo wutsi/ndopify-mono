@@ -29,7 +29,6 @@ import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.context.ApplicationEventPublisher

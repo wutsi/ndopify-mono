@@ -6,7 +6,6 @@ import com.wutsi.ndopify.contract.dto.ContractSignature
 import com.wutsi.ndopify.contract.dto.ContractSummary
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
-import com.wutsi.ndopify.refdata.dto.Money
 import org.springframework.stereotype.Service
 
 @Service
@@ -31,7 +30,6 @@ class ContractMapper {
             parties = parties.map { party -> toContractParty(party, redactEvidence) },
             createdAt = entity.createdAt,
             durationMonths = entity.durationMonths,
-            visitFee = Money(), // #835: the fee lives on the mandate; the contract never carries one
             commissionRate = entity.successCommissionRate?.toDouble(),
             signatureRequestedAt = entity.signatureRequestedAt,
             signatureDeadline = entity.signatureDeadline,
