@@ -98,7 +98,7 @@ class DemoMandatesTest {
     }
 
     @Test
-    fun `AC8 - the offered mandate has no agent and one pending assignment to the busy agent`() {
+    fun `AC8 - the mandate waiting for an agent has no agent and one pending assignment to the busy agent`() {
         val offered = mandates.mandates.single { it.id == DemoMandates.OFFERED }
         assertEquals(MandateStatus.PENDING_ASSIGNMENT, offered.status)
         assertNull(offered.agentId)

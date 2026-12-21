@@ -431,7 +431,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `candidates - an agent with too many offers unanswered is excluded`() {
+    fun `candidates - an agent with too many assignments unanswered is excluded`() {
         inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
         doReturn(offers(20, pending = 3)).whenever(assignmentDao).countByAgentIds(any())
 
@@ -439,7 +439,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `candidates - one offer below the max unanswered - still a candidate`() {
+    fun `candidates - one assignment below the max unanswered - still a candidate`() {
         inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
         doReturn(offers(20, pending = 2)).whenever(assignmentDao).countByAgentIds(any())
 
@@ -447,7 +447,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `candidates - only the unanswered offers count, not the answered nor ignored ones`() {
+    fun `candidates - only the unanswered assignments count, not the answered nor ignored ones`() {
         inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
         doReturn(offers(20, accepted = 5, declined = 5, expired = 5)).whenever(assignmentDao).countByAgentIds(any())
 
@@ -455,7 +455,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `candidates - every agent with too many offers unanswered - nothing offered`() {
+    fun `candidates - every agent with too many assignments unanswered - nothing offered`() {
         inCity = listOf(agent(20))
         doReturn(offers(20, pending = 4)).whenever(assignmentDao).countByAgentIds(any())
 
@@ -646,7 +646,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `responsiveness - ignored offers count as unanswered ones`() {
+    fun `responsiveness - ignored assignments count as unanswered ones`() {
         // (0 + 1) / (2 + 2) = 0.25
         doReturn(offers(20, declined = 1, expired = 1)).whenever(assignmentDao).countByAgentIds(any())
 
@@ -654,7 +654,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `responsiveness - pending offers are not answered yet`() {
+    fun `responsiveness - pending assignments are not answered yet`() {
         doReturn(offers(20, pending = 2)).whenever(assignmentDao).countByAgentIds(any())
 
         assertEquals(PERFECT_NEWCOMER, scoreOf(agent(20)), DELTA)
@@ -717,10 +717,10 @@ class MandateDispatcherTest {
         }
     }
 
-    // --- The offer
+    // --- The assignment
 
     @Test
-    fun `offer - the best scoring agent gets a PENDING offer for the TTL`() {
+    fun `assignment - the best scoring agent gets a PENDING assignment for the TTL`() {
         inCity = listOf(agent(20, neighborhoodIds = listOf(N3)), agent(30), agent(40, neighborhoodIds = listOf(N9)))
 
         val result = dispatcher().dispatch(MANDATE_ID)
@@ -741,7 +741,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `offer - the agent moves down the rotation`() {
+    fun `assignment - the agent moves down the rotation`() {
         val best = agent(20)
         inCity = listOf(best)
 
@@ -751,7 +751,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `offer - the agent is notified after commit`() {
+    fun `assignment - the agent is notified after commit`() {
         inCity = listOf(agent(20))
 
         dispatcher().dispatch(MANDATE_ID)
@@ -760,7 +760,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `offer - the mandate itself is not changed`() {
+    fun `assignment - the mandate itself is not changed`() {
         inCity = listOf(agent(20))
 
         dispatcher().dispatch(MANDATE_ID)
@@ -769,7 +769,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `offer - the TTL only runs during the day`() {
+    fun `assignment - the TTL only runs during the day`() {
         now = time("2026-10-15T20:30")
         mandate = mandate.copy(createdAt = Date(now - HOUR))
         inCity = listOf(agent(20))
@@ -888,7 +888,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `manual - a pending offer is never interrupted`() {
+    fun `manual - a pending assignment is never interrupted`() {
         mandate = mandate.copy(createdAt = Date(now - 4 * DAY))
         doReturn(true).whenever(assignmentDao).existsByMandateAndStatus(any(), eq(AssignmentStatus.PENDING))
 
@@ -896,7 +896,7 @@ class MandateDispatcherTest {
         verify(mandateDao, never()).save(any())
     }
 
-    // --- Manual assignment after expired offers
+    // --- Manual assignment after expired assignments
 
     private fun expired(n: Long) {
         doReturn(n).whenever(assignmentDao).countByMandateAndStatus(any(), eq(AssignmentStatus.EXPIRED))
@@ -958,7 +958,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `max expirations - a pending offer is never interrupted`() {
+    fun `max expirations - a pending assignment is never interrupted`() {
         expired(3)
         doReturn(true).whenever(assignmentDao).existsByMandateAndStatus(any(), eq(AssignmentStatus.PENDING))
 
@@ -979,7 +979,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `dispatch result - too many expired offers`() {
+    fun `dispatch result - too many expired assignments`() {
         expired(3)
 
         val result = result() as DispatchResult.Skipped
@@ -1009,7 +1009,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `dispatch result - the mandate already has a pending offer`() {
+    fun `dispatch result - the mandate already has a pending assignment`() {
         doReturn(true).whenever(assignmentDao).existsByMandateAndStatus(any(), eq(AssignmentStatus.PENDING))
 
         assertEquals(DispatchReason.ALREADY_PENDING, skipped())
@@ -1039,7 +1039,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `dispatch result - an offer reports the excluded candidates`() {
+    fun `dispatch result - an assignment reports the excluded candidates`() {
         inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
         loads(20L to 5L)
 
@@ -1075,7 +1075,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `dispatch result - a declined agent with an expired offer is reported as DECLINED`() {
+    fun `dispatch result - a declined agent with an expired assignment is reported as DECLINED`() {
         inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
         history(expiredAt(20, now - HOUR), declined(20))
 
@@ -1086,7 +1086,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `dispatch result - capacity is reported before the pending offers`() {
+    fun `dispatch result - capacity is reported before the pending assignments`() {
         inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
         loads(20L to 5L)
         doReturn(offers(20, pending = 3)).whenever(assignmentDao).countByAgentIds(any())
@@ -1097,7 +1097,7 @@ class MandateDispatcherTest {
         assertNull(offered.diagnostics.excluded[CandidateRuleOut.MAX_PENDING])
     }
 
-    // --- Fallback: offered again to the agents whose offer expired
+    // --- Fallback: offered again to the agents whose assignment expired
 
     private fun history(vararg rows: AssignmentEntity) {
         doReturn(rows.toList()).whenever(assignmentDao).findByMandateAndStatusIn(any(), any())
@@ -1193,7 +1193,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `fallback - re-offers used up, the next expiry is offered`() {
+    fun `fallback - re-assignments used up, the next expiry is offered`() {
         inCity = listOf(agent(20), agent(30))
         history(expiredAt(20, now - 3 * HOUR), expiredAt(20, now - HOUR), expiredAt(30, now - 2 * HOUR))
 
@@ -1223,7 +1223,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `fallback - the most recent expiry with too many offers unanswered is skipped`() {
+    fun `fallback - the most recent expiry with too many assignments unanswered is skipped`() {
         inCity = listOf(agent(20), agent(30))
         history(expiredAt(20, now - 2 * HOUR), expiredAt(30, now - HOUR))
         doReturn(offers(30, pending = 3)).whenever(assignmentDao).countByAgentIds(any())
@@ -1275,7 +1275,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `fallback - disabled, an agent past its re-offers is still reported as EXPIRED`() {
+    fun `fallback - disabled, an agent past its re-assignments is still reported as EXPIRED`() {
         inCity = listOf(agent(20))
         history(expiredAt(20, now - 3 * HOUR), expiredAt(20, now - HOUR))
 
@@ -1328,7 +1328,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `fallback - a re-offer is logged with source=fallback_expired`() {
+    fun `fallback - a re-assignment is logged with source=fallback_expired`() {
         inCity = listOf(agent(20))
         history(expiredAt(20, now - HOUR))
 
@@ -1343,7 +1343,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `fallback - a first-pass offer is logged with source=primary`() {
+    fun `fallback - a first-pass assignment is logged with source=primary`() {
         inCity = listOf(agent(20), agent(30))
         history(expiredAt(20, now - HOUR))
 

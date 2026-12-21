@@ -18,6 +18,6 @@ enum class ManualAssignmentReason {
     /** Still without an agent after `manual-after-days`. */
     OVERDUE,
 
-    /** Its offers expired `manual-after-expirations` times (all agents together). */
+    /** Its assignments expired `manual-after-expirations` times (all agents together). */
     MAX_EXPIRATIONS,
 }

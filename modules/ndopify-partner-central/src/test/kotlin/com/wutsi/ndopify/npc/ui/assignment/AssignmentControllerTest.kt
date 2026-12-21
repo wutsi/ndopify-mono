@@ -58,7 +58,7 @@ class AssignmentControllerTest {
     }
 
     @Test
-    fun `accept - a read that says the offer is gone does not accept it`() {
+    fun `accept - a read that says the assignment is gone does not accept it`() {
         for (status in listOf(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT)) {
             doThrow(HttpClientErrorException(status)).whenever(client).get(7)
 
@@ -71,7 +71,7 @@ class AssignmentControllerTest {
     }
 
     @Test
-    fun `accept - an unreadable offer is an error and is not accepted`() {
+    fun `accept - an unreadable assignment is an error and is not accepted`() {
         doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(client).get(7)
         assertEquals("error", outcome(mvc.perform(post("/assignments/7/accept")).andReturn()))
 
@@ -108,7 +108,7 @@ class AssignmentControllerTest {
     }
 
     @Test
-    fun `accept - unknown offer`() {
+    fun `accept - unknown assignment`() {
         doReturn(offer(201)).whenever(client).get(7)
         doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(client).accept(7)
 

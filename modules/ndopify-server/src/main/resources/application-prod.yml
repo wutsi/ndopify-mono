@@ -81,7 +81,7 @@ ndopify:
     mandate:
         assignment:
             expire:
-                cron: "0 0 */1 * * ?"      # Every hour: offers past their TTL go to the next agent
+                cron: "0 0 */1 * * ?"      # Every hour: assignments past their TTL go to the next agent
             dispatch:
                 cron: "0 15 */1 * * ?"     # Every hour et 15 minutes: mandates that came at night, or had no candidate
             night:

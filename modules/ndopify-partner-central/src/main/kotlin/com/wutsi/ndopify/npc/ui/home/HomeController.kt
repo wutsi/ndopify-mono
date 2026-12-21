@@ -190,7 +190,7 @@ class HomeController(
             }
             model.addAttribute("offers", offersView)
             model.addAttribute("liveOfferCount", offersView.count)
-            // GET /?decline={id}: the decline confirmation without JS, for one of the listed offers only. A String,
+            // GET /?decline={id}: the decline confirmation without JS, for one of the listed assignments only. A String,
             // so that a hand-edited id is ignored instead of failing the page.
             val declineId = decline?.toLongOrNull()
             model.addAttribute("declining", assignments?.firstOrNull { it.id == declineId }?.id)
@@ -262,7 +262,7 @@ class HomeController(
         return VIEW
     }
 
-    /** The agent's PENDING offers still open, soonest expiry first; null when they can't be had. */
+    /** The agent's PENDING assignments still open, soonest expiry first; null when they can't be had. */
     private fun openAssignments(agent: Agent, now: Long): List<AssignmentSummary>? =
         try {
             assignmentClient.pending(agent.id)
@@ -274,8 +274,8 @@ class HomeController(
         }
 
     /**
-     * The mandates of [open] offers (one search for all of them); null when they can't be had, or when [open] is null.
-     * An offer whose mandate isn't returned (no longer offered since) is left out.
+     * The mandates of [open] assignments (one search for all of them); null when they can't be had, or when [open] is null.
+     * An assignment whose mandate isn't returned (no longer offered since) is left out.
      */
     private fun offers(agent: Agent, open: List<AssignmentSummary>?): List<Pair<AssignmentSummary, Mandate>>? =
         when {

@@ -10,7 +10,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
-/** Builds the offers' cards of the Espace agent (see [AssignmentView]), worded as the prototype's index.html. */
+/** Builds the assignments' cards of the Espace agent (see [AssignmentView]), worded as the prototype's index.html. */
 object AssignmentViews {
     private const val MINUTE = 60_000L
     private const val URGENT = 15 * MINUTE

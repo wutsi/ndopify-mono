@@ -339,7 +339,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `offers shown`() {
+    fun `assignments shown`() {
         val other = ASSIGNMENT.copy(id = 8, mandateId = 102)
         doReturn(listOf(ASSIGNMENT, other)).whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE.copy(id = 102), MANDATE)
@@ -357,7 +357,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `offers are sorted by expiry`() {
+    fun `assignments are sorted by expiry`() {
         val later = ASSIGNMENT.copy(id = 8, mandateId = 102, expiresAt = Date(AssignmentViewsTest.NOW + 52 * 60_000L))
         val sooner = ASSIGNMENT.copy(id = 9, mandateId = 103, expiresAt = Date(AssignmentViewsTest.NOW + 9 * 60_000L))
         doReturn(listOf(later, sooner)).whenever(assignmentClient).pending(AGENT.id)
@@ -392,7 +392,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `no offer`() {
+    fun `no assignment`() {
         val result = mvc.perform(get("/")).andReturn()
 
         assertEquals(emptyList(), assignments(result))
@@ -400,7 +400,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `expired offer left out`() {
+    fun `expired assignment left out`() {
         doReturn(listOf(ASSIGNMENT.copy(expiresAt = Date(AssignmentViewsTest.NOW - 1))))
             .whenever(assignmentClient).pending(AGENT.id)
 
@@ -411,7 +411,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `mandate not returned - the other offers still show`() {
+    fun `mandate not returned - the other assignments still show`() {
         doReturn(listOf(ASSIGNMENT, ASSIGNMENT.copy(id = 8, mandateId = 102)))
             .whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE.copy(id = 102))
@@ -422,7 +422,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `offers unavailable - page still shown`() {
+    fun `assignments unavailable - page still shown`() {
         doThrow(ResourceAccessException("timeout")).whenever(assignmentClient).pending(any())
 
         val result = mvc.perform(get("/")).andReturn()
@@ -433,7 +433,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `offered mandates unavailable - page still shown`() {
+    fun `pending assignments' mandates unavailable - page still shown`() {
         doReturn(listOf(ASSIGNMENT)).whenever(assignmentClient).pending(AGENT.id)
         doThrow(ResourceAccessException("timeout")).whenever(mandateClient).offered(any())
 
@@ -445,7 +445,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `location names unavailable - offers still shown`() {
+    fun `location names unavailable - assignments still shown`() {
         doReturn(listOf(ASSIGNMENT)).whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE)
         whenever(locationClient.locations(any())).thenThrow(ResourceAccessException("timeout"))
@@ -456,7 +456,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `not verified - no offers section`() {
+    fun `not verified - no assignments section`() {
         doReturn(AGENT.copy(party = AGENT.party.copy(kycStatus = KycStatus.PENDING_VERIFICATION))).whenever(currentAgent).get()
 
         val result = mvc.perform(get("/")).andReturn()
@@ -476,7 +476,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `decline confirmation - unknown offer ignored`() {
+    fun `decline confirmation - unknown assignment ignored`() {
         doReturn(listOf(ASSIGNMENT)).whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE)
 
@@ -608,7 +608,7 @@ class HomeControllerTest {
     }
 
     @Test
-    fun `location names fetched once for offers and mandates`() {
+    fun `location names fetched once for assignments and mandates`() {
         doReturn(listOf(ASSIGNMENT)).whenever(assignmentClient).pending(AGENT.id)
         offered(MANDATE)
         active(assigned)

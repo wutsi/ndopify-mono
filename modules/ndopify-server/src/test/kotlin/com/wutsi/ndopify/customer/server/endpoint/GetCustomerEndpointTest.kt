@@ -49,7 +49,7 @@ class GetCustomerEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `offered agent - forbidden`() {
+    fun `pending assignment's agent - forbidden`() {
         userId = 13L
         val response = rest.getForEntity("/v1/customers/3", ErrorResponse::class.java)
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)

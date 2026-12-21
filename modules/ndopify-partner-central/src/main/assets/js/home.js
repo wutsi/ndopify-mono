@@ -1,8 +1,8 @@
 /*
  * index.html (Espace agent) enhancements. The page works without this file: "Refuser" opens the confirmation via
  * /?decline={id}, the forms post to /assignments/{id}/accept|decline, and the time left is the one at render.
- * - the time left of each offer counts down; under 15 min the card is marked urgent; at 0 its actions are replaced
- *   by "Délai expiré", so a stale offer can't be posted;
+ * - the time left of each assignment counts down; under 15 min the card is marked urgent; at 0 its actions are replaced
+ *   by "Délai expiré", so a stale assignment can't be posted;
  * - "Refuser" / "Annuler" toggle the confirmation in place instead of reloading the page;
  * - a button that posted is disabled, so a double click doesn't post twice.
  * Ported from the prototype (46133897c^:docs/prototype/partner-central/assets/js/partner-central.js: initAssignments).

@@ -95,7 +95,7 @@ class AcceptAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     }
 
     @Test
-    fun `offer of another agent`() {
+    fun `assignment of another agent`() {
         val response = rest.postForEntity("/v1/assignments/2/accept", null, ErrorResponse::class.java)
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
@@ -105,7 +105,7 @@ class AcceptAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     }
 
     @Test
-    fun `offer of another agent no longer pending is forbidden, not conflict`() {
+    fun `assignment of another agent no longer pending is forbidden, not conflict`() {
         val response = rest.postForEntity("/v1/assignments/5/accept", null, ErrorResponse::class.java)
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)

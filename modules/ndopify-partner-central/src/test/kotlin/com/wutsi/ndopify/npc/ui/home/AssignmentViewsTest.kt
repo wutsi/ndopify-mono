@@ -31,7 +31,7 @@ class AssignmentViewsTest {
         const val NOW = 1_800_000_000_000L
         private const val MINUTE = 60_000L
 
-        /** An offer of [MANDATE] to the agent of ProfileFixtures, 52 min left at [NOW]. */
+        /** An assignment of [MANDATE] to the agent of ProfileFixtures, 52 min left at [NOW]. */
         val ASSIGNMENT = AssignmentSummary(
             id = 7,
             mandateId = 101,
@@ -82,7 +82,7 @@ class AssignmentViewsTest {
     }
 
     @Test
-    fun `a sale search's offer words the buyer`() {
+    fun `a sale search's assignment words the buyer`() {
         val view = AssignmentViews.of(
             ASSIGNMENT,
             MANDATE.copy(listingType = ListingType.SALE, price = Money(15_000_000, "XAF", PeriodicityType.NONE)),
@@ -99,7 +99,7 @@ class AssignmentViewsTest {
     }
 
     @Test
-    fun `a sale listing's offer words the seller`() {
+    fun `a sale listing's assignment words the seller`() {
         val view = AssignmentViews.of(
             ASSIGNMENT,
             MANDATE.copy(
@@ -195,7 +195,7 @@ class AssignmentViewsTest {
     }
 
     @Test
-    fun `a sale offer asks no furniture and no rooms for land`() {
+    fun `a sale assignment asks no furniture and no rooms for land`() {
         val view = AssignmentViews.of(
             ASSIGNMENT,
             MANDATE.copy(
@@ -218,7 +218,7 @@ class AssignmentViewsTest {
     }
 
     @Test
-    fun `an expat customer's offer`() {
+    fun `an expat customer's assignment`() {
         assertTrue(AssignmentViews.of(ASSIGNMENT, MANDATE.copy(expat = true), NAMES, NOW, FORMATTER).expat)
     }
 
@@ -229,7 +229,7 @@ class AssignmentViewsTest {
     }
 
     @Test
-    fun `the offer never carries the nationality`() {
+    fun `the assignment never carries the nationality`() {
         val view = AssignmentViews.of(ASSIGNMENT, MANDATE.copy(nationality = "FR", expat = true), NAMES, NOW, FORMATTER)
 
         assertFalse(view.toString().contains("FR,") || view.toString().contains("France"))
@@ -251,7 +251,7 @@ class AssignmentViewsTest {
     }
 
     @Test
-    fun `expired offers are left out`() {
+    fun `expired assignments are left out`() {
         assertTrue(AssignmentViews.isOpen(ASSIGNMENT, NOW))
         assertFalse(AssignmentViews.isOpen(ASSIGNMENT.copy(expiresAt = Date(NOW)), NOW))
         assertFalse(AssignmentViews.isOpen(ASSIGNMENT.copy(status = AssignmentStatus.ACCEPTED), NOW))

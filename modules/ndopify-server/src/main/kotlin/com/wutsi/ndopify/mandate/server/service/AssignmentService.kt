@@ -54,7 +54,7 @@ class AssignmentService(
             ?: throw NotFoundException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_FOUND))
     }
 
-    /** Newest first: an agent's inbox shows its latest offers on top. */
+    /** Newest first: an agent's inbox shows its latest assignments on top. */
     fun search(request: SearchAssignmentRequest): List<AssignmentEntity> {
         val spec = Specification<AssignmentEntity> { root, _, cb ->
             val predicates = mutableListOf<Predicate>()
@@ -86,16 +86,16 @@ class AssignmentService(
     }
 
     /**
-     * Accepts an offer on behalf of its agent. Takes the agent id because its caller has no JWT (the Telegram bot):
+     * Accepts an assignment on behalf of its agent. Takes the agent id because its caller has no JWT (the Telegram bot):
      * [accept] is the API's entry point and answers 401 / 403 through `CallerService`.
      *
-     * 404 `ASSIGNMENT_NOT_FOUND` → 403 `ASSIGNMENT_ACCESS_DENIED` for another agent's offer → 409
+     * 404 `ASSIGNMENT_NOT_FOUND` → 403 `ASSIGNMENT_ACCESS_DENIED` for another agent's assignment → 409
      * `ASSIGNMENT_NOT_PENDING` once it is no longer PENDING or past its TTL, or its mandate is no longer
      * PENDING_ASSIGNMENT.
      *
      * A 409 logs `ANSWER_REFUSED` with its reason (`LATE`, `ALREADY_<status>` or `MANDATE_<status>`); a 403 logs
-     * nothing about the offer. Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast)
-     * and the mandate's `ASSIGNED` (how many offers it took).
+     * nothing about the assignment. Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast)
+     * and the mandate's `ASSIGNED` (how many assignments it took).
      */
     @Transactional
     fun acceptForAgent(agentId: Long, id: Long, channel: AnswerChannel): AssignmentEntity {
@@ -151,7 +151,7 @@ class AssignmentService(
     }
 
     /**
-     * Declines an offer on behalf of its agent, and re-dispatches its mandate after commit. Takes the agent id because
+     * Declines an assignment on behalf of its agent, and re-dispatches its mandate after commit. Takes the agent id because
      * its caller has no JWT (the Telegram bot); [decline] is the API's entry point. Same errors as
      * [acceptForAgent]. Once saved, logs `DECLINED` with the [channel] the agent answered from and how fast.
      */
@@ -160,7 +160,7 @@ class AssignmentService(
         close(findPendingForAgent(id, agentId), AssignmentStatus.DECLINED, channel)
 
     /**
-     * Expires a PENDING offer now, even before its TTL; its mandate is re-dispatched after commit. Logs `EXPIRED`
+     * Expires a PENDING assignment now, even before its TTL; its mandate is re-dispatched after commit. Logs `EXPIRED`
      * (`overdue_minutes=0` when forced early), and adds it to the request's logger.
      */
     @Transactional
@@ -168,8 +168,8 @@ class AssignmentService(
         close(ensurePending(findById(id), ignoreTtl = true), AssignmentStatus.EXPIRED)
 
     /**
-     * Expires the PENDING offers past their TTL; their mandates are re-dispatched after commit. Not @Transactional:
-     * each save commits on its own, so one failing offer doesn't roll back the others. Each offer logs its own
+     * Expires the PENDING assignments past their TTL; their mandates are re-dispatched after commit. Not @Transactional:
+     * each save commits on its own, so one failing assignment doesn't roll back the others. Each assignment logs its own
      * `EXPIRED` line, but adds nothing to the job's logger: `ASSIGN_EXPIRE_SUMMARY` sums the batch up.
      */
     fun expireDue(): Int {
@@ -191,7 +191,7 @@ class AssignmentService(
     }
 
     /**
-     * Dispatches the mandates waiting for an agent without a PENDING offer: came at night, had no candidate, or their
+     * Dispatches the mandates waiting for an agent without a PENDING assignment: came at night, had no candidate, or their
      * re-dispatch failed. Not @Transactional: each [MandateDispatcher.dispatch] runs (and commits) in its own
      * transaction, so one failing mandate doesn't roll back the others.
      * Known limit: the oldest [BATCH_SIZE] are taken each run; if more have no candidate, they fill every run (until
@@ -279,7 +279,7 @@ class AssignmentService(
         )
     }
 
-    // After the save, so agent_expired_on_mandate counts this offer too
+    // After the save, so agent_expired_on_mandate counts this assignment too
     private fun logExpired(expired: AssignmentEntity, now: Date, kv: Boolean) {
         if (kv) {
             log.context(expired)
@@ -315,7 +315,7 @@ class AssignmentService(
         )
     }
 
-    // 404 → 403 → 409: someone else's offer is refused before its status is revealed, and before anything about it
+    // 404 → 403 → 409: someone else's assignment is refused before its status is revealed, and before anything about it
     // is logged. Only an answer's 409 logs ANSWER_REFUSED
     private fun findPendingForAgent(id: Long, agentId: Long): AssignmentEntity {
         val assignment = findById(id)

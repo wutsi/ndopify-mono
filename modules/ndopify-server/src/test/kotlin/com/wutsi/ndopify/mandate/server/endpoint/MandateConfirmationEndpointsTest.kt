@@ -138,7 +138,7 @@ class MandateConfirmationEndpointsTest : AuthorizationAwareEndpointIntegrationTe
     }
 
     @Test
-    fun `a used link - 409, and no second offer`() {
+    fun `a used link - 409, and no second assignment`() {
         val response = create(request)
         val token = tokenSentTo(request.email)
         assertEquals(

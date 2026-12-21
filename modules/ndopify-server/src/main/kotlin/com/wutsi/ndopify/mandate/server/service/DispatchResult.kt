@@ -3,7 +3,7 @@ package com.wutsi.ndopify.mandate.server.service
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 
-/** Why [MandateDispatcher.dispatch] made no offer. */
+/** Why [MandateDispatcher.dispatch] made no assignment. */
 enum class DispatchReason {
     MANDATE_NOT_FOUND,
     NOT_PENDING,
@@ -19,7 +19,7 @@ enum class DispatchReason {
  * (logs, diagnostics, tests), never persisted.
  *
  * - [DECLINED]: declined the mandate; never offered it again.
- * - [EXPIRED]: let an offer on the mandate expire; left out of the first pass, but can be offered it again by the
+ * - [EXPIRED]: let an assignment on the mandate expire; left out of the first pass, but can be offered it again by the
  *   fallback (`expired-fallback`).
  * - [MAX_REOFFERS]: let it expire more than `expired-fallback.max-reoffers` times; not offered it again.
  */
@@ -33,8 +33,8 @@ enum class CandidateRuleOut {
 }
 
 /**
- * Which pass of [MandateDispatcher] found the offered agent: the ranking ([PRIMARY]), or the fallback over the agents
- * whose offer on the mandate expired ([FALLBACK_EXPIRED]). Logged lowercase, never persisted.
+ * Which pass of [MandateDispatcher] found the assignment's agent: the ranking ([PRIMARY]), or the fallback over the agents
+ * whose assignment on the mandate expired ([FALLBACK_EXPIRED]). Logged lowercase, never persisted.
  */
 enum class OfferSource {
     PRIMARY,
@@ -75,6 +75,6 @@ sealed interface DispatchResult {
     ) : DispatchResult
 }
 
-/** The PENDING offer, or null when nothing was offered. */
+/** The PENDING assignment, or null when nothing was offered. */
 val DispatchResult.assignmentOrNull: AssignmentEntity?
     get() = (this as? DispatchResult.Offered)?.assignment

@@ -78,7 +78,7 @@ class MandateOfferTemplateTest {
     }
 
     @Test
-    fun `an offer without ownership documents has no document line`() {
+    fun `an assignment without ownership documents has no document line`() {
         val html = resolver.resolve(
             MandateOfferMailet.TEMPLATE_LISTING,
             listingContext + mapOf("ownership_documents" to null),

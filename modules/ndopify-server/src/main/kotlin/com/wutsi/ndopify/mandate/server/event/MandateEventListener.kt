@@ -16,7 +16,7 @@ import org.springframework.transaction.event.TransactionalEventListener
  * Offers a new mandate to an agent (a declined or expired one is re-offered by `AssignmentEventListener`), approves
  * a mandate once its contract is signed, and tells its agent.
  *
- * The offer runs on an executor thread once the mandate is committed, so a dispatch failure never fails, nor rolls back, the
+ * The dispatch runs on an executor thread once the mandate is committed, so a dispatch failure never fails, nor rolls back, the
  * customer's mandate: it's only logged, and `MandateJobs.dispatch` retries the mandate later.
  * That thread has no request: the tenant and a logger are set on it for the duration of the call, and removed
  * afterwards since the executor threads are reused.

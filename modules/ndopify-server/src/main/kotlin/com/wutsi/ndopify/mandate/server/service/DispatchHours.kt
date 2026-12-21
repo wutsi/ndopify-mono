@@ -9,7 +9,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * The night of the mandate dispatch: no offer is made at night, and an offer's TTL only runs during the day. The night
+ * The night of the mandate dispatch: no assignment is made at night, and an assignment's TTL only runs during the day. The night
  * is `[start, end)`, may span midnight, and is in the tenant's time zone, passed on each call. `start == end` means
  * no night.
  */

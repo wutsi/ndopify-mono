@@ -18,12 +18,12 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * Answers an offer from the chat: the tap on `Accepter` / `Refuser` accepts or declines the assignment through the
- * agent-scoped entry points of [AssignmentService], then edits the offer's message with the outcome.
+ * Answers an assignment from the chat: the tap on `Accepter` / `Refuser` accepts or declines the assignment through the
+ * agent-scoped entry points of [AssignmentService], then edits the assignment's message with the outcome.
  *
  * The bot has no JWT and no `X-Tenant-ID`: the chat id names #135's global link, whose row gives the tenant the action
- * runs in and the agent it runs for. A tap therefore only ever answers the offer of that agent, in that tenant, and a
- * wrong chat id, an unknown assignment or another agent's offer changes nothing and reveals nothing: the toast is the
+ * runs in and the agent it runs for. A tap therefore only ever answers the assignment of that agent, in that tenant, and a
+ * wrong chat id, an unknown assignment or another agent's assignment changes nothing and reveals nothing: the toast is the
  * same generic one, and the message isn't edited.
  *
  * No exception escapes [handle] (the webhook answers 200 whatever happens); a failing edit never undoes the
@@ -85,7 +85,7 @@ class TelegramAssignmentCallbackHandler(
                 }
             }
         } catch (ex: ConflictException) {
-            // Expired, already answered, mandate cancelled: the offer's buttons go, nothing changes
+            // Expired, already answered, mandate cancelled: the assignment's buttons go, nothing changes
             toast = UNAVAILABLE
             outcome = "UNAVAILABLE"
             edit(callback, toast)

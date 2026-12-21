@@ -97,7 +97,7 @@ class CancelMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `the pending offer is expired`() {
+    fun `the pending assignment is expired`() {
         val response = rest.postForEntity("/v1/mandates/1/cancel", request, Any::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)

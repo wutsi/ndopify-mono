@@ -123,7 +123,7 @@ class MandatePageReadsTest : DemoTest() {
     }
 
     @Test
-    fun `AC3 - the offered mandate's page answers after an accept`() {
+    fun `AC3 - the pending assignment's mandate page answers after an accept`() {
         val token = signIn(Personas.BUSY_AGENT)
 
         // MandateController for the PENDING_ASSIGNMENT mandate 3001: the mandate is the only required read, the others

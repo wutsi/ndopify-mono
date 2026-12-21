@@ -80,7 +80,7 @@ class AssignmentServiceTest {
 
     private val minute = 60_000L
 
-    // Offered 7 min 59 s ago, on a mandate created 95 min ago: its 2nd offer, after a decline
+    // Offered 7 min 59 s ago, on a mandate created 95 min ago: its 2nd assignment, after a decline
     private fun answerable() = offer(1, 10).copy(
         mandate = MandateEntity(id = 10L, status = MandateStatus.PENDING_ASSIGNMENT, createdAt = Date(now - 95 * minute)),
         score = 0.75,
@@ -128,7 +128,7 @@ class AssignmentServiceTest {
     // --- expireDue
 
     @Test
-    fun `expireDue - the offers past their TTL are expired, and their mandate re-dispatched`() {
+    fun `expireDue - the assignments past their TTL are expired, and their mandate re-dispatched`() {
         doReturn(listOf(offer(1, 10), offer(2, 20)))
             .whenever(dao).findByStatusAndExpiresAtBefore(eq(AssignmentStatus.PENDING), eq(Date(now)), any())
 
@@ -143,7 +143,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `expireDue - a failing offer doesn't stop the others`() {
+    fun `expireDue - a failing assignment doesn't stop the others`() {
         doReturn(listOf(offer(1, 10), offer(2, 20)))
             .whenever(dao).findByStatusAndExpiresAtBefore(any(), any(), any())
         doThrow(IllegalStateException("boom")).doAnswer { it.getArgument<AssignmentEntity>(0) }
@@ -168,7 +168,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `expireDue - logs EXPIRED per offer with overdue_minutes and agent_expired_on_mandate`() {
+    fun `expireDue - logs EXPIRED per assignment with overdue_minutes and agent_expired_on_mandate`() {
         val first = offer(1, 10).copy(expiresAt = Date(now - 12 * minute))
         val second = offer(2, 20).copy(expiresAt = Date(now - 3 * minute))
         doReturn(listOf(first, second)).whenever(dao).findByStatusAndExpiresAtBefore(any(), any(), any())
@@ -185,7 +185,7 @@ class AssignmentServiceTest {
             ),
             lines.filter { "- EXPIRED " in it },
         )
-        // Counted after the save, so the offer just expired is included
+        // Counted after the save, so the assignment just expired is included
         val order = inOrder(dao)
         order.verify(dao).save(any())
         order.verify(dao).countByMandateAndAgentIdAndStatus(any(), eq(20L), eq(AssignmentStatus.EXPIRED))
@@ -245,7 +245,7 @@ class AssignmentServiceTest {
     // --- sendOfferNotification
 
     @Test
-    fun `sendOfferNotification - a pending offer goes to the notifier`() {
+    fun `sendOfferNotification - a pending assignment goes to the notifier`() {
         val assignment = offer(1, 10)
         val agent = AgentEntity(id = 20L)
         doReturn(Optional.of(assignment)).whenever(dao).findById(1L)
@@ -257,7 +257,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `sendOfferNotification - a closed offer is not notified`() {
+    fun `sendOfferNotification - a closed assignment is not notified`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.EXPIRED))).whenever(dao).findById(1L)
 
         service.sendOfferNotification(1L)
@@ -266,7 +266,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `sendOfferNotification - a non-pending offer logs NOTIFY_SKIPPED at DEBUG`() {
+    fun `sendOfferNotification - a non-pending assignment logs NOTIFY_SKIPPED at DEBUG`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
 
         val lines = captureLog(Level.DEBUG) { service.sendOfferNotification(1L) }
@@ -278,7 +278,7 @@ class AssignmentServiceTest {
     // --- sendAssignedEmail
 
     @Test
-    fun `sendAssignedEmail - a non-accepted offer logs NOTIFY_SKIPPED at DEBUG`() {
+    fun `sendAssignedEmail - a non-accepted assignment logs NOTIFY_SKIPPED at DEBUG`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.DECLINED))).whenever(dao).findById(1L)
 
         val lines = captureLog(Level.DEBUG) { service.sendAssignedEmail(1L) }
@@ -290,7 +290,7 @@ class AssignmentServiceTest {
     // --- acceptForAgent / declineForAgent (the Telegram path: no JWT)
 
     @Test
-    fun `acceptForAgent - accepts the offer of that agent`() {
+    fun `acceptForAgent - accepts the assignment of that agent`() {
         doReturn(Optional.of(offer(1, 10))).whenever(dao).findById(1L)
 
         val accepted = service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.TELEGRAM)
@@ -300,7 +300,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `acceptForAgent - another agent's offer is forbidden, before the status`() {
+    fun `acceptForAgent - another agent's assignment is forbidden, before the status`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
 
         val ex = assertFailsWith<ForbiddenException> { service.acceptForAgent(agentId = 30L, id = 1L, channel = AnswerChannel.TELEGRAM) }
@@ -310,7 +310,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `acceptForAgent - an offer past its TTL is not pending`() {
+    fun `acceptForAgent - an assignment past its TTL is not pending`() {
         doReturn(Optional.of(offer(1, 10).copy(expiresAt = Date(now - 1)))).whenever(dao).findById(1L)
 
         val ex = assertFailsWith<ConflictException> { service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.TELEGRAM) }
@@ -319,7 +319,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `declineForAgent - declines the offer of that agent`() {
+    fun `declineForAgent - declines the assignment of that agent`() {
         doReturn(Optional.of(offer(1, 10))).whenever(dao).findById(1L)
 
         val declined = service.declineForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API)
@@ -344,7 +344,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `acceptForAgent - logs ASSIGNED with the mandate's offer counts`() {
+    fun `acceptForAgent - logs ASSIGNED with the mandate's assignment counts`() {
         answerable()
 
         val lines = captureLog { service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API) }
@@ -389,7 +389,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `an answer to a declined offer logs reason=ALREADY_DECLINED, even past the TTL`() {
+    fun `an answer to a declined assignment logs reason=ALREADY_DECLINED, even past the TTL`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.DECLINED, expiresAt = Date(now - 1))))
             .whenever(dao).findById(1L)
 
@@ -404,7 +404,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `accepting an offer whose mandate is cancelled logs reason=MANDATE_CANCELLED`() {
+    fun `accepting an assignment whose mandate is cancelled logs reason=MANDATE_CANCELLED`() {
         val offer = offer(1, 10).copy(mandate = MandateEntity(id = 10L, status = MandateStatus.CANCELLED))
         doReturn(Optional.of(offer)).whenever(dao).findById(1L)
 
@@ -420,7 +420,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `another agent's offer logs no ANSWER_REFUSED and no assignment field`() {
+    fun `another agent's assignment logs no ANSWER_REFUSED and no assignment field`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.DECLINED))).whenever(dao).findById(1L)
 
         val lines = captureLog(Level.DEBUG) {
@@ -434,7 +434,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `a forced expiry of a non-pending offer logs no ANSWER_REFUSED`() {
+    fun `a forced expiry of a non-pending assignment logs no ANSWER_REFUSED`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
 
         val lines = captureLog { assertFailsWith<ConflictException> { service.expire(1L) } }
@@ -446,7 +446,7 @@ class AssignmentServiceTest {
     // --- dispatchPending
 
     @Test
-    fun `dispatchPending - the mandates waiting without an offer are dispatched`() {
+    fun `dispatchPending - the mandates waiting without an assignment are dispatched`() {
         doReturn(listOf(3L, 4L, 5L)).whenever(mandateDao).findIdsWithoutAssignment(any(), any(), any())
         doReturn(offered(30, 3)).whenever(dispatcher).dispatchResult(3L)
         doReturn(DispatchResult.Skipped(DispatchReason.NIGHT)).whenever(dispatcher).dispatchResult(4L)
@@ -473,7 +473,7 @@ class AssignmentServiceTest {
     }
 
     @Test
-    fun `dispatchPending - the mandates without an offer are not counted`() {
+    fun `dispatchPending - the mandates without an assignment are not counted`() {
         doReturn(listOf(3L, 4L)).whenever(mandateDao).findIdsWithoutAssignment(any(), any(), any())
         doReturn(DispatchResult.Skipped(DispatchReason.NIGHT)).whenever(dispatcher).dispatchResult(3L)
         doReturn(DispatchResult.Skipped(DispatchReason.NO_CANDIDATE)).whenever(dispatcher).dispatchResult(4L)

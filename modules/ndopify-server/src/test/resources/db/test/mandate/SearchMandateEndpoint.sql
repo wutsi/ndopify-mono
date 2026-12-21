@@ -54,7 +54,7 @@ INSERT INTO T_MANDATE_NEIGHBORHOOD(mandate_id, neighborhood_id) VALUES
     (2, 222),
     (3, 333);
 
--- User 16: agent 30, offered mandate 1 (PENDING), whose customer is French (tenant: CM)
+-- User 16: agent 30, pending assignment on mandate 1, whose customer is French (tenant: CM)
 INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
     (300, 1, 'john.doe@gmail.com', 'John', 'Doe');
 INSERT INTO T_USER (id, email, deleted, created_at) VALUES
