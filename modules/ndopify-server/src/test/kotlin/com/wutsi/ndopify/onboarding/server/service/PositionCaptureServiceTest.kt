@@ -55,6 +55,7 @@ import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -765,5 +766,22 @@ class PositionCaptureServiceTest {
 
         assertEquals(unsolicitedReply(), service.onPin(OTHER_AGENT_ID, LAT, LONG, CAPS))
         verifyNoInteractions(listingService)
+    }
+
+    @Test
+    fun `AC5 - position capture replies carry no bold emphasis or answer line`() {
+        stubSelection(null)
+        doReturn(listOf(listing203)).whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
+        stubListingFind(listing203)
+        doAnswer { it.getArgument<PositionSelectionEntity>(0) }.whenever(selectionDao).save(any())
+
+        val start = service.start(AGENT_ID, CAPS)
+        val chooser = start.messages.single()
+        assertTrue(chooser.emphasis.isEmpty())
+        assertNull(start.answerLine)
+
+        val selected = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.positionListing(10L), CAPS))
+        assertTrue(selected.messages.single().emphasis.isEmpty())
+        assertNull(selected.answerLine)
     }
 }

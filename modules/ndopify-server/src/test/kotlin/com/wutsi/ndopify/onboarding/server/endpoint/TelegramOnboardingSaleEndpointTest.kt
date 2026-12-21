@@ -6,6 +6,8 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
+import org.mockito.Mockito.verify
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDate
 import kotlin.test.Test
@@ -150,6 +152,73 @@ class TelegramOnboardingSaleEndpointTest : AbstractTelegramOnboardingEndpointTes
         assertEquals(PropertyCategory.COMMERCIAL, stored.propertyCategory)
         assertEquals(PropertyType.BUILDING, stored.propertyType)
         assertEquals(OnboardingStep.CITY, stored.step)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC2 - the sale branch appends the tapped label`() {
+        val tappedText = transactionPromptText
+        val tappedEntities = listOf(
+            TelegramMessageEntity("bold", tappedText.length - "Location ou vente ?".length, "Location ou vente ?".length),
+        )
+        sendText(CHAT_ID, "/ajouter")
+
+        val category = tap(CHAT_ID, "onb:transaction:SALE", text = tappedText, entities = tappedEntities)
+
+        verify(client).editMessageText(
+            CHAT_ID,
+            50L,
+            "$tappedText\nRéponse : Vente",
+            emptyList(),
+            tappedEntities,
+        )
+        assertEquals(
+            "Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?",
+            category.single().text,
+        )
+        assertEquals(
+            listOf(
+                TelegramMessageEntity(
+                    "bold",
+                    category.single().text.length - "Le bien est-il pour y habiter ou pour une activité ?".length,
+                    "Le bien est-il pour y habiter ou pour une activité ?".length,
+                ),
+            ),
+            category.single().entities,
+        )
+        assertNoConversationCreation()
+
+        toSaleRecap()
+        val pickerText = "Récapitulatif\nQue voulez-vous modifier ?"
+        val pickerEntities = listOf(
+            TelegramMessageEntity(
+                "bold",
+                pickerText.length - "Que voulez-vous modifier ?".length,
+                "Que voulez-vous modifier ?".length,
+            ),
+        )
+        tap(CHAT_ID, "onb:modify")
+        val priceQuestion = tap(CHAT_ID, "onb:edit:sale-price", text = pickerText, entities = pickerEntities)
+
+        verify(client).editMessageText(
+            CHAT_ID,
+            50L,
+            "$pickerText\nRéponse : Prix de vente",
+            emptyList(),
+            pickerEntities,
+        )
+        val priceText = "Étape 5 sur 8 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA"
+        assertEquals(priceText, priceQuestion.single().text)
+        assertEquals(
+            listOf(
+                TelegramMessageEntity(
+                    "bold",
+                    priceText.length - "Nouveau prix de vente ? Actuel : 45M FCFA".length,
+                    "Nouveau prix de vente ? Actuel : 45M FCFA".length,
+                ),
+            ),
+            priceQuestion.single().entities,
+        )
         assertNoConversationCreation()
     }
 

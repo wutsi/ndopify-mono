@@ -26,6 +26,7 @@ import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramFile
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
@@ -72,6 +73,7 @@ data class SentMessage(
     val chatId: Long,
     val text: String,
     val buttons: List<TelegramButton>,
+    val entities: List<TelegramMessageEntity> = emptyList(),
 )
 
 data class EditedMessage(
@@ -79,6 +81,7 @@ data class EditedMessage(
     val messageId: Long,
     val text: String,
     val buttons: List<TelegramButton>,
+    val entities: List<TelegramMessageEntity> = emptyList(),
 )
 
 @TestPropertySource(
@@ -192,11 +195,19 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         messageId: Long = 50L,
         text: String = "…",
         type: String = "private",
+        entities: List<TelegramMessageEntity> = emptyList(),
     ): List<SentMessage> {
         clearInvocations(client)
+        val entitiesJson = if (entities.isEmpty()) {
+            ""
+        } else {
+            entities.joinToString(",", prefix = ",\"entities\":[", postfix = "]") { entity ->
+                """{"type":"${escape(entity.type)}","offset":${entity.offset},"length":${entity.length}}"""
+            }
+        }
         val body = """
             {"update_id":1,"callback_query":{"id":"cb-1","data":"${escape(action)}",
-             "message":{"message_id":$messageId,"chat":{"id":$chatId,"type":"$type"},"text":"${escape(text)}"}}}
+             "message":{"message_id":$messageId,"chat":{"id":$chatId,"type":"$type"},"text":"${escape(text)}"$entitiesJson}}}
         """.trimIndent()
         assertEquals(HttpStatus.OK, postUpdate(body).statusCode)
         return sentMessages()
@@ -270,9 +281,10 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         val chats = argumentCaptor<Long>()
         val texts = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client, atLeast(0)).sendMessage(chats.capture(), texts.capture(), buttons.capture(), any())
+        val entities = argumentCaptor<List<TelegramMessageEntity>>()
+        verify(client, atLeast(0)).sendMessage(chats.capture(), texts.capture(), buttons.capture(), entities.capture())
         return chats.allValues.indices.map {
-            SentMessage(chats.allValues[it], texts.allValues[it], buttons.allValues[it])
+            SentMessage(chats.allValues[it], texts.allValues[it], buttons.allValues[it], entities.allValues[it])
         }
     }
 
@@ -281,12 +293,13 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         val messageIds = argumentCaptor<Long>()
         val texts = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
+        val entities = argumentCaptor<List<TelegramMessageEntity>>()
         verify(client, atLeast(0)).editMessageText(
             chats.capture(),
             messageIds.capture(),
             texts.capture(),
             buttons.capture(),
-            any(),
+            entities.capture(),
         )
         return chats.allValues.indices.map {
             EditedMessage(
@@ -294,6 +307,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
                 messageIds.allValues[it],
                 texts.allValues[it],
                 buttons.allValues[it],
+                entities.allValues[it],
             )
         }
     }

@@ -42,7 +42,7 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
         val attestationMessage = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
         val failed = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList())
+        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList(), emptyList())
 
         assertEquals(1, failed.size)
         assertEquals(
@@ -69,7 +69,7 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             text = failed.single().text,
         )
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 52L, failed.single().text, emptyList())
+        verify(client).editMessageText(CHAT_ID, 52L, failed.single().text, emptyList(), emptyList())
 
         val mandate = mandateDao.findAll().single()
         val mandateId = assertNotNull(mandate.id)
@@ -129,7 +129,7 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
         val attestationMessage = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
         val failed = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList())
+        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList(), emptyList())
 
         assertEquals(1, failed.size)
         assertEquals(
@@ -156,7 +156,7 @@ class TelegramOnboardingConfirmFailureEndpointTest : AbstractTelegramOnboardingE
             text = failed.single().text,
         )
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 52L, failed.single().text, emptyList())
+        verify(client).editMessageText(CHAT_ID, 52L, failed.single().text, emptyList(), emptyList())
 
         val mandate = mandateDao.findAll().single()
         val mandateId = assertNotNull(mandate.id)
