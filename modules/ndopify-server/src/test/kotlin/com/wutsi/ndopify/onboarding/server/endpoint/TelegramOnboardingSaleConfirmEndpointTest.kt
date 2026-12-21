@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.endpoint
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
@@ -297,5 +298,96 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
         awaitAsyncTasks()
         assertFalse(smtp.waitForIncomingEmail(500, 1), "no e-mail must be sent on onboarding confirmation")
         assertEquals(0, smtp.receivedMessages.size)
+    }
+
+    @Test
+    fun `AC7 - the confirmed mandate and its draft listing carry the answers`() {
+        val recap = walkToSaleRecap(
+            CHAT_ID,
+            ownerEmail = saleOwnerEmail,
+            ownerFirstName = saleOwnerFirstName,
+            ownerLastName = saleOwnerLastName,
+            ownerWhatsapp = saleOwnerWhatsapp,
+            furnitureAction = "onb:furniture:FULLY_FURNISHED",
+            waterKeys = listOf("dedicatedWaterMeter", "waterTank"),
+            electricityKeys = listOf("dedicatedElectricityMeter", "solarPanel"),
+            accessAction = "onb:amenity:trackAccessibleByCar",
+        )
+        assertEquals(2, recap.size)
+        assertTrue(recap[0].text.contains("Meublé : Meublé"))
+        assertTrue(recap[0].text.contains("Eau : Compteur d'eau individuel, Citerne"))
+        assertTrue(recap[0].text.contains("Électricité : Compteur électrique individuel, Panneaux solaires"))
+        assertTrue(recap[0].text.contains("Accès : Piste accessible en voiture"))
+        assertNoConversationCreation()
+
+        val attestationMessage = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
+        val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
+        assertEquals(1, handoff.size)
+
+        val mandate = mandateDao.findAll().single()
+        val listing = listingDao.findAll().single()
+        assertEquals(FurnitureType.FULLY_FURNISHED, mandate.furnitureType)
+        assertTrue(mandate.dedicatedWaterMeter)
+        assertTrue(mandate.waterTank)
+        assertTrue(mandate.dedicatedElectricityMeter)
+        assertTrue(mandate.solarPanel)
+        assertTrue(mandate.trackAccessibleByCar)
+        assertFalse(mandate.waterMeter)
+        assertFalse(mandate.waterWell)
+        assertFalse(mandate.electricityMeter)
+        assertFalse(mandate.generatorSet)
+        assertFalse(mandate.roadPaved)
+        assertFalse(mandate.trackInaccessibleByCar)
+        assertEquals(FurnitureType.FULLY_FURNISHED, listing.furnitureType)
+        assertTrue(listing.dedicatedWaterMeter)
+        assertTrue(listing.waterTank)
+        assertTrue(listing.dedicatedElectricityMeter)
+        assertTrue(listing.solarPanel)
+        assertTrue(listing.trackAccessibleByCar)
+        assertFalse(listing.waterMeter)
+        assertFalse(listing.waterWell)
+        assertFalse(listing.electricityMeter)
+        assertFalse(listing.generatorSet)
+        assertFalse(listing.roadPaved)
+        assertFalse(listing.trackInaccessibleByCar)
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+    }
+
+    @Test
+    fun `AC7 - skipping every furnishing and amenity question stores no furnishing and every amenity false`() {
+        walkToSaleRecap()
+        val attestationMessage = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
+        val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
+        assertEquals(1, handoff.size)
+
+        val mandate = mandateDao.findAll().single()
+        val listing = listingDao.findAll().single()
+        assertNull(mandate.furnitureType)
+        assertFalse(mandate.waterMeter)
+        assertFalse(mandate.dedicatedWaterMeter)
+        assertFalse(mandate.waterTank)
+        assertFalse(mandate.waterWell)
+        assertFalse(mandate.electricityMeter)
+        assertFalse(mandate.dedicatedElectricityMeter)
+        assertFalse(mandate.generatorSet)
+        assertFalse(mandate.solarPanel)
+        assertFalse(mandate.roadPaved)
+        assertFalse(mandate.trackAccessibleByCar)
+        assertFalse(mandate.trackInaccessibleByCar)
+        assertNull(listing.furnitureType)
+        assertFalse(listing.waterMeter)
+        assertFalse(listing.dedicatedWaterMeter)
+        assertFalse(listing.waterTank)
+        assertFalse(listing.waterWell)
+        assertFalse(listing.electricityMeter)
+        assertFalse(listing.dedicatedElectricityMeter)
+        assertFalse(listing.generatorSet)
+        assertFalse(listing.solarPanel)
+        assertFalse(listing.roadPaved)
+        assertFalse(listing.trackAccessibleByCar)
+        assertFalse(listing.trackInaccessibleByCar)
+        assertNull(draft(20L))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
     }
 }

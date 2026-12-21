@@ -395,6 +395,10 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         ownerEmail: String = OWNER_EMAIL,
         ownerFirstName: String = OWNER_FIRST_NAME,
         ownerLastName: String = OWNER_LAST_NAME,
+        furnitureAction: String = "onb:skip",
+        waterKeys: List<String> = emptyList(),
+        electricityKeys: List<String> = emptyList(),
+        accessAction: String = "onb:skip",
     ): List<SentMessage> {
         sendText(chatId, "/ajouter")
         tap(chatId, "onb:transaction:RENTAL")
@@ -405,6 +409,10 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         tap(chatId, "onb:rooms:3")
         tap(chatId, "onb:bathrooms:2")
         sendText(chatId, "120")
+        tap(chatId, furnitureAction)
+        answerAmenities(chatId, waterKeys)
+        answerAmenities(chatId, electricityKeys)
+        tap(chatId, accessAction)
         sendText(chatId, "150K FCFA")
         sendText(chatId, "2 mois")
         sendText(chatId, "1 mois")
@@ -422,8 +430,21 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         ownerEmail: String = OWNER_EMAIL,
         ownerFirstName: String = OWNER_FIRST_NAME,
         ownerLastName: String = OWNER_LAST_NAME,
+        furnitureAction: String = "onb:skip",
+        waterKeys: List<String> = emptyList(),
+        electricityKeys: List<String> = emptyList(),
+        accessAction: String = "onb:skip",
     ): List<SentMessage> {
-        walkToPhotos(chatId, ownerEmail, ownerFirstName, ownerLastName)
+        walkToPhotos(
+            chatId,
+            ownerEmail,
+            ownerFirstName,
+            ownerLastName,
+            furnitureAction,
+            waterKeys,
+            electricityKeys,
+            accessAction,
+        )
         return recapAfterSkip(chatId)
     }
 
@@ -433,6 +454,10 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         ownerFirstName: String = OWNER_FIRST_NAME,
         ownerLastName: String = OWNER_LAST_NAME,
         ownerWhatsapp: String = OWNER_WHATSAPP,
+        furnitureAction: String = "onb:skip",
+        waterKeys: List<String> = emptyList(),
+        electricityKeys: List<String> = emptyList(),
+        accessAction: String = "onb:skip",
     ): List<SentMessage> {
         sendText(chatId, "/ajouter")
         tap(chatId, "onb:transaction:SALE")
@@ -444,6 +469,10 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         tap(chatId, "onb:rooms:3")
         tap(chatId, "onb:bathrooms:2")
         sendText(chatId, "120")
+        tap(chatId, furnitureAction)
+        answerAmenities(chatId, waterKeys)
+        answerAmenities(chatId, electricityKeys)
+        tap(chatId, accessAction)
         sendText(chatId, "45 000 000")
         sendText(chatId, ownerFirstName)
         sendText(chatId, ownerLastName)
@@ -457,9 +486,29 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         ownerFirstName: String = OWNER_FIRST_NAME,
         ownerLastName: String = OWNER_LAST_NAME,
         ownerWhatsapp: String = OWNER_WHATSAPP,
+        furnitureAction: String = "onb:skip",
+        waterKeys: List<String> = emptyList(),
+        electricityKeys: List<String> = emptyList(),
+        accessAction: String = "onb:skip",
     ): List<SentMessage> {
-        walkToSalePhotos(chatId, ownerEmail, ownerFirstName, ownerLastName, ownerWhatsapp)
+        walkToSalePhotos(
+            chatId,
+            ownerEmail,
+            ownerFirstName,
+            ownerLastName,
+            ownerWhatsapp,
+            furnitureAction,
+            waterKeys,
+            electricityKeys,
+            accessAction,
+        )
         return recapAfterSkip(chatId)
+    }
+
+    /** Taps each amenity key in order, then *Valider* when at least one was ticked, *Passer* otherwise. */
+    protected fun answerAmenities(chatId: Long, keys: List<String>) {
+        keys.forEach { key -> tap(chatId, "onb:amenity:$key") }
+        tap(chatId, if (keys.isEmpty()) "onb:skip" else "onb:validate")
     }
 
     private fun recapAfterSkip(chatId: Long): List<SentMessage> {

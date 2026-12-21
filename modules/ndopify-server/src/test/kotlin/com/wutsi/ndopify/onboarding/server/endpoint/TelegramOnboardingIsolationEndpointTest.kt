@@ -235,6 +235,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
             tap(CHAT_ID, "onb:skip")
             tap(CHAT_ID, "onb:skip")
             tap(CHAT_ID, "onb:skip")
+            repeat(4) { tap(CHAT_ID, "onb:skip") }
             val tenant1Draft = assertNotNull(draft(20L))
             assertEquals(OnboardingStep.SALE_PRICE, tenant1Draft.step)
             assertEquals(ListingType.SALE, tenant1Draft.listingType)
