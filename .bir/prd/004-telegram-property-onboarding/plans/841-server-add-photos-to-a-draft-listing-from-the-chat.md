@@ -5,9 +5,9 @@
 
 **Story:** #841 · **Epic:** #748 (PRD-004)
 
-**Base:** 3b8f55c47187a2475328610260e4adf6d1086fbb
+**Base:** c8a20ca8f7e07d58317d27b2a80254619d6cc8fc
 
-**Builds on:** #834 ([its plan](834-server-ask-furnishing-water-electricity-and-access-in-chat-o.md))
+**Builds on:** none
 
 **Goal:** Add the separate, later Telegram `/photos` (*Ajouter des photos*) flow: a linked, KYC-verified agent picks
 one of **all** their DRAFT listings — told apart by type, neighbourhood, mandate number, owner, compact price and
@@ -38,7 +38,8 @@ comes from [PRD-004](../README.md) (status `ready`). The approved delta is
 verbatim. The sibling plans are the baseline:
 [#753 (position capture)](753-server-capture-a-draft-listing-s-position-with-a-location-pi.md),
 [#819 (single photo-batch acknowledgement)](819-server-show-a-single-acknowledgement-per-photo-batch-in-chat.md)
-and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-water-electricity-and-access-in-chat-o.md).
+and the merged [#834 (furnishing and amenities)](834-server-ask-furnishing-water-electricity-and-access-in-chat-o.md),
+whose code and prototype are already on the base.
 
 ## Global Constraints
 
@@ -106,8 +107,9 @@ and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-wate
   `OnboardingActions` (`photo-upload`, `photo-upload-cancel`, `photo-upload-listing:<id>`); each stays within
   Telegram's 64-byte callback limit once prefixed with `onb:` (`TelegramOnboardingMappingTest` pins it).
 - **Persistence and change safety (DATA-1, DATA-2, DATA-3, TEN-1, TEN-2, TEN-8, API-3):** one new forward migration in
-  `db/migration/common/`, versioned **the next free `V<n>_0__` when implemented** (after #834's
-  `property-onboarding-amenities`; confirm `common/`'s head then, never a lower or reused version), named
+  `db/migration/common/`, versioned **the next free `V<n>_0__` when implemented** (the base's head is
+  `V55_0__mandate-visit-fee-backfill`, after #834's `V53_0__property-onboarding-amenities` and the visit-fee `V54_0`
+  and `V55_0`; confirm `common/`'s head then, never a lower or reused version), named
   `photo-upload-selection`. It creates `T_PHOTO_SELECTION` with `tenant_id`, the `UNIQUE (tenant_id, agent_id)` and
   the `(tenant_id, modified_at)` index; expand-only, no existing migration edited. No enum is persisted. The entity
   carries `@TenantId` and `@Version`, and every read/write runs in the caller's `TenantContext` (TEN-6 tests run as
@@ -256,7 +258,8 @@ and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-wate
 - Consumes: the approved PRD-004 prototype on `bir` at `.bir/prd/004-telegram-property-onboarding/prototype/`
   (approved for story #841: `photos.html` 16 states + the hub/menu/README delta), the existing `OnboardingCopy`
   constants (`PHOTOS_PROMPT`, `ANNULER`, `OUVRIR_PARTNER_CENTRAL`, `AJOUTER_UN_BIEN`, `CAPTURER_POSITION`), the
-  existing `OnboardingActions` tokens, #834's `OnboardingCopy`/`OnboardingActions` additions (merge on top of them).
+  existing `OnboardingActions` tokens and the merged #834 `OnboardingCopy`/`OnboardingActions` additions (already on
+  the base; extend them without changing their tokens).
 - Produces (in `OnboardingCopy`):
   - `AJOUTER_DES_PHOTOS = "Ajouter des photos"`, `LISTING_CHOOSER_PROMPT = "Choisissez le bien parmi tous vos biens
     en brouillon :"`, `LISTING_CHOOSER_SOLE_TITLE = "Choisissez le bien :"` (renamed from `POSITION_LIST_PROMPT` /
@@ -475,8 +478,10 @@ and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-wate
     reads it back; `DataIntegrityViolationException` on a second row for the same agent in the same transaction).
   - `AC10 - another tenant's photo selection is never visible under tenant 1` (saves agent 90/listing 900 under
     tenant 2; under tenant 1 both `findByAgentId(90)` and `findByAgentId(20)` are null).
-  `DraftListingIdentityTest`: `AC2 - the identity renders type, neighbourhood, mandate number, owner and compact
-  price with / mois only for a monthly rent` (rental 150 000 XAF monthly →
+  `DraftListingIdentityTest`: `@DisplayName("AC2 - the identity renders type, neighbourhood, mandate number, owner
+  and compact price with / mois only for a monthly rent")` on method `AC2 - the identity renders type, neighbourhood,
+  mandate number, owner and compact price with mois only for a monthly rent` (a Kotlin backtick name takes no `/`;
+  rental 150 000 XAF monthly →
   `Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois`; sale 45 000 000 XAF `NONE` →
   `Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA`; missing type/neighbourhood/owner
   fragments omitted without `null` or ids).
@@ -643,7 +648,7 @@ and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-wate
     messageId, modifiedAt = now)`.
   - `cancelCommand`: null without a selection; expired → delete and `photoUploadExpired()`; active → delete and
     `photoUploadCancelled()`. Never touches a listing.
-  - In `OnboardingConversationService.onPhoto` (on top of #834's version): before the expiry check, when
+  - In `OnboardingConversationService.onPhoto` (the base already carries #834's version): before the expiry check, when
     `draft.step != OnboardingStep.PHOTOS` return `null` without touching or saving the draft (the adapter then
     routes the photo to `PhotoUploadService` or the unsolicited reply); everything at `PHOTOS` (including an expired
     draft's expired reply, the unverified gate, the accept/limit/invalid outcomes and the acknowledgement) is
@@ -738,7 +743,8 @@ and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-wate
     of the answer/edit/send flow unchanged (photo-upload replies never set `inPlace`, carry no `answerLine`, so the
     tapped message only loses its keyboard).
 
-- [ ] **Step 1: Write the failing adapter tests.** Update both test constructors for the new parameter, then:
+- [ ] **Step 1: Write the failing adapter tests.** Update the test constructors for the new parameter (one in
+  `OnboardingTelegramCommandTest`, the three in `OnboardingTelegramCallbackHandlerTest`), then:
   - `OnboardingTelegramCommandTest`: `AC1 - photos in a linked private chat runs in its tenant context and clears
     it`; `AC1 - photos in a group or unlinked chat changes nothing`; `AC1 - photos is matched case-insensitively
     with an optional bot suffix`; `AC1 - a photos failure replies unavailable and logs no personal data`;
@@ -813,14 +819,14 @@ and the blocker [#834 (furnishing and amenities)](834-server-ask-furnishing-wate
     - `AC1 - photos lists the agent's drafts and unlinked unverified and group chats get their guidance and change nothing`;
     - `AC2 - all the agent's draft listings are listed in ascending id order with identity and photo count, including similar and at-limit ones, excluding non-draft and foreign listings`;
     - `AC3 - a sole draft is offered directly and no draft gives the Partner Central fallback with the button only with a tenant URL`;
-    - `AC4 - tapping a listing binds the selection and sends the photo request naming it; an at-cap listing gets the cap notice with the Partner Central link; forged or foreign choices select nothing`;
+    - `@DisplayName("AC4 - tapping a listing binds the selection and sends the photo request naming it; an at-cap listing gets the cap notice with the Partner Central link; forged or foreign choices select nothing")` on method `AC4 - tapping a listing binds the selection and sends the photo request naming it, an at-cap listing gets the cap notice with the Partner Central link, and forged or foreign choices select nothing` (a Kotlin backtick name takes no `;`);
     - `AC5 - sending photos attaches pending-verification rows to the chosen listing and updates one acknowledgement in place with the batch and total counts` (assert the new ack message text/buttons and the selection's `photoAckMessageId`/`photoAckCount`; the second photo edits the same message id; `T_LISTING_IMAGE` rows for 1001: two new `PENDING_VERIFICATION` `PHOTO` rows in order with paths matching `listings/1001/images/<uuid>.(png|jpg)`, URLs from the public URL, files under `storageDir`; listing 1001 still `DRAFT` with unchanged fields; counts of other tables unchanged);
     - `AC5 - re-choosing the listing starts a new acknowledgement message`;
     - `AC6 - an invalid file keeps the selection and retries, and a listing at 20 photos acknowledges the cap with no 21st row` (send a PDF, an oversize-declared photo, then a valid image; then choose 1003 → cap notice; send a photo → cap notice, still 20 rows);
     - `AC7 - a photo with no selection and not at the onboarding photo step returns the unsolicited guidance and stores nothing, while an onboarding photo step keeps its photos` (send a photo with no draft/selection → unsolicited copy + *Ajouter des photos*; walk the onboarding to the photo step, tap `onb:photo-upload-listing:1001` first to create a pending selection, send a photo → it lands in `T_ONBOARDING_DRAFT_PHOTO` and not on listing 1001);
-    - `AC8 - annuler, Annuler and the expiry window clear the selection without touching the listing; a listing that left draft is refused with the left-draft copy` (`/annuler` and callback `onb:photo-upload-cancel`; aged selection 48 h + 1 ms → expired copy, inside the window → saved; after selecting 1001 publish it through `jdbc` and send a photo → left-draft copy, no row added, selection cleared; `/annuler` in group/unlinked follows onboarding guidance).
+    - `@DisplayName("AC8 - annuler, Annuler and the expiry window clear the selection without touching the listing; a listing that left draft is refused with the left-draft copy")` on method `AC8 - annuler, Annuler and the expiry window clear the selection without touching the listing, and a listing that left draft is refused with the left-draft copy` (a Kotlin backtick name takes no `;`; `/annuler` and callback `onb:photo-upload-cancel`; aged selection 48 h + 1 ms → expired copy, inside the window → saved; after selecting 1001 publish it through `jdbc` and send a photo → left-draft copy, no row added, selection cleared; `/annuler` in group/unlinked follows onboarding guidance).
   - `TelegramPhotoUploadErrorEndpointTest` (`@MockitoSpyBean ListingImageService`): `AC7 - a save failure keeps the selection and returns save-failed with Annuler, and a retry saves once` (spy `addDraftPhotoForAgent` throwing once, then `callRealMethod()`; assert the failed reply, the selection still on the same listing, no row added, and the retry's acknowledgement and single new row);
-    `AC8 - /annuler in a group or unlinked chat follows the onboarding guidance with no selection or draft changes`;
+    `@DisplayName("AC8 - /annuler in a group or unlinked chat follows the onboarding guidance with no selection or draft changes")` on method `AC8 - annuler in a group or unlinked chat follows the onboarding guidance with no selection or draft changes` (a Kotlin backtick name takes no `/`);
     `AC8 - a selected listing that left draft is not written and the selection clears`.
   - `TelegramPhotoUploadIsolationEndpointTest`: `AC10 - tenant 2's chat never lists, selects, cancels or writes tenant 1's listings or selection, and forged callbacks change nothing`; `AC10 - captured upload logs over list, add, refusal, save-failure, expiry and left-draft contain no bytes, paths, URLs, owner names, e-mails, WhatsApp, message text or chat id` (capture `OnboardingTelegramCommand`, `OnboardingTelegramCallbackHandler`, `PhotoUploadService` and `ListingImageService` loggers with `ListAppender`);
     `AC1 and AC9 - the Telegram menu carries ajouter, photos and position in order`.
