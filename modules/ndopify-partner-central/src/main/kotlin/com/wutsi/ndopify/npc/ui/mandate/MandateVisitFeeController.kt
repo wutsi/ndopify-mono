@@ -31,9 +31,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * `MANDATE_VISIT_FEE_LOCKED`), a failed listing read going back with [MandateController.CHANGED]. A SEARCH mandate
  * never locks. `POST` re-checks the status and the publication, validates the answer ([MandateVisitFeeRules]), posts
  * the fee to ndopify-server's own visit-fee action with the version the form carried (a stale page answers 409), and
- * comes back to the mandate page with [MandateController.VISIT_FEE_SAVED]; a 403 / 404 / 409 (the mandate moved on)
- * is [MandateController.CHANGED], anything else [MandateController.FAILED]. The form posts without any script: the
- * rules mirror ndopify-server's.
+ * comes back to the mandate page with [MandateController.VISIT_FEE_SAVED]. A mandate that is not ACTIVE, a published
+ * listing, a failed listing read or a 403 / 404 / 409 (the mandate moved on) is [MandateController.CHANGED] — no write
+ * is made when the page is already stale — anything else [MandateController.FAILED]. The form posts without any
+ * script: the rules mirror ndopify-server's.
  */
 @Controller
 @RequestMapping("/mandates/{id}/visit-fee")
@@ -88,7 +89,10 @@ class MandateVisitFeeController(
                 redirect.addFlashAttribute(MandateController.VISIT_FEE_OUTCOME, MandateController.CHANGED)
                 return back(id)
             }
-            true -> return back(id)
+            true -> {
+                redirect.addFlashAttribute(MandateController.VISIT_FEE_OUTCOME, MandateController.CHANGED)
+                return back(id)
+            }
             false -> {}
         }
         val errors = MandateVisitFeeRules.errors(form)

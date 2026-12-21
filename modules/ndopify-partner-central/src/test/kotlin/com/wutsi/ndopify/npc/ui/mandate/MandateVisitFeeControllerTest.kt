@@ -139,7 +139,9 @@ class MandateVisitFeeControllerTest {
         val save = mvc.perform(form()).andReturn()
 
         assertEquals("redirect:/mandates/201", show.modelAndView?.viewName)
+        assertNull(outcome(show))
         assertEquals("redirect:/mandates/201", save.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(save))
         verify(mandateClient, never()).updateVisitFee(eq(201L), any())
     }
 
