@@ -47,3 +47,23 @@ jobs:
                 with:
                     name: jacoco-report
                     path: modules/ndopify-esignature/target/site/jacoco/**/*
+
+            # The tested jar, named after a hash of the sources it was built from, so ndopify-esignature-main
+            # deploys it instead of rebuilding when main's sources are identical. Never from a fork: main
+            # would deploy it with the TEST secrets. Keep the key's path list in sync with ndopify-esignature-main.yml.
+            -   name: Source key
+                id: source-key
+                if: github.event.pull_request.head.repo.full_name == github.repository
+                run: |
+                    KEY=$(for p in modules/ndopify-esignature modules/ndopify-dto modules/ndopify-web-core pom.xml settings.xml .github/workflows/ndopify-esignature-pr.yml; do git rev-parse "HEAD:$p"; done | sha256sum | cut -c1-16)
+                    echo "key=$KEY" >> "$GITHUB_OUTPUT"
+                    mkdir -p bundle
+                    cp modules/ndopify-esignature/target/ndopify-esignature.jar modules/ndopify-esignature/target/site/jacoco/jacoco.csv bundle/
+
+            -   name: Upload tested jar
+                if: steps.source-key.outcome == 'success'
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ndopify-esignature-jar-${{ steps.source-key.outputs.key }}
+                    path: bundle/*
+                    retention-days: 7
