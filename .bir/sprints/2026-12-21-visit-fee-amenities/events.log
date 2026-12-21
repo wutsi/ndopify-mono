@@ -2,3 +2,7 @@
 2026-12-21T15:51:20Z event="story.queued" story="834" position="1" reason="no blocker, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
 2026-12-21T15:51:20Z event="story.queued" story="835" position="2" reason="blocked by #834, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
 2026-12-21T15:51:20Z event="story.queued" story="836" position="3" reason="blocked by #835, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
+2026-12-21T15:51:58Z event="lane.assign" story="834" lane="A" locks="db"
+2026-12-21T15:51:58Z event="story.wait" story="835" on="#834"
+2026-12-21T15:51:58Z event="story.wait" story="836" on="#835"
+2026-12-21T15:52:03Z event="phase.start" story="834" agent="developer" session="ses_d66b28a4affelw9oJM4EwCe5FE" phase="implement" lane="A" pr="-"
