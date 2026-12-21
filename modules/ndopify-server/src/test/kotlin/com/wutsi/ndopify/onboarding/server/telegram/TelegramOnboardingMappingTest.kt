@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.telegram
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
@@ -7,6 +8,9 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.platform.telegram.TelegramOutgoing
 import com.wutsi.ndopify.platform.telegram.TelegramReply
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -87,6 +91,36 @@ class TelegramOnboardingMappingTest {
             assertTrue(encoded.toByteArray(Charsets.UTF_8).size <= TelegramOnboardingMapping.MAX_CALLBACK_BYTES)
             assertEquals(action, TelegramOnboardingMapping.parseAction(encoded))
         }
+    }
+
+    @Test
+    fun `AC1 - furniture, amenity, validate and amenities-edit actions round trip within 64 bytes`() {
+        val actions = OnboardingRules.FURNITURE_CHOICES.map { OnboardingActions.furniture(it) } +
+            FurnitureType.entries.map { OnboardingActions.furniture(it) } +
+            OnboardingAmenity.entries.map { OnboardingActions.amenity(it) } +
+            OnboardingActions.VALIDATE +
+            OnboardingActions.edit(OnboardingEdit.AMENITIES)
+        for (action in actions) {
+            val encoded = TelegramOnboardingMapping.encodeAction(action)
+            assertTrue(encoded.startsWith("onb:"), action)
+            val bytes = encoded.toByteArray(Charsets.UTF_8).size
+            assertTrue(bytes <= TelegramOnboardingMapping.MAX_CALLBACK_BYTES, "$action -> $bytes bytes")
+            assertEquals(action, TelegramOnboardingMapping.parseAction(encoded))
+        }
+        assertEquals(37, actions.maxOf { "onb:$it".toByteArray(Charsets.UTF_8).size })
+        assertEquals(
+            "onb:amenity:dedicatedElectricityMeter",
+            TelegramOnboardingMapping.encodeAction(
+                OnboardingActions.amenity(OnboardingAmenity.DEDICATED_ELECTRICITY_METER),
+            ),
+        )
+        assertEquals("onb:validate", TelegramOnboardingMapping.encodeAction(OnboardingActions.VALIDATE))
+        assertEquals(
+            "onb:furniture:FULLY_FURNISHED",
+            TelegramOnboardingMapping.encodeAction(OnboardingActions.furniture(FurnitureType.FULLY_FURNISHED)),
+        )
+        assertEquals("onb:amenity:waterMeter", TelegramOnboardingMapping.encodeAction(OnboardingActions.amenity(OnboardingAmenity.WATER_METER)))
+        assertEquals("onb:edit:amenities", TelegramOnboardingMapping.encodeAction(OnboardingActions.edit(OnboardingEdit.AMENITIES)))
     }
 
     @Test

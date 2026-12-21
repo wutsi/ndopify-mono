@@ -363,7 +363,7 @@ class OnboardingDraftLifecycleConversationTest {
             "Récapitulatif\nReprenons : Location · Appartement · Yaoundé — Bastos.\nQue voulez-vous modifier ?",
             pickerReply.messages.single().text,
         )
-        assertEquals(OnboardingCopy.editPickerPrompt(ListingType.RENTAL).messages.single().buttons, pickerReply.messages.single().buttons)
+        assertEquals(OnboardingCopy.editPickerPrompt(ListingType.RENTAL, amenities = true).messages.single().buttons, pickerReply.messages.single().buttons)
         assertEquals(atPicker.copy(modifiedAt = now), drafts[AGENT_ID])
         verifyNoInteractions(creationService)
     }

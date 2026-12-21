@@ -1768,7 +1768,7 @@ class OnboardingConversationServiceTest {
 
         val reply = service.onAction(AGENT_ID, OnboardingActions.MODIFY)!!
 
-        assertEquals(OnboardingCopy.editPickerPrompt(), reply)
+        assertEquals(OnboardingCopy.editPickerPrompt(amenities = true), reply)
         val picker = reply.messages.single()
         assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
         assertEquals(
@@ -1829,7 +1829,7 @@ class OnboardingConversationServiceTest {
         val picker = drafts[AGENT_ID]!!
         val saves = saveCount
 
-        assertEquals(OnboardingCopy.editPickerPrompt(), service.onText(AGENT_ID, "Loyer"))
+        assertEquals(OnboardingCopy.editPickerPrompt(amenities = true), service.onText(AGENT_ID, "Loyer"))
 
         assertEquals(saves + 1, saveCount)
         assertEquals(picker, drafts[AGENT_ID])
@@ -2240,7 +2240,7 @@ class OnboardingConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         val picker = drafts[AGENT_ID]!!
         val pickerSaves = saveCount
-        assertEquals(OnboardingCopy.editPickerPrompt(), service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+        assertEquals(OnboardingCopy.editPickerPrompt(amenities = true), service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
         assertEquals(pickerSaves + 1, saveCount)
         assertEquals(picker, drafts[AGENT_ID])
 
@@ -2327,7 +2327,7 @@ class OnboardingConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         val picker = drafts[AGENT_ID]!!
         val pickerSaves = saveCount
-        assertEquals(OnboardingCopy.editPickerPrompt(), service.onAction(AGENT_ID, OnboardingActions.RETRY))
+        assertEquals(OnboardingCopy.editPickerPrompt(amenities = true), service.onAction(AGENT_ID, OnboardingActions.RETRY))
         assertEquals(pickerSaves + 1, saveCount)
         assertEquals(picker, drafts[AGENT_ID])
 

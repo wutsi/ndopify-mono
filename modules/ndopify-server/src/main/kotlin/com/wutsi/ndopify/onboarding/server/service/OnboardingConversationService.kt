@@ -190,7 +190,10 @@ class OnboardingConversationService(
             }
             OnboardingStep.EDIT_PICKER -> {
                 touch(current)
-                OnboardingCopy.editPickerPrompt(current.listingType)
+                OnboardingCopy.editPickerPrompt(
+                    current.listingType,
+                    OnboardingRules.asksAmenities(current.listingType, current.propertyType),
+                )
             }
             OnboardingStep.FURNITURE, OnboardingStep.AMENITIES_WATER,
             OnboardingStep.AMENITIES_ELECTRICITY, OnboardingStep.AMENITIES_ACCESS,
@@ -408,7 +411,10 @@ class OnboardingConversationService(
         }
         if (action == OnboardingActions.MODIFY && !draft.editing) {
             save(draft.copy(editing = false, step = OnboardingStep.EDIT_PICKER))
-            return OnboardingCopy.editPickerPrompt(draft.listingType)
+            return OnboardingCopy.editPickerPrompt(
+                draft.listingType,
+                OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+            )
         }
         touch(draft)
         return prompt(draft, agent, tenant, formatter)!!
@@ -428,7 +434,10 @@ class OnboardingConversationService(
         val edit = OnboardingEdit.entries.firstOrNull { OnboardingActions.edit(it) == action }
         if (edit == null || !allowsEdit(draft, edit)) {
             touch(draft)
-            return OnboardingCopy.editPickerPrompt(draft.listingType)
+            return OnboardingCopy.editPickerPrompt(
+                draft.listingType,
+                OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+            )
         }
         return OnboardingCopy.answering(
             startEdit(draft, agent, tenant, formatter, edit),
@@ -459,7 +468,10 @@ class OnboardingConversationService(
             OnboardingEdit.NEIGHBOURHOOD -> {
                 val city = cityOf(draft, tenant) ?: run {
                     touch(draft)
-                    return OnboardingCopy.editPickerPrompt(draft.listingType)
+                    return OnboardingCopy.editPickerPrompt(
+                        draft.listingType,
+                        OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+                    )
                 }
                 if (coveredNeighbourhoods(agent, city.id, tenant).isNotEmpty()) {
                     OnboardingStep.NEIGHBOURHOOD_SECTOR
@@ -468,6 +480,7 @@ class OnboardingConversationService(
                 }
             }
             OnboardingEdit.FACTS -> OnboardingStep.FACTS
+            OnboardingEdit.AMENITIES -> OnboardingStep.AMENITIES_WATER
             OnboardingEdit.RENT -> OnboardingStep.RENT
             OnboardingEdit.DEPOSIT -> OnboardingStep.DEPOSIT
             OnboardingEdit.ADVANCE -> OnboardingStep.ADVANCE
@@ -1170,7 +1183,10 @@ class OnboardingConversationService(
         OnboardingStep.OWNER_WHATSAPP -> ChatReply.one(OnboardingCopy.ownerWhatsappPrompt(formatter))
         OnboardingStep.PHOTOS -> photosPromptReply(draft)
         OnboardingStep.RECAP -> recapReply(draft, formatter)
-        OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(draft.listingType)
+        OnboardingStep.EDIT_PICKER -> OnboardingCopy.editPickerPrompt(
+            draft.listingType,
+            OnboardingRules.asksAmenities(draft.listingType, draft.propertyType),
+        )
         OnboardingStep.FURNITURE, OnboardingStep.AMENITIES_WATER,
         OnboardingStep.AMENITIES_ELECTRICITY, OnboardingStep.AMENITIES_ACCESS,
         OnboardingStep.UNKNOWN,

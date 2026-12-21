@@ -614,7 +614,7 @@ class OnboardingTelegramCallbackHandlerTest {
             text = question,
             entities = listOf(entity),
         )
-        val reply = OnboardingCopy.editPickerPrompt()
+        val reply = OnboardingCopy.editPickerPrompt(amenities = true)
         doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.MODIFY)
 
         handler.handle(callback("onb:${OnboardingActions.MODIFY}", tapped))

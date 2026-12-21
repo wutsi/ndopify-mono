@@ -164,7 +164,7 @@ class OnboardingSaleEditTransactionTest {
 
         val reply = service.onAction(AGENT_ID, OnboardingActions.MODIFY)!!
 
-        assertEquals(OnboardingCopy.editPickerPrompt(ListingType.SALE), reply)
+        assertEquals(OnboardingCopy.editPickerPrompt(ListingType.SALE, amenities = true), reply)
         val picker = reply.messages.single()
         assertEquals("Récapitulatif\nQue voulez-vous modifier ?", picker.text)
         assertEquals(
@@ -741,7 +741,7 @@ class OnboardingSaleEditTransactionTest {
             OnboardingActions.edit(OnboardingEdit.AVAILABILITY),
             "edit:unknown",
         )) {
-            assertEquals(OnboardingCopy.editPickerPrompt(ListingType.SALE), service.onAction(AGENT_ID, action))
+            assertEquals(OnboardingCopy.editPickerPrompt(ListingType.SALE, amenities = true), service.onAction(AGENT_ID, action))
         }
         assertEquals(salePickerSaves + 6, saveCount)
         assertEquals(salePicker, drafts[AGENT_ID])
@@ -752,7 +752,7 @@ class OnboardingSaleEditTransactionTest {
         val rentalPicker = drafts[AGENT_ID]!!
         val rentalPickerSaves = saveCount
         assertEquals(
-            OnboardingCopy.editPickerPrompt(ListingType.RENTAL),
+            OnboardingCopy.editPickerPrompt(ListingType.RENTAL, amenities = true),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.SALE_PRICE)),
         )
         assertEquals(rentalPickerSaves + 1, saveCount)

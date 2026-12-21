@@ -31,11 +31,22 @@ data class ChatMessage(
 /**
  * The ordered messages one conversation turn sends, and the [answerLine] (`Réponse : …`) a channel appends to the
  * tapped prompt when the turn accepted a button that answered a question, or null otherwise.
+ *
+ * When [inPlace] is true the channel replaces the message the agent tapped with this reply's single message (text,
+ * buttons and emphasis) and sends nothing else, appending no answer line; a channel that cannot edit sends it as a new
+ * message. An in-place reply therefore carries exactly one message and no [answerLine].
  */
 data class ChatReply(
     val messages: List<ChatMessage>,
     val answerLine: String? = null,
+    val inPlace: Boolean = false,
 ) {
+    init {
+        require(!inPlace || (messages.size == 1 && answerLine == null)) {
+            "an in-place reply carries exactly one message and no answer line"
+        }
+    }
+
     companion object {
         fun one(message: ChatMessage) = ChatReply(listOf(message))
 

@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -58,6 +59,15 @@ object OnboardingActions {
     /** The bathrooms choice action of the key-facts step, for a count of `OnboardingRules.BATHROOM_CHOICES`. */
     fun bathrooms(count: Int) = "bathrooms:$count"
 
+    /** The furnishing choice action of the *Meublé ?* question, for a [FurnitureType] name. */
+    fun furniture(type: FurnitureType) = "furniture:${type.name}"
+
+    /** The toggle action of a water, electricity or access amenity, carrying its DTO field key. */
+    fun amenity(amenity: OnboardingAmenity) = "amenity:${amenity.key}"
+
+    /** The *Valider* action of a water or electricity question with at least one ticked choice. */
+    const val VALIDATE = "validate"
+
     fun availability(choice: AvailabilityChoice) = "availability:${choice.name.lowercase()}"
 
     const val CONFIRM = "confirm"
@@ -75,6 +85,7 @@ enum class OnboardingEdit(val key: String) {
     CITY("city"),
     NEIGHBOURHOOD("neighbourhood"),
     FACTS("facts"),
+    AMENITIES("amenities"),
     SALE_PRICE("sale-price"),
     RENT("rent"),
     DEPOSIT("deposit"),
