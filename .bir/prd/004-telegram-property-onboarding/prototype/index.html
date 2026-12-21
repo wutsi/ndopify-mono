@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ajouter un bien par messagerie — prototype PRD-004</title>
-  <meta name="description" content="Prototype statique de PRD-004 : conversation du bot Ndopify pour ajouter un bien par messagerie (Telegram) et capturer la position d'un bien plus tard.">
+  <meta name="description" content="Prototype statique de PRD-004 : conversation du bot Ndopify pour ajouter un bien par messagerie (Telegram), capturer la position d'un bien et ajouter des photos plus tard.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/images/icon.png" sizes="any">
@@ -23,6 +23,7 @@
       </a>
       <div class="site-header__side">
         <a class="proto-link proto-link--flow" href="onboarding.html">Ajouter un bien</a>
+        <a class="proto-link proto-link--flow" href="photos.html">Photos</a>
         <a class="proto-link proto-link--flow" href="position.html">Position</a>
         <a class="proto-link" href="README.md">Note de conception</a>
       </div>
@@ -34,9 +35,10 @@
       <div class="page-intro">
         <h1>Ajouter un bien par messagerie</h1>
         <p>Prototype statique de PRD-004 : la conversation du bot Ndopify dans Telegram pour enregistrer un
-          mandat existant depuis le téléphone, puis la capture de la position d'un bien plus tard, sur place.
-          Deux écrans : <a href="onboarding.html">Ajouter un bien</a> et <a href="position.html">Capturer la
-          position d'un bien</a>.</p>
+          mandat existant depuis le téléphone, puis la capture de la position d'un bien plus tard, sur place, et
+          l'ajout de photos à une annonce en brouillon. Trois écrans : <a href="onboarding.html">Ajouter un
+          bien</a>, <a href="position.html">Capturer la position d'un bien</a> et <a href="photos.html">Ajouter
+          des photos</a>.</p>
       </div>
 
       <div class="hint">
@@ -237,17 +239,53 @@
           </ul>
         </article>
         <article class="card hub-card">
+          <h2>Ajouter des photos — entrée et sélection</h2>
+          <p class="hub-note">Menu <em>Ajouter des photos</em> ou <code>/photos</code> (sur tous les canaux) : <strong>tous</strong> les biens en brouillon de l'agent, avec ou sans photos, y compris à la limite de 20 — identifiés par type, quartier, <em>mandat n°</em>, propriétaire, prix compact et nombre de photos (<em>N photos / 20</em>), dans l'ordre croissant des identifiants (deux appartements similaires à Bastos distingués) ; bien unique offert directement ; aucune annonce en brouillon (seul cas de liste vide). Comptes non liés, non vérifiés et groupes : mêmes refus que l'onboarding (<a href="onboarding.html?state=unlinked">non lié</a>, <a href="onboarding.html?state=unverified">non vérifié</a>, <a href="onboarding.html?state=group">groupe</a>).</p>
+          <ul class="hub-card__states">
+          <li><a href="photos.html?state=menu">Menu du bot</a> <code>menu</code></li>
+          <li><a href="photos.html?state=entry">Entrée — /photos, tous les biens en brouillon (similaires distingués)</a> <code>entry</code></li>
+          <li><a href="photos.html?state=one-listing">Un seul bien — offre directe</a> <code>one-listing</code></li>
+          <li><a href="photos.html?state=no-eligible">Aucune annonce en brouillon</a> <code>no-eligible</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Ajouter des photos — demande et ajout</h2>
+          <p class="hub-note">Demande de photos pour le bien choisi (règles de l'onboarding : images uniquement, 5 Mo au plus chacune, 20 photos au plus), photo ajoutée, album de 2 photos avec un seul accusé mis à jour sur place (<em>N photos sur 20 enregistrées</em>), bien déjà à 20 photos, limite atteinte après ajout (vers Partner Central).</p>
+          <ul class="hub-card__states">
+          <li><a href="photos.html?state=prompt">Demande de photos</a> <code>prompt</code></li>
+          <li><a href="photos.html?state=prompt-similar">Demande de photos — bien similaire sans photo</a> <code>prompt-similar</code></li>
+          <li><a href="photos.html?state=added">Photo ajoutée (1 photo, 3 sur 20)</a> <code>added</code></li>
+          <li><a href="photos.html?state=count">Album de 2 photos (un seul accusé, 4 sur 20)</a> <code>count</code></li>
+          <li><a href="photos.html?state=limit-selected">Bien déjà à 20 photos</a> <code>limit-selected</code></li>
+          <li><a href="photos.html?state=limit-reached">Limite atteinte après ajout</a> <code>limit-reached</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Ajouter des photos — cas particuliers et sortie</h2>
+          <p class="hub-note">Photo refusée (PDF) avec sélection conservée, photo sans bien choisi (attachée à rien), annonce sortie du brouillon (refusée, sélection effacée), échec d'enregistrement, sélection annulée par <code>/annuler</code>, sélection expirée après 48 h.</p>
+          <ul class="hub-card__states">
+          <li><a href="photos.html?state=invalid">Photo refusée</a> <code>invalid</code></li>
+          <li><a href="photos.html?state=unsolicited-photo">Photo sans bien choisi</a> <code>unsolicited-photo</code></li>
+          <li><a href="photos.html?state=left-draft">Annonce sortie du brouillon</a> <code>left-draft</code></li>
+          <li><a href="photos.html?state=save-failed">Échec d'enregistrement</a> <code>save-failed</code></li>
+          <li><a href="photos.html?state=cancelled">Sélection annulée</a> <code>cancelled</code></li>
+          <li><a href="photos.html?state=expired">Sélection expirée</a> <code>expired</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
           <h2>Points d'entrée et preuves</h2>
           <p class="hub-note">Écrans par défaut, note de conception et pages Partner Central existantes vers
             lesquelles le bot renvoie.</p>
           <ul class="hub-card__states">
             <li><a href="onboarding.html">Ajouter un bien — état par défaut : entrée par /ajouter</a></li>
             <li><a href="position.html">Capturer la position d'un bien — état par défaut : /position</a></li>
+            <li><a href="photos.html">Ajouter des photos — état par défaut : /photos</a></li>
             <li><a href="README.md">Note de conception : parcours, états, données, critique (UX-1 à UX-5)</a></li>
             <li><a href="../../../prototype/partner-central/v2/mandate.html?id=203">Voir le mandat — page mandat de Partner Central (relais)</a></li>
             <li><a href="../../../prototype/partner-central/v2/kyc.html">Vérification d'identité — KYC de Partner Central (compte non vérifié)</a></li>
             <li><a href="../../../prototype/partner-central/v2/telegram.html">Connecter Telegram — Partner Central (compte non lié)</a></li>
             <li><a href="../../../prototype/partner-central/v2/listing/position.html?id=706">Position GPS — Partner Central (repli et complément)</a></li>
+            <li><a href="../../../prototype/partner-central/v2/listing/photos.html?id=203">Photos de l'annonce — Partner Central (repli et complément)</a></li>
           </ul>
         </article>
       </div>
