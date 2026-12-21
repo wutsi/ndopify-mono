@@ -45,7 +45,7 @@
                             <div class="review__item" th:each="r : ${type.rates}">
                                 <dt class="review__term">
                                     <span th:text="${r.label}">Taux d'acceptation</span>
-                                    <span class="performance-definition" th:text="${r.definition}">Acceptées sur offres répondues</span>
+                                    <span class="performance-definition" th:text="${r.definition}">Acceptées sur attributions répondues</span>
                                 </dt>
                                 <dd class="review__value">
                                     <strong class="performance-value" th:text="${r.value}">78&nbsp;%</strong>

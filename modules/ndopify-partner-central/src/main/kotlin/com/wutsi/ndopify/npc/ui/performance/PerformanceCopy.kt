@@ -14,7 +14,7 @@ object PerformanceCopy {
     const val RATE_CONVERSION = "Taux de conversion"
     const val RATE_CANCELLATION = "Taux d'annulation"
     const val RATE_VISIT = "Taux de visite réalisée"
-    const val DEFINITION_ACCEPTANCE = "Acceptées sur offres répondues"
+    const val DEFINITION_ACCEPTANCE = "Acceptées sur attributions répondues"
     const val DEFINITION_CONVERSION = "Clôturés sur mandats pris en charge"
     const val DEFINITION_CANCELLATION = "Annulés sur mandats pris en charge"
     const val DEFINITION_VISIT = "Visites réalisées sur visites attribuées"
