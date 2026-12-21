@@ -13,6 +13,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -24,6 +25,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
@@ -1113,11 +1115,11 @@ class OnboardingConversationServiceTest {
         assertEquals(saves + 2, saveCount)
         assertEquals(atArea, drafts[AGENT_ID])
 
-        val rent = service.onText(AGENT_ID, "1 200 m²")
-        assertEquals(OnboardingCopy.rentPrompt(formatter), rent)
+        val furniture = service.onText(AGENT_ID, "1 200 m²")
+        assertEquals(OnboardingCopy.furniturePrompt(), furniture)
         val draft = drafts[AGENT_ID]!!
         assertEquals(1200, draft.area)
-        assertEquals(OnboardingStep.RENT, draft.step)
+        assertEquals(OnboardingStep.FURNITURE, draft.step)
         assertEquals(now, draft.modifiedAt)
     }
 
@@ -1149,10 +1151,29 @@ class OnboardingConversationServiceTest {
         assertNull(draft.bathrooms)
         assertEquals(OnboardingStep.FACTS_AREA, draft.step)
 
-        assertEquals(
-            OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), OnboardingCopy.SKIP_LABEL),
-            service.onAction(AGENT_ID, OnboardingActions.SKIP),
-        )
+        val water = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        draft = drafts[AGENT_ID]!!
+        assertNull(draft.rooms)
+        assertNull(draft.bathrooms)
+        assertNull(draft.area)
+        assertEquals(OnboardingStep.AMENITIES_WATER, draft.step)
+        assertEquals("Réponse : Passer", water.answerLine)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft).messages, water.messages)
+
+        val electricity = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ELECTRICITY, draft.step)
+        assertEquals("Réponse : Passer", electricity.answerLine)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, draft).messages, electricity.messages)
+
+        val access = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ACCESS, draft.step)
+        assertEquals("Réponse : Passer", access.answerLine)
+
+        val rent = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals("Réponse : Passer", rent.answerLine)
+        assertEquals(OnboardingCopy.rentPrompt(formatter).messages, rent.messages)
         draft = drafts[AGENT_ID]!!
         assertNull(draft.rooms)
         assertNull(draft.bathrooms)
@@ -1164,6 +1185,7 @@ class OnboardingConversationServiceTest {
     @Test
     fun `AC5 - editing key facts re-walks the three prompts, Passer keeps existing answers and new answers replace them`() {
         fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(furnitureType = FurnitureType.UNFURNISHED)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
             OnboardingCopy.answering(OnboardingCopy.roomsPrompt(), "Informations clés"),
@@ -1192,13 +1214,24 @@ class OnboardingConversationServiceTest {
         assertEquals(OnboardingStep.FACTS_AREA, draft.step)
         assertTrue(draft.editing)
 
-        val done = service.onText(AGENT_ID, "130")!!
+        val furniture = service.onText(AGENT_ID, "130")!!
+        assertEquals(OnboardingCopy.furniturePrompt(), furniture)
+        assertNull(furniture.answerLine)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FURNITURE, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(130, draft.area)
+        assertEquals(FurnitureType.UNFURNISHED, draft.furnitureType)
+
+        val done = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertEquals("Réponse : Passer", done.answerLine)
         assertEquals(3, done.messages.size)
         assertEquals(OnboardingCopy.FACTS_UPDATED, done.messages[0].text)
         assertTrue(done.messages[0].buttons.isEmpty())
         assertTrue(done.messages[1].text.contains("Pièces : 3"))
         assertTrue(done.messages[1].text.contains("Salles de bain : 4"))
         assertTrue(done.messages[1].text.contains("Surface : 130 m²"))
+        assertTrue(done.messages[1].text.contains("Meublé : Non meublé"))
         assertEquals(OnboardingCopy.confirmationPrompt(), done.messages[2])
         draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.RECAP, draft.step)
@@ -1206,6 +1239,7 @@ class OnboardingConversationServiceTest {
         assertEquals("3", draft.rooms)
         assertEquals(4, draft.bathrooms)
         assertEquals(130, draft.area)
+        assertEquals(FurnitureType.UNFURNISHED, draft.furnitureType)
         assertEquals(now, draft.modifiedAt)
         verifyNoInteractions(creationService)
     }
@@ -1683,6 +1717,7 @@ class OnboardingConversationServiceTest {
                 "Pièces : 3",
                 "Salles de bain : 2",
                 "Surface : 120 m²",
+                "Équipements : Non renseignés",
                 "Loyer : 150K FCFA / mois",
                 "Dépôt de garantie : 2 mois",
                 "Avance : 1 mois",
@@ -1778,6 +1813,7 @@ class OnboardingConversationServiceTest {
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Loyer",
                 "Dépôt de garantie",
                 "Avance",
@@ -1796,6 +1832,7 @@ class OnboardingConversationServiceTest {
                 OnboardingActions.edit(OnboardingEdit.CITY),
                 OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
                 OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.AMENITIES),
                 OnboardingActions.edit(OnboardingEdit.RENT),
                 OnboardingActions.edit(OnboardingEdit.DEPOSIT),
                 OnboardingActions.edit(OnboardingEdit.ADVANCE),
@@ -1987,6 +2024,10 @@ class OnboardingConversationServiceTest {
             OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
             service.onAction(AGENT_ID, OnboardingActions.SKIP),
         )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.furniturePrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
         val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         assertEquals(3, factsDone.messages.size)
         assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
@@ -2156,7 +2197,11 @@ class OnboardingConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))
         service.onAction(AGENT_ID, OnboardingActions.rooms("4"))
         service.onAction(AGENT_ID, OnboardingActions.bathrooms(1))
-        val factsDone = service.onText(AGENT_ID, "90")!!
+        val furniture = service.onText(AGENT_ID, "90")!!
+        assertEquals(OnboardingCopy.furniturePrompt(), furniture)
+        assertEquals(OnboardingStep.FURNITURE, drafts[AGENT_ID]!!.step)
+        assertTrue(drafts[AGENT_ID]!!.editing)
+        val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
         assertTrue(factsDone.messages[1].text.contains("Pièces : 4"))
         assertTrue(factsDone.messages[1].text.contains("Salles de bain : 1"))
@@ -2422,9 +2467,9 @@ class OnboardingConversationServiceTest {
         assertEquals("Réponse : Passer", area.answerLine)
         assertEquals(OnboardingCopy.areaPrompt().messages, area.messages)
 
-        val rent = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
-        assertEquals("Réponse : Passer", rent.answerLine)
-        assertEquals(OnboardingCopy.rentPrompt(formatter).messages, rent.messages)
+        val furniture = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals("Réponse : Passer", furniture.answerLine)
+        assertEquals(OnboardingCopy.furniturePrompt().messages, furniture.messages)
     }
 
     @Test
@@ -2472,8 +2517,11 @@ class OnboardingConversationServiceTest {
         val bathrooms = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.bathrooms(1)))
         assertEquals("Réponse : 1", bathrooms.answerLine)
         assertEquals(OnboardingCopy.areaPrompt().messages, bathrooms.messages)
-        val factsDone = assertNotNull(service.onText(AGENT_ID, "90"))
-        assertNull(factsDone.answerLine)
+        val area = assertNotNull(service.onText(AGENT_ID, "90"))
+        assertNull(area.answerLine)
+        assertEquals(OnboardingCopy.furniturePrompt().messages, area.messages)
+        val factsDone = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals("Réponse : Passer", factsDone.answerLine)
         assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
         assertTrue(factsDone.messages[1].text.contains("Pièces : 4"))
         assertTrue(factsDone.messages[1].text.contains("Salles de bain : 1"))
@@ -2493,6 +2541,586 @@ class OnboardingConversationServiceTest {
             changed.messages[1].text.contains("Disponible à partir du : ${formatter.date(LocalDate.of(2027, 1, 18))}"),
         )
         assertEquals(OnboardingCopy.confirmationPrompt(), changed.messages[2])
+    }
+
+    @Test
+    fun `AC1 - an apartment asks Meuble after the area, stores the furnishing and answers its label`() {
+        toArea()
+        assertEquals(OnboardingStep.FACTS_AREA, drafts[AGENT_ID]!!.step)
+
+        val prompt = assertNotNull(service.onText(AGENT_ID, "120"))
+        assertEquals(OnboardingCopy.furniturePrompt(), prompt)
+        assertNull(prompt.answerLine)
+        assertEquals(
+            "Étape 4 sur 8 · Informations clés (optionnel)\nMeublé\u00A0?",
+            prompt.messages.single().text,
+        )
+        assertEquals(
+            listOf("Meublé", "Non meublé", "Passer"),
+            prompt.messages.single().buttons.map { it.label },
+        )
+        assertEquals(
+            listOf("furniture:FULLY_FURNISHED", "furniture:UNFURNISHED", "skip"),
+            prompt.messages.single().buttons.map { it.action },
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FURNITURE, draft.step)
+        assertEquals(120, draft.area)
+        assertNull(draft.furnitureType)
+        assertEquals(now, draft.modifiedAt)
+
+        val saves = saveCount
+        for (action in listOf(
+            OnboardingActions.amenity(OnboardingAmenity.WATER_METER),
+            OnboardingActions.VALIDATE,
+            "unknown",
+        )) {
+            val stale = assertNotNull(service.onAction(AGENT_ID, action))
+            assertEquals(OnboardingCopy.furniturePrompt(), stale)
+            assertNull(stale.answerLine)
+        }
+        val typed = assertNotNull(service.onText(AGENT_ID, "Meublé"))
+        assertEquals(OnboardingCopy.furniturePrompt(), typed)
+        assertNull(typed.answerLine)
+        assertEquals(saves + 4, saveCount)
+        assertEquals(draft, drafts[AGENT_ID])
+
+        val chosen = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.furniture(FurnitureType.FULLY_FURNISHED)))
+        assertEquals("Réponse : Meublé", chosen.answerLine)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(FurnitureType.FULLY_FURNISHED, draft.furnitureType)
+        assertEquals(OnboardingStep.AMENITIES_WATER, draft.step)
+        assertEquals(now, draft.modifiedAt)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft).messages, chosen.messages)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC1 - Passer on Meuble stores no furnishing, answers Passer and moves on to Eau`() {
+        toFurniture()
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(furnitureType = FurnitureType.UNFURNISHED)
+
+        val skipped = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+
+        assertEquals("Réponse : Passer", skipped.answerLine)
+        val draft = drafts[AGENT_ID]!!
+        assertNull(draft.furnitureType)
+        assertEquals(OnboardingStep.AMENITIES_WATER, draft.step)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft).messages, skipped.messages)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC1 - a commercial rental office skips Meuble and asks Eau after the area`() {
+        service.start(AGENT_ID)
+        service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
+        service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.COMMERCIAL))
+        service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.OFFICE))
+        service.onAction(AGENT_ID, OnboardingActions.city(YAOUNDE_ID))
+        service.onAction(AGENT_ID, OnboardingActions.neighbourhood(BASTOS_ID))
+        service.onAction(AGENT_ID, OnboardingActions.rooms("3"))
+        service.onAction(AGENT_ID, OnboardingActions.bathrooms(2))
+
+        val reply = assertNotNull(service.onText(AGENT_ID, "80"))
+
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_WATER, draft.step)
+        assertNull(draft.furnitureType)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft), reply)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC2 - water toggles edit the prompt in place, Valider moves on with the selection and typed text is refused`() {
+        toWater()
+        val initial = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_WATER, initial.step)
+        val prompt = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, initial)
+        assertEquals(
+            "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'eau\u00A0? (plusieurs choix possibles)",
+            prompt.messages.single().text,
+        )
+        assertEquals(
+            listOf("Compteur d'eau", "Compteur d'eau individuel", "Citerne", "Forage", "Passer"),
+            prompt.messages.single().buttons.map { it.label },
+        )
+
+        val saves = saveCount
+        val tapped = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_METER)))
+        assertTrue(tapped.inPlace)
+        assertNull(tapped.answerLine)
+        var draft = drafts[AGENT_ID]!!
+        assertTrue(draft.waterMeter)
+        assertEquals(OnboardingStep.AMENITIES_WATER, draft.step)
+        assertEquals(now, draft.modifiedAt)
+        assertEquals(
+            listOf("✓ Compteur d'eau", "Compteur d'eau individuel", "Citerne", "Forage", "Valider"),
+            tapped.messages.single().buttons.map { it.label },
+        )
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, draft).messages, tapped.messages)
+        assertEquals(saves + 1, saveCount)
+
+        val untapped = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_METER)))
+        assertTrue(untapped.inPlace)
+        assertNull(untapped.answerLine)
+        draft = drafts[AGENT_ID]!!
+        assertFalse(draft.waterMeter)
+        assertEquals(
+            listOf("Compteur d'eau", "Compteur d'eau individuel", "Citerne", "Forage", "Passer"),
+            untapped.messages.single().buttons.map { it.label },
+        )
+        assertEquals(saves + 2, saveCount)
+
+        val atWater = draft
+        val staleSaves = saveCount
+        for (action in listOf(
+            OnboardingActions.amenity(OnboardingAmenity.GENERATOR_SET),
+            OnboardingActions.amenity(OnboardingAmenity.ROAD_PAVED),
+            "amenity:unknown",
+            OnboardingActions.furniture(FurnitureType.FULLY_FURNISHED),
+            "unknown",
+        )) {
+            val stale = assertNotNull(service.onAction(AGENT_ID, action))
+            assertFalse(stale.inPlace)
+            assertNull(stale.answerLine)
+            assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, atWater), stale)
+        }
+        assertEquals(staleSaves + 5, saveCount)
+        assertEquals(atWater, drafts[AGENT_ID])
+
+        assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_METER)))
+        val atTyped = drafts[AGENT_ID]!!
+        assertTrue(atTyped.waterMeter)
+        val typedSaves = saveCount
+        val refused = assertNotNull(service.onText(AGENT_ID, "Compteur d'eau"))
+        assertFalse(refused.inPlace)
+        assertNull(refused.answerLine)
+        assertEquals(OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.WATER, atTyped), refused)
+        assertEquals(
+            listOf("✓ Compteur d'eau", "Compteur d'eau individuel", "Citerne", "Forage", "Valider"),
+            refused.messages.single().buttons.map { it.label },
+        )
+        assertTrue(refused.messages.single().text.endsWith("Quel accès à l'eau\u00A0? (plusieurs choix possibles)"))
+        assertEquals(typedSaves + 1, saveCount)
+        assertEquals(atTyped, drafts[AGENT_ID])
+
+        val validated = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.VALIDATE))
+        assertFalse(validated.inPlace)
+        assertEquals("Réponse : Compteur d'eau", validated.answerLine)
+        draft = drafts[AGENT_ID]!!
+        assertTrue(draft.waterMeter)
+        assertEquals(OnboardingStep.AMENITIES_ELECTRICITY, draft.step)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, draft).messages, validated.messages)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC2 - Valider answers the ticked labels in button order`() {
+        toWater()
+        service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_WELL))
+        service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_TANK))
+        service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_METER))
+
+        val validated = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.VALIDATE))
+
+        assertEquals("Réponse : Compteur d'eau, Citerne, Forage", validated.answerLine)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ELECTRICITY, draft.step)
+        assertTrue(draft.waterMeter)
+        assertTrue(draft.waterTank)
+        assertTrue(draft.waterWell)
+    }
+
+    @Test
+    fun `AC3 - electricity toggles in place and Passer with nothing ticked moves on to Acces`() {
+        toElectricity()
+        val initial = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ELECTRICITY, initial.step)
+        assertEquals(
+            listOf(
+                "Compteur électrique",
+                "Compteur électrique individuel",
+                "Groupe électrogène",
+                "Panneaux solaires",
+                "Passer",
+            ),
+            OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ELECTRICITY, initial)
+                .messages.single().buttons.map { it.label },
+        )
+
+        val ticked = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.GENERATOR_SET)))
+        assertTrue(ticked.inPlace)
+        assertNull(ticked.answerLine)
+        var draft = drafts[AGENT_ID]!!
+        assertTrue(draft.generatorSet)
+        assertEquals(
+            listOf(
+                "Compteur électrique",
+                "Compteur électrique individuel",
+                "✓ Groupe électrogène",
+                "Panneaux solaires",
+                "Valider",
+            ),
+            ticked.messages.single().buttons.map { it.label },
+        )
+
+        val unticked = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.GENERATOR_SET)))
+        assertTrue(unticked.inPlace)
+        draft = drafts[AGENT_ID]!!
+        assertFalse(draft.generatorSet)
+        assertEquals(
+            listOf(
+                "Compteur électrique",
+                "Compteur électrique individuel",
+                "Groupe électrogène",
+                "Panneaux solaires",
+                "Passer",
+            ),
+            unticked.messages.single().buttons.map { it.label },
+        )
+
+        val passed = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertFalse(passed.inPlace)
+        assertEquals("Réponse : Passer", passed.answerLine)
+        draft = drafts[AGENT_ID]!!
+        assertFalse(draft.generatorSet)
+        assertEquals(OnboardingStep.AMENITIES_ACCESS, draft.step)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft).messages, passed.messages)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC3 - Valider on electricity moves on to Acces with the selection labels in button order`() {
+        storeDraft(OnboardingStep.AMENITIES_ELECTRICITY) {
+            copy(solarPanel = true, electricityMeter = true)
+        }
+
+        val validated = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.VALIDATE))
+
+        assertEquals("Réponse : Compteur électrique, Panneaux solaires", validated.answerLine)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ACCESS, draft.step)
+        assertTrue(draft.electricityMeter)
+        assertTrue(draft.solarPanel)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, draft).messages, validated.messages)
+    }
+
+    @Test
+    fun `AC4 - Acces chooses one, clears the others and leads to the rent`() {
+        toAccess()
+        val initial = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ACCESS, initial.step)
+        val prompt = OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, initial)
+        assertEquals(
+            "Étape 4 sur 8 · Équipements (optionnel)\nComment accède-t-on au bien\u00A0?",
+            prompt.messages.single().text,
+        )
+        assertEquals(
+            listOf("Route bitumée", "Piste accessible en voiture", "Piste accessible à pied seulement", "Passer"),
+            prompt.messages.single().buttons.map { it.label },
+        )
+        assertEquals(
+            listOf("amenity:roadPaved", "amenity:trackAccessibleByCar", "amenity:trackInaccessibleByCar", "skip"),
+            prompt.messages.single().buttons.map { it.action },
+        )
+
+        val chosen = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.ROAD_PAVED)))
+        assertFalse(chosen.inPlace)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), "Route bitumée"), chosen)
+        var draft = drafts[AGENT_ID]!!
+        assertTrue(draft.roadPaved)
+        assertFalse(draft.trackAccessibleByCar)
+        assertFalse(draft.trackInaccessibleByCar)
+        assertEquals(OnboardingStep.RENT, draft.step)
+
+        storeDraft(OnboardingStep.AMENITIES_ACCESS) { copy(roadPaved = true) }
+        val switched = assertNotNull(
+            service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.TRACK_INACCESSIBLE_BY_CAR)),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), "Piste accessible à pied seulement"),
+            switched,
+        )
+        draft = drafts[AGENT_ID]!!
+        assertFalse(draft.roadPaved)
+        assertFalse(draft.trackAccessibleByCar)
+        assertTrue(draft.trackInaccessibleByCar)
+        assertEquals(OnboardingStep.RENT, draft.step)
+
+        storeDraft(OnboardingStep.AMENITIES_ACCESS) { copy(roadPaved = true, trackAccessibleByCar = true) }
+        val skipped = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), "Passer"), skipped)
+        draft = drafts[AGENT_ID]!!
+        assertFalse(draft.roadPaved)
+        assertFalse(draft.trackAccessibleByCar)
+        assertFalse(draft.trackInaccessibleByCar)
+        assertEquals(OnboardingStep.RENT, draft.step)
+        assertEquals(now, draft.modifiedAt)
+
+        val atAccess = storeDraft(OnboardingStep.AMENITIES_ACCESS) { copy(roadPaved = true) }
+        val saves = saveCount
+        val stale = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.WATER_METER)))
+        assertFalse(stale.inPlace)
+        assertNull(stale.answerLine)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, atAccess), stale)
+        val typed = assertNotNull(service.onText(AGENT_ID, "Route bitumée"))
+        assertNull(typed.answerLine)
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.ACCESS, atAccess), typed)
+        assertEquals(saves + 2, saveCount)
+        assertEquals(atAccess, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - editing key facts asks Meuble when it applies, keeps the furnishing on Passer and the recap shows it`() {
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(furnitureType = FurnitureType.UNFURNISHED)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.furniturePrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FURNITURE, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(FurnitureType.UNFURNISHED, draft.furnitureType)
+
+        val done = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals("Réponse : Passer", done.answerLine)
+        assertEquals(3, done.messages.size)
+        assertEquals(OnboardingCopy.FACTS_UPDATED, done.messages[0].text)
+        assertTrue(done.messages[1].text.contains("Meublé : Non meublé"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), done.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(FurnitureType.UNFURNISHED, draft.furnitureType)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - editing key facts replaces the furnishing when answered and ends after the area without Meuble`() {
+        fullDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        val replaced = assertNotNull(
+            service.onAction(AGENT_ID, OnboardingActions.furniture(FurnitureType.FULLY_FURNISHED)),
+        )
+        assertEquals("Réponse : Meublé", replaced.answerLine)
+        assertEquals(OnboardingCopy.FACTS_UPDATED, replaced.messages[0].text)
+        assertTrue(replaced.messages[1].text.contains("Meublé : Meublé"))
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(FurnitureType.FULLY_FURNISHED, draft.furnitureType)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            propertyCategory = PropertyCategory.COMMERCIAL,
+            propertyType = PropertyType.OFFICE,
+        )
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS))
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        val areaDone = assertNotNull(service.onText(AGENT_ID, "90"))
+        assertNull(areaDone.answerLine)
+        assertEquals(3, areaDone.messages.size)
+        assertEquals(OnboardingCopy.FACTS_UPDATED, areaDone.messages[0].text)
+        draft = drafts[AGENT_ID]!!
+        assertEquals(90, draft.area)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - Modifier offers Equipements and editing them walks Eau, Electricite and Acces back to the recap`() {
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(
+            waterMeter = true,
+            waterWell = true,
+            electricityMeter = true,
+            roadPaved = true,
+        )
+        val picker = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.MODIFY))
+        val labels = picker.messages.single().buttons.map { it.label }
+        assertEquals("Équipements", labels[labels.indexOf("Informations clés") + 1])
+        assertTrue(picker.messages.single().buttons.any { it.action == OnboardingActions.edit(OnboardingEdit.AMENITIES) })
+
+        val water = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.AMENITIES)))
+        assertEquals("Réponse : Équipements", water.answerLine)
+        var draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_WATER, draft.step)
+        assertTrue(draft.editing)
+        assertEquals(
+            listOf("✓ Compteur d'eau", "Compteur d'eau individuel", "Citerne", "✓ Forage", "Valider"),
+            water.messages.single().buttons.map { it.label },
+        )
+
+        val electricity = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.VALIDATE))
+        assertEquals("Réponse : Compteur d'eau, Forage", electricity.answerLine)
+        assertEquals(
+            listOf(
+                "✓ Compteur électrique",
+                "Compteur électrique individuel",
+                "Groupe électrogène",
+                "Panneaux solaires",
+                "Valider",
+            ),
+            electricity.messages.single().buttons.map { it.label },
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ELECTRICITY, draft.step)
+        assertTrue(draft.editing)
+        assertTrue(draft.waterMeter)
+        assertTrue(draft.waterWell)
+
+        val toggled = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.SOLAR_PANEL)))
+        assertTrue(toggled.inPlace)
+        draft = drafts[AGENT_ID]!!
+        assertTrue(draft.solarPanel)
+        assertEquals(OnboardingStep.AMENITIES_ELECTRICITY, draft.step)
+
+        val access = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.VALIDATE))
+        assertEquals("Réponse : Compteur électrique, Panneaux solaires", access.answerLine)
+        assertEquals(
+            listOf("Route bitumée", "Piste accessible en voiture", "Piste accessible à pied seulement", "Passer"),
+            access.messages.single().buttons.map { it.label },
+        )
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.AMENITIES_ACCESS, draft.step)
+        assertTrue(draft.roadPaved)
+
+        val done = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals("Réponse : Passer", done.answerLine)
+        assertEquals(3, done.messages.size)
+        assertEquals(OnboardingCopy.AMENITIES_UPDATED, done.messages[0].text)
+        assertTrue(done.messages[1].text.contains("Eau : Compteur d'eau, Forage"))
+        assertTrue(done.messages[1].text.contains("Électricité : Compteur électrique, Panneaux solaires"))
+        assertTrue(done.messages[1].text.contains("Accès : Route bitumée"))
+        assertFalse(done.messages[1].text.contains("Meublé :"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), done.messages[2])
+        draft = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        assertTrue(draft.roadPaved)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC6 - editing Equipements changes the access choice, clears the others and returns Equipements mis a jour`() {
+        fullDraft(OnboardingStep.RECAP)
+        drafts[AGENT_ID] = drafts[AGENT_ID]!!.copy(roadPaved = true)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.AMENITIES))
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+
+        val done = assertNotNull(
+            service.onAction(AGENT_ID, OnboardingActions.amenity(OnboardingAmenity.TRACK_ACCESSIBLE_BY_CAR)),
+        )
+
+        assertEquals("Réponse : Piste accessible en voiture", done.answerLine)
+        assertEquals(OnboardingCopy.AMENITIES_UPDATED, done.messages[0].text)
+        assertTrue(done.messages[1].text.contains("Accès : Piste accessible en voiture"))
+        assertFalse(done.messages[1].text.contains("Route bitumée"))
+        val draft = drafts[AGENT_ID]!!
+        assertFalse(draft.roadPaved)
+        assertTrue(draft.trackAccessibleByCar)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.editing)
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC7 - Confirmer at the furnishing or amenity questions re-sends the prompt and creates nothing`() {
+        toFurniture()
+        val atFurniture = drafts[AGENT_ID]!!
+        val saves = saveCount
+        val confirm = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+        assertEquals(OnboardingCopy.furniturePrompt(), confirm)
+        assertNull(confirm.answerLine)
+        assertEquals(saves + 1, saveCount)
+        assertEquals(atFurniture, drafts[AGENT_ID])
+
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+        val atWater = drafts[AGENT_ID]!!
+        val waterSaves = saveCount
+        val waterConfirm = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.CONFIRM))
+        assertEquals(OnboardingCopy.amenitiesPrompt(OnboardingAmenity.Group.WATER, atWater), waterConfirm)
+        assertEquals(waterSaves + 1, saveCount)
+        assertEquals(atWater, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC8 - resume and RETRY render the stored ticks, typed text is refused without saving and legacy drafts still finish`() {
+        storeDraft(OnboardingStep.AMENITIES_WATER) { copy(waterMeter = true, waterWell = true) }
+        val resumed = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.RESUME))
+        assertEquals("Réponse : Reprendre", resumed.answerLine)
+        val message = resumed.messages.single()
+        assertTrue(message.text.contains("Reprenons : Location · Appartement · Yaoundé — Bastos."))
+        assertEquals(
+            listOf("✓ Compteur d'eau", "Compteur d'eau individuel", "Citerne", "✓ Forage", "Valider"),
+            message.buttons.map { it.label },
+        )
+        val asking = "Quel accès à l'eau\u00A0? (plusieurs choix possibles)"
+        assertEquals(
+            listOf(ChatSpan(message.text.length - asking.length, message.text.length)),
+            message.emphasis,
+        )
+
+        storeDraft(OnboardingStep.AMENITIES_ELECTRICITY) { copy(solarPanel = true) }
+        val retried = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.RETRY))
+        assertEquals(
+            listOf(
+                "Compteur électrique",
+                "Compteur électrique individuel",
+                "Groupe électrogène",
+                "✓ Panneaux solaires",
+                "Valider",
+            ),
+            retried.messages.single().buttons.map { it.label },
+        )
+
+        val atElectricity = drafts[AGENT_ID]!!
+        val saves = saveCount
+        val refused = assertNotNull(service.onText(AGENT_ID, "Panneaux solaires"))
+        assertFalse(refused.inPlace)
+        assertNull(refused.answerLine)
+        assertEquals(OnboardingCopy.amenitiesInvalidPrompt(OnboardingAmenity.Group.ELECTRICITY, atElectricity), refused)
+        assertEquals(saves + 1, saveCount)
+        assertEquals(atElectricity, drafts[AGENT_ID])
+        assertTrue(drafts[AGENT_ID]!!.solarPanel)
+
+        storeDraft(OnboardingStep.RENT) { copy(price = null) }
+        service.onText(AGENT_ID, "150K FCFA")
+        service.onText(AGENT_ID, "2")
+        service.onText(AGENT_ID, "1")
+        service.onText(AGENT_ID, "12 mois")
+        service.onAction(AGENT_ID, OnboardingActions.availability(AvailabilityChoice.NOW))
+        service.onText(AGENT_ID, "Étienne")
+        service.onText(AGENT_ID, "Nkoulou")
+        service.onText(AGENT_ID, "etienne.nkoulou@exemple.test")
+        service.onText(AGENT_ID, "+237 6 90 00 00 42")
+        val recap = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertTrue(recap.messages[1].text.contains("Équipements : Non renseignés"))
+        assertFalse(recap.messages[1].text.contains("Meublé :"))
+        assertEquals(OnboardingStep.RECAP, drafts[AGENT_ID]!!.step)
+        verifyNoInteractions(creationService)
     }
 
     private fun restart() {
@@ -2530,9 +3158,29 @@ class OnboardingConversationServiceTest {
         service.onAction(AGENT_ID, OnboardingActions.bathrooms(2))
     }
 
+    private fun toFurniture() {
+        toArea()
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+    }
+
+    private fun toWater() {
+        toFurniture()
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+    }
+
+    private fun toElectricity() {
+        toWater()
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+    }
+
+    private fun toAccess() {
+        toElectricity()
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
+    }
+
     private fun toRent() {
-        toFacts()
-        repeat(3) { service.onAction(AGENT_ID, OnboardingActions.SKIP) }
+        toAccess()
+        service.onAction(AGENT_ID, OnboardingActions.SKIP)
     }
 
     private fun storeDraft(

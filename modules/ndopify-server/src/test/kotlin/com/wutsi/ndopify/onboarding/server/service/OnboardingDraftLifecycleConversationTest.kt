@@ -220,17 +220,28 @@ class OnboardingDraftLifecycleConversationTest {
             OnboardingCopy.answering(OnboardingCopy.areaPrompt(), "2"),
             service.onAction(AGENT_ID, OnboardingActions.bathrooms(2)),
         )
-        val rentPrompt = service.onText(AGENT_ID, "120")!!
-
-        assertEquals(OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)), rentPrompt)
-        val saved = drafts[AGENT_ID]!!
-        assertEquals(OnboardingStep.RENT, saved.step)
+        assertEquals(OnboardingCopy.furniturePrompt(), service.onText(AGENT_ID, "120"))
+        var saved = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.FURNITURE, saved.step)
         assertEquals("3", saved.rooms)
         assertEquals(2, saved.bathrooms)
         assertEquals(120, saved.area)
         assertEquals(PropertyType.APARTMENT, saved.propertyType)
         assertEquals(YAOUNDE_ID, saved.cityId)
         assertEquals(BASTOS_ID, saved.neighborhoodId)
+        assertEquals(now, saved.modifiedAt)
+
+        repeat(3) { service.onAction(AGENT_ID, OnboardingActions.SKIP) }
+        val rentPrompt = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertEquals(
+            OnboardingCopy.answering(
+                OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)),
+                OnboardingCopy.SKIP_LABEL,
+            ),
+            rentPrompt,
+        )
+        saved = drafts[AGENT_ID]!!
+        assertEquals(OnboardingStep.RENT, saved.step)
         assertEquals(now, saved.modifiedAt)
         verifyNoInteractions(creationService)
 
@@ -605,9 +616,19 @@ class OnboardingDraftLifecycleConversationTest {
 
         service.onAction(AGENT_ID, OnboardingActions.rooms("3"))
         service.onAction(AGENT_ID, OnboardingActions.bathrooms(2))
-        val reply = service.onText(AGENT_ID, "120")!!
+        assertEquals(OnboardingCopy.furniturePrompt(), service.onText(AGENT_ID, "120"))
+        assertEquals(OnboardingStep.FURNITURE, drafts[AGENT_ID]!!.step)
+        assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
 
-        assertEquals(OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)), reply)
+        repeat(3) { service.onAction(AGENT_ID, OnboardingActions.SKIP) }
+        val reply = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
+        assertEquals(
+            OnboardingCopy.answering(
+                OnboardingCopy.rentPrompt(com.wutsi.ndopify.refdata.server.service.TenantFormatter(tenant)),
+                OnboardingCopy.SKIP_LABEL,
+            ),
+            reply,
+        )
         assertEquals(OnboardingStep.RENT, drafts[AGENT_ID]!!.step)
         assertEquals(now, drafts[AGENT_ID]!!.modifiedAt)
     }

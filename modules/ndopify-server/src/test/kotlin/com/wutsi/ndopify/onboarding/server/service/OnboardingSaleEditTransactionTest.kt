@@ -174,6 +174,7 @@ class OnboardingSaleEditTransactionTest {
                 "Ville",
                 "Quartier",
                 "Informations clés",
+                "Équipements",
                 "Prix de vente",
                 "Propriétaire",
                 "Photos",
@@ -188,6 +189,7 @@ class OnboardingSaleEditTransactionTest {
                 OnboardingActions.edit(OnboardingEdit.CITY),
                 OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD),
                 OnboardingActions.edit(OnboardingEdit.FACTS),
+                OnboardingActions.edit(OnboardingEdit.AMENITIES),
                 OnboardingActions.edit(OnboardingEdit.SALE_PRICE),
                 OnboardingActions.edit(OnboardingEdit.OWNER),
                 OnboardingActions.edit(OnboardingEdit.PHOTOS),
@@ -369,6 +371,10 @@ class OnboardingSaleEditTransactionTest {
         )
         assertEquals(
             OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.furniturePrompt(), OnboardingCopy.SKIP_LABEL),
             service.onAction(AGENT_ID, OnboardingActions.SKIP),
         )
         val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
