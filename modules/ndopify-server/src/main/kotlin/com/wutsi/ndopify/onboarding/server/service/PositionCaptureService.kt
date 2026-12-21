@@ -2,7 +2,6 @@ package com.wutsi.ndopify.onboarding.server.service
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
-import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
@@ -14,17 +13,13 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
-import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.conversation.PositionListingLabel
 import com.wutsi.ndopify.onboarding.server.dao.PositionSelectionRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.onboarding.server.domain.PositionSelectionEntity
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
-import com.wutsi.ndopify.refdata.server.service.LocationService
-import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -35,7 +30,8 @@ import java.util.Date
  * The channel-neutral later position-capture flow of one linked agent: `/position` (or the bot-menu action) lists the
  * agent's DRAFT listings in ascending id order, labelled with type, neighbourhood, mandate number, owner, compact price
  * and written position status; choosing one binds the agent's single pending selection and asks for a location pin
- * (or warns it replaces the recorded position); a pin saves or replaces that draft listing's GPS coordinates through
+ * (or warns it replaces the recorded position); the chooser and pin request use the shared [DraftListingIdentity];
+ * a pin saves or replaces that draft listing's GPS coordinates through
  * [ListingService.updatePositionForAgent], clears the selection and confirms, adding the outside-neighbourhood notice
  * from [ListingVerifierGeoLocalization.isOutsideNeighborhood]. An unsolicited pin attaches to nothing; a save failure
  * keeps the selection retryable; a selection that expired under the shared [OnboardingDraftPolicy] system-wide window
@@ -54,8 +50,7 @@ class PositionCaptureService(
     private val listingService: ListingService,
     private val agentService: AgentService,
     private val tenantService: TenantService,
-    private val locationService: LocationService,
-    private val customerService: CustomerService,
+    private val identity: DraftListingIdentity,
     private val geoLocalization: ListingVerifierGeoLocalization,
     private val policy: OnboardingDraftPolicy,
     private val clock: Clock,
@@ -91,7 +86,7 @@ class PositionCaptureService(
         }
         if (listings.size == 1) {
             val listing = listings.single()
-            val identity = identity(listing, tenant)
+            val identity = identity.of(listing, tenant)
             val hasPosition = hasPosition(listing)
             return ChatReply.one(
                 ChatMessage(
@@ -107,7 +102,7 @@ class PositionCaptureService(
             )
         }
         val choices = listings.map { listing ->
-            val identity = identity(listing, tenant)
+            val identity = identity.of(listing, tenant)
             ChatButton(
                 PositionListingLabel.choiceLabel(identity, hasPosition(listing)),
                 action = OnboardingActions.positionListing(listing.id!!),
@@ -161,7 +156,7 @@ class PositionCaptureService(
                 } else {
                     selectionDao.save(selection.copy(listingId = listingId, modifiedAt = timestamp))
                 }
-                val identity = identity(listing, tenant)
+                val identity = identity.of(listing, tenant)
                 val hasPosition = hasPosition(listing)
                 ChatReply.one(
                     ChatMessage(
@@ -198,7 +193,7 @@ class PositionCaptureService(
             selectionDao.delete(selection)
             return expiredReply()
         }
-        val identity = identity(listing, tenant)
+        val identity = identity.of(listing, tenant)
         val replaced = hasPosition(listing)
         val outside = geoLocalization.isOutsideNeighborhood(
             listing.cityId,
@@ -255,22 +250,6 @@ class PositionCaptureService(
         val agent = agentService.findWithNeighborhoodsById(agentId)
         val tenant = tenantService.findById(tenantId)
         return agent to tenant
-    }
-
-    private fun identity(listing: ListingEntity, tenant: TenantEntity): String {
-        val formatter = TenantFormatter(tenant)
-        val typeLabel = listing.propertyType?.let { OnboardingRules.typeLabel(it) }
-        val neighbourhood = listing.neighborhoodId?.let { locationService.findByIdOrNull(it)?.name }
-        val ownerName = customerService.findByIdOrNull(listing.mandate.customerId)?.party?.fullName()
-        val price = formatter.compactMoney(listing.price, listing.currencyCode) +
-            if (listing.pricePeriodicityType == PeriodicityType.MONTHLY) " / mois" else ""
-        return PositionListingLabel.identity(
-            typeLabel,
-            neighbourhood,
-            listing.mandate.id!!,
-            ownerName,
-            price,
-        )
     }
 
     private fun hasPosition(listing: ListingEntity): Boolean =
