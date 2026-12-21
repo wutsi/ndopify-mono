@@ -105,7 +105,7 @@ class VisitReminderBotletTest {
     fun `AC1 - the visit reminder is sent as a plain text message, never a photo`() {
         botlet.send(visit, customer, agent, listing, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -115,7 +115,7 @@ class VisitReminderBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:00
@@ -137,7 +137,7 @@ class VisitReminderBotletTest {
         botlet.send(visit.copy(type = VisitType.VIDEO), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:00
@@ -156,7 +156,7 @@ class VisitReminderBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:00
@@ -179,7 +179,7 @@ class VisitReminderBotletTest {
         botlet.send(visit.copy(scheduledAt = date(2026, 12, 1, 20, 0)), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertTrue(text.firstValue.startsWith("⏰ Rappel de visite : aujourd'hui à 20:00"))
     }
 
@@ -196,7 +196,7 @@ class VisitReminderBotletTest {
         midnight.send(visit.copy(scheduledAt = date(2026, 12, 2, 8, 0)), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertTrue(text.firstValue.startsWith("⏰ Rappel de visite : aujourd'hui à 08:00"))
     }
 
@@ -205,7 +205,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer.copy(whatsappNumber = null), agent, listing, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Voir la visite", url = "https://partner.ndopify.com/visits/1")),
             buttons.firstValue,
@@ -217,7 +217,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer, agent, listing.copy(title = " "), 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals("Bien à louer, Yaounde (Bastos) - 150K/mois - Sur place", text.firstValue.lines()[1])
     }
 
@@ -228,7 +228,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer, agent, listing, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001")),
             buttons.firstValue,
@@ -242,7 +242,7 @@ class VisitReminderBotletTest {
         botlet.send(visit, customer, agent, withAddress, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertFalse(text.firstValue.contains("1234"))
         assertFalse(text.firstValue.contains("Rue 1.234"))
         assertFalse(text.firstValue.contains("Derrière la pharmacie"))

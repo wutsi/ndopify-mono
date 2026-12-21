@@ -37,6 +37,13 @@ data class TelegramButton(
     @get:JsonProperty("url") val url: String? = null,
 )
 
+/** One Telegram message entity: a formatting range on [TelegramMessage.text] (offsets in UTF-16 code units). */
+data class TelegramMessageEntity(
+    @get:JsonProperty("type") val type: String = "",
+    @get:JsonProperty("offset") val offset: Int = 0,
+    @get:JsonProperty("length") val length: Int = 0,
+)
+
 data class TelegramMessage(
     @get:JsonProperty("message_id") val messageId: Long = 0,
     @get:JsonProperty("chat") val chat: TelegramChat = TelegramChat(),
@@ -45,6 +52,7 @@ data class TelegramMessage(
     @get:JsonProperty("document") val document: TelegramDocument? = null,
     @get:JsonProperty("caption") val caption: String? = null,
     @get:JsonProperty("location") val location: TelegramLocation? = null,
+    @get:JsonProperty("entities") val entities: List<TelegramMessageEntity>? = null,
 )
 
 /** A Telegram location pin: the coordinates the Bot API sends in `message.location`. */

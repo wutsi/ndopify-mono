@@ -1,13 +1,20 @@
 package com.wutsi.ndopify.onboarding.server.endpoint
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.onboarding.server.telegram.TelegramOnboardingMapping
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDate
 import kotlin.test.Test
@@ -1137,8 +1144,9 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val before = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.DEPOSIT, before.step)
 
+        val advanceEntities = TelegramOnboardingMapping.toReply(OnboardingCopy.advancePrompt()).messages.single().entities
         doThrow(IllegalStateException("Telegram down"))
-            .whenever(client).sendMessage(CHAT_ID, advancePromptText, emptyList())
+            .whenever(client).sendMessage(CHAT_ID, advancePromptText, emptyList(), advanceEntities)
 
         val sent = sendText(CHAT_ID, "2 mois")
 
@@ -1150,6 +1158,105 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         assertNull(after.advanceRent)
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC4 - Modifier then Transaction keeps the earlier answer line and records the new one`() {
+        val transactionText = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val transactionEntities = listOf(
+            TelegramMessageEntity("bold", transactionText.length - "Location ou vente ?".length, "Location ou vente ?".length),
+        )
+        sendText(CHAT_ID, "/ajouter")
+        tap(CHAT_ID, "onb:transaction:RENTAL", messageId = 50L, text = transactionText, entities = transactionEntities)
+        verify(client).editMessageText(
+            CHAT_ID,
+            50L,
+            "$transactionText\nRéponse : Location",
+            emptyList(),
+            transactionEntities,
+        )
+
+        tap(CHAT_ID, "onb:category:RESIDENTIAL")
+        tap(CHAT_ID, "onb:type:APARTMENT")
+        tap(CHAT_ID, "onb:city:2370101")
+        tap(CHAT_ID, "onb:neighbourhood:237010101")
+        tap(CHAT_ID, "onb:rooms:3")
+        tap(CHAT_ID, "onb:bathrooms:2")
+        tap(CHAT_ID, "onb:skip")
+        sendText(CHAT_ID, "150K FCFA")
+        sendText(CHAT_ID, "2")
+        sendText(CHAT_ID, "1")
+        sendText(CHAT_ID, "12 mois")
+        tap(CHAT_ID, "onb:availability:other")
+        sendText(CHAT_ID, "15/01/2027")
+        sendText(CHAT_ID, OWNER_FIRST_NAME)
+        sendText(CHAT_ID, OWNER_LAST_NAME)
+        sendText(CHAT_ID, OWNER_EMAIL)
+        sendText(CHAT_ID, OWNER_WHATSAPP)
+        val recap = tap(CHAT_ID, "onb:skip")
+        assertTrue(recap[1].text.contains("Transaction : Location"))
+        assertNoConversationCreation()
+
+        tap(CHAT_ID, "onb:modify", messageId = 51L, text = confirmationText)
+        val pickerText = "Récapitulatif\nQue voulez-vous modifier ?"
+        val pickerEntities = listOf(
+            TelegramMessageEntity(
+                "bold",
+                pickerText.length - "Que voulez-vous modifier ?".length,
+                "Que voulez-vous modifier ?".length,
+            ),
+        )
+        val transaction = tap(CHAT_ID, "onb:edit:transaction", messageId = 52L, text = pickerText, entities = pickerEntities)
+        verify(client).editMessageText(
+            CHAT_ID,
+            52L,
+            "$pickerText\nRéponse : Transaction",
+            emptyList(),
+            pickerEntities,
+        )
+        assertEquals(transactionText, transaction.single().text)
+        assertEquals(transactionEntities, transaction.single().entities)
+
+        val salePrice = tap(CHAT_ID, "onb:transaction:SALE", messageId = 53L, text = transactionText, entities = transactionEntities)
+        verify(client).editMessageText(
+            CHAT_ID,
+            53L,
+            "$transactionText\nRéponse : Vente",
+            emptyList(),
+            transactionEntities,
+        )
+        verify(client, never()).editMessageText(eq(CHAT_ID), eq(50L), any(), any(), any())
+        val salePriceText = "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA"
+        assertEquals(salePriceText, salePrice.single().text)
+        assertEquals(
+            listOf(
+                TelegramMessageEntity(
+                    "bold",
+                    salePriceText.length - "Quel est le prix de vente ? Ex. : 45M FCFA".length,
+                    "Quel est le prix de vente ? Ex. : 45M FCFA".length,
+                ),
+            ),
+            salePrice.single().entities,
+        )
+        assertNoConversationCreation()
+
+        val updated = sendText(CHAT_ID, "45M FCFA")
+        assertEquals(2, updated.size)
+        assertTrue(updated[0].text.startsWith("Récapitulatif\n"))
+        assertTrue(updated[0].text.contains("Transaction : Vente"))
+        assertTrue(updated[0].text.contains("Prix de vente : 45M FCFA"))
+        assertFalse(updated[0].text.contains("Loyer"))
+        assertFalse(updated[0].text.contains("Location"))
+        assertFalse(updated[0].text.contains("Disponible à partir du"))
+        assertEquals(confirmationText, updated[1].text)
+        assertEquals(confirmationButtons, updated[1].buttons)
+        assertTrue(updated.none { it.text == "Mandat créé." })
+        assertNoConversationCreation()
+        val stored = assertNotNull(draft(20L))
+        assertEquals(ListingType.SALE, stored.listingType)
+        assertEquals(OnboardingStep.RECAP, stored.step)
+        assertFalse(stored.editing)
+        assertFalse(stored.changingTransaction)
     }
 
     private fun toCity() {

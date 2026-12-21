@@ -20,21 +20,25 @@ import org.springframework.stereotype.Service
  * runs a position action (`position`, `position-cancel`, `position-listing:<id>`) through
  * [PositionCaptureService.onAction] with [TELEGRAM_CAPABILITIES], and any other action through
  * [OnboardingConversationService.onAction], in the chat link's tenant (set in [TenantContext], session reopened);
- * answers the callback with an empty toast, removes the tapped message's keyboard, then sends each mapped reply
- * message with its buttons.
+ * answers the callback with an empty toast, edits the tapped message with [TelegramOnboardingMapping.editedMessage]
+ * to append the `Réponse : <label>` line when the action answered a question and to remove its keyboard, keeping the
+ * bold entities on the question, then sends each mapped reply message with its buttons and bold entities.
  *
  * A forged, unparseable, chatless, non-private or unlinked callback changes nothing and sends nothing: it is answered
  * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft or selection
  * (null reply), including a forged or foreign listing choice, `resume`, `restart` or `cancel` from another chat or
  * with no draft, is ignored the same way. An expired draft or selection answers with the expired reply on the normal
  * send path. A failing confirmation replies with [OnboardingConversationService.confirmFailed]; any other failure
- * replies with [OnboardingConversationService.unavailable] on the same edit/answer/send path. A failing keyboard edit
- * is only logged and never undoes the state or blocks sending. No exception escapes [handle], the callback is answered
- * once, and [TenantContext] is always removed.
+ * replies with [OnboardingConversationService.unavailable] on the same edit/answer/send path. A utility or invalid tap
+ * carries no answer line and only removes the keyboard; position actions ([PositionCaptureService.onAction]) carry no
+ * answer line either, so they only remove the keyboard. A failing edit is only logged and never undoes the state or
+ * blocks sending the reply. The message text and answer line are never logged. No exception escapes [handle], the
+ * callback is answered once, and [TenantContext] is always removed.
  *
  * Every tap logs one line, `>>> Onboarding TELEGRAM_CALLBACK action=… agent_id=… outcome=…`, and adds only
  * `telegram_action` / `telegram_outcome` to the request's [KVLogger] (`OK`, `CONFIRM_FAILED`, `UNAVAILABLE`,
- * `IGNORED:<reason>` or `FAILED`); the chat id, message text, coordinates, owner data and token are never logged.
+ * `IGNORED:<reason>` or `FAILED`); the chat id, message text, answer line, coordinates, owner data and token are
+ * never logged.
  */
 @Service
 class OnboardingTelegramCallbackHandler(
@@ -110,8 +114,10 @@ class OnboardingTelegramCallbackHandler(
             val mapped = TelegramOnboardingMapping.toReply(reply)
             answered = true
             answer(callback, "")
-            removeKeyboard(message)
-            mapped.messages.forEach { outgoing -> client.sendMessage(chat.id, outgoing.text, outgoing.buttons) }
+            editTappedMessage(message, reply.answerLine)
+            mapped.messages.forEach { outgoing ->
+                client.sendMessage(chat.id, outgoing.text, outgoing.buttons, outgoing.entities)
+            }
         } catch (ex: Exception) {
             // The link lookup, the session, the transition, the sends: logged and contained so the webhook answers 200
             outcome = "FAILED"
@@ -153,11 +159,12 @@ class OnboardingTelegramCallbackHandler(
     }
 
     // A deleted message or a failing edit must not undo the state nor block sending the reply
-    private fun removeKeyboard(message: TelegramMessage) {
+    private fun editTappedMessage(message: TelegramMessage, answerLine: String?) {
         try {
-            client.editMessageText(message.chat.id, message.messageId, message.text ?: "", emptyList())
+            val edited = TelegramOnboardingMapping.editedMessage(message, answerLine)
+            client.editMessageText(message.chat.id, message.messageId, edited.text, emptyList(), edited.entities)
         } catch (ex: Exception) {
-            LOGGER.warn("Unable to remove Telegram keyboard from message {}", message.messageId)
+            LOGGER.warn("Unable to edit Telegram message {}", message.messageId)
         }
     }
 }

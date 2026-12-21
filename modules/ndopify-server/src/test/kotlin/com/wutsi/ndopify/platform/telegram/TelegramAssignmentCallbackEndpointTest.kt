@@ -99,6 +99,6 @@ class TelegramAssignmentCallbackEndpointTest : TenantAwareEndpointIntegrationTes
 
         assertEquals(AssignmentStatus.PENDING, assignmentDao.findById(1L).get().status)
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
     }
 }

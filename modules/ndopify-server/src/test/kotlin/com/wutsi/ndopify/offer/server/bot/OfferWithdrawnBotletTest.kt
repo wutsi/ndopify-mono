@@ -56,7 +56,7 @@ class OfferWithdrawnBotletTest {
     fun `AC1 - the withdrawn offer is sent as a plain text message, never a photo`() {
         botlet.send(offer, agent, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -83,13 +83,13 @@ class OfferWithdrawnBotletTest {
 
     private fun text(): String {
         val captor = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), captor.capture(), any())
+        verify(client).sendMessage(eq(1000L), captor.capture(), any(), any())
         return captor.firstValue
     }
 
     private fun buttons(): List<TelegramButton> {
         val captor = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), captor.capture())
+        verify(client).sendMessage(eq(1000L), any(), captor.capture(), any())
         return captor.firstValue
     }
 }

@@ -15,6 +15,7 @@ import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramFile
 import com.wutsi.ndopify.platform.telegram.model.TelegramFileResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdatesResponse
@@ -213,6 +214,40 @@ class TelegramClientTest {
             eq("$base/answerCallbackQuery"),
             eq(mapOf("callback_query_id" to "cb-1", "text" to "Mandat accepté.")),
             eq(TelegramBooleanResponse::class.java),
+            eq(emptyMap()),
+        )
+    }
+
+    @Test
+    fun `AC1 - sendMessage posts the bold entities when present and omits the key when they are empty`() {
+        doReturn(TelegramMessageResponse(ok = true, result = TelegramMessage(messageId = 77L)))
+            .whenever(http).post(eq("$base/sendMessage"), any(), eq(TelegramMessageResponse::class.java), eq(emptyMap()))
+
+        assertEquals(77L, client.sendMessage(123L, "Question", entities = listOf(TelegramMessageEntity("bold", 0, 8))))
+
+        verify(http).post(
+            eq("$base/sendMessage"),
+            eq(mapOf("chat_id" to 123L, "text" to "Question", "entities" to listOf(mapOf("type" to "bold", "offset" to 0, "length" to 8)))),
+            eq(TelegramMessageResponse::class.java),
+            eq(emptyMap()),
+        )
+        // the existing `sendMessage` test still expects the payload without `entities`
+    }
+
+    @Test
+    fun `AC1 - editMessageText posts the bold entities when present`() {
+        doReturn(TelegramMessageResponse(ok = true))
+            .whenever(http).post(eq("$base/editMessageText"), any(), eq(TelegramMessageResponse::class.java), eq(emptyMap()))
+
+        client.editMessageText(123L, 50L, "Étape 1 sur 8 · Transaction\nLocation ou vente ?\nRéponse : Location", entities = listOf(TelegramMessageEntity("bold", 22, 16)))
+
+        verify(http).post(
+            eq("$base/editMessageText"),
+            argThat<Map<String, Any>> { payload ->
+                payload["entities"] == listOf(mapOf("type" to "bold", "offset" to 22, "length" to 16)) &&
+                    payload["reply_markup"] == mapOf("inline_keyboard" to emptyList<Any>())
+            },
+            eq(TelegramMessageResponse::class.java),
             eq(emptyMap()),
         )
     }

@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.platform.telegram
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.verify
@@ -42,7 +43,7 @@ class TelegramVisitFeedbackEndpointTest : AuthorizationAwareEndpointIntegrationT
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertTrue(text.firstValue.startsWith("⭐ Avis de visite : "), text.firstValue)
         assertTrue(text.firstValue.lines()[1] == "Nice apartment - 150K/mois - Sur place", text.firstValue)
         assertTrue(text.firstValue.contains("Pas intéressé · Raison : Autre raison"), text.firstValue)

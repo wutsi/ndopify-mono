@@ -49,7 +49,7 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
         val attestationMessage = "En appuyant sur Confirmer, vous attestez :\n$ATTESTATION"
         val handoff = tap(CHAT_ID, "onb:confirm", messageId = 51L, text = attestationMessage)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList())
+        verify(client).editMessageText(CHAT_ID, 51L, attestationMessage, emptyList(), emptyList())
 
         assertEquals(1, handoff.size)
         assertEquals(CHAT_ID, handoff.single().chatId)
@@ -151,7 +151,7 @@ class TelegramOnboardingSaleConfirmEndpointTest : AbstractTelegramOnboardingEndp
 
         val restarted = tap(CHAT_ID, "onb:start", messageId = 52L, text = handoff.single().text)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, 52L, handoff.single().text, emptyList())
+        verify(client).editMessageText(CHAT_ID, 52L, handoff.single().text, emptyList(), emptyList())
         assertEquals(2, restarted.size)
         assertEquals(
             "Ajouter un bien\n" +

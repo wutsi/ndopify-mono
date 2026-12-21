@@ -81,7 +81,7 @@ class MandateApprovedBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ✅ Le client a signé le mandat.
@@ -124,7 +124,7 @@ class MandateApprovedBotletTest {
         botlet.send(mandate, customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             """
             ✅ Le client a signé le mandat.
@@ -153,7 +153,7 @@ class MandateApprovedBotletTest {
         botlet.send(mandate, customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             """
             ✅ Le client a signé le mandat.
@@ -177,7 +177,7 @@ class MandateApprovedBotletTest {
         botlet.send(mandate, customer.copy(whatsappNumber = null), agent, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/1")),
             buttons.firstValue,
@@ -196,7 +196,7 @@ class MandateApprovedBotletTest {
         botlet.send(mandate, customer, agent, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001")),
             buttons.firstValue,
@@ -221,7 +221,7 @@ class MandateApprovedBotletTest {
         botlet.send(mandate, customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             """
             ✅ Le client a signé le mandat.

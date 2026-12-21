@@ -106,7 +106,7 @@ class CoBrokerageVisitBotletTest {
     fun `AC1 - the co-brokerage visit confirmation is sent as a plain text message, never a photo`() {
         botlet.sendConfirmed(visit, listing, searchAgent, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -116,7 +116,7 @@ class CoBrokerageVisitBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ✅ Visite confirmée : 26/11/2026 à 10:30
@@ -139,7 +139,7 @@ class CoBrokerageVisitBotletTest {
         botlet.sendConfirmed(visit.copy(type = VisitType.VIDEO), listing, searchAgent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "Nice apartment - 150K/mois - Vidéo",
             text.firstValue.lines()[1],
@@ -153,7 +153,7 @@ class CoBrokerageVisitBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ⏰ Rappel de visite : demain à 10:30
@@ -182,7 +182,7 @@ class CoBrokerageVisitBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ❌ Visite annulée : 26/11/2026 à 10:30
@@ -203,7 +203,7 @@ class CoBrokerageVisitBotletTest {
     fun `cancelled - an organizer without a number has no button`() {
         botlet.sendCancelled(visit, listing, searchAgent.copy(whatsappNumber = null), 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), eq(emptyList<TelegramButton>()))
+        verify(client).sendMessage(eq(1000L), any(), eq(emptyList<TelegramButton>()), any())
     }
 
     @Test
@@ -212,7 +212,7 @@ class CoBrokerageVisitBotletTest {
         botlet.sendCancelled(visit.copy(cancelledBy = VisitParty.CUSTOMER), listing, searchAgent, 1000L)
         botlet.sendCancelled(visit.copy(cancelledBy = VisitParty.SYSTEM), listing, searchAgent, 1000L)
 
-        verify(client, times(2)).sendMessage(eq(1000L), text.capture(), any())
+        verify(client, times(2)).sendMessage(eq(1000L), text.capture(), any(), any())
         assertTrue(text.allValues[0].endsWith("Annulée par le client"))
         assertTrue(text.allValues[1].endsWith("Annulée"))
     }
@@ -224,7 +224,7 @@ class CoBrokerageVisitBotletTest {
         botlet.sendNoShow(visit.copy(noShowReason = VisitNoShowReason.CUSTOMER_ABSENT), listing, searchAgent, 1000L)
         botlet.sendNoShow(visit.copy(noShowReason = VisitNoShowReason.CODE_REFUSED), listing, searchAgent, 1000L)
 
-        verify(client, times(2)).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client, times(2)).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertTrue(text.allValues[0].startsWith("⚠️ Visite non honorée : 26/11/2026 à 10:30"))
         assertTrue(text.allValues[0].endsWith("Le client ne s'est pas présenté"))
         assertTrue(text.allValues[1].endsWith("Le client ne s'est pas présenté"))
@@ -245,7 +245,7 @@ class CoBrokerageVisitBotletTest {
         botlet.sendConfirmed(visit, withoutTitle, searchAgent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "Bien à louer, Yaounde (Bastos) - 150K/mois - Sur place",
             text.firstValue.lines()[1],
@@ -262,6 +262,7 @@ class CoBrokerageVisitBotletTest {
             eq(1000L),
             any(),
             eq(listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237699000001"))),
+            any(),
         )
     }
 
@@ -273,6 +274,7 @@ class CoBrokerageVisitBotletTest {
             eq(1000L),
             any(),
             eq(listOf(TelegramButton("Voir la visite", url = "https://partner.ndopify.com/#co-visit-1"))),
+            any(),
         )
     }
 
@@ -282,7 +284,7 @@ class CoBrokerageVisitBotletTest {
 
         botlet.sendConfirmed(visit, listing, searchAgent.copy(whatsappNumber = " "), 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), eq(emptyList<TelegramButton>()))
+        verify(client).sendMessage(eq(1000L), any(), eq(emptyList<TelegramButton>()), any())
     }
 
     @Test
@@ -292,7 +294,7 @@ class CoBrokerageVisitBotletTest {
         botlet.sendConfirmed(visit.copy(feedbackComment = "Trop bruyant"), withAddress, searchAgent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertFalse(text.firstValue.contains("Secret Client"))
         assertFalse(text.firstValue.contains("secret@example.com"))
         assertFalse(text.firstValue.contains("1234"))

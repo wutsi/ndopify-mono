@@ -224,7 +224,7 @@ class OnboardingSaleEditTransactionTest {
         val saves = saveCount
 
         val question = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.SALE_PRICE))!!
-        assertEquals(OnboardingCopy.salePricePrompt(formatter, 45_000_000L), question)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.salePricePrompt(formatter, 45_000_000L), "Prix de vente"), question)
         assertEquals(
             "Étape 5 sur 8 · Prix de vente\nNouveau prix de vente ? Actuel : 45M FCFA",
             question.messages.single().text,
@@ -237,7 +237,7 @@ class OnboardingSaleEditTransactionTest {
         assertEquals(now, draft.modifiedAt)
         assertEquals(saves + 1, saveCount)
 
-        assertEquals(question, service.onAction(AGENT_ID, OnboardingActions.RETRY))
+        assertEquals(OnboardingCopy.salePricePrompt(formatter, 45_000_000L), service.onAction(AGENT_ID, OnboardingActions.RETRY))
         assertEquals(saves + 2, saveCount)
         assertEquals(draft, drafts[AGENT_ID])
 
@@ -276,7 +276,7 @@ class OnboardingSaleEditTransactionTest {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.categoryPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Type de bien"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TYPE)),
         )
         var draft = drafts[AGENT_ID]!!
@@ -285,7 +285,10 @@ class OnboardingSaleEditTransactionTest {
         assertNull(draft.propertyCategory)
         assertNull(draft.propertyType)
         assertEquals(
-            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+            OnboardingCopy.answering(
+                OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.SALE),
+                "Résidentiel",
+            ),
             service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
         )
         val typeDone = service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT))!!
@@ -305,9 +308,9 @@ class OnboardingSaleEditTransactionTest {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         val cityQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.CITY))!!
-        assertEquals(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), cityQuestion)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.cityPrompt(YAOUNDE_ID, "Yaoundé"), "Ville"), cityQuestion)
         assertEquals(
-            OnboardingCopy.cityListPrompt(cityList),
+            OnboardingCopy.answering(OnboardingCopy.cityListPrompt(cityList), "Autre ville"),
             service.onAction(AGENT_ID, OnboardingActions.CITY_OTHER),
         )
         assertEquals(
@@ -335,7 +338,10 @@ class OnboardingSaleEditTransactionTest {
         val neighbourhoodQuestion =
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.NEIGHBOURHOOD))!!
         assertEquals(
-            OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods),
+            OnboardingCopy.answering(
+                OnboardingCopy.neighbourhoodCityPrompt("Douala", 3, doualaNeighbourhoods),
+                "Quartier",
+            ),
             neighbourhoodQuestion,
         )
         val neighbourhoodDone = service.onAction(AGENT_ID, OnboardingActions.neighbourhood(AKWA_ID))!!
@@ -354,11 +360,17 @@ class OnboardingSaleEditTransactionTest {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.roomsPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.roomsPrompt(), "Informations clés"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.FACTS)),
         )
-        assertEquals(OnboardingCopy.bathroomsPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
-        assertEquals(OnboardingCopy.areaPrompt(), service.onAction(AGENT_ID, OnboardingActions.SKIP))
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.bathroomsPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
+        assertEquals(
+            OnboardingCopy.answering(OnboardingCopy.areaPrompt(), OnboardingCopy.SKIP_LABEL),
+            service.onAction(AGENT_ID, OnboardingActions.SKIP),
+        )
         val factsDone = service.onAction(AGENT_ID, OnboardingActions.SKIP)!!
         assertEquals(3, factsDone.messages.size)
         assertEquals(OnboardingCopy.FACTS_UPDATED, factsDone.messages[0].text)
@@ -379,7 +391,7 @@ class OnboardingSaleEditTransactionTest {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)),
+            OnboardingCopy.answering(ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)), "Propriétaire"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.OWNER)),
         )
         assertEquals(ChatReply.one(OnboardingCopy.ownerLastNamePrompt()), service.onText(AGENT_ID, "Mireille"))
@@ -411,7 +423,7 @@ class OnboardingSaleEditTransactionTest {
         saleDraft(OnboardingStep.RECAP)
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)),
+            OnboardingCopy.answering(ChatReply.one(OnboardingCopy.ownerFirstNamePrompt(formatter)), "Propriétaire"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.OWNER)),
         )
         assertEquals(ChatReply.one(OnboardingCopy.ownerLastNamePrompt()), service.onText(AGENT_ID, "Mireille"))
@@ -453,7 +465,7 @@ class OnboardingSaleEditTransactionTest {
         val saves = saveCount
 
         val transactionQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))!!
-        assertEquals(OnboardingCopy.transactionPrompt(), transactionQuestion)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.transactionPrompt(), "Transaction"), transactionQuestion)
         assertEquals(
             "Étape 1 sur 8 · Transaction\nLocation ou vente ?",
             transactionQuestion.messages.single().text,
@@ -469,7 +481,7 @@ class OnboardingSaleEditTransactionTest {
         assertEquals(saves + 1, saveCount)
 
         val rentQuestion = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))!!
-        assertEquals(OnboardingCopy.rentPrompt(formatter), rentQuestion)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), "Location"), rentQuestion)
         assertEquals(
             "Étape 5 sur 8 · Loyer\nQuel est le loyer mensuel ? Ex. : 150K FCFA",
             rentQuestion.messages.single().text,
@@ -558,7 +570,7 @@ class OnboardingSaleEditTransactionTest {
         service.onText(AGENT_ID, "1 mois")
         service.onText(AGENT_ID, "12 mois")
         assertEquals(
-            OnboardingCopy.availabilityDatePrompt(),
+            OnboardingCopy.answering(OnboardingCopy.availabilityDatePrompt(), "Autre date"),
             service.onAction(AGENT_ID, OnboardingActions.availability(AvailabilityChoice.OTHER)),
         )
         val dateReply = service.onText(AGENT_ID, "15/02/2027")!!
@@ -581,7 +593,7 @@ class OnboardingSaleEditTransactionTest {
         val saves = saveCount
 
         assertEquals(
-            OnboardingCopy.transactionPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.transactionPrompt(), "Transaction"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION)),
         )
         var draft = drafts[AGENT_ID]!!
@@ -591,7 +603,7 @@ class OnboardingSaleEditTransactionTest {
         assertEquals(saves + 1, saveCount)
 
         val salePriceQuestion = service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE))!!
-        assertEquals(OnboardingCopy.salePricePrompt(formatter), salePriceQuestion)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.salePricePrompt(formatter), "Vente"), salePriceQuestion)
         assertEquals(
             "Étape 5 sur 8 · Prix de vente\nQuel est le prix de vente ? Ex. : 45M FCFA",
             salePriceQuestion.messages.single().text,
@@ -667,7 +679,7 @@ class OnboardingSaleEditTransactionTest {
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))
         assertEquals(
-            OnboardingCopy.categoryPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Location"),
             service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
         )
         var draft = drafts[AGENT_ID]!!
@@ -679,11 +691,14 @@ class OnboardingSaleEditTransactionTest {
         assertNull(draft.price)
 
         assertEquals(
-            OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+            OnboardingCopy.answering(
+                OnboardingCopy.typePrompt(PropertyCategory.RESIDENTIAL, ListingType.RENTAL),
+                "Résidentiel",
+            ),
             service.onAction(AGENT_ID, OnboardingActions.category(PropertyCategory.RESIDENTIAL)),
         )
         assertEquals(
-            OnboardingCopy.rentPrompt(formatter),
+            OnboardingCopy.answering(OnboardingCopy.rentPrompt(formatter), "Appartement"),
             service.onAction(AGENT_ID, OnboardingActions.type(PropertyType.APARTMENT)),
         )
         draft = drafts[AGENT_ID]!!
@@ -700,7 +715,7 @@ class OnboardingSaleEditTransactionTest {
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION))
         assertEquals(
-            OnboardingCopy.categoryPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Location"),
             service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)),
         )
         draft = drafts[AGENT_ID]!!
@@ -783,11 +798,47 @@ class OnboardingSaleEditTransactionTest {
         service.onText(AGENT_ID, "45M FCFA")
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         val priceQuestion = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.SALE_PRICE))!!
+        assertEquals("Réponse : Prix de vente", priceQuestion.answerLine)
         val editingDraft = drafts[AGENT_ID]!!
         val editingSaves = saveCount
-        assertEquals(priceQuestion, service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.CITY)))
+        assertEquals(
+            OnboardingCopy.salePricePrompt(formatter, 45_000_000L),
+            service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.CITY)),
+        )
         assertEquals(editingSaves + 1, saveCount)
         assertEquals(editingDraft, drafts[AGENT_ID])
+        verifyNoInteractions(creationService)
+    }
+
+    @Test
+    fun `AC4 - changing the transaction through Modifier returns a new answerLine and the updated recap`() {
+        storeDraft(OnboardingStep.TRANSACTION, ListingType.RENTAL)
+        val earlierLocation = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL)))
+        assertEquals("Réponse : Location", earlierLocation.answerLine)
+
+        rentalDraft(OnboardingStep.RECAP)
+        service.onAction(AGENT_ID, OnboardingActions.MODIFY)
+        val transaction = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION)))
+        assertEquals("Réponse : Transaction", transaction.answerLine)
+        assertEquals(OnboardingCopy.transactionPrompt().messages, transaction.messages)
+
+        val salePrice = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE)))
+        assertEquals("Réponse : Vente", salePrice.answerLine)
+        assertEquals(OnboardingCopy.salePricePrompt(formatter).messages, salePrice.messages)
+
+        val recap = assertNotNull(service.onText(AGENT_ID, "45M FCFA"))
+        assertTrue(recap.messages[0].text.contains("Transaction : Vente"))
+        assertTrue(recap.messages[0].text.contains("Prix de vente : 45M FCFA"))
+        assertEquals(OnboardingCopy.confirmationPrompt(), recap.messages[1])
+        assertNull(recap.answerLine)
+        assertEquals("Réponse : Location", earlierLocation.answerLine)
+        assertEquals("Réponse : Transaction", transaction.answerLine)
+        assertEquals("Réponse : Vente", salePrice.answerLine)
+        val draft = drafts[AGENT_ID]!!
+        assertEquals(ListingType.SALE, draft.listingType)
+        assertEquals(OnboardingStep.RECAP, draft.step)
+        assertFalse(draft.changingTransaction)
+        assertEquals(45_000_000L, draft.price)
         verifyNoInteractions(creationService)
     }
 

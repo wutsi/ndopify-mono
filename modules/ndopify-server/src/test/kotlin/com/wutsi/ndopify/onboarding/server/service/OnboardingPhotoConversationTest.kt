@@ -364,7 +364,7 @@ class OnboardingPhotoConversationTest {
 
         val saves = saveCount
         val reopened = service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.PHOTOS))!!
-        assertEquals(OnboardingCopy.photosCountPrompt(2), reopened)
+        assertEquals(OnboardingCopy.answering(OnboardingCopy.photosCountPrompt(2), "Photos"), reopened)
         var draft = drafts[AGENT_ID]!!
         assertEquals(OnboardingStep.PHOTOS, draft.step)
         assertTrue(draft.editing)
@@ -387,11 +387,11 @@ class OnboardingPhotoConversationTest {
         photoCount = 2
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.transactionPrompt(),
+            OnboardingCopy.answering(OnboardingCopy.transactionPrompt(), "Transaction"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.TRANSACTION)),
         )
         assertEquals(
-            OnboardingCopy.salePricePrompt(formatter),
+            OnboardingCopy.answering(OnboardingCopy.salePricePrompt(formatter), "Vente"),
             service.onAction(AGENT_ID, OnboardingActions.transaction(ListingType.SALE)),
         )
         val saleRecap = service.onText(AGENT_ID, "45M FCFA")!!
@@ -404,7 +404,7 @@ class OnboardingPhotoConversationTest {
         photoCount = 2
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.editRentPrompt(150_000L, formatter),
+            OnboardingCopy.answering(OnboardingCopy.editRentPrompt(150_000L, formatter), "Loyer"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.RENT)),
         )
         val rentDone = service.onText(AGENT_ID, "165K FCFA")!!
@@ -620,7 +620,7 @@ class OnboardingPhotoConversationTest {
 
         service.onAction(AGENT_ID, OnboardingActions.MODIFY)
         assertEquals(
-            OnboardingCopy.photosCountPrompt(2),
+            OnboardingCopy.answering(OnboardingCopy.photosCountPrompt(2), "Photos"),
             service.onAction(AGENT_ID, OnboardingActions.edit(OnboardingEdit.PHOTOS)),
         )
         doAnswer {

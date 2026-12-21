@@ -98,7 +98,7 @@ class VisitRequestedBotletTest {
     fun `AC1 - the visit request is sent as a plain text message, never a photo`() {
         botlet.send(visit, customer, agent, listing, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -108,7 +108,7 @@ class VisitRequestedBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             📅 Demande de visite : 01/12/2026 à 10:00
@@ -131,7 +131,7 @@ class VisitRequestedBotletTest {
         botlet.send(visit.copy(type = VisitType.VIDEO), customer, agent, listing, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertTrue(text.firstValue.contains(" - Vidéo"))
         assertFalse(text.firstValue.contains("Sur place"))
     }
@@ -144,7 +144,7 @@ class VisitRequestedBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             📅 Demande de visite : 01/12/2026 à 10:00
@@ -170,7 +170,7 @@ class VisitRequestedBotletTest {
         botlet.send(visit, customer, agent, coBrokerage, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Voir la visite", url = "https://partner.ndopify.com/visits/1")),
             buttons.firstValue,
@@ -183,7 +183,7 @@ class VisitRequestedBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertFalse(text.firstValue.contains("WhatsApp"))
         assertFalse(text.firstValue.contains("Note"))
         assertEquals(
@@ -197,7 +197,7 @@ class VisitRequestedBotletTest {
         botlet.send(visit, customer, agent, listing.copy(title = null), 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "Bien à louer (Bastos) - 150K/mois - Sur place",
             text.firstValue.lines()[1],
@@ -211,7 +211,7 @@ class VisitRequestedBotletTest {
         botlet.send(visit, customer, agent, listing, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001")),
             buttons.firstValue,
@@ -224,7 +224,7 @@ class VisitRequestedBotletTest {
 
         botlet.send(visit, customer.copy(whatsappNumber = null), agent, listing, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), eq(emptyList<TelegramButton>()))
+        verify(client).sendMessage(eq(1000L), any(), eq(emptyList<TelegramButton>()), any())
     }
 
     private fun date(year: Int, month: Int, day: Int, hour: Int, minute: Int): Date =

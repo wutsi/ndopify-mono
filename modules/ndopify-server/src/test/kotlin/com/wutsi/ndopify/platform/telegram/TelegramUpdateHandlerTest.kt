@@ -11,6 +11,7 @@ import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.verifyNoInteractions
@@ -118,6 +119,19 @@ class TelegramUpdateHandlerTest {
 
         verify(client).sendMessage(123L, "premier", emptyList())
         verify(client).sendMessage(123L, "second", emptyList())
+    }
+
+    @Test
+    fun `AC1 - an outgoing message carries its entities to sendMessage`() {
+        val command = mock<TelegramCommand>()
+        val message = TelegramMessage(chat = TelegramChat(id = 123L), text = "hello")
+        val entity = TelegramMessageEntity("bold", 0, 4)
+        doReturn(TelegramReply(listOf(TelegramOutgoing("bold", emptyList(), listOf(entity))))).whenever(command).replyTo(message)
+        val handler = TelegramUpdateHandler(client, listOf(command))
+
+        handler.handle(TelegramUpdate(updateId = 1L, message = message))
+
+        verify(client).sendMessage(123L, "bold", emptyList(), listOf(entity))
     }
 
     @Test

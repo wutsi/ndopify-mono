@@ -30,6 +30,7 @@ import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramCallbackQuery
 import com.wutsi.ndopify.platform.telegram.model.TelegramChat
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.platform.tenant.jpa.TenantSessionScope
 import org.mockito.Mockito.inOrder
@@ -128,15 +129,15 @@ class OnboardingTelegramCallbackHandlerTest {
         val expected = TelegramOnboardingMapping.toReply(reply)
         val outgoing = expected.messages.single()
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         outgoing.buttons.forEach { button ->
             assertTrue(button.callbackData == null || button.callbackData!!.startsWith("onb:"))
         }
         val order = inOrder(client)
         order.verify(client).answerCallbackQuery("cb-1", "")
-        order.verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
-        order.verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        order.verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        order.verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         verify(client, times(1)).answerCallbackQuery(any(), any())
         assertEquals("telegram_action=${OnboardingActions.category(PropertyCategory.RESIDENTIAL)} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
@@ -149,9 +150,9 @@ class OnboardingTelegramCallbackHandlerTest {
 
         handler.handle(callback("onb:${OnboardingActions.START}", message.copy(text = null)))
 
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
     }
 
     @Test
@@ -166,9 +167,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(conversation).confirmFailed()
         verify(conversation, never()).unavailable()
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.confirmFailed()).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.CONFIRM} telegram_outcome=CONFIRM_FAILED", kvLogger.toString())
         assertNull(TenantContext.get())
         appender.list.forEach { assertFalse(it.formattedMessage.contains(personal), it.formattedMessage) }
@@ -182,8 +183,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(tenantSession)
         verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -196,8 +197,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(tenantSession)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertEquals("telegram_action=${OnboardingActions.CONFIRM} telegram_outcome=IGNORED:NO_LINK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -211,8 +212,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(tenantSession)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -222,8 +223,8 @@ class OnboardingTelegramCallbackHandlerTest {
 
         verifyNoInteractions(conversation)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
     }
 
     @Test
@@ -236,9 +237,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(conversation).unavailable()
         verify(conversation, never()).confirmFailed()
         verify(client, times(1)).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.category(PropertyCategory.RESIDENTIAL)} telegram_outcome=UNAVAILABLE", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -250,8 +251,8 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.category(PropertyCategory.RESIDENTIAL)}"))
 
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -260,12 +261,12 @@ class OnboardingTelegramCallbackHandlerTest {
         val reply = OnboardingCopy.confirmFailed()
         doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
         doThrow(RuntimeException("message to edit not found"))
-            .whenever(client).editMessageText(any(), any(), any(), any())
+            .whenever(client).editMessageText(any(), any(), any(), any(), any())
 
         handler.handle(callback("onb:${OnboardingActions.START}"))
 
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         verify(client, times(1)).answerCallbackQuery("cb-1", "")
     }
 
@@ -277,8 +278,8 @@ class OnboardingTelegramCallbackHandlerTest {
 
         verifyNoInteractions(conversation)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -291,7 +292,7 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.START}"))
 
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
     }
 
     @Test
@@ -314,7 +315,7 @@ class OnboardingTelegramCallbackHandlerTest {
 
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertNull(TenantContext.get())
     }
 
@@ -346,7 +347,7 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.START}"))
 
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages
-        outgoing.forEach { verify(client).sendMessage(CHAT_ID, it.text, it.buttons) }
+        outgoing.forEach { verify(client).sendMessage(CHAT_ID, it.text, it.buttons, it.entities) }
         verify(conversation).onAction(AGENT_ID, OnboardingActions.START)
     }
 
@@ -367,14 +368,14 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(conversation).onAction(AGENT_ID, OnboardingActions.RESTART)
         verify(tenantSession, times(2)).reopen()
         verify(client, times(2)).answerCallbackQuery("cb-1", "")
-        verify(client, times(2)).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client, times(2)).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         TelegramOnboardingMapping.toReply(resumed).messages.forEach {
-            verify(client).sendMessage(CHAT_ID, it.text, it.buttons)
+            verify(client).sendMessage(CHAT_ID, it.text, it.buttons, it.entities)
         }
         TelegramOnboardingMapping.toReply(restarted).messages.forEach {
-            verify(client).sendMessage(CHAT_ID, it.text, it.buttons)
+            verify(client).sendMessage(CHAT_ID, it.text, it.buttons, it.entities)
         }
-        verify(client, times(3)).sendMessage(any(), any(), any())
+        verify(client, times(3)).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -392,9 +393,9 @@ class OnboardingTelegramCallbackHandlerTest {
 
         verify(conversation).onAction(AGENT_ID, OnboardingActions.CANCEL)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(cancelled).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.CANCEL} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -413,8 +414,8 @@ class OnboardingTelegramCallbackHandlerTest {
         }
         verify(conversation, never()).onAction(AGENT_ID, OnboardingActions.START)
         verify(client, times(4)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
 
         handler.handle(
@@ -427,7 +428,7 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.CANCEL}"))
         verify(tenantSession, times(4)).reopen()
         verify(client, times(6)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -444,9 +445,9 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.RESUME}"))
 
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(expired).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("onb:start", outgoing.buttons.single().callbackData)
         assertEquals("telegram_action=${OnboardingActions.RESUME} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
@@ -462,9 +463,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(conversation).unavailable()
         verify(conversation, never()).confirmFailed()
         verify(client, times(1)).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.CANCEL} telegram_outcome=UNAVAILABLE", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -486,9 +487,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(positionService).onAction(AGENT_ID, OnboardingActions.positionListing(10L), TELEGRAM_CAPABILITIES)
         verifyNoInteractions(conversation)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.positionListing(10L)} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -509,9 +510,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(positionService).onAction(AGENT_ID, OnboardingActions.POSITION_CANCEL, TELEGRAM_CAPABILITIES)
         verifyNoInteractions(conversation)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.POSITION_CANCEL} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -530,8 +531,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(positionService).onAction(AGENT_ID, "position-listing:not-a-number", TELEGRAM_CAPABILITIES)
         verifyNoInteractions(conversation)
         verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertTrue(kvLogger.toString().contains("IGNORED:NO_ACTION"), kvLogger.toString())
         assertFalse(kvLogger.toString().contains("OK"), kvLogger.toString())
         assertNull(TenantContext.get())
@@ -548,9 +549,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(positionService).onAction(AGENT_ID, OnboardingActions.POSITION, TELEGRAM_CAPABILITIES)
         verifyNoInteractions(conversation)
         verify(client).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.POSITION} telegram_outcome=OK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -568,9 +569,9 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(conversation).unavailable()
         verify(conversation, never()).onAction(any(), any())
         verify(client, times(1)).answerCallbackQuery("cb-1", "")
-        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList())
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
         val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
-        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
         assertEquals("telegram_action=${OnboardingActions.positionListing(10L)} telegram_outcome=UNAVAILABLE", kvLogger.toString())
         assertNull(TenantContext.get())
         appender.list.forEach { event ->
@@ -578,5 +579,68 @@ class OnboardingTelegramCallbackHandlerTest {
                 assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
             }
         }
+    }
+
+    @Test
+    fun `AC2 - an answered choice tap appends the Réponse label to the tapped message and keeps its bold entity`() {
+        val question = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val start = question.length - "Location ou vente ?".length
+        val entity = TelegramMessageEntity("bold", start, "Location ou vente ?".length)
+        val tapped = TelegramMessage(
+            messageId = MESSAGE_ID,
+            chat = TelegramChat(id = CHAT_ID, type = "private"),
+            text = question,
+            entities = listOf(entity),
+        )
+        val reply = OnboardingCopy.answering(OnboardingCopy.categoryPrompt(), "Location")
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.transaction(ListingType.RENTAL))
+
+        handler.handle(callback("onb:${OnboardingActions.transaction(ListingType.RENTAL)}", tapped))
+
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "$question\nRéponse : Location", emptyList(), listOf(entity))
+        verify(client).answerCallbackQuery("cb-1", "")
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC3 - a utility or navigation tap removes the keyboard without appending an answer line`() {
+        val question = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val entity = TelegramMessageEntity("bold", question.length - "Location ou vente ?".length, "Location ou vente ?".length)
+        val tapped = TelegramMessage(
+            messageId = MESSAGE_ID,
+            chat = TelegramChat(id = CHAT_ID, type = "private"),
+            text = question,
+            entities = listOf(entity),
+        )
+        val reply = OnboardingCopy.editPickerPrompt()
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.MODIFY)
+
+        handler.handle(callback("onb:${OnboardingActions.MODIFY}", tapped))
+
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, question, emptyList(), listOf(entity))
+        assertFalse(kvLogger.toString().contains("Réponse :"))
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+    }
+
+    @Test
+    fun `AC4 - a stale reply without an answer line edits only the keyboard and keeps the bold entity`() {
+        val question = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val entity = TelegramMessageEntity("bold", question.length - "Location ou vente ?".length, "Location ou vente ?".length)
+        val tapped = TelegramMessage(
+            messageId = MESSAGE_ID,
+            chat = TelegramChat(id = CHAT_ID, type = "private"),
+            text = question,
+            entities = listOf(entity),
+        )
+        doReturn(OnboardingCopy.transactionPrompt()).whenever(conversation).onAction(AGENT_ID, "unknown")
+
+        handler.handle(callback("onb:unknown", tapped))
+
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, question, emptyList(), listOf(entity))
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.transactionPrompt()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
     }
 }

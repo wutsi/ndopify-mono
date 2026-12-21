@@ -91,7 +91,7 @@ class OfferAnsweredBotletTest {
     fun `AC1 - the offer answer is sent as a plain text message, never a photo`() {
         botlet.send(offer, OfferAnswerOutcome.SIGNED, customer, agent, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -200,7 +200,7 @@ class OfferAnsweredBotletTest {
         }
 
         val captor = argumentCaptor<String>()
-        verify(client, times(outcomes.size)).sendMessage(eq(1000L), captor.capture(), any())
+        verify(client, times(outcomes.size)).sendMessage(eq(1000L), captor.capture(), any(), any())
         captor.allValues.forEach { message ->
             listOf("150", "180", "K/mois", "FCFA", "Offre synthetique", "+237").forEach { word ->
                 assertFalse(message.contains(word), "no '$word' in: $message")
@@ -233,13 +233,13 @@ class OfferAnsweredBotletTest {
 
     private fun text(): String {
         val captor = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), captor.capture(), any())
+        verify(client).sendMessage(eq(1000L), captor.capture(), any(), any())
         return captor.firstValue
     }
 
     private fun buttons(): List<TelegramButton> {
         val captor = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), captor.capture())
+        verify(client).sendMessage(eq(1000L), any(), captor.capture(), any())
         return captor.firstValue
     }
 }

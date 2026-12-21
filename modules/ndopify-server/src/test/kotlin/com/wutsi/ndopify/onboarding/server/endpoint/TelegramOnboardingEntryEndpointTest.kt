@@ -6,6 +6,8 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
+import org.mockito.Mockito.verify
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -165,5 +167,62 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
         assertNull(draft(20L))
         assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC1 - the transaction and category prompts carry a bold asking line entity`() {
+        val sent = sendText(CHAT_ID, "/ajouter")
+        val transaction = sent[1]
+        val entityStart = transaction.text.length - "Location ou vente ?".length
+        assertEquals(
+            listOf(TelegramMessageEntity("bold", entityStart, "Location ou vente ?".length)),
+            transaction.entities,
+        )
+        assertEquals("Étape 1 sur 8 · Transaction\nLocation ou vente ?", transaction.text)
+        assertEquals(emptyList(), sent[0].entities)
+
+        val category = tap(CHAT_ID, "onb:transaction:RENTAL")
+        val prompt = category.single()
+        assertEquals("Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?", prompt.text)
+        assertEquals(
+            listOf(
+                TelegramMessageEntity(
+                    "bold",
+                    prompt.text.length - "Le bien est-il pour y habiter ou pour une activité ?".length,
+                    "Le bien est-il pour y habiter ou pour une activité ?".length,
+                ),
+            ),
+            prompt.entities,
+        )
+    }
+
+    @Test
+    fun `AC2 - tapping a choice edits the question message with the answer line and keeps its bold`() {
+        sendText(CHAT_ID, "/ajouter")
+        val tappedText = "Étape 1 sur 8 · Transaction\nLocation ou vente ?"
+        val start = tappedText.length - "Location ou vente ?".length
+        val tapped = tap(
+            CHAT_ID,
+            "onb:transaction:RENTAL",
+            text = tappedText,
+            entities = listOf(TelegramMessageEntity("bold", start, "Location ou vente ?".length)),
+        )
+        verify(client).editMessageText(
+            CHAT_ID,
+            50L,
+            "$tappedText\nRéponse : Location",
+            emptyList(),
+            listOf(TelegramMessageEntity("bold", start, "Location ou vente ?".length)),
+        )
+        val category = tapped.single()
+        assertEquals("Étape 2 sur 8 · Catégorie\nLe bien est-il pour y habiter ou pour une activité ?", category.text)
+        assertEquals(
+            listOf(
+                TelegramButton("Résidentiel", callbackData = "onb:category:RESIDENTIAL"),
+                TelegramButton("Commercial", callbackData = "onb:category:COMMERCIAL"),
+            ),
+            category.buttons,
+        )
+        assertTrue(category.entities.isNotEmpty())
     }
 }

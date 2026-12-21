@@ -14,8 +14,11 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with two 
   Cameroonian sample tenant; production breaks Telegram's phone-link detection with invisible U+2060 word joiners
   inside the groups), a number typed without its `+<country-code>` prefix is read in the tenant's country and shown
   in international format, and variants show a Senegalese tenant (`70 123 45 67`), a tenant country without a mobile
-  example (example omitted), the blank and invalid refusals, and the owner edit round trip. **94 pre-rendered states;
-  default `entry`.**
+  example (example omitted), the blank and invalid refusals, and the owner edit round trip. Every question prompt is
+  bold; a choice answered by tapping a button appends `Réponse : <label>` to the bot's question message and removes
+  its keyboard, while typed answers stay the agent's own message; navigation and utility buttons append nothing
+  (story #817, with the representative edit state `recap-edit-answer-kept`). **95 pre-rendered states; default
+  `entry`.**
 - **`position.html`** — the separate, later position capture: menu *Capturer la position d'un bien* / `/position`,
   choosing among **all** the agent's draft listings — positioned ones included, shown *position enregistrée* and
   replaceable — each labelled with type, neighbourhood, *mandat n°*, owner, compact price (K/M/G, e.g. 150K FCFA /
@@ -48,9 +51,14 @@ sample `Bastos` → `facts` → `facts-bathrooms` → `facts-area`, its typed `1
 → `recap-edit-facts-rooms` → `recap-edit-facts-bathrooms` → `recap-edit-facts-area` → `recap-edited-facts`; the
 prefix-less WhatsApp path `owner-whatsapp-no-prefix` → `recap-whatsapp-no-prefix`; the owner edit path
 `recap-modify` → `recap-edit-owner-firstname` → `recap-edit-owner-lastname` → `recap-edit-owner-email` →
-`recap-edit-owner-whatsapp` → `recap-edited-owner`; sale recap, sale picker and price edit, transaction change,
-position capture); choices without a next state in the sample are rendered as static `.btn` pills of the snapshot,
-never as dead links. The header's menu button is an anchor to `?state=menu`.
+`recap-edit-owner-whatsapp` → `recap-edited-owner`; sale recap, sale picker and price edit, transaction change
+and its kept-answer sample `recap-change-transaction` → `recap-to-location` / `recap-to-sale` →
+`recap-edit-answer-kept`; position capture); choices without a next state in the sample are rendered as static
+`.btn` pills of the snapshot, never as dead links. Since story #817, a choice tap is rendered on the bot's question
+message itself — question still bold, `Réponse : <label>` appended as a regular line, keyboard removed, no agent
+bubble; a typed answer stays the agent's `msg--me` bubble under its question, and a navigation/utility tap shows the
+tapped message with its keyboard removed and no answer line. The header's menu button is an anchor to
+`?state=menu`.
 
 ## UX-1 — Journey, audience, emotional risk points
 
@@ -104,6 +112,7 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | Risk | Where | Design answer |
 | --- | --- | --- |
 | A long phone conversation is abandoned at the office | Whole onboarding | One short question per bot message, progress in every question (`Étape X sur 8 · …`), optional facts and photos with *Passer*, draft kept 48 h and resumable at the interrupted step (`draft-exists`, `resumed`). |
+| Scrolling back, the thread does not show which choice was chosen, or bold looks like the progress line | All onboarding prompts (story #817) | The asking text of every question prompt is bold while the progress/title line and any confirmation, `Reprenons : …` or draft-summary line stay regular; a choice tap edits the bot's question message to append a regular `Réponse : <label>` line and removes its keyboard; typed answers stay the agent's `msg--me` bubble; navigation/utility taps append nothing; `recap-edit-answer-kept` shows the earlier answer kept beside the new one. |
 | Key facts are ambiguous, mistyped or hard to type as one free-text line | `facts`, `facts-bathrooms`, `facts-bathrooms-skipped`, `facts-area`, `facts-area-invalid`, `facts-skipped`, `recap-five-plus`, `recap-edit-facts-rooms`, `recap-edit-facts-bathrooms`, `recap-edit-facts-area`, `recap-edited-facts` | Three short optional questions at the same step — rooms from buttons (*1*, *2*, *3*, *4*, *5 et +*, *Passer*), bathrooms from buttons (*1* to *4*, *Passer*), area typed as the value alone in m² (*Passer*) — each asked for every property type and independently skippable; an invalid area is explained in French with an example and re-asked; the recap keeps *Pièces* / *Salles de bain* / *Surface* and shows *Pièces : 5 et +* for the last rooms bucket; *Modifier* → *Informations clés* re-walks the three prompts and *Passer* keeps the existing answer before the updated recap and attestation. |
 | The client is asked to re-sign something or the agent doubts the rule | `entry`, `recap`/`recap-sale` | The intro says *Votre client n'a rien à signer.*; the attestation sentence is quoted before *Confirmer*; no contract or document is requested. |
 | A mis-typed owner e-mail creates a wrong customer | `recap`, `recap-modify`, `recap-edited` | The recap shows every answer as entered, owner *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp* included; every answer is changeable via *Modifier* before confirming; invalid e-mail is explained and re-asked. |
@@ -136,7 +145,7 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | **Bien et localisation** | `type`, `type-more`, `city` (Yaoundé preselected), `city-list`, `neighbourhood` (Bastos, Biyem-Assi, Nlongkak first), `neighbourhood-other` (81 Yaoundé neighbourhoods), `neighbourhood-search` (« ek »), `neighbourhood-other-city` (Douala, 117 neighbourhoods) | `city-no-match`, `neighbourhood-no-match`, `neighbourhood-invalid` (free-form answer re-asked) | — | — | Pills stack full width; long lists and search instructions wrap |
 | **Key facts, price and terms** | `facts` (rooms prompt: *1*, *2*, *3*, *4*, *5 et +*, *Passer*), `facts-bathrooms` (after *3*), `facts-bathrooms-skipped` (after *Passer* on rooms), `facts-area` (after *3*, *2*), `facts-area-bathrooms-skipped` (after *3*, *Passer*), `facts-area-skipped` (after *Passer*, *Passer*), `rent` (typed *120* shown), `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `facts-area-invalid` (*100 mètres* → *Indiquez une surface en m², par exemple 120.*), `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-invalid` (*45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*), `sale-price-foreign-currency` (*45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-below-minimum` (*900 000* → *Indiquez un prix d'au moins 1M FCFA.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (last *Passer* on area → rent prompt; the *Passer* chain `facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped` walks all three questions) | Full-width pills and text answers, no overflow |
 | **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp` (CM tenant national example `6 71 23 45 67`, plain text, no country code), `owner-whatsapp-other-country` (SN tenant, national example `70 123 45 67`), `owner-whatsapp-no-example` (question without example), `owner-whatsapp-no-prefix` (`6 90 00 00 42` typed without prefix, photo prompt next), `photos` (`+237 6 90 00 00 42` typed with its prefix, accepted as given → photo prompt, AC4), `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `owner-whatsapp-required` (blank answer, required message), `owner-whatsapp-invalid` (`abc` → refusal naming the CM national example, draft stays on the question), `owner-whatsapp-other-country-invalid` (`70 12` → refusal naming the SN national example), `owner-whatsapp-no-example-invalid` (refusal without example), `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word; long WhatsApp questions and refusals wrap inside the bubble; the national example stays on one line inside a bubble (`&nbsp;` between groups) |
-| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-five-plus` (same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²*), `recap-whatsapp-no-prefix` (rental with `6 90 00 00 42` typed without prefix, photos skipped, recap *Numéro WhatsApp : +237 6 90 00 00 42*), `recap-edited` (rent changed to 165K FCFA), `recap-edited-owner` (*Modifier* → *Propriétaire*, typed `6 90 00 00 43`, *Réponse mise à jour.*, recap *Numéro WhatsApp : +237 6 90 00 00 43*), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers; `recap-whatsapp-no-prefix` with *Photos : Aucune* | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable; *Informations clés* opens `recap-edit-facts-rooms`, *Propriétaire* opens `recap-edit-owner-firstname`), `recap-edit-facts-rooms` (*Informations clés* → *Combien de pièces ?*, *Passer*), `recap-edit-facts-bathrooms` (*Passer* keeps 3 pièces, *Passer* to surface), `recap-edit-facts-area` (*Passer* keeps 2 salles de bain, typed *130*), `recap-edited-facts` (*Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* + attestation and *Confirmer* / *Modifier* / *Annuler*), `recap-edit-owner-firstname` (*Propriétaire* → *Prénom du propriétaire :*), `recap-edit-owner-lastname` (typed *Étienne* → *Nom du propriétaire :*), `recap-edit-owner-email` (typed *Nkoulou* → *E-mail du propriétaire :*), `recap-edit-owner-whatsapp` (typed e-mail → the same tenant-aware WhatsApp question), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt) | Keypad 2 columns at 390 px; recap values wrap inside the bubble |
+| **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-five-plus` (same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²*), `recap-whatsapp-no-prefix` (rental with `6 90 00 00 42` typed without prefix, photos skipped, recap *Numéro WhatsApp : +237 6 90 00 00 42*), `recap-edited` (*Modifier* → *Loyer*, `Réponse : Loyer`, typed 165K FCFA, *Loyer mis à jour.*, recap), `recap-edited-owner` (*Modifier* → *Propriétaire*, typed `6 90 00 00 43`, *Réponse mise à jour.*, recap *Numéro WhatsApp : +237 6 90 00 00 43*), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers; `recap-whatsapp-no-prefix` with *Photos : Aucune* | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable; *Informations clés* opens `recap-edit-facts-rooms`, *Propriétaire* opens `recap-edit-owner-firstname`), `recap-edit-facts-rooms` (*Informations clés* → *Combien de pièces ?*, *Passer*), `recap-edit-facts-bathrooms` (*Passer* keeps 3 pièces, *Passer* to surface), `recap-edit-facts-area` (*Passer* keeps 2 salles de bain, typed *130*), `recap-edited-facts` (*Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* + attestation and *Confirmer* / *Modifier* / *Annuler*), `recap-edit-owner-firstname` (*Propriétaire* → *Prénom du propriétaire :*), `recap-edit-owner-lastname` (typed *Étienne* → *Nom du propriétaire :*), `recap-edit-owner-email` (typed *Nkoulou* → *E-mail du propriétaire :*), `recap-edit-owner-whatsapp` (typed e-mail → the same tenant-aware WhatsApp question), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt), `recap-edit-answer-kept` (*Modifier* → *Transaction*: the earlier `Location ou vente ?` keeps `Réponse : Location`, the picker records `Réponse : Transaction`, the new `Location ou vente ?` records `Réponse : Vente`, then the sale price prompt — AC4) | Keypad 2 columns at 390 px; recap values wrap inside the bubble; bold questions and `Réponse : <label>` lines wrap inside the bubble |
 | **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
 | **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
 | **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
@@ -158,7 +167,14 @@ states (`AC4`'s `+`-prefixed accepted number is the existing `photos` state's ty
 prompt; the sale owner questions share the same owner-whatsapp bubbles and `recap-sale` keeps the international
 format; the Senegalese stored number follows the same recap convention as `recap-whatsapp-no-prefix`; an invalid
 answer during the owner edit reuses `owner-whatsapp-invalid`'s refusal on `recap-edit-owner-whatsapp`), and the
-prompt has no empty, loading or denied variant beyond the states above.
+prompt has no empty, loading or denied variant beyond the states above. *Empty, loading and denied for the
+bold-question / chosen-answer delta (story #817):* no new empty, loading or denied state — the delta changes the
+weight of the asking text and, for a choice tap, the content of the bot's question message (`Réponse : <label>`
+appended, keyboard removed); the existing states cover the default, error, partial, denied and interrupted views,
+and `recap-edit-answer-kept` is the single new representative state (the earlier answer kept beside the new one,
+AC4). The server slice's category prompt (*Résidentiel* / *Commercial*) follows the same rule but is not drawn
+separately: this approved full-design prototype predates the category-first slice and shows the property-type
+prompt (`type`, `type-more`).
 
 ## Design system reuse (DS-1, DS-2, UX-3)
 
@@ -224,6 +240,16 @@ from the spacing scale, not new tokens.
   prototype renders the visible text only (with `&nbsp;` between groups, as the prototype already did). The state
   captions, index labels, hub and source links are unchanged; `assets/css/chat.css`, `assets/css/partner-central.css`
   and `assets/js/prototype.js` are unchanged.
+- **Bold-question and chosen-answer delta (story #817):** no stylesheet rule, token or component was added or changed.
+  The asking text of a question prompt is wrapped in `<strong>` inside the existing `.msg__bubble` paragraph (semantic
+  bold; no new class; the loaded Montserrat faces render the body at 400 and the bold question at 700, while
+  `.msg__meta` keeps its existing label style), and the chosen-answer line `Réponse : <label>` is a regular `<p>`
+  appended in the same bubble. A message whose keyboard was removed is the existing `msg msg--bot` bubble without
+  `msg--has-keys` / `.keys`; utility/navigation taps keep the message text and weight unchanged without keys and show
+  no agent bubble; typed answers keep the existing `msg--me` bubble. The new state reuses the existing transaction,
+  edit-picker, prompt and bubble markup; `assets/css/chat.css`, `assets/css/partner-central.css` and
+  `assets/js/prototype.js` are unchanged; `index.html` and the onboarding state index add the new state link and a
+  one-sentence note on the bold/answer behaviour.
 
 ## Copy
 
@@ -305,6 +331,26 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   prototype already did) and no link — a static page has no Telegram auto-link detection to break. The recap keeps
   showing the stored number in international format (*Numéro WhatsApp : +237 6 90 00 00 42*, *+237 6 90 00 00 43*),
   and a `+`-prefixed answer is accepted as given (the `photos` state's typed *+237 6 90 00 00 42* → photo prompt).
+- Bold questions and chosen answers (story #817): every question prompt's asking text is bold — the question line
+  including its example (*Quel est le loyer mensuel ? Ex. : 150K FCFA*, *Numéro WhatsApp du propriétaire : Ex. : 6 71
+  23 45 67*), the draft-resume line (*Reprendre ou recommencer ? Recommencer efface ce brouillon.*), the optional
+  photos prompt (*Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.*), the edit
+  picker (*Que voulez-vous modifier ?*), the other-types prompt (*Autres types de bien :*), and every typed or choice
+  question. The progress/title lines (*Étape X sur 8 · …*, *Récapitulatif*, *Brouillon en cours*, *Ajouter un bien*),
+  the confirmation line (*Disponible à partir du … .*), the *Reprenons : …* line, the draft summary, and every
+  acknowledgement, refusal/error, photo count/limit/invalid notice, recap, attestation, cancellation/expiry,
+  unavailable/failed-confirmation and handoff message stay regular (unchanged). A button that answers a question
+  appends the exact line `Réponse : <label>` (one space after the colon) as a new regular line in the bot's question
+  message and removes its keyboard; `<label>` is the button's visible label — samples: `Réponse : Location`,
+  `Réponse : Vente`, `Réponse : Appartement`, `Réponse : Yaoundé`, `Réponse : Douala`, `Réponse : Autre ville`,
+  `Réponse : Autre quartier`, `Réponse : Bastos`, `Réponse : 3`, `Réponse : 2`, `Réponse : Passer`,
+  `Réponse : Maintenant`, `Réponse : 1 mois`, `Réponse : 3 mois`, `Réponse : Autre date`, `Réponse : Reprendre`,
+  `Réponse : Recommencer`, `Réponse : Informations clés`, `Réponse : Propriétaire`, `Réponse : Loyer`,
+  `Réponse : Prix de vente`, `Réponse : Transaction`. Navigation/utility buttons (*Retour*, *Retour au récapitulatif*, *Confirmer*, *Modifier*,
+  *Annuler*, *Continuer*, *Réessayer*, *Passer* on the photos prompt, *Ajouter un bien*, *Ajouter un autre bien*, link
+  buttons) append nothing and keep the message text/weight unchanged; typed answers keep the agent's bubble. Authored
+  state caption and index label: *Modifier — l'ancienne réponse reste, la nouvelle est enregistrée*
+  (`recap-edit-answer-kept`).
 - Invalid answers: *Indiquez un loyer en chiffres, par exemple 150K FCFA.*; *Indiquez une surface en m², par
   exemple 120.*; *Indiquez le montant en FCFA, ou sans devise.* (a foreign currency); *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *Indiquez un
   loyer d'au moins 5K FCFA par mois.*; *Indiquez un prix d'au moins 1M FCFA.*; *Adresse e-mail invalide. Exemple :
@@ -389,10 +435,11 @@ Central position fallback → `…/v2/listing/position.html?id=706`; the private
 
 **Tooling.** `impeccable context` ran on the PRD folder; `impeccable detect` ran on `index.html`, `onboarding.html`,
 `position.html` and `assets/css/chat.css` (re-run after the story #750 sale-correction delta, again after the
-story #783 key-facts delta, again after the story #793 WhatsApp country-code delta, and again after the story #818
-WhatsApp national-example delta: 94 onboarding states). On the story #793 and #818 passes the detector also scanned
-the locally served pages (`http://127.0.0.1:8766/…`), so the element-level rules (tiny-text, low-contrast, line
-length, etc.) ran on the changed states and the hub.
+story #783 key-facts delta, again after the story #793 WhatsApp country-code delta, again after the story #818
+WhatsApp national-example delta, and again after the story #817 bold-question / chosen-answer delta: 95 onboarding
+states). On the story #793, #818 and #817 passes the detector also scanned the locally served pages
+(`http://127.0.0.1:8766/…`), so the element-level rules (tiny-text, low-contrast, line length, etc.) ran on the
+changed states and the hub.
 The file-mode detector reports that element-level rules need a parsed page and do not run that way, so those were
 checked with the served-page run and by hand against the token table and the rendered states.
 
@@ -401,7 +448,7 @@ checked with the served-page run and by hand against the token table and the ren
 | Finding | Files | Disposition |
 | --- | --- | --- |
 | `overused-font` — Montserrat | all three pages | **Stands:** Montserrat is DESIGN.md's body face, as on every shipped Ndopify page. |
-| `em-dash-overuse` (advisory: 107 / 164 / 20 em-dashes) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; the delta's labels (*Vente → Location — loyer demandé*, *Modifier une réponse — Vente*, *Informations clés — pièces*, *Modifier — propriétaire : numéro WhatsApp*) follow the same house punctuation. Copy follows PRD-004 §6/§7. Advisory only. |
+| `em-dash-overuse` (advisory: 108 / 168 / 20 em-dashes) | hub, onboarding, position | **Stands:** prototype state labels and the PRD's own sample place notation (*Yaoundé — Bastos*) use em dashes; the delta's labels (*Vente → Location — loyer demandé*, *Modifier une réponse — Vente*, *Informations clés — pièces*, *Modifier — propriétaire : numéro WhatsApp*) follow the same house punctuation. Copy follows PRD-004 §6/§7. Advisory only. |
 | `flat-type-hierarchy` (earlier run) | onboarding, position | **Fixed:** the state-index title went from `--step-h4` to `--step-h3` and group headings from `--step-hint` to `--step-body`; absent from the final run. |
 | `low-contrast` — 4.1:1 (#ffffff on #1d7edf), served-page run | onboarding (`recap-whatsapp-no-prefix`, `recap-edited-owner`, like the existing recap states) | **Stands:** the primary pill is DESIGN.md's documented brand exception (*Standing limitations*); no token change in this delta. |
 | `line-length` — ~89 chars on 2 of 4 rendered lines, served-page run | hub (`index.html`) | **Stands:** the hub's intro and hint use the shipped `.hub-page` (60 rem) / `.page-intro` / `.hint` measure from `partner-central.css`, read-only for this prototype; it is demo chrome, not a product page, and was not introduced by this delta. |
@@ -580,6 +627,37 @@ and at 1440 px the phone sits left of the sticky state index and the hub cards r
 defect was found in the delta, so no CSS, JS, caption or hub note was changed. As before, the external Google Fonts
 stylesheet may not load offline (the declared fallback renders) and the sticky aside is checked by a browser
 glance on the full list.
+
+**Story #817 bold-question / chosen-answer pass.** `impeccable context` ran on the PRD folder and `impeccable detect`
+scanned the four files again (the same 7 pre-existing anti-patterns — `overused-font` on all three pages and
+`tight-leading` on the untouched `position.html` — plus the same 3 advisories; the delta adds no file-mode finding)
+and the locally served pages at **390x844, 768x900 and 1440x900** for the changed and representative states (`entry`,
+`city`, `facts-bathrooms`, `availability-now`, `availability-other`, `sale-price`, `owner-whatsapp`,
+`owner-whatsapp-invalid`, `photos`, `photos-skipped`, `photos-attached`, `recap`, `recap-modify`,
+`recap-edit-facts-rooms`, `recap-edit-owner-whatsapp`, `recap-edited`, `recap-edit-answer-kept`, `recap-to-location`,
+`confirm-failed`, `handoff`, `cancelled`, `expired`, `resumed`, `draft-exists`, `type-more`) and the hub. The
+served-page run repeats only the standing findings (`overused-font`, `em-dash-overuse`, `low-contrast` 4.1:1 on the
+primary pill where one is present — `photos-attached`, `recap`, `recap-edited`, `confirm-failed`, `handoff`,
+`draft-exists`, the documented brand exception — and the recap stragglers `2027` / `Central.` / `mandat.`); the
+advisory `straggler` also flags the `?` of the bold availability question at 390 px, the unchanged French spacing
+before `?` and approved copy. No finding lands on the bold question lines, the `Réponse : <label>` lines or the new
+state. Real Chromium renders (Playwright's cached Chrome for Testing `chromium-1255`, headless) were captured with
+JavaScript on at **390, 768 and 1440 px** for every changed and representative state and the hub, and all **95**
+states were measured at the three widths: each renders alone (one visible `[data-screen-state]`, the matching
+state-index link `aria-current="page"`), no page or state scrolls horizontally, no JavaScript error occurs, and the
+default `entry` state is readable with JavaScript off. Computed styles confirm the question `<strong>` at weight 700
+against body 400 and the `Réponse :` line at 400; the `.msg__meta` line keeps its existing 600 label style and hint
+size. At 390 px bold questions, `Réponse : <label>` lines and the added `recap-edit-answer-kept` excerpt wrap inside
+the bubble; at 768 px the single column and the state index below are unchanged; at 1440 px the phone sits left of
+the sticky state index and the hub cards reflow in two columns. Critique rubric: the bold question is the single
+emphasis inside the bubble and the regular `Réponse :` line sits under it without competing; the progress/title line,
+confirmations, acknowledgements, refusals, notice, recap, attestation and handoff keep their existing weight;
+navigation/utility taps leave the message text unchanged without keys (`recap-modify`, `confirm-failed`, `handoff`,
+`photos-skipped`); the new `recap-edit-answer-kept` excerpt shows the earlier answer kept beside the new one and its
+caption names the rule; no new component or variant is proposed (DS-2 — the bold is text emphasis in the prototype's
+chat chrome). No prototype defect was found in the delta, so `chat.css`, `partner-central.css` and `prototype.js`
+are unchanged.
+
 **Standing limitations.** White on `primary` is 4.12:1 (DESIGN.md documents the brand primary and hover; not
 "fixed" here). The 390 px render shows the state index after the phone; at 768 px the layout is a single centred
 column and the index follows; at 1440 px the phone and sticky state index sit side by side. No horizontal scroll path
@@ -591,20 +669,24 @@ and no fixed width exceeds 14.5 rem.
 - **Jordan (confused first-timer).** Sees one short question per message, a progress line (`Étape 3 sur 8 ·
   Quartier`) and an example wherever the format is not obvious (amount, area, date). Optional steps say *(optionnel)*
   and offer *Passer*; key facts are three short prompts — buttons for rooms and bathrooms, a typed value in m²
-  with the example repeated only on a refusal. The recap repeats every answer as entered and quotes the attestation
-  before *Confirmer*; *Modifier* opens a labelled picker instead of free-text editing. The map's Partner Central
-  steppers use a `role="progressbar"`; in a text channel there is no stepper to label — the progress is text inside
-  the bot message, read in order by the screen reader.
+  with the example repeated only on a refusal. The question is bold while the progress line, the confirmation line
+  and *Reprenons : …* stay regular; a choice answered by button keeps its `Réponse : <label>` under the question, so
+  scrolling back reads as a list of questions and answers. The recap repeats every answer as entered and quotes the
+  attestation before *Confirmer*; *Modifier* opens a labelled picker instead of free-text editing. The map's Partner
+  Central steppers use a `role="progressbar"`; in a text channel there is no stepper to label — the progress is text
+  inside the bot message, read in order by the screen reader.
 - **Sam (keyboard / screen reader).** Each state is a `<section>` with a visible `<h2>` caption naming the state;
   the transcript is an ordered list; every action is a real anchor (focus ring from `.focus-visible`, ≥ 44 px
   target); static choices are plain text, not fake controls; the composer and phone chrome are decorative
-  (`aria-hidden`). Status and errors are written in words (*position enregistrée*, *Photo refusée*, *Ce champ est
-  obligatoire.*). The header menu and state-index links are ordinary links.
+  (`aria-hidden`). The bold question is real `<strong>` text, not colour or size alone, and the regular
+  `Réponse : <label>` line reads right after it. Status and errors are written in words (*position enregistrée*,
+  *Photo refusée*, *Ce champ est obligatoire.*). The header menu and state-index links are ordinary links.
 - **Casey (distracted mobile user).** One 390 px column, one primary pill per message at most, actions full width
   within thumb reach, no hover-only affordance. Leaving mid-flow keeps the draft; coming back offers *Reprendre*;
   `/annuler` or expiry says exactly what was lost and offers the restart. A failed confirmation keeps the answers
-  and offers *Réessayer*. On site, choosing the listing is an explicit first step, so a stray pin can never land on a
-  property by accident.
+  and offers *Réessayer*. A choice tap leaves the question and its chosen answer in place, so the thread still reads
+  without a separate agent bubble; typed answers stay the agent's own message. On site, choosing the listing is an
+  explicit first step, so a stray pin can never land on a property by accident.
 
 ## Assumptions and questions for the approver
 
@@ -618,7 +700,8 @@ and no fixed width exceeds 14.5 rem.
    (*Nouveau prix de vente ? Actuel : 45M FCFA*, *Prix de vente mis à jour.*, *Modifier une réponse — Vente*), and
    the story #783 key-facts lines (*Indiquez une surface en m², par exemple 120.*, *Informations clés mises à jour.*,
    the new state captions and *Pièces : 5 et +*), and the story #793 WhatsApp lines (the tenant-country question and
-   refusal, *Réponse mise à jour.*, the new state captions).
+   refusal, *Réponse mise à jour.*, the new state captions) and the story #818 national-example copy
+   (*Ex. : 6 71 23 45 67*, *Exemple : 6 71 23 45 67*, *Ex. : 70 123 45 67*, *Exemple : 70 123 45 67*).
 3. **Step numbering** stays `Étape X sur 8` for every sub-question inside a numbered step (e.g. step 5 asks *Loyer*,
    *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à partir du* one at a time, still step 5; the
    availability choice and an *Autre date* entry stay Étape 5, then the next question is Étape 6). Say if you
@@ -680,3 +763,26 @@ and no fixed width exceeds 14.5 rem.
     `recap-whatsapp-no-prefix`; an invalid answer during the owner edit reuses `owner-whatsapp-invalid`'s refusal on
     `recap-edit-owner-whatsapp`. State captions, index labels, `index.html`, CSS and JS are unchanged; the recap
     keeps showing the stored number in international format.
+12. **Bold-question and chosen-answer delta (story #817).** Confirm: (a) the exact answer line `Réponse : <label>`
+    (one space after the colon) appended as a new regular line to the bot's question message, which stays bold and
+    loses its keyboard; typed answers leave the question untouched and stay the agent's bubble. (b) The bold asking
+    text includes an example sharing the line (*Quel est le loyer mensuel ? Ex. : 150K FCFA*, *Numéro WhatsApp du
+    propriétaire : Ex. : 6 71 23 45 67*), the whole draft-resume line (*Reprendre ou recommencer ? Recommencer
+    efface ce brouillon.* — its consequence shares the prompt line), the optional photos prompt, the edit picker
+    (*Que voulez-vous modifier ?*) and *Autres types de bien :*; progress/title lines, the confirmation *Disponible à
+    partir du … .*, *Reprenons : …*, the draft summary, acknowledgements, refusals/errors, photo count/limit/invalid
+    notices, recap, attestation, expiry/cancellation, unavailable/failed confirmation and handoff stay regular as
+    before. (c) *Autre type* on the property-type prompt is treated as navigation into *Autres types de bien :* —
+    keyboard removed, no `Réponse :` line — because it opens another list and the server slice's category-first type
+    prompt has only *Retour*; *Retour* likewise appends nothing. The server slice's category prompt (*Résidentiel* /
+    *Commercial*) is not drawn separately because the approved full-design prototype predates it; it follows the same
+    bold-question + `Réponse : <label>` rule. (d) Utility taps (*Modifier*, *Confirmer*, *Passer* on the photos
+    prompt, *Retour au récapitulatif*, etc.) append nothing: the prototype shows the tapped message with its keyboard
+    removed and unchanged weight, with no agent bubble (`recap-modify`, `recap-modify-sale`, `confirm-failed`,
+    `handoff`, `handoff-sale`, `photos-skipped`). (e) `expired` shows the old rooms question edited with `Réponse : 3`
+    (the tapped answer) and the unchanged regular expiry reply; `unavailable` keeps `Bastos` as a typed neighbourhood
+    search bubble and the unchanged regular error. (f) The new representative state `recap-edit-answer-kept`
+    (caption/index label *Modifier — l'ancienne réponse reste, la nouvelle est enregistrée*) shows the earlier
+    `Location ou vente ?` answer kept (`Réponse : Location`), the picker answer (`Réponse : Transaction`) and the new
+    `Location ou vente ?` prompt's answer (`Réponse : Vente`) before the sale price prompt — 95 onboarding states;
+    `position.html` and the PRD README/index are unchanged.
