@@ -41,7 +41,7 @@ INSERT INTO T_MANDATE(
     electricity_meter, dedicated_electricity_meter, generator_set, solar_panel,
     road_paved, track_accessible_by_car, track_inaccessible_by_car,
     secured_fenced, security_guard, video_surveillance,
-    price, price_periodicity_type, currency_code, security_deposit, advance_rent, lease_term, notice_period, moving_period, available_from,
+    price, price_periodicity_type, currency_code, visit_fee_amount, visit_fee_currency, security_deposit, advance_rent, lease_term, notice_period, moving_period, available_from,
     preferred_contact_period, comments, created_at, modified_at
 ) VALUES
     (1, 1, 10, null, 'RESIDENTIAL', 'PENDING_ASSIGNMENT', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT',
@@ -50,7 +50,7 @@ INSERT INTO T_MANDATE(
      true, false, true, true,
      false, true, false,
      true, true, true,
-     150000, 'MONTHLY', 'XAF', 2, 3, 12, 1, 'WITHIN_3_MONTHS', '2026-11-03',
+     150000, 'MONTHLY', 'XAF', 5000, 'XAF', 2, 3, 12, 1, 'WITHIN_3_MONTHS', '2026-11-03',
      'MORNING', 'Close to the market', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (2, 2, 90, null, 'RESIDENTIAL', 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT',
      null, null, null, null,
@@ -58,16 +58,16 @@ INSERT INTO T_MANDATE(
      false, false, false, false,
      false, false, false,
      false, false, false,
-     100000, 'MONTHLY', 'XAF', null, null, null, null, 'UNKNOWN', null,
+     100000, 'MONTHLY', 'XAF', 0, '', null, null, null, null, 'UNKNOWN', null,
      null, null, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
 
 INSERT INTO T_MANDATE_NEIGHBORHOOD(mandate_id, neighborhood_id) VALUES
     (1, 111),
     (1, 222);
 
--- The signed contract of mandate 1, with a per-visit fee
-INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, visit_fee_amount, visit_fee_currency, created_at)
-VALUES ('c-1', 1, 'MNDT-2024-000001', 'SEARCH', 'SIGNED', 6, 5000, 'XAF', '2024-05-20 00:00:00');
+-- The signed contract of mandate 1; the per-visit fee lives on the mandate (#835)
+INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, created_at)
+VALUES ('c-1', 1, 'MNDT-2024-000001', 'SEARCH', 'SIGNED', 6, '2024-05-20 00:00:00');
 
 UPDATE T_MANDATE SET contract_id = 'c-1' WHERE id = 1;
 

@@ -16,8 +16,9 @@ import org.springframework.stereotype.Service
  */
 @Service
 class VisitMapper {
-    fun toVisit(visit: VisitEntity, listing: ListingEntity, showCode: Boolean, visitFee: Money = Money()): Visit {
+    fun toVisit(visit: VisitEntity, listing: ListingEntity, showCode: Boolean): Visit {
         val showAddress = showCode && visit.type == VisitType.ON_SITE && visit.scheduledAt != null
+        val visitFee = if (visit.visitFeeCurrency.isBlank()) Money() else Money(visit.visitFeeAmount, visit.visitFeeCurrency)
         return Visit(
             id = visit.id ?: -1,
             matchId = visit.matchId,

@@ -123,6 +123,9 @@ object ErrorCode {
 
     /** A listing mandate's co-brokerage share is frozen once its listing is published (#440). */
     val MANDATE_CO_BROKERAGE_LOCKED = "$PREFIX:mandate:co-brokerage-locked"
+
+    /** A listing mandate's visit fee is frozen once its listing is published (#835). */
+    val MANDATE_VISIT_FEE_LOCKED = "$PREFIX:mandate:visit-fee-locked"
     val MANDATE_RATE_LIMITED = "$PREFIX:mandate:rate-limited"
     val MANDATE_VERSION_CONFLICT = "$PREFIX:mandate:version-conflict"
 

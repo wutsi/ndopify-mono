@@ -273,8 +273,8 @@ class MandateContractGeneratorTest {
             pricePeriodicityType = PeriodicityType.UNKNOWN,
         )
         val contracts = listOf(
-            mandate to contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF"),
-            listing to contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF"),
+            mandate to contract,
+            listing to contract,
             saleSearch to contract.copy(commissionRatePercent = BigDecimal("7")),
             saleListing to contract.copy(commissionRatePercent = BigDecimal("7")),
         )

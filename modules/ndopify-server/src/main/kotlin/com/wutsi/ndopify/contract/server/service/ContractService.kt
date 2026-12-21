@@ -26,7 +26,6 @@ import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.persistence.criteria.Predicate
@@ -170,7 +169,6 @@ class ContractService(
             now = now.toInstant(),
             timeZone = ZoneId.of(tenant.timeZone),
         )
-        val (visitFeeAmount, visitFeeCurrency) = normalizeVisitFee(request.visitFee, tenant.currencyCode)
 
         val contract = dao.save(
             ContractEntity(
@@ -178,8 +176,6 @@ class ContractService(
                 type = request.type,
                 status = ContractStatus.DRAFT,
                 durationMonths = request.durationMonths,
-                visitFeeAmount = visitFeeAmount,
-                visitFeeCurrency = visitFeeCurrency,
                 commissionRatePercent = commissionRate,
                 createdAt = now,
             )
@@ -214,15 +210,13 @@ class ContractService(
 
     /**
      * Sets the terms of a contract that can still be signed (DRAFT, PENDING_SIGNATURE). A null value keeps the current
-     * one. The duration is 1..36 months; the fee is in the tenant's currency (blank means it) and can't be negative;
-     * every mandate contract's commission is 1..20 % of its base, two decimals at most; a lease agreement has none.
-     * Locked like every contract write, so a signature can't interleave.
+     * one. The duration is 1..36 months; every mandate contract's commission is 1..20 % of its base, two decimals at
+     * most; a lease agreement has none. Locked like every contract write, so a signature can't interleave.
      */
     @Transactional
     fun setTerms(
         id: String,
         durationMonths: Int? = null,
-        visitFee: Money? = null,
         commissionRate: Double? = null,
     ): ContractEntity {
         val contract = findByIdForUpdate(id)
@@ -232,10 +226,6 @@ class ContractService(
         if (durationMonths != null) {
             if (durationMonths !in 1..36) throw invalidParameter("durationMonths", durationMonths.toString())
             updated = updated.copy(durationMonths = durationMonths)
-        }
-        if (visitFee != null) {
-            val (amount, currency) = normalizeVisitFee(visitFee, tenantService.findById(TenantContext.get()!!).currencyCode)
-            updated = updated.copy(visitFeeAmount = amount, visitFeeCurrency = currency)
         }
         if (commissionRate != null) {
             // A rate sent with a LEASE_AGREEMENT is validated, then dropped; nothing is stored for it
@@ -506,16 +496,6 @@ class ContractService(
 
     private fun isSignatureLate(contract: ContractEntity, now: Date): Boolean =
         contract.status == ContractStatus.PENDING_SIGNATURE && contract.signatureDeadline?.before(now) == true
-
-    // Null = no fee; a blank currency means the tenant's, and no other is accepted
-    private fun normalizeVisitFee(money: Money?, tenantCurrency: String): Pair<Long, String> {
-        if (money == null) return 0L to tenantCurrency
-        if (money.amount < 0) throw invalidParameter("visitFee.amount", money.amount.toString())
-        if (money.currency.isNotBlank() && money.currency != tenantCurrency) {
-            throw invalidParameter("visitFee.currency", money.currency)
-        }
-        return money.amount to tenantCurrency
-    }
 
     // A mandate contract states its rate; a lease agreement has none (a rate sent with it is validated, then dropped)
     private fun normalizeCommission(type: ContractType, commissionRate: Double?): BigDecimal? {

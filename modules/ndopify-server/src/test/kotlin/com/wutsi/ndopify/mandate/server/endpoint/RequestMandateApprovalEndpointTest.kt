@@ -164,17 +164,46 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
     }
 
     @Test
-    fun `request approval with terms - a new contract gets them`() {
-        val request = RequestMandateApprovalRequest(durationMonths = 3, visitFee = Money(5000, "XAF"))
+    fun `AC7 - sending the contract without a fee leaves the mandate's fee as it was`() {
+        val response = rest.postForEntity("/v1/mandates/1/request-approval", null, Any::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val mandate = dao.findById(1L).get()
+        assertEquals(5000, mandate.visitFeeAmount)
+        assertEquals("XAF", mandate.visitFeeCurrency)
+    }
+
+    @Test
+    fun `AC7 - a visit fee sent with the approval is stored on the mandate`() {
+        val request = RequestMandateApprovalRequest(durationMonths = 3, visitFee = Money(2000, ""))
 
         val response = rest.postForEntity("/v1/mandates/1/request-approval", request, Any::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
-
+        val mandate = dao.findById(1L).get()
+        assertEquals(2000, mandate.visitFeeAmount)
+        assertEquals("XAF", mandate.visitFeeCurrency)
+        // The contract no longer carries a fee, even when the older client sends one
         val captured = argumentCaptor<CreateContractRequest>()
         verify(contractService).create(captured.capture())
         assertEquals(3, captured.firstValue.durationMonths)
-        assertEquals(Money(5000, "XAF"), captured.firstValue.visitFee)
+        assertNull(captured.firstValue.visitFee)
+    }
+
+    @Test
+    fun `AC7 - a negative visit fee sent with the approval answers 400`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/4/request-approval",
+            RequestMandateApprovalRequest(visitFee = Money(-1, "XAF")),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body!!.error.code)
+        assertEquals("visitFee.amount", response.body!!.error.parameter?.name)
+        assertEquals(0, dao.findById(4L).get().visitFeeAmount)
+        verify(contractService, never()).create(any())
+        verify(contractGenerator, never()).generate(any(), any())
     }
 
     @Test
@@ -190,13 +219,16 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val generated = argumentCaptor<ContractEntity>()
         verify(contractGenerator).generate(any(), generated.capture())
         assertEquals(3, generated.firstValue.durationMonths)
-        assertEquals(5000, generated.firstValue.visitFeeAmount)
 
         val order = inOrder(contractGenerator, contractService)
         order.verify(contractGenerator).generate(any(), any())
-        order.verify(contractService).setTerms("c-4", 3, Money(5000, "XAF"), 8.33)
+        order.verify(contractService).setTerms("c-4", 3, 8.33)
         order.verify(contractService).setContent(eq("c-4"), any(), any())
         order.verify(contractService).requestSignature("c-4")
+
+        val mandate = dao.findById(4L).get()
+        assertEquals(5000, mandate.visitFeeAmount)
+        assertEquals("XAF", mandate.visitFeeCurrency)
     }
 
     @Test
@@ -236,7 +268,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val generated = argumentCaptor<ContractEntity>()
         verify(contractGenerator).generate(any(), generated.capture())
         assertEquals(7.0, generated.firstValue.commissionRatePercent?.toDouble())
-        verify(contractService).setTerms("c-7", 12, null, 7.0)
+        verify(contractService).setTerms("c-7", 12, 7.0)
         verify(contractService).requestSignature("c-7")
     }
 
@@ -253,7 +285,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         verify(contractService).create(captured.capture())
         assertEquals(ContractType.SEARCH, captured.firstValue.type)
         assertEquals(7.5, captured.firstValue.commissionRate)
-        verify(contractService).setTerms("c-1", null, null, 7.5)
+        verify(contractService).setTerms("c-1", null, 7.5)
     }
 
     @Test
@@ -275,7 +307,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val generated = argumentCaptor<ContractEntity>()
         verify(contractGenerator).generate(any(), generated.capture())
         assertEquals(java.math.BigDecimal("8.33"), generated.firstValue.commissionRatePercent)
-        verify(contractService).setTerms("c-1", null, null, 8.33)
+        verify(contractService).setTerms("c-1", null, 8.33)
     }
 
     @Test

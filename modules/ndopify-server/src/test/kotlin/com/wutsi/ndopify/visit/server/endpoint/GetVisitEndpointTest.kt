@@ -74,7 +74,7 @@ class GetVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `the visit fee comes from the mandate's contract`() {
+    fun `AC9 - a visit answers the fee it was created with, not the mandate's current one`() {
         val response = rest.getForEntity("/v1/visits/1", GetVisitResponse::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -82,7 +82,7 @@ class GetVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `no contract, no visit fee`() {
+    fun `AC9 - a visit without a fee answers none`() {
         val response = rest.getForEntity("/v1/visits/4", GetVisitResponse::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)

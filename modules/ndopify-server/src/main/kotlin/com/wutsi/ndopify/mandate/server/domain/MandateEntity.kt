@@ -52,6 +52,12 @@ data class MandateEntity(
      */
     val coBrokerageRate: Int = 50,
 
+    /** The per-visit fee paid to the agent at each visit, in whole units of [visitFeeCurrency]; 0 = no fee. */
+    val visitFeeAmount: Long = 0,
+
+    /** The currency of [visitFeeAmount]; blank when no fee was ever set (a legacy row). */
+    val visitFeeCurrency: String = "",
+
     /**
      * The subject of the customer's e-mail conversation about the mandate, set by the first e-mail sent and kept:
      * an edit of the mandate's place or type must never split the conversation.

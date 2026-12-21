@@ -62,7 +62,6 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals("https://cdn.ndopify.com/contracts/c-1.pdf", contract.contentUrl)
         assertEquals("https://cdn.ndopify.com/contracts/MNDT-2024-000001.pdf", contract.signedContentUrl)
         assertEquals(6, contract.durationMonths)
-        assertEquals(Money(5000, "XAF"), contract.visitFee)
         assertNull(contract.commissionRate) // A rental
         assertEquals(Date.from(Instant.parse("2099-05-25T00:00:00Z")), contract.signatureRequestedAt)
         assertNotNull(contract.signatureDeadline)
@@ -86,6 +85,14 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(ContractPartyRole.GUARANTOR, parties[1].role)
         assertFalse(parties[1].signed)
         assertNull(parties[1].signedAt)
+    }
+
+    @Test
+    fun `AC7 - a contract answers no visit fee`() {
+        val response = rest.getForEntity("/v1/contracts/c-1", GetContractResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(Money(), response.body!!.contract.visitFee)
     }
 
     @Test

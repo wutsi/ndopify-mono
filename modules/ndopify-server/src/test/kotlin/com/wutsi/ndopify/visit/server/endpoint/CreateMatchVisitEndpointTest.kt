@@ -70,6 +70,16 @@ class CreateMatchVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     }
 
     @Test
+    fun `AC9 - a visit the agent books stores its mandate's fee`() {
+        val response = post(1L, CreateMatchVisitRequest(VisitType.ON_SITE, slot(2, 10, 0)))
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val visit = dao.findById(response.body!!.visitId).get()
+        assertEquals(5000, visit.visitFeeAmount)
+        assertEquals("XAF", visit.visitFeeCurrency)
+    }
+
+    @Test
     fun `another agent`() {
         userId = 12L // agent 30
 

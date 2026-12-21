@@ -7,9 +7,9 @@ INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
     (101, 1, 'john.smith@gmail.com', 'John', 'Smith'),
     (900, 2, 'other.tenant@example.com', 'Other', 'Tenant');
 
-INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, content_url, content_hash, signed_content_url, signed_content_hash, duration_months, visit_fee_amount, visit_fee_currency, signature_requested_at, signature_deadline, valid_from, valid_until, created_at, signed_at, commission_rate, commission_rate_percent) VALUES
-    ('c-1', 1, 'MNDT-2024-000001', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/contracts/c-1.pdf', '1111111111111111111111111111111111111111111111111111111111111111', 'https://cdn.ndopify.com/contracts/MNDT-2024-000001.pdf', '4444444444444444444444444444444444444444444444444444444444444444', 6, 5000, 'XAF', '2099-05-25 00:00:00', '2099-06-01 00:00:00', null, null, '2024-05-20 00:00:00', null, null, null),
-    ('c-9', 2, 'MNDT-2024-000001', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/contracts/c-9.pdf', null, null, null, 6, 0, '', null, '2099-06-01 00:00:00', null, null, '2024-05-20 00:00:00', null, null, null);
+INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, content_url, content_hash, signed_content_url, signed_content_hash, duration_months, signature_requested_at, signature_deadline, valid_from, valid_until, created_at, signed_at, commission_rate, commission_rate_percent) VALUES
+    ('c-1', 1, 'MNDT-2024-000001', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/contracts/c-1.pdf', '1111111111111111111111111111111111111111111111111111111111111111', 'https://cdn.ndopify.com/contracts/MNDT-2024-000001.pdf', '4444444444444444444444444444444444444444444444444444444444444444', 6, '2099-05-25 00:00:00', '2099-06-01 00:00:00', null, null, '2024-05-20 00:00:00', null, null, null),
+    ('c-9', 2, 'MNDT-2024-000001', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/contracts/c-9.pdf', null, null, null, 6, null, '2099-06-01 00:00:00', null, null, '2024-05-20 00:00:00', null, null, null);
 
 -- A sale contract: its commission is stored in % of the sale price
 INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, created_at, commission_rate, commission_rate_percent) VALUES

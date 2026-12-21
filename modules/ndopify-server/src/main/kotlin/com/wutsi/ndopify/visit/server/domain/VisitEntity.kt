@@ -18,7 +18,7 @@ import java.util.Date
 /**
  * A customer's visit of one of the listings its agent matched to its search: requested, confirmed with a code, checked
  * in and out. The match, mandate and listing ids are kept as they were when the visit was requested, so the story stays
- * readable even if one of them changes afterwards.
+ * readable even if one of them changes afterwards; the per-visit fee is frozen at creation too.
  */
 @Entity
 @Table(name = "T_VISIT")
@@ -37,6 +37,10 @@ data class VisitEntity(
     val listingId: Long = -1,
     val agentId: Long = -1,
     val customerId: Long = -1,
+
+    /** The per-visit fee agreed on the search mandate when the visit was created, kept thereafter; 0 = none. */
+    val visitFeeAmount: Long = 0,
+    val visitFeeCurrency: String = "",
 
     val status: VisitStatus = VisitStatus.UNKNOWN,
     val type: VisitType = VisitType.UNKNOWN,

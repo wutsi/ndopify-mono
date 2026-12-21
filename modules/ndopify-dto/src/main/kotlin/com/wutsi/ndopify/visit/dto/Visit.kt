@@ -14,7 +14,7 @@ data class Visit(
     val status: VisitStatus = VisitStatus.UNKNOWN,
     val type: VisitType = VisitType.UNKNOWN,
 
-    // The search mandate's contract fee, paid to the agent offline; 0 = none
+    // The search mandate's per-visit fee when the visit was created, kept thereafter; 0 = none
     val visitFee: Money = Money(),
 
     val requestedAt: Date = Date(),

@@ -26,6 +26,9 @@ import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
@@ -52,6 +55,7 @@ class MandateContractService(
     private val access: MandateAccessService,
     private val tx: TransactionTemplate,
     private val clock: Clock,
+    private val tenantService: TenantService,
 
     @param:Value("\${ndopify.mandate.contract.duration-months}") private val contractDurationMonths: Int,
 
@@ -61,11 +65,12 @@ class MandateContractService(
 ) {
     /**
      * Sends an ASSIGNED mandate (or a PENDING_APPROVAL one, again) to its customer for approval: it becomes
-     * PENDING_APPROVAL, with a contract to sign. [request] confirms the contract's terms (duration 1..36, visit fee,
-     * and its commission in % of the base the mandate states, 1..20 with two decimals at most — anything else is 400
-     * `HTTP_INVALID_PARAMETER`); null keeps the contract's current ones, or the tenant default for a new one (the
-     * commission's from `ndopify.mandate.contract.sale-commission-rate` for a sale and
-     * `ndopify.mandate.contract.rental-commission-rate` for a rental). In 3
+     * PENDING_APPROVAL, with a contract to sign. [request] confirms the contract's terms (duration 1..36, and its
+     * commission in % of the base the mandate states, 1..20 with two decimals at most — anything else is 400
+     * `HTTP_INVALID_PARAMETER`), and the mandate's per-visit fee when it carries one (validated by [VisitFees], the
+     * same 400); null keeps the contract's current ones, or the tenant default for a new one (the commission's from
+     * `ndopify.mandate.contract.sale-commission-rate` for a sale and `ndopify.mandate.contract.rental-commission-rate`
+     * for a rental), and leaves the mandate's fee as it is. In 3
      * transactions, so that no lock is held while the contract's content is uploaded (creating a contract locks the
      * tenant's contract sequence until commit):
      * 1. Under the contract's lock, then the mandate's (the order of a signature, so that they can't deadlock): its
@@ -85,6 +90,9 @@ class MandateContractService(
         request?.durationMonths?.let { durationMonths ->
             if (durationMonths !in 1..36) throw invalid("durationMonths")
         }
+        val visitFee = request?.visitFee?.let {
+            VisitFees.normalize(it, tenantService.findById(TenantContext.get()!!).currencyCode)
+        }
         val contractId = tx.execute { prepareApproval(id, request) }
         val (version, html) = tx.execute {
             val mandate = findById(id)
@@ -96,7 +104,7 @@ class MandateContractService(
         val content = html.toByteArray(Charsets.UTF_8)
         val url = storeContent(id, contractId, content)
         val contentHash = ContractHasher.contentHash(content)
-        return tx.execute { completeApproval(id, contractId, request, version, url, contentHash) }
+        return tx.execute { completeApproval(id, contractId, request, visitFee, version, url, contentHash) }
     }
 
     /**
@@ -123,7 +131,6 @@ class MandateContractService(
                     else -> throw IllegalArgumentException("Unsupported mandate type: ${mandate.mandateType}")
                 },
                 durationMonths = request?.durationMonths ?: contractDurationMonths,
-                visitFee = request?.visitFee,
                 commissionRate = request?.commissionRate ?: defaultCommission(mandate),
                 parties = listOf(
                     CreateContractParty(
@@ -187,7 +194,6 @@ class MandateContractService(
     private fun ContractEntity.withTerms(mandate: MandateEntity, request: RequestMandateApprovalRequest?): ContractEntity =
         copy(
             durationMonths = request?.durationMonths ?: durationMonths,
-            visitFeeAmount = request?.visitFee?.amount ?: visitFeeAmount,
             commissionRatePercent = commissionRate(mandate, this, request),
         )
 
@@ -204,6 +210,7 @@ class MandateContractService(
         id: Long,
         contractId: String,
         request: RequestMandateApprovalRequest?,
+        visitFee: Money?,
         version: Long?,
         url: String,
         contentHash: String,
@@ -222,13 +229,14 @@ class MandateContractService(
         contractService.setTerms(
             contractId,
             request?.durationMonths,
-            request?.visitFee,
             commissionRate(mandate, contract, request).toDouble(),
         )
         contractService.setContent(contractId, SetContractRequest(url = url), contentHash)
         val updated = dao.save(
             mandate.copy(
                 status = MandateStatus.PENDING_APPROVAL,
+                visitFeeAmount = visitFee?.amount ?: mandate.visitFeeAmount,
+                visitFeeCurrency = visitFee?.currency ?: mandate.visitFeeCurrency,
                 modifiedAt = Date(clock.millis()),
             )
         )

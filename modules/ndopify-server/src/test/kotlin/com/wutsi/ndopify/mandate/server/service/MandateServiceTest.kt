@@ -44,6 +44,7 @@ import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import org.mockito.Mockito.verifyNoInteractions
@@ -76,6 +77,7 @@ class MandateServiceTest {
     private val approvedNotifier = mock<MandateApprovedNotifier>()
     private val originListingResolver = mock<OriginListingResolver>()
     private val listingPublication = mock<MandateListingPublication>()
+    private val tenantService = mock<TenantService>()
     private val partyService = mock<PartyService>()
     private val callerService = mock<CallerService>()
     private val dispatcher = mock<MandateDispatcher>()
@@ -100,6 +102,7 @@ class MandateServiceTest {
         approvedNotifier = approvedNotifier,
         originListingResolver = originListingResolver,
         listingPublication = listingPublication,
+        tenantService = tenantService,
         coBrokerageRate = coBrokerageRate,
     )
 
@@ -829,26 +832,22 @@ class MandateServiceTest {
     }
 
     @Test
-    fun `visit fee - from the mandate's contract`() {
-        val mandate = mandate(MandateStatus.APPROVED).copy(contractId = "c-1")
-        doReturn(ContractEntity(id = "c-1", visitFeeAmount = 5000, visitFeeCurrency = "XAF"))
-            .whenever(contractService).findByIdOrNull("c-1")
+    fun `visit fee - the mandate's own`() {
+        val mandate = mandate(MandateStatus.APPROVED).copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF")
 
         assertEquals(Money(5000, "XAF"), service.visitFee(mandate))
-    }
-
-    @Test
-    fun `visit fee - no contract`() {
-        assertEquals(Money(), service.visitFee(mandate(MandateStatus.APPROVED)))
-
         verify(contractService, never()).findByIdOrNull(any())
     }
 
-    // A contract written before #188, or outside the API: the amount may be set but its currency blank
+    @Test
+    fun `visit fee - none`() {
+        assertEquals(Money(), service.visitFee(mandate(MandateStatus.APPROVED)))
+    }
+
+    // A mandate written before #835, or outside the API: the amount may be set but its currency blank
     @Test
     fun `visit fee - a legacy blank currency is no fee`() {
-        val mandate = mandate(MandateStatus.APPROVED).copy(contractId = "c-1")
-        doReturn(ContractEntity(id = "c-1", visitFeeAmount = 5000)).whenever(contractService).findByIdOrNull("c-1")
+        val mandate = mandate(MandateStatus.APPROVED).copy(visitFeeAmount = 5000)
 
         assertEquals(Money(), service.visitFee(mandate))
     }

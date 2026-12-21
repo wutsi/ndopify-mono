@@ -87,6 +87,14 @@ class GetMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `AC8 - the mandate answers its own fee, not its contract's`() {
+        val response = rest.getForEntity("/v1/mandates/1", GetMandateResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(Money(5000, "XAF"), response.body!!.mandate.visitFee)
+    }
+
+    @Test
     fun `returns the nationality and expat`() {
         userId = 15L // Agent 20, the mandate's
 
