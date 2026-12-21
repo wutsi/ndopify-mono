@@ -60,7 +60,7 @@ object MandateContractRules {
     }
 
     /** The terms to send: the duration and the commission rate; no visit fee (it lives on the mandate since #835). */
-    fun request(form: MandateContractForm, sale: Boolean = false): RequestMandateApprovalRequest =
+    fun request(form: MandateContractForm): RequestMandateApprovalRequest =
         RequestMandateApprovalRequest(
             durationMonths = form.durationMonths.trim().toIntOrNull() ?: DEFAULT_MONTHS,
             visitFee = null,

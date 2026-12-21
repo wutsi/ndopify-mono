@@ -91,7 +91,7 @@ class MandateContractRulesTest {
 
     @Test
     fun `AC7 - the contract request sends no visit fee`() {
-        val request = MandateContractRules.request(MandateContractForm("3", "8,33"), sale = true)
+        val request = MandateContractRules.request(MandateContractForm("3", "8,33"))
 
         assertEquals(RequestMandateApprovalRequest(3, null, 8.33), request)
         assertNull(request.visitFee)
@@ -101,11 +101,11 @@ class MandateContractRulesTest {
     fun `request - the rate is sent for a rental too`() {
         assertEquals(
             7.0,
-            MandateContractRules.request(MandateContractForm("6", "7"), sale = true).commissionRate,
+            MandateContractRules.request(MandateContractForm("6", "7")).commissionRate,
         )
         assertEquals(
             8.33,
-            MandateContractRules.request(MandateContractForm("6", "8,33"), sale = false).commissionRate,
+            MandateContractRules.request(MandateContractForm("6", "8,33")).commissionRate,
         )
     }
 

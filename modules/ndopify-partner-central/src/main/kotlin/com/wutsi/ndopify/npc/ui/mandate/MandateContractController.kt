@@ -129,7 +129,7 @@ class MandateContractController(
 
         val again = mandate?.status == MandateStatus.PENDING_APPROVAL
         return act(id, if (again) MandateController.RESENT else MandateController.SENT, redirect) {
-            mandateClient.requestApproval(id, MandateContractRules.request(form, sale))
+            mandateClient.requestApproval(id, MandateContractRules.request(form))
         }
     }
 
