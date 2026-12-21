@@ -302,12 +302,7 @@ class TelegramOnboardingAmenitiesEndpointTest : AbstractTelegramOnboardingEndpoi
         assertPrompt(
             access,
             accessText,
-            listOf(
-                TelegramButton("Route bitumée", callbackData = "onb:amenity:roadPaved"),
-                TelegramButton("Piste accessible en voiture", callbackData = "onb:amenity:trackAccessibleByCar"),
-                TelegramButton("Piste accessible à pied seulement", callbackData = "onb:amenity:trackInaccessibleByCar"),
-                TelegramButton("Passer", callbackData = "onb:skip"),
-            ),
+            amenityButtons(accessChoices, emptySet()),
             bold(accessText, accessAsk),
         )
         assertEquals(
@@ -336,12 +331,7 @@ class TelegramOnboardingAmenitiesEndpointTest : AbstractTelegramOnboardingEndpoi
         assertPrompt(
             access,
             accessText,
-            listOf(
-                TelegramButton("Route bitumée", callbackData = "onb:amenity:roadPaved"),
-                TelegramButton("Piste accessible en voiture", callbackData = "onb:amenity:trackAccessibleByCar"),
-                TelegramButton("Piste accessible à pied seulement", callbackData = "onb:amenity:trackInaccessibleByCar"),
-                TelegramButton("Passer", callbackData = "onb:skip"),
-            ),
+            amenityButtons(accessChoices, emptySet()),
             bold(accessText, accessAsk),
         )
         val entities = bold(accessText, accessAsk)
@@ -575,12 +565,7 @@ class TelegramOnboardingAmenitiesEndpointTest : AbstractTelegramOnboardingEndpoi
         assertPrompt(
             access,
             accessText,
-            listOf(
-                TelegramButton("Route bitumée", callbackData = "onb:amenity:roadPaved"),
-                TelegramButton("Piste accessible en voiture", callbackData = "onb:amenity:trackAccessibleByCar"),
-                TelegramButton("Piste accessible à pied seulement", callbackData = "onb:amenity:trackInaccessibleByCar"),
-                TelegramButton("Passer", callbackData = "onb:skip"),
-            ),
+            amenityButtons(accessChoices, emptySet()),
             bold(accessText, accessAsk),
         )
         assertEquals(
@@ -881,12 +866,11 @@ class TelegramOnboardingAmenitiesEndpointTest : AbstractTelegramOnboardingEndpoi
     private fun amenityButtons(
         choices: List<Pair<String, String>>,
         ticked: Set<String>,
-        access: Boolean = false,
     ): List<TelegramButton> {
-        val validate = !access && ticked.isNotEmpty()
+        val validate = ticked.isNotEmpty()
         return choices.map { (key, label) ->
             TelegramButton(
-                if (!access && key in ticked) "\u2713 $label" else label,
+                if (key in ticked) "\u2713 $label" else label,
                 callbackData = "onb:amenity:$key",
             )
         } + TelegramButton(
