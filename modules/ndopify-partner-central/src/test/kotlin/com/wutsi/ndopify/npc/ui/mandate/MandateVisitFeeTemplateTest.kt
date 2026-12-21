@@ -9,6 +9,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
@@ -112,6 +113,7 @@ class MandateVisitFeeTemplateTest {
         assertEquals("/mandates/201", form.selectFirst("a.btn--outline")?.attr("href"))
         assertEquals("Enregistrer", form.selectFirst("button[data-visit-fee-submit]")?.text())
         assertNull(page.selectFirst(".hint"))
+        ScriptFixtures.write("mandate-visit-fee", page)
     }
 
     @Test
@@ -128,5 +130,14 @@ class MandateVisitFeeTemplateTest {
             error.text(),
         )
         assertNotNull(error.selectFirst("svg.icon"))
+        ScriptFixtures.write("mandate-visit-fee-error", page)
+    }
+
+    @Test
+    fun `writes the invalid value fixtures the page-script test runs`() {
+        val page = render(post("/mandates/201/visit-fee").param("visitFee", "abc").param("version", "7"))
+
+        assertEquals("abc", page.selectFirst("input[name=visitFee]")?.attr("value"))
+        ScriptFixtures.write("mandate-visit-fee-error-abc", page)
     }
 }

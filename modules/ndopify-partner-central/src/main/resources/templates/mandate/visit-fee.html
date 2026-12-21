@@ -29,7 +29,7 @@
                         <label class="field__label" for="visitFee">Frais de visite</label>
                         <div class="input-unit">
                             <input class="input" id="visitFee" name="visitFee" type="text" inputmode="numeric"
-                                   autocomplete="off" required th:value="${form.visitFee}"
+                                   autocomplete="off" required data-kind="amount" th:value="${form.visitFee}"
                                    th:attr="aria-describedby=${errors['visitFee'] != null ? 'visitFee-hint visitFee-error' : 'visitFee-hint'},aria-invalid=${errors['visitFee'] != null ? 'true' : null}">
                             <span aria-hidden="true" class="input-unit__suffix" th:text="${currency}">FCFA</span>
                         </div>

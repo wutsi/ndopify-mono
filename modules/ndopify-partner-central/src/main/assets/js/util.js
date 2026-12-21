@@ -149,6 +149,54 @@
         }
     }
 
+    /*
+     * Whole numbers as typed (#845): "150 000" (DESIGN.md › Values: an edited amount is shown in full). Digits are
+     * grouped by thousands, capped at [maxDigits], and the caret stays after the same digit. bindNumber is the shared
+     * typing behavior; bindAmount also groups a server-rendered digits/spaces value on load and leaves an invalid one
+     * ("-500", "abc") as typed. On DOMContentLoaded every editable input marked data-kind="amount" is bound by
+     * bindAmount, so no page script binds a money field itself; surfaces call NdUtil.bindNumber directly.
+     */
+    var MAX_AMOUNT_DIGITS = 12;
+
+    function digitsOf(value) {
+        return String(value || "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    }
+
+    function formatNumber(digits) {
+        return digits ? Number(digits).toLocaleString("fr-FR") : "";
+    }
+
+    function bindNumber(input, maxDigits) {
+        if (!input) return;
+        input.addEventListener("input", function () {
+            var caretDigits = digitsOf(input.value.slice(0, input.selectionStart)).length;
+            var formatted = formatNumber(digitsOf(input.value).slice(0, maxDigits));
+            var pos = 0;
+            for (var seen = 0; pos < formatted.length && seen < caretDigits; pos++) {
+                if (/\d/.test(formatted.charAt(pos))) seen++;
+            }
+            input.value = formatted;
+            input.setSelectionRange(pos, pos);
+        });
+    }
+
+    function bindAmount(input) {
+        if (!input) return;
+        if (/^[\d\s\u00a0\u202f]*$/.test(input.value)) {
+            input.value = formatNumber(digitsOf(input.value).slice(0, MAX_AMOUNT_DIGITS));
+        }
+        bindNumber(input, MAX_AMOUNT_DIGITS);
+    }
+
+    function bindMarkedAmounts() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-kind="amount"]'), function (input) {
+            if (input.disabled || input.readOnly) return;
+            bindAmount(input);
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", bindMarkedAmounts);
+
     function maskEmail(email) {
         var parts = String(email || "").split("@");
         if (parts.length !== 2) return email;
@@ -589,6 +637,7 @@
         formatPhone: formatPhone,
         maskEmail: maskEmail,
         compactNumber: compactNumber,
+        bindNumber: bindNumber,
         propertyRules: {
             TYPES: PROPERTY_RULES,
             DOCUMENTS: PROPERTY_DOCUMENTS,

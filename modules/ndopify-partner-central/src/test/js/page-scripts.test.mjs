@@ -175,7 +175,9 @@ const ALL_FIXTURES = [
     /* #514: the offer form, with its comment counter and busy submit. */
     "offer-form",
     /* #628: the mandate page, with two matches whose Rejeter opens its confirmation in place. */
-    "mandate"
+    "mandate",
+    /* #845: the visit-fee page and its two invalid server values. */
+    "mandate-visit-fee", "mandate-visit-fee-error", "mandate-visit-fee-error-abc"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -221,6 +223,33 @@ test("offer form: the signed delta follows the typed rent (#591)", async () => {
     assert.ok(delta.classList.contains("field__delta--above"));
     type(page, "#rent", "300000");
     assert.equal(delta.hidden, true);
+});
+
+test("AC1 - the visit fee is grouped by thousands as it is typed", async () => {
+    const page = await load("mandate-visit-fee");
+    assert.deepEqual(page.errors, []);
+    const input = page.document.querySelector("#visitFee");
+    assert.equal(input.getAttribute("data-kind"), "amount");
+    assert.equal(type(page, "#visitFee", "5000"), "5\u202f000");
+    assert.equal(type(page, "#visitFee", "50000"), "50\u202f000");
+    assert.equal(type(page, "#visitFee", "123456"), "123\u202f456");
+
+    // Inserting a digit after the first one keeps the caret after that digit, not at the end.
+    input.value = "52\u202f000";
+    input.setSelectionRange(2, 2);
+    input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    assert.equal(input.value, "52\u202f000");
+    assert.equal(input.selectionStart, 2);
+});
+
+test("AC1 - an invalid visit fee the server sent back stays as typed", async () => {
+    const minus = await load("mandate-visit-fee-error");
+    assert.deepEqual(minus.errors, []);
+    assert.equal(minus.document.querySelector("#visitFee").value, "-500");
+
+    const abc = await load("mandate-visit-fee-error-abc");
+    assert.deepEqual(abc.errors, []);
+    assert.equal(abc.document.querySelector("#visitFee").value, "abc");
 });
 
 test("mandate, co-brokerage: the new estimate is previewed as the share is typed", async () => {
