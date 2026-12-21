@@ -72,8 +72,8 @@ object PerformanceViews {
         rate(
             PerformanceCopy.RATE_ACCEPTANCE,
             PerformanceCopy.DEFINITION_ACCEPTANCE,
-            performance.acceptedOffers,
-            performance.answeredOffers,
+            PerformanceRules.accepted(performance),
+            PerformanceRules.answered(performance),
             formatter,
         ),
         rate(

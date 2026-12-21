@@ -174,7 +174,7 @@ class PerformanceTemplateTest {
         )
         assertEquals(
             listOf(
-                "Acceptées sur offres répondues",
+                "Acceptées sur attributions répondues",
                 "Clôturés sur mandats pris en charge",
                 "Annulés sur mandats pris en charge",
                 "Visites réalisées sur visites attribuées",
@@ -224,6 +224,51 @@ class PerformanceTemplateTest {
             listOf("5", "2", "1", "2", "125M\u00A0FCFA", "4"),
             countValues(sale),
         )
+    }
+
+    @Test
+    fun `AC3 - Ma performance shows the approved definition in every state that renders an active card`() {
+        val default = render()
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            default.selectFirst("#performance-RENTAL-card .performance-definition")?.text(),
+        )
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            default.selectFirst("#performance-SALE-card .performance-definition")?.text(),
+        )
+        assertFalse(default.text().contains("offres répondues"))
+
+        val allTime = render("/performance?period=all")
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            allTime.selectFirst("#performance-RENTAL-card .performance-definition")?.text(),
+        )
+        assertFalse(allTime.text().contains("offres répondues"))
+
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(RENTAL_12M, ZERO_SALE)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        val inactiveType = render()
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            inactiveType.selectFirst("#performance-RENTAL-card .performance-definition")?.text(),
+        )
+        assertFalse(inactiveType.text().contains("offres répondues"))
+
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(VISITS_ONLY, ZERO_SALE)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        val zeroClosed = render()
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            zeroClosed.selectFirst("#performance-RENTAL-card .performance-definition")?.text(),
+        )
+        assertFalse(zeroClosed.text().contains("offres répondues"))
+
+        doReturn(GetAgentStatsResponse(AgentStatsPeriod.LAST_12_MONTHS, listOf(ZERO_RENTAL, ZERO_SALE)))
+            .whenever(agentClient).stats(20L, AgentStatsPeriod.LAST_12_MONTHS)
+        val noActivity = render()
+        assertTrue(noActivity.select(".performance-definition").isEmpty())
+        assertFalse(noActivity.text().contains("offres répondues"))
     }
 
     @Test

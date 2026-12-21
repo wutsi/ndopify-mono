@@ -41,7 +41,7 @@ class PerformanceViewsTest {
         val rental = view.types[0]
         assertEquals(
             listOf(
-                PerformanceRateView("Taux d'acceptation", "Acceptées sur offres répondues", "78\u00A0%", "7 sur 9"),
+                PerformanceRateView("Taux d'acceptation", "Acceptées sur attributions répondues", "78\u00A0%", "7 sur 9"),
                 PerformanceRateView("Taux de conversion", "Clôturés sur mandats pris en charge", "57\u00A0%", "4 sur 7"),
                 PerformanceRateView("Taux d'annulation", "Annulés sur mandats pris en charge", "14\u00A0%", "1 sur 7"),
                 PerformanceRateView("Taux de visite réalisée", "Visites réalisées sur visites attribuées", "73\u00A0%", "11 sur 15"),
@@ -63,7 +63,7 @@ class PerformanceViewsTest {
         val sale = view.types[1]
         assertEquals(
             listOf(
-                PerformanceRateView("Taux d'acceptation", "Acceptées sur offres répondues", "83\u00A0%", "5 sur 6"),
+                PerformanceRateView("Taux d'acceptation", "Acceptées sur attributions répondues", "83\u00A0%", "5 sur 6"),
                 PerformanceRateView("Taux de conversion", "Clôturés sur mandats pris en charge", "40\u00A0%", "2 sur 5"),
                 PerformanceRateView("Taux d'annulation", "Annulés sur mandats pris en charge", "20\u00A0%", "1 sur 5"),
                 PerformanceRateView("Taux de visite réalisée", "Visites réalisées sur visites attribuées", "67\u00A0%", "4 sur 6"),
@@ -81,6 +81,36 @@ class PerformanceViewsTest {
             ),
             sale.counts,
         )
+    }
+
+    @Test
+    fun `AC3 - the acceptance definition reads the approved French copy`() {
+        val view = PerformanceViews.of(listOf(RENTAL_12M, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            view.types[0].rates.first { it.label == PerformanceCopy.RATE_ACCEPTANCE }.definition,
+        )
+        assertEquals(
+            "Acceptées sur attributions répondues",
+            view.types[1].rates.first { it.label == PerformanceCopy.RATE_ACCEPTANCE }.definition,
+        )
+    }
+
+    @Test
+    fun `AC2 - a legacy server payload renders the same acceptance rate on Ma performance`() {
+        val legacy = RENTAL_12M.copy(
+            answeredAssignments = null,
+            acceptedAssignments = null,
+            answeredOffers = 9,
+            acceptedOffers = 7,
+        )
+
+        val view = PerformanceViews.of(listOf(legacy, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+
+        assertTrue(view.types[0].active)
+        assertEquals("78\u00A0%", view.types[0].rates[0].value)
+        assertEquals("7 sur 9", view.types[0].rates[0].count)
     }
 
     @Test

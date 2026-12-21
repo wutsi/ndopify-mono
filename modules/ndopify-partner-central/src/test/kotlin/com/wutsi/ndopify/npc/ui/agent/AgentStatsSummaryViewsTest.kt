@@ -53,6 +53,21 @@ class AgentStatsSummaryViewsTest {
     }
 
     @Test
+    fun `AC2 - a legacy server payload renders the same acceptance rate on the profile`() {
+        val legacy = RENTAL_12M.copy(
+            answeredAssignments = null,
+            acceptedAssignments = null,
+            answeredOffers = 13,
+            acceptedOffers = 11,
+        )
+
+        val rental = summary(performances = listOf(legacy, SALE_12M)).types[0]
+
+        assertTrue(rental.active)
+        assertEquals(AgentStatsRateView("Taux d'acceptation", "85\u00A0%"), rental.rates[0])
+    }
+
+    @Test
     fun `AC5 - the compact Performance section shows no total value`() {
         val view = summary(
             performances = listOf(

@@ -20,10 +20,10 @@ interface AgentAssignmentCount {
 }
 
 /**
- * Number of assignment offers of an agent, by listing type, assignment status and mandate status, and the raw sum
- * of `MandateEntity.finalPrice` over the matching rows (a legacy null price contributes 0).
+ * Number of assignments of an agent, by listing type, assignment status and mandate status, and the raw sum of
+ * `MandateEntity.finalPrice` over the matching rows (a legacy null price contributes 0).
  */
-interface AgentStatsOfferCount {
+interface AgentStatsAssignmentCount {
     val listingType: ListingType
     val assignmentStatus: AssignmentStatus
     val mandateStatus: MandateStatus
@@ -58,7 +58,7 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
     fun countByAgentIds(agentIds: Collection<Long>): List<AgentAssignmentCount>
 
     /**
-     * Counts the agent's offers in [statuses], grouped by listing type, assignment status and mandate status, and
+     * Counts the agent's assignments in [statuses], grouped by listing type, assignment status and mandate status, and
      * sums `m.finalPrice` per group (a legacy null price contributes 0). From [from] (the answer/acceptance
      * timestamp, [AssignmentEntity.modifiedAt]) is inclusive; null means all time. Both the assignment and its
      * mandate are tenant-filtered by Hibernate.
@@ -74,5 +74,5 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
         agentId: Long,
         statuses: Collection<AssignmentStatus>,
         from: Date?,
-    ): List<AgentStatsOfferCount>
+    ): List<AgentStatsAssignmentCount>
 }

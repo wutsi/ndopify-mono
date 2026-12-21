@@ -7,8 +7,8 @@ import com.wutsi.ndopify.listing.dto.ListingType
 object PerformanceViewFixtures {
     val RENTAL_12M = AgentStats(
         listingType = ListingType.RENTAL,
-        answeredOffers = 9,
-        acceptedOffers = 7,
+        answeredAssignments = 9,
+        acceptedAssignments = 7,
         mandatesTakenOn = 7,
         inProgressMandates = 2,
         cancelledMandates = 1,
@@ -19,8 +19,8 @@ object PerformanceViewFixtures {
     )
     val SALE_12M = AgentStats(
         listingType = ListingType.SALE,
-        answeredOffers = 6,
-        acceptedOffers = 5,
+        answeredAssignments = 6,
+        acceptedAssignments = 5,
         mandatesTakenOn = 5,
         inProgressMandates = 2,
         cancelledMandates = 1,
@@ -31,8 +31,8 @@ object PerformanceViewFixtures {
     )
     val RENTAL_ALL_TIME = AgentStats(
         listingType = ListingType.RENTAL,
-        answeredOffers = 15,
-        acceptedOffers = 12,
+        answeredAssignments = 15,
+        acceptedAssignments = 12,
         mandatesTakenOn = 12,
         inProgressMandates = 4,
         cancelledMandates = 2,
@@ -43,8 +43,8 @@ object PerformanceViewFixtures {
     )
     val SALE_ALL_TIME = AgentStats(
         listingType = ListingType.SALE,
-        answeredOffers = 8,
-        acceptedOffers = 5,
+        answeredAssignments = 8,
+        acceptedAssignments = 5,
         mandatesTakenOn = 5,
         inProgressMandates = 2,
         cancelledMandates = 1,
