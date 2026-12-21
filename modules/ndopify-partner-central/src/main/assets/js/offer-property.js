@@ -6,16 +6,17 @@
  * - address: a slim-select type-ahead over GET /locations?type=CITY&q=…, then the chosen city's neighbourhoods
  *   (GET /locations?type=NEIGHBORHOOD&parent-id=…), a single choice;
  * - property: the project's texts follow the rent / sell choice as it changes;
- * - terms: the rent (or the sale price) as "150 000" as you type (the server reads the digits);
+ * - terms: the rent (or the sale price) grouped by thousands as you type through window.NdUtil (the server reads the
+ *   digits);
  * - features: shows only the questions the shared rule table says the chosen type asks (#304,
  *   window.NdUtil.propertyRules: furnishing, rooms, parking and the number of places after "Oui", the surface where
  *   the type is measured), and disables the hidden ones so they don't post; no follow-up question shows before a type
  *   is chosen, the ownership documents of a sale excepted (optional, several or none). The surface is grouped as
- *   typed, like the price. A building sold as a whole (#274) asks its two counts instead — its étages and its
- *   unités, both required, no "Indifférent" — and no parking; its branch has six steps, which the server renders
- *   (OfferPropertyController.steps), so the amenities step simply isn't there. A sold building shows its implied
- *   price per unit under its unités, a sold plot its implied price per m² under its surface (display only, never sent
- *   nor stored);
+ *   typed through window.NdUtil.bindNumber, like the price. A building sold as a whole (#274) asks its two counts
+ *   instead — its étages and its unités, both required, no "Indifférent" — and no parking; its branch has six steps,
+ *   which the server renders (OfferPropertyController.steps), so the amenities step simply isn't there. A sold
+ *   building shows its implied price per unit under its unités, a sold plot its implied price per m² under its
+ *   surface (display only, never sent nor stored);
  * - contact: intl-tel-input formats the WhatsApp number and posts E.164 ("+237677123456");
  * - "Suivant" stays inactive until every required field of the step is filled (the server still validates them);
  * - the review's submit button can't be pressed twice;
@@ -143,21 +144,6 @@
 
     function formatNumber(digits) {
         return digits ? Number(digits).toLocaleString("fr-FR") : "";
-    }
-
-    // Regroups the digits by thousands while typing, keeping the caret after the same digit.
-    function bindNumber(input, maxDigits) {
-        if (!input) return;
-        input.addEventListener("input", function () {
-            var caretDigits = digitsOf(input.value.slice(0, input.selectionStart)).length;
-            var formatted = formatNumber(digitsOf(input.value).slice(0, maxDigits));
-            var pos = 0;
-            for (var seen = 0; pos < formatted.length && seen < caretDigits; pos++) {
-                if (/\d/.test(formatted.charAt(pos))) seen++;
-            }
-            input.value = formatted;
-            input.setSelectionRange(pos, pos);
-        });
     }
 
     /* ---------- Phone field ---------- */
@@ -540,8 +526,7 @@
         // Only the property step has the project's radios ($ is querySelector: one element or null, never a list).
         if ($('input[name="listingType"]', form)) initProject(form);
         if ($('[data-group="propertyType"]', form)) initFeatures(form, refresh);
-        bindNumber($("#priceAmount", form), 12);
-        bindNumber($("#area", form), 7);
+        window.NdUtil.bindNumber($("#area", form), 7);
 
         form.addEventListener("submit", function (event) {
             // A number intl-tel-input can't read would reach the server empty: say why here instead.

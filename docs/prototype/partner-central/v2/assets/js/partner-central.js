@@ -12332,6 +12332,13 @@
         }
     }
 
+    /* ---------- mandate/visit-fee.html (#845) ---------- */
+
+    // The visit fee is grouped by thousands as it is typed, like every money field (#845).
+    function initMandateVisitFee() {
+        bindAmount($("#visitFee"));
+    }
+
     /* ---------- Boot ---------- */
     var pages = {
         login: initLogin,
@@ -12343,6 +12350,7 @@
         "mandate-contract": initMandateContract,
         "mandate-co-brokerage": initMandateCoBrokerage,
         "mandate-visit": initMandateVisit,
+        "mandate-visit-fee": initMandateVisitFee,
         "customer-edit": initCustomerEdit,
         "offer-show": initOfferShow,
         "offer-received": initReceivedOffer,

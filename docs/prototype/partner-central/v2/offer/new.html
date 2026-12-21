@@ -112,7 +112,7 @@
                             <label class="field__label" for="rent">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="300 000" data-price-input data-price-ask="300000"
+                                       autocomplete="off" data-kind="amount" value="300 000" data-price-input data-price-ask="300000"
                                        data-price-period="/ mois" aria-describedby="rent-ask rent-delta rent-error">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
@@ -215,7 +215,7 @@
                             <label class="field__label" for="price">Prix</label>
                             <div class="input-unit">
                                 <input class="input" id="price" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" value="250 000 000" data-price-input
+                                       autocomplete="off" data-kind="amount" value="250 000 000" data-price-input
                                        data-price-ask="250000000" data-price-period=""
                                        aria-describedby="priceSale-ask priceSale-delta price-error">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
@@ -231,7 +231,7 @@
                                 <span class="field__optional">(facultatif)</span></label>
                             <div class="input-unit">
                                 <input class="input" id="depositAmount" name="depositAmount" type="text"
-                                       inputmode="numeric" autocomplete="off" aria-describedby="depositAmount-hint">
+                                       inputmode="numeric" autocomplete="off" data-kind="amount" aria-describedby="depositAmount-hint">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
                             </div>
                             <p class="field__hint" id="depositAmount-hint">La somme versée pour réserver le bien.

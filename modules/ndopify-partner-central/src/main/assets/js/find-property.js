@@ -9,8 +9,9 @@
  *   asks its documents. A building bought as a whole (#274) asks its two counts instead — its étages and its
  *   unités, each with an "Indifférent" answer stored as null — and no parking; its branch has six steps, which the
  *   server renders (FindPropertyController.steps), so the amenities step simply isn't there;
- * - budget and surface: "150 000" as you type (the server reads the digits) and, for a plot of land bought, the
- *   implied price per m², for a building bought the implied price per unit — display only, never sent nor stored;
+ * - budget and surface: "150 000" as you type through window.NdUtil (the server reads the digits) and, for a plot
+ *   of land bought, the implied price per m², for a building bought the implied price per unit — display only, never
+ *   sent nor stored;
  * - city: a type-ahead over GET /locations?type=CITY&q=… (slim-select), or the tenant's 200 most populated cities in
  *   a native <select> when slim-select is off or unavailable (window.NdUtil.locations, #406);
  * - neighbourhoods: the chosen city's, loaded from GET /locations?type=NEIGHBORHOOD&parent-id=…, at most 3, native
@@ -132,21 +133,6 @@
 
     function formatNumber(digits) {
         return digits ? Number(digits).toLocaleString("fr-FR") : "";
-    }
-
-    // Regroups the digits by thousands while typing, keeping the caret after the same digit.
-    function bindNumber(input, maxDigits) {
-        if (!input) return;
-        input.addEventListener("input", function () {
-            var caretDigits = digitsOf(input.value.slice(0, input.selectionStart)).length;
-            var formatted = formatNumber(digitsOf(input.value).slice(0, maxDigits));
-            var pos = 0;
-            for (var seen = 0; pos < formatted.length && seen < caretDigits; pos++) {
-                if (/\d/.test(formatted.charAt(pos))) seen++;
-            }
-            input.value = formatted;
-            input.setSelectionRange(pos, pos);
-        });
     }
 
     /* ---------- Phone field ---------- */
@@ -563,8 +549,7 @@
         if ($("#cityId", form)) initArea(form, refresh);
         if ($('[data-group="propertyType"]', form)) initProperty(form, refresh);
         if ($("#priceAmount", form)) initBudget(form);
-        bindNumber($("#priceAmount", form), 12);
-        bindNumber($("#area", form), 7);
+        window.NdUtil.bindNumber($("#area", form), 7);
         initComments(form);
 
         form.addEventListener("submit", function (event) {

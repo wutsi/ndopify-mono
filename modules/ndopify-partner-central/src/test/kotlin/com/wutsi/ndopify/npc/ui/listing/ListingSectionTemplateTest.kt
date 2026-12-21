@@ -17,6 +17,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.BUILDING
@@ -425,6 +426,15 @@ class ListingSectionTemplateTest {
         assertEquals(
             "Indiqué par le propriétaire : 2 mois",
             form.selectFirst("[data-owner-for=securityDeposit]")?.text()
+        )
+    }
+
+    @Test
+    fun `renders the terms sections the page-script test runs listing js on`() {
+        ScriptFixtures.write("listing-terms", render("terms"))
+        ScriptFixtures.write(
+            "listing-terms-sent",
+            render("terms", LISTING.copy(status = ListingStatus.UNDER_VERIFICATION)),
         )
     }
 

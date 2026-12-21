@@ -410,7 +410,7 @@
                                 th:text="${sale} ? 'Budget total' : 'Budget mensuel'">Budget mensuel</span></label>
                         <div class="input-unit">
                             <input aria-describedby="priceAmount-error price-hint" class="input" id="priceAmount"
-                                   inputmode="numeric" name="priceAmount" required
+                                   inputmode="numeric" name="priceAmount" required data-kind="amount"
                                    th:attr="aria-invalid=${errors['priceAmount'] != null ? 'true' : null}"
                                    th:value="${answers.priceAmount != null} ? ${#numbers.formatInteger(answers.priceAmount, 1, 'WHITESPACE')} : ''"
                                    type="text">

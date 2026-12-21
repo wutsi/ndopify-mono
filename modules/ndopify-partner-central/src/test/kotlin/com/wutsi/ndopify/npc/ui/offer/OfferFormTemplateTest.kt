@@ -241,6 +241,7 @@ class OfferFormTemplateTest {
         assertNull(page.selectFirst("#advanceRent-ask"))
         assertNull(page.selectFirst("#rent-ask"))
         assertTrue(page.selectFirst("#priceSale-delta")!!.hasAttr("hidden"))
+        ScriptFixtures.write("offer-form-sale", page)
     }
 
     @Test

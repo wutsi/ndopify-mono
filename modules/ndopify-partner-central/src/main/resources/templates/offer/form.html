@@ -208,7 +208,7 @@
                             <label class="field__label" for="rent">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" th:value="${form.rent}" data-price-input
+                                       autocomplete="off" data-kind="amount" th:value="${form.rent}" data-price-input
                                        th:attr="data-price-ask=${property.askedPriceValue}, data-price-period=${property.askedPricePeriod}, aria-invalid=${errors['rent'] != null ? 'true' : null}, aria-describedby=${(property.askedPrice != null ? 'rent-ask rent-delta ' : '') + 'rent-error'}">
                                 <span aria-hidden="true" class="input-unit__suffix"><th:block
                                         th:text="${currency}">FCFA</th:block> / mois</span>
@@ -275,7 +275,7 @@
                             <label class="field__label" for="price">Prix</label>
                             <div class="input-unit">
                                 <input class="input" id="price" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" th:value="${form.price}" data-price-input
+                                       autocomplete="off" data-kind="amount" th:value="${form.price}" data-price-input
                                        th:attr="data-price-ask=${property.askedPriceValue}, data-price-period=${property.askedPricePeriod}, aria-invalid=${errors['price'] != null ? 'true' : null}, aria-describedby=${(property.askedPrice != null ? 'priceSale-ask priceSale-delta ' : '') + 'price-error'}">
                                 <span aria-hidden="true" class="input-unit__suffix"
                                       th:text="${currency}">FCFA</span>
@@ -297,8 +297,8 @@
                                 <span class="field__optional">(facultatif)</span></label>
                             <div class="input-unit">
                                 <input class="input" id="earnestMoney" name="earnestMoney" type="text"
-                                       inputmode="numeric" autocomplete="off" th:value="${form.earnestMoney}"
-                                       aria-describedby="earnestMoney-hint">
+                                       inputmode="numeric" autocomplete="off" data-kind="amount"
+                                       th:value="${form.earnestMoney}" aria-describedby="earnestMoney-hint">
                                 <span aria-hidden="true" class="input-unit__suffix"
                                       th:text="${currency}">FCFA</span>
                             </div>

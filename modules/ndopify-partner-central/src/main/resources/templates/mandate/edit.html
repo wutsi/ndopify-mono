@@ -296,7 +296,7 @@
                                 <label class="field__label" for="priceAmount" th:text="${sale ? (owner ? 'Prix' : 'Budget') : (owner ? 'Loyer mensuel' : 'Budget mensuel')}">Budget mensuel</label>
                                 <div class="input-unit">
                                     <input class="input" id="priceAmount" name="priceAmount" type="text" inputmode="numeric" required
-                                           aria-describedby="priceAmount-error" th:value="${answers.priceAmount}"
+                                           data-kind="amount" aria-describedby="priceAmount-error" th:value="${answers.priceAmount}"
                                            th:attr="aria-invalid=${errors['priceAmount'] != null ? 'true' : null},data-currency=${currency},data-decimal-separator=${decimalSeparator}">
                                     <span aria-hidden="true" class="input-unit__suffix" th:text="${sale ? currency : currency + ' / mois'}">FCFA / mois</span>
                                 </div>
