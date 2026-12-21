@@ -61,15 +61,15 @@ class DemoVisitsAndOffersTest {
     }
 
     @Test
-    fun `AC8 - the visit fee is the rental contract's`() {
+    fun `AC8 - the visit fee is the search mandate's`() {
         val start = "2026-12-18T22:30:00Z"
         val world = DemoWorld(Clock.fixed(Instant.parse(start), ZoneOffset.UTC))
         val mandates = DemoMandates(world, Personas(world))
         val visit = DemoVisitsAndOffers(world, mandates, DemoListings(world, mandates))
             .visit(DemoVisitsAndOffers.UPCOMING_VISIT)!!
 
-        val contract = mandates.contracts.single { it.id == DemoMandates.RENTAL_CONTRACT }
-        assertEquals(contract.visitFee, visit.visitFee)
+        val mandate = mandates.mandates.single { it.id == DemoMandates.APPROVED_RENTAL }
+        assertEquals(mandate.visitFee, visit.visitFee)
         assertEquals(5_000L, visit.visitFee.amount)
         assertEquals("XAF", visit.visitFee.currency)
     }

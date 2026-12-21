@@ -19,6 +19,8 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
 import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
+import com.wutsi.ndopify.refdata.dto.Money
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.test.Test
@@ -141,6 +143,37 @@ class MandateEndpointsTest : DemoTest() {
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
         val ids = get(active(1004), token, SearchMandateResponse::class.java).body!!.mandates.map { it.id }
         assertEquals(setOf(3002L, 3003L, 3004L, 3005L), ids.toSet())
+    }
+
+    @Test
+    fun `AC1 - the demo accepts a visit fee for the persona's own mandate`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val before = get("/v1/mandates/3003", token, GetMandateResponse::class.java).body
+
+        val response = post(
+            "/v1/mandates/3003/visit-fee",
+            token,
+            UpdateMandateVisitFeeRequest(Money(5_000, "XAF"), version = 0),
+            String::class.java,
+        )
+
+        assertEquals(200, response.statusCode.value())
+        assertEquals(before, get("/v1/mandates/3003", token, GetMandateResponse::class.java).body)
+    }
+
+    @Test
+    fun `AC4 - another persona's mandate is refused a visit fee`() {
+        val token = signIn(Personas.NEW_AGENT)
+
+        val response = post(
+            "/v1/mandates/3003/visit-fee",
+            token,
+            UpdateMandateVisitFeeRequest(Money(5_000, "XAF")),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(403, response.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
     }
 
     @Test
