@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#835](https://github.com/wutsi/ndopify-mono/issues/835) (`UI: yes`)
-**Base:** 3b8f55c47187a2475328610260e4adf6d1086fbb
-**Builds on:** #834 ([its plan](../prd/004-telegram-property-onboarding/plans/834-server-ask-furnishing-water-electricity-and-access-in-chat-o.md))
+**Base:** c071ed55f236b1b76be1640bbbcdb6eda585d497
+**Builds on:** none
 **Prototype (approved):** [`.bir/stories/835/prototype/`](../stories/835/prototype/index.html)
 
 **Goal:** The visit fee lives on the mandate (editable by its agent until a Listing mandate's listing is published, or
@@ -25,8 +25,8 @@ gets a visit-fee page modelled on the co-brokerage page, and the contract form l
 
 - **DATA-1, DATA-2, DATA-3.** Two new forward migrations in
   [`db/migration/common/`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/src/main/resources/db/migration/common).
-  Each takes the next free `V<n>_0__` when implemented (the highest version on `main` then; `V52_0` today; #834 takes
-  one too). Name them `mandate-visit-fee` (the expand) and then `mandate-visit-fee-backfill`.
+  Each takes the next free `V<n>_0__` when implemented (the highest version on `main` then; `V53_0` is the highest at
+  this base). Name them `mandate-visit-fee` (the expand) and then `mandate-visit-fee-backfill`.
   - They are expand-only: nothing is dropped, renamed or constrained.
   - `V13_0__contract-visit-fee.sql` is never edited.
   - `T_CONTRACT.visit_fee_amount` and `visit_fee_currency` stay in the table, `NOT NULL DEFAULT`, so inserts that no
@@ -50,8 +50,9 @@ gets a visit-fee page modelled on the co-brokerage page, and the contract form l
 - **KISS-1, YAGNI-1.** The new action answers `200` with no body. There is no fee history and no per-visit override.
 - **WEB-1, WEB-5, A11Y-2, A11Y-5.** The visit-fee page posts without script. Its French copy is exactly the
   prototype's. The field keeps its label, its `inputmode="numeric"` and its error next to it.
-- **DOC-3.** KDoc states the error order of the new action and why a Search mandate never locks. `GLOSSARY.md` gains
-  the term (Task 2). No module `AGENTS.md` changes.
+- **DOC-3.** KDoc states the error order of the new action and why a Search mandate never locks. The glossary term is
+  proposed to the user, never written: `GLOSSARY.md` is the user's file, written by no agent and never changed in a
+  PR (Task 2). No module `AGENTS.md` changes.
 - **Formatting.** Amounts shown through `TenantFormatter.compactMoney` ("5K FCFA"), never a hard-coded pattern.
 
 ### Approved copy (from the prototype)
@@ -87,8 +88,8 @@ published or closed mandate shows the fee without `Modifier` and without an expl
 - **The approval path.** `request-approval` with `visitFee` now writes to the mandate, inside the same `dao.save` as the
   status change, so the optimistic `version` checked in `completeApproval` still holds. Without `visitFee` the fee is
   left as it is: the contract form now sends `null`.
-- **Glossary drift.** The code says `visitFee`, already the glossary's new term. Add no synonym (`charge`, `cost`) in
-  new names.
+- **Glossary drift.** The code uses `visitFee`, the term proposed to the user for the glossary; the PR proposes it, it
+  never edits `GLOSSARY.md`. Add no synonym (`charge`, `cost`) in new names.
 
 ---
 
@@ -100,7 +101,7 @@ published or closed mandate shows the fee without `Modifier` and without an expl
 - `resources/db/migration/common/V<n+1>_0__mandate-visit-fee-backfill.sql`: the idempotent copy from the contract to
   the mandate, then from the mandate to its visits.
 - `kotlin/.../mandate/server/domain/MandateEntity.kt`: `visitFeeAmount: Long = 0`, `visitFeeCurrency: String = ""`
-  (next to `coBrokerageRate`; #834 adds its own fields elsewhere in the class).
+  (next to `coBrokerageRate`; #834's own fields are elsewhere in the class).
 - `kotlin/.../mandate/server/service/VisitFees.kt` (new): `object VisitFees`, the shared validation.
 - `kotlin/.../mandate/server/service/MandateService.kt`: `visitFee(mandate)` reads the mandate; new `updateVisitFee`.
 - `kotlin/.../mandate/server/service/MandateContractService.kt`: the fee leaves `createContract`, `withTerms` and the
@@ -129,8 +130,6 @@ published or closed mandate shows the fee without `Modifier` and without an expl
 
 **demo** (`modules/ndopify-demo/src/main/kotlin/com/wutsi/ndopify/demo/...`)
 - `endpoint/MandateEndpoints.kt`: `POST /v1/mandates/{id}/visit-fee`; `world/`: contracts carry no fee.
-
-**root:** `GLOSSARY.md`.
 
 ---
 
@@ -245,7 +244,7 @@ Covers AC7 (server side) and AC8.
 
 - [ ] **Step 7: Commit**: `feat(server): store the visit fee on the mandate`
 
-### Task 2: The mandate's visit-fee action (dto, server, glossary)
+### Task 2: The mandate's visit-fee action (dto, server)
 
 Covers AC1–AC6 on the API.
 
@@ -253,8 +252,7 @@ Covers AC1–AC6 on the API.
 - Create: `ndopify-dto/.../mandate/dto/UpdateMandateVisitFeeRequest.kt`;
   `ndopify-server/src/test/kotlin/.../mandate/server/endpoint/UpdateMandateVisitFeeEndpointTest.kt` with
   `db/test/mandate/UpdateMandateVisitFeeEndpoint.sql`
-- Modify: `ErrorCode.kt`, `MandateService.kt`, `MandateEndpoints.kt`, `src/test/resources/openapi/routes.txt`,
-  `GLOSSARY.md`
+- Modify: `ErrorCode.kt`, `MandateService.kt`, `MandateEndpoints.kt`, `src/test/resources/openapi/routes.txt`
 
 **Interfaces:**
 - Consumes: `VisitFees.normalize` and `MandateEntity.visitFee*` (Task 1).
@@ -311,9 +309,11 @@ Covers AC1–AC6 on the API.
   The KDoc states that order, that a Search mandate has no listing and so never locks, and that the contract is
   untouched. Add the endpoint next to `updateCoBrokerage`, with the same KDoc pointer.
 
-- [ ] **Step 4: Add the glossary term**
+- [ ] **Step 4: Propose the glossary term to the user**
 
-  In `GLOSSARY.md`, under *Visit and Offer*:
+  Never create or edit `GLOSSARY.md`: it is the user's file, written by no agent and never changed in a PR
+  (`~/.bir/kit/references/README.md`, *The glossary*). Propose the term in the PR's notes for the user to add under
+  *Visit and Offer*:
 
   ```markdown
   **Visit fee** · *Frais de visite*:
