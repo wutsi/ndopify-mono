@@ -4,11 +4,15 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
+import com.wutsi.ndopify.platform.telegram.TelegramException
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -67,13 +71,28 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         val jpg = Images.jpeg(1, 1)
 
         val first = upload("file-1", "photos/one.jpg", png)
+        assertEquals(1, first.size)
         assertEquals(OnboardingCopy.photoCount(1), first.single().text)
         assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), first.single().buttons)
         assertEquals(OnboardingStep.PHOTOS, assertNotNull(draft(20L)).step)
+        val ackId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, ackId)
+        assertTrue(editedMessages().isEmpty())
 
         val second = upload("file-2", "photos/two.png", jpg)
-        assertEquals(OnboardingCopy.photoCount(2), second.single().text)
-        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), second.single().buttons)
+        assertTrue(second.isEmpty())
+        assertEquals(
+            listOf(
+                EditedMessage(
+                    CHAT_ID,
+                    ackId,
+                    OnboardingCopy.photoCount(2),
+                    listOf(TelegramButton("Continuer", callbackData = "onb:continue")),
+                ),
+            ),
+            editedMessages(),
+        )
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
 
         val draft = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.PHOTOS, draft.step)
@@ -97,6 +116,7 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         assertTrue(recap[0].text.contains("Photos\nPhotos : 2 photos"), recap[0].text)
         assertEquals(confirmationText, recap[1].text)
         assertEquals(OnboardingStep.RECAP, assertNotNull(draft(20L)).step)
+        assertNull(assertNotNull(draft(20L)).photoAckMessageId)
         assertEquals(2, draftPhotos().size)
         assertNoConversationCreation()
     }
@@ -105,66 +125,94 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
     fun `AC3 - a PDF oversize or invalid-pixel file is refused without storing and the 20-photo cap replies the limit copy without a 21st row`() {
         walkToPhotos()
         val png = Images.png(1, 1)
-        assertEquals(OnboardingCopy.photoCount(1), upload("valid-1", "photos/valid.png", png).single().text)
+        val first = upload("valid-1", "photos/valid.png", png)
+        assertEquals(1, first.size)
+        assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        val ackId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, ackId)
 
         val pdf = "%PDF-1.7 not an image".toByteArray()
         val refusedPdf = upload("pdf-1", "files/dossier.pdf", pdf)
+        assertEquals(1, refusedPdf.size)
         assertEquals(OnboardingCopy.PHOTOS_INVALID, refusedPdf.single().text)
         assertEquals(listOf(TelegramButton("Passer", callbackData = "onb:skip")), refusedPdf.single().buttons)
         assertEquals(1, draftPhotos().size)
+        assertEquals(1, storedFiles("onboarding/drafts").size)
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
+        assertTrue(editedMessages().isEmpty())
 
         val declaredOversize = sendPhotoMessage(
             CHAT_ID,
             "oversize-declared",
             DirectUploadService.MAX_BYTES + 1,
         )
+        assertEquals(1, declaredOversize.size)
         assertEquals(OnboardingCopy.PHOTOS_INVALID, declaredOversize.single().text)
         verify(client, never()).getFile("oversize-declared")
         assertEquals(1, draftPhotos().size)
+        assertEquals(1, storedFiles("onboarding/drafts").size)
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
+        assertTrue(editedMessages().isEmpty())
 
         val pixelBomb = Images.headerOnlyPng(100_000, 100_000)
         val refusedPixels = upload("pixel-bomb", "photos/bomb.png", pixelBomb)
+        assertEquals(1, refusedPixels.size)
         assertEquals(OnboardingCopy.PHOTOS_INVALID, refusedPixels.single().text)
         assertEquals(1, draftPhotos().size)
         assertEquals(1, storedFiles("onboarding/drafts").size)
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
+        assertTrue(editedMessages().isEmpty())
 
         stubTelegramDownload("bulk", "photos/bulk.png", png.size.toLong(), png)
         repeat(19) { index ->
             val sent = sendPhotoMessage(CHAT_ID, "bulk", png.size.toLong())
+            assertTrue(sent.isEmpty())
+            val edited = editedMessages().single()
+            assertEquals(CHAT_ID, edited.chatId)
+            assertEquals(ackId, edited.messageId)
             if (index < 18) {
-                assertEquals(OnboardingCopy.photoCount(index + 2), sent.single().text)
+                assertEquals(OnboardingCopy.photoCount(index + 2), edited.text)
             } else {
-                assertEquals(OnboardingCopy.PHOTOS_LIMIT, sent.single().text)
-                assertEquals(
-                    listOf(TelegramButton("Continuer", callbackData = "onb:continue")),
-                    sent.single().buttons,
-                )
+                assertEquals(OnboardingCopy.PHOTOS_LIMIT, edited.text)
             }
+            assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), edited.buttons)
         }
         assertEquals(20, draftPhotos().size)
         assertEquals(20, storedFiles("onboarding/drafts").size)
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
 
         val over = sendPhotoMessage(CHAT_ID, "bulk", png.size.toLong())
 
-        assertEquals(OnboardingCopy.PHOTOS_LIMIT, over.single().text)
-        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), over.single().buttons)
+        assertTrue(over.isEmpty())
+        assertTrue(editedMessages().isEmpty())
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
         assertEquals(20, draftPhotos().size)
         assertEquals(20, storedFiles("onboarding/drafts").size)
 
         val recap = tap(CHAT_ID, "onb:continue")
         assertTrue(recap[0].text.contains("Photos\nPhotos : 20 photos"), recap[0].text)
+        assertNull(assertNotNull(draft(20L)).photoAckMessageId)
         assertNoConversationCreation()
     }
 
     @Test
     fun `AC4 - Modifier reopens Photos and returns the updated recap, transaction changes and other edits keep photos and both recaps show the Photos row`() {
         walkToPhotos()
-        upload("p1", "photos/1.png", Images.png(1, 1))
-        upload("p2", "photos/2.jpg", Images.jpeg(1, 1))
+        val first = upload("p1", "photos/1.png", Images.png(1, 1))
+        assertEquals(1, first.size)
+        assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        val firstAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, firstAckId)
+        val second = upload("p2", "photos/2.jpg", Images.jpeg(1, 1))
+        assertTrue(second.isEmpty())
+        val secondEdit = editedMessages().single()
+        assertEquals(firstAckId, secondEdit.messageId)
+        assertEquals(OnboardingCopy.photoCount(2), secondEdit.text)
 
         val rentalRecap = tap(CHAT_ID, "onb:continue")
         assertTrue(rentalRecap[0].text.contains("Transaction : Location"))
         assertTrue(rentalRecap[0].text.contains("Photos\nPhotos : 2 photos"))
+        assertNull(assertNotNull(draft(20L)).photoAckMessageId)
         assertNoConversationCreation()
 
         tap(CHAT_ID, "onb:modify")
@@ -174,7 +222,15 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         val storedEdit = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.PHOTOS, storedEdit.step)
         assertTrue(storedEdit.editing)
-        assertEquals(OnboardingCopy.photoCount(3), upload("p3", "photos/3.png", Images.png(1, 1)).single().text)
+        assertNull(storedEdit.photoAckMessageId)
+        val p3 = upload("p3", "photos/3.png", Images.png(1, 1))
+        assertEquals(1, p3.size)
+        assertEquals(OnboardingCopy.photoCount(3), p3.single().text)
+        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), p3.single().buttons)
+        assertTrue(editedMessages().isEmpty())
+        val newAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertTrue(newAckId != firstAckId)
+        assertEquals(lastSentMessageId, newAckId)
         val finished = tap(CHAT_ID, "onb:continue")
         assertEquals(2, finished.size)
         assertTrue(finished[0].text.contains("Photos\nPhotos : 3 photos"), finished[0].text)
@@ -183,6 +239,7 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         val afterEdit = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.RECAP, afterEdit.step)
         assertFalse(afterEdit.editing)
+        assertNull(afterEdit.photoAckMessageId)
         assertEquals(3, draftPhotos().size)
         assertNoConversationCreation()
 
@@ -216,6 +273,153 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         assertTrue(typeDone[1].text.contains("Transaction : Vente"))
         assertTrue(typeDone[1].text.contains("Photos\nPhotos : 3 photos"), typeDone[1].text)
         assertEquals(3, draftPhotos().size)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC1 - consecutive photos of one batch update one acknowledgement message to the final count`() {
+        walkToPhotos()
+        val first = upload("batch-1", "photos/batch-1.png", Images.png(1, 1))
+        assertEquals(1, first.size)
+        assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), first.single().buttons)
+        val ackId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, ackId)
+
+        val second = upload("batch-2", "photos/batch-2.jpg", Images.jpeg(1, 1))
+        assertTrue(second.isEmpty())
+        assertEquals(
+            listOf(
+                EditedMessage(
+                    CHAT_ID,
+                    ackId,
+                    OnboardingCopy.photoCount(2),
+                    listOf(TelegramButton("Continuer", callbackData = "onb:continue")),
+                ),
+            ),
+            editedMessages(),
+        )
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
+
+        val recap = tap(CHAT_ID, "onb:continue")
+        assertEquals(2, recap.size)
+        assertTrue(recap[0].text.contains("Photos\nPhotos : 2 photos"), recap[0].text)
+        assertNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC4 - a new batch after leaving the photo step gets its own acknowledgement`() {
+        walkToPhotos()
+        val first = upload("new-batch-1", "photos/new-batch-1.png", Images.png(1, 1))
+        assertEquals(1, first.size)
+        assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        val firstAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, firstAckId)
+        val second = upload("new-batch-2", "photos/new-batch-2.jpg", Images.jpeg(1, 1))
+        assertTrue(second.isEmpty())
+        val update = editedMessages().single()
+        assertEquals(firstAckId, update.messageId)
+        assertEquals(OnboardingCopy.photoCount(2), update.text)
+
+        val recap = tap(CHAT_ID, "onb:continue")
+        assertEquals(2, recap.size)
+        assertTrue(recap[0].text.contains("Photos\nPhotos : 2 photos"), recap[0].text)
+        tap(CHAT_ID, "onb:modify")
+        val editPhotos = tap(CHAT_ID, "onb:edit:photos")
+        assertEquals(OnboardingCopy.photosCountPrompt(2).messages.single().text, editPhotos.single().text)
+        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), editPhotos.single().buttons)
+        assertNull(assertNotNull(draft(20L)).photoAckMessageId)
+
+        val third = upload("new-batch-3", "photos/new-batch-3.png", Images.png(1, 1))
+        assertEquals(1, third.size)
+        assertEquals(OnboardingCopy.photoCount(3), third.single().text)
+        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), third.single().buttons)
+        assertTrue(editedMessages().isEmpty())
+        val newAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertTrue(newAckId != firstAckId)
+        assertEquals(lastSentMessageId, newAckId)
+
+        val finalRecap = tap(CHAT_ID, "onb:continue")
+        assertEquals(2, finalRecap.size)
+        assertTrue(finalRecap[0].text.contains("Photos\nPhotos : 3 photos"), finalRecap[0].text)
+        assertTrue(editedMessages().none { it.messageId == firstAckId })
+        assertNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC5 - another tenant's chat neither updates nor inherits the acknowledgement reference`() {
+        val png = Images.png(1, 1)
+        walkToPhotos()
+        val first = upload("tenant-1-photo", "photos/tenant-1.png", png)
+        assertEquals(1, first.size)
+        assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        val tenant1Draft = assertNotNull(draft(20L))
+        val ackId = assertNotNull(tenant1Draft.photoAckMessageId)
+        val photoPaths = draftPhotos().map { it.path }
+
+        stubTelegramDownload("tenant-2-photo", "photos/tenant-2.png", png.size.toLong(), png)
+        val foreign = sendPhotoMessage(OTHER_TENANT_CHAT_ID, "tenant-2-photo", png.size.toLong())
+        assertEquals(listOf("OK"), foreign.map { it.text })
+        assertSameDraft(tenant1Draft, draft(20L))
+        assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
+        assertNull(draft(90L, 2L))
+        assertEquals(photoPaths, draftPhotos().map { it.path })
+        assertTrue(editedMessages().isEmpty())
+        verify(client, never()).editMessageText(eq(CHAT_ID), eq(ackId), any(), any())
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC6 - a deleted acknowledgement message is replaced by a new one and later photos keep updating the new message`() {
+        val png = Images.png(1, 1)
+        walkToPhotos()
+        val first = upload("deleted-1", "photos/deleted-1.png", png)
+        assertEquals(1, first.size)
+        assertEquals(OnboardingCopy.photoCount(1), first.single().text)
+        val firstAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(lastSentMessageId, firstAckId)
+        doThrow(TelegramException("Bad Request: message to edit not found"))
+            .whenever(client).editMessageText(eq(CHAT_ID), eq(firstAckId), any(), any())
+
+        val second = upload("deleted-2", "photos/deleted-2.png", png)
+        assertEquals(listOf(OnboardingCopy.photoCount(2)), second.map { it.text })
+        assertEquals(listOf(TelegramButton("Continuer", callbackData = "onb:continue")), second.single().buttons)
+        val secondAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
+        assertTrue(secondAckId != firstAckId)
+        assertEquals(lastSentMessageId, secondAckId)
+        assertEquals(
+            listOf(
+                EditedMessage(
+                    CHAT_ID,
+                    firstAckId,
+                    OnboardingCopy.photoCount(2),
+                    listOf(TelegramButton("Continuer", callbackData = "onb:continue")),
+                ),
+            ),
+            editedMessages(),
+        )
+
+        val third = upload("deleted-3", "photos/deleted-3.png", png)
+        assertTrue(third.isEmpty())
+        assertEquals(
+            listOf(
+                EditedMessage(
+                    CHAT_ID,
+                    secondAckId,
+                    OnboardingCopy.photoCount(3),
+                    listOf(TelegramButton("Continuer", callbackData = "onb:continue")),
+                ),
+            ),
+            editedMessages(),
+        )
+        assertEquals(secondAckId, assertNotNull(draft(20L)).photoAckMessageId)
+        assertEquals(3, draftPhotos().size)
+
+        val recap = tap(CHAT_ID, "onb:continue")
+        assertEquals(2, recap.size)
+        assertTrue(recap[0].text.contains("Photos\nPhotos : 3 photos"), recap[0].text)
         assertNoConversationCreation()
     }
 
