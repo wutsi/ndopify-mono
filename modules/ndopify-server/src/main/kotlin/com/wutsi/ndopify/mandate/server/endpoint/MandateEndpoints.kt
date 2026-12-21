@@ -18,6 +18,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
+import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.mandate.server.mapper.MandateMapper
 import com.wutsi.ndopify.mandate.server.service.MandateAccessService
 import com.wutsi.ndopify.mandate.server.service.MandateConfirmationService
@@ -103,6 +104,18 @@ class MandateEndpoints(
     ): GetMandateCoBrokerageResponse {
         val mandate = service.updateCoBrokerage(id, request)
         return GetMandateCoBrokerageResponse(service.coBrokerage(mandate))
+    }
+
+    /**
+     * Sets the mandate's per-visit fee; its contract, if any, is untouched. Errors in the order of
+     * [MandateService.updateVisitFee]; answers 200 with no body.
+     */
+    @PostMapping("/{id}/visit-fee")
+    fun updateVisitFee(
+        @PathVariable id: Long,
+        @RequestBody @Valid request: UpdateMandateVisitFeeRequest,
+    ) {
+        service.updateVisitFee(id, request)
     }
 
     /**

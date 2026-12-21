@@ -23,8 +23,9 @@ import java.util.HexFormat
  * in states the server produces today:
  * - [UPCOMING_VISIT]: a CONFIRMED, ON_SITE visit asked for three days before the start and set two days after it at
  *   [VISIT_TIME] in the tenant's time zone, so that Partner Central never offers its check-in during a demo (the
- *   window opens an hour before the slot). Its fee is the search's contract visit fee. It holds no visit code and no
- *   address: the server gives them to the visit's customer only, and no persona is a customer.
+ *   window opens an hour before the slot). Its fee is the search mandate's visit fee (kept on the visit at creation).
+ *   It holds no visit code and no address: the server gives them to the visit's customer only, and no persona is a
+ *   customer.
  * - [DRAFT_OFFER]: a DRAFT rental offer at the listing's rent, created the day before the start, with terms inside the
  *   server's bounds (`OfferService.validateTerms`) and no announced document. Its seller's name is held on the offer
  *   only ([SELLER_NAME]): the other agent's mandates have no customer in the world, so that no persona may read one.

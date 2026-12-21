@@ -68,7 +68,9 @@ data class MandateView(
     val termsPreview: Boolean,
 
     val contractDuration: String?, // "6 mois"; null without a contract nor a preview
-    val visitFee: String?, // "5K FCFA"; null when there's none
+
+    /** The *Frais de visite* section: the compact amount ("5K FCFA"), null when there's none, and Modifier. */
+    val visitFee: VisitFeeView,
 
     /**
      * The contract's commission: the rate then its amount on the mandate's base, "7 % — 17,5M FCFA", or the rate and
@@ -96,6 +98,13 @@ data class UnderOfferView(
     val href: String,
     val buyerSignedAt: String?,
     val ownerDecidedAt: String?,
+)
+
+/** The *Frais de visite* section: the compact amount ("5K FCFA"), null for none, and whether Modifier shows. */
+data class VisitFeeView(
+    val amount: String?,
+    /** The *Modifier* link shows while the mandate is ACTIVE and, for a LISTING mandate, its listing is not published. */
+    val editable: Boolean,
 )
 
 /** The *Co-courtage* section: the row's parts, and whether the agent may still change it. */

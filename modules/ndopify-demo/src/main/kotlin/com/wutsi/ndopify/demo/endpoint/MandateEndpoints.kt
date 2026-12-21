@@ -21,6 +21,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.match.dto.MatchStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
@@ -48,6 +49,10 @@ import java.time.Clock
  * ([DemoVisitsAndOffers.isUpcoming]) and `offers` every offer of the mandate; the world has no completed visit. A LISTING
  * mandate the world gives no owner check or share answers the server's state without one: a
  * `PENDING` check (no document read yet) and the default share.
+ *
+ * The visit-fee write (`POST /v1/mandates/{id}/visit-fee`) answers 200 for the persona's own mandate, after
+ * [MandateAccess.ownMandate] (403 otherwise), and changes nothing; it has no listing check, so a SEARCH mandate's fee
+ * is accepted as on the server.
  *
  * The creation (`POST /v1/mandates`) is the public forms': the listing's "Contacter l'agent" and Partner Central's
  * *Trouver un bien* and *Proposer un bien*, public on the server, so any caller, signed in or not. It always answers
@@ -131,6 +136,11 @@ class MandateEndpoints(
     fun coBrokerage(@PathVariable id: Long): GetMandateCoBrokerageResponse {
         val mandate = listing(access.ownMandate(id))
         return GetMandateCoBrokerageResponse(world.coBrokerage(mandate.id) ?: CoBrokerage())
+    }
+
+    @PostMapping("/{id}/visit-fee")
+    fun updateVisitFee(@PathVariable id: Long, @RequestBody request: UpdateMandateVisitFeeRequest) {
+        access.ownMandate(id)
     }
 
     @GetMapping("/{id}/documents")

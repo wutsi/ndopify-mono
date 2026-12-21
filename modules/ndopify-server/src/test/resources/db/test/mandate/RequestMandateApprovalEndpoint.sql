@@ -41,3 +41,6 @@ INSERT INTO T_MANDATE(
     (6, 1, 10, 20, null, 'ASSIGNED', 'SEARCH', 'SALE', 2370201, 'VILLA', null, 45000000, 'NONE', 'XAF', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (7, 1, 10, 20, null, 'ASSIGNED', 'LISTING', 'SALE', 2370201, 'LAND', null, 15000000, 'NONE', 'XAF', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (9, 2, 90, 90, null, 'ASSIGNED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+-- Mandate 1 already carries a 5 000 XAF per-visit fee (#835)
+UPDATE T_MANDATE SET visit_fee_amount = 5000, visit_fee_currency = 'XAF' WHERE id = 1;

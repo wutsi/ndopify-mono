@@ -827,7 +827,8 @@
                     show the send page's defaults with the note that they can be adjusted before sending; an ended
                     mandate without a contract says it was never sent. *Durée*, the *Commission* — a rate of the base
                     the mandate states: the final sale price, or the signed lease's total rent on its duration — then
-                    the *Frais de visite*, then the signing dates once signed. The commission reads like the
+                    the signing dates once signed. The visit fee (#835) is a mandate condition, in its own section
+                    below the co-brokerage. The commission reads like the
                     co-brokerage, the rate then its amount on that base (*7 % — 17,5M FCFA*, revision 2026-12-01);
                     without a base it names what the rate applies to (*8,33 % du loyer total sur la durée du bail
                     signé* / *7 % du prix de vente*). Every row is server-rendered in production; the script fills the
@@ -863,10 +864,6 @@
                                         définitif dépend de la vente.</p>
                                 </div>
                             </dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Frais de visite</dt>
-                            <dd class="review__value" data-terms-visit-fee>Aucun frais de visite</dd>
                         </div>
                         <div class="review__item" hidden data-terms-requested><dt class="review__term">Envoyé le</dt>
                             <dd class="review__value"><span data-requested-at></span></dd></div>
@@ -991,6 +988,29 @@
                                     data-co-brokerage-base> (sur&nbsp;<span
                                     data-co-brokerage-base-value>250M&nbsp;FCFA</span>)</span>
                             </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--
+                    #835: the mandate's visit fee, a mandate condition like the co-brokerage, no longer a contract
+                    term. Shown on every mandate type and every status; "Modifier" only while the mandate is active
+                    and, for a LISTING mandate, its listing is not published. The amount reads short (compactMoney),
+                    "Aucun frais de visite" for none; no section note, no lock note. The script fills it from the
+                    mandate's sample.
+                -->
+                <section class="section" aria-labelledby="visit-fee-title" data-visit-fee>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="visit-fee-title">Frais de visite</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" href="mandate/visit-fee.html?id=204"
+                           aria-label="Modifier les frais de visite du mandat n° 204" data-visit-fee-edit>Modifier</a>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Par visite</dt>
+                            <dd class="review__value" data-visit-fee-value>Aucun frais de visite</dd>
                         </div>
                     </dl>
                 </section>

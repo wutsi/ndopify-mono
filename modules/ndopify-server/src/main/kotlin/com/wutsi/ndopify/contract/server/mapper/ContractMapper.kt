@@ -31,7 +31,7 @@ class ContractMapper {
             parties = parties.map { party -> toContractParty(party, redactEvidence) },
             createdAt = entity.createdAt,
             durationMonths = entity.durationMonths,
-            visitFee = Money(entity.visitFeeAmount, entity.visitFeeCurrency),
+            visitFee = Money(), // #835: the fee lives on the mandate; the contract never carries one
             commissionRate = entity.successCommissionRate?.toDouble(),
             signatureRequestedAt = entity.signatureRequestedAt,
             signatureDeadline = entity.signatureDeadline,

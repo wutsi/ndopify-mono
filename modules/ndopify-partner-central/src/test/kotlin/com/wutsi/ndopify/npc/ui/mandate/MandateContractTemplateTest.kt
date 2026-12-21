@@ -101,7 +101,7 @@ class MandateContractTemplateTest {
 
     private fun withContract() {
         doReturn(PENDING).whenever(mandateClient).get(201)
-        doReturn(CONTRACT.copy(durationMonths = 3, visitFee = Money(5000, "XAF"))).whenever(contractClient).get("c-201")
+        doReturn(CONTRACT.copy(durationMonths = 3)).whenever(contractClient).get("c-201")
     }
 
     @Test
@@ -131,8 +131,6 @@ class MandateContractTemplateTest {
         assertEquals("/mandates/201/contract", page.selectFirst("form[data-contract-form]")?.attr("action"))
         assertEquals(12, page.select("select[name=durationMonths] option").size)
         assertEquals("6", page.selectFirst("select[name=durationMonths] option[selected]")?.attr("value"))
-        assertEquals("0", page.selectFirst("input[name=visitFee]")?.attr("value"))
-        assertEquals("FCFA", page.select(".input-unit__suffix").last()?.text())
         assertEquals("Envoyer au client", page.selectFirst("button[data-contract-submit]")?.text())
         assertEquals("/mandates/201", page.selectFirst(".back-link a")?.attr("href"))
     }
@@ -144,7 +142,6 @@ class MandateContractTemplateTest {
         val page = render("/mandates/201/contract")
 
         assertEquals("3", page.selectFirst("select[name=durationMonths] option[selected]")?.attr("value"))
-        assertEquals("5000", page.selectFirst("input[name=visitFee]")?.attr("value"))
         assertEquals("Renvoyer", page.selectFirst("button[data-contract-submit]")?.text())
         assertTrue(text(page.selectFirst(".hint"))!!.contains("ray@gmail.com"))
         assertTrue(text(page.selectFirst(".hint"))!!.contains("7 jours"))
@@ -172,18 +169,29 @@ class MandateContractTemplateTest {
     }
 
     @Test
+    fun `AC7 - the contract page has no visit-fee field`() {
+        withContract()
+
+        val page = render("/mandates/201/contract")
+
+        assertNull(page.selectFirst("input[name=visitFee]"))
+        assertNull(page.selectFirst("#visitFee"))
+        assertFalse(page.text().contains("Frais de visite"))
+    }
+
+    @Test
     fun `the errors show under their fields`() {
         withContract()
 
-        val page = render(post("/mandates/201/contract").param("durationMonths", "13").param("visitFee", "abc"))
+        val page = render(post("/mandates/201/contract").param("durationMonths", "13").param("commissionRate", "abc"))
 
         assertEquals("Choisissez une durée de 1 à 12 mois.", text(page.selectFirst("[data-duration-error]")))
         assertEquals(
-            "Indiquez un montant en chiffres, ou 0 pour aucun frais de visite.",
-            text(page.selectFirst("[data-visit-fee-error]")),
+            "Indiquez un pourcentage de 1 à 20, avec deux décimales au plus.",
+            text(page.selectFirst("[data-commission-error]")),
         )
         // The agent's answers are kept
-        assertEquals("abc", page.selectFirst("input[name=visitFee]")?.attr("value"))
+        assertEquals("abc", page.selectFirst("input[name=commissionRate]")?.attr("value"))
     }
 
     @Test
@@ -236,7 +244,6 @@ class MandateContractTemplateTest {
         val page = render(
             post("/mandates/201/contract")
                 .param("durationMonths", "6")
-                .param("visitFee", "0")
                 .param("commissionRate", "21"),
         )
 
@@ -254,7 +261,6 @@ class MandateContractTemplateTest {
         val page = render(
             post("/mandates/201/contract")
                 .param("durationMonths", "6")
-                .param("visitFee", "0")
                 .param("commissionRate", "8,333"),
         )
 
@@ -307,7 +313,6 @@ class MandateContractTemplateTest {
         val page = render(
             post("/mandates/201/contract")
                 .param("durationMonths", "6")
-                .param("visitFee", "0")
                 .param("commissionRate", "21"),
         )
 
@@ -393,7 +398,7 @@ class MandateContractTemplateTest {
 
     @Test
     fun `a field error still renders below the preview`() {
-        val html = mvc.perform(post("/mandates/201/contract").param("durationMonths", "13").param("visitFee", "0"))
+        val html = mvc.perform(post("/mandates/201/contract").param("durationMonths", "13"))
             .andReturn().response.contentAsString
 
         assertTrue(html.indexOf("Ce que le client signera") in 0 until html.indexOf("data-duration-error"))

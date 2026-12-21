@@ -8,6 +8,7 @@ import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,6 +26,7 @@ class MandateContractServiceTest {
         access = mock(),
         tx = mock(),
         clock = mock(),
+        tenantService = mock<TenantService>(),
         contractDurationMonths = 6,
         saleCommissionRate = 5.0,
         rentalCommissionRate = 8.33,

@@ -59,6 +59,18 @@ class CreateVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `AC9 - a requested visit stores its mandate's fee`() {
+        asCustomer()
+
+        val response = post(request(matchId = 1L))
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val visit = dao.findById(response.body!!.visitId).get()
+        assertEquals(5000, visit.visitFeeAmount)
+        assertEquals("XAF", visit.visitFeeCurrency)
+    }
+
+    @Test
     fun `video visit`() {
         asCustomer()
 

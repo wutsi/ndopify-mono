@@ -38,8 +38,6 @@ data class ContractEntity(
     val signedContentUrl: String? = null, // The signed PDF, set once all parties signed (SignedContractService)
     val signedContentHash: String? = null, // SHA-256 of the signed PDF's bytes (ContractHasher), set with signedContentUrl
     val durationMonths: Int = 0,
-    val visitFeeAmount: Long = 0, // Per visit, paid to the agent offline; 0 = none
-    val visitFeeCurrency: String = "", // Empty on a legacy row: read it as the tenant's
 
     // The legacy whole-percent column (V17_0): read only, V29_0 moves it to commissionRatePercent
     val commissionRate: Int? = null,

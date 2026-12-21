@@ -68,6 +68,9 @@ INSERT INTO T_MANDATE(
     (19, 1, 11, 30, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
     (99, 2, 90, 90, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF');
 
+-- Search mandate 1 carries a 5 000 XAF per-visit fee (#835): a visit it creates keeps that fee.
+UPDATE T_MANDATE SET visit_fee_amount = 5000, visit_fee_currency = 'XAF' WHERE id = 1;
+
 -- 101, 102, 103, 104, 105: agent 20's   109: agent 30's   901: another tenant
 -- The positions are in Douala: about 50 m apart for 101 / 102, 800 m for 103
 INSERT INTO T_LISTING(

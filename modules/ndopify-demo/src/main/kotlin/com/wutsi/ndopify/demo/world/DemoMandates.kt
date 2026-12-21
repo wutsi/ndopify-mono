@@ -363,7 +363,6 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             type = ContractType.SALE_LISTING,
             customerId = OWNER_CUSTOMER,
             commissionRate = SALE_COMMISSION_RATE,
-            visitFee = Money(0, CURRENCY),
             signedDaysAgo = 12,
         ),
         contract(
@@ -372,7 +371,6 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             type = ContractType.SEARCH,
             customerId = TENANT_CUSTOMER,
             commissionRate = 10.0,
-            visitFee = Money(5_000L, CURRENCY),
             signedDaysAgo = 8,
         ),
         contract(
@@ -381,7 +379,6 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             type = ContractType.LISTING,
             customerId = LANDLORD_CUSTOMER,
             commissionRate = LETTING_COMMISSION_RATE,
-            visitFee = Money(5_000L, CURRENCY),
             signedDaysAgo = 28,
         ),
         purchaseContract(),
@@ -561,7 +558,6 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         type: ContractType,
         customerId: Long,
         commissionRate: Double,
-        visitFee: Money,
         signedDaysAgo: Long,
     ): Contract {
         val customer = customers.first { it.id == customerId }.party
@@ -578,7 +574,6 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             ),
             createdAt = world.daysAgo(signedDaysAgo + 1),
             durationMonths = DURATION_MONTHS,
-            visitFee = visitFee,
             commissionRate = commissionRate,
             signatureRequestedAt = world.daysAgo(signedDaysAgo + 1),
             signatureDeadline = world.daysAgo(signedDaysAgo - 6),
@@ -608,7 +603,6 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             ),
             createdAt = requestedAt,
             durationMonths = DURATION_MONTHS,
-            visitFee = Money(0, CURRENCY),
             commissionRate = SALE_COMMISSION_RATE,
             signatureRequestedAt = requestedAt,
             signatureDeadline = world.daysFromNow(PURCHASE_DEADLINE_DAYS),

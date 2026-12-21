@@ -5,9 +5,9 @@
   The page of one of the agent's mandates (MandateController), opened from the Espace agent's Mes mandats. Its status
   is a wizard, Assigné > En approbation > Actif > Fermé (or Annulé), with the actions of the current step:
     - Envoyer au client / Renvoyer (Assigné, En approbation): mandate/contract.html, its own page, where the agent
-      confirms the contract's terms — its duration and the visit fee the visitors pay it for each visit, offline (the
-      platform collects nothing) — then POST /v1/mandates/{id}/request-approval: the contract is e-mailed to the
-      customer, who signs it online; sent again, it resets the signature deadline.
+      confirms the contract's terms — its duration and its commission — then POST /v1/mandates/{id}/request-approval:
+      the contract is e-mailed to the customer, who signs it online; sent again, it resets the signature deadline.
+      The visit fee is a mandate condition, edited on mandate/visit-fee.html (#835).
     - Modifier le mandat (Assigné, En approbation): /mandates/{id}/edit. Saved while En approbation, its contract is
       cancelled and the mandate is Assigné again, to be sent anew.
     - Fermer les deux mandats d'un accord (#520): depuis l'offre acceptée, jamais ici. Annuler (any active step, with
@@ -665,10 +665,6 @@
                                 </div>
                             </dd>
                         </div>
-                        <div class="review__item">
-                            <dt class="review__term">Frais de visite</dt>
-                            <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
-                        </div>
                         <!--/* While pending approval, the send date and the signature deadline (with its
                              (dépassé) marker once passed) sit here, where the removed status panel carried them. */-->
                         <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.requestedAt != null}">
@@ -697,6 +693,11 @@
                     <p class="section-note" th:if="${!m.contractExpected and !m.hasContract and !m.termsPreview}">Le
                         contrat n'a pas été envoyé.</p>
                 </section>
+
+                <!--/* #835: the visit fee sits right after the co-brokerage, or right after the terms when there is none. */-->
+                <th:block th:if="${m.coBrokerage == null}">
+                    <th:block th:replace="~{fragments/mandate-visit-fee :: section(${m})}"></th:block>
+                </th:block>
 
                 <!--/*
                     A signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
@@ -764,6 +765,11 @@
                         </div>
                     </dl>
                 </section>
+
+                <!--/* #835: the visit fee sits right after the co-brokerage, or right after the terms when there is none. */-->
+                <th:block th:if="${m.coBrokerage != null}">
+                    <th:block th:replace="~{fragments/mandate-visit-fee :: section(${m})}"></th:block>
+                </th:block>
 
                 <!--/*
                     The owner verification: the verdict of a LISTING mandate's owner, immediately before its

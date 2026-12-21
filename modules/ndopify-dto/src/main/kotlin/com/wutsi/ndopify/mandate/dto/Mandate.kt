@@ -16,7 +16,7 @@ data class Mandate(
     val agentId: Long? = null,
     val contractId: String? = null,
 
-    /** The signed contract's per-visit fee, paid to the agent offline; 0 = none. */
+    /** The mandate's own per-visit fee, paid to its agent at each visit; 0 = none. */
     val visitFee: Money = Money(),
 
     /** The listing the visitor asked about, when the mandate comes from its public page; null otherwise. */

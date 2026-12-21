@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Envoyer le mandat — Ndopify Partner Central</title>
-    <meta name="description" content="Envoyer un mandat au client pour signature : ce que le client signera, durée, commission et frais de visite.">
+    <meta name="description" content="Envoyer un mandat au client pour signature : ce que le client signera, durée et commission.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="apple-touch-icon" href="../assets/images/icon.png">
@@ -18,12 +18,12 @@
 </head>
 <!--
     PROTOTYPE: the contract send page (story #201), reached from the mandate page's "Envoyer au client".
-    Static copy of templates/mandate/contract.html; the fee formats as typed.
+    Static copy of templates/mandate/contract.html.
     v2: ?id= picks the mandate's wording (?id=104 once accepted, a buyer's sale search; ?id=301's contract is already
     signed but shows the seller's form). Every mandate carries the "Commission" field (#257, #424), in % of the base
     the mandate states: a SALE's final sale price ("% du prix", default 5), a RENTAL's total rent over the signed
-    lease ("% du loyer total", default 8,33). The contract stores it (commissionRate, next to durationMonths and
-    visitFee), and the agent types up to two decimals, 1 to 20. It is per mandate and the buyer's SEARCH contract says
+    lease ("% du loyer total", default 8,33). The contract stores it (commissionRate, next to durationMonths), and the
+    agent types up to two decimals, 1 to 20. It is per mandate and the buyer's SEARCH contract says
     the buyer owes it, the seller's LISTING contract the seller. Only the seller's sale mandate is exclusive, the
     buyer's carries no exclusivity clause.
     Samples: 301 (a seller's villa) and 302 (a seller's plot of land) have a signed contract, so the form re-opens
@@ -36,8 +36,8 @@
 
     Sending a mandate's contract (MandateContractController), on its own page reached from the mandate page's
     "Envoyer au client" (ASSIGNED) or "Renvoyer" (PENDING_APPROVAL). The agent confirms the terms the customer accepts
-    by signing: the duration, the commission and the visit fee the visitors pay the agent for each visit, offline,
-    Ndopify collecting nothing. The form posts without any script: the rules are re-checked server-side.
+    by signing: the duration and the commission, Ndopify collecting nothing. The form posts without any script: the
+    rules are re-checked server-side.
     Since #466 a successful send redirects to the mandate page (/mandates/{id}) with its outcome flash, so this page
     shows no outcome of its own; a form with field errors re-renders it with the agent's answers.
 
@@ -138,7 +138,7 @@
             </section>
 
             <form class="form" method="post" novalidate data-contract-form>
-                <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
+                <!-- The terms, one per line at every width: the duration and the commission. -->
                 <div class="mandate-terms__fields">
                     <div class="field">
                         <label class="field__label" for="contractDuration">Durée du mandat</label>
@@ -196,17 +196,6 @@
                         <p class="field__error" id="commissionRate-error" data-commission-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                     </div>
 
-                    <div class="field">
-                        <label class="field__label" for="visitFee">Frais de visite</label>
-                        <div class="input-unit">
-                            <input class="input" id="visitFee" name="visitFee" type="text" inputmode="numeric"
-                                   autocomplete="off" aria-describedby="visitFee-hint" value="0">
-                            <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
-                        </div>
-                        <p class="field__hint" id="visitFee-hint">0 = aucun frais. Réglés directement à vous, à chaque
-                            visite.</p>
-                        <p class="field__error" id="visitFee-error" data-visit-fee-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                    </div>
                 </div>
 
                 <div class="hint">

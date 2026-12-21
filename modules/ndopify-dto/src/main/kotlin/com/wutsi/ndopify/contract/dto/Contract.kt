@@ -13,6 +13,7 @@ data class Contract(
     val parties: List<ContractParty> = emptyList(),
     val createdAt: Date = Date(),
     val durationMonths: Int = 0,
+    @Deprecated("The visit fee lives on the mandate since #835; always empty until a later release removes it")
     val visitFee: Money = Money(), // Per visit, paid to the agent offline; 0 = none
 
     // The success commission, in % of the base the contract states: the final sale price, or the lease's total rent

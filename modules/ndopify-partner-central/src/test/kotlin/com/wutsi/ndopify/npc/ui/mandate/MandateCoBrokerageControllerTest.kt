@@ -63,7 +63,7 @@ class MandateCoBrokerageControllerTest {
         // A Long? method of a mock answers 0, not null: no listing unless a test says so
         doReturn(null).whenever(listingClient).findIdByMandate(any(), any())
 
-        mvc = MockMvcBuilders.standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient, listingClient, tenantContext))
+        mvc = MockMvcBuilders.standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient, ListingPublicationLookup(listingClient), tenantContext))
             .setControllerAdvice(HttpClientErrorHandler(mock()))
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
             .build()

@@ -12,7 +12,8 @@ data class CreateContractRequest(
     // How long the contract is valid, from its signature by the last party
     val durationMonths: Int = 0,
 
-    // Null = none; the currency is the tenant's, or blank to mean it
+    /** @deprecated Ignored since #835: the visit fee lives on the mandate; kept on the wire until a later release. */
+    @Deprecated("Ignored since #835: the visit fee lives on the mandate; removed in a later release")
     val visitFee: Money? = null,
 
     // A mandate contract's commission in % of its base (1..20, two decimals at most); ignored by a LEASE_AGREEMENT

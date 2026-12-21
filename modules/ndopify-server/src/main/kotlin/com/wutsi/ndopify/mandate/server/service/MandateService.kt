@@ -25,6 +25,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
+import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
@@ -39,6 +40,7 @@ import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.security.server.service.ConfirmedEmailService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
@@ -74,6 +76,7 @@ class MandateService(
     private val approvedNotifier: MandateApprovedNotifier,
     private val originListingResolver: OriginListingResolver,
     private val listingPublication: MandateListingPublication,
+    private val tenantService: TenantService,
 
     // A new mandate's share of its own commission a co-broking agent earns, in % (0..50)
     @param:Value("\${ndopify.mandate.co-brokerage.rate}") private val coBrokerageRate: Int,
@@ -172,15 +175,9 @@ class MandateService(
 
     fun findAllByIds(ids: Collection<Long>): List<MandateEntity> = dao.findAllById(ids).toList()
 
-    /** The signed contract's per-visit fee, or no fee when the mandate has no contract (or a legacy blank currency). */
-    fun visitFee(mandate: MandateEntity): Money {
-        val contract = mandate.contractId?.let { contractService.findByIdOrNull(it) } ?: return Money()
-        return if (contract.visitFeeCurrency.isBlank()) {
-            Money()
-        } else {
-            Money(contract.visitFeeAmount, contract.visitFeeCurrency)
-        }
-    }
+    /** The mandate's own per-visit fee, or no fee when none was ever set (a legacy blank currency). */
+    fun visitFee(mandate: MandateEntity): Money =
+        if (mandate.visitFeeCurrency.isBlank()) Money() else Money(mandate.visitFeeAmount, mandate.visitFeeCurrency)
 
     /**
      * The co-brokerage share exists only where the flow consumes it: a LISTING mandate (#525). A SEARCH mandate's
@@ -230,6 +227,35 @@ class MandateService(
             throw ConflictException(error = Error(code = ErrorCode.MANDATE_VERSION_CONFLICT))
         }
         return dao.save(mandate.copy(coBrokerageRate = request.rate, modifiedAt = Date(clock.millis())))
+    }
+
+    /**
+     * Sets the mandate's per-visit fee: 404 MANDATE_NOT_FOUND, 403 MANDATE_ACCESS_DENIED, 409
+     * MANDATE_ALREADY_CLOSED, 409 MANDATE_VISIT_FEE_LOCKED (a LISTING mandate whose listing is published; every save is
+     * refused, even the stored amount), 400 HTTP_INVALID_PARAMETER (`visitFee.amount` < 0 or `visitFee.currency` not
+     * the tenant's; see [VisitFees]), then 409 MANDATE_VERSION_CONFLICT. A SEARCH mandate has no listing and so never
+     * locks. It is a mandate condition, not a contract term: the contract keeps its status, its content and its
+     * signature request.
+     */
+    @Transactional
+    fun updateVisitFee(id: Long, request: UpdateMandateVisitFeeRequest): MandateEntity {
+        val mandate = findByIdForUpdate(id)
+        access.ensureCanUpdate(mandate)
+        ensureNotClosed(mandate)
+        if (listingPublication.isPublished(mandate.id!!)) {
+            throw ConflictException(error = Error(code = ErrorCode.MANDATE_VISIT_FEE_LOCKED))
+        }
+        val fee = VisitFees.normalize(request.visitFee, tenantService.findById(TenantContext.get()!!).currencyCode)
+        if (request.version != null && request.version != mandate.version) {
+            throw ConflictException(error = Error(code = ErrorCode.MANDATE_VERSION_CONFLICT))
+        }
+        return dao.save(
+            mandate.copy(
+                visitFeeAmount = fee.amount,
+                visitFeeCurrency = fee.currency,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
     }
 
     /**

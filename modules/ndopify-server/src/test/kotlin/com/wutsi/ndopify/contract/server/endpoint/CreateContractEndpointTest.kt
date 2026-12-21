@@ -7,6 +7,7 @@ import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.CreateContractParty
 import com.wutsi.ndopify.contract.dto.CreateContractRequest
 import com.wutsi.ndopify.contract.dto.CreateContractResponse
+import com.wutsi.ndopify.contract.dto.GetContractResponse
 import com.wutsi.ndopify.contract.server.dao.ContractPartyRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.error.dto.ErrorCode
@@ -100,35 +101,21 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `create - stores the visit fee`() {
-        val response = rest.postForEntity(
-            "/v1/contracts",
-            request.copy(visitFee = Money(5000, "XAF")),
-            CreateContractResponse::class.java,
-        )
+    fun `create - ignores the visit fee whatever the request carries`() {
+        for (fee in listOf(Money(5000, "XAF"), Money(5000, ""), Money(-1, "EUR"))) {
+            val response = rest.postForEntity(
+                "/v1/contracts",
+                request.copy(visitFee = fee),
+                CreateContractResponse::class.java,
+            )
 
-        assertEquals(HttpStatus.OK, response.statusCode)
-        val contract = dao.findById(response.body!!.contractId).get()
-        assertEquals(5000, contract.visitFeeAmount)
-        assertEquals("XAF", contract.visitFeeCurrency)
-    }
-
-    @Test
-    fun `create - a blank fee currency is the tenant's`() {
-        val response = rest.postForEntity(
-            "/v1/contracts",
-            request.copy(visitFee = Money(5000, "")),
-            CreateContractResponse::class.java,
-        )
-
-        assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals("XAF", dao.findById(response.body!!.contractId).get().visitFeeCurrency)
-    }
-
-    @Test
-    fun `create - rejects a negative fee or another currency`() {
-        assertBadRequest(request.copy(visitFee = Money(-1, "XAF")), ErrorCode.HTTP_INVALID_PARAMETER, "visitFee.amount")
-        assertBadRequest(request.copy(visitFee = Money(5000, "EUR")), ErrorCode.HTTP_INVALID_PARAMETER, "visitFee.currency")
+            assertEquals(HttpStatus.OK, response.statusCode, fee.toString())
+            val contract = rest.getForEntity(
+                "/v1/contracts/${response.body!!.contractId}",
+                GetContractResponse::class.java,
+            ).body!!.contract
+            assertEquals(Money(), contract.visitFee, fee.toString())
+        }
     }
 
     @Test

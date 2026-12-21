@@ -106,6 +106,7 @@ POST /v1/mandates/{id}/documents/{documentId}/pages/{pageId}/upload
 POST /v1/mandates/{id}/ownership/override
 POST /v1/mandates/{id}/ownership/override/clear
 POST /v1/mandates/{id}/request-approval
+POST /v1/mandates/{id}/visit-fee
 POST /v1/matches/propose
 POST /v1/matches/run
 POST /v1/matches/{id}/accept

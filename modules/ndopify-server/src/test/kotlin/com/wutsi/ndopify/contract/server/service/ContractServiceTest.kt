@@ -167,34 +167,29 @@ class ContractServiceTest {
     )
 
     @Test
-    fun `set terms - applies the duration and the fee`() {
+    fun `set terms - applies the duration`() {
         val contract = ContractEntity(id = "c-1", status = ContractStatus.DRAFT, durationMonths = 6)
         doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
-        doReturn(contract.copy(durationMonths = 3, visitFeeAmount = 5000, visitFeeCurrency = "XAF"))
-            .whenever(dao).save(any())
+        doReturn(contract.copy(durationMonths = 3)).whenever(dao).save(any())
 
-        val updated = service.setTerms("c-1", durationMonths = 3, visitFee = Money(5000, "XAF"))
+        val updated = service.setTerms("c-1", durationMonths = 3)
 
         assertEquals(3, updated.durationMonths)
-        assertEquals(5000, updated.visitFeeAmount)
-        assertEquals("XAF", updated.visitFeeCurrency)
     }
 
     @Test
-    fun `set terms - a blank fee currency is the tenant's and nulls keep the current values`() {
+    fun `set terms - a null value keeps the current duration`() {
         val contract = ContractEntity(id = "c-1", status = ContractStatus.DRAFT, durationMonths = 6)
         doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
-        doReturn(contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF")).whenever(dao).save(any())
 
-        val updated = service.setTerms("c-1", visitFee = Money(5000, ""))
+        val updated = service.setTerms("c-1")
 
         assertEquals(6, updated.durationMonths)
-        assertEquals(5000, updated.visitFeeAmount)
-        assertEquals("XAF", updated.visitFeeCurrency)
+        verify(dao, never()).save(any())
     }
 
     @Test
-    fun `set terms - refuses an out-of-range duration, a negative fee or a foreign currency`() {
+    fun `set terms - refuses an out-of-range duration`() {
         doReturn(ContractEntity(id = "c-1", status = ContractStatus.DRAFT, durationMonths = 6))
             .whenever(dao).findByIdForUpdate("c-1")
 
@@ -203,12 +198,6 @@ class ContractServiceTest {
         }.error.code)
         assertEquals("durationMonths", assertFailsWith<BadRequestException> {
             service.setTerms("c-1", durationMonths = 37)
-        }.error.parameter?.name)
-        assertEquals("visitFee.amount", assertFailsWith<BadRequestException> {
-            service.setTerms("c-1", visitFee = Money(-1, "XAF"))
-        }.error.parameter?.name)
-        assertEquals("visitFee.currency", assertFailsWith<BadRequestException> {
-            service.setTerms("c-1", visitFee = Money(1, "EUR"))
         }.error.parameter?.name)
         verify(dao, never()).save(any())
     }

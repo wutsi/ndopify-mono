@@ -286,7 +286,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `contract terms - duration and no fee`() {
+    fun `contract terms - duration and commission`() {
         doReturn(CONTRACT.copy(durationMonths = 6)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
@@ -295,23 +295,29 @@ class MandateTemplateTest {
         assertTrue(section.text().contains("Termes du contrat"))
         assertTrue(section.text().contains("Durée"))
         assertTrue(section.text().contains("6 mois"))
-        assertTrue(section.text().contains("Frais de visite"))
-        assertTrue(section.text().contains("Aucun frais de visite"))
+        assertFalse(section.text().contains("Frais de visite"))
         assertFalse(section.text().contains("Signé le"))
         assertFalse(section.text().contains("Valable jusqu'au"))
     }
 
     @Test
-    fun `contract terms - the fee and the dates once signed`() {
+    fun `AC7 - Termes du contrat no longer lists Frais de visite`() {
+        val page = render(APPROVED)
+
+        val section = page.selectFirst("[data-terms-section]")!!
+        assertFalse(section.text().contains("Frais de visite"))
+        assertFalse(section.select(".review__term").any { it.text() == "Frais de visite" })
+    }
+
+    @Test
+    fun `contract terms - the dates once signed`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
-        doReturn(CONTRACT.copy(durationMonths = 3, visitFee = Money(5000, "XAF")))
-            .whenever(contractClient).get("c-201")
+        doReturn(CONTRACT.copy(durationMonths = 3)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-terms-section]")!!
         assertEquals("3 mois", section.select(".review__value")[0].text())
-        assertEquals("5K FCFA", section.select(".review__value")[1].text().replace('\u00a0', ' '))
         assertTrue(section.text().contains("Signé le"))
         assertTrue(section.text().contains("20 oct. 2026"))
         assertTrue(section.text().contains("Valable jusqu'au"))
@@ -321,16 +327,60 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC1 - the visit-fee section shows the amount and Modifier with its aria-label`() {
+        val section = visitFeeSection(APPROVED.copy(visitFee = Money(5000, "XAF")))
+
+        assertEquals("Frais de visite", section.selectFirst("h2")?.text())
+        assertEquals("Par visite", section.selectFirst(".review__term")?.text())
+        assertEquals("5K FCFA", section.selectFirst("[data-visit-fee-value]")?.text()?.replace('\u00a0', ' '))
+        val edit = section.selectFirst("a[data-visit-fee-edit]")!!
+        assertEquals("/mandates/201/visit-fee", edit.attr("href"))
+        assertEquals("Modifier", edit.text())
+        assertEquals("Modifier les frais de visite du mandat n° 201", edit.attr("aria-label"))
+        assertEquals("btn btn--secondary btn--compact", edit.className())
+        assertNull(section.selectFirst(".section-note"))
+    }
+
+    @Test
+    fun `AC5 - no fee reads Aucun frais de visite`() {
+        val section = visitFeeSection(APPROVED.copy(visitFee = Money(0, "XAF")))
+
+        assertEquals("Aucun frais de visite", section.selectFirst("[data-visit-fee-value]")?.text())
+    }
+
+    @Test
+    fun `AC3 - a locked fee shows no Modifier and no note`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE, visitFee = Money(5000, "XAF")))
+            .whenever(mandateClient).get(201)
+        publishedListing()
+
+        val section = render(get("/mandates/201")).selectFirst("[data-visit-fee]")!!
+
+        assertEquals("5K FCFA", section.selectFirst("[data-visit-fee-value]")?.text()?.replace('\u00a0', ' '))
+        assertNull(section.selectFirst("a[data-visit-fee-edit]"))
+        assertNull(section.selectFirst(".section-note"))
+    }
+
+    @Test
+    fun `AC4 - a closed mandate's fee has no Modifier`() {
+        val section = visitFeeSection(MANDATE.copy(status = MandateStatus.CLOSED, visitFee = Money(5000, "XAF")))
+
+        assertNull(section.selectFirst("a[data-visit-fee-edit]"))
+    }
+
+    private fun visitFeeSection(mandate: Mandate): Element =
+        render(mandate).selectFirst("[data-visit-fee]") ?: error("no visit-fee section")
+
+    @Test
     fun `assigned - the terms preview the send page's defaults`() {
         val page = render(MANDATE)
 
         val section = page.selectFirst("[data-terms-section]")!!
         assertEquals(
-            listOf("Durée", "Commission", "Frais de visite"),
+            listOf("Durée", "Commission"),
             section.select(".review__term").map { it.text() },
         )
         assertEquals("6 mois", section.select(".review__value")[0].text())
-        assertTrue(section.text().contains("Aucun frais de visite"))
         assertTrue(section.text().contains("Valeurs par défaut"))
         assertFalse(section.text().contains("Envoyé le"))
         assertFalse(section.text().contains("À signer avant le"))
@@ -387,12 +437,11 @@ class MandateTemplateTest {
         assertTrue(section.text().contains("Commission"))
         val commission = "7 % — " + FORMATTER.compactMoney(17_500_000, "XAF")
         assertTrue(section.text().replace('\u00a0', ' ').contains(commission.replace('\u00a0', ' ')), section.text())
-        // After the duration, before the visit fee
+        // After the duration
         assertEquals(
-            listOf("Durée", "Commission", "Frais de visite"),
-            section.select(".review__term").map { it.text() }.take(3),
+            listOf("Durée", "Commission"),
+            section.select(".review__term").map { it.text() }.take(2),
         )
-        assertTrue(section.text().contains("Aucun frais de visite"))
     }
 
     @Test
@@ -416,8 +465,8 @@ class MandateTemplateTest {
             hint.text().replace('\u00a0', ' '),
         )
         assertEquals(
-            listOf("Durée", "Commission", "Frais de visite"),
-            section.select(".review__term").map { it.text() }.take(3),
+            listOf("Durée", "Commission"),
+            section.select(".review__term").map { it.text() }.take(2),
         )
     }
 

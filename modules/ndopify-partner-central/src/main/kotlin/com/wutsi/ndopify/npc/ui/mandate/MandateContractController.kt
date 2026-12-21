@@ -33,13 +33,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 
 /**
  * Sending a mandate's contract to the customer (`mandate/contract.html`), on its own page rather than a form inline
- * on the mandate page: the agent confirms the terms the customer accepts by signing, the mandate's duration, its
- * commission in % of the base the mandate names (the sale price, or the signed lease's total rent), and the visit fee
- * the visitors pay the agent for each visit (offline, Ndopify collecting nothing). Reached from the mandate page's
- * *Envoyer au client* (ASSIGNED) or *Renvoyer* (PENDING_APPROVAL).
+ * on the mandate page: the agent confirms the terms the customer accepts by signing, the mandate's duration and its
+ * commission in % of the base the mandate names (the sale price, or the signed lease's total rent). Reached from the
+ * mandate page's *Envoyer au client* (ASSIGNED) or *Renvoyer* (PENDING_APPROVAL). The visit fee left this page in #835:
+ * it lives on the mandate and is edited on the visit-fee page.
  *
  * `GET /mandates/{id}/contract` pre-fills the form from the mandate's current contract (a cancelled one included),
- * else 6 months, no fee and the default commission; a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its
+ * else 6 months and the default commission; a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its
  * page. `POST` validates the answers ([MandateContractRules]), then sends them with the approval request and lands on
  * the mandate page ([back], `redirect:/mandates/{id}`) with the flash ([MandateController.OUTCOME]) worded by
  * [MandateOutcomes]: `sent` / `resent` success, `email-conflict` (the customer's address is another account's) and
@@ -53,8 +53,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  *
  * Under the commission, the estimate in money ([MandateContractRules.base] / [MandateContractRules.estimate], compact
  * amounts): rendered with the form's rate, left out without a base, hidden for an invalid rate. `mandate.js` updates it
- * as the rate is typed (display only); the visit fee is formatted as typed. The form posts without any script, and the
- * rules mirror ndopify-server's.
+ * as the rate is typed (display only). The form posts without any script, and the rules mirror ndopify-server's.
  */
 @Controller
 @RequestMapping("/mandates/{id}/contract")
@@ -129,9 +128,8 @@ class MandateContractController(
         }
 
         val again = mandate?.status == MandateStatus.PENDING_APPROVAL
-        val currency = tenantContext.getTenant().currencyCode
         return act(id, if (again) MandateController.RESENT else MandateController.SENT, redirect) {
-            mandateClient.requestApproval(id, MandateContractRules.request(form, currency, sale))
+            mandateClient.requestApproval(id, MandateContractRules.request(form))
         }
     }
 
