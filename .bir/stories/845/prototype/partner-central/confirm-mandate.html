@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Confirmation de votre demande — Ndopify</title>
+    <meta content="Votre adresse e-mail est confirmée : votre demande part aux agents Ndopify."
+          name="description">
+    <!-- A personal page (the link of the confirmation e-mail): never indexed nor shared. -->
+    <meta content="noindex, nofollow" name="robots">
+    <meta content="no-referrer" name="referrer">
+    <meta content="#ffffff" name="theme-color">
+    <link href="assets/images/icon.png" rel="apple-touch-icon">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap"
+          rel="stylesheet">
+    <link href="assets/css/partner-central.css" rel="stylesheet">
+</head>
+<!--
+  Public page opened by the confirmation e-mail (story #678).
+
+  Normal path: a browser navigation (GET, no Purpose/Sec-Purpose: prefetch|prerender, and
+  Sec-Fetch-Mode: navigate — case-insensitive; Sec-Fetch-User is NOT required, Safari/WebKit never
+  sends it) consumes the token server-side with no further click, then redirects to the token-free
+  ?done=1 URL, which renders the success state. The request is saved but not dispatched until then,
+  and an unconfirmed request expires after 72 hours and is never sent.
+
+  Fallback: a HEAD request, a headerless client (no Sec-Fetch-Mode: navigate) or a prefetch/prerender
+  gets the ready page — the request recap and the "Confirmer mon adresse e-mail" button — and does not
+  consume the token. This frame is the fallback only, never the normal path.
+
+  States: success (confirmed, request sent to the agents — the default, and what a normal navigation
+  lands on), ready (prefetch/headerless fallback: recap and confirm button, token untouched), expired
+  (the 72-hour window passed, nothing was sent), already-confirmed (the link was already used: the
+  address is confirmed and the request was sent once), invalid (the link is malformed or incomplete,
+  never confirmed: nothing was sent), unavailable (the confirmation failed; no claim about whether
+  the request was sent).
+
+  PROTOTYPE: ?state=ready|success|expired|already-confirmed|invalid|unavailable shows one state;
+  without JavaScript the success state, what a normal navigation lands on, is shown. The demo request
+  is synthetic: a search in Bonapriso, Douala, up to 250K FCFA / mois. A "Proposer un bien" request
+  uses the same page with "Bien à louer · Appartement 3 chambres à Bonapriso, Douala" and "Loyer"
+  instead of "Demande" and "Budget"; its "Refaire ma demande" action targets offer-property.html (see
+  the expired and invalid frames).
+-->
+<body data-page="confirm-mandate">
+<a class="skip-link" href="#main">Aller au contenu</a>
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="site-header__brand" href="https://www.ndopify.com/">
+            <img alt="Ndopify, accueil" height="40" src="assets/images/logo.png" width="84">
+        </a>
+    </div>
+</header>
+<main class="page" id="main">
+    <div class="column">
+        <div class="page-intro">
+            <h1>Confirmation de votre demande</h1>
+        </div>
+
+        <!-- ===== READY: the prefetch/headerless fallback. The token is NOT consumed; the server renders
+             this recap and the confirm button for a prefetcher, a HEAD request or a headerless client. ===== -->
+        <section aria-labelledby="ready-title" class="stack" data-confirm-state="ready" hidden tabindex="-1">
+            <h2 id="ready-title">Votre demande est enregistrée</h2>
+            <p>Elle sera envoyée aux agents de votre secteur dès que vous aurez confirmé votre adresse e-mail.</p>
+
+            <dl class="review review--reference">
+                <div class="review__item">
+                    <dt class="review__term">Demande</dt>
+                    <dd class="review__value">Recherche d'un logement à louer · Bonapriso, Douala</dd>
+                </div>
+                <div class="review__item">
+                    <dt class="review__term">Budget</dt>
+                    <dd class="review__value">Jusqu'à <strong>250K FCFA</strong> / mois</dd>
+                </div>
+                <div class="review__item">
+                    <dt class="review__term">Votre adresse</dt>
+                    <dd class="review__value">ra•••@gmail.com</dd>
+                </div>
+            </dl>
+
+            <form action="confirm-mandate.html" class="form" data-confirm-form method="post" novalidate>
+                <!-- The real page posts the link's token; the prefetch/headerless fallback did not consume it. -->
+                <input name="token" type="hidden" value="prototype">
+                <div class="form__actions">
+                    <button class="btn btn--primary" type="submit">Confirmer mon adresse e-mail</button>
+                </div>
+            </form>
+
+            <p class="notice">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-width="1.5"/>
+                </svg>
+                <span>Confirmez sous 72&nbsp;heures&nbsp;: passé ce délai, votre demande expire.</span>
+            </p>
+        </section>
+
+        <!-- ===== SUCCESS: the address is confirmed, the request is sent. Default state. ===== -->
+        <section aria-labelledby="success-title" class="confirmation stack" data-confirm-state="success"
+                 tabindex="-1">
+            <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                  viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                            stroke="currentColor" stroke-width="1.5"/><path
+                d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                stroke-width="1.5"/></svg></span>
+            <h2 id="success-title">Adresse e-mail confirmée</h2>
+            <p>Votre demande a été envoyée aux agents de votre secteur. Un agent vous contacte sous 24&nbsp;heures
+                sur WhatsApp, au numéro indiqué.</p>
+            <div class="cta-row">
+                <a class="btn btn--primary" href="https://www.ndopify.com/">Retour à l'accueil</a>
+            </div>
+        </section>
+
+        <!-- ===== EXPIRED: the 72-hour window passed, nothing was sent ===== -->
+        <section aria-labelledby="expired-title" class="stack" data-confirm-state="expired" hidden tabindex="-1">
+            <div class="alert alert--warning">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-linejoin="round"
+                          stroke-width="1.5"/>
+                    <path d="M10 8v4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                    <circle cx="10" cy="14.5" fill="currentColor" r="1"/>
+                </svg>
+                <div>
+                    <h2 class="alert__title" id="expired-title">Ce lien a expiré</h2>
+                    <p>Votre demande n'a pas été envoyée aux agents.</p>
+                </div>
+            </div>
+            <p>Refaites votre demande pour recevoir un nouveau lien.</p>
+            <!--
+              The server renders this action against the request's own wizard: find-property.html for a
+              SEARCH mandate, offer-property.html for a LISTING. This frame shows the search link; the
+              listing link stays hidden below as the record of the other branch.
+            -->
+            <div class="form__actions">
+                <a class="btn btn--outline" href="https://www.ndopify.com/">Retour à l'accueil</a>
+                <a class="btn btn--primary" href="find-property.html">Refaire ma demande</a>
+                <a class="btn btn--primary" href="offer-property.html" hidden>Refaire ma demande</a>
+            </div>
+        </section>
+
+        <!-- ===== ALREADY CONFIRMED: the link was already used; the request was sent once. Same layout as
+             success so the two read as one screen family, only the title and body differ. ===== -->
+        <section aria-labelledby="already-confirmed-title" class="confirmation stack"
+                 data-confirm-state="already-confirmed" hidden tabindex="-1">
+            <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                  viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                            stroke="currentColor" stroke-width="1.5"/><path
+                d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                stroke-width="1.5"/></svg></span>
+            <h2 id="already-confirmed-title">Adresse e-mail déjà confirmée</h2>
+            <p>Votre demande a bien été transmise aux agents de votre secteur.</p>
+            <div class="cta-row">
+                <a class="btn btn--primary" href="https://www.ndopify.com/">Retour à l'accueil</a>
+            </div>
+        </section>
+
+        <!-- ===== INVALID: the link is malformed or incomplete; nothing was sent ===== -->
+        <section aria-labelledby="invalid-title" class="stack" data-confirm-state="invalid" hidden tabindex="-1">
+            <div class="alert alert--warning">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-linejoin="round"
+                          stroke-width="1.5"/>
+                    <path d="M10 8v4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                    <circle cx="10" cy="14.5" fill="currentColor" r="1"/>
+                </svg>
+                <div>
+                    <h2 class="alert__title" id="invalid-title">Ce lien n'est pas valide</h2>
+                    <p>Votre demande n'a pas été envoyée aux agents.</p>
+                </div>
+            </div>
+            <p>Refaites votre demande pour recevoir un nouveau lien.</p>
+            <!--
+              The server renders this action against the request's own wizard: find-property.html for a
+              SEARCH mandate, offer-property.html for a LISTING. This frame shows the search link; the
+              listing link stays hidden below as the record of the other branch.
+            -->
+            <div class="form__actions">
+                <a class="btn btn--outline" href="https://www.ndopify.com/">Retour à l'accueil</a>
+                <a class="btn btn--primary" href="find-property.html">Refaire ma demande</a>
+                <a class="btn btn--primary" href="offer-property.html" hidden>Refaire ma demande</a>
+            </div>
+        </section>
+
+        <!-- ===== UNAVAILABLE: the read or the confirmation failed ===== -->
+        <section aria-labelledby="unavailable-title" class="stack" data-confirm-state="unavailable" hidden
+                 tabindex="-1">
+            <div class="alert alert--error" role="alert">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-width="1.5"/>
+                </svg>
+                <div>
+                    <h2 class="alert__title" id="unavailable-title">Confirmation indisponible</h2>
+                    <p>La confirmation n'a pas abouti. Réessayez dans quelques minutes.</p>
+                </div>
+            </div>
+            <div class="form__actions">
+                <a class="btn btn--outline" href="https://www.ndopify.com/">Retour à l'accueil</a>
+                <a class="btn btn--primary" href="">Réessayer</a>
+            </div>
+        </section>
+    </div>
+</main>
+<script>
+    /*
+     * PROTOTYPE ONLY. The server renders the state it was asked for; this switcher only lets a reviewer
+     * open each frame with ?state=ready|success|expired|already-confirmed|invalid|unavailable, and turns
+     * the ready fallback's confirm button into the success frame. The page itself needs no script:
+     * without JavaScript it shows "success", what a normal navigation lands on.
+     */
+    (function () {
+        var states = document.querySelectorAll("[data-confirm-state]");
+        var requested = new URLSearchParams(window.location.search).get("state");
+        var known = ["ready", "success", "expired", "already-confirmed", "invalid", "unavailable"];
+        if (requested && known.indexOf(requested) !== -1) {
+            states.forEach(function (section) {
+                section.hidden = section.getAttribute("data-confirm-state") !== requested;
+            });
+        }
+        var form = document.querySelector("[data-confirm-form]");
+        if (form) {
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                window.location.href = "confirm-mandate.html?state=success";
+            });
+        }
+    })();
+</script>
+</body>
+</html>

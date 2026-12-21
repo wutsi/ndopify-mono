@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Modifier le mandat — Ndopify Partner Central</title>
+    <meta name="description" content="Modifier un mandat de l'agent avant son approbation.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../partner-central/v2/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/partner-central.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/find-property.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/home.css">
+    <script src="../assets/js/money-format.js" defer></script>
+</head>
+<!--
+    PROTOTYPE #845 — Mandate edit page, typed value "123 456": what the budget reads after typing 123456 (AC2),
+    the folded summary showing it short ("123,5K FCFA / mois", compactMoney) as the server renders it. Markup of
+    templates/mandate/edit.html (budget group); the baseline's stylesheets. The shared formatter keeps the caret
+    after the same digit while typing (replace the old handler that rewrote the value and sent the caret to the end).
+-->
+<body data-page="mandate-edit" data-currency="FCFA" data-decimal-separator=",">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../partner-central/v2/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <span class="user-menu__toggle" aria-hidden="true">SN</span>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a href="../partner-central/v2/mandate.html?id=201" data-back-link>← Mandat</a>
+            </p>
+
+            <div data-edit>
+                <div class="page-intro">
+                    <h1>Modifier le mandat</h1>
+                    <p class="mandate__meta"><span>Locataire · Appartement</span> · mandat n° <span>201</span></p>
+                </div>
+
+                <form class="form mandate-edit" method="post" action="../index.html" novalidate data-edit-form data-sale="false">
+                    <input type="hidden" name="version" value="4">
+
+                    <details class="edit-group" data-edit-group="budget" open>
+                        <summary>
+                            <span class="edit-group__title"><span>Budget et emménagement</span></span>
+                            <span class="edit-group__value" data-group-value>123,5K&nbsp;FCFA / mois · Dans 1 à 3 mois · 12 mois</span>
+                        </summary>
+                        <div class="edit-group__body">
+                            <div class="field">
+                                <label class="field__label" for="priceAmount">Budget mensuel</label>
+                                <div class="input-unit">
+                                    <input class="input" id="priceAmount" name="priceAmount" type="text" inputmode="numeric" required
+                                           aria-describedby="priceAmount-error" value="123 456" data-kind="amount">
+                                    <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
+                                </div>
+                                <p class="field__error" id="priceAmount-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                            <fieldset class="choices" aria-describedby="movingPeriod-error" data-group="movingPeriod">
+                                <legend class="choices__legend">Date d'emménagement souhaitée</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="movingPeriod" type="radio" value="WITHIN_1_MONTH" required> Dans moins d'1&nbsp;mois</label>
+                                    <label class="choice"><input name="movingPeriod" type="radio" value="WITHIN_3_MONTHS" required checked> Dans 1 à 3&nbsp;mois</label>
+                                    <label class="choice"><input name="movingPeriod" type="radio" value="AFTER_3_MONTHS" required> Dans plus de 3&nbsp;mois</label>
+                                </div>
+                                <p class="field__error" id="movingPeriod-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </fieldset>
+                            <div class="field" data-group="leaseTerm">
+                                <label class="field__label" for="leaseTerm">Durée du bail</label>
+                                <select class="input select" id="leaseTerm" name="leaseTerm" required aria-describedby="leaseTerm-error">
+                                    <option value="">Choisissez une durée</option>
+                                    <option value="1">1 mois</option>
+                                    <option value="2">2 mois</option>
+                                    <option value="3">3 mois</option>
+                                    <option value="4">4 mois</option>
+                                    <option value="5">5 mois</option>
+                                    <option value="6">6 mois</option>
+                                    <option value="7">7 mois</option>
+                                    <option value="8">8 mois</option>
+                                    <option value="9">9 mois</option>
+                                    <option value="10">10 mois</option>
+                                    <option value="11">11 mois</option>
+                                    <option value="12" selected>12 mois</option>
+                                </select>
+                                <p class="field__error" id="leaseTerm-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="../partner-central/v2/mandate.html?id=201" data-back-link>Annuler</a>
+                        <button type="submit" class="btn btn--primary" data-edit-submit>Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

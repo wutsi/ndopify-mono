@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Faire une offre — Ndopify Partner Central</title>
+    <meta name="description" content="Les conditions, le commentaire et les documents annoncés d’une offre, depuis le bien accepté d’une recherche signée.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../partner-central/v2/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/partner-central.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/find-property.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/home.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/offers.css">
+    <script src="../assets/js/money-format.js" defer></script>
+</head>
+<!--
+    PROTOTYPE #845 — Offer form, rental, default: the rent is prefilled from the listing's ask ("300 000", in
+    full), equal to the ask so the delta stays hidden (AC2). Markup of templates/offer/form.html (rental fields);
+    the baseline's (docs/prototype/partner-central/v2) stylesheets. The shared formatter binds #rent through
+    data-kind="amount": typing 5000 shows "5 000" and keeps the caret after the same digit; the #591 delta below
+    follows ("-250K FCFA / mois" for 50 000).
+-->
+<body data-page="offer-form" data-currency="FCFA" data-decimal-separator=",">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../partner-central/v2/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <span class="user-menu__toggle" aria-hidden="true">SN</span>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a href="../partner-central/v2/mandate.html?id=204#matches-title" data-back-link>← Suivi des correspondances</a>
+            </p>
+
+            <div class="page-intro">
+                <h1>Faire une offre</h1>
+                <p class="offer-meta" data-offer-property>Appartement meublé 2 chambres · Bonapriso, Douala · annonce n° 501</p>
+            </div>
+
+            <form class="form" method="post" action="../index.html" novalidate data-offer-form>
+                <div class="section-list">
+                    <section class="section">
+                        <h2>Le bien</h2>
+                        <p>Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                    </section>
+                </div>
+
+                <fieldset class="choices">
+                    <legend class="choices__legend">Conditions de la location</legend>
+
+                    <div class="field">
+                        <label class="field__label" for="rent">Loyer mensuel</label>
+                        <div class="input-unit">
+                            <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
+                                   autocomplete="off" value="300 000" data-kind="amount" data-price-input
+                                   data-price-ask="300000" data-price-period=" / mois"
+                                   aria-describedby="rent-ask rent-delta rent-error">
+                            <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
+                        </div>
+                        <p class="field__reference">
+                            <span class="field__hint" id="rent-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                            <span class="field__delta" id="rent-delta" data-price-delta hidden></span>
+                        </p>
+                        <p class="field__error" id="rent-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="advanceRent">Avance sur loyer</label>
+                        <select class="input select" id="advanceRent" name="advanceRent" aria-describedby="advanceRent-ask advanceRent-error">
+                            <option value="0">Pas d’avance</option>
+                            <option value="1">1 mois</option>
+                            <option value="2">2 mois</option>
+                            <option value="3" selected>3 mois</option>
+                            <option value="4">4 mois</option>
+                            <option value="5">5 mois</option>
+                            <option value="6">6 mois</option>
+                            <option value="7">7 mois</option>
+                            <option value="8">8 mois</option>
+                            <option value="9">9 mois</option>
+                            <option value="10">10 mois</option>
+                            <option value="11">11 mois</option>
+                            <option value="12">12 mois</option>
+                            <option value="24">24 mois</option>
+                        </select>
+                        <p class="field__hint" id="advanceRent-ask">Demandé : 3 mois</p>
+                        <p class="field__error" id="advanceRent-error" hidden><span data-error-text></span></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="securityDeposit">Caution</label>
+                        <select class="input select" id="securityDeposit" name="securityDeposit" aria-describedby="securityDeposit-ask securityDeposit-error">
+                            <option value="0">Pas de caution</option>
+                            <option value="1">1 mois</option>
+                            <option value="2" selected>2 mois</option>
+                            <option value="3">3 mois</option>
+                            <option value="4">4 mois</option>
+                            <option value="5">5 mois</option>
+                            <option value="6">6 mois</option>
+                            <option value="12">12 mois</option>
+                        </select>
+                        <p class="field__hint" id="securityDeposit-ask">Demandé : 2 mois</p>
+                        <p class="field__error" id="securityDeposit-error" hidden><span data-error-text></span></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="leaseTerm">Durée du bail</label>
+                        <select class="input select" id="leaseTerm" name="leaseTerm" aria-describedby="leaseTerm-ask leaseTerm-error">
+                            <option value="">Choisissez une durée</option>
+                            <option value="1">1 mois</option>
+                            <option value="2">2 mois</option>
+                            <option value="3">3 mois</option>
+                            <option value="4">4 mois</option>
+                            <option value="5">5 mois</option>
+                            <option value="6">6 mois</option>
+                            <option value="7">7 mois</option>
+                            <option value="8">8 mois</option>
+                            <option value="9">9 mois</option>
+                            <option value="10">10 mois</option>
+                            <option value="11">11 mois</option>
+                            <option value="12" selected>12 mois</option>
+                        </select>
+                        <p class="field__hint" id="leaseTerm-ask">Demandé : 12 mois</p>
+                        <p class="field__error" id="leaseTerm-error" hidden><span data-error-text></span></p>
+                    </div>
+                </fieldset>
+
+                <div class="field">
+                    <label class="field__label" for="comment">Commentaire
+                        <span class="field__optional">(facultatif)</span></label>
+                    <textarea class="input input--textarea" id="comment" name="comment" rows="4"
+                              maxlength="1000" aria-describedby="comment-counter comment-error"></textarea>
+                    <p class="field__counter" id="comment-counter" data-comment-counter>0 / 1 000</p>
+                    <p class="field__error" id="comment-error" hidden><span data-error-text></span></p>
+                </div>
+
+                <fieldset class="choices" id="offer-documents" aria-describedby="offer-documents-cap">
+                    <legend class="choices__legend">Documents</legend>
+                    <div class="choices">
+                        <label class="choice offer-document-choice">
+                            <input type="checkbox" name="documentIds" value="1">
+                            <span><span>Bulletin de paie — octobre 2026</span>
+                                <span class="choice__detail">Revenu net : 450 000 FCFA</span></span>
+                        </label>
+                    </div>
+                    <p class="field__hint" id="offer-documents-cap">Cinq documents au plus peuvent être annoncés.</p>
+                </fieldset>
+
+                <div class="form__actions">
+                    <a class="btn btn--outline" href="../partner-central/v2/mandate.html?id=204#matches-title">Annuler</a>
+                    <button type="submit" class="btn btn--primary" name="action" value="draft" data-offer-submit>Enregistrer le brouillon</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

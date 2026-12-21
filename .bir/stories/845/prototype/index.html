@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#845 Formatage des montants saisis — prototype</title>
+    <meta name="description" content="Prototype de la story #845 : les frais de visite et tout champ de montant modifiable se formatent pendant la saisie.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/v2/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/v2/assets/css/home.css">
+</head>
+<!--
+    PROTOTYPE #845, the review index (not a Partner Central page). Each state is its own static file under
+    states/, so every page reads as the server renders it; the shared formatter (assets/js/money-format.js) binds
+    every input marked data-kind="amount" so any money field can be typed into live: type "5000" and it reads
+    "5 000" (AC1, AC2). Baseline: docs/prototype/partner-central/, copied under partner-central/ (never edited).
+    The pages' markup is the shipped templates' (mandate/visit-fee.html, mandate.html, offer/form.html,
+    listing/section.html, mandate/edit.html, find-property.html, offer-property.html) with the baseline's stylesheets.
+-->
+<body>
+    <main id="main" class="page">
+        <div class="column">
+            <div class="page-intro">
+                <h1>Formatage des montants saisis</h1>
+                <p>Story #845 : états du prototype. Tapez un montant dans n'importe quel champ de montant (par exemple
+                    5000) : il s'affiche « 5 000 » et le curseur reste après le même chiffre. Les champs marqués
+                    <code>data-kind="amount"</code> passent tous par le même formateur.</p>
+            </div>
+            <div class="section-list">
+                <section class="section" aria-labelledby="visit-fee-title">
+                    <h2 id="visit-fee-title">Page « Modifier les frais de visite »</h2>
+                    <ul>
+                        <li><a href="states/mandate-visit-fee-default.html">Pré-rempli « 5 000 » (défaut ; saisir 5000 donne « 5 000 »)</a> (AC1, AC2)</li>
+                        <li><a href="states/mandate-visit-fee-typed-50000.html">Saisi : « 50 000 »</a> (AC1, AC2)</li>
+                        <li><a href="states/mandate-visit-fee-typed-123456.html">Saisi : « 123 456 »</a> (AC1, AC2)</li>
+                        <li><a href="states/mandate-visit-fee-zero.html">Aucun frais : « 0 »</a> (AC1)</li>
+                        <li><a href="states/mandate-visit-fee-error-minus.html">Refusé par le serveur : « -500 » conservé tel quel</a> (AC1)</li>
+                        <li><a href="states/mandate-visit-fee-error-abc.html">Refusé par le serveur : « abc » conservé tel quel</a> (AC1)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="mandate-title">
+                    <h2 id="mandate-title">Page du mandat : fin du parcours</h2>
+                    <ul>
+                        <li><a href="states/mandate-visit-fee-saved.html">Après enregistrement : « Frais de visite enregistrés. » et « Par visite » 5K FCFA</a> (AC1)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="offer-form-title">
+                    <h2 id="offer-form-title">Formulaire d'offre</h2>
+                    <ul>
+                        <li><a href="states/offer-form-rental-default.html">Location : Loyer mensuel « 300 000 » (défaut, écart masqué)</a> (AC2)</li>
+                        <li><a href="states/offer-form-rental-typed.html">Location : Loyer mensuel saisi « 50 000 » (écart -250K FCFA / mois)</a> (AC2)</li>
+                        <li><a href="states/offer-form-sale-default.html">Vente : Prix « 250 000 000 », Arrhes vide (facultatif)</a> (AC2, état vide)</li>
+                        <li><a href="states/offer-form-sale-earnest.html">Vente : Arrhes saisies « 5 000 »</a> (AC2)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="listing-title">
+                    <h2 id="listing-title">Annonce : Loyer et conditions (Prix et conditions)</h2>
+                    <ul>
+                        <li><a href="states/listing-terms-default.html">Location, modifiable : Loyer mensuel « 300 000 »</a> (AC2)</li>
+                        <li><a href="states/listing-terms-sale.html">Vente, modifiable : Prix « 250 000 000 »</a> (AC2)</li>
+                        <li><a href="states/listing-terms-sent.html">Envoyée, lecture seule : Loyer mensuel « 300 000 » désactivé</a> (AC2, état désactivé)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="mandate-edit-title">
+                    <h2 id="mandate-edit-title">Modifier le mandat : Budget</h2>
+                    <ul>
+                        <li><a href="states/mandate-edit-default.html">Pré-rempli « 150 000 » (défaut)</a> (AC2)</li>
+                        <li><a href="states/mandate-edit-empty-error.html">Vide, refusé : « Indiquez le budget, en FCFA par mois. »</a> (AC2, état vide)</li>
+                        <li><a href="states/mandate-edit-typed-123456.html">Saisi : « 123 456 »</a> (AC2)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="find-property-title">
+                    <h2 id="find-property-title">Trouver un bien : Budget (étape 5 sur 7)</h2>
+                    <ul>
+                        <li><a href="states/find-property-default.html">Location : Budget mensuel « 250 000 » (défaut)</a> (AC2)</li>
+                        <li><a href="states/find-property-empty.html">Vide (première visite de l'étape)</a> (AC2, état vide)</li>
+                        <li><a href="states/find-property-typed-50000.html">Saisi : « 50 000 »</a> (AC2)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="offer-property-title">
+                    <h2 id="offer-property-title">Proposer un bien : Conditions (étape 3 sur 7)</h2>
+                    <ul>
+                        <li><a href="states/offer-property-default.html">Location : Loyer mensuel souhaité « 250 000 » (défaut)</a> (AC2)</li>
+                        <li><a href="states/offer-property-empty.html">Vide (première visite de l'étape)</a> (AC2, état vide)</li>
+                        <li><a href="states/offer-property-typed-123456.html">Saisi : « 123 456 »</a> (AC2)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="out-of-scope-title">
+                    <h2 id="out-of-scope-title">Hors périmètre et garde-fous</h2>
+                    <ul>
+                        <li>Pourcentages (Commission, Co-courtage), nombres (chambres, niveaux, unités, places), surfaces
+                            (m²), coordonnées GPS et codes de visite : sans <code>data-kind="amount"</code>, jamais
+                            formatés.</li>
+                        <li>AC3 : garde-fou de build et fixtures de <code>page-scripts</code> (une fixture et une
+                            assertion 5000 → 5 000 par page portant un champ de montant) : sans surface visuelle.</li>
+                        <li>Chargement et accès refusé : sans objet pour un formateur de saisie côté client.</li>
+                    </ul>
+                    <p>Les pages du prototype de référence restent dans <a href="partner-central/index.html">partner-central/</a>
+                        (copie de <code>docs/prototype/partner-central/</code>).</p>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

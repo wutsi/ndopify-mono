@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trouver un bien — Ndopify</title>
+    <meta name="description" content="Décrivez le bien que vous cherchez : un Agent Vérifié Ndopify de votre secteur vous accompagne. 3 à 5 minutes, aucun document requis.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../partner-central/v2/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/partner-central.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../partner-central/v2/assets/css/find-property.css">
+    <script src="../assets/js/money-format.js" defer></script>
+</head>
+<!--
+    PROTOTYPE #845 — "Trouver un bien", budget step, typed value "50 000": what Budget mensuel reads after typing
+    50000 (AC2). Markup of templates/find-property.html (budget step); the baseline's stylesheets. The shared
+    formatter (data-kind="amount") groups the digits and keeps the caret after the same digit while typing.
+-->
+<body data-page="find-property" data-currency="FCFA" data-decimal-separator=",">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../partner-central/v2/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <a class="btn btn--outline" data-exit href="../index.html">
+                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                    <path d="m6 6 8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                </svg>
+                Quitter</a>
+        </div>
+    </header>
+    <main class="page" id="main">
+        <div class="column">
+            <div class="page-intro">
+                <h1>Trouver un bien</h1>
+            </div>
+            <div class="progress" data-progress-block>
+                <div class="progress__head">
+                    <p class="progress__label" data-progress-label id="progress-label">Étape 5 sur 7</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span><span data-project-label>Location</span></p>
+                </div>
+                <div aria-labelledby="progress-label" class="progress__track" data-progress role="progressbar"
+                     aria-valuemin="1" aria-valuemax="7" aria-valuenow="5" aria-valuetext="Étape 5 sur 7">
+                    <div class="progress__bar" data-progress-bar style="transform: scaleX(0.7142857142857143)"></div>
+                </div>
+            </div>
+
+            <h2 class="visually-hidden" data-steps-title>Étapes du formulaire</h2>
+
+            <form class="form" data-find-form method="post" action="../index.html" novalidate
+                  data-listing-type="RENTAL" data-area="" data-property-type="" data-units="" data-units-any="false"
+                  data-currency="FCFA" data-decimal-separator=",">
+                <fieldset class="step" data-step="budget" tabindex="-1">
+                    <legend class="visually-hidden">Étape 5 sur 7 : votre budget et votre date d'emménagement</legend>
+                    <h3 aria-hidden="true">Votre budget et votre date</h3>
+                    <p data-budget-intro>Le montant maximal que vous êtes prêt à payer, et le moment
+                        où vous voulez vous installer.</p>
+                    <div class="field">
+                        <label class="field__label" for="priceAmount"><span data-price-label>Budget mensuel</span></label>
+                        <div class="input-unit">
+                            <input aria-describedby="priceAmount-error price-hint" class="input" id="priceAmount"
+                                   inputmode="numeric" name="priceAmount" required value="50 000" type="text"
+                                   data-kind="amount">
+                            <span aria-hidden="true" class="input-unit__suffix" data-price-suffix>FCFA / mois</span>
+                        </div>
+                        <p class="field__error" id="priceAmount-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        <p class="field__counter" data-price-per-sqm hidden></p>
+                        <p class="field__counter" data-price-per-unit hidden></p>
+                    </div>
+                    <fieldset aria-describedby="movingPeriod-error" class="choices" data-group="movingPeriod">
+                        <legend class="choices__legend" data-move-in-label>Date d'emménagement souhaitée</legend>
+                        <div class="choices__grid">
+                            <label class="choice"><input name="movingPeriod" required type="radio" value="WITHIN_1_MONTH"> Dans moins d'1&nbsp;mois</label>
+                            <label class="choice"><input name="movingPeriod" required type="radio" value="WITHIN_3_MONTHS" checked> Dans 1 à 3&nbsp;mois</label>
+                            <label class="choice"><input name="movingPeriod" required type="radio" value="AFTER_3_MONTHS"> Dans plus de 3&nbsp;mois</label>
+                        </div>
+                        <p class="field__error" id="movingPeriod-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </fieldset>
+                    <div class="field" data-group="leaseTerm">
+                        <label class="field__label" for="leaseTerm">Durée du bail souhaitée</label>
+                        <select aria-describedby="leaseTerm-error" class="input select" id="leaseTerm" name="leaseTerm" required>
+                            <option value="">Choisissez une durée</option>
+                            <option value="1">1 mois</option>
+                            <option value="2">2 mois</option>
+                            <option value="3">3 mois</option>
+                            <option value="4">4 mois</option>
+                            <option value="5">5 mois</option>
+                            <option value="6">6 mois</option>
+                            <option value="7">7 mois</option>
+                            <option value="8">8 mois</option>
+                            <option value="9">9 mois</option>
+                            <option value="10">10 mois</option>
+                            <option value="11">11 mois</option>
+                            <option value="12" selected>12 mois</option>
+                        </select>
+                        <p class="field__error" id="leaseTerm-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </div>
+                    <div class="hint" id="price-hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p data-price-hint>Votre agent ne vous propose que des biens dans ce
+                                budget. La caution et les mois d'avance se discutent avec le propriétaire, lors de la
+                                visite.</p>
+                        </div>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" data-prev href="../partner-central/v2/find-property.html">Précédent</a>
+                        <button aria-describedby="price-hint" class="btn btn--primary" data-next type="submit">Suivant</button>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+    </main>
+</body>
+</html>
