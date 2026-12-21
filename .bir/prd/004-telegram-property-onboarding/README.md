@@ -25,29 +25,29 @@ persona. The client (owner) does not participate.
 
 | Persona | Job to be done | Must be able to |
 |---|---|---|
-| KYC-verified agent with a linked messaging account | Bring an existing property mandate into Ndopify from the phone without the client re-entering the public wizard | Start from the bot menu, answer the conversation, send optional photos, correct answers, attest the client agreement, open the mandate in Partner Central, and later, on site, capture the property's position from the bot |
+| KYC-verified agent with a linked messaging account | Bring an existing property mandate into Ndopify from the phone without the client re-entering the public wizard | Start from the bot menu, answer the conversation, send optional photos, correct answers, attest the client agreement, open the mandate in Partner Central, and later, on site, capture the property's position from the bot and add photos to a draft listing |
 
 ## 3. Outcomes
 
 **Goals** — an agent onboards an existing property mandate (rent or sale) from a chat conversation and gets an
 active mandate attached to them, a registered customer and a draft listing; later, at the property, they capture
-its geographic position in the same chat where the channel supports a pin; the client signs nothing new; the
-flow works on other channels later.
+its geographic position in the same chat where the channel supports a pin and add more photos to a draft listing
+from the same chat; the client signs nothing new; the flow works on other channels later.
 
 **Success metrics** — names to instrument, no targets: conversations started, completed, abandoned, expired;
 mandates created through messaging; customers registered or reused; draft listings created; listings reaching
 verification and publication; time from start to mandate creation; confirmation failures; conversations with
-photos; later position captures; position replacements.
+photos; later photo uploads; later position captures; position replacements.
 
 **Non-goals** — SEARCH mandates; customer chat or notification; contract or e-signature; a new web onboarding
-screen; editing from the chat; batch onboarding; Messenger or WhatsApp code; duplicate detection; position
-capture for listings that have left draft; scheduled reminders; changes to verification, publication or
-dispatch; staff views.
+screen; editing from the chat other than adding photos to a draft listing; batch onboarding; Messenger or
+WhatsApp code; duplicate detection; position capture or photo upload for listings that have left draft;
+scheduled reminders; changes to verification, photo rules, publication or dispatch; staff views.
 
 **Anti-goals** — an onboarded listing skipping verification or publication gates; a client asked to re-sign or
 re-enter the wizard; partial records left by a failed confirmation; a draft or listing reaching another agent or
-tenant; onboarding by an unlinked or unverified chat; a pin attached to an unselected or wrong listing; a flow
-needing redesign for the next channel.
+tenant; onboarding by an unlinked or unverified chat; a pin or a photo attached to an unselected or wrong
+listing; a flow needing redesign for the next channel.
 
 ## 4. Solution overview
 
@@ -70,16 +70,26 @@ The pin sets that listing's geographic position (latitude and longitude) — its
 listing again replaces it. A channel without pin support omits the action, or explains and points to Partner
 Central; if never captured, the agent completes the GPS position in Partner Central as today.
 
+Later, when the agent has more photos of the property, they open the bot menu *Ajouter des photos* (`/photos`)
+and choose one of their listings still in draft — every draft listing of the agent is listed, including those
+created outside the onboarding conversation and those that already have photos — each choice identifies the
+listing by type, neighbourhood, mandate number, owner name, compact price and photo count. The photos sent attach
+to that listing under the existing listing photo rules (images only, 5 MB each, 20 per listing counting the
+photos already there), follow the same verification and publication gates, and appear in Partner Central;
+`/annuler` or 48 hours clears a pending choice. Only adding photos is offered from the chat: removing, reordering
+and every other edit stay in Partner Central.
+
 Prices shown in the conversation use the tenant's compact format (K/M/G, tenant currency; e.g. 150K FCFA / mois,
 45M FCFA), and price entry accepts the currency optionally, always storing the tenant's currency. The draft
 conversation saves each step for 48 hours (one system-wide setting, the same for every tenant) and resumes on the next
 message; `/annuler` discards it. The core flow uses only text, buttons or quick replies, links and optional
 images; position capture is an optional channel enhancement. Telegram is the only channel built now.
 
-Alternatives rejected: capturing the position inside the office conversation (owner: later, on site); enforcing
-a new contract signature (owner: friction); the public wizard (defeats the purpose); dispatch (the agent already
-holds the client); a link to the listing (the mandate is the unit of work); the full checklist in chat (chat is
-intake); a Telegram-specific flow (channel neutrality required).
+Alternatives rejected: capturing the position inside the office conversation (owner: later, on site); adding
+photos only in Partner Central (owner: the agent already has them on the phone); photos on listings that have
+left draft; enforcing a new contract signature (owner: friction); the public wizard (defeats the purpose);
+dispatch (the agent already holds the client); a link to the listing (the mandate is the unit of work); the full
+checklist in chat (chat is intake); a Telegram-specific flow (channel neutrality required).
 
 ## 5. Scope & constraints
 
@@ -103,8 +113,8 @@ intake); a Telegram-specific flow (channel neutrality required).
    customer (reused if the e-mail matches, else registered) and prefilled draft listing; nothing before
    confirmation; a retryable failure keeps the draft and offers retry.
 5. **Optional photos**, attached to the draft listing as sent under existing listing photo rules (images only,
-   5 MB each, 20 per listing), skippable; invalid file explained in French, retry or skip; more later in Partner
-   Central.
+   5 MB each, 20 per listing), skippable; invalid file explained in French, retry or skip; more later through
+   *Ajouter des photos* (`/photos`) while draft, or in Partner Central.
 6. **Recap and correction:** answers as entered, owner details included; any answer changeable before confirming.
 7. **Draft conversation** saved per step and resumable; one active draft per agent (starting again offers resume
    or discard); `/annuler` discards; the 48h expiry (system-wide, every tenant) explained, creating nothing.
@@ -126,21 +136,35 @@ intake); a Telegram-specific flow (channel neutrality required).
 10. **Channel-neutral flow:** text, buttons or quick replies, links and optional images; city and neighbourhood
     from tenant reference data via buttons or numbered search with name search; core onboarding needs no pin,
     map or channel-specific menu; position capture is an optional enhancement where the channel offers a pin.
-11. **After creation** editing and deleting happen in Partner Central; no duplicate-property detection (one owner
-    may have several properties).
+11. **After creation** adding photos to a draft listing is available from the chat (*Ajouter des photos* /
+    `/photos`) and Partner Central; other editing and deleting happen in Partner Central; no duplicate-property
+    detection (one owner may have several properties).
+12. **Photo upload later:** from the bot menu *Ajouter des photos* / `/photos`, a linked KYC-verified agent picks
+    one of their listings still in draft — **all** the agent's draft listings are listed, whatever created them,
+    including those that already have photos — each choice shows the property type, neighbourhood, mandate number
+    (*mandat n° N*), owner name, compact price and photo count; a sole listing is offered directly with the same
+    details; the list is empty only when the agent has no draft listing at all — then sends images that attach to
+    the chosen listing under existing listing photo rules (images only, 5 MB each, 20 per listing counting its
+    existing photos) and follow the same verification and publication gates; each photo is counted and
+    acknowledged, an invalid file is explained in French and can be retried, reaching 20 photos is explained and
+    points to Partner Central for more; a photo sent without a chosen listing attaches to nothing and the bot
+    explains how to add; a listing that has left draft is not offered; `/annuler` or the 48h TTL clears an
+    unfinished selection; only adding is offered, no removal, reorder or cover choice.
 
 **Out of scope** — SEARCH mandates; customer messages; WhatsApp/Messenger; contract generation or signature;
-onboarding documents; batch; duplicate detection; position capture for listings that have left draft; scheduled
-reminders; changes to verification, publication, public wizards or dispatch; staff views; CLI.
+onboarding documents; batch; duplicate detection; position capture or photo upload for listings that have left
+draft; removing, reordering or choosing a cover photo from the chat; scheduled reminders; changes to
+verification, photo rules, publication, public wizards or dispatch; staff views; CLI.
 
 **Constraints** — modules: `ndopify-server` (conversation flow, channel adapter, mandate/customer/listing
-creation and position capture), `ndopify-dto` if needed, existing `ndopify-partner-central` mandate page and GPS
-checklist as handoff/fallback. Tenant from the linked chat; one agent per chat; French UI; tenant-formatted
-amounts and dates; minimal fields, no identity documents, private chat only; Telegram is a third-party recipient
-of the conversation and of a location pin; exact coordinates follow existing exact-location rules — listing agent
-and admin only, never public; position capture binds to the chosen listing, covers every draft listing of the
-agent whatever its origin, and applies only while draft; conversation prices go through the tenant formatter in
-compact K/M/G form.
+creation, position capture, photo upload), `ndopify-dto` if needed, existing `ndopify-partner-central` mandate
+page, listing photos and GPS checklist as handoff/fallback. Tenant from the linked chat; one agent per chat;
+French UI; tenant-formatted amounts and dates; minimal fields, no identity documents, private chat only; Telegram
+is a third-party recipient of the conversation, of a location pin and of the photos sent; exact coordinates
+follow existing exact-location rules — listing agent and admin only, never public; position capture and photo
+upload bind to the chosen listing, cover every draft listing of the agent whatever its origin, and apply only
+while draft; photo upload follows existing listing photo rules; conversation prices go through the tenant
+formatter in compact K/M/G form.
 
 ## 6. Experience
 
@@ -191,6 +215,18 @@ compact K/M/G form.
   `/annuler` or 48h clears a selection without change.
 - **Never captured:** the listing stays draft; the agent completes the GPS position in Partner Central before
   verification.
+- **Start photo upload:** *Ajouter des photos* or `/photos` lists **all** the agent's draft listings, whatever
+  created them, including those that already have photos, each identified by type, neighbourhood, mandate number,
+  owner name, compact price and photo count (a sole draft listing is offered directly with the same details; no
+  draft listing at all says so and points to Partner Central) → choose the right mandate → bot asks for the photos
+  naming the chosen listing the same way.
+- **Add photos:** images sent attach to the chosen listing under listing photo rules (images only, 5 MB each, 20
+  per listing counting existing photos), follow the same verification and publication gates, and are counted and
+  acknowledged; invalid file (not an image, over 5 MB) explained, retry; reaching 20 explained and points to
+  Partner Central; a photo sent during an onboarding photo step still belongs to the onboarding draft.
+- **Unselected photo or problem:** a photo with no chosen listing and no onboarding photo step attaches to nothing
+  and the bot explains how to add; a save failure is explained and retryable; a listing that has left draft before
+  the photo is refused with an explanation and no change; `/annuler` or 48h clears a selection without change.
 
 ### Screens
 
@@ -207,14 +243,16 @@ compact K/M/G form.
 | Cancel or expiry | `/annuler`, message after 48h | Discard draft | What was discarded, how to restart | Start again | Same | cancelled; expired |
 | Position capture entry | Menu *Capturer la position d'un bien*, `/position` | Choose the draft listing to locate | All the agent's draft listings (whatever their origin, positioned ones included): type, neighbourhood, mandate number, owner name, compact price, position recorded or not | Pick a listing; cancel | Linked verified agent | one offered directly; list (including similar properties in the same neighbourhood and positioned listings); no draft listing at all; selection pending; unsupported channel |
 | Position capture pin | After choosing a listing, or an unsolicited pin | Capture the property's geo-location as GPS position | Chosen listing by type, neighbourhood, mandate number, owner name and compact price; position status; pin request | Send a location pin; cancel | Same | saved; replaced; unsolicited pin explained; save failed; cancelled; expired |
+| Photo upload entry | Menu *Ajouter des photos*, `/photos` | Choose the draft listing to add photos to | All the agent's draft listings (whatever their origin, with or without photos): type, neighbourhood, mandate number, owner name, compact price, photo count | Pick a listing; cancel | Linked verified agent | one offered directly; list (including similar properties in the same neighbourhood and listings with photos or at the limit); no draft listing at all; selection pending |
+| Photo upload | After choosing a listing, or an unsolicited photo | Attach photos to the chosen draft listing | Chosen listing by type, neighbourhood, mandate number, owner name, compact price and photo count; photo request | Send images; cancel | Same | added; count acknowledged; invalid file; limit reached; unsolicited photo explained; save failed; cancelled; expired |
 
 ### Content & language
 
-French, direct, field-appropriate. Labels: *Ajouter un bien*, *Location*, *Vente*, *Ville*, *Quartier*,
-*Autre quartier*, *Loyer*, *Prix de vente*, *Dépôt de garantie*, *Avance*, *Durée du bail*, *Disponible à
-partir du*, *Propriétaire*, *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp*, *Photos (optionnel)*, *Passer*,
-*Récapitulatif*, *Modifier*, *Confirmer*, *Annuler*, *Ajouter un autre bien*, *Voir le mandat*, *Capturer la
-position d'un bien*, *Choisissez le bien*, *Envoyer la position du bien*. Attestation: *Je confirme avoir
+French, direct, field-appropriate. Labels: *Ajouter un bien*, *Ajouter des photos*, *Location*, *Vente*, *Ville*,
+*Quartier*, *Autre quartier*, *Loyer*, *Prix de vente*, *Dépôt de garantie*, *Avance*, *Durée du bail*,
+*Disponible à partir du*, *Propriétaire*, *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp*, *Photos (optionnel)*,
+*Passer*, *Récapitulatif*, *Modifier*, *Confirmer*, *Annuler*, *Ajouter un autre bien*, *Voir le mandat*,
+*Capturer la position d'un bien*, *Choisissez le bien*, *Envoyer la position du bien*. Attestation: *Je confirme avoir
 l'accord de mon client pour enregistrer ce mandat.* Copy: *Aucune ville ne correspond. Essayez un autre nom.*;
 *Ce champ est obligatoire.*; a French line for an invalid photo; *Ce brouillon a expiré. Envoyez Ajouter un bien
 pour recommencer.* Handoff reminder: *Quand vous serez sur place, envoyez /position pour relever la position GPS
@@ -241,9 +279,12 @@ confirmation *Position du bien enregistrée pour Appartement, Bastos · mandat n
 FCFA / mois.*; replacement *Position du bien remplacée pour Maison, Bonapriso · mandat n° 197 · Mireille
 Ebongue · 45M FCFA.*; *Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans
 Partner Central.*; *Sélectionnez d'abord un bien avec Capturer la position d'un bien.*; *La capture de position
-n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central.* The mandate number is the
-same *mandat n°* shown on the mandate and listing pages in Partner Central. Dates use the tenant's formats; no
-colour-only cues.
+n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central.* The photo-upload chooser and
+its prompt and confirmations name the listing the same way with its photo count (*N photos* or *N photos / 20*);
+the prompt reuses the existing onboarding photo rules copy (*Envoyez les photos du bien. Images uniquement, 5 Mo
+au plus chacune, 20 photos au plus.*), and the refusal, count and cap messages reuse the onboarding photo copy.
+The mandate number is the same *mandat n°* shown on the mandate and listing pages in Partner Central. Dates use
+the tenant's formats; no colour-only cues.
 
 ## 7. Roles, data & permissions
 
@@ -256,6 +297,13 @@ colour-only cues.
   has no draft listing at all; same chat restrictions as onboarding. The choice list names each listing's
   mandate number, owner name and compact price in the agent's private chat so similar properties are told apart;
   no new data category is shown beyond what the agent already sees in Partner Central.
+- **Photo upload:** the agent's own listings while draft, whatever created them — those created outside the
+  onboarding conversation included — with or without photos; a pending selection is bound to the agent, chat and
+  chosen listing; a photo never attaches without an explicit selection; listings that left draft are not
+  offered; the list is empty only when the agent has no draft listing; same chat restrictions as onboarding. The
+  choice list names each listing's mandate number, owner name, compact price and photo count in the agent's
+  private chat so similar properties are told apart; no new data category is shown beyond what the agent already
+  sees in Partner Central; the photos are the listing's gallery.
 - **Client (owner):** not a participant, no message; the agent enters identity and contact under the attested
   agreement; customer reused when the e-mail matches, else registered; no contract, signature or identity
   document; attestation recorded with the mandate.
@@ -263,20 +311,21 @@ colour-only cues.
   (rent or sale price stored as an amount in the tenant's currency — no currency field is asked or chosen;
   deposit and advance are counts of months, not amounts; availability is stored as an exact date, a relative
   choice resolved in the tenant's time zone), owner name/e-mail/WhatsApp, optional photos, attestation; later an
-  optional GPS position from a location pin where the channel supports it; no extra field; recap shows owner
-  details as entered.
-- **Visibility:** answers live in the conversation and draft; Telegram receives the conversation and any
-  location pin; photos follow listing image rules; exact coordinates follow existing exact-location rules —
-  listing agent and admin only, never public; unsolicited pins attach to nothing; in Partner Central the mandate
-  sits with the agent's mandates, active with its draft listing; nothing public before publication; no staff
-  view added.
+  optional GPS position from a location pin where the channel supports it and optional photos added to a draft
+  listing from `/photos`; no extra field; recap shows owner details as entered.
+- **Visibility:** answers live in the conversation and draft; Telegram receives the conversation, any location pin
+  and the photos sent; photos follow listing image rules; exact coordinates follow existing exact-location rules —
+  listing agent and admin only, never public; unsolicited pins and photos attach to nothing; in Partner Central
+  the mandate sits with the agent's mandates, active with its draft listing; nothing public before publication;
+  no staff view added.
 - **Sample data:** synthetic agent, owners, e-mails, phone numbers, Cameroonian cities and neighbourhoods from the
   tenant seed, rental and sale properties with compact prices (150K FCFA / mois, 175K FCFA / mois, 45M FCFA),
   placeholder photos; several similar draft listings in the same neighbourhood (two apartments in Bastos with
-  distinct mandate numbers and owners), draft listings with and without a position, saved and replaced pins, no
-  draft listing at all, channel-without-pin variant; unlinked, unverified, invalid-answer, expired,
-  failed-confirmation, resumed and price-entry states (amount without currency, with tenant currency, compact,
-  foreign currency refused, below minimum); no real person or data.
+  distinct mandate numbers and owners), draft listings with and without a position, saved and replaced pins,
+  draft listings with and without photos and at the 20-photo limit, no draft listing at all,
+  channel-without-pin variant; unlinked, unverified, invalid-answer, expired, failed-confirmation, resumed and
+  price-entry states (amount without currency, with tenant currency, compact, foreign currency refused, below
+  minimum); no real person or data.
 
 ## 8. Risks & assumptions
 
@@ -293,13 +342,15 @@ colour-only cues.
 | Several similar properties in the same neighbourhood are confused | Pin saved on the wrong listing | Every choice, request and confirmation shows type, neighbourhood, mandate number, owner name and compact price; the mandate number matches Partner Central |
 | A positioned draft listing is missing from the list and cannot be corrected | Stale position | All draft listings are listed, positioned ones shown *position enregistrée* and replaceable; the empty message appears only when there is no draft listing |
 | A stray pin attaches to the wrong listing | Wrong position; privacy | Capture requires choosing the listing in the same chat; unsolicited pins attach to nothing |
+| A photo attaches to the wrong or an unselected listing, or to a listing that has left draft | Wrong gallery; photos on a published listing | Explicit draft-listing choice naming the listing and its photo count; selection bound to the agent, chat and chosen listing and re-checked while draft; unsolicited photos attach to nothing; existing photo verification and publication gates unchanged |
 | Position never captured or channel lacks pins | Listing cannot pass verification | Confirmation reminder; Partner Central GPS section always available; no gate relaxed |
 | Agent types another currency or an ambiguous amount | Wrong price stored | Currency text is optional but must be the tenant's; another currency, unreadable input or below-floor amount is refused in French and re-asked; no currency is ever chosen or stored per listing; recap shows the compact tenant amount |
 | A relative availability choice lands on the wrong day (time zone, month-end) | Listing available on the wrong date | Resolved in the tenant's time zone with calendar months (31 Jan + 1 month → 28 Feb); the bot states the resolved date and the recap shows it for correction before confirming; same 12-month bound as Partner Central |
 
-Assumptions: a linked chat identifies tenant and agent today; KYC status is readable; existing photo rules, GPS
-section and verification/publication gates are reusable; an active listing mandate without a signed contract can
-carry a draft listing; customers match by e-mail; a pin carries coordinates the GPS section accepts.
+Assumptions: a linked chat identifies tenant and agent today; KYC status is readable; existing listing photo
+rules, GPS section and verification/publication gates are reusable; an active listing mandate without a signed
+contract can carry a draft listing; customers match by e-mail; a pin carries coordinates the GPS section accepts;
+a draft listing can receive more photos from the bot while it stays draft.
 
 ## 9. Decisions & open questions
 
@@ -311,12 +362,12 @@ carry a draft listing; customers match by e-mail; a pin carries coordinates the 
 | 2 | Existing client agreement accepted on simple attestation; no contract, e-signature or document | Owner: a new signature adds friction | Signature; signed PDF upload |
 | 3 | Mandate assigned to the initiating agent and active immediately; no dispatch | The agent already holds the client | Dispatch; awaiting signature |
 | 4 | Agent-only chat; no customer message | Owner: agent-only | Customer chat or e-mail |
-| 5 | Prefilled draft listing from chat; remaining checklist, photos, verification and publication in Partner Central | Chat is intake; Partner Central owns the gates | Full listing in chat; auto-publication |
+| 5 | Prefilled draft listing from chat; remaining checklist, verification and publication in Partner Central; more photos through *Ajouter des photos* (`/photos`) while draft or in Partner Central | Chat is intake; Partner Central owns the gates | Full listing in chat; auto-publication |
 | 6 | Handoff link opens the mandate page, not the listing | Owner: the mandate is the unit of work reaching customer, listing and search | Link to the listing |
 | 7 | Linked, KYC-verified agents only in private chat; groups, unlinked, unverified guided elsewhere | Trust and client-data protection | Open to unverified; groups |
 | 8 | Minimal steps, skippable key facts; city/neighbourhood from tenant reference data via buttons or numbered search, never free-form; registered city defaulted, covered neighbourhoods first, any other neighbourhood of the city still selectable | Short phone flow, tenant-consistent, channel-neutral; an agent covers one city and up to three neighbourhoods but may hold property elsewhere | Full wizard; free-text location; maps; restricting to the sector; unfiltered list first |
 | 9 | Photos optional in chat, attached to draft listing under existing rules; more later | Owner asked for optional chat photos | Required; none in chat |
-| 10 | Any answer changeable at recap; nothing before confirmation; atomic creation; retry keeps draft; no duplicate detection; edit/delete in Partner Central | No partial records; v1 scope | Progressive creation; duplicate check; chat editing |
+| 10 | Any answer changeable at recap; nothing before confirmation; atomic creation; retry keeps draft; no duplicate detection; edit/delete in Partner Central, except adding photos to a draft listing from the bot (decision 21) | No partial records; v1 scope | Progressive creation; duplicate check; chat editing |
 | 11 | Per-step resumable draft, one active per agent (resume or discard), `/annuler`, 48h expiry for every tenant | Owner: 48h, one system-wide setting (not per tenant); resumable phone flow | Single session; per-tenant expiry |
 | 12 | Channel-neutral core primitives; Telegram only built now; optional channel enhancements where supported | Owner: later Messenger/WhatsApp without redesign; Telegram may add capabilities others lack | Telegram-only core; WhatsApp/Messenger now |
 | 13 | Position capture is a separate later action from the bot menu *Capturer la position d'un bien* / `/position`: choose one of the agent's draft listings, send a location pin where supported; channels without pins omit it or explain and point to Partner Central; never captured means Partner Central completion | Owner: mandate at the office, position later on site; listing already has a GPS section required before verification | Pin inside the onboarding conversation; requiring it; pin in the core flow |
@@ -327,6 +378,7 @@ carry a draft listing; customers match by e-mail; a pin carries coordinates the 
 | 18 | Conversation prices are displayed in the tenant's compact format through the tenant formatter — K/M/G, tenant decimal separator and currency (*150K FCFA / mois*, *152,5K FCFA*, *1,25M FCFA*, *45M FCFA*) — never full digits in chat | Owner: compact K/M/G reads better and matches Partner Central's cards (TenantFormatter.compactMoney); full digits restate contracts only | Full digits (*150 000 FCFA*); raw numbers without unit; dropping the rental period |
 | 19 | On price entry (monthly rent, sale price, changed rent) the currency is optional: the agent may type the amount alone (digits with or without thousands separators/spaces, or compact K/M/G) or include the tenant's currency text (symbol or code, optional trailing */ mois* on a rent); the bot always stores the amount in the tenant's currency, with the Partner Central forms' floors (5K FCFA / mois rent, 1M FCFA sale price); another currency or invalid amount gets a French error and retry; deposit and advance are months of rent, not amounts | Owner: currency is optional since the tenant currency is used; amounts always stored in the tenant's currency as the mandate and listing forms do, with the currency shown as a suffix there | Asking for a currency; accepting a foreign currency; storing the currency text in the price; asking deposit/advance as amounts |
 | 20 | *Disponible à partir du* offers *Maintenant*, *1 mois*, *3 mois* and *Autre date*; relative choices resolve to an exact date in the tenant's time zone (today, +1 and +3 calendar months, month-end clamped), still within today and 12 months ahead as Partner Central's availability rule; *Autre date* accepts the tenant's date format (JJ/MM/AAAA for the sample tenant), validates real/not-past/within-12-months and re-asks in French on error; the bot states the resolved date and the recap shows the tenant-formatted date | Faster on a phone than typing a date; matches the domain's required date within [today, +12 months] and shows a concrete date rather than a vague relative label | Free-text date only; relative choices without *Autre date*; storing a relative period instead of a date |
+| 21 | Photo upload is a separate later action from the bot menu *Ajouter des photos* (`/photos`): choose any of the agent's draft listings whatever its origin, with or without photos, shown with its photo count; send photos under existing listing photo rules (images only, 5 MB each, 20 per listing counting existing photos) that follow the same verification and publication gates; invalid files and the 20-photo cap explained with retry or Partner Central; an unsolicited photo attaches to nothing; `/annuler` or 48h clears the selection; only adding is offered, no removal, reorder or cover choice | Owner: the agent has photos on the phone after onboarding; the same draft-only selection and photo rules keep the gates unchanged | Photos only in Partner Central; uploading to published listings from the chat; deleting or reordering photos from the chat; a new web screen |
 | Prototype delta, #750 | Sale price refusal states (`sale-price-invalid`, `sale-price-foreign-currency`, `sale-price-below-minimum`), sale correction states (`recap-modify-sale`, `recap-edit-sale-price`, `recap-edited-sale`) and transaction-change states (`recap-change-transaction`, `recap-to-location`, `recap-to-location-recap`, `recap-to-sale`, `recap-to-sale-recap`) added to the prototype; sale edit copy *Nouveau prix de vente ? Actuel : …* and *Prix de vente mis à jour.* | AC3, AC5 | - |
 | Prototype delta, #783 | Key-facts states added/replaced in the prototype: rooms prompt (`facts`), bathrooms prompts (`facts-bathrooms`, `facts-bathrooms-skipped`), area prompts (`facts-area`, `facts-area-bathrooms-skipped`, `facts-area-skipped`), invalid area (`facts-area-invalid`), all-skipped (`facts-skipped`), recap with `5 et +` (`recap-five-plus`), edit path (`recap-modify` → `recap-edit-facts-rooms`, `recap-edit-facts-bathrooms`, `recap-edit-facts-area`, `recap-edited-facts`); authored copy *Indiquez une surface en m², par exemple 120.*, *Informations clés mises à jour.* and *Pièces : 5 et +* | AC1, AC2, AC3, AC4, AC5, AC6 | - |
 | Prototype delta, #793 | Owner WhatsApp country-code states added/replaced in the prototype: CM question updated to the tenant-country example (`owner-whatsapp`), blank answer (`owner-whatsapp-required`), CM refusal (`owner-whatsapp-invalid`), Senegal tenant question and refusal (`owner-whatsapp-other-country`, `owner-whatsapp-other-country-invalid`), no-example tenant question and refusal (`owner-whatsapp-no-example`, `owner-whatsapp-no-example-invalid`), number without prefix accepted (`owner-whatsapp-no-prefix`, `recap-whatsapp-no-prefix`) and the owner edit walk (`recap-modify` → `recap-edit-owner-firstname`, `recap-edit-owner-lastname`, `recap-edit-owner-email`, `recap-edit-owner-whatsapp`, `recap-edited-owner`); question and refusal copy name the tenant country's mobile example (`+237 6 71 23 45 67` for CM, `+221 70 123 45 67` for SN) and omit it when the country has no mobile example | AC1, AC2, AC3, AC4, AC5 | - |
@@ -353,6 +405,7 @@ carry a draft listing; customers match by e-mail; a pin carries coordinates the 
 | **Channel-neutral flow** | Conversation using only text, buttons/quick replies, links and optional images, adapted to another channel without redesign |
 | **Agent's sector** | The agent's registered city and covered (preferred) neighbourhoods (up to three); the flow defaults to that city and offers those neighbourhoods first while any other neighbourhood of the city remains selectable |
 | **Position capture** | Optional later bot action (*Capturer la position d'un bien* / `/position`): choose any of the agent's draft listings, positioned ones included, and send a location pin to set or replace its GPS position; the list is empty only when there is no draft listing |
+| **Photo upload** | Optional later bot action (*Ajouter des photos* / `/photos`): choose any of the agent's draft listings, shown with their photo count, and send images that attach under existing listing photo rules; only adding while draft, no removal or reorder |
 | **Compact amount** | A price shown through the tenant formatter in K/M/G form with the tenant currency (*150K FCFA / mois*, *45M FCFA*); used everywhere the conversation shows a price |
 | **Optional currency** | On price entry the agent may omit the currency or add the tenant's; the amount is always stored in the tenant's currency, never another |
 | **Availability date** | The date the property is available, stored as an exact date between today and 12 months ahead in the tenant's time zone; *Maintenant*, *1 mois* and *3 mois* resolve to exact dates and the recap shows the tenant-formatted date |
@@ -367,17 +420,19 @@ Product-wide terms live in `GLOSSARY.md`.
 
 - **Story:** #748 · PRD-004
 - **Module(s):** `ndopify-server` (conversation flow, channel adapter, mandate/customer/listing creation,
-  position capture), `ndopify-dto` if needed; existing `ndopify-partner-central` mandate page and GPS checklist
-  as handoff/fallback
+  position capture, photo upload), `ndopify-dto` if needed; existing `ndopify-partner-central` mandate page,
+  listing photos and GPS checklist as handoff/fallback
 - **Prototype directory:** `docs/prd/004-telegram-property-onboarding/prototype/`
 - **Plans:** `plans/` in this PRD's folder
 - **Screens & states:** see §6 — phone chat prototype covering onboarding (entry, question types, location
   search, price entry with and without currency or in compact form and refused foreign currency, availability
   choices (*Maintenant*, *1 mois*, *3 mois*, *Autre date*, invalid/past/out-of-range date), photos,
   recap/attestation, confirmation/handoff with reminder, cancel/expiry, unlinked, unverified, invalid-answer,
-  failed-confirmation, resumed) and later position capture (menu entry, listing choice with
+  failed-confirmation, resumed), later position capture (menu entry, listing choice with
   all draft listings including similar properties in the same neighbourhood and positioned ones, pin request,
-  saved, replaced, unsolicited pin, no draft listing, unsupported channel, cancel/expiry)
+  saved, replaced, unsolicited pin, no draft listing, unsupported channel, cancel/expiry) and photo upload (menu
+  entry, listing choice with photo counts, prompt, added, count acknowledged, invalid file, limit reached,
+  unsolicited photo, no draft listing, cancel/expiry)
 - **Sample data:** synthetic rented and sold properties inside and outside the agent's registered city with
   compact prices (150K FCFA / mois, 175K FCFA / mois, 45M FCFA), price entries without currency (*150 000*,
   *45 000 000*), with the tenant currency (*150 000 FCFA*), compact (*150K*, *45M*) and a refused foreign
@@ -386,7 +441,7 @@ Product-wide terms live in `GLOSSARY.md`.
   seed, synthetic owner names,
   e-mails and WhatsApp numbers, placeholder photos; two similar apartments
   in Bastos with distinct mandate numbers, owners and rents; all the agent's draft listings with and without
-  GPS (positioned ones shown *position enregistrée*), saved and replaced pins, channel-without-pin variant; no
-  real people or data
+  GPS (positioned ones shown *position enregistrée*), saved and replaced pins, draft listings with and without
+  photos and at the 20-photo limit, channel-without-pin variant; no real people or data
 - **Design constraints:** the design system named by the profile (`references.design_system`) governs components
   and tokens; UX-1/UX-2 states are in §6; French, phone-first, channel-neutral, primitives in §5
