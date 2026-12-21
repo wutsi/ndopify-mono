@@ -1,0 +1,23 @@
+# Sprint 2026-12-21
+
+Resume: none — fresh run
+Lanes: 0 of 4 — merges: 1 at a time
+
+| # | Lane | Title | Parent | Components | Reason in the queue |
+|---|---|---|---|---|---|
+| 834 | - | server: ask furnishing, water, electricity and access in chat onboarding | - | dto, web-core, server, cli, demo, partner-central, esignature, web | no blocker, priority unset |
+| 835 | - | server, partner-central: move the visit fee from the contract to the mandate | - | dto, web-core, server, cli, demo, partner-central, esignature, web | blocked by #834, priority unset |
+| 836 | - | server, dto: drop the visit fee from the contract | - | dto, web-core, server, cli, demo, partner-central, esignature, web | blocked by #835, priority unset |
+
+## Merge queue
+
+| PR | Story | Staged at |
+|---|---|---|
+
+## Progress
+
+| # | Status | PR | Phase | Outcome | QA left | Notes |
+|---|---|---|---|---|---|---|
+| 834 | Ready | - | - | - | - | - |
+| 835 | Ready | - | - | - | - | - |
+| 836 | Ready | - | - | - | - | - |
