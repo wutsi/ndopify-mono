@@ -7,6 +7,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OnboardingActionsTest {
@@ -79,5 +80,26 @@ class OnboardingActionsTest {
         assertFalse(OnboardingActions.isPosition(OnboardingActions.CANCEL))
         assertFalse(OnboardingActions.isPosition("something-else"))
         assertFalse(OnboardingActions.isPosition(null))
+    }
+
+    @Test
+    fun `AC4 - photo upload actions are recognised from their tokens including malformed listing choices`() {
+        assertEquals("photo-upload", OnboardingActions.PHOTO_UPLOAD)
+        assertEquals("photo-upload-cancel", OnboardingActions.PHOTO_UPLOAD_CANCEL)
+        assertEquals("photo-upload-listing:123", OnboardingActions.photoUploadListing(123L))
+        assertEquals(123L, OnboardingActions.parsePhotoUploadListing(OnboardingActions.photoUploadListing(123L)))
+        assertTrue(OnboardingActions.isPhotoUpload(OnboardingActions.PHOTO_UPLOAD))
+        assertTrue(OnboardingActions.isPhotoUpload(OnboardingActions.PHOTO_UPLOAD_CANCEL))
+        assertTrue(OnboardingActions.isPhotoUpload(OnboardingActions.photoUploadListing(10L)))
+        assertTrue(OnboardingActions.isPhotoUpload("photo-upload-listing:not-a-number"))
+        assertNull(OnboardingActions.parsePhotoUploadListing(OnboardingActions.PHOTO_UPLOAD))
+        assertNull(OnboardingActions.parsePhotoUploadListing(OnboardingActions.PHOTO_UPLOAD_CANCEL))
+        assertNull(OnboardingActions.parsePhotoUploadListing("photo-upload-listing:not-a-number"))
+        assertNull(OnboardingActions.parsePhotoUploadListing(null))
+        assertFalse(OnboardingActions.isPhotoUpload(OnboardingActions.POSITION))
+        assertFalse(OnboardingActions.isPhotoUpload(OnboardingActions.positionListing(10L)))
+        assertFalse(OnboardingActions.isPhotoUpload(OnboardingActions.CANCEL))
+        assertFalse(OnboardingActions.isPhotoUpload("something-else"))
+        assertFalse(OnboardingActions.isPhotoUpload(null))
     }
 }
