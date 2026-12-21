@@ -236,7 +236,7 @@ agents Ndopify*. Error: *La visibilité n'a pas pu être modifiée. Réessayez.*
 
 ## 11. Handoff to design
 
-- **Story:** no issue filed · PRD-006
+- **Story:** #837 · PRD-006
 - **Module(s):** `ndopify-partner-central` (wizard step, review, confirmation, mandate page — the only place
   visibility is changed, Listing page one-line note, make-public confirmation, cards/matches marker);
   `ndopify-server` (visibility on the Listing mandate/Listing, public
