@@ -18,12 +18,12 @@
 </head>
 <!--
     PROTOTYPE: the contract send page (story #201), reached from the mandate page's "Envoyer au client".
-    Static copy of templates/mandate/contract.html; the fee formats as typed.
+    Static copy of templates/mandate/contract.html.
     v2: ?id= picks the mandate's wording (?id=104 once accepted, a buyer's sale search; ?id=301's contract is already
     signed but shows the seller's form). Every mandate carries the "Commission" field (#257, #424), in % of the base
     the mandate states: a SALE's final sale price ("% du prix", default 5), a RENTAL's total rent over the signed
-    lease ("% du loyer total", default 8,33). The contract stores it (commissionRate, next to durationMonths and
-    visitFee), and the agent types up to two decimals, 1 to 20. It is per mandate and the buyer's SEARCH contract says
+    lease ("% du loyer total", default 8,33). The contract stores it (commissionRate, next to durationMonths), and the
+    agent types up to two decimals, 1 to 20. It is per mandate and the buyer's SEARCH contract says
     the buyer owes it, the seller's LISTING contract the seller. Only the seller's sale mandate is exclusive, the
     buyer's carries no exclusivity clause.
     Samples: 301 (a seller's villa) and 302 (a seller's plot of land) have a signed contract, so the form re-opens
@@ -36,8 +36,8 @@
 
     Sending a mandate's contract (MandateContractController), on its own page reached from the mandate page's
     "Envoyer au client" (ASSIGNED) or "Renvoyer" (PENDING_APPROVAL). The agent confirms the terms the customer accepts
-    by signing: the duration, the commission and the visit fee the visitors pay the agent for each visit, offline,
-    Ndopify collecting nothing. The form posts without any script: the rules are re-checked server-side.
+    by signing: the duration and the commission, Ndopify collecting nothing. The form posts without any script: the
+    rules are re-checked server-side.
     Since #466 a successful send redirects to the mandate page (/mandates/{id}) with its outcome flash, so this page
     shows no outcome of its own; a form with field errors re-renders it with the agent's answers.
 
@@ -138,7 +138,7 @@
             </section>
 
             <form class="form" method="post" novalidate data-contract-form>
-                <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
+                <!-- The terms, one per line at every width: the duration and the commission. -->
                 <div class="mandate-terms__fields">
                     <div class="field">
                         <label class="field__label" for="contractDuration">Durée du mandat</label>

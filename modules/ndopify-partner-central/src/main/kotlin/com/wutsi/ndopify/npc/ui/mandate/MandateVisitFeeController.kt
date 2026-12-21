@@ -29,7 +29,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * `GET /mandates/{id}/visit-fee` pre-fills the form from the mandate's fee; a mandate that isn't ACTIVE redirects to
  * its page, and so does a LISTING mandate whose listing is published (the server would answer 409
  * `MANDATE_VISIT_FEE_LOCKED`), a failed listing read going back with [MandateController.CHANGED]. A SEARCH mandate
- * never locks. `POST` validates the answer ([MandateVisitFeeRules]), re-checks the status and the publication, posts
+ * never locks. `POST` re-checks the status and the publication, validates the answer ([MandateVisitFeeRules]), posts
  * the fee to ndopify-server's own visit-fee action with the version the form carried (a stale page answers 409), and
  * comes back to the mandate page with [MandateController.VISIT_FEE_SAVED]; a 403 / 404 / 409 (the mandate moved on)
  * is [MandateController.CHANGED], anything else [MandateController.FAILED]. The form posts without any script: the
