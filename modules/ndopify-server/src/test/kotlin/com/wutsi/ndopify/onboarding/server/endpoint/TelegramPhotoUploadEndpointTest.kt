@@ -10,6 +10,7 @@ import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
+import org.junit.jupiter.api.DisplayName
 import org.springframework.test.context.jdbc.Sql
 import java.io.File
 import java.util.Date
@@ -238,6 +239,10 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
     }
 
     @Test
+    @DisplayName(
+        "AC4 - tapping a listing binds the selection and sends the photo request naming it; an at-cap listing gets " +
+            "the cap notice with the Partner Central link; forged or foreign choices select nothing",
+    )
     fun `AC4 - tapping a listing binds the selection and sends the photo request naming it, an at-cap listing gets the cap notice with the Partner Central link, and forged or foreign choices select nothing`() {
         val first = tap(CHAT_ID, "onb:photo-upload-listing:1001")
 
@@ -531,6 +536,10 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
     }
 
     @Test
+    @DisplayName(
+        "AC8 - annuler, Annuler and the expiry window clear the selection without touching the listing; a listing " +
+            "that left draft is refused with the left-draft copy",
+    )
     fun `AC8 - annuler, Annuler and the expiry window clear the selection without touching the listing, and a listing that left draft is refused with the left-draft copy`() {
         tap(CHAT_ID, "onb:photo-upload-listing:1001")
         val commandCancelled = sendText(CHAT_ID, "/annuler")

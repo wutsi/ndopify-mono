@@ -10,6 +10,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
+import org.junit.jupiter.api.DisplayName
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
@@ -86,6 +87,9 @@ class TelegramPhotoUploadErrorEndpointTest : AbstractTelegramOnboardingEndpointT
     }
 
     @Test
+    @DisplayName(
+        "AC8 - /annuler in a group or unlinked chat follows the onboarding guidance with no selection or draft changes",
+    )
     fun `AC8 - annuler in a group or unlinked chat follows the onboarding guidance with no selection or draft changes`() {
         sendText(CHAT_ID, "/ajouter")
         tap(CHAT_ID, "onb:photo-upload-listing:1001")
