@@ -20,6 +20,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.listing.dto.PropertyCategory
@@ -1044,5 +1045,64 @@ class MandateServiceTest {
         assertEquals(at, saved.modifiedAt)
         assertEquals(50, saved.coBrokerageRate)
         verifyNoInteractions(eventPublisher, contractService, mandateContractService, dispatcher)
+    }
+
+    @Test
+    fun `AC7 - createOnboarded stores the furnishing and amenities`() {
+        var captured: MandateEntity? = null
+        doAnswer { inv ->
+            captured = inv.getArgument<MandateEntity>(0)
+            captured
+        }.whenever(dao).save(any())
+        val request = onboarded().copy(
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            waterMeter = true,
+            dedicatedWaterMeter = true,
+            waterTank = true,
+            waterWell = true,
+            electricityMeter = true,
+            dedicatedElectricityMeter = true,
+            generatorSet = true,
+            solarPanel = true,
+            roadPaved = true,
+            trackAccessibleByCar = true,
+            trackInaccessibleByCar = true,
+        )
+        val at = Date(now)
+
+        val saved = service.createOnboarded(request, at)
+
+        assertEquals(captured, saved)
+        assertEquals(FurnitureType.FULLY_FURNISHED, saved.furnitureType)
+        assertTrue(saved.waterMeter)
+        assertTrue(saved.dedicatedWaterMeter)
+        assertTrue(saved.waterTank)
+        assertTrue(saved.waterWell)
+        assertTrue(saved.electricityMeter)
+        assertTrue(saved.dedicatedElectricityMeter)
+        assertTrue(saved.generatorSet)
+        assertTrue(saved.solarPanel)
+        assertTrue(saved.roadPaved)
+        assertTrue(saved.trackAccessibleByCar)
+        assertTrue(saved.trackInaccessibleByCar)
+        verifyNoInteractions(eventPublisher, contractService, mandateContractService, dispatcher)
+    }
+
+    @Test
+    fun `AC7 - createOnboarded defaults an unanswered furnishing and amenities to null and false`() {
+        val saved = service.createOnboarded(onboarded(), Date(now))
+
+        assertNull(saved.furnitureType)
+        assertFalse(saved.waterMeter)
+        assertFalse(saved.dedicatedWaterMeter)
+        assertFalse(saved.waterTank)
+        assertFalse(saved.waterWell)
+        assertFalse(saved.electricityMeter)
+        assertFalse(saved.dedicatedElectricityMeter)
+        assertFalse(saved.generatorSet)
+        assertFalse(saved.solarPanel)
+        assertFalse(saved.roadPaved)
+        assertFalse(saved.trackAccessibleByCar)
+        assertFalse(saved.trackInaccessibleByCar)
     }
 }

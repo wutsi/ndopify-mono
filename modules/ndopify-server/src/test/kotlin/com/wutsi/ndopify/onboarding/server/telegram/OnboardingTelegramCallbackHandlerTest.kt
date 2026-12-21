@@ -21,7 +21,9 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
+import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
@@ -623,6 +625,66 @@ class OnboardingTelegramCallbackHandlerTest {
         assertFalse(kvLogger.toString().contains("Réponse :"))
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
         verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+    }
+
+    @Test
+    fun `AC2 - a toggle edits the tapped message in place and sends nothing else`() {
+        val question = "Étape 4 sur 8 · Équipements (optionnel)\nQuel accès à l'eau ? (plusieurs choix possibles)"
+        val ask = "Quel accès à l'eau ? (plusieurs choix possibles)"
+        val entity = TelegramMessageEntity("bold", question.length - ask.length, ask.length)
+        val tapped = TelegramMessage(
+            messageId = MESSAGE_ID,
+            chat = TelegramChat(id = CHAT_ID, type = "private"),
+            text = question,
+            entities = listOf(entity),
+        )
+        val reply = ChatReply(
+            messages = OnboardingCopy.amenitiesPrompt(
+                OnboardingAmenity.Group.WATER,
+                OnboardingDraftEntity(waterMeter = true),
+            ).messages,
+            inPlace = true,
+        )
+        val action = OnboardingActions.amenity(OnboardingAmenity.WATER_METER)
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, action)
+
+        handler.handle(callback("onb:$action", tapped))
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        verify(client, never()).sendMessage(any(), any(), any(), any())
+        verify(client, times(1)).editMessageText(any(), any(), any(), any(), any())
+        val order = inOrder(client)
+        order.verify(client).answerCallbackQuery("cb-1", "")
+        order.verify(client).editMessageText(CHAT_ID, MESSAGE_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertEquals("telegram_action=$action telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC2 - a failing in-place edit is only logged and keeps the OK outcome`() {
+        val reply = ChatReply(
+            messages = OnboardingCopy.amenitiesPrompt(
+                OnboardingAmenity.Group.WATER,
+                OnboardingDraftEntity(waterMeter = true),
+            ).messages,
+            inPlace = true,
+        )
+        val action = OnboardingActions.amenity(OnboardingAmenity.WATER_METER)
+        doReturn(reply).whenever(conversation).onAction(AGENT_ID, action)
+        doThrow(RuntimeException("message to edit not found"))
+            .whenever(client).editMessageText(any(), any(), any(), any(), any())
+
+        handler.handle(callback("onb:$action"))
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        verify(client, never()).sendMessage(any(), any(), any(), any())
+        assertEquals("telegram_action=$action telegram_outcome=OK", kvLogger.toString())
+        assertTrue(appender.list.any { it.level == Level.WARN })
+        assertNull(TenantContext.get())
     }
 
     @Test

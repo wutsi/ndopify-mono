@@ -11,6 +11,7 @@ import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.OnboardedMandate
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.dao.OnboardingDraftPhotoRepository
@@ -53,6 +54,11 @@ class OnboardingCreationTransaction(
      * whose property type does not fit it for the draft's transaction, and an agent whose party is no longer
      * KYC-verified all throw [IllegalStateException] without creating anything. The chosen category is stored as-is,
      * never derived from the type.
+     *
+     * The furnishing answer and the eleven water, electricity and access amenities are sent only when the draft's
+     * final category, type and transaction still ask them ([OnboardingRules.asksFurniture] and
+     * [OnboardingRules.asksAmenities]): otherwise the furnishing is null and every amenity false, so a type changed
+     * from *Modifier* after the answers never stores a stale one. An unanswered question stores nothing.
      */
     @Transactional(rollbackOn = [Exception::class])
     fun create(
@@ -90,6 +96,10 @@ class OnboardingCreationTransaction(
             ),
         )
         val rental = draft.listingType == ListingType.RENTAL
+        val furniture = draft.furnitureType.takeIf {
+            OnboardingRules.asksFurniture(draft.propertyCategory, draft.propertyType)
+        }
+        val amenities = OnboardingRules.asksAmenities(draft.listingType, draft.propertyType)
         val mandate = mandateService.createOnboarded(
             OnboardedMandate(
                 agentId = agent.id!!,
@@ -99,6 +109,7 @@ class OnboardingCreationTransaction(
                 cityId = draft.cityId!!,
                 neighborhoodIds = listOf(draft.neighborhoodId!!),
                 propertyType = draft.propertyType!!,
+                furnitureType = furniture,
                 rooms = draft.rooms,
                 area = draft.area,
                 price = draft.price!!,
@@ -107,6 +118,17 @@ class OnboardingCreationTransaction(
                 advanceRent = if (rental) draft.advanceRent else null,
                 leaseTerm = if (rental) draft.leaseTerm else null,
                 availableFrom = if (rental) draft.availableFrom else null,
+                waterMeter = amenities && OnboardingAmenity.WATER_METER.isSet(draft),
+                dedicatedWaterMeter = amenities && OnboardingAmenity.DEDICATED_WATER_METER.isSet(draft),
+                waterTank = amenities && OnboardingAmenity.WATER_TANK.isSet(draft),
+                waterWell = amenities && OnboardingAmenity.WATER_WELL.isSet(draft),
+                electricityMeter = amenities && OnboardingAmenity.ELECTRICITY_METER.isSet(draft),
+                dedicatedElectricityMeter = amenities && OnboardingAmenity.DEDICATED_ELECTRICITY_METER.isSet(draft),
+                generatorSet = amenities && OnboardingAmenity.GENERATOR_SET.isSet(draft),
+                solarPanel = amenities && OnboardingAmenity.SOLAR_PANEL.isSet(draft),
+                roadPaved = amenities && OnboardingAmenity.ROAD_PAVED.isSet(draft),
+                trackAccessibleByCar = amenities && OnboardingAmenity.TRACK_ACCESSIBLE_BY_CAR.isSet(draft),
+                trackInaccessibleByCar = amenities && OnboardingAmenity.TRACK_INACCESSIBLE_BY_CAR.isSet(draft),
                 attestationText = OnboardingCopy.ATTESTATION,
                 attestationSource = channel,
             ),

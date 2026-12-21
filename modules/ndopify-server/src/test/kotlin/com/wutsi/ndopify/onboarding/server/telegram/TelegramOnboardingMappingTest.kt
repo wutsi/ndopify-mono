@@ -198,6 +198,31 @@ class TelegramOnboardingMappingTest {
     }
 
     @Test
+    fun `AC2 - toOutgoing maps one message with its buttons and bold entity for an in-place edit`() {
+        val ask = "Quel accès à l'eau ? (plusieurs choix possibles)"
+        val text = "Étape 4 sur 8 · Équipements (optionnel)\n$ask"
+        val start = text.length - ask.length
+        val message = ChatMessage(
+            text = text,
+            buttons = listOf(
+                ChatButton("✓ Compteur d'eau", action = OnboardingActions.amenity(OnboardingAmenity.WATER_METER)),
+            ),
+            emphasis = listOf(ChatSpan(start, text.length)),
+        )
+
+        val outgoing = TelegramOnboardingMapping.toOutgoing(message)
+
+        assertEquals(
+            TelegramOutgoing(
+                text,
+                listOf(TelegramButton("✓ Compteur d'eau", callbackData = "onb:amenity:waterMeter")),
+                listOf(TelegramMessageEntity("bold", start, ask.length)),
+            ),
+            outgoing,
+        )
+    }
+
+    @Test
     fun `AC5 - position capture messages carry no bold entity and no answer line`() {
         val reply = ChatReply.one(ChatMessage("Capturer la position d'un bien\n\nChoisissez le bien parmi tous vos biens en brouillon :", listOf(ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL))))
         val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
