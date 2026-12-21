@@ -48,6 +48,6 @@ class TelegramWebhookEndpointTest : BaseEndpointIntegrationTest() {
         val response = rest.postForEntity("/telegram/webhook", HttpEntity(body, headers), Void::class.java)
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
-        verify(client, never()).sendMessage(anyLong(), anyString(), any())
+        verify(client, never()).sendMessage(anyLong(), anyString(), any(), any())
     }
 }

@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.platform.telegram
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
@@ -54,7 +55,7 @@ class TelegramCoBrokerageVisitEndpointTest : AuthorizationAwareEndpointIntegrati
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(2000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(2000L), text.capture(), buttons.capture(), any())
         assertTrue(text.firstValue.startsWith("✅ Visite confirmée : "), text.firstValue)
         assertEquals("Nice apartment - 150K/mois - Sur place", text.firstValue.lines()[1])
         assertEquals("Agent : John Doe", text.firstValue.lines()[2])

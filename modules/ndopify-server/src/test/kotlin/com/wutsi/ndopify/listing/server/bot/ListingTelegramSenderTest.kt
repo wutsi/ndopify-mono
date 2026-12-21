@@ -69,7 +69,7 @@ class ListingTelegramSenderTest {
             eq("Nice apartment, 2 chambres"),
             eq(buttons),
         )
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
     }
 
     @Test
@@ -124,7 +124,7 @@ class ListingTelegramSenderTest {
     fun `AC2 - a refused text still throws`() {
         doReturn(null).whenever(listingImageService).cover(listing)
         doThrow(TelegramException("Forbidden: bot was blocked by the user"))
-            .whenever(client).sendMessage(any(), any(), any())
+            .whenever(client).sendMessage(any(), any(), any(), any())
 
         assertFailsWith<TelegramException> {
             sender.send(1000L, listing, "Nice apartment, 2 chambres")
@@ -141,7 +141,7 @@ class ListingTelegramSenderTest {
         verify(imageService).transform(cover.url, ListingTelegramSender.PHOTO_TRANSFORMATION)
         verify(client).sendPhoto(1000L, resized, "Nice apartment, 2 chambres", buttons)
         verify(storage, never()).get(any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
     }
 
     @Test

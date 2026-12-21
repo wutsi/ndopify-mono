@@ -367,7 +367,7 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         assertNull(draft(90L, 2L))
         assertEquals(photoPaths, draftPhotos().map { it.path })
         assertTrue(editedMessages().isEmpty())
-        verify(client, never()).editMessageText(eq(CHAT_ID), eq(ackId), any(), any())
+        verify(client, never()).editMessageText(eq(CHAT_ID), eq(ackId), any(), any(), any())
         assertNoConversationCreation()
     }
 
@@ -381,7 +381,7 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         val firstAckId = assertNotNull(assertNotNull(draft(20L)).photoAckMessageId)
         assertEquals(lastSentMessageId, firstAckId)
         doThrow(TelegramException("Bad Request: message to edit not found"))
-            .whenever(client).editMessageText(eq(CHAT_ID), eq(firstAckId), any(), any())
+            .whenever(client).editMessageText(eq(CHAT_ID), eq(firstAckId), any(), any(), any())
 
         val second = upload("deleted-2", "photos/deleted-2.png", png)
         assertEquals(listOf(OnboardingCopy.photoCount(2)), second.map { it.text })

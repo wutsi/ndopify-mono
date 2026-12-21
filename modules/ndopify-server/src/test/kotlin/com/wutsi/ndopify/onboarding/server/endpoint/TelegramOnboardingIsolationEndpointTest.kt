@@ -118,7 +118,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         val forged = tap(OTHER_TENANT_CHAT_ID, "onb:confirm", messageId = 51L, text = "Récapitulatif")
         assertTrue(forged.isEmpty())
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
         assertSameDraft(tenant1Draft, draft(20L))
         assertNoConversationCreation()
 
@@ -248,7 +248,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
                 assertNull(draft(90L, 2L))
                 assertSameDraft(tenant1Draft, draft(20L))
             }
-            verify(client, never()).editMessageText(any(), any(), any(), any())
+            verify(client, never()).editMessageText(any(), any(), any(), any(), any())
 
             for (action in listOf(
                 "onb:transaction:RENTAL",

@@ -172,7 +172,7 @@ class TelegramAssignmentCallbackHandlerTest {
         handler.handle(callback("accept:99"))
 
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
         assertEquals(
             listOf(
                 ">>> Assignment#99 - TELEGRAM_CALLBACK action=ACCEPT agent_id=20 " +
@@ -194,7 +194,7 @@ class TelegramAssignmentCallbackHandlerTest {
 
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
         verifyNoInteractions(service)
-        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
         assertEquals(emptyList(), handled())
         assertEquals(listOf(">>> Assignment#99 - TELEGRAM_CALLBACK_IGNORED reason=NO_LINK"), handled(Level.DEBUG))
         assertEquals("", kvLogger.toString())
@@ -208,7 +208,7 @@ class TelegramAssignmentCallbackHandlerTest {
 
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
         verifyNoInteractions(service)
-        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
     }
 
     @Test
@@ -217,7 +217,7 @@ class TelegramAssignmentCallbackHandlerTest {
 
         verify(client).answerCallbackQuery("cb-1", "Action impossible.")
         verifyNoInteractions(service)
-        verify(client, never()).editMessageText(any(), any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
         assertEquals(emptyList(), handled())
         assertEquals(listOf(">>> TELEGRAM_CALLBACK_IGNORED reason=UNPARSEABLE"), handled(Level.DEBUG))
     }
@@ -234,7 +234,7 @@ class TelegramAssignmentCallbackHandlerTest {
     @Test
     fun `a failing edit does not undo the answer`() {
         doThrow(RuntimeException("message to edit not found"))
-            .whenever(client).editMessageText(any(), any(), any(), any())
+            .whenever(client).editMessageText(any(), any(), any(), any(), any())
 
         handler.handle(callback("accept:99"))
 

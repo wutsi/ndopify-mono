@@ -154,7 +154,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         doAnswer {
             lastSentMessageId = nextMessageId++
             lastSentMessageId
-        }.whenever(client).sendMessage(any(), any(), any())
+        }.whenever(client).sendMessage(any(), any(), any(), any())
     }
 
     @BeforeEach
@@ -270,7 +270,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
         val chats = argumentCaptor<Long>()
         val texts = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client, atLeast(0)).sendMessage(chats.capture(), texts.capture(), buttons.capture())
+        verify(client, atLeast(0)).sendMessage(chats.capture(), texts.capture(), buttons.capture(), any())
         return chats.allValues.indices.map {
             SentMessage(chats.allValues[it], texts.allValues[it], buttons.allValues[it])
         }
@@ -286,6 +286,7 @@ abstract class AbstractTelegramOnboardingEndpointTest : TenantAwareEndpointInteg
             messageIds.capture(),
             texts.capture(),
             buttons.capture(),
+            any(),
         )
         return chats.allValues.indices.map {
             EditedMessage(

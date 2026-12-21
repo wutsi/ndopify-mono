@@ -70,7 +70,7 @@ class MatchInterestBotletTest {
     fun `AC7 - the nudge is sent as a plain text message, never a photo`() {
         botlet.send(listOf(match), customer, agent, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -80,7 +80,7 @@ class MatchInterestBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             "👀 Ray Sponsible s'intéresse à une annonce\nNice apartment - 150K/mois",
             text.firstValue,
@@ -99,7 +99,7 @@ class MatchInterestBotletTest {
         botlet.send(listOf(match, second), customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "👀 Ray Sponsible s'intéresse à 2 annonces\nNice apartment - 150K/mois\nStudio - 75K/mois",
             text.firstValue,
@@ -113,7 +113,7 @@ class MatchInterestBotletTest {
         botlet.send(listOf(match.copy(listing = sale)), customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "👀 Ray Sponsible s'intéresse à une annonce\nNice apartment - 150K",
             text.firstValue,
@@ -130,7 +130,7 @@ class MatchInterestBotletTest {
         botlet.send(listOf(match.copy(listing = withoutTitle)), customer, agent, 1000L)
 
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertEquals(
             "👀 Ray Sponsible s'intéresse à une annonce\nBien à louer (Bastos) - 150K/mois",
             text.firstValue,
@@ -150,6 +150,7 @@ class MatchInterestBotletTest {
                     TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"),
                 ),
             ),
+            any(),
         )
     }
 
@@ -161,6 +162,7 @@ class MatchInterestBotletTest {
             eq(1000L),
             any(),
             eq(listOf(TelegramButton("Voir le mandat", url = "https://partner.ndopify.com/mandates/5"))),
+            any(),
         )
     }
 
@@ -174,6 +176,7 @@ class MatchInterestBotletTest {
             eq(1000L),
             any(),
             eq(listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001"))),
+            any(),
         )
     }
 }

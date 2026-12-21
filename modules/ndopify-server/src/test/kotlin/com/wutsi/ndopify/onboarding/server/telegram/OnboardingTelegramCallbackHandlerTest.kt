@@ -182,8 +182,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(tenantSession)
         verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -196,8 +196,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(tenantSession)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertEquals("telegram_action=${OnboardingActions.CONFIRM} telegram_outcome=IGNORED:NO_LINK", kvLogger.toString())
         assertNull(TenantContext.get())
     }
@@ -211,8 +211,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verifyNoInteractions(conversation)
         verifyNoInteractions(tenantSession)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -222,8 +222,8 @@ class OnboardingTelegramCallbackHandlerTest {
 
         verifyNoInteractions(conversation)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
     }
 
     @Test
@@ -250,8 +250,8 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.category(PropertyCategory.RESIDENTIAL)}"))
 
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -260,7 +260,7 @@ class OnboardingTelegramCallbackHandlerTest {
         val reply = OnboardingCopy.confirmFailed()
         doReturn(reply).whenever(conversation).onAction(AGENT_ID, OnboardingActions.START)
         doThrow(RuntimeException("message to edit not found"))
-            .whenever(client).editMessageText(any(), any(), any(), any())
+            .whenever(client).editMessageText(any(), any(), any(), any(), any())
 
         handler.handle(callback("onb:${OnboardingActions.START}"))
 
@@ -277,8 +277,8 @@ class OnboardingTelegramCallbackHandlerTest {
 
         verifyNoInteractions(conversation)
         verify(client, times(1)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -374,7 +374,7 @@ class OnboardingTelegramCallbackHandlerTest {
         TelegramOnboardingMapping.toReply(restarted).messages.forEach {
             verify(client).sendMessage(CHAT_ID, it.text, it.buttons)
         }
-        verify(client, times(3)).sendMessage(any(), any(), any())
+        verify(client, times(3)).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -413,8 +413,8 @@ class OnboardingTelegramCallbackHandlerTest {
         }
         verify(conversation, never()).onAction(AGENT_ID, OnboardingActions.START)
         verify(client, times(4)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
 
         handler.handle(
@@ -427,7 +427,7 @@ class OnboardingTelegramCallbackHandlerTest {
         handler.handle(callback("onb:${OnboardingActions.CANCEL}"))
         verify(tenantSession, times(4)).reopen()
         verify(client, times(6)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertNull(TenantContext.get())
     }
 
@@ -530,8 +530,8 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(positionService).onAction(AGENT_ID, "position-listing:not-a-number", TELEGRAM_CAPABILITIES)
         verifyNoInteractions(conversation)
         verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
-        verify(client, never()).editMessageText(any(), any(), any(), any())
-        verify(client, never()).sendMessage(any(), any(), any())
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
         assertTrue(kvLogger.toString().contains("IGNORED:NO_ACTION"), kvLogger.toString())
         assertFalse(kvLogger.toString().contains("OK"), kvLogger.toString())
         assertNull(TenantContext.get())

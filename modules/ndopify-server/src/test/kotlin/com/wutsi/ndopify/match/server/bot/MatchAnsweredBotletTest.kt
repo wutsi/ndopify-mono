@@ -96,7 +96,7 @@ class MatchAnsweredBotletTest {
     fun `AC1 - the match answer is sent as a plain text message, never a photo`() {
         botlet.send(match, customer, agent, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -248,13 +248,13 @@ class MatchAnsweredBotletTest {
 
     private fun text(): String {
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         return text.firstValue
     }
 
     private fun buttons(): List<TelegramButton> {
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         return buttons.firstValue
     }
 }

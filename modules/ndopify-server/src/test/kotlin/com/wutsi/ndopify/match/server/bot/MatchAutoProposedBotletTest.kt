@@ -80,7 +80,7 @@ class MatchAutoProposedBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(123L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(123L), text.capture(), buttons.capture(), any())
         assertEquals(
             listOf(
                 "📨 3 biens de votre portefeuille ont été proposés à Ray Sponsible :",
@@ -138,13 +138,13 @@ class MatchAutoProposedBotletTest {
 
     private fun text(): String {
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(123L), text.capture(), any())
+        verify(client).sendMessage(eq(123L), text.capture(), any(), any())
         return text.firstValue
     }
 
     private fun buttons(): List<TelegramButton> {
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(123L), any(), buttons.capture())
+        verify(client).sendMessage(eq(123L), any(), buttons.capture(), any())
         return buttons.firstValue
     }
 }

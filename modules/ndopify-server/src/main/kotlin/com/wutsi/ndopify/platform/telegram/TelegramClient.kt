@@ -6,6 +6,7 @@ import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramFile
 import com.wutsi.ndopify.platform.telegram.model.TelegramFileResponse
+import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramResponse
 import com.wutsi.ndopify.platform.telegram.model.TelegramUpdate
@@ -30,16 +31,28 @@ open class TelegramClient(
     }
 
     /**
-     * Sends [text] with [buttons] as its inline keyboard and returns the sent message's id, opaque to the caller and
-     * never logged, or null when Telegram's answer carries no result. A failed or empty answer is a [TelegramException]
-     * whose message carries no URL or token.
+     * Sends [text] with [buttons] as its inline keyboard and [entities] as its formatting ranges (omitted from the
+     * payload when empty), and returns the sent message's id, opaque to the caller and never logged, or null when
+     * Telegram's answer carries no result. A failed or empty answer is a [TelegramException] whose message carries no
+     * URL or token.
      */
-    open fun sendMessage(chatId: Long, text: String, buttons: List<TelegramButton> = emptyList()): Long? {
+    open fun sendMessage(
+        chatId: Long,
+        text: String,
+        buttons: List<TelegramButton> = emptyList(),
+        entities: List<TelegramMessageEntity> = emptyList(),
+    ): Long? {
         val payload = buildMap<String, Any> {
             put("chat_id", chatId)
             put("text", text)
             if (buttons.isNotEmpty()) {
                 put("reply_markup", mapOf("inline_keyboard" to buttons.toKeyboard()))
+            }
+            if (entities.isNotEmpty()) {
+                put(
+                    "entities",
+                    entities.map { mapOf("type" to it.type, "offset" to it.offset, "length" to it.length) },
+                )
             }
         }
         return http.post(
@@ -82,16 +95,32 @@ open class TelegramClient(
         ).check()
     }
 
-    /** Replaces a message's text and its keyboard: the empty default removes the buttons. */
-    open fun editMessageText(chatId: Long, messageId: Long, text: String, buttons: List<TelegramButton> = emptyList()) {
+    /**
+     * Replaces a message's text, its keyboard and its formatting [entities]: the empty button default removes the
+     * buttons, and empty entities are omitted from the payload.
+     */
+    open fun editMessageText(
+        chatId: Long,
+        messageId: Long,
+        text: String,
+        buttons: List<TelegramButton> = emptyList(),
+        entities: List<TelegramMessageEntity> = emptyList(),
+    ) {
+        val payload = buildMap<String, Any> {
+            put("chat_id", chatId)
+            put("message_id", messageId)
+            put("text", text)
+            put("reply_markup", mapOf("inline_keyboard" to buttons.toKeyboard()))
+            if (entities.isNotEmpty()) {
+                put(
+                    "entities",
+                    entities.map { mapOf("type" to it.type, "offset" to it.offset, "length" to it.length) },
+                )
+            }
+        }
         http.post(
             url("editMessageText"),
-            mapOf(
-                "chat_id" to chatId,
-                "message_id" to messageId,
-                "text" to text,
-                "reply_markup" to mapOf("inline_keyboard" to buttons.toKeyboard()),
-            ),
+            payload,
             TelegramMessageResponse::class.java,
             emptyMap(),
         ).check()

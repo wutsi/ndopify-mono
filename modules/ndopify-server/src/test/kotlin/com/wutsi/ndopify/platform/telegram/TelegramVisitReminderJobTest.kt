@@ -39,7 +39,7 @@ class TelegramVisitReminderJobTest : BaseEndpointIntegrationTest() {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertTrue(text.firstValue.startsWith("⏰ Rappel de visite : "), text.firstValue)
         assertTrue(text.firstValue.lines()[1] == "Nice apartment - 150K/mois - Sur place", text.firstValue)
         assertFalse(text.firstValue.contains("Lieu:"))
@@ -71,6 +71,6 @@ class TelegramVisitReminderJobTest : BaseEndpointIntegrationTest() {
         jobs.remind()
         awaitAsyncTasks()
 
-        verify(client, times(1)).sendMessage(any(), any(), any())
+        verify(client, times(1)).sendMessage(any(), any(), any(), any())
     }
 }

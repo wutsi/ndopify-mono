@@ -5,8 +5,10 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingStep
+import com.wutsi.ndopify.onboarding.server.telegram.TelegramOnboardingMapping
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDate
@@ -1137,8 +1139,9 @@ class TelegramOnboardingConversationEndpointTest : AbstractTelegramOnboardingEnd
         val before = assertNotNull(draft(20L))
         assertEquals(OnboardingStep.DEPOSIT, before.step)
 
+        val advanceEntities = TelegramOnboardingMapping.toReply(OnboardingCopy.advancePrompt()).messages.single().entities
         doThrow(IllegalStateException("Telegram down"))
-            .whenever(client).sendMessage(CHAT_ID, advancePromptText, emptyList())
+            .whenever(client).sendMessage(CHAT_ID, advancePromptText, emptyList(), advanceEntities)
 
         val sent = sendText(CHAT_ID, "2 mois")
 

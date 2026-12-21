@@ -101,7 +101,7 @@ class VisitCancelledBotletTest {
     fun `AC1 - the visit cancellation is sent as a plain text message, never a photo`() {
         botlet.send(visit, customer, agent, listing, 1000L)
 
-        verify(client).sendMessage(eq(1000L), any(), any())
+        verify(client).sendMessage(eq(1000L), any(), any(), any())
         verifyNoMoreInteractions(client)
     }
 
@@ -111,7 +111,7 @@ class VisitCancelledBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ❌ Visite annulée : 02/12/2026 à 10:00
@@ -137,7 +137,7 @@ class VisitCancelledBotletTest {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             ❌ Visite annulée : 02/12/2026 à 10:00
@@ -210,7 +210,7 @@ class VisitCancelledBotletTest {
         botlet.send(visit, customer, agent, listing, 1000L)
 
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), any(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), any(), buttons.capture(), any())
         assertEquals(
             listOf(TelegramButton("Contacter sur WhatsApp", url = "https://wa.me/237600000001")),
             buttons.firstValue,
@@ -219,7 +219,7 @@ class VisitCancelledBotletTest {
 
     private fun text(): String {
         val text = argumentCaptor<String>()
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         return text.firstValue
     }
 

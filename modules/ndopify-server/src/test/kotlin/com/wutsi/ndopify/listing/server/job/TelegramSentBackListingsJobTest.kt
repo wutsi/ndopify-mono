@@ -33,7 +33,7 @@ class TelegramSentBackListingsJobTest : BaseEndpointIntegrationTest() {
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertEquals(
             """
             Votre annonce a été renvoyée pour correction

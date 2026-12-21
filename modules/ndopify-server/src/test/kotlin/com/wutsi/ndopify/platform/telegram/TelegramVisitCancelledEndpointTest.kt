@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.platform.telegram
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.verify
@@ -37,7 +38,7 @@ class TelegramVisitCancelledEndpointTest : AuthorizationAwareEndpointIntegration
 
         val text = argumentCaptor<String>()
         val buttons = argumentCaptor<List<TelegramButton>>()
-        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture())
+        verify(client).sendMessage(eq(1000L), text.capture(), buttons.capture(), any())
         assertTrue(text.firstValue.startsWith("❌ Visite annulée : "), text.firstValue)
         assertTrue(text.firstValue.contains("\nSmall apartment - 140K/mois - Sur place\n"), text.firstValue)
         assertTrue(text.firstValue.endsWith("Annulée par le client"), text.firstValue)

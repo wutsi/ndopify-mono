@@ -74,14 +74,14 @@ class ListingSentBackBotletTest {
         val text = argumentCaptor<String>()
         botlet.send(listing.copy(cityId = -1L, neighborhoodId = null), 1000L)
 
-        verify(client).sendMessage(eq(1000L), text.capture(), any())
+        verify(client).sendMessage(eq(1000L), text.capture(), any(), any())
         assertTrue(text.firstValue.startsWith("Votre annonce a été renvoyée pour correction\nn° 101\n"))
     }
 
     @Test
     fun `a Telegram refusal propagates`() {
         doThrow(TelegramException("Forbidden: bot was blocked by the user"))
-            .whenever(client).sendMessage(eq(1000L), any(), any())
+            .whenever(client).sendMessage(eq(1000L), any(), any(), any())
 
         assertFailsWith<TelegramException> { botlet.send(listing, 1000L) }
     }
