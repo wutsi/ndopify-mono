@@ -1,9 +1,8 @@
 /*
- * Ndopify Partner Central — the mandate page (templates/mandate.html), its edit page (templates/mandate/edit.html),
- * its contract page (templates/mandate/contract.html) and the closing wizard (templates/mandate/close.html).
- * All work without this file: the forms post to their
- * controllers, "Annuler" opens its form through ?end=cancel, the closing page parses "240 000" or "240000", and the
- * edit page shows every follow-up question. This script only enhances them:
+ * Ndopify Partner Central — the mandate page (templates/mandate.html), its edit page (templates/mandate/edit.html)
+ * and its contract page (templates/mandate/contract.html). All work without this file: the forms post to their
+ * controllers, "Annuler" opens its form through ?end=cancel, and the edit page shows every follow-up question. This
+ * script only enhances them:
  * - mandate page: "Annuler le mandat" opens its form in place, "Retour" closes it; the form is checked before posting,
  *   with the server's messages; a button that posted is disabled ("Envoi…", "Annulation…"), so a double click doesn't
  *   post twice; the outcome of the last action gets the focus;
@@ -13,15 +12,14 @@
  *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the Nationalité group
  *   opened on #nationality-group (#448, the contact card's Modifier), the neighbourhoods a
  *   slim-select over the mandate's city (GET /locations, at most 3) or a native multiple select without it,
- *   amounts formatted as typed, and the implied
- *   rate a sale's price makes (per m² for a plot, per unit for a building; display only);
+ *   and the implied rate a sale's price makes (per m² for a plot, per unit for a building; display only);
  * - contract page: the commission's estimate updated as the rate is typed (display only);
  * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
  *   saved line never changes);
- * - closing page: the agreed rent formatted as typed, the same way;
  * - offer form page: the comment counter ("0 / 1 000"), the rent/price delta against the listing's ask (#591,
  *   display only) and the submit's busy state, so a double click can't save twice. Every page still posts
  *   without this file.
+ * Money fields and the surface are grouped by the shared binder in util.js (window.NdUtil).
  * Ported from the prototype (46133897c^:docs/prototype/partner-central/assets/js/partner-central.js: initMandate, initMandateEdit).
  */
 (function () {
@@ -31,8 +29,6 @@
     // The shared city/neighbourhood helper: slim-select, or the native select when it is off or unavailable (#406).
     var LOCATIONS = window.NdUtil.locations;
     var SUMMARY_LENGTH = 40;
-    // FindPropertyRules.MAX_AMOUNT_DIGITS: the server's bound on an amount, applied as it is typed.
-    var MAX_AMOUNT_DIGITS = 12;
     // A surface is at most 1 000 000 m² (7 digits), as in the two wizards.
     var MAX_AREA_DIGITS = 7;
 
@@ -81,33 +77,6 @@
 
     function formatNumber(amount) {
         return amount.toLocaleString("fr-FR");
-    }
-
-    function digitsOf(value) {
-        return String(value || "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-    }
-
-    // "240000" → "240 000": the digits grouped by thousands, capped like the server's amount (or [maxDigits]).
-    function formatAmount(value, maxDigits) {
-        var digits = digitsOf(value).slice(0, maxDigits || MAX_AMOUNT_DIGITS);
-        return digits ? formatNumber(Number(digits)) : "";
-    }
-
-    // Regroups an amount's digits by thousands while typing, keeping the caret after the same digit.
-    function bindAmount(input, maxDigits) {
-        if (!input) return;
-        // A value the server sent back as invalid ("abc", "5.5") stays as typed: its error is about that value.
-        if (/^[\d\s\u00a0\u202f]*$/.test(input.value)) input.value = formatAmount(input.value, maxDigits);
-        input.addEventListener("input", function () {
-            var caretDigits = digitsOf(input.value.slice(0, input.selectionStart)).length;
-            var formatted = formatAmount(input.value, maxDigits);
-            var pos = 0;
-            for (var seen = 0; pos < formatted.length && seen < caretDigits; pos++) {
-                if (/\d/.test(formatted.charAt(pos))) seen++;
-            }
-            input.value = formatted;
-            input.setSelectionRange(pos, pos);
-        });
     }
 
     // The tenant's currency ("FCFA"), from the page's body (data-currency).
@@ -445,14 +414,8 @@
             });
         }
 
-        // "150000" → "150 000" as it's typed; anything else is left for the server to refuse.
-        var price = form.elements.priceAmount;
-        price.addEventListener("input", function () {
-            var amount = parseAmount(price.value);
-            if (amount > 0) price.value = formatNumber(amount);
-        });
         // The surface is grouped like the price (#304), capped at a usable surface.
-        bindAmount(form.elements.area, MAX_AREA_DIGITS);
+        window.NdUtil.bindNumber(form.elements.area, MAX_AREA_DIGITS);
 
         form.addEventListener("change", function (event) {
             var name = event.target.name;
@@ -556,13 +519,6 @@
         }
 
         return { names: names };
-    }
-
-    /* ---------- mandate/close.html ---------- */
-
-    // The agreed rent, the one field that takes an amount: "240000" and "240 000" both become "240 000".
-    function initMandateClose() {
-        bindAmount($("#finalPrice"));
     }
 
     /* ---------- mandate/contract.html ---------- */
@@ -710,7 +666,6 @@
         var page = document.body.getAttribute("data-page");
         if (page === "mandate") initMandate();
         if (page === "mandate-edit") initMandateEdit();
-        if (page === "mandate-close") initMandateClose();
         if (page === "mandate-contract") initMandateContract();
         if (page === "mandate-co-brokerage") initMandateCoBrokerage();
         if (page === "offer-form") initOfferForm();

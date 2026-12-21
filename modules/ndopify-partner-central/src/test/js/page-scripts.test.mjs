@@ -177,7 +177,9 @@ const ALL_FIXTURES = [
     /* #628: the mandate page, with two matches whose Rejeter opens its confirmation in place. */
     "mandate",
     /* #845: the visit-fee page and its two invalid server values. */
-    "mandate-visit-fee", "mandate-visit-fee-error", "mandate-visit-fee-error-abc"
+    "mandate-visit-fee", "mandate-visit-fee-error", "mandate-visit-fee-error-abc",
+    /* #845: the sale offer form and the listing terms section, editable and sent. */
+    "offer-form-sale", "listing-terms", "listing-terms-sent"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -250,6 +252,52 @@ test("AC1 - an invalid visit fee the server sent back stays as typed", async () 
     const abc = await load("mandate-visit-fee-error-abc");
     assert.deepEqual(abc.errors, []);
     assert.equal(abc.document.querySelector("#visitFee").value, "abc");
+});
+
+const MONEY_FIXTURES = {
+    "mandate-visit-fee": ["#visitFee"],
+    "offer-form": ["#rent"],
+    "offer-form-sale": ["#price", "#earnestMoney"],
+    "listing-terms": ["#price"],
+    "mandate-edit": ["#priceAmount"],
+    "mandate-edit-rental": ["#priceAmount"],
+    "find-budget-building-sale": ["#priceAmount"],
+    "offer-terms-sale": ["#priceAmount"]
+};
+
+for (const [name, selectors] of Object.entries(MONEY_FIXTURES)) {
+    for (const selector of selectors) {
+        test(`AC2 - ${name} ${selector} formats 5000 as 5 000 while typing`, async () => {
+            const page = await load(name);
+            assert.deepEqual(page.errors, []);
+            const input = page.document.querySelector(selector);
+            assert.ok(input, `${selector} is on ${name}`);
+            assert.equal(input.getAttribute("data-kind"), "amount");
+            assert.equal(type(page, selector, "5000"), "5\u202f000");
+            assert.equal(input.selectionStart, input.value.length, "the caret stays after the last typed digit");
+        });
+    }
+}
+
+test("AC2 - the shared amount formatter caps a value at 12 digits", async () => {
+    const page = await load("mandate-visit-fee");
+    assert.equal(type(page, "#visitFee", "1234567890123"), "123\u202f456\u202f789\u202f012");
+});
+
+test("AC2 - a disabled money field is left as rendered", async () => {
+    const page = await load("listing-terms-sent");
+    assert.deepEqual(page.errors, []);
+    const input = page.document.querySelector("#price");
+    assert.equal(input.disabled, true);
+    assert.equal(input.value, "150\u00a0000");
+});
+
+test("AC2 - mandate edit: the budget summary follows the typed amount", async () => {
+    const { fetch } = stubLocations({});
+    const page = await load("mandate-edit-rental", { fetch });
+    const summary = page.document.querySelector('[data-edit-group="budget"] [data-group-value]');
+    assert.equal(type(page, "#priceAmount", "5000"), "5\u202f000");
+    assert.ok(summary.textContent.replace(/[\u00a0\u202f]/g, " ").includes("5K FCFA"), summary.textContent);
 });
 
 test("mandate, co-brokerage: the new estimate is previewed as the share is typed", async () => {
