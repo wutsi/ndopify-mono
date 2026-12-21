@@ -16,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
 import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
+import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -180,6 +181,11 @@ class NdMandateClient(
             .body<GetMandateCoBrokerageResponse>()
             ?.coBrokerage
             ?: CoBrokerage()
+
+    /** Sets the mandate's per-visit fee, its own action: its contract, if any, is untouched. */
+    fun updateVisitFee(id: Long, request: UpdateMandateVisitFeeRequest) {
+        rest.post().uri("/v1/mandates/{id}/visit-fee", id).body(request).retrieve().toBodilessEntity()
+    }
 
     fun cancel(id: Long, request: CancelMandateRequest) {
         rest.post().uri("/v1/mandates/{id}/cancel", id).body(request).retrieve().toBodilessEntity()

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Modifier les frais de visite — Ndopify Partner Central', 'Régler les frais que les visiteurs vous versent à chaque visite.', false)}"></head>
+<!--/*
+    The mandate's visit-fee page (MandateVisitFeeController), reached from the mandate page's "Frais de visite"
+    "Modifier" link. A mandate condition, not a contract term: one field, one primary action, a plain form that posts
+    without JavaScript (the rules are re-checked server-side), then back to the mandate page with its outcome flash.
+
+    "mandate" is the mandate, "form" (MandateVisitFeeForm) the answer and the mandate's version it was opened on,
+    "errors" its errors per field, "currency" the tenant's currency as its users read it (the field's unit).
+*/-->
+<body data-page="mandate-visit-fee">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a th:href="@{/mandates/{id}(id=${mandate.id})}" data-back-link>← Mandat</a>
+            </p>
+
+            <div class="page-intro">
+                <h1>Modifier les frais de visite</h1>
+            </div>
+
+            <form class="form" method="post" novalidate
+                  th:action="@{/mandates/{id}/visit-fee(id=${mandate.id})}" data-visit-fee-form>
+                <input type="hidden" name="version" th:value="${form.version}">
+                <div class="mandate-terms__fields">
+                    <div class="field">
+                        <label class="field__label" for="visitFee">Frais de visite</label>
+                        <div class="input-unit">
+                            <input class="input" id="visitFee" name="visitFee" type="text" inputmode="numeric"
+                                   autocomplete="off" required th:value="${form.visitFee}"
+                                   th:attr="aria-describedby=${errors['visitFee'] != null ? 'visitFee-hint visitFee-error' : 'visitFee-hint'},aria-invalid=${errors['visitFee'] != null ? 'true' : null}">
+                            <span aria-hidden="true" class="input-unit__suffix" th:text="${currency}">FCFA</span>
+                        </div>
+                        <p class="field__hint" id="visitFee-hint">0 = aucun frais</p>
+                        <p class="field__error" id="visitFee-error" th:if="${errors['visitFee']}" data-visit-fee-error>
+                            <svg th:replace="~{fragments/icon :: close}"></svg><span th:text="${errors['visitFee']}">Indiquez un montant en chiffres, ou 0 pour aucun frais de visite.</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="form__actions form__actions--end">
+                    <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${mandate.id})}">Annuler</a>
+                    <button type="submit" class="btn btn--primary" data-visit-fee-submit>Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

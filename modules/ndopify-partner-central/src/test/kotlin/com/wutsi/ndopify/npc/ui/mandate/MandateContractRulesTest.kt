@@ -12,16 +12,16 @@ import kotlin.test.assertTrue
 
 class MandateContractRulesTest {
     @Test
-    fun `prefill - from the contract, or 6 months and no fee`() {
+    fun `prefill - from the contract, or 6 months and the default commission`() {
         assertEquals(
-            MandateContractForm("3", "5000", "5"),
-            MandateContractRules.prefill(Contract(durationMonths = 3, visitFee = Money(5000, "XAF")), ",", sale = true),
+            MandateContractForm("3", "5"),
+            MandateContractRules.prefill(Contract(durationMonths = 3), ",", sale = true),
         )
-        assertEquals(MandateContractForm("6", "0", "5"), MandateContractRules.prefill(null, ",", sale = true))
-        assertEquals(MandateContractForm("6", "0", "8,33"), MandateContractRules.prefill(null, ",", sale = false))
+        assertEquals(MandateContractForm("6", "5"), MandateContractRules.prefill(null, ",", sale = true))
+        assertEquals(MandateContractForm("6", "8,33"), MandateContractRules.prefill(null, ",", sale = false))
         // Set through the API, outside the page's range: kept as is
         assertEquals(
-            MandateContractForm("24", "0", "5"),
+            MandateContractForm("24", "5"),
             MandateContractRules.prefill(Contract(durationMonths = 24), ",", sale = true),
         )
     }
@@ -58,35 +58,31 @@ class MandateContractRulesTest {
     }
 
     @Test
-    fun `errors - duration 1 to 12 and a whole amount`() {
-        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "5 000", "5")))
-        assertTrue(MandateContractRules.errors(MandateContractForm("0", "0", "5")).containsKey("durationMonths"))
-        assertTrue(MandateContractRules.errors(MandateContractForm("13", "0", "5")).containsKey("durationMonths"))
-        assertTrue(MandateContractRules.errors(MandateContractForm("abc", "0", "5")).containsKey("durationMonths"))
-        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("24", "0", "5"), currentDuration = 24))
+    fun `errors - duration 1 to 12`() {
+        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "5")))
+        assertTrue(MandateContractRules.errors(MandateContractForm("0", "5")).containsKey("durationMonths"))
+        assertTrue(MandateContractRules.errors(MandateContractForm("13", "5")).containsKey("durationMonths"))
+        assertTrue(MandateContractRules.errors(MandateContractForm("abc", "5")).containsKey("durationMonths"))
+        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("24", "5"), currentDuration = 24))
         assertTrue(
-            MandateContractRules.errors(MandateContractForm("25", "0", "5"), currentDuration = 24)
+            MandateContractRules.errors(MandateContractForm("25", "5"), currentDuration = 24)
                 .containsKey("durationMonths"),
         )
-        assertTrue(MandateContractRules.errors(MandateContractForm("6", "abc", "5")).containsKey("visitFee"))
-        assertTrue(MandateContractRules.errors(MandateContractForm("6", "-1", "5")).containsKey("visitFee"))
-        assertTrue(MandateContractRules.errors(MandateContractForm("6", "1.5", "5")).containsKey("visitFee"))
-        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "", "5")))
     }
 
     @Test
     fun `errors - the rate is checked whatever the mandate's type`() {
-        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "0", "5"), sale = true))
-        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "0", "8,33"), sale = false))
-        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "0", "8.33"), sale = false))
+        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "5"), sale = true))
+        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "8,33"), sale = false))
+        assertEquals(emptyMap(), MandateContractRules.errors(MandateContractForm("6", "8.33"), sale = false))
         for (invalid in listOf("", "0", "21", "-1", "8,333", "abc", "1,2,3")) {
             assertTrue(
-                MandateContractRules.errors(MandateContractForm("6", "0", invalid), sale = true)
+                MandateContractRules.errors(MandateContractForm("6", invalid), sale = true)
                     .containsKey("commissionRate"),
                 invalid,
             )
             assertTrue(
-                MandateContractRules.errors(MandateContractForm("6", "0", invalid), sale = false)
+                MandateContractRules.errors(MandateContractForm("6", invalid), sale = false)
                     .containsKey("commissionRate"),
                 invalid,
             )
@@ -94,23 +90,22 @@ class MandateContractRulesTest {
     }
 
     @Test
-    fun `request - a blank fee is zero, in the tenant currency`() {
-        assertEquals(
-            RequestMandateApprovalRequest(3, Money(5000, "XAF"), null),
-            MandateContractRules.request(MandateContractForm("3", "5 000"), "XAF"),
-        )
-        assertEquals(Money(0, "XAF"), MandateContractRules.request(MandateContractForm("6", "", "5"), "XAF").visitFee)
+    fun `AC7 - the contract request sends no visit fee`() {
+        val request = MandateContractRules.request(MandateContractForm("3", "8,33"), sale = true)
+
+        assertEquals(RequestMandateApprovalRequest(3, null, 8.33), request)
+        assertNull(request.visitFee)
     }
 
     @Test
     fun `request - the rate is sent for a rental too`() {
         assertEquals(
             7.0,
-            MandateContractRules.request(MandateContractForm("6", "0", "7"), "XAF", sale = true).commissionRate,
+            MandateContractRules.request(MandateContractForm("6", "7"), sale = true).commissionRate,
         )
         assertEquals(
             8.33,
-            MandateContractRules.request(MandateContractForm("6", "0", "8,33"), "XAF", sale = false).commissionRate,
+            MandateContractRules.request(MandateContractForm("6", "8,33"), sale = false).commissionRate,
         )
     }
 

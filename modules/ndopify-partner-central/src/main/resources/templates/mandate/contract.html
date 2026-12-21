@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Envoyer le mandat — Ndopify Partner Central', 'Envoyer un mandat au client pour signature : ce que le client signera, durée, commission et frais de visite.', false)}"></head>
+<head th:replace="~{fragments/head :: head('Envoyer le mandat — Ndopify Partner Central', 'Envoyer un mandat au client pour signature : ce que le client signera, durée et commission.', false)}"></head>
 <!--/*
     Sending a mandate's contract (MandateContractController), on its own page reached from the mandate page's
     "Envoyer au client" (ASSIGNED) or "Renvoyer" (PENDING_APPROVAL). The agent confirms the terms the customer accepts
-    by signing: the duration, the commission in % of the base the mandate names (the sale price, or the signed lease's
-    total rent), and the visit fee the visitors pay the agent for each visit, offline, Ndopify collecting nothing. The
-    form posts without any script: the rules are re-checked server-side.
+    by signing: the duration and the commission in % of the base the mandate names (the sale price, or the signed
+    lease's total rent). The visit fee left this page in #835: it lives on the mandate, edited on mandate/visit-fee.
+    The form posts without any script: the rules are re-checked server-side.
 
     "mandate" is the mandate, "form" (MandateContractForm) the answers, "errors" its errors per field, "resend"
     true for PENDING_APPROVAL (the button reads "Renvoyer"), "sale" true for a SALE mandate (the commission's base),
@@ -64,7 +64,7 @@
 
             <form class="form" method="post" novalidate
                   th:action="@{/mandates/{id}/contract(id=${mandate.id})}" data-contract-form>
-                <!--/* The terms, one per line at every width: the duration, the commission, the visit fee. */-->
+                <!--/* The terms, one per line at every width: the duration and the commission. */-->
                 <div class="mandate-terms__fields">
                     <div class="field">
                         <label class="field__label" for="contractDuration">Durée du mandat</label>
@@ -105,20 +105,6 @@
                                 th:text="${commissionBaseLabel}">250M&nbsp;FCFA</span>)</span>.</p>
                         <p class="field__error" th:if="${errors['commissionRate']}" th:text="${errors['commissionRate']}"
                            data-commission-error></p>
-                    </div>
-
-                    <div class="field">
-                        <label class="field__label" for="visitFee">Frais de visite</label>
-                        <div class="input-unit">
-                            <input class="input" id="visitFee" name="visitFee" type="text" inputmode="numeric"
-                                   autocomplete="off" aria-describedby="visitFee-hint" th:value="${form.visitFee}"
-                                   th:attr="aria-invalid=${errors['visitFee'] != null ? 'true' : null}">
-                            <span aria-hidden="true" class="input-unit__suffix" th:text="${currency}">FCFA</span>
-                        </div>
-                        <p class="field__hint" id="visitFee-hint">0 = aucun frais. Réglés directement à vous, à chaque
-                            visite.</p>
-                        <p class="field__error" th:if="${errors['visitFee']}" th:text="${errors['visitFee']}"
-                           data-visit-fee-error></p>
                     </div>
                 </div>
 

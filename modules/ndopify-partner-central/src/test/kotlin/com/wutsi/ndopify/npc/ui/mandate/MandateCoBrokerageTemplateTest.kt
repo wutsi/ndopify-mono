@@ -72,7 +72,7 @@ class MandateCoBrokerageTemplateTest {
             characterEncoding = "UTF-8"
         }
         mvc = MockMvcBuilders
-            .standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient, listingClient, tenantContext))
+            .standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient, ListingPublicationLookup(listingClient), tenantContext))
             .setControllerAdvice(SignedInAdvice())
             .setViewResolvers(viewResolver)
             .build()

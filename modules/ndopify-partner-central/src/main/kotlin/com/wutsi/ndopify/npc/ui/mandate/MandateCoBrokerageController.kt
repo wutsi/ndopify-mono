@@ -5,7 +5,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateType
-import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
@@ -48,7 +47,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 class MandateCoBrokerageController(
     private val currentAgent: CurrentAgent,
     private val mandateClient: NdMandateClient,
-    private val listingClient: NdListingClient,
+    private val listingPublication: ListingPublicationLookup,
     private val tenantContext: TenantContext,
 ) {
     companion object {
@@ -68,7 +67,7 @@ class MandateCoBrokerageController(
         if (mandate.status !in MandateRules.ACTIVE) {
             return "redirect:/mandates/${mandate.id}"
         }
-        when (published(mandate, agent)) {
+        when (listingPublication.published(mandate, agent.id)) {
             null -> {
                 redirect.addFlashAttribute(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CHANGED)
                 return back(mandate.id)
@@ -155,27 +154,6 @@ class MandateCoBrokerageController(
     /** The mandate, null when it can't be had. */
     private fun load(id: Long): Mandate? =
         lookup("mandate $id") { mandateClient.get(id) }
-
-    /**
-     * Whether the mandate's listing is published: false without a listing (a SEARCH mandate, defensively: it never gets
-     * here), null when the read failed — the server would then refuse the write, so the page goes back instead of rendering a form.
-     */
-    private fun published(mandate: Mandate, agent: Agent): Boolean? {
-        if (mandate.mandateType != MandateType.LISTING) return false
-        val id = try {
-            listingClient.findIdByMandate(mandate.id, agent.id)
-        } catch (ex: RestClientException) {
-            LOGGER.warn("No listing of mandate ${mandate.id}: ${ex.message}")
-            return null
-        } ?: return false
-        val listing = try {
-            listingClient.get(id)
-        } catch (ex: RestClientException) {
-            LOGGER.warn("No listing $id of mandate ${mandate.id}: ${ex.message}")
-            return null
-        }
-        return listing.publishedAt != null
-    }
 
     private fun back(id: Long): String = "redirect:/mandates/$id"
 

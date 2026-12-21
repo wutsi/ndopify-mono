@@ -15,8 +15,7 @@
  *   slim-select over the mandate's city (GET /locations, at most 3) or a native multiple select without it,
  *   amounts formatted as typed, and the implied
  *   rate a sale's price makes (per m² for a plot, per unit for a building; display only);
- * - contract page: the visit fee formatted as typed, like the closing page's rent, and the commission's estimate
- *   updated as the rate is typed (display only);
+ * - contract page: the commission's estimate updated as the rate is typed (display only);
  * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
  *   saved line never changes);
  * - closing page: the agreed rent formatted as typed, the same way;
@@ -568,9 +567,7 @@
 
     /* ---------- mandate/contract.html ---------- */
 
-    // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
-        bindAmount($("#visitFee"));
         initCommissionEstimate();
     }
 

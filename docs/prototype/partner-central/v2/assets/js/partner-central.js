@@ -1564,6 +1564,8 @@
         // A signed search: the matcher found listings of the agent's inventory for it (see MATCHES).
         204: {
             party: "client",
+            // #835: the mandate's own per-visit fee (5 000 FCFA)
+            visitFee: 5000,
             createdAt: -8,
             initial: { status: "APPROVED", acceptedAt: -12, requestedAt: -10, approvedAt: -8 },
             contact: {
@@ -2705,12 +2707,11 @@
     var SALE_COMMISSION_RATE = "5";
     var RENTAL_COMMISSION_RATE = "8,33";
     // The contract each sample's mandate carries, as GET /v1/mandates/{id}'s terms read it (#424): only the values
-    // that differ from the defaults (6 months, the type's commission rate, no visit fee). A mandate with a requestedAt
-    // has one; a sample absent here keeps the defaults. 202 is a rental whose contract states 10 %, the "Renvoyer"
-    // case; 302 is a seller's sale at 7 %; 204's rental contract also states a 5 000 FCFA visit fee.
+    // that differ from the defaults (6 months, the type's commission rate). A mandate with a requestedAt has one; a
+    // sample absent here keeps the defaults. 202 is a rental whose contract states 10 %, the "Renvoyer" case; 302 is
+    // a seller's sale at 7 %.
     var CONTRACT_TERMS = {
         202: { commissionRate: "10" },
-        204: { visitFee: 5000 },
         302: { commissionRate: "7" }
     };
 
@@ -2810,9 +2811,10 @@
     }
 
     // The contract a mandate carries, as GET /v1/mandates/{id}'s terms read it (#424), or null when it was never
-    // sent: { durationMonths, commissionRate, visitFee }. A rate sent from mandate/contract.html is kept in the
-    // session's state; otherwise the sample's own value, else the type's default. The rate is a string, as typed
-    // ("8,33" or "8.33"), so the page can prefill the contract's field with the agent's own notation.
+    // sent: { durationMonths, commissionRate }. A rate sent from mandate/contract.html is kept in the session's state;
+    // otherwise the sample's own value, else the type's default. The rate is a string, as typed ("8,33" or "8.33"),
+    // so the page can prefill the contract's field with the agent's own notation. The visit fee is the mandate's own
+    // (visitFeeOf), never a contract term since #835.
     function contractOf(id) {
         var state = stateOf(id);
         if (!state.requestedAt) return null;
@@ -2820,8 +2822,7 @@
         return {
             durationMonths: state.durationMonths || terms.durationMonths || CONTRACT_MONTHS,
             commissionRate: state.commissionRate != null ? state.commissionRate
-                : terms.commissionRate != null ? terms.commissionRate : defaultCommissionRate(id),
-            visitFee: state.visitFee != null ? state.visitFee : terms.visitFee || 0
+                : terms.commissionRate != null ? terms.commissionRate : defaultCommissionRate(id)
         };
     }
 
@@ -5541,9 +5542,9 @@
         }
 
         // The contract's terms (#257, #424), the section above the Documents one: always shown. Before the contract on
-        // an ASSIGNED mandate, the duration, commission and visit fee the send page would pre-fill, with the note that
-        // they can be adjusted before sending; an ended mandate without a contract says it was never sent. Then the
-        // contract's own values, and the signing dates once signed.
+        // an ASSIGNED mandate, the duration and commission the send page would pre-fill, with the note that they can
+        // be adjusted before sending; an ended mandate without a contract says it was never sent. Then the contract's
+        // own values, and the signing dates once signed. The visit fee (#835) is a mandate condition, its own section.
         function renderTerms(state) {
             var section = $("[data-terms-section]");
             var contract = contractOf(id);
@@ -5567,7 +5568,6 @@
                 var noteEl = $("[data-terms-commission-hint]");
                 noteEl.hidden = note == null;
                 if (note) $("[data-terms-commission-hint-text]", noteEl).textContent = note;
-                $("[data-terms-visit-fee]").textContent = "Aucun frais de visite";
                 $("[data-terms-signed]").hidden = true;
                 $("[data-terms-valid]").hidden = true;
                 $("[data-terms-requested]").hidden = true;
@@ -5580,8 +5580,6 @@
             var commissionHintEl = $("[data-terms-commission-hint]");
             commissionHintEl.hidden = commissionNote == null;
             if (commissionNote) $("[data-terms-commission-hint-text]", commissionHintEl).textContent = commissionNote;
-            $("[data-terms-visit-fee]").textContent = contract.visitFee > 0
-                ? formatAmount(contract.visitFee) + "\u00A0FCFA" : "Aucun frais de visite";
             // #632: while pending approval, the send date and the signature deadline join the terms; the
             // deadline reads "(dépassé)" once passed, as the removed panel said it.
             var pendingApproval = state.status === "PENDING_APPROVAL" && !!state.requestedAt;
@@ -5614,6 +5612,33 @@
         // #525: the section belongs to a LISTING mandate only. The co-brokerage offer agents see comes from a
         // listing's mandate, so a SEARCH mandate's share has no effect and its page renders no section (and no
         // Modifier link) at all.
+        // #835: the mandate's per-visit fee, a mandate condition in its own section: its compact amount, or "Aucun
+        // frais de visite" for 0; "Modifier" only while the mandate is active and, for a LISTING mandate, its listing
+        // is not published (the server's 409 MANDATE_VISIT_FEE_LOCKED). A SEARCH mandate never locks.
+        function visitFeeOf(id) {
+            var saved = mandateStates()[id];
+            var fee = saved && saved.visitFee != null ? saved.visitFee
+                : MANDATES[id] && MANDATES[id].visitFee != null ? MANDATES[id].visitFee : 0;
+            var n = Number(fee);
+            return isFinite(n) && n > 0 ? Math.round(n) : 0;
+        }
+
+        function renderVisitFee(state) {
+            var section = $("[data-visit-fee]");
+            if (!section) return;
+            var fee = visitFeeOf(id);
+            $("[data-visit-fee-value]", section).textContent = fee > 0
+                ? formatAmount(fee) + "\u00A0FCFA" : "Aucun frais de visite";
+            var edit = $("[data-visit-fee-edit]", section);
+            if (!edit) return;
+            var listing = cardListingOf(id);
+            var published = MANDATES[id].party === "bailleur" && !!listing &&
+                listing.status === "PUBLISHED" && !!listing.publishedAt;
+            edit.hidden = ACTIVE_STATUSES.indexOf(state.status) === -1 || published;
+            edit.href = "mandate/visit-fee.html?id=" + encodeURIComponent(id);
+            edit.setAttribute("aria-label", "Modifier les frais de visite du mandat n° " + id);
+        }
+
         function coBrokerageFrozen(state) {
             if (MANDATES[id].party !== "bailleur") return false;
             if (ACTIVE_STATUSES.indexOf(state.status) === -1) return false;
@@ -6073,6 +6098,7 @@
             renderMandateStats(state);
             renderTerms(state);
             renderCoBrokerage(state);
+            renderVisitFee(state);
             renderOffers();
 
             $("[data-close]").hidden = closed;
@@ -11523,9 +11549,7 @@
         else edit.removeAttribute("aria-describedby");
     }
 
-    // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
-        bindAmount($("#visitFee"));
         // The static page is a rental's form (201, the back link's mandate); ?id= picks the sample and its wording.
         var params = new URLSearchParams(window.location.search);
         var id = params.get("id") || "201";
@@ -11590,7 +11614,6 @@
             next.requestedAt = Date.now();
             next.commissionRate = input.value.trim();
             next.durationMonths = Number($("#contractDuration").value);
-            next.visitFee = Number(($("#visitFee").value || "").replace(/\D/g, "")) || 0;
             saveState(id, next);
             // #466: a successful send lands on the mandate page with its outcome, where the agent reads the new
             // status and the next step.

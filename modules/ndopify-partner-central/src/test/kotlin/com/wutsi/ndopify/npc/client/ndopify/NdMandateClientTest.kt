@@ -19,6 +19,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
 import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
+import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import org.junit.jupiter.api.BeforeEach
@@ -407,6 +408,22 @@ class NdMandateClientTest {
         assertEquals(50, offer.rate)
         assertEquals(625_000, offer.amount!!.amount)
         assertEquals(25_000_000, offer.base!!.amount)
+        server.verify()
+    }
+
+    @Test
+    fun `updateVisitFee posts the fee to the mandate action`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/201/visit-fee"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(
+                content().json(
+                    """{"visitFee":{"amount":5000,"currency":"XAF","periodicity":"UNKNOWN"},"version":4}""",
+                ),
+            )
+            .andRespond(withSuccess())
+
+        client.updateVisitFee(201, UpdateMandateVisitFeeRequest(Money(5000, "XAF"), version = 4))
+
         server.verify()
     }
 
