@@ -3,12 +3,14 @@ package com.wutsi.ndopify.listing.server.service
 import com.wutsi.ndopify.common.dto.PresignUploadResponse
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.SearchListingImageRequest
 import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
+import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.platform.storage.StorageService
@@ -18,6 +20,7 @@ import com.wutsi.ndopify.platform.util.MimeUtils
 import jakarta.transaction.Transactional
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.multipart.MultipartFile
 import java.time.Clock
 import java.util.Date
@@ -27,14 +30,22 @@ import java.util.UUID
 @Service
 class ListingImageService(
     private val dao: ListingImageRepository,
+    private val listingDao: ListingRepository,
     private val listingService: ListingService,
     private val accessService: ListingAccessService,
     private val storageProvider: StorageServiceProvider,
     private val directUpload: DirectUploadService,
+    private val tx: TransactionTemplate,
     private val clock: Clock,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(ListingImageService::class.java)
+
+        /**
+         * The photo cap of one listing, matching Partner Central's `ListingRules.MAX_PHOTOS` (the server cannot
+         * depend on the web app); the listing photo rules, the onboarding step and the chat photo upload share it.
+         */
+        const val MAX_PHOTOS = 20
 
         /** The folder of a listing's photos: the multipart upload and the direct upload share it. */
         fun prefix(listingId: Long) = "listings/$listingId/images"
@@ -235,6 +246,81 @@ class ListingImageService(
                 modifiedAt = now,
             )
         )
+    }
+
+    /** The listing's photo count: every image row of the listing whatever its status. */
+    fun count(listingId: Long): Int = dao.countByListingId(listingId).toInt()
+
+    /**
+     * Adds a photo sent from an agent's chat to the agent's own DRAFT listing, PENDING_VERIFICATION, with the same
+     * path, row and public URL as a Partner Central upload — and no access service call, event, notification,
+     * verification, publication or listing field change. Checks run in order on the unlocked read: ownership and
+     * DRAFT, then the [MAX_PHOTOS] cap (counting every existing image row whatever its status), then the bytes
+     * ([DirectUploadService.check] and [DirectUploadService.MAX_BYTES]); a refusal stores nothing.
+     *
+     * The object is stored outside any lock, then a transaction locks the listing row
+     * ([ListingRepository.findByIdForUpdate]) and re-checks ownership, DRAFT and the cap before inserting the row, so
+     * two concurrent uploads leave at most [MAX_PHOTOS] photos. Any outcome other than [DraftPhotoUpload.Added] and
+     * any exception deletes the stored object best-effort; an exception propagates for the caller's save-failed path.
+     */
+    fun addDraftPhotoForAgent(
+        listingId: Long,
+        agentId: Long,
+        bytes: ByteArray?,
+        declaredSize: Long,
+    ): DraftPhotoUpload {
+        val listing = listingDao.findById(listingId).orElse(null)
+        if (listing == null || listing.agent.id != agentId || listing.status != ListingStatus.DRAFT) {
+            return DraftPhotoUpload.NotEligible
+        }
+        if (dao.countByListingId(listingId) >= MAX_PHOTOS) {
+            return DraftPhotoUpload.Limit
+        }
+        if (bytes == null || declaredSize > DirectUploadService.MAX_BYTES || bytes.size > DirectUploadService.MAX_BYTES) {
+            return DraftPhotoUpload.Invalid
+        }
+        val mimeType = try {
+            directUpload.check(bytes, bytes.size.toLong())
+        } catch (_: BadRequestException) {
+            return DraftPhotoUpload.Invalid
+        }
+        val path = "${prefix(listingId)}/${UUID.randomUUID()}.${MimeUtils.getExtensionFromMimeType(mimeType)}"
+        val storage = storageProvider.get()
+        try {
+            storage.store(path, bytes.inputStream(), mimeType)
+            val outcome = tx.execute {
+                val locked = listingDao.findByIdForUpdate(listingId)
+                if (locked == null || locked.agent.id != agentId || locked.status != ListingStatus.DRAFT) {
+                    DraftPhotoUpload.NotEligible
+                } else {
+                    val current = dao.countByListingId(listingId)
+                    if (current >= MAX_PHOTOS) {
+                        DraftPhotoUpload.Limit
+                    } else {
+                        val now = Date(clock.millis())
+                        dao.save(
+                            ListingImageEntity(
+                                listingId = listingId,
+                                path = path,
+                                url = storage.publicUrl(path).toString(),
+                                mimeType = mimeType,
+                                status = ImageStatus.PENDING_VERIFICATION,
+                                createdAt = now,
+                                modifiedAt = now,
+                            ),
+                        )
+                        DraftPhotoUpload.Added((current + 1).toInt())
+                    }
+                }
+            } ?: DraftPhotoUpload.NotEligible
+            if (outcome !is DraftPhotoUpload.Added) {
+                bestEffortDelete(storage, path)
+            }
+            return outcome
+        } catch (ex: Exception) {
+            bestEffortDelete(storage, path)
+            throw ex
+        }
     }
 
     /**

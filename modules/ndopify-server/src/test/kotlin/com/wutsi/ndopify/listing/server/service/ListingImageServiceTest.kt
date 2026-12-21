@@ -2,6 +2,7 @@ package com.wutsi.ndopify.listing.server.service
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.clearInvocations
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
@@ -14,20 +15,28 @@ import com.wutsi.ndopify.common.dto.PresignUploadResponse
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.listing.dto.ImageStatus
+import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
+import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.listing.server.domain.ImageKind
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionStatus
+import org.springframework.transaction.support.TransactionTemplate
 import java.io.InputStream
 import java.net.URL
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Date
+import java.util.Optional
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,17 +46,25 @@ import kotlin.test.assertTrue
 
 class ListingImageServiceTest {
     private val dao = mock<ListingImageRepository>()
+    private val listingDao = mock<ListingRepository>()
     private val listingService = mock<ListingService>()
     private val accessService = mock<ListingAccessService>()
     private val storageProvider = mock<StorageServiceProvider>()
     private val storage = mock<StorageService>()
     private val directUpload = mock<DirectUploadService>()
+    private val tx = TransactionTemplate(
+        mock<PlatformTransactionManager> {
+            on { getTransaction(any()) } doReturn mock<TransactionStatus>()
+        },
+    )
     private val service = ListingImageService(
         dao,
+        listingDao,
         listingService,
         accessService,
         storageProvider,
         directUpload,
+        tx,
         CLOCK,
     )
 
@@ -277,5 +294,167 @@ class ListingImageServiceTest {
 
         assertFailsWith<BadRequestException> { service.attach(101L, path) }
         verify(dao, never()).save(any())
+    }
+
+    private val draftListing = ListingEntity(
+        id = 101L,
+        agent = AgentEntity(id = 20L),
+        status = ListingStatus.DRAFT,
+    )
+
+    private fun stubDraftUpload(listing: ListingEntity = draftListing, count: Long = 2L) {
+        doReturn(Optional.of(listing)).whenever(listingDao).findById(101L)
+        doReturn(listing).whenever(listingDao).findByIdForUpdate(101L)
+        doReturn(count).whenever(dao).countByListingId(101L)
+        doAnswer { it.arguments[0] }.whenever(dao).save(any())
+        doAnswer { URL("https://cdn.example.com/${it.arguments[0]}") }.whenever(storage).publicUrl(any())
+    }
+
+    @Test
+    fun `AC5 - addDraftPhotoForAgent stores a pending-verification photo under the listing folder for the agent's DRAFT listing`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload()
+        doReturn("image/png").whenever(directUpload).check(bytes, bytes.size.toLong())
+
+        val outcome = service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong())
+
+        assertEquals(DraftPhotoUpload.Added(3), outcome)
+        val pathCaptor = argumentCaptor<String>()
+        val streamCaptor = argumentCaptor<InputStream>()
+        val mimeCaptor = argumentCaptor<String>()
+        verify(storage).store(pathCaptor.capture(), streamCaptor.capture(), mimeCaptor.capture())
+        val path = pathCaptor.firstValue
+        assertTrue(path.matches(Regex("listings/101/images/[0-9a-f-]{36}\\.png")), path)
+        assertEquals("image/png", mimeCaptor.firstValue)
+        assertTrue(streamCaptor.firstValue.readBytes().contentEquals(bytes))
+        val savedCaptor = argumentCaptor<ListingImageEntity>()
+        verify(dao).save(savedCaptor.capture())
+        val saved = savedCaptor.firstValue
+        assertEquals(101L, saved.listingId)
+        assertEquals(path, saved.path)
+        assertEquals("https://cdn.example.com/$path", saved.url)
+        assertEquals("image/png", saved.mimeType)
+        assertEquals(ImageStatus.PENDING_VERIFICATION, saved.status)
+        assertEquals(ImageKind.PHOTO, saved.kind)
+        assertEquals(NOW, saved.createdAt)
+        assertEquals(NOW, saved.modifiedAt)
+        verify(listingDao).findByIdForUpdate(101L)
+        verify(storage, never()).delete(any())
+        verify(listingService, never()).findById(any())
+        verify(accessService, never()).ensureCanUpdate(any())
+    }
+
+    @Test
+    fun `AC5 - addDraftPhotoForAgent counts existing photos whatever their status and returns Limit at 20 without storing`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload(count = 20L)
+
+        val outcome = service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong())
+
+        assertEquals(DraftPhotoUpload.Limit, outcome)
+        verify(storage, never()).store(any(), any(), any())
+        verify(storage, never()).delete(any())
+        verify(dao, never()).save(any())
+        verify(directUpload, never()).check(any<ByteArray>(), any())
+    }
+
+    @Test
+    fun `AC6 - addDraftPhotoForAgent refuses a non-image an oversize or an unreadable file as Invalid without storing`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload()
+        doThrow(BadRequestException(Error(ErrorCode.HTTP_INVALID_PARAMETER)))
+            .whenever(directUpload).check(bytes, bytes.size.toLong())
+
+        assertEquals(
+            DraftPhotoUpload.Invalid,
+            service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong()),
+        )
+        assertEquals(DraftPhotoUpload.Invalid, service.addDraftPhotoForAgent(101L, 20L, null, 100L))
+        assertEquals(
+            DraftPhotoUpload.Invalid,
+            service.addDraftPhotoForAgent(101L, 20L, bytes, DirectUploadService.MAX_BYTES + 1),
+        )
+        val oversize = ByteArray((DirectUploadService.MAX_BYTES + 1).toInt())
+        assertEquals(
+            DraftPhotoUpload.Invalid,
+            service.addDraftPhotoForAgent(101L, 20L, oversize, oversize.size.toLong()),
+        )
+        verify(storage, never()).store(any(), any(), any())
+        verify(storage, never()).delete(any())
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC8 - addDraftPhotoForAgent refuses a missing another agent's or non-draft listing as NotEligible without storing`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload()
+        doReturn(Optional.empty<ListingEntity>()).whenever(listingDao).findById(101L)
+        assertEquals(
+            DraftPhotoUpload.NotEligible,
+            service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong()),
+        )
+
+        stubDraftUpload()
+        assertEquals(
+            DraftPhotoUpload.NotEligible,
+            service.addDraftPhotoForAgent(101L, 30L, bytes, bytes.size.toLong()),
+        )
+
+        stubDraftUpload(listing = draftListing.copy(status = ListingStatus.PUBLISHED))
+        assertEquals(
+            DraftPhotoUpload.NotEligible,
+            service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong()),
+        )
+        verify(storage, never()).store(any(), any(), any())
+        verify(storage, never()).delete(any())
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC5 - addDraftPhotoForAgent deletes the stored file when the locked re-check finds the cap or a non-draft listing`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload(count = 19L)
+        doReturn(19L, 20L).whenever(dao).countByListingId(101L)
+        doReturn("image/png").whenever(directUpload).check(bytes, bytes.size.toLong())
+
+        assertEquals(
+            DraftPhotoUpload.Limit,
+            service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong()),
+        )
+        val firstPath = argumentCaptor<String>()
+        verify(storage).store(firstPath.capture(), any<InputStream>(), eq("image/png"))
+        verify(storage).delete(firstPath.firstValue)
+        verify(dao, never()).save(any())
+
+        clearInvocations(storage, dao, listingDao)
+        stubDraftUpload(count = 19L)
+        doReturn(draftListing.copy(status = ListingStatus.PUBLISHED)).whenever(listingDao).findByIdForUpdate(101L)
+        doReturn("image/png").whenever(directUpload).check(bytes, bytes.size.toLong())
+
+        assertEquals(
+            DraftPhotoUpload.NotEligible,
+            service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong()),
+        )
+        val secondPath = argumentCaptor<String>()
+        verify(storage).store(secondPath.capture(), any<InputStream>(), eq("image/png"))
+        verify(storage).delete(secondPath.firstValue)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC7 - addDraftPhotoForAgent deletes the stored file and propagates when saving the row fails`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload()
+        doReturn("image/png").whenever(directUpload).check(bytes, bytes.size.toLong())
+        doThrow(RuntimeException("db down")).whenever(dao).save(any())
+
+        val exception = assertFailsWith<RuntimeException> {
+            service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong())
+        }
+
+        assertEquals("db down", exception.message)
+        val pathCaptor = argumentCaptor<String>()
+        verify(storage).store(pathCaptor.capture(), any<InputStream>(), eq("image/png"))
+        verify(storage).delete(pathCaptor.firstValue)
     }
 }

@@ -5,7 +5,10 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.repository.CrudRepository
 import org.springframework.stereotype.Repository
@@ -15,6 +18,13 @@ interface ListingRepository : CrudRepository<ListingEntity, Long>, JpaSpecificat
     fun existsByMandate(mandate: MandateEntity): Boolean
 
     fun findByAgentIdAndStatus(agentId: Long, status: ListingStatus): List<ListingEntity>
+
+    // Serializes a draft photo cap check and insert: each re-checks ownership, DRAFT and the count under the lock, so
+    // two concurrent uploads on a listing at 19 photos leave exactly 20 rows. Take it before the listing is loaded in
+    // the transaction: Hibernate doesn't refresh an entity it already holds.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT l FROM ListingEntity l WHERE l.id = :id")
+    fun findByIdForUpdate(id: Long): ListingEntity?
 
     // The co-brokerage candidates of a search: another agent's published listings in its city and listing type
     fun findByCityIdAndListingTypeAndStatusAndAgentIdNot(
