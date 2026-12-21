@@ -361,7 +361,12 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
 
         stubTelegramDownload("tenant-2-photo", "photos/tenant-2.png", png.size.toLong(), png)
         val foreign = sendPhotoMessage(OTHER_TENANT_CHAT_ID, "tenant-2-photo", png.size.toLong())
-        assertEquals(listOf("OK"), foreign.map { it.text })
+        assertEquals(1, foreign.size)
+        assertEquals(OnboardingCopy.photoUploadUnsolicited().messages.single().text, foreign.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")),
+            foreign.single().buttons,
+        )
         assertSameDraft(tenant1Draft, draft(20L))
         assertEquals(ackId, assertNotNull(draft(20L)).photoAckMessageId)
         assertNull(draft(90L, 2L))
@@ -428,9 +433,16 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         val png = Images.png(1, 1)
         stubTelegramDownload("no-draft", "photos/no-draft.png", png.size.toLong(), png)
         val noDraft = sendPhotoMessage(CHAT_ID, "no-draft", png.size.toLong())
-        assertEquals(listOf("OK"), noDraft.map { it.text })
+        assertEquals(1, noDraft.size)
+        assertEquals(OnboardingCopy.photoUploadUnsolicited().messages.single().text, noDraft.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")),
+            noDraft.single().buttons,
+        )
         assertNull(draft(20L))
         assertEquals(0, countTable("T_ONBOARDING_DRAFT_PHOTO"))
+        assertEquals(0, countTable("T_LISTING_IMAGE"))
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
 
         walkToPhotos()
         sendText(OTHER_TENANT_CHAT_ID, "/ajouter")
@@ -439,7 +451,12 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
 
         stubTelegramDownload("other-tenant", "photos/other.png", png.size.toLong(), png)
         val otherTenant = sendPhotoMessage(OTHER_TENANT_CHAT_ID, "other-tenant", png.size.toLong())
-        assertTrue(otherTenant.single().text.startsWith("Étape 1 sur 8 · Transaction\nLocation ou vente ?"))
+        assertEquals(1, otherTenant.size)
+        assertEquals(OnboardingCopy.photoUploadUnsolicited().messages.single().text, otherTenant.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")),
+            otherTenant.single().buttons,
+        )
         assertEquals(tenant2Before, draft(90L, 2L))
         assertSameDraft(tenant1Before, draft(20L))
         assertEquals(0, countTable("T_ONBOARDING_DRAFT_PHOTO"))
@@ -462,13 +479,16 @@ class TelegramOnboardingPhotosEndpointTest : AbstractTelegramOnboardingEndpointT
         val atRecap = assertNotNull(draft(20L))
         stubTelegramDownload("outside", "photos/outside.png", png.size.toLong(), png)
         val outside = sendPhotoMessage(CHAT_ID, "outside", png.size.toLong())
-        assertEquals(2, outside.size)
-        assertTrue(outside[0].text.startsWith("Récapitulatif\n"), outside[0].text)
-        assertTrue(outside[0].text.contains("Photos\nPhotos : 1 photo"), outside[0].text)
-        assertEquals(confirmationText, outside[1].text)
+        assertEquals(1, outside.size)
+        assertEquals(OnboardingCopy.photoUploadUnsolicited().messages.single().text, outside.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")),
+            outside.single().buttons,
+        )
         assertSameDraft(atRecap, draft(20L))
         assertEquals(1, draftPhotos().size)
         assertEquals(1, storedFiles("onboarding/drafts").size)
+        assertEquals(0, countTable("T_LISTING_IMAGE"))
         assertNoConversationCreation()
     }
 

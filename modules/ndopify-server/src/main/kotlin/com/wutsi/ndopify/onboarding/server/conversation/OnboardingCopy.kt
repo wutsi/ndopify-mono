@@ -310,7 +310,6 @@ object OnboardingCopy {
         (if (replaced) "Position du bien remplacée pour $identity." else "Position du bien enregistrée pour $identity.") +
             if (outside) "\n\n$POSITION_OUTSIDE" else ""
 
-
     // --- Photo upload ---
 
     val PHOTO_UPLOAD_CAP =

@@ -146,15 +146,16 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
     }
 
     @Test
-    fun `AC1 - the bot menu registers ajouter and position in order and position answers on a linked chat`() {
+    fun `AC1 - the bot menu registers ajouter, photos and position in order and position answers on a linked chat`() {
         assertEquals(
             listOf(
                 TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
             ),
             TelegramConfiguration.MENU_COMMANDS,
         )
-        assertEquals(2, TelegramConfiguration.MENU_COMMANDS.size)
+        assertEquals(3, TelegramConfiguration.MENU_COMMANDS.size)
         assertTrue(TelegramConfiguration.MENU_COMMANDS.none { it.command.startsWith("/") })
 
         val position = sendText(CHAT_ID, "/position")

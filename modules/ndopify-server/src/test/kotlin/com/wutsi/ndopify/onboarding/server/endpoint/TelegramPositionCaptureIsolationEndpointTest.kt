@@ -194,17 +194,22 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         assertEquals(
             listOf(
                 TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
             ),
             TelegramConfiguration.MENU_COMMANDS,
         )
         assertEquals(
-            listOf(ChatMenuCommand("ajouter", "Ajouter un bien")),
+            listOf(
+                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("photos", "Ajouter des photos"),
+            ),
             OnboardingMenu.commands(ChatCapabilities(supportsLocationPin = false)),
         )
         assertEquals(
             listOf(
                 ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("position", "Capturer la position d'un bien"),
             ),
             OnboardingMenu.commands(ChatCapabilities(supportsLocationPin = true)),
