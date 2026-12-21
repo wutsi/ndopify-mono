@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.logger.KVLogger
 import com.wutsi.ndopify.platform.telegram.TelegramCallbackHandler
@@ -17,10 +18,12 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * Answers the taps on the onboarding conversation's and the position capture's inline buttons (`onb:` callback data):
- * runs a position action (`position`, `position-cancel`, `position-listing:<id>`) through
- * [PositionCaptureService.onAction] with [TELEGRAM_CAPABILITIES], and any other action through
- * [OnboardingConversationService.onAction], in the chat link's tenant (set in [TenantContext], session reopened);
+ * Answers the taps on the onboarding conversation's, the position capture's and the photo upload's inline buttons
+ * (`onb:` callback data): runs a position action (`position`, `position-cancel`, `position-listing:<id>`) through
+ * [PositionCaptureService.onAction] with [TELEGRAM_CAPABILITIES], a photo-upload action (`photo-upload`,
+ * `photo-upload-cancel`, `photo-upload-listing:<id>`) through [PhotoUploadService.onAction], and any other action
+ * through [OnboardingConversationService.onAction], in the chat link's tenant (set in [TenantContext], session
+ * reopened);
  * answers the callback with an empty toast, edits the tapped message with [TelegramOnboardingMapping.editedMessage]
  * to append the `Réponse : <label>` line when the action answered a question and to remove its keyboard, keeping the
  * bold entities on the question, then sends each mapped reply message with its buttons and bold entities.
@@ -37,8 +40,8 @@ import org.springframework.stereotype.Service
  * with no draft, is ignored the same way. An expired draft or selection answers with the expired reply on the normal
  * send path. A failing confirmation replies with [OnboardingConversationService.confirmFailed]; any other failure
  * replies with [OnboardingConversationService.unavailable] on the same edit/answer/send path. A utility or invalid tap
- * carries no answer line and only removes the keyboard; position actions ([PositionCaptureService.onAction]) carry no
- * answer line either, so they only remove the keyboard. A failing edit is only logged and never undoes the state or
+ * carries no answer line and only removes the keyboard; position and photo-upload actions carry no answer line
+ * either, so they only remove the keyboard. A failing edit is only logged and never undoes the state or
  * blocks sending the reply. The message text and answer line are never logged. No exception escapes [handle], the
  * callback is answered once, and [TenantContext] is always removed.
  *
@@ -51,6 +54,7 @@ import org.springframework.stereotype.Service
 class OnboardingTelegramCallbackHandler(
     private val conversation: OnboardingConversationService,
     private val positionService: PositionCaptureService,
+    private val photoUploadService: PhotoUploadService,
     private val telegramService: AgentTelegramService,
     private val tenantSession: TenantSessionScope,
     private val client: TelegramClient,
@@ -96,11 +100,12 @@ class OnboardingTelegramCallbackHandler(
             tenantSession.reopen()
 
             val positionAction = OnboardingActions.isPosition(action)
+            val photoAction = OnboardingActions.isPhotoUpload(action)
             val reply: ChatReply? = try {
-                val result = if (positionAction) {
-                    positionService.onAction(link.agentId, action, TELEGRAM_CAPABILITIES)
-                } else {
-                    conversation.onAction(link.agentId, action)
+                val result = when {
+                    positionAction -> positionService.onAction(link.agentId, action, TELEGRAM_CAPABILITIES)
+                    photoAction -> photoUploadService.onAction(link.agentId, action)
+                    else -> conversation.onAction(link.agentId, action)
                 }
                 outcome = "OK"
                 result
@@ -114,7 +119,7 @@ class OnboardingTelegramCallbackHandler(
                 }
             }
             if (reply == null) {
-                outcome = if (positionAction) "IGNORED:NO_ACTION" else "IGNORED:NO_DRAFT"
+                outcome = if (positionAction || photoAction) "IGNORED:NO_ACTION" else "IGNORED:NO_DRAFT"
                 return
             }
 

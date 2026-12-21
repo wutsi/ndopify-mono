@@ -6,7 +6,9 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
+import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
@@ -22,17 +24,18 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 /**
- * The Telegram entry point of the property-onboarding conversation and the later position capture: `/ajouter`,
- * `/position` and `/annuler` (also `<command>@<bot>`, case-insensitive), the plain-text answers of a linked chat,
- * location pins and inbound photo/document messages.
+ * The Telegram entry point of the property-onboarding conversation and the later position capture and photo upload:
+ * `/ajouter`, `/photos`, `/position` and `/annuler` (also `<command>@<bot>`, case-insensitive), the plain-text
+ * answers of a linked chat, location pins and inbound photo/document messages.
  *
- * The webhook carries no tenant: `/ajouter`, `/position` and `/annuler` refuse a group chat with the private-chat link
- * before any lookup, tell an unlinked chat how to link without naming a tenant, and otherwise run in the chat link's
- * tenant (set in [TenantContext], session reopened). `/ajouter` calls [OnboardingConversationService.start],
- * `/position` calls [PositionCaptureService.start] with [TELEGRAM_CAPABILITIES], and `/annuler` clears both the
- * pending position selection ([PositionCaptureService.cancelCommand]) and the onboarding draft
- * ([OnboardingConversationService.cancel]), concatenating their non-empty messages with the position selection reply
- * first; an empty combined reply maps to no outgoing message (not even a default `OK`). A plain-text answer is never
+ * The webhook carries no tenant: `/ajouter`, `/photos`, `/position` and `/annuler` refuse a group chat with the
+ * private-chat link before any lookup, tell an unlinked chat how to link without naming a tenant, and otherwise run in
+ * the chat link's tenant (set in [TenantContext], session reopened). `/ajouter` calls
+ * [OnboardingConversationService.start], `/photos` calls [PhotoUploadService.start], `/position` calls
+ * [PositionCaptureService.start] with [TELEGRAM_CAPABILITIES], and `/annuler` clears the pending position selection
+ * ([PositionCaptureService.cancelCommand]), then the pending photo selection ([PhotoUploadService.cancelCommand]),
+ * then the onboarding draft ([OnboardingConversationService.cancel]), concatenating their non-empty messages in that
+ * order; an empty combined reply maps to no outgoing message (not even a default `OK`). A plain-text answer is never
  * consumed in a group chat or for an unlinked chat (it returns null, so the update handler answers `OK`); a linked
  * chat runs [OnboardingConversationService.onText] in the link's tenant and leaves a null reply unconsumed.
  *
@@ -40,18 +43,20 @@ import org.springframework.stereotype.Component
  * [TELEGRAM_CAPABILITIES]; a group or unlinked location is ignored (null, `OK`) and stores nothing. A photo or
  * document message in a private linked chat picks the largest photo size (or the document), refuses a file declared
  * over [DirectUploadService.MAX_BYTES] before any `getFile`/download, downloads it through the bounded
- * [TelegramClient.downloadFile] and hands a channel-neutral [IncomingPhoto] to [OnboardingConversationService.onPhoto].
- * A group, unlinked or no-draft message is ignored (null, `OK`) and stores nothing; the caption is never read.
+ * [TelegramClient.downloadFile] and hands a channel-neutral [IncomingPhoto] to [OnboardingConversationService.onPhoto]:
+ * a non-null onboarding reply (the onboarding photo step) keeps precedence, otherwise [PhotoUploadService.onPhoto]
+ * handles the photo (or returns the unsolicited-photo reply). A group or unlinked message is ignored (null, `OK`) and
+ * stores nothing; the caption is never read.
  *
- * An accepted photo's batch acknowledgement (the count line or the cap notice with *Continuer*) is delivered straight
- * through [TelegramClient] rather than returned as the reply: a stored [PhotoAcknowledgement.previousMessageId] is
- * updated in place with [TelegramClient.editMessageText], falling back to a new message when the update fails, and the
- * id of a sent message is recorded through [OnboardingConversationService.recordPhotoAcknowledgement] inside the same
- * tenant context. A refusal, prompt, replay or extra photo at the cap (no acknowledgement) maps to the returned reply.
- * An acknowledgement delivery failure is contained, logged as `ACK_FAILED` and never turned into the `unavailable`
- * reply because the photo is already kept.
+ * An accepted photo's batch acknowledgement is delivered straight through [TelegramClient] rather than returned as
+ * the reply: a stored [PhotoAcknowledgement.previousMessageId] is updated in place with
+ * [TelegramClient.editMessageText], falling back to a new message when the update fails, and the id of a sent message
+ * is recorded through the flow that produced it ([OnboardingConversationService.recordPhotoAcknowledgement] or
+ * [PhotoUploadService.recordPhotoAcknowledgement]) inside the same tenant context. A refusal, prompt, replay or extra
+ * photo at the cap (no acknowledgement) maps to the returned reply. An acknowledgement delivery failure is contained,
+ * logged as `ACK_FAILED` and never turned into the `unavailable` reply because the photo is already kept.
  *
- * Download, validation and [OnboardingConversationService.onPhoto] failures are contained and answered with
+ * Download, validation and photo-handling failures are contained and answered with
  * [OnboardingConversationService.unavailable]. Logs carry only the action and outcome, never the chat id, message id,
  * message text, coordinates, file id/path/name, storage path, bytes, owner data or token. [TenantContext] is always
  * removed.
@@ -60,6 +65,7 @@ import org.springframework.stereotype.Component
 class OnboardingTelegramCommand(
     private val conversation: OnboardingConversationService,
     private val positionService: PositionCaptureService,
+    private val photoUploadService: PhotoUploadService,
     private val telegramService: AgentTelegramService,
     private val tenantSession: TenantSessionScope,
     private val client: TelegramClient,
@@ -68,10 +74,12 @@ class OnboardingTelegramCommand(
     companion object {
         private val LOGGER = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java)
         private const val ADD_COMMAND = "/ajouter"
+        private const val PHOTOS_COMMAND = "/photos"
         private const val POSITION_COMMAND = "/position"
         private const val CANCEL_COMMAND = "/annuler"
         private const val PRIVATE_CHAT = "private"
         private const val ACTION_ADD = "AJOUTER"
+        private const val ACTION_PHOTOS = "PHOTOS"
         private const val ACTION_POSITION = "POSITION"
         private const val ACTION_CANCEL = "ANNULER"
         private const val ACTION_TEXT = "TEXT"
@@ -90,6 +98,7 @@ class OnboardingTelegramCommand(
             if (head.startsWith("/")) {
                 return when {
                     head == ADD_COMMAND || head.startsWith("$ADD_COMMAND@") -> start(message)
+                    head == PHOTOS_COMMAND || head.startsWith("$PHOTOS_COMMAND@") -> photos(message)
                     head == POSITION_COMMAND || head.startsWith("$POSITION_COMMAND@") -> position(message)
                     head == CANCEL_COMMAND || head.startsWith("$CANCEL_COMMAND@") -> cancel(message)
                     else -> null
@@ -113,6 +122,23 @@ class OnboardingTelegramCommand(
             }
         } catch (ex: Exception) {
             logOutcome(ACTION_ADD, "UNAVAILABLE")
+            TelegramOnboardingMapping.toReply(conversation.unavailable())
+        }
+    }
+
+    private fun photos(message: TelegramMessage): TelegramReply {
+        if (message.chat.type != PRIVATE_CHAT) {
+            return TelegramOnboardingMapping.toReply(OnboardingCopy.group(botUsername))
+        }
+        return try {
+            val link = telegramService.findByChatId(message.chat.id)
+            if (link == null) {
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked())
+            } else {
+                TelegramOnboardingMapping.toReply(inTenant(link) { photoUploadService.start(link.agentId) })
+            }
+        } catch (ex: Exception) {
+            logOutcome(ACTION_PHOTOS, "UNAVAILABLE")
             TelegramOnboardingMapping.toReply(conversation.unavailable())
         }
     }
@@ -148,8 +174,9 @@ class OnboardingTelegramCommand(
                 TelegramOnboardingMapping.toReply(
                     inTenant(link) {
                         val positionReply = positionService.cancelCommand(link.agentId)
+                        val photoReply = photoUploadService.cancelCommand(link.agentId)
                         val draftReply = conversation.cancel(link.agentId)
-                        ChatReply(positionReply?.messages.orEmpty() + draftReply.messages)
+                        ChatReply(positionReply?.messages.orEmpty() + photoReply?.messages.orEmpty() + draftReply.messages)
                     },
                 )
             }
@@ -205,12 +232,17 @@ class OnboardingTelegramCommand(
             val link = telegramService.findByChatId(message.chat.id) ?: return null
             val selected = selectMedia(message) ?: return null
             inTenant(link) {
-                val turn = conversation.onPhoto(link.agentId, download(selected)) ?: return@inTenant null
-                val acknowledgement = turn.acknowledgement
-                    ?: return@inTenant TelegramOnboardingMapping.toReply(turn.reply)
-                val outgoing = TelegramOnboardingMapping.toReply(turn.reply).messages.single()
-                deliverAcknowledgement(link, message.chat.id, acknowledgement, outgoing)
-                TelegramReply(emptyList())
+                val photo = download(selected)
+                val onboarding = conversation.onPhoto(link.agentId, photo)
+                if (onboarding != null) {
+                    deliver(message.chat.id, onboarding) { id ->
+                        conversation.recordPhotoAcknowledgement(link.agentId, id)
+                    }
+                } else {
+                    deliver(message.chat.id, photoUploadService.onPhoto(link.agentId, photo)) { id ->
+                        photoUploadService.recordPhotoAcknowledgement(link.agentId, id)
+                    }
+                }
             }
         } catch (ex: Exception) {
             logOutcome(ACTION_MEDIA, "UNAVAILABLE")
@@ -219,15 +251,27 @@ class OnboardingTelegramCommand(
     }
 
     /**
+     * Delivers a photo [turn]: maps its plain reply to the returned [TelegramReply], or, when it carries an
+     * acknowledgement, delivers the acknowledgement straight through [TelegramClient] and returns an empty reply.
+     */
+    private fun deliver(chatId: Long, turn: PhotoReply, record: (Long) -> Unit): TelegramReply {
+        val acknowledgement = turn.acknowledgement
+            ?: return TelegramOnboardingMapping.toReply(turn.reply)
+        val outgoing = TelegramOnboardingMapping.toReply(turn.reply).messages.single()
+        deliverAcknowledgement(chatId, acknowledgement, outgoing, record)
+        return TelegramReply(emptyList())
+    }
+
+    /**
      * Updates the batch acknowledgement in place when [acknowledgement] holds a previous id, falling back to a new
-     * message when that update fails, and records the sent message's id. Any send or record failure is contained and
-     * logged as `ACK_FAILED` without the chat id, message id, text or file data.
+     * message when that update fails, and records the sent message's id through [record]. Any send or record failure
+     * is contained and logged as `ACK_FAILED` without the chat id, message id, text or file data.
      */
     private fun deliverAcknowledgement(
-        link: AgentTelegramEntity,
         chatId: Long,
         acknowledgement: PhotoAcknowledgement,
         outgoing: TelegramOutgoing,
+        record: (Long) -> Unit,
     ) {
         try {
             val previousMessageId = acknowledgement.previousMessageId
@@ -241,7 +285,7 @@ class OnboardingTelegramCommand(
             }
             val sentId = client.sendMessage(chatId, outgoing.text, outgoing.buttons)
             if (sentId != null) {
-                conversation.recordPhotoAcknowledgement(link.agentId, sentId)
+                record(sentId)
             }
         } catch (ex: Exception) {
             logOutcome(ACTION_MEDIA, "ACK_FAILED")

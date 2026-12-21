@@ -27,6 +27,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
@@ -41,6 +42,7 @@ import com.wutsi.ndopify.platform.telegram.model.TelegramMessage
 import com.wutsi.ndopify.platform.telegram.model.TelegramPhotoSize
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.platform.tenant.jpa.TenantSessionScope
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.slf4j.LoggerFactory
@@ -61,12 +63,14 @@ class OnboardingTelegramCommandTest {
 
     private val conversation = mock<OnboardingConversationService>()
     private val positionService = mock<PositionCaptureService>()
+    private val photoUploadService = mock<PhotoUploadService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
     private val client = mock<TelegramClient>()
     private val command = OnboardingTelegramCommand(
         conversation,
         positionService,
+        photoUploadService,
         telegramService,
         tenantSession,
         client,
@@ -576,16 +580,20 @@ class OnboardingTelegramCommandTest {
     }
 
     @Test
-    fun `AC6 - a media message with no draft returns null and stores nothing`() {
+    fun `AC7 - media when neither an onboarding photo step nor an upload selection consumes it returns the unsolicited photo reply`() {
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
         doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
         doReturn(byteArrayOf(1, 2, 3, 4)).whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
         doReturn(null).whenever(conversation).onPhoto(any(), any())
+        doReturn(PhotoReply(OnboardingCopy.photoUploadUnsolicited()))
+            .whenever(photoUploadService).onPhoto(any(), any())
 
-        assertNull(command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10)))))
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
 
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.photoUploadUnsolicited()), reply)
         verify(tenantSession).reopen()
         verify(conversation).onPhoto(any(), any())
+        verify(photoUploadService).onPhoto(eq(AGENT_ID), any())
         assertNull(TenantContext.get())
     }
 
@@ -897,6 +905,261 @@ class OnboardingTelegramCommandTest {
     }
 
     @Test
+    fun `AC1 - photos in a linked private chat runs in its tenant context and clears it`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        val chooser = OnboardingCopy.photoUploadChooser(
+            listOf(ChatButton("Bien", action = OnboardingActions.photoUploadListing(10L))),
+        )
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            chooser
+        }.whenever(photoUploadService).start(AGENT_ID)
+
+        val reply = command.replyTo(message("/photos"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(chooser), reply)
+        verify(tenantSession).reopen()
+        verify(photoUploadService).start(AGENT_ID)
+        verifyNoInteractions(conversation, positionService)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - photos in a group or unlinked chat changes nothing`() {
+        val group = command.replyTo(message("/photos", type = "group"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.group(BOT_USERNAME)), group)
+        assertEquals("https://t.me/$BOT_USERNAME", group?.messages?.single()?.buttons?.single()?.url)
+
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        val unlinked = command.replyTo(message("/photos"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()), unlinked)
+
+        verifyNoInteractions(photoUploadService, conversation, tenantSession)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - photos is matched case-insensitively with an optional bot suffix`() {
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()),
+            command.replyTo(message("  /PHOTOS@$BOT_USERNAME  ")),
+        )
+        verify(telegramService).findByChatId(CHAT_ID)
+        verifyNoInteractions(photoUploadService)
+    }
+
+    @Test
+    fun `AC1 - a photos failure replies unavailable and logs no personal data`() {
+        val personal = "Marie Ngo marie.ngo@example.test +237690000042"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doThrow(RuntimeException("boom $personal")).whenever(photoUploadService).start(AGENT_ID)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
+                command.replyTo(message("/photos")),
+            )
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertNull(TenantContext.get())
+        assertTrue(
+            appender.list.any {
+                it.formattedMessage == ">>> Onboarding TELEGRAM_COMMAND action=PHOTOS outcome=UNAVAILABLE"
+            },
+        )
+        appender.list.forEach { event ->
+            listOf(CHAT_ID.toString(), personal, "Marie", "Ngo", "marie.ngo@example.test").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
+    }
+
+    @Test
+    fun `AC5 - a photo without an onboarding photo-step reply is handled by the photo upload flow and its acknowledgement is recorded on the photo selection`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(null).whenever(conversation).onPhoto(any(), any())
+        val ack = OnboardingCopy.photoUploadAcknowledgement(
+            "Appartement, Bastos · mandat n° 203",
+            1,
+            3,
+            1001L,
+            "https://npc.example",
+        )
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            PhotoReply(ack, PhotoAcknowledgement(previousMessageId = null))
+        }.whenever(photoUploadService).onPhoto(eq(AGENT_ID), any())
+        val outgoing = TelegramOnboardingMapping.toReply(ack).messages.single()
+        doReturn(77L).whenever(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+        }.whenever(photoUploadService).recordPhotoAcknowledgement(AGENT_ID, 77L)
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(photoUploadService).recordPhotoAcknowledgement(AGENT_ID, 77L)
+        verify(conversation, never()).recordPhotoAcknowledgement(any(), any())
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC5 - a following upload photo edits the recorded acknowledgement instead of sending`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(null).whenever(conversation).onPhoto(any(), any())
+        val ack = OnboardingCopy.photoUploadAcknowledgement(
+            "Appartement, Bastos · mandat n° 203",
+            2,
+            4,
+            1001L,
+            "https://npc.example",
+        )
+        doReturn(PhotoReply(ack, PhotoAcknowledgement(previousMessageId = 501L)))
+            .whenever(photoUploadService).onPhoto(any(), any())
+        val outgoing = TelegramOnboardingMapping.toReply(ack).messages.single()
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(client).editMessageText(CHAT_ID, 501L, outgoing.text, outgoing.buttons)
+        verify(client, never()).sendMessage(any(), any(), any(), any())
+        verify(photoUploadService, never()).recordPhotoAcknowledgement(any(), any())
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - a deleted upload acknowledgement falls back to a new message and records the new id`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        doReturn(null).whenever(conversation).onPhoto(any(), any())
+        val ack = OnboardingCopy.photoUploadAcknowledgement(
+            "Appartement, Bastos · mandat n° 203",
+            2,
+            4,
+            1001L,
+            "https://npc.example",
+        )
+        doReturn(PhotoReply(ack, PhotoAcknowledgement(previousMessageId = 501L)))
+            .whenever(photoUploadService).onPhoto(any(), any())
+        val outgoing = TelegramOnboardingMapping.toReply(ack).messages.single()
+        doThrow(TelegramException("message to edit not found"))
+            .whenever(client).editMessageText(CHAT_ID, 501L, outgoing.text, outgoing.buttons)
+        doReturn(88L).whenever(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(client).editMessageText(CHAT_ID, 501L, outgoing.text, outgoing.buttons)
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        verify(photoUploadService).recordPhotoAcknowledgement(AGENT_ID, 88L)
+        verify(conversation, never()).unavailable()
+        verify(tenantSession).reopen()
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - a photo at the onboarding photo step stays with the onboarding conversation even with a selection`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = "f1", fileSize = 4L, filePath = "photos/x.jpg")).whenever(client).getFile("f1")
+        doReturn(byteArrayOf(1, 2, 3, 4))
+            .whenever(client).downloadFile("photos/x.jpg", DirectUploadService.MAX_BYTES.toInt())
+        val ack = OnboardingCopy.photosCountPrompt(1)
+        doReturn(PhotoReply(ack, PhotoAcknowledgement(previousMessageId = 77L)))
+            .whenever(conversation).onPhoto(any(), any())
+        val outgoing = TelegramOnboardingMapping.toReply(ack).messages.single()
+
+        val reply = command.replyTo(photoMessage(listOf(TelegramPhotoSize("f1", 4L, 10, 10))))
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(conversation).onPhoto(eq(AGENT_ID), any())
+        verify(client).editMessageText(CHAT_ID, 77L, outgoing.text, outgoing.buttons)
+        verifyNoInteractions(photoUploadService)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - upload media logs carry no chat id, message id, file id, path, name, bytes or owner data`() {
+        val fileId = "secret-file-id"
+        val filePath = "photos/secret-path.jpg"
+        val fileName = "secret-name.png"
+        val bytes = byteArrayOf(65, 66, 67)
+        val owner = "Marie Ngo marie.ngo@example.test +237690000042"
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(TelegramFile(fileId = fileId, fileSize = bytes.size.toLong(), filePath = filePath))
+            .whenever(client).getFile(fileId)
+        doReturn(bytes).whenever(client).downloadFile(filePath, DirectUploadService.MAX_BYTES.toInt())
+        doReturn(null).whenever(conversation).onPhoto(any(), any())
+        val ack = OnboardingCopy.photoUploadAcknowledgement(identity, 1, 3, 1001L, "https://npc.example")
+        val outgoing = TelegramOnboardingMapping.toReply(ack).messages.single()
+        doReturn(PhotoReply(ack, PhotoAcknowledgement(previousMessageId = null)))
+            .whenever(photoUploadService).onPhoto(any(), any())
+        doThrow(RuntimeException("send failed $owner $CHAT_ID $fileId $filePath $fileName $identity"))
+            .whenever(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons)
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val previousLevel = logger.level
+        logger.level = Level.DEBUG
+        logger.addAppender(appender)
+        val reply = try {
+            command.replyTo(
+                documentMessage(
+                    TelegramDocument(fileId = fileId, fileSize = bytes.size.toLong(), fileName = fileName),
+                ),
+            )
+        } finally {
+            logger.detachAppender(appender)
+            logger.level = previousLevel
+        }
+
+        assertEquals(TelegramReply(emptyList()), reply)
+        verify(photoUploadService, never()).recordPhotoAcknowledgement(any(), any())
+        verify(conversation, never()).unavailable()
+        assertNull(TenantContext.get())
+        assertTrue(appender.list.isNotEmpty())
+        appender.list.forEach { event ->
+            assertEquals(
+                ">>> Onboarding TELEGRAM_COMMAND action=MEDIA outcome=ACK_FAILED",
+                event.formattedMessage,
+            )
+            listOf(
+                CHAT_ID.toString(),
+                fileId,
+                filePath,
+                fileName,
+                bytes.joinToString(","),
+                owner,
+                identity,
+                outgoing.text,
+            ).forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
+    }
+
+    @Test
     fun `AC1 - position in a linked private chat runs in its tenant context and clears it`() {
         val chooser = ChatReply.one(
             ChatMessage(
@@ -1035,13 +1298,14 @@ class OnboardingTelegramCommandTest {
     }
 
     @Test
-    fun `AC8 - annuler clears both a pending selection and an onboarding draft, and sends no message when both are empty`() {
+    fun `AC8 - annuler clears the position selection, then the photo selection, then the onboarding draft, and sends no message when all are empty`() {
         val selectionCancelled = ChatReply.one(
             ChatMessage(
                 OnboardingCopy.POSITION_CANCELLED,
                 listOf(ChatButton(OnboardingCopy.CAPTURER_POSITION, action = OnboardingActions.POSITION)),
             ),
         )
+        val photoCancelled = OnboardingCopy.photoUploadCancelled()
         val draftCancelled = ChatReply.one(
             ChatMessage(
                 OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
@@ -1050,21 +1314,30 @@ class OnboardingTelegramCommandTest {
         )
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
         doReturn(selectionCancelled).whenever(positionService).cancelCommand(AGENT_ID)
+        doReturn(photoCancelled).whenever(photoUploadService).cancelCommand(AGENT_ID)
         doReturn(draftCancelled).whenever(conversation).cancel(AGENT_ID)
 
         val reply = command.replyTo(message("/annuler"))
 
         assertEquals(
             TelegramOnboardingMapping.toReply(
-                ChatReply(selectionCancelled.messages + draftCancelled.messages),
+                ChatReply(
+                    selectionCancelled.messages + photoCancelled.messages + draftCancelled.messages,
+                ),
             ),
             reply,
         )
         verify(positionService).cancelCommand(AGENT_ID)
+        verify(photoUploadService).cancelCommand(AGENT_ID)
         verify(conversation).cancel(AGENT_ID)
+        val order = inOrder(positionService, photoUploadService, conversation)
+        order.verify(positionService).cancelCommand(AGENT_ID)
+        order.verify(photoUploadService).cancelCommand(AGENT_ID)
+        order.verify(conversation).cancel(AGENT_ID)
         assertNull(TenantContext.get())
 
         doReturn(null).whenever(positionService).cancelCommand(AGENT_ID)
+        doReturn(null).whenever(photoUploadService).cancelCommand(AGENT_ID)
         doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
         assertEquals(TelegramReply(emptyList()), command.replyTo(message("/annuler")))
         assertNull(TenantContext.get())

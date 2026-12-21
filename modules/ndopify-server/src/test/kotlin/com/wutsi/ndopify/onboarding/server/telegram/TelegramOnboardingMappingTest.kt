@@ -9,6 +9,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingEdit
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.platform.telegram.TelegramOutgoing
@@ -220,6 +221,29 @@ class TelegramOnboardingMappingTest {
             ),
             outgoing,
         )
+    }
+
+    @Test
+    fun `AC9 - photo upload actions encode with the onb prefix within 64 bytes and round trip`() {
+        for ((action, data) in listOf(
+            OnboardingActions.PHOTO_UPLOAD to "onb:photo-upload",
+            OnboardingActions.PHOTO_UPLOAD_CANCEL to "onb:photo-upload-cancel",
+            OnboardingActions.photoUploadListing(12345678901L) to "onb:photo-upload-listing:12345678901",
+        )) {
+            val encoded = TelegramOnboardingMapping.encodeAction(action)
+            assertEquals(data, encoded)
+            assertTrue(encoded.toByteArray(Charsets.UTF_8).size <= TelegramOnboardingMapping.MAX_CALLBACK_BYTES)
+            assertEquals(action, TelegramOnboardingMapping.parseAction(encoded))
+        }
+        val reply = OnboardingCopy.photoUploadPrompt("Appartement, Bastos · mandat n° 203", 2)
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        val prompt = OnboardingCopy.PHOTOS_PROMPT
+        val start = outgoing.text.length - prompt.length
+        assertEquals(
+            listOf(TelegramMessageEntity("bold", start, prompt.length)),
+            outgoing.entities,
+        )
+        assertNull(reply.answerLine)
     }
 
     @Test

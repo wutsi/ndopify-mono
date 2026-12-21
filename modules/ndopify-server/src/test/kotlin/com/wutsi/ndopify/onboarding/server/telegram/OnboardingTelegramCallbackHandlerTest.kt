@@ -25,6 +25,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
+import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLogger
@@ -57,6 +58,7 @@ class OnboardingTelegramCallbackHandlerTest {
 
     private val conversation = mock<OnboardingConversationService>()
     private val positionService = mock<PositionCaptureService>()
+    private val photoUploadService = mock<PhotoUploadService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
     private val client = mock<TelegramClient>()
@@ -64,6 +66,7 @@ class OnboardingTelegramCallbackHandlerTest {
     private val handler = OnboardingTelegramCallbackHandler(
         conversation,
         positionService,
+        photoUploadService,
         telegramService,
         tenantSession,
         client,
@@ -305,6 +308,7 @@ class OnboardingTelegramCallbackHandlerTest {
         val failingHandler = OnboardingTelegramCallbackHandler(
             conversation,
             positionService,
+            photoUploadService,
             telegramService,
             tenantSession,
             client,
@@ -328,6 +332,7 @@ class OnboardingTelegramCallbackHandlerTest {
         val failingHandler = OnboardingTelegramCallbackHandler(
             conversation,
             positionService,
+            photoUploadService,
             telegramService,
             tenantSession,
             client,
@@ -578,6 +583,117 @@ class OnboardingTelegramCallbackHandlerTest {
         assertNull(TenantContext.get())
         appender.list.forEach { event ->
             listOf("3.8925", "11.5114", CHAT_ID.toString(), "Étienne").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
+    }
+
+    @Test
+    fun `AC1 - onb photo-upload starts the chooser`() {
+        val reply = OnboardingCopy.photoUploadChooser(
+            listOf(ChatButton("Bien", action = OnboardingActions.photoUploadListing(10L))),
+        )
+        doReturn(reply).whenever(photoUploadService).onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD)
+
+        handler.handle(callback("onb:${OnboardingActions.PHOTO_UPLOAD}"))
+
+        verify(photoUploadService).onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD)
+        verifyNoInteractions(conversation, positionService)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertEquals("telegram_action=${OnboardingActions.PHOTO_UPLOAD} telegram_outcome=OK", kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - onb photo-upload-listing selects the listing, answers the callback and sends the photo request`() {
+        val reply = OnboardingCopy.photoUploadPrompt("Appartement, Bastos · mandat n° 203", 2)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            assertEquals(OnboardingActions.photoUploadListing(10L), it.getArgument<String>(1))
+            reply
+        }.whenever(photoUploadService).onAction(AGENT_ID, OnboardingActions.photoUploadListing(10L))
+
+        handler.handle(callback("onb:${OnboardingActions.photoUploadListing(10L)}"))
+
+        verify(tenantSession).reopen()
+        verify(photoUploadService).onAction(AGENT_ID, OnboardingActions.photoUploadListing(10L))
+        verifyNoInteractions(conversation, positionService)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertEquals(
+            "telegram_action=${OnboardingActions.photoUploadListing(10L)} telegram_outcome=OK",
+            kvLogger.toString(),
+        )
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC8 - onb photo-upload-cancel cancels the selection and sends the cancelled copy`() {
+        val reply = OnboardingCopy.photoUploadCancelled()
+        doReturn(reply).whenever(photoUploadService).onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL)
+
+        handler.handle(callback("onb:${OnboardingActions.PHOTO_UPLOAD_CANCEL}"))
+
+        verify(photoUploadService).onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL)
+        verifyNoInteractions(conversation, positionService)
+        verify(client).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertEquals(
+            "telegram_action=${OnboardingActions.PHOTO_UPLOAD_CANCEL} telegram_outcome=OK",
+            kvLogger.toString(),
+        )
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - a forged or foreign photo listing action changes nothing and sends nothing`() {
+        doReturn(null).whenever(photoUploadService).onAction(AGENT_ID, OnboardingActions.photoUploadListing(999L))
+        doReturn(null).whenever(photoUploadService).onAction(AGENT_ID, "photo-upload-listing:not-a-number")
+
+        handler.handle(callback("onb:${OnboardingActions.photoUploadListing(999L)}"))
+        handler.handle(callback("onb:photo-upload-listing:not-a-number"))
+
+        verify(photoUploadService).onAction(AGENT_ID, OnboardingActions.photoUploadListing(999L))
+        verify(photoUploadService).onAction(AGENT_ID, "photo-upload-listing:not-a-number")
+        verifyNoInteractions(conversation, positionService)
+        verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
+        assertTrue(kvLogger.toString().contains("IGNORED:NO_ACTION"), kvLogger.toString())
+        assertFalse(kvLogger.toString().contains("OK"), kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - an exception in a photo action answers once, logs no path or chat id and clears TenantContext`() {
+        doThrow(RuntimeException("boom listings/101/images/secret.png $CHAT_ID Étienne"))
+            .whenever(photoUploadService).onAction(AGENT_ID, OnboardingActions.photoUploadListing(10L))
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+
+        handler.handle(callback("onb:${OnboardingActions.photoUploadListing(10L)}"))
+
+        verify(photoUploadService).onAction(AGENT_ID, OnboardingActions.photoUploadListing(10L))
+        verify(conversation).unavailable()
+        verify(conversation, never()).onAction(any(), any())
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertEquals(
+            "telegram_action=${OnboardingActions.photoUploadListing(10L)} telegram_outcome=UNAVAILABLE",
+            kvLogger.toString(),
+        )
+        assertNull(TenantContext.get())
+        appender.list.forEach { event ->
+            listOf("listings/101/images/secret.png", CHAT_ID.toString(), "Étienne").forEach { secret ->
                 assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
             }
         }
