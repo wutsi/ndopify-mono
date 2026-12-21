@@ -1,6 +1,6 @@
 # Sprint 2026-12-21
 
-Resume: lane A #834 (developer, session ses_d66b28a4affelw9oJM4EwCe5FE); merges: none
+Resume: lane A #834 (reviewer, session ses_d666ea016ffedIHxsvepKCxuVC); merges: none
 Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
@@ -19,7 +19,7 @@ Lanes: 1 of 4 — merges: 1 at a time
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 834 | In progress | - | implement | running | - | - |
+| 834 | In review | 842 | review | running | - | round 1 |
 | 835 | Ready | - | - | - | - | - |
 | 836 | Ready | - | - | - | - | - |
 | 841 | Ready | - | - | - | - | - |
