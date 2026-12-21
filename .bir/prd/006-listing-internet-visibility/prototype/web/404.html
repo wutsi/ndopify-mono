@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page introuvable — Ndopify</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta content="#ffffff" name="theme-color">
+    <link href="assets/images/icon.png" rel="icon">
+    <link href="assets/images/icon.png" rel="apple-touch-icon">
+    <link href="assets/css/styles.css" rel="stylesheet">
+    <link href="assets/css/prototype.css" rel="stylesheet">
+</head>
+<!--
+  PRD-006 — the public 404 page. It answers for a Listing whose Internet visibility is off exactly as it answers for an
+  unknown Listing: one page, one answer, no title, image, price, location or hint that the property exists, and no
+  Open Graph / Twitter card (the head has no og:* nor twitter:* tag). The same page is what production's error
+  controller renders (ndopify-web templates/error/404.html): Ndopify's own logo, no site nav, "Page introuvable",
+  "Ce bien n'est plus en ligne, ou l'adresse est erronée.", one way back to the home page.
+  The reserved Listing 601's old public URL (…/listing/601/…) lands here; so does the unknown URL …/listing/999/….
+-->
+<body data-page="error-404">
+<div class="proto-bar">
+    <strong>Prototype PRD-006</strong>
+    <span>Site public — page 404 (annonce réservée aux agents ou inconnue)</span>
+    <a href="../index.html">Index du prototype</a>
+</div>
+<a class="skip-link" href="#main">Aller au contenu principal</a>
+<header class="site-header">
+    <a aria-label="Ndopify — accueil" class="site-header__logo" href="index.html">
+        <img alt="Ndopify" height="36" src="assets/images/logo.png" width="140">
+    </a>
+</header>
+
+<main id="main">
+    <section class="band">
+        <div class="container hero">
+            <h1>Page introuvable</h1>
+            <p class="hero__sub">Ce bien n'est plus en ligne, ou l'adresse est erronée.</p>
+            <div class="cta-row">
+                <a class="btn btn-primary" href="index.html">Retour à l'accueil</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container site-footer__inner">
+        <img alt="Ndopify" height="32" src="assets/images/icon.png" width="32">
+        <small>© 2026 Ndopify. Des agents vérifiés, à votre service.</small>
+    </div>
+</footer>
+</body>
+</html>

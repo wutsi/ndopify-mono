@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Annonce · Villa, Bonamoussadi — Ndopify Partner Central</title>
+    <meta name="description" content="L'annonce d'un bien sous mandat ; sa visibilité sur Internet, en lecture seule.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/join.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/offer-property.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/visit.css">
+    <link rel="stylesheet" href="assets/css/offers.css">
+    <link rel="stylesheet" href="assets/css/ownership.css">
+    <link rel="stylesheet" href="assets/css/prototype.css">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 (D12, owner's prototype review) — the Listing page (/listings/{id}) is a read-only sheet: the visibility is
+  one line beneath the mandate metadata (.mandate__meta) — *Visible sur Internet* or *Visible uniquement par les agents
+  Ndopify* — with no section, no button and no control; changing it is done on the mandate page only
+  (mandate.html). When reserved, the page drops *Voir l'annonce en ligne* and *Partager*. Another agent's listing is
+  read-only as today: the same one-line note, no control.
+
+  PROTOTYPE: ?state= shows one pre-rendered state (prototype.js); the default — published, reserved to Agents — reads
+  without JavaScript. States:
+    published-hidden (default) · published-visible · draft · verification · under-offer · closed · unavailable
+    readonly (another agent's reserved listing) · readonly-visible (another agent's visible listing)
+  Sample data is synthetic: listing 601 (sale villa, Bonamoussadi, mandate 301, reserved), 501 (rental, Bonapriso,
+  mandate 203, visible), 701 (rental draft, Bonapriso, mandate 205, reserved), 702 (rental in verification, Akwa,
+  mandate 208, reserved), 603 (rental RENTED, Bonabéri, mandate 206, reserved), 604 / 605 (agent Awa Nkoulou's
+  listings, read-only).
+-->
+<body data-page="listing">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <div class="proto-bar">
+        <strong>Prototype PRD-006</strong>
+        <span>Partner Central — page de l'annonce (visibilité en lecture seule)</span>
+        <span>État&nbsp;: <span class="proto-bar__state" data-state-name>Publiée — Réservée aux agents</span></span>
+        <a href="../index.html">Index du prototype</a>
+    </div>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>SN</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="agent-cards.html">
+                            <span class="user-menu__account-photo" aria-hidden="true">SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email">serge.ngono@example.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="agent-cards.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../web/index.html">Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+
+            <!-- ====================================================================================================
+                 PUBLISHED — RÉSERVÉE AUX AGENTS (default)
+                 ==================================================================================================== -->
+            <div data-default data-screen-state="published-hidden"
+                 data-state-label="Publiée — Réservée aux agents"
+                 data-title="Annonce · Villa, Bonamoussadi — Ndopify Partner Central">
+                <p class="back-link"><a href="mandate.html">← Mandat</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Villa, Bonamoussadi</h1>
+                            <p class="status-tag status-tag--success">Publiée le 18 déc. 2026</p>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 301 · créée le 12 déc. 2026</p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Visible uniquement par les agents Ndopify</p>
+                        <p class="activity-stats">
+                            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                            <span><span class="visually-hidden">Activité de l'annonce : </span>2&nbsp;intéressés ·
+                                1&nbsp;visite · 1&nbsp;offre</span>
+                        </p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="listing-gallery" aria-label="Photos du bien">
+                            <div class="listing-gallery__grid">
+                                <a class="listing-gallery__item listing-gallery__item--hero"
+                                   href="assets/images/listing-photo-3.svg"><img
+                                        src="assets/images/listing-photo-3.svg" alt="La villa et son jardin" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-1.svg"><img
+                                        src="assets/images/listing-photo-1.svg" alt="Le séjour" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-2.svg"><img
+                                        src="assets/images/listing-photo-2.svg" alt="La façade" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-1.svg"><img
+                                        src="assets/images/listing-photo-1.svg" alt="La cuisine" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-2.svg"><img
+                                        src="assets/images/listing-photo-2.svg" alt="L'entrée" width="600"
+                                        height="400"></a>
+                            </div>
+                            <a class="btn btn--secondary btn--compact listing-gallery__all"
+                               href="assets/images/listing-photo-3.svg">Voir les 5 photos</a>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-about-title-ph">
+                            <h2 id="listing-about-title-ph">À propos de ce bien</h2>
+                            <div class="listing-description">Villa de 4 chambres sur un terrain de 300 m², à
+                                Bonamoussadi, à 200 m du carrefour. Séjour spacieux, cuisine indépendante, groupe
+                                électrogène et forage. Cour clôturée avec portail. Libre à partir du 1er février 2027.</div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-details-title-ph">
+                            <h2 id="listing-details-title-ph">Détails de la propriété</h2>
+                            <ul class="listing-facts">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>4 chambres</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>3 salles de bains</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>300 m²</strong></li>
+                            </ul>
+                            <div class="listing-sheet">
+                                <section class="listing-sheet__block">
+                                    <h3>Le bien</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Type de bien</dt>
+                                            <dd class="review__value">Villa</dd></div>
+                                        <div class="review__item"><dt class="review__term">Chambres</dt>
+                                            <dd class="review__value">4</dd></div>
+                                        <div class="review__item"><dt class="review__term">Salles de bains</dt>
+                                            <dd class="review__value">3</dd></div>
+                                        <div class="review__item"><dt class="review__term">Surface</dt>
+                                            <dd class="review__value">300 m²</dd></div>
+                                    </dl>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Emplacement</h3>
+                                    <p class="listing-place">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                             aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                        <strong>Bonamoussadi, Douala</strong></p>
+                                    <p class="listing-place__landmark">Point de repère : À 200 m du carrefour
+                                        Bonamoussadi</p>
+                                    <div class="listing-private">
+                                        <p class="listing-private__title">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><rect x="4" y="10" width="16"
+                                                                                                height="10" rx="2"/><path
+                                                    d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                            <span>Accès et position</span></p>
+                                        <p class="listing-private__hint">Visible par vous uniquement</p>
+                                        <p class="listing-private__coords">4.09215, 9.74120</p>
+                                        <a class="listing-private__map" href="https://maps.google.com/?q=4.09215,9.74120"
+                                           target="_blank" rel="noopener">Ouvrir dans Maps</a>
+                                        <p class="listing-private__label">Comment y accéder</p>
+                                        <p>Portail bleu au fond de l'allée, après la pharmacie.</p>
+                                    </div>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Équipements</h3>
+                                    <div class="listing-amenities">
+                                        <div class="listing-amenities__group">
+                                            <h4>Accès à l'eau</h4>
+                                            <ul>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur d'eau</span>
+                                                </li>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Forage</span></li>
+                                            </ul>
+                                        </div>
+                                        <div class="listing-amenities__group">
+                                            <h4>Électricité</h4>
+                                            <ul>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Groupe
+                                                    électrogène</span></li>
+                                            </ul>
+                                        </div>
+                                        <div class="listing-amenities__group">
+                                            <h4>Accès routier</h4>
+                                            <ul>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Route bitumée</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Prix et conditions</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Prix</dt>
+                                            <dd class="review__value">250 000 000 FCFA</dd></div>
+                                        <div class="review__item"><dt class="review__term">Disponible à partir du</dt>
+                                            <dd class="review__value">1<sup>er</sup> février 2027</dd></div>
+                                    </dl>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Remarques de l'agent</h3>
+                                    <p class="listing-notes">Villa libre, visites en semaine après 17 h. Le
+                                        propriétaire demande un justificatif de financement pour toute offre.</p>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+
+                    <details class="listing-verification">
+                        <summary>Vérification de l'annonce</summary>
+                        <div class="section-list">
+                            <section class="section" aria-labelledby="checklist-title-a">
+                                <h2 id="checklist-title-a">Sections vérifiées</h2>
+                                <p class="checklist__progress">7 sections sur 7 vérifiées</p>
+                                <ol class="checklist">
+                                    <li><span class="checklist__row"><span class="checklist__title">Emplacement</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">Bonamoussadi · À 200 m du carrefour Bonamoussadi</span></span>
+                                    </li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Position GPS</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">4.09215, 9.74120 (± 8 m)</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Le bien</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">Villa · 4 chambres · 300 m²</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Eau, électricité, accès</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">Route bitumée · 4 équipements</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Prix et conditions</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">250M FCFA</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Photos</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">5 photos</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Vos remarques</span><span
+                                            class="status-tag status-tag--success">Ajoutées</span><span
+                                            class="checklist__summary">Visites en semaine après 17 h.</span></span></li>
+                                </ol>
+                            </section>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 PUBLISHED — VISIBLE SUR INTERNET
+                 ==================================================================================================== -->
+            <div data-screen-state="published-visible" data-state-label="Publiée — Visible sur Internet"
+                 data-title="Annonce · Appartement, Bonapriso — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html?state=visible">← Mandat</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Appartement, Bonapriso</h1>
+                            <p class="status-tag status-tag--success">Publiée le 28 oct. 2026</p>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 203 · créée le 20 oct. 2026</p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Visible sur Internet</p>
+                        <p class="listing-public">
+                            <a href="../web/annonce.html" target="_blank" rel="noopener">Voir l'annonce en ligne</a>
+                            <button type="button" class="btn btn--secondary btn--compact listing-share">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                     focusable="false"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6"/></svg>
+                                <span>Partager</span>
+                            </button>
+                        </p>
+                        <p class="activity-stats">
+                            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                            <span><span class="visually-hidden">Activité de l'annonce : </span>128&nbsp;vues ·
+                                6&nbsp;intéressés · 3&nbsp;visites · 2&nbsp;offres</span>
+                        </p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="listing-gallery" aria-label="Photos du bien">
+                            <div class="listing-gallery__grid">
+                                <a class="listing-gallery__item listing-gallery__item--hero"
+                                   href="assets/images/listing-photo-1.svg"><img
+                                        src="assets/images/listing-photo-1.svg" alt="Le séjour" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-2.svg"><img
+                                        src="assets/images/listing-photo-2.svg" alt="La façade" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-1.svg"><img
+                                        src="assets/images/listing-photo-1.svg" alt="La cuisine" width="600"
+                                        height="400"></a>
+                            </div>
+                            <a class="btn btn--secondary btn--compact listing-gallery__all"
+                               href="assets/images/listing-photo-1.svg">Voir les 3 photos</a>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-about-title-pv">
+                            <h2 id="listing-about-title-pv">À propos de ce bien</h2>
+                            <div class="listing-description">Appartement de 3 chambres de 90 m² au 2e étage, à
+                                Bonapriso, près de la boulangerie Zepol. Séjour lumineux, cuisine équipée, eau et
+                                électricité en compteur individuel. Libre immédiatement.</div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-details-title-pv">
+                            <h2 id="listing-details-title-pv">Détails de la propriété</h2>
+                            <ul class="listing-facts">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>3 chambres</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>2 salles de bains</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>90 m²</strong></li>
+                            </ul>
+                            <div class="listing-sheet">
+                                <section class="listing-sheet__block">
+                                    <h3>Le bien</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Type de bien</dt>
+                                            <dd class="review__value">Appartement</dd></div>
+                                        <div class="review__item"><dt class="review__term">Chambres</dt>
+                                            <dd class="review__value">3</dd></div>
+                                        <div class="review__item"><dt class="review__term">Salles de bains</dt>
+                                            <dd class="review__value">2</dd></div>
+                                        <div class="review__item"><dt class="review__term">Surface</dt>
+                                            <dd class="review__value">90 m²</dd></div>
+                                    </dl>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Emplacement</h3>
+                                    <p class="listing-place">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                             aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                        <strong>Bonapriso, Douala</strong></p>
+                                    <p class="listing-place__landmark">Point de repère : Près de la boulangerie Zepol</p>
+                                    <div class="listing-private">
+                                        <p class="listing-private__title">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><rect x="4" y="10" width="16"
+                                                                                                height="10" rx="2"/><path
+                                                    d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                            <span>Accès et position</span></p>
+                                        <p class="listing-private__hint">Visible par vous uniquement</p>
+                                        <p class="listing-private__coords">4.03350, 9.69420</p>
+                                        <a class="listing-private__map" href="https://maps.google.com/?q=4.03350,9.69420"
+                                           target="_blank" rel="noopener">Ouvrir dans Maps</a>
+                                        <p class="listing-private__label">Comment y accéder</p>
+                                        <p>Immeuble bleu, 3e porte.</p>
+                                    </div>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Équipements</h3>
+                                    <div class="listing-amenities">
+                                        <div class="listing-amenities__group">
+                                            <h4>Accès à l'eau</h4>
+                                            <ul>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur d'eau</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                        <div class="listing-amenities__group">
+                                            <h4>Électricité</h4>
+                                            <ul>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur
+                                                    individuel</span></li>
+                                            </ul>
+                                        </div>
+                                        <div class="listing-amenities__group">
+                                            <h4>Accès routier</h4>
+                                            <ul>
+                                                <li><svg class="icon" viewBox="0 0 20 20" fill="none"
+                                                         stroke="currentColor" stroke-width="2"
+                                                         stroke-linecap="round" stroke-linejoin="round"
+                                                         aria-hidden="true" focusable="false"><path
+                                                        d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Route bitumée</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Loyer et conditions</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                                            <dd class="review__value">235 000 FCFA / mois</dd></div>
+                                        <div class="review__item"><dt class="review__term">Caution</dt>
+                                            <dd class="review__value">2 mois</dd></div>
+                                        <div class="review__item"><dt class="review__term">Avance</dt>
+                                            <dd class="review__value">1 mois</dd></div>
+                                        <div class="review__item"><dt class="review__term">Disponible à partir du</dt>
+                                            <dd class="review__value">1<sup>er</sup> janvier 2027</dd></div>
+                                    </dl>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Remarques de l'agent</h3>
+                                    <p class="listing-notes">Libre depuis le 1er décembre. Visites en semaine après
+                                        17 h.</p>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+
+                    <details class="listing-verification">
+                        <summary>Vérification de l'annonce</summary>
+                        <div class="section-list">
+                            <section class="section" aria-labelledby="checklist-title-b">
+                                <h2 id="checklist-title-b">Sections vérifiées</h2>
+                                <p class="checklist__progress">6 sections sur 6 vérifiées</p>
+                                <ol class="checklist">
+                                    <li><span class="checklist__row"><span class="checklist__title">Emplacement</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">Bonapriso · Près de la boulangerie Zepol</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Le bien</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">Appartement · 3 chambres · 90 m²</span></span></li>
+                                    <li><span class="checklist__row"><span class="checklist__title">Loyer et conditions</span><span
+                                            class="status-tag status-tag--success">Vérifié</span><span
+                                            class="checklist__summary">235K FCFA / mois</span></span></li>
+                                </ol>
+                            </section>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 DRAFT — RÉSERVÉE AUX AGENTS
+                 ==================================================================================================== -->
+            <div data-screen-state="draft" data-state-label="Brouillon — Réservée aux agents"
+                 data-title="Annonce · Appartement, Bonapriso — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html">← Mandat</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Appartement, Bonapriso</h1>
+                            <p class="status-tag status-tag--info">Brouillon</p>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 205 · créée le 20 déc. 2026</p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Visible uniquement par les agents Ndopify</p>
+                    </div>
+
+                    <div class="hint">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                            <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                        </svg>
+                        <p>Sur place, vérifiez chaque section et prenez les photos. Les réponses du propriétaire sont
+                            déjà remplies&nbsp;: corrigez ce qui ne correspond pas.</p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="checklist-title-d">
+                            <h2 id="checklist-title-d">Détails de la propriété</h2>
+                            <p class="checklist__progress">3 sections sur 6 vérifiées</p>
+                            <ol class="checklist">
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Emplacement</span><span
+                                        class="status-tag status-tag--success">Vérifié</span><span
+                                        class="checklist__summary">Bonapriso · Près de la boulangerie Zepol</span></a></li>
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Position GPS</span><span
+                                        class="status-tag status-tag--success">Vérifié</span><span
+                                        class="checklist__summary">4.03350, 9.69420 (± 6 m)</span></a></li>
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Le bien</span><span
+                                        class="status-tag status-tag--success">Vérifié</span><span
+                                        class="checklist__summary">Appartement · 2 chambres · 65 m²</span></a></li>
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Eau, électricité, accès</span><span
+                                        class="status-tag status-tag--warning">À vérifier</span><span
+                                        class="checklist__summary">À compléter sur place</span></a></li>
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Loyer et conditions</span><span
+                                        class="status-tag status-tag--success">Vérifié</span><span
+                                        class="checklist__summary">180K FCFA / mois</span></a></li>
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Photos</span><span
+                                        class="status-tag status-tag--warning">À vérifier</span><span
+                                        class="checklist__summary">2 photos sur 5</span></a></li>
+                                <li><a class="checklist__row" href="mandate.html"><span class="checklist__title">Vos remarques</span><span
+                                        class="status-tag status-tag--neutral">Facultatif</span><span
+                                        class="checklist__summary">Aucune remarque</span></a></li>
+                            </ol>
+                        </section>
+
+                        <section class="section listing-send" aria-label="Envoi de l'annonce">
+                            <button type="button" class="btn btn--primary btn--block" aria-disabled="true"
+                                    aria-describedby="listing-missing-d">Envoyer pour vérification</button>
+                            <p class="listing-send__missing" id="listing-missing-d">Il manque&nbsp;: Eau, électricité,
+                                accès&nbsp;; 3 photos.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 IN VERIFICATION — RÉSERVÉE AUX AGENTS
+                 ==================================================================================================== -->
+            <div data-screen-state="verification" data-state-label="En vérification — Réservée aux agents"
+                 data-title="Annonce · Studio meublé, Akwa — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html">← Mandat</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Studio meublé, Akwa</h1>
+                            <p class="status-tag status-tag--warning">En vérification</p>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 208 · créée le 21 déc. 2026</p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Visible uniquement par les agents Ndopify</p>
+                    </div>
+
+                    <div class="alert alert--info">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20"><circle cx="10"
+                                                                                                       cy="10" r="8.25"
+                                                                                                       fill="none"
+                                                                                                       stroke="currentColor"
+                                                                                                       stroke-width="1.5"/><path
+                                d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round"
+                                stroke-width="1.5"/><circle cx="10" cy="6.25" fill="currentColor" r="1"/></svg>
+                        <div>
+                            <p class="alert__title">En vérification</p>
+                            <p>Envoyée le 22 déc. 2026. Nous vérifions l'annonce, puis rédigeons son titre et sa
+                                description.</p>
+                        </div>
+                    </div>
+
+                    <p class="checklist__progress">6 sections sur 6 vérifiées</p>
+                    <ol class="checklist">
+                        <li><span class="checklist__row"><span class="checklist__title">Emplacement</span><span
+                                class="status-tag status-tag--success">Vérifié</span><span class="checklist__summary">Akwa · À 100 m du marché d'Akwa</span></span>
+                        </li>
+                        <li><span class="checklist__row"><span class="checklist__title">Le bien</span><span
+                                class="status-tag status-tag--success">Vérifié</span><span class="checklist__summary">Studio · 1 chambre · 32 m²</span></span>
+                        </li>
+                        <li><span class="checklist__row"><span class="checklist__title">Loyer et conditions</span><span
+                                class="status-tag status-tag--success">Vérifié</span><span class="checklist__summary">95K FCFA / mois</span></span>
+                        </li>
+                        <li><span class="checklist__row"><span class="checklist__title">Photos</span><span
+                                class="status-tag status-tag--success">Vérifié</span><span class="checklist__summary">5 photos</span></span>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 UNDER OFFER — RÉSERVÉE AUX AGENTS
+                 ==================================================================================================== -->
+            <div data-screen-state="under-offer" data-state-label="Sous offre — Réservée aux agents"
+                 data-title="Annonce · Villa, Bonamoussadi — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html">← Mandat</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Villa, Bonamoussadi</h1>
+                            <p class="status-tag status-tag--success">Sous offre</p>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 301 · créée le 12 déc. 2026</p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Visible uniquement par les agents Ndopify</p>
+                        <p class="activity-stats">
+                            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                            <span><span class="visually-hidden">Activité de l'annonce : </span>2&nbsp;intéressés ·
+                                1&nbsp;visite · 1&nbsp;offre</span>
+                        </p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-about-title-uo">
+                            <h2 id="listing-about-title-uo">À propos de ce bien</h2>
+                            <div class="listing-description">Villa de 4 chambres sur un terrain de 300 m², à
+                                Bonamoussadi, à 200 m du carrefour. Séjour spacieux, cuisine indépendante, groupe
+                                électrogène et forage. Cour clôturée avec portail. Libre à partir du 1er février 2027.</div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-details-title-uo">
+                            <h2 id="listing-details-title-uo">Détails de la propriété</h2>
+                            <ul class="listing-facts">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>4 chambres</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>3 salles de bains</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>300 m²</strong></li>
+                            </ul>
+                            <div class="listing-sheet">
+                                <section class="listing-sheet__block">
+                                    <h3>Le bien</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Type de bien</dt>
+                                            <dd class="review__value">Villa</dd></div>
+                                        <div class="review__item"><dt class="review__term">Chambres</dt>
+                                            <dd class="review__value">4</dd></div>
+                                    </dl>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Emplacement</h3>
+                                    <p class="listing-place">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                             aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                        <strong>Bonamoussadi, Douala</strong></p>
+                                    <p class="listing-place__landmark">Point de repère : À 200 m du carrefour
+                                        Bonamoussadi</p>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Prix et conditions</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Prix</dt>
+                                            <dd class="review__value">250 000 000 FCFA</dd></div>
+                                        <div class="review__item"><dt class="review__term">Disponible à partir du</dt>
+                                            <dd class="review__value">1<sup>er</sup> février 2027</dd></div>
+                                    </dl>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 CLOSED (RENTED) — RÉSERVÉE AUX AGENTS
+                 ==================================================================================================== -->
+            <div data-screen-state="closed" data-state-label="Fermée (louée) — Réservée aux agents"
+                 data-title="Annonce · Appartement, Bonabéri — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html">← Mandat</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Appartement, Bonabéri</h1>
+                            <p class="status-tag status-tag--neutral">Fermée</p>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 206 · créée le 2 nov. 2026</p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Visible uniquement par les agents Ndopify</p>
+                        <p class="activity-stats">
+                            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                            <span><span class="visually-hidden">Activité de l'annonce : </span>1&nbsp;intéressé ·
+                                2&nbsp;visites</span>
+                        </p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-about-title-cl">
+                            <h2 id="listing-about-title-cl">À propos de ce bien</h2>
+                            <div class="listing-description">Appartement de 2 chambres de 75 m² à Bonabéri, dans une
+                                résidence calme avec parking. Loué depuis le 1er décembre 2026.</div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-details-title-cl">
+                            <h2 id="listing-details-title-cl">Détails de la propriété</h2>
+                            <ul class="listing-facts">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>2 chambres</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>1 salle de bains</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>75 m²</strong></li>
+                            </ul>
+                            <div class="listing-sheet">
+                                <section class="listing-sheet__block">
+                                    <h3>Loyer et conditions</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                                            <dd class="review__value">150 000 FCFA / mois</dd></div>
+                                        <div class="review__item"><dt class="review__term">Disponible à partir du</dt>
+                                            <dd class="review__value">1<sup>er</sup> décembre 2026</dd></div>
+                                    </dl>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+
+                    <details class="listing-verification">
+                        <summary>Vérification de l'annonce</summary>
+                        <div class="section-list">
+                            <section class="section" aria-labelledby="checklist-title-cl">
+                                <h2 id="checklist-title-cl">Sections vérifiées</h2>
+                                <p class="checklist__progress">6 sections sur 6 vérifiées</p>
+                            </section>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 UNAVAILABLE
+                 ==================================================================================================== -->
+            <div data-screen-state="unavailable" data-state-label="Annonce indisponible"
+                 data-title="Annonce — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                <div class="alert alert--error" role="alert">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-width="1.5"/>
+                    </svg>
+                    <div>
+                        <h1 class="alert__title">Annonce indisponible pour le moment</h1>
+                        <p>Réessayez dans quelques instants.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 OTHER AGENT — read-only, reserved: one-line note, no control
+                 ==================================================================================================== -->
+            <div data-screen-state="readonly" data-state-label="Autre agent — Réservée aux agents (lecture seule)"
+                 data-title="Annonce · Appartement, Deido — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Appartement, Deido</h1>
+                            <p class="status-tag status-tag--success">Publiée le 15 déc. 2026</p>
+                        </div>
+                        <p class="listing-origin">
+                            <span class="status-tag status-tag--info">Bien d'un autre agent</span>
+                            <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
+                        </p>
+                        <p class="listing-origin__co-brokerage">Co-courtage&nbsp;: <strong>50&nbsp;% — 180K&nbsp;FCFA</strong>
+                        </p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Visible uniquement par les agents Ndopify</p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-agent-title">
+                            <h2 id="listing-agent-title" class="visually-hidden">L'agent qui publie ce bien</h2>
+                            <div class="agent-card agent-card--standalone">
+                                <span class="agent-card__avatar" aria-hidden="true">AN</span>
+                                <a class="agent-card__name" href="agent-cards.html">
+                                    <span>Awa Nkoulou</span>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                         aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path
+                                            d="M8 7h9v9"/></svg>
+                                </a>
+                                <a class="agent-card__whatsapp" href="https://wa.me/237699000000" target="_blank"
+                                   rel="noopener" aria-label="WhatsApp — Awa Nkoulou">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+                                         focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                    WhatsApp</a>
+                            </div>
+                        </section>
+
+                        <section class="listing-gallery" aria-label="Photos du bien">
+                            <div class="listing-gallery__grid">
+                                <a class="listing-gallery__item listing-gallery__item--hero"
+                                   href="assets/images/listing-photo-2.svg"><img
+                                        src="assets/images/listing-photo-2.svg" alt="La façade" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-1.svg"><img
+                                        src="assets/images/listing-photo-1.svg" alt="Le séjour" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-2.svg"><img
+                                        src="assets/images/listing-photo-2.svg" alt="L'entrée" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-1.svg"><img
+                                        src="assets/images/listing-photo-1.svg" alt="La cuisine" width="600"
+                                        height="400"></a>
+                                <a class="listing-gallery__item" href="assets/images/listing-photo-2.svg"><img
+                                        src="assets/images/listing-photo-2.svg" alt="La chambre" width="600"
+                                        height="400"></a>
+                            </div>
+                            <a class="btn btn--secondary btn--compact listing-gallery__all"
+                               href="assets/images/listing-photo-2.svg">Voir les 5 photos</a>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-about-title-ro">
+                            <h2 id="listing-about-title-ro">À propos de ce bien</h2>
+                            <div class="listing-description">Appartement de 2 chambres de 60 m² à Deido, au 1er étage
+                                d'un immeuble récent. Séjour, cuisine américaine, compteur d'eau individuel.</div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-details-title-ro">
+                            <h2 id="listing-details-title-ro">Détails de la propriété</h2>
+                            <ul class="listing-facts">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>2 chambres</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>1 salle de bains</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>60 m²</strong></li>
+                            </ul>
+                            <div class="listing-sheet">
+                                <section class="listing-sheet__block">
+                                    <h3>Emplacement</h3>
+                                    <p class="listing-place">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                             aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                        <strong>Deido, Douala</strong></p>
+                                    <p class="listing-place__landmark">Point de repère : Près du carrefour Maçon</p>
+                                    <p class="listing-place__note">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                             aria-hidden="true" focusable="false"><rect x="4" y="10" width="16"
+                                                                                            height="10" rx="2"/><path
+                                                d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                        <span>L'adresse exacte et l'itinéraire sont communiqués par l'agent avant la visite.</span>
+                                    </p>
+                                </section>
+                                <section class="listing-sheet__block">
+                                    <h3>Loyer et conditions</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                                            <dd class="review__value">180 000 FCFA / mois</dd></div>
+                                    </dl>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 OTHER AGENT — read-only, visible: one-line note, no control
+                 ==================================================================================================== -->
+            <div data-screen-state="readonly-visible" data-state-label="Autre agent — Visible (lecture seule)"
+                 data-title="Annonce · Maison, Bonapriso — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Maison, Bonapriso</h1>
+                            <p class="status-tag status-tag--success">Publiée le 16 déc. 2026</p>
+                        </div>
+                        <p class="listing-origin">
+                            <span class="status-tag status-tag--info">Bien d'un autre agent</span>
+                            <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
+                        </p>
+                        <p class="listing-visibility"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Visible sur Internet</p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-agent-title-2">
+                            <h2 id="listing-agent-title-2" class="visually-hidden">L'agent qui publie ce bien</h2>
+                            <div class="agent-card agent-card--standalone">
+                                <span class="agent-card__avatar" aria-hidden="true">AN</span>
+                                <a class="agent-card__name" href="agent-cards.html">
+                                    <span>Awa Nkoulou</span>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                         aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path
+                                            d="M8 7h9v9"/></svg>
+                                </a>
+                                <a class="agent-card__whatsapp" href="https://wa.me/237699000000" target="_blank"
+                                   rel="noopener" aria-label="WhatsApp — Awa Nkoulou">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+                                         focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                    WhatsApp</a>
+                            </div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-about-title-rv">
+                            <h2 id="listing-about-title-rv">À propos de ce bien</h2>
+                            <div class="listing-description">Maison de 3 chambres de 120 m² à Bonapriso, avec cour et
+                                parking. Salon, cuisine séparée, deux salles de bains.</div>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-details-title-rv">
+                            <h2 id="listing-details-title-rv">Détails de la propriété</h2>
+                            <ul class="listing-facts">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>3 chambres</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>2 salles de bains</strong></li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>120 m²</strong></li>
+                            </ul>
+                            <div class="listing-sheet">
+                                <section class="listing-sheet__block">
+                                    <h3>Loyer et conditions</h3>
+                                    <dl class="review review--specs">
+                                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                                            <dd class="review__value">320 000 FCFA / mois</dd></div>
+                                    </dl>
+                                </section>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</body>
+</html>

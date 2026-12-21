@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prototype PRD-006 — avis de publication à l'agent</title>
+    <meta name="description" content="Avis de publication envoyé à l'agent (Telegram ou e-mail) : annonce réservée aux agents ou visible sur Internet.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f4f6f8">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap" rel="stylesheet">
+    <link href="assets/server.css" rel="stylesheet">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 — the publication notice to the Agent (ListingPublishedBotlet / published_agent.mjml), in its two
+  visibilities. Hidden: no public link, no public page button — the one button opens the listing in Partner Central.
+  Visible: unchanged — the cover photo links to the public page and the button reads "Voir l'annonce".
+  PROTOTYPE: ?state=visible shows the visible notice (listing 501); default is the reserved one (listing 601).
+  The Telegram frame and the e-mail are static mockups: the e-mail body keeps the shipped inline styles.
+-->
+<body data-page="publication-notice">
+<div class="proto-bar">
+    <strong>Prototype PRD-006</strong>
+    <span>Serveur — avis de publication à l'agent (Telegram / e-mail)</span>
+    <span>État&nbsp;: <span data-state-name>Réservée aux agents</span></span>
+    <a href="../index.html">Index du prototype</a>
+</div>
+<main class="page">
+    <header class="page__head">
+        <p class="eyebrow">PRD-006 · messages</p>
+        <h1>Avis de publication à l'agent</h1>
+        <p class="lede">Envoyé à l'agent quand son annonce est publiée : par Telegram quand son compte est lié, par
+            e-mail sinon (ou si l'envoi Telegram échoue).</p>
+    </header>
+
+    <!-- ============================================================================================================
+         HIDDEN — réservée aux agents (default)
+         ============================================================================================================ -->
+    <div data-default data-screen-state="hidden" data-state-label="Réservée aux agents"
+         data-title="Avis de publication — Réservée aux agents — PRD-006">
+        <section class="frame" aria-labelledby="tg-hidden-title">
+            <div class="frame__head">
+                <h2 id="tg-hidden-title">1. Telegram — annonce réservée aux agents</h2>
+                <span class="tag">Telegram</span>
+                <span class="tag tag--ink">Sans lien public</span>
+            </div>
+            <p class="frame__caption">Le texte et la photo de couverture comme aujourd'hui. Aucune URL publique&nbsp;:
+                le seul bouton ouvre l'annonce dans Partner Central, là où elle vit pour les agents.</p>
+            <div class="tg-phone">
+                <div class="tg-header" aria-hidden="true">
+                    <span>‹</span>
+                    <span class="tg-avatar">N</span>
+                    <span><strong>Ndopify</strong><small>bot</small></span>
+                    <span class="tg-header__spacer"></span>
+                    <span>☰</span>
+                </div>
+                <div class="tg-chat">
+                    <p class="tg-date">Aujourd'hui</p>
+                    <div class="tg-msg">
+                        <div class="tg-msg__photo"><img src="assets/images/listing-photo-3.svg"
+                                                        alt="La villa et son jardin" width="600" height="400"></div>
+                        <p>🏠 Votre annonce est publiée<br>Villa, Bonamoussadi - 250M<br>Réservée aux agents
+                            Ndopify</p>
+                        <div class="tg-buttons">
+                            <a class="tg-btn" href="https://partner.ndopify.com/listings/601">Ouvrir Partner
+                                Central</a>
+                        </div>
+                        <span class="tg-time">09:12</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="frame" aria-labelledby="mail-hidden-title">
+            <div class="frame__head">
+                <h2 id="mail-hidden-title">2. E-mail — annonce réservée aux agents</h2>
+                <span class="tag">E-mail</span>
+                <span class="tag tag--ink">Sans lien public</span>
+            </div>
+            <p class="frame__caption">La photo de couverture n'est pas cliquable, la liste reprend l'annonce, et la
+                seule action est <em>Ouvrir Partner Central</em>. La prochaine étape dit que l'annonce n'est pas sur
+                Internet.</p>
+            <dl class="envelope">
+                <dt>De</dt>
+                <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+                <dt>Répondre à</dt>
+                <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+                <dt>Objet</dt>
+                <dd><strong>Votre annonce est publiée</strong></dd>
+                <dt>Aperçu</dt>
+                <dd>L'annonce du bien de Mireille Tchoumi est désormais publiée.</dd>
+            </dl>
+            <div class="mail-frame">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                       style="background-color:#dbeafe;border-collapse:collapse;">
+                    <tr>
+                        <td align="center" style="padding:30px;">
+                            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                                   bgcolor="#ffffff"
+                                   style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                                <tr>
+                                    <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                        <p style="margin:0;text-align:center;"><img alt="Ndopify" height="58"
+                                                                                     src="assets/images/logo.png"
+                                                                                     style="display:inline-block;width:128px;height:auto;"
+                                                                                     width="128"></p>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">
+                                                    &#160;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:16px 0 0;text-align:center;"><img
+                                                alt="Villa, Bonamoussadi" height="373"
+                                                src="assets/images/listing-photo-3.svg"
+                                                style="display:block;width:100%;max-width:560px;height:auto;border-radius:8px;margin:0 auto;"
+                                                width="560"></p>
+                                        <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                        <p style="margin:16px 0 0;">L'annonce du bien de <strong>Mireille
+                                            Tchoumi</strong> est désormais <strong style="color:#1d7edf;">publiée</strong>.
+                                        </p>
+                                        <ul style="margin:16px 0 0;padding-left:20px;">
+                                            <li><b>Annonce</b> : Villa, Bonamoussadi</li>
+                                            <li><b>Ville</b> : Douala</li>
+                                            <li><b>Quartier</b> : Bonamoussadi</li>
+                                        </ul>
+                                        <p style="margin:16px 0 0;font-weight:bold;font-size:18px;">Prochaine étape :</p>
+                                        <p style="margin:16px 0 0;">Elle est réservée aux agents Ndopify : elle
+                                            n'apparaît ni sur le site public ni dans la recherche. Proposez-la à vos
+                                            acheteurs depuis Partner Central.</p>
+                                        <p style="margin:24px 0 0;text-align:center;"><a
+                                                href="https://partner.ndopify.com/listings/601"
+                                                style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Ouvrir
+                                            Partner Central</a></p>
+                                        <p style="margin:16px 0 0;">Cordialement,<br>L'équipe Ndopify</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- ============================================================================================================
+         VISIBLE — unchanged
+         ============================================================================================================ -->
+    <div data-screen-state="visible" data-state-label="Visible sur Internet"
+         data-title="Avis de publication — Visible sur Internet — PRD-006" hidden>
+        <section class="frame" aria-labelledby="tg-visible-title">
+            <div class="frame__head">
+                <h2 id="tg-visible-title">1. Telegram — annonce visible sur Internet (inchangé)</h2>
+                <span class="tag">Telegram</span>
+            </div>
+            <p class="frame__caption">Le message d'aujourd'hui&nbsp;: le bouton <em>Voir l'annonce</em> ouvre la page
+                publique.</p>
+            <div class="tg-phone">
+                <div class="tg-header" aria-hidden="true">
+                    <span>‹</span>
+                    <span class="tg-avatar">N</span>
+                    <span><strong>Ndopify</strong><small>bot</small></span>
+                    <span class="tg-header__spacer"></span>
+                    <span>☰</span>
+                </div>
+                <div class="tg-chat">
+                    <p class="tg-date">Aujourd'hui</p>
+                    <div class="tg-msg">
+                        <div class="tg-msg__photo"><img src="assets/images/listing-photo-3.svg"
+                                                        alt="La villa et son jardin" width="600" height="400"></div>
+                        <p>🏠 Votre annonce est publiée<br>Appartement, Bonapriso - 235K/mois</p>
+                        <div class="tg-buttons">
+                            <a class="tg-btn"
+                               href="../web/annonce.html">Voir l'annonce</a>
+                        </div>
+                        <span class="tg-time">09:12</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="frame" aria-labelledby="mail-visible-title">
+            <div class="frame__head">
+                <h2 id="mail-visible-title">2. E-mail — annonce visible sur Internet (inchangé)</h2>
+                <span class="tag">E-mail</span>
+            </div>
+            <p class="frame__caption">La photo de couverture ouvre la page publique et le bouton
+                <em>Voir l'annonce</em> aussi.</p>
+            <dl class="envelope">
+                <dt>De</dt>
+                <dd>Ndopify &lt;no-reply@ndopify.cm&gt;</dd>
+                <dt>Répondre à</dt>
+                <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+                <dt>Objet</dt>
+                <dd><strong>Votre annonce est publiée</strong></dd>
+                <dt>Aperçu</dt>
+                <dd>L'annonce du bien de Mireille Tchoumi est désormais publiée.</dd>
+            </dl>
+            <div class="mail-frame">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                       style="background-color:#dbeafe;border-collapse:collapse;">
+                    <tr>
+                        <td align="center" style="padding:30px;">
+                            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                                   bgcolor="#ffffff"
+                                   style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                                <tr>
+                                    <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                        <p style="margin:0;text-align:center;"><img alt="Ndopify" height="58"
+                                                                                     src="assets/images/logo.png"
+                                                                                     style="display:inline-block;width:128px;height:auto;"
+                                                                                     width="128"></p>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">
+                                                    &#160;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:16px 0 0;text-align:center;"><a
+                                                href="../web/annonce.html"><img
+                                                alt="Appartement, Bonapriso" height="373"
+                                                src="assets/images/listing-photo-3.svg"
+                                                style="display:block;width:100%;max-width:560px;height:auto;border-radius:8px;margin:0 auto;"
+                                                width="560"></a></p>
+                                        <p style="margin:16px 0 0;">Bonjour <strong>Serge Ngono</strong>,</p>
+                                        <p style="margin:16px 0 0;">L'annonce du bien de <strong>Mireille
+                                            Tchoumi</strong> est désormais <strong style="color:#1d7edf;">publiée</strong>.
+                                        </p>
+                                        <ul style="margin:16px 0 0;padding-left:20px;">
+                                            <li><b>Annonce</b> : Appartement, Bonapriso</li>
+                                            <li><b>Ville</b> : Douala</li>
+                                            <li><b>Quartier</b> : Bonapriso</li>
+                                        </ul>
+                                        <p style="margin:16px 0 0;font-weight:bold;font-size:18px;">Prochaine étape :</p>
+                                        <p style="margin:16px 0 0;">Partagez le lien de l'annonce et organisez les
+                                            visites avec les locataires intéressés.</p>
+                                        <p style="margin:24px 0 0;text-align:center;"><a href="../web/annonce.html"
+                                                                                         style="display:inline-block;background-color:#1d7edf;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:12px 24px;text-decoration:none;">Voir
+                                            l'annonce</a></p>
+                                        <p style="margin:16px 0 0;">Cordialement,<br>L'équipe Ndopify</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="notes">
+        <h2>Ce que le prototype fixe</h2>
+        <ul>
+            <li><strong>Annonce réservée aux agents :</strong> aucun lien public, aucune URL publique dans le texte,
+                la photo n'est pas cliquable ; le seul bouton est <em>Ouvrir Partner Central</em>
+                (<span><code>partner.ndopify.com/listings/601</code></span>). Le texte de la ligne 3 le dit à l'agent :
+                <em>Réservée aux agents Ndopify</em>.</li>
+            <li><strong>Annonce visible :</strong> inchangé — photo cliquable et bouton <em>Voir l'annonce</em> vers
+                la page publique.</li>
+            <li>L'avis part par Telegram quand le compte de l'agent est lié, sinon par e-mail (ou si l'envoi Telegram
+                échoue) : même contenu, même absence de lien public.</li>
+            <li>Données synthétiques : le propriétaire, l'agent et les annonces sont fictifs.</li>
+        </ul>
+    </div>
+</main>
+</body>
+</html>

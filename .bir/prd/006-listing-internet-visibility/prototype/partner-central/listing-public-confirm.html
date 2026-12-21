@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Afficher l'annonce sur Internet ? — Ndopify Partner Central</title>
+    <meta name="description" content="Confirmation avant de rendre une annonce visible sur Internet.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/prototype.css">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 — the make-public confirmation page: the step 2 that prevents an accidental public exposure (DESIGN.md ›
+  Confirmations: the form is itself the alert--warning block, the way back btn--outline first, the consequential
+  submit btn--primary last). Listing identity above it, so the agent checks what they expose.
+
+  Reached from the mandate page only (D12): *Annuler* returns to the mandate still reserved; *Afficher sur
+  Internet* returns to the mandate with the success flash.
+  PROTOTYPE: ?state=failed shows a refused confirmation (alert--error first inside the block, nothing changed);
+  default is the confirmation. Sample: listing 601 — Villa, Bonamoussadi, mandate 301.
+-->
+<body data-page="listing-visibility-confirm">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <div class="proto-bar">
+        <strong>Prototype PRD-006</strong>
+        <span>Partner Central — confirmation « Afficher sur Internet »</span>
+        <span>État&nbsp;: <span class="proto-bar__state" data-state-name>Confirmation</span></span>
+        <a href="../index.html">Index du prototype</a>
+    </div>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu">
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true">SN</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+
+            <!-- ====================================================================================================
+                 CONFIRM (default)
+                 ==================================================================================================== -->
+            <div data-default data-screen-state="confirm" data-state-label="Confirmation"
+                 data-title="Afficher l'annonce sur Internet ? — Ndopify Partner Central">
+                <p class="back-link"><a href="mandate.html?state=reserved">← Mandat</a></p>
+                <div class="page-intro">
+                    <h1>Afficher l'annonce sur Internet&nbsp;?</h1>
+                </div>
+                <div class="stack">
+                    <div class="confirm-target">
+                        <p class="confirm-target__title">Annonce · Villa, Bonamoussadi</p>
+                        <p class="confirm-target__meta">Mandat n° 301 · annonce n° 601</p>
+                    </div>
+                    <form class="alert alert--warning visibility-confirm" method="get" action="mandate.html">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-linejoin="round"
+                                  stroke-width="1.5"/>
+                            <path d="M10 8v4" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                            <circle cx="10" cy="14.5" fill="currentColor" r="1"/>
+                        </svg>
+                        <div>
+                            <p>Cette annonce sera de nouveau visible sur Internet&nbsp;: sa page publique et son lien
+                                partagé seront accessibles à tous.</p>
+                            <input type="hidden" name="state" value="flash-visible">
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="mandate.html?state=reserved">Annuler</a>
+                                <button class="btn btn--primary" type="submit">Afficher sur
+                                    Internet</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 FAILED — the change was refused; nothing changed, the choice stands
+                 ==================================================================================================== -->
+            <div data-screen-state="failed" data-state-label="Échec de la confirmation"
+                 data-title="Afficher l'annonce sur Internet ? — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html?state=reserved">← Mandat</a></p>
+                <div class="page-intro">
+                    <h1>Afficher l'annonce sur Internet&nbsp;?</h1>
+                </div>
+                <div class="stack">
+                    <div class="confirm-target">
+                        <p class="confirm-target__title">Annonce · Villa, Bonamoussadi</p>
+                        <p class="confirm-target__meta">Mandat n° 301 · annonce n° 601</p>
+                    </div>
+                    <form class="alert alert--warning visibility-confirm" method="get" action="mandate.html">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-linejoin="round"
+                                  stroke-width="1.5"/>
+                            <path d="M10 8v4" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                            <circle cx="10" cy="14.5" fill="currentColor" r="1"/>
+                        </svg>
+                        <div>
+                            <div class="alert alert--error" role="alert">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor"
+                                          stroke-linecap="round" stroke-width="1.5"/>
+                                </svg>
+                                <p>La visibilité n'a pas pu être modifiée. Réessayez.</p>
+                            </div>
+                            <p>Cette annonce sera de nouveau visible sur Internet&nbsp;: sa page publique et son lien
+                                partagé seront accessibles à tous.</p>
+                            <input type="hidden" name="state" value="flash-visible">
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="mandate.html?state=reserved">Annuler</a>
+                                <button class="btn btn--primary" type="submit">Afficher sur
+                                    Internet</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</body>
+</html>

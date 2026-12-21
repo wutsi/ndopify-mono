@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mandat — Ndopify Partner Central</title>
+    <meta name="description" content="Détail d'un mandat de l'agent et visibilité de son annonce.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/join.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/offer-property.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/document.css">
+    <link rel="stylesheet" href="assets/css/visit.css">
+    <link rel="stylesheet" href="assets/css/offers.css">
+    <link rel="stylesheet" href="assets/css/ownership.css">
+    <link rel="stylesheet" href="assets/css/prototype.css">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 — the Listing mandate page (mandate.html): the *Visibilité* section — current value, explanation, action —
+  editable by the Listing's Agent in every state, also before a Listing exists.
+
+  PROTOTYPE: ?state= shows one pre-rendered state (prototype.js); default = the sale mandate 301, reserved to Agents,
+  with its published listing 601. The action is the light-blue compact button on the *Visibilité* title line, like
+  the other sections' (D12); the confirmation page returns here. States:
+    reserved (default) · visible (rental mandate 203, listing 501 visible)
+    no-listing (rental mandate 207, no Listing yet) · unavailable (visibility read failed)
+    error (the switch failed) · flash-reserved (hidden at once) · flash-visible (shown again)
+  Sample data is synthetic. The visible action is a GET form in this prototype only: production posts the change and
+  redirects back with the outcome flash.
+-->
+<body data-page="mandate">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <div class="proto-bar">
+        <strong>Prototype PRD-006</strong>
+        <span>Partner Central — page du mandat</span>
+        <span>État&nbsp;: <span class="proto-bar__state" data-state-name>Réservée aux agents Ndopify</span></span>
+        <a href="../index.html">Index du prototype</a>
+    </div>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true">SN</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden>
+                    <li>
+                        <a class="user-menu__account" href="agent-cards.html">
+                            <span class="user-menu__account-photo" aria-hidden="true">SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email">serge.ngono@example.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="agent-cards.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../web/index.html">Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+
+            <!-- ====================================================================================================
+                 RESERVED — default: sale mandate 301, published listing 601
+                 ==================================================================================================== -->
+            <div data-default data-screen-state="reserved" data-state-label="Réservée aux agents Ndopify"
+                 data-title="Mandat n° 301 — Ndopify Partner Central">
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Villa</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Vente</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 301 · accepté le 12 déc. 2026</p>
+                    </div>
+
+                    <p class="mandate-contact"><span>Propriétaire <strong>Mireille Tchoumi</strong> à appeler le
+                        matin</span></p>
+                    <p class="listing-public">
+                        <a href="tel:+237677123456">+237 6 77 12 34 56</a>
+                        <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123456" target="_blank"
+                           rel="noopener">WhatsApp</a>
+                    </p>
+                    <p><a href="mailto:m.tchoumi@example.com">m.tchoumi@example.com</a></p>
+
+                    <p class="activity-stats">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span>2&nbsp;intéressés ·
+                            1&nbsp;visite · 1&nbsp;offre</span>
+                    </p>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="proposals-title-res">
+                            <h2 id="proposals-title-res">Suivi des correspondances</h2>
+                            <h3 class="assignments__group-title">En attente</h3>
+                            <ul class="assignments">
+                                <li class="assignment proposal-card">
+                                    <article aria-labelledby="proposal-9020-title-res">
+                                        <div class="assignment__head">
+                                            <h3 class="assignment__type" id="proposal-9020-title-res">
+                                                <a href="mandate.html"><span>Sandrine Eboa</span></a></h3>
+                                            <p class="status-tag status-tag--neutral">En attente</p>
+                                        </div>
+                                        <p class="proposal-card__meta">Envoyé le 18 déc. 2026</p>
+                                    </article>
+                                </li>
+                            </ul>
+                            <h3 class="assignments__group-title">Intéressés</h3>
+                            <ul class="assignments">
+                                <li class="assignment proposal-card">
+                                    <article aria-labelledby="proposal-9021-title-res">
+                                        <div class="assignment__head">
+                                            <h3 class="assignment__type" id="proposal-9021-title-res">
+                                                <span>Client d'un autre agent</span></h3>
+                                            <p class="status-tag status-tag--success">Intéressé</p>
+                                        </div>
+                                        <p class="proposal-card__meta">Envoyé le 16 déc. 2026</p>
+                                        <div class="co-brokerage-highlight">
+                                            <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                            <strong class="co-brokerage-highlight__value">50 % - 6,25M FCFA</strong>
+                                        </div>
+                                        <div class="agent-card">
+                                            <span class="agent-card__avatar" aria-hidden="true">AN</span>
+                                            <a class="agent-card__name" href="agent-cards.html"><span>Awa Nkoulou</span>
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                     aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path
+                                                        d="M8 7h9v9"/></svg></a>
+                                            <a class="agent-card__whatsapp" href="https://wa.me/237699000000"
+                                               target="_blank" rel="noopener"
+                                               aria-label="WhatsApp — Awa Nkoulou">WhatsApp</a>
+                                        </div>
+                                    </article>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section class="section" aria-labelledby="terms-title-res">
+                            <h2 id="terms-title-res">Termes du contrat</h2>
+                            <dl class="review review--reference">
+                                <div class="review__item"><dt class="review__term">Durée</dt>
+                                    <dd class="review__value">12 mois</dd></div>
+                                <div class="review__item"><dt class="review__term">Commission</dt>
+                                    <dd class="review__value">5 % — 12,5M FCFA</dd></div>
+                                <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                                    <dd class="review__value">Aucun frais de visite</dd></div>
+                                <div class="review__item"><dt class="review__term">Signé le</dt>
+                                    <dd class="review__value">12 décembre 2026</dd></div>
+                                <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                                    <dd class="review__value">12 décembre 2027</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-title-res">
+                            <h2 id="listing-title-res">L'annonce</h2>
+                            <article class="listing-card">
+                                <div class="listing-card__media"><img src="assets/images/listing-photo-3.svg" alt=""
+                                                                      width="600" height="400"></div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link"
+                                                                       href="listing.html"><span>Villa, Bonamoussadi</span><span
+                                            class="visually-hidden">, annonce n° 601</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path
+                                                    d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>4 chambres</strong></li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path
+                                                    d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                            <strong>3 salles de bains</strong></li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><rect x="4" y="4" width="16"
+                                                                                                height="16"/><path
+                                                    d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>300 m²</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>250M&nbsp;FCFA</strong></p>
+                                    <p class="visibility-note">
+                                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"
+                                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                             stroke-linejoin="round"><rect x="4" y="10" width="16" height="10"
+                                                                        rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                        Réservée aux agents</p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-res">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="visibility-title-res">Visibilité</h2></div>
+                                <a class="btn btn--secondary btn--compact"
+                                   href="listing-public-confirm.html">Visible sur Internet</a>
+                            </div>
+                            <p class="visibility__current">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                Réservée aux agents Ndopify</p>
+                            <p class="visibility__explain">Visible uniquement par les agents Ndopify. Elle n'apparaît ni
+                                sur le site public ni dans la recherche.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 VISIBLE — rental mandate 203, published listing 501 visible
+                 ==================================================================================================== -->
+            <div data-screen-state="visible" data-state-label="Visible sur Internet"
+                 data-title="Mandat n° 203 — Ndopify Partner Central" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Appartement</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Location</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 203 · accepté le 27 nov. 2026</p>
+                    </div>
+
+                    <p class="mandate-contact"><span>Propriétaire <strong>Mireille Tchoumi</strong> à appeler le
+                        matin</span></p>
+                    <p class="listing-public">
+                        <a href="tel:+237677123456">+237 6 77 12 34 56</a>
+                        <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123456" target="_blank"
+                           rel="noopener">WhatsApp</a>
+                    </p>
+                    <p><a href="mailto:m.tchoumi@example.com">m.tchoumi@example.com</a></p>
+
+                    <p class="activity-stats">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span>128&nbsp;vues ·
+                            6&nbsp;intéressés · 3&nbsp;visites · 2&nbsp;offres</span>
+                    </p>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="proposals-title-vis">
+                            <h2 id="proposals-title-vis">Suivi des correspondances</h2>
+                            <h3 class="assignments__group-title">En attente</h3>
+                            <ul class="assignments">
+                                <li class="assignment proposal-card">
+                                    <article aria-labelledby="proposal-9011-title-vis">
+                                        <div class="assignment__head">
+                                            <h3 class="assignment__type" id="proposal-9011-title-vis">
+                                                <a href="mandate.html?state=visible"><span>Sandrine Eboa</span></a></h3>
+                                            <p class="status-tag status-tag--neutral">En attente</p>
+                                        </div>
+                                        <p class="proposal-card__meta">Envoyé le 28 oct. 2026</p>
+                                    </article>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section class="section" aria-labelledby="terms-title-vis">
+                            <h2 id="terms-title-vis">Termes du contrat</h2>
+                            <dl class="review review--reference">
+                                <div class="review__item"><dt class="review__term">Durée</dt>
+                                    <dd class="review__value">6 mois</dd></div>
+                                <div class="review__item"><dt class="review__term">Commission</dt>
+                                    <dd class="review__value">1 mois de loyer</dd></div>
+                                <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                                    <dd class="review__value">Aucun frais de visite</dd></div>
+                                <div class="review__item"><dt class="review__term">Signé le</dt>
+                                    <dd class="review__value">27 novembre 2026</dd></div>
+                                <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                                    <dd class="review__value">27 mai 2027</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-title-vis">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="listing-title-vis">L'annonce</h2></div>
+                            </div>
+                            <article class="listing-card">
+                                <div class="listing-card__media"><img src="assets/images/listing-photo-1.svg" alt=""
+                                                                      width="600" height="400"></div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link"
+                                                                       href="listing.html?state=published-visible"><span>Appartement, Bonapriso</span><span
+                                            class="visually-hidden">, annonce n° 501</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path
+                                                    d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>3 chambres</strong></li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path
+                                                    d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                            <strong>2 salles de bains</strong></li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><rect x="4" y="4" width="16"
+                                                                                                height="16"/><path
+                                                    d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>90 m²</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>235K&nbsp;FCFA</strong><span> / mois</span></p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-vis">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="visibility-title-vis">Visibilité</h2></div>
+                                <form method="get" action="mandate.html">
+                                    <input type="hidden" name="state" value="flash-reserved">
+                                    <button class="btn btn--secondary btn--compact" type="submit">Réservée aux
+                                        agents Ndopify</button>
+                                </form>
+                            </div>
+                            <p class="visibility__current">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                Visible sur Internet</p>
+                            <p class="visibility__explain">Votre annonce est publiée sur le site public et dans la
+                                recherche.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 NO LISTING YET — rental mandate 207, approved, reserved
+                 ==================================================================================================== -->
+            <div data-screen-state="no-listing" data-state-label="Aucune annonce — Réservée aux agents Ndopify"
+                 data-title="Mandat n° 207 — Ndopify Partner Central" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Appartement</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Location</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 207 · accepté le 20 déc. 2026</p>
+                    </div>
+
+                    <p class="mandate-contact"><span>Propriétaire <strong>Étienne Mbarga</strong> à appeler le
+                        soir</span></p>
+                    <p class="listing-public">
+                        <a href="tel:+237677000001">+237 6 77 00 00 01</a>
+                        <a class="btn btn--secondary btn--compact" href="https://wa.me/237677000001" target="_blank"
+                           rel="noopener">WhatsApp</a>
+                    </p>
+                    <p><a href="mailto:e.mbarga@example.com">e.mbarga@example.com</a></p>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="terms-title-nol">
+                            <h2 id="terms-title-nol">Termes du contrat</h2>
+                            <dl class="review review--reference">
+                                <div class="review__item"><dt class="review__term">Durée</dt>
+                                    <dd class="review__value">6 mois</dd></div>
+                                <div class="review__item"><dt class="review__term">Commission</dt>
+                                    <dd class="review__value">1 mois de loyer</dd></div>
+                                <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                                    <dd class="review__value">Aucun frais de visite</dd></div>
+                                <div class="review__item"><dt class="review__term">Signé le</dt>
+                                    <dd class="review__value">20 décembre 2026</dd></div>
+                                <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                                    <dd class="review__value">20 juin 2027</dd></div>
+                            </dl>
+                        </section>
+
+                        <section class="section" aria-labelledby="listing-title-nol">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="listing-title-nol">L'annonce</h2></div>
+                                <a class="btn btn--secondary btn--compact" href="listing.html?state=draft">Créer
+                                    l'annonce</a>
+                            </div>
+                            <p class="section-empty">Aucune annonce : créez-la pour proposer le bien aux clients.</p>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-nol">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="visibility-title-nol">Visibilité</h2></div>
+                                <a class="btn btn--secondary btn--compact"
+                                   href="listing-public-confirm.html">Visible sur Internet</a>
+                            </div>
+                            <p class="visibility__current">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                Réservée aux agents Ndopify</p>
+                            <p class="visibility__explain">Visible uniquement par les agents Ndopify. Elle n'apparaîtra ni
+                                sur le site public ni dans la recherche.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 UNAVAILABLE — the visibility read failed; the rest of the mandate renders
+                 ==================================================================================================== -->
+            <div data-screen-state="unavailable" data-state-label="Visibilité indisponible"
+                 data-title="Mandat n° 301 — Ndopify Partner Central" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Villa</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Vente</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 301 · accepté le 12 déc. 2026</p>
+                    </div>
+
+                    <p class="mandate-contact"><span>Propriétaire <strong>Mireille Tchoumi</strong> à appeler le
+                        matin</span></p>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-title-unav">
+                            <h2 id="listing-title-unav">L'annonce</h2>
+                            <article class="listing-card">
+                                <div class="listing-card__media"><img src="assets/images/listing-photo-3.svg" alt=""
+                                                                      width="600" height="400"></div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link"
+                                                                       href="listing.html"><span>Villa, Bonamoussadi</span><span
+                                            class="visually-hidden">, annonce n° 601</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path
+                                                    d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>4 chambres</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>250M&nbsp;FCFA</strong></p>
+                                    <p class="visibility-note">
+                                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"
+                                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                             stroke-linejoin="round"><rect x="4" y="10" width="16" height="10"
+                                                                        rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                        Réservée aux agents</p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-unav">
+                            <h2 id="visibility-title-unav">Visibilité</h2>
+                            <p class="section-empty">La visibilité de l'annonce est indisponible pour le moment.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 ERROR — the visibility switch failed; nothing changed
+                 ==================================================================================================== -->
+            <div data-screen-state="error" data-state-label="Échec de la modification de visibilité"
+                 data-title="Mandat n° 301 — Ndopify Partner Central" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Villa</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Vente</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 301 · accepté le 12 déc. 2026</p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-title-err">
+                            <h2 id="listing-title-err">L'annonce</h2>
+                            <article class="listing-card">
+                                <div class="listing-card__media"><img src="assets/images/listing-photo-3.svg" alt=""
+                                                                      width="600" height="400"></div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link"
+                                                                       href="listing.html"><span>Villa, Bonamoussadi</span><span
+                                            class="visually-hidden">, annonce n° 601</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path
+                                                    d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>4 chambres</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>250M&nbsp;FCFA</strong></p>
+                                    <p class="visibility-note">
+                                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"
+                                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                             stroke-linejoin="round"><rect x="4" y="10" width="16" height="10"
+                                                                        rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                        Réservée aux agents</p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-err">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="visibility-title-err">Visibilité</h2></div>
+                                <a class="btn btn--secondary btn--compact"
+                                   href="listing-public-confirm.html">Visible sur Internet</a>
+                            </div>
+                            <div class="alert alert--error" role="alert" tabindex="-1">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor"
+                                          stroke-linecap="round" stroke-width="1.5"/>
+                                </svg>
+                                <p>La visibilité n'a pas pu être modifiée. Réessayez.</p>
+                            </div>
+                            <p class="visibility__current">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                Réservée aux agents Ndopify</p>
+                            <p class="visibility__explain">Visible uniquement par les agents Ndopify. Elle n'apparaît ni
+                                sur le site public ni dans la recherche.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 FLASH — hidden at once (from the visible state)
+                 ==================================================================================================== -->
+            <div data-screen-state="flash-reserved" data-state-label="Réservée aux agents Ndopify (flash de succès)"
+                 data-title="Mandat n° 203 — Ndopify Partner Central" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Appartement</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Location</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 203 · accepté le 27 nov. 2026</p>
+                    </div>
+
+                    <p class="activity-stats">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span>128&nbsp;vues ·
+                            6&nbsp;intéressés · 3&nbsp;visites · 2&nbsp;offres</span>
+                    </p>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-title-fres">
+                            <h2 id="listing-title-fres">L'annonce</h2>
+                            <article class="listing-card">
+                                <div class="listing-card__media"><img src="assets/images/listing-photo-1.svg" alt=""
+                                                                      width="600" height="400"></div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link"
+                                                                       href="listing.html"><span>Appartement, Bonapriso</span><span
+                                            class="visually-hidden">, annonce n° 501</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path
+                                                    d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>3 chambres</strong></li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><rect x="4" y="4" width="16"
+                                                                                                height="16"/><path
+                                                    d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>90 m²</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>235K&nbsp;FCFA</strong><span> / mois</span></p>
+                                    <p class="visibility-note">
+                                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"
+                                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                             stroke-linejoin="round"><rect x="4" y="10" width="16" height="10"
+                                                                        rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                        Réservée aux agents</p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-fres">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="visibility-title-fres">Visibilité</h2></div>
+                                <a class="btn btn--secondary btn--compact"
+                                   href="listing-public-confirm.html">Visible sur Internet</a>
+                            </div>
+                            <div class="alert alert--success" role="status" tabindex="-1">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20"><circle
+                                        cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/><path
+                                        d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5"
+                                        stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                <p>L'annonce est désormais réservée aux agents Ndopify.</p>
+                            </div>
+                            <p class="visibility__current">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                Réservée aux agents Ndopify</p>
+                            <p class="visibility__explain">Visible uniquement par les agents Ndopify. Elle n'apparaît ni
+                                sur le site public ni dans la recherche.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================================================================
+                 FLASH — shown again (confirmation accepted)
+                 ==================================================================================================== -->
+            <div data-screen-state="flash-visible" data-state-label="Visible sur Internet (flash de succès)"
+                 data-title="Mandat n° 301 — Ndopify Partner Central" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="agent-cards.html">← Accueil</a></p>
+                </div>
+                <div class="stack">
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1 class="mandate-title">
+                                <span class="mandate-title__icon" aria-hidden="true"><svg class="icon"
+                                                                                         viewBox="0 0 24 24" fill="none"
+                                                                                         stroke="currentColor"
+                                                                                         stroke-width="2"
+                                                                                         stroke-linecap="round"
+                                                                                         stroke-linejoin="round"><circle
+                                        cx="7.5" cy="15.5" r="4.5"/><path
+                                        d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                Propriétaire · Villa</h1>
+                            <div class="mandate-intro__tags">
+                                <span class="status-tag status-tag--type">Vente</span>
+                                <span class="status-tag status-tag--success">Actif</span>
+                            </div>
+                        </div>
+                        <p class="mandate__meta">Mandat n° 301 · accepté le 12 déc. 2026</p>
+                    </div>
+
+                    <div class="section-list">
+                        <section class="section" aria-labelledby="listing-title-fvis">
+                            <h2 id="listing-title-fvis">L'annonce</h2>
+                            <article class="listing-card">
+                                <div class="listing-card__media"><img src="assets/images/listing-photo-3.svg" alt=""
+                                                                      width="600" height="400"></div>
+                                <div class="listing-card__body">
+                                    <h3 class="listing-card__title"><a class="listing-card__link"
+                                                                       href="listing.html?state=published-visible"><span>Villa, Bonamoussadi</span><span
+                                            class="visually-hidden">, annonce n° 601</span></a></h3>
+                                    <ul class="listing-facts">
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><path
+                                                    d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path
+                                                    d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                            <strong>4 chambres</strong></li>
+                                        <li>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 aria-hidden="true" focusable="false"><rect x="4" y="4" width="16"
+                                                                                                height="16"/><path
+                                                    d="M9 4v5H4m11 11v-5h5"/></svg>
+                                            <strong>300 m²</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="listing-card__aside">
+                                    <p class="listing-card__price"><strong>250M&nbsp;FCFA</strong></p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <section class="section visibility" aria-labelledby="visibility-title-fvis">
+                            <div class="section-head">
+                                <div class="section-head__title"><h2 id="visibility-title-fvis">Visibilité</h2></div>
+                                <form method="get" action="mandate.html">
+                                    <input type="hidden" name="state" value="flash-reserved">
+                                    <button class="btn btn--secondary btn--compact" type="submit">Réservée aux
+                                        agents Ndopify</button>
+                                </form>
+                            </div>
+                            <div class="alert alert--success" role="status" tabindex="-1">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20"><circle
+                                        cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/><path
+                                        d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5"
+                                        stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                <p>L'annonce est de nouveau visible sur Internet.</p>
+                            </div>
+                            <p class="visibility__current">
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                Visible sur Internet</p>
+                            <p class="visibility__explain">Votre annonce est publiée sur le site public et dans la
+                                recherche.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</body>
+</html>

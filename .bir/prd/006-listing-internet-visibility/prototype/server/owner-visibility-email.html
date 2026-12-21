@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prototype PRD-006 — e-mail au propriétaire : la visibilité de l'annonce a changé</title>
+    <meta name="description" content="E-mail envoyé au propriétaire à chaque changement de visibilité fait par son agent : annonce réservée aux agents ou de nouveau visible sur Internet.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f4f6f8">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap" rel="stylesheet">
+    <link href="assets/server.css" rel="stylesheet">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 — the Owner visibility e-mail, sent on every Agent change, in the Agent's voice (D8): the new setting,
+  what it means for the Listing, and how to ask for a change (reply on WhatsApp). Customer e-mails come from the
+  agent with no Reply-To, so the reply is the secondary WhatsApp button. No public link is offered.
+  PROTOTYPE: ?state=visible shows the "became visible" e-mail; default is the "became reserved" one.
+  Sample: owner Mireille Tchoumi, her villa in Bonamoussadi (listing 601), agent Serge Ngono — all synthetic.
+-->
+<body data-page="owner-visibility-email">
+<div class="proto-bar">
+    <strong>Prototype PRD-006</strong>
+    <span>Serveur — e-mail au propriétaire, à chaque changement de visibilité</span>
+    <span>État&nbsp;: <span data-state-name>Devenue réservée aux agents</span></span>
+    <a href="../index.html">Index du prototype</a>
+</div>
+<main class="page">
+    <header class="page__head">
+        <p class="eyebrow">PRD-006 · messages</p>
+        <h1>E-mail au propriétaire : la visibilité a changé</h1>
+        <p class="lede">Envoyé au propriétaire à chaque changement fait par son agent, dans la voix de l'agent. Il
+            dit le nouveau réglage, ce qu'il change, et comment demander à le modifier.</p>
+    </header>
+
+    <!-- ============================================================================================================
+         BECAME RESERVED (default)
+         ============================================================================================================ -->
+    <div data-default data-screen-state="reserved" data-state-label="Devenue réservée aux agents"
+         data-title="E-mail au propriétaire — devenue réservée aux agents — PRD-006">
+        <section class="frame" aria-labelledby="mail-reserved-title">
+            <div class="frame__head">
+                <h2 id="mail-reserved-title">1. L'annonce vient d'être réservée aux agents Ndopify</h2>
+                <span class="tag">E-mail</span>
+                <span class="tag tag--ink">Voix de l'agent</span>
+            </div>
+            <p class="frame__caption">Aucune donnée personnelle dans l'objet. La réponse se fait sur WhatsApp (bouton
+                secondaire, comme tous les e-mails client d'un agent)&nbsp;: pas d'en-tête <code>Reply-To</code>.</p>
+            <dl class="envelope">
+                <dt>De</dt>
+                <dd>Ndopify &lt;no-reply@ndopify.cm&gt; — au nom de <strong>Serge Ngono</strong>, votre agent</dd>
+                <dt>À</dt>
+                <dd>Mireille Tchoumi &lt;m.tchoumi@example.com&gt;</dd>
+                <dt>Répondre à</dt>
+                <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+                <dt>Objet</dt>
+                <dd><strong>La visibilité de votre annonce a changé</strong></dd>
+                <dt>Aperçu</dt>
+                <dd>Votre annonce est désormais réservée aux agents Ndopify&nbsp;; elle n'apparaît plus sur Internet.</dd>
+            </dl>
+            <div class="mail-frame">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                       style="background-color:#dbeafe;border-collapse:collapse;">
+                    <tr>
+                        <td align="center" style="padding:30px;">
+                            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                                   bgcolor="#ffffff"
+                                   style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                                <tr>
+                                    <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">
+                                                    &#160;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:16px 0 0;">Bonjour <strong>Mireille Tchoumi</strong>,</p>
+                                        <p style="margin:16px 0 0;">Comme vous me l'avez demandé, l'annonce de votre
+                                            bien à Bonamoussadi est désormais <strong>réservée aux agents
+                                                Ndopify</strong>. Elle n'apparaît plus sur le site public ni dans la
+                                            recherche.</p>
+                                        <p style="margin:16px 0 0;">Les agents Ndopify continuent de la voir&nbsp;: les
+                                            visites et les offres se poursuivent comme avant.</p>
+                                        <p style="margin:16px 0 0;">Si vous souhaitez qu'elle redevienne visible sur
+                                            Internet, écrivez-moi sur WhatsApp&nbsp;: je m'en occupe.</p>
+
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td align="center" style="padding:24px 0 0;">
+                                                    <a href="https://wa.me/237677123456"
+                                                       style="display:inline-block;background-color:#ffffff;color:#1d7edf;border:1px solid #1d7edf;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:11px 23px;text-decoration:none;">Me
+                                                        répondre sur WhatsApp</a>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:12px 0 0;padding:14px 16px;background-color:#f1f5f9;border-radius:8px;color:#334155;font-size:14px;line-height:1.5;text-align:center;">
+                                            Les réponses à cet e-mail ne me parviennent pas&nbsp;: écrivez-moi sur
+                                            WhatsApp.</p>
+                                        <p style="margin:16px 0 0;">Cordialement,</p>
+
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">
+                                                    &#160;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:16px 0 0;"><strong>Serge Ngono</strong><br>
+                                            <a href="https://wa.me/237677123456"
+                                               style="color:#1e3a8a;">WhatsApp +237 6 77 12 34 56</a><br>
+                                            <span style="font-size:13px;color:#64748b;">Envoyé via Ndopify</span></p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- ============================================================================================================
+         BECAME VISIBLE
+         ============================================================================================================ -->
+    <div data-screen-state="visible" data-state-label="Devenue visible sur Internet"
+         data-title="E-mail au propriétaire — devenue visible sur Internet — PRD-006" hidden>
+        <section class="frame" aria-labelledby="mail-visible-title">
+            <div class="frame__head">
+                <h2 id="mail-visible-title">2. L'annonce est de nouveau visible sur Internet</h2>
+                <span class="tag">E-mail</span>
+                <span class="tag tag--ink">Voix de l'agent</span>
+            </div>
+            <p class="frame__caption">Le même e-mail, l'autre sens&nbsp;: la phrase de conséquence reprend celle de la
+                confirmation de l'agent ; la façon de demander le retour en arrière est la même.</p>
+            <dl class="envelope">
+                <dt>De</dt>
+                <dd>Ndopify &lt;no-reply@ndopify.cm&gt; — au nom de <strong>Serge Ngono</strong>, votre agent</dd>
+                <dt>À</dt>
+                <dd>Mireille Tchoumi &lt;m.tchoumi@example.com&gt;</dd>
+                <dt>Répondre à</dt>
+                <dd>aucun — pas d'en-tête <code>Reply-To</code></dd>
+                <dt>Objet</dt>
+                <dd><strong>La visibilité de votre annonce a changé</strong></dd>
+                <dt>Aperçu</dt>
+                <dd>Votre annonce est de nouveau visible sur Internet&nbsp;: sa page publique est accessible à tous.</dd>
+            </dl>
+            <div class="mail-frame">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#dbeafe"
+                       style="background-color:#dbeafe;border-collapse:collapse;">
+                    <tr>
+                        <td align="center" style="padding:30px;">
+                            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                                   bgcolor="#ffffff"
+                                   style="width:100%;max-width:600px;background-color:#ffffff;border-radius:30px;border-collapse:separate;">
+                                <tr>
+                                    <td style="padding:20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#040404;">
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">
+                                                    &#160;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:16px 0 0;">Bonjour <strong>Mireille Tchoumi</strong>,</p>
+                                        <p style="margin:16px 0 0;">Comme vous me l'avez demandé, l'annonce de votre
+                                            bien à Bonamoussadi est <strong>de nouveau visible sur Internet</strong>&nbsp;:
+                                            sa page publique et son lien partagé sont accessibles à tous.</p>
+                                        <p style="margin:16px 0 0;">Elle apparaît aussi dans la recherche du site
+                                            public.</p>
+                                        <p style="margin:16px 0 0;">Si vous souhaitez de nouveau la réserver aux agents
+                                            Ndopify, écrivez-moi sur WhatsApp&nbsp;: je m'en occupe.</p>
+
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td align="center" style="padding:24px 0 0;">
+                                                    <a href="https://wa.me/237677123456"
+                                                       style="display:inline-block;background-color:#ffffff;color:#1d7edf;border:1px solid #1d7edf;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;line-height:20px;border-radius:30px;padding:11px 23px;text-decoration:none;">Me
+                                                        répondre sur WhatsApp</a>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:12px 0 0;padding:14px 16px;background-color:#f1f5f9;border-radius:8px;color:#334155;font-size:14px;line-height:1.5;text-align:center;">
+                                            Les réponses à cet e-mail ne me parviennent pas&nbsp;: écrivez-moi sur
+                                            WhatsApp.</p>
+                                        <p style="margin:16px 0 0;">Cordialement,</p>
+
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               border="0">
+                                            <tr>
+                                                <td style="height:4px;background-color:#1d7edf;font-size:0;line-height:0;">
+                                                    &#160;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:16px 0 0;"><strong>Serge Ngono</strong><br>
+                                            <a href="https://wa.me/237677123456"
+                                               style="color:#1e3a8a;">WhatsApp +237 6 77 12 34 56</a><br>
+                                            <span style="font-size:13px;color:#64748b;">Envoyé via Ndopify</span></p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="notes">
+        <h2>Ce que le prototype fixe</h2>
+        <ul>
+            <li><strong>Un seul e-mail</strong> pour les deux sens, même objet neutre (<em>La visibilité de votre annonce
+                a changé</em>) — aucune donnée personnelle dans l'objet.</li>
+            <li><strong>La voix de l'agent</strong> : « Comme vous me l'avez demandé… », envoyé au nom de Serge Ngono,
+                signature de l'agent avec son WhatsApp, « Envoyé via Ndopify » ; la réponse passe par WhatsApp
+                (bouton secondaire + rappel), jamais par un <code>Reply-To</code>.</li>
+            <li><strong>Demander un changement</strong> : une phrase dans chaque sens — écrire à son agent sur
+                WhatsApp.</li>
+            <li>Envoyé à chaque changement fait par l'agent (masquer comme afficher), jamais à la création de
+                l'annonce (l'avis de publication part à l'agent).</li>
+            <li>Données synthétiques : propriétaire, agent et annonce sont fictifs.</li>
+        </ul>
+    </div>
+</main>
+</body>
+</html>

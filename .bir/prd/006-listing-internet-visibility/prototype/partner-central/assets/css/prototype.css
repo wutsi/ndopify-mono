@@ -1,0 +1,231 @@
+/*
+ * PRD-006 prototype — page-level styles layered on the Partner Central design system (partner-central.css and the
+ * page sheets). Tokens come from those sheets only (tier-2 semantic tokens); no new hex, size, radius or spacing.
+ *
+ * What lives here:
+ *   - .proto-bar: the prototype's own strip (not product UI), hidden from print;
+ *   - .visibility-note: the discreet "Réservée aux agents" marker on agent-facing Listing cards and match cards (never
+ *     on the listing page, which carries the one-line note .listing-visibility). A composition of the hint size and the
+ *     lock icon, never a status badge;
+ *   - .visibility__current / .visibility__explain: the Visibilité section's value and explanation on the mandate page
+ *     (its action is the shipped light-blue .btn--secondary.btn--compact in the section's .section-head);
+ *   - .listing-visibility: the Listing page's one-line visibility note beneath the mandate metadata;
+ *   - .confirm-target: the listing identity on the make-public confirmation page;
+ *   - the prototype hub (index.html).
+ */
+
+/* ---------- Prototype strip (not product UI) ---------- */
+.proto-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
+    color: var(--color-fg);
+    font-size: var(--step-hint);
+    line-height: 1.4;
+}
+
+.proto-bar strong {
+    font-weight: 600;
+}
+
+.proto-bar a {
+    color: var(--color-info-fg);
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+}
+
+.proto-bar__state {
+    font-weight: 600;
+}
+
+@media print {
+    .proto-bar {
+        display: none;
+    }
+}
+
+/* ---------- The discreet "Réservée aux agents" marker on cards and matches ---------- */
+.visibility-note {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    font-size: var(--step-hint);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--color-fg);
+}
+
+.visibility-note .icon {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0;
+}
+
+/* On the cards, the marker never covers the card's one link. */
+.listing-card__aside .visibility-note,
+.mandate-card__listing .visibility-note {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------- Visibilité section (mandate page) ---------- */
+/* No margin here: the section block's own `> * + *` rhythm spaces the head, the flash, the value and the
+   explanation (DESIGN.md › Sections). */
+.visibility__current {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.visibility__current .icon {
+    margin-top: 0.15em;
+}
+
+/* The section's action is the shipped light-blue .btn--secondary.btn--compact in the .section-head, like the other
+   sections (*Envoyer au client*, *Modifier l'annonce*). The label wraps inside the button on the narrowest phones. */
+.visibility .section-head .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+
+/* ---------- Listing page: the one-line visibility note ---------- */
+/* Meta text, like .mandate__meta: same font (body, weight 400), same --step-hint size, same ink; the shipped globe
+   (visible on the Internet) or lock (reserved to Agents) icon sits inline before the words, at 1rem like the
+   *Meublé* line of the Listing card. No margin here: the page intro's own `> * + *` rhythm spaces it under
+   .mandate__meta. */
+.listing-visibility {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--step-hint);
+    color: var(--color-fg);
+}
+
+.listing-visibility .icon {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0;
+}
+
+/* ---------- Make-public confirmation: the listing identity ---------- */
+.confirm-target {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.confirm-target__title {
+    margin: 0;
+    font: 600 var(--step-body) / 1.35 var(--font-body);
+}
+
+.confirm-target__meta {
+    margin: 0;
+    font-size: var(--step-hint);
+}
+
+/* The step 2 confirmation is the alert block itself (DESIGN.md › Confirmations). */
+.visibility-confirm .btn {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* ---------- Prototype hub (index.html) ---------- */
+.hub-intro {
+    max-width: 65ch;
+}
+
+.hub-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    margin: var(--space-5) 0 var(--space-3);
+    list-style: none;
+}
+
+.hub-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
+    color: var(--color-info-fg);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.hub-toc a:hover {
+    background: var(--color-surface-alt);
+}
+
+.hub-toc a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.hub-screen {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.hub-screen > * + * {
+    margin-top: var(--space-3);
+}
+
+.hub-screen h3 {
+    margin: 0;
+    font: 600 var(--step-body) / 1.35 var(--font-body);
+}
+
+.hub-screen__where {
+    margin: 0;
+    font-size: var(--step-hint);
+}
+
+.hub-states {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hub-states li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+}
+
+.hub-states a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+}
+
+.hub-states span {
+    font-size: var(--step-hint);
+}
+
+.hub-asset {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875em;
+    background: var(--color-surface-alt);
+    padding: 0 var(--space-1);
+}

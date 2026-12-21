@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Confirmation de votre demande — Ndopify</title>
+    <meta content="Votre adresse e-mail est confirmée : votre demande part aux agents Ndopify."
+          name="description">
+    <!-- A personal page (the link of the confirmation e-mail): never indexed nor shared. -->
+    <meta content="noindex, nofollow" name="robots">
+    <meta content="no-referrer" name="referrer">
+    <meta content="#1d7edf" name="theme-color">
+    <link href="assets/images/icon.png" rel="icon">
+    <link href="assets/images/icon.png" rel="apple-touch-icon">
+    <link href="assets/css/styles.css" rel="stylesheet">
+    <link href="assets/css/annonce.css" rel="stylesheet">
+    <link href="assets/css/visite.css" rel="stylesheet">
+    <link href="assets/css/review.css" rel="stylesheet">
+    <link href="assets/css/confirm-mandate.css" rel="stylesheet">
+</head>
+<!--
+  Confirmation page (story #759): the public page a mandate's confirmation e-mail opens, moved from Partner Central
+  to ndopify-web (GET/POST /confirm-mandate, public, no sign-in, no site navigation: the link is a personal e-mail
+  link and the logo leads home).
+
+  Normal path: a browser navigation (GET with Sec-Fetch-Mode: navigate, no prefetch/prerender purpose) consumes the
+  token server-side and redirects 303 to the token-free /confirm-mandate?done=1, which renders "success". Fallback:
+  a HEAD, a headerless client or a prefetch/prerender gets "ready" — the recap and the real form posting the token to
+  POST /confirm-mandate — and does not consume the token.
+
+  Six states: success (confirmed, request sent to the agents — the default and what a normal navigation lands on),
+  ready (prefetch/headerless fallback: recap and confirm button, token untouched, TTL 72 heures), expired (the
+  window passed, nothing was sent), already-confirmed (the link was used once: same layout as success), invalid (the
+  link is malformed or incomplete, nothing was sent), unavailable (the confirmation failed; no claim about whether
+  the request was sent; "Réessayer" points back to /confirm-mandate?token=<token>).
+
+  "Refaire ma demande" (expired, invalid) points to Partner Central's public wizards: https://partner.ndopify.com
+  stands for the tenant's partnerCentralUrl in the prototype, as in louer.html / bailleur.html; /find-property for a
+  search or unknown mandate type, /offer-property for a listing, omitted without a partnerCentralUrl. "Retour à
+  l'accueil" leads to the public portal's home (index.html here, / in production).
+
+  PROTOTYPE: ?state=ready|success|expired|already-confirmed|invalid|unavailable shows one state; without JavaScript
+  the success state renders. &type=listing points "Refaire ma demande" to /offer-property (search otherwise);
+  &partner=none omits it. The demo request is synthetic: a search in Bonapriso, Douala, up to 250K FCFA / mois, at
+  ra•••@gmail.com. A "Proposer un bien" request reads "Bien à louer · Appartement 3 chambres à Bonapriso, Douala"
+  with "Loyer" instead of "Demande" and "Budget", and "Bien à vendre" / "Prix" on a sale.
+-->
+<body data-page="confirm-mandate">
+<a class="skip-link" href="#main">Aller au contenu principal</a>
+<header class="site-header">
+    <a aria-label="Ndopify — accueil" class="site-header__logo" href="index.html">
+        <img alt="Ndopify" height="36" src="assets/images/logo.png" width="140">
+    </a>
+</header>
+
+<!-- Icon sprite (decorative: every icon sits next to its text) -->
+<svg aria-hidden="true" class="visually-hidden" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19zM12 10v4.5m0 2.5h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></symbol>
+</svg>
+
+<main id="main">
+    <div class="container">
+        <div class="confirm">
+            <h1>Confirmation de votre demande</h1>
+
+            <!-- ===== READY: prefetch / HEAD / headerless fallback. The token is NOT consumed: the recap and the
+                 real form posting it to POST /confirm-mandate. ===== -->
+            <section aria-labelledby="ready-title" class="confirm-state confirm-panel" data-confirm-state="ready"
+                     hidden tabindex="-1">
+                <h2 id="ready-title">Votre demande est enregistrée</h2>
+                <p>Elle sera envoyée aux agents de votre secteur dès que vous aurez confirmé votre adresse e-mail.</p>
+
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Demande</dt>
+                        <dd class="review__value">Recherche d'un logement à louer · Bonapriso, Douala</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Budget</dt>
+                        <dd class="review__value">Jusqu'à <strong>250K&nbsp;FCFA</strong> / mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Votre adresse</dt>
+                        <dd class="review__value">ra•••@gmail.com</dd>
+                    </div>
+                </dl>
+
+                <form action="confirm-mandate.html" class="confirm-form" data-confirm-form method="post" novalidate>
+                    <!-- The real page posts the link's token; the prefetch/headerless fallback did not consume it. -->
+                    <input name="token" type="hidden" value="prototype">
+                    <div class="confirm-actions">
+                        <button class="btn btn-primary" type="submit">Confirmer mon adresse e-mail</button>
+                    </div>
+                </form>
+
+                <p class="notice notice--info">
+                    <svg aria-hidden="true" class="icon"><use href="#i-clock"/></svg>
+                    <span>Confirmez sous 72&nbsp;heures&nbsp;: passé ce délai, votre demande expire.</span>
+                </p>
+            </section>
+
+            <!-- ===== SUCCESS: the address is confirmed and the request was sent. Default state. ===== -->
+            <section aria-labelledby="success-title" class="confirmation confirm-state" data-confirm-state="success"
+                     tabindex="-1">
+                <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                      viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                                stroke="currentColor"
+                                                                                stroke-width="1.5"/><path
+                        d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+                <h2 id="success-title">Adresse e-mail confirmée</h2>
+                <p>Votre demande a été envoyée aux agents de votre secteur. Un agent vous contacte sous 24&nbsp;heures
+                    sur WhatsApp, au numéro indiqué.</p>
+                <div class="cta-row">
+                    <a class="btn btn-primary" href="index.html">Retour à l'accueil</a>
+                </div>
+            </section>
+
+            <!-- ===== EXPIRED: the 72-hour window passed, nothing was sent ===== -->
+            <section aria-labelledby="expired-title" class="confirm-state" data-confirm-state="expired" hidden
+                     tabindex="-1">
+                <div class="alert alert--warning">
+                    <svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="expired-title">Ce lien a expiré</h2>
+                        <p>Votre demande n'a pas été envoyée aux agents.</p>
+                    </div>
+                </div>
+                <p>Refaites votre demande pour recevoir un nouveau lien.</p>
+                <!-- The server renders the tenant's wizard: find-property for a SEARCH or unknown type, offer-property
+                     for a LISTING, neither without a partnerCentralUrl (prototype switches in confirm-mandate.js). -->
+                <div class="confirm-actions">
+                    <a class="btn btn-outline" href="index.html">Retour à l'accueil</a>
+                    <a class="btn btn-primary" data-redo href="https://partner.ndopify.com/find-property">Refaire ma
+                        demande</a>
+                </div>
+            </section>
+
+            <!-- ===== ALREADY CONFIRMED: the link was already used; the request was sent once. Same layout as
+                 success so the two read as one screen family, only the title and body differ. ===== -->
+            <section aria-labelledby="already-confirmed-title" class="confirmation confirm-state"
+                     data-confirm-state="already-confirmed" hidden tabindex="-1">
+                <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                      viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                                stroke="currentColor"
+                                                                                stroke-width="1.5"/><path
+                        d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+                <h2 id="already-confirmed-title">Adresse e-mail déjà confirmée</h2>
+                <p>Votre demande a bien été transmise aux agents de votre secteur.</p>
+                <div class="cta-row">
+                    <a class="btn btn-primary" href="index.html">Retour à l'accueil</a>
+                </div>
+            </section>
+
+            <!-- ===== INVALID: the link is malformed or incomplete; nothing was sent ===== -->
+            <section aria-labelledby="invalid-title" class="confirm-state" data-confirm-state="invalid" hidden
+                     tabindex="-1">
+                <div class="alert alert--warning">
+                    <svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="invalid-title">Ce lien n'est pas valide</h2>
+                        <p>Votre demande n'a pas été envoyée aux agents.</p>
+                    </div>
+                </div>
+                <p>Refaites votre demande pour recevoir un nouveau lien.</p>
+                <div class="confirm-actions">
+                    <a class="btn btn-outline" href="index.html">Retour à l'accueil</a>
+                    <a class="btn btn-primary" data-redo href="https://partner.ndopify.com/find-property">Refaire ma
+                        demande</a>
+                </div>
+            </section>
+
+            <!-- ===== UNAVAILABLE: the read or the confirmation failed; no claim about whether the request was sent ===== -->
+            <section aria-labelledby="unavailable-title" class="confirm-state" data-confirm-state="unavailable" hidden
+                     tabindex="-1">
+                <div class="alert alert--error" role="alert">
+                    <svg aria-hidden="true" class="icon"><use href="#i-close"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="unavailable-title">Confirmation indisponible</h2>
+                        <p>La confirmation n'a pas abouti. Réessayez dans quelques minutes.</p>
+                    </div>
+                </div>
+                <div class="confirm-actions">
+                    <a class="btn btn-outline" href="index.html">Retour à l'accueil</a>
+                    <a class="btn btn-primary" href="confirm-mandate.html?token=prototype">Réessayer</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script src="assets/js/confirm-mandate.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Envoyer le mandat — Ndopify Partner Central</title>
+    <meta name="description" content="Ce que le client signera : les conditions du mandat, dont la diffusion de l'annonce.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/prototype.css">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 — the mandate contract records the Owner's initial choice: contract preview ("Ce que le client signera")
+  before sending, and the same line in the contract templates (rental and sale listing mandates).
+  Line: "Diffusion de l'annonce : Visible sur Internet" / "Réservée aux agents Ndopify".
+
+  PROTOTYPE: ?state=visible shows the rental mandate 203 sample; default is the sale mandate 301, reserved.
+  Only the preview block is reproduced here; the send form is unchanged (docs/prototype/partner-central/v2/mandate/contract.html).
+-->
+<body data-page="mandate-contract">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <div class="proto-bar">
+        <strong>Prototype PRD-006</strong>
+        <span>Partner Central — contrat de mandat, ligne « Diffusion de l'annonce »</span>
+        <span>État&nbsp;: <span class="proto-bar__state" data-state-name>Vente — Réservée aux agents Ndopify</span></span>
+        <a href="../index.html">Index du prototype</a>
+    </div>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu">
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true">SN</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+
+            <!-- ====================================================================================================
+                 SALE LISTING MANDATE 301 — Réservée aux agents Ndopify (default)
+                 ==================================================================================================== -->
+            <div data-default data-screen-state="reserved" data-state-label="Vente — Réservée aux agents Ndopify"
+                 data-title="Envoyer le mandat — Ndopify Partner Central">
+                <p class="back-link"><a href="mandate.html">← Mandat</a></p>
+                <div class="page-intro">
+                    <h1>Envoyer le mandat au client</h1>
+                    <p>Confirmez les conditions que le client acceptera en signant.</p>
+                </div>
+                <section class="contract-preview" aria-labelledby="contract-preview-title-res">
+                    <h2 class="contract-preview__title" id="contract-preview-title-res">Ce que le client signera</h2>
+                    <p class="contract-preview__identity">Villa · Douala — Bonamoussadi · Mireille&nbsp;Tchoumi</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Prix de vente demandé</dt>
+                            <dd class="review__value">250 000 000 FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du mandat</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Diffusion de l'annonce</dt>
+                            <dd class="review__value">Réservée aux agents Ndopify</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- ====================================================================================================
+                 RENTAL LISTING MANDATE 203 — Visible sur Internet
+                 ==================================================================================================== -->
+            <div data-screen-state="visible" data-state-label="Location — Visible sur Internet"
+                 data-title="Envoyer le mandat — Ndopify Partner Central" hidden>
+                <p class="back-link"><a href="mandate.html?state=visible">← Mandat</a></p>
+                <div class="page-intro">
+                    <h1>Envoyer le mandat au client</h1>
+                    <p>Confirmez les conditions que le client acceptera en signant.</p>
+                </div>
+                <section class="contract-preview" aria-labelledby="contract-preview-title-vis">
+                    <h2 class="contract-preview__title" id="contract-preview-title-vis">Ce que le client signera</h2>
+                    <p class="contract-preview__identity">Appartement · Douala — Bonapriso · Mireille&nbsp;Tchoumi</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">235 000 FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance sur loyer</dt>
+                            <dd class="review__value">1 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Disponible à partir du</dt>
+                            <dd class="review__value">1<sup>er</sup> janvier 2027</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Diffusion de l'annonce</dt>
+                            <dd class="review__value">Visible sur Internet</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+        </div>
+    </main>
+</body>
+</html>

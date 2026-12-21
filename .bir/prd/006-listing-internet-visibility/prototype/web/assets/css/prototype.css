@@ -1,0 +1,21 @@
+/* PRD-006 prototype — the prototype strip on the public-site pages (not product UI). Tokens from styles.css. */
+.proto-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-lg);
+    padding: var(--space-md) var(--space-xl);
+    border-bottom: 1px solid var(--color-border-default);
+    background: var(--surface-low);
+    color: var(--color-text-default);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.proto-bar a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text-info);
+}
+

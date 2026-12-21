@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Visibilité sur Internet des annonces — prototype PRD-006</title>
+    <meta name="description" content="Prototype statique de PRD-006, Visibilité sur Internet des annonces : assistant Proposer un bien, Partner Central, site public et messages.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/assets/css/home.css">
+    <link rel="stylesheet" href="partner-central/assets/css/listing.css">
+    <link rel="stylesheet" href="partner-central/assets/css/prototype.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Aller au contenu</a>
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="site-header__brand" href="index.html">
+            <img src="assets/images/partner-central-logo.png" alt="Ndopify, accueil" width="84" height="40">
+        </a>
+        <a class="btn btn--outline" href="README.md">Note de conception</a>
+    </div>
+</header>
+<main id="main" class="page">
+    <div class="column column--wide">
+        <div class="page-intro">
+            <h1>Visibilité sur Internet des annonces</h1>
+            <p class="hub-intro">Prototype statique de <strong>PRD-006</strong>. L'assistant <em>Proposer un bien</em>
+                gagne une étape <em>Visibilité de votre annonce</em>&nbsp;; l'agent voit la visibilité sur le mandat et
+                sur l'annonce, et la change <strong>sur la page du mandat seulement</strong> (bouton bleu clair sur la
+                ligne du titre <em>Visibilité</em>), avec une confirmation avant de rendre une annonce publique&nbsp;;
+                la page de l'annonce n'en garde qu'une ligne, sous les métadonnées du mandat&nbsp;; une annonce réservée
+                aux agents n'a plus de page publique et répond 404, mais reste travaillée par les agents.</p>
+        </div>
+
+        <div class="hint">
+            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20"><circle cx="10" cy="10"
+                                                                                             fill="none"
+                                                                                             stroke="currentColor"
+                                                                                             stroke-width="1.5"/><path
+                    d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/><circle
+                    cx="10" cy="6.25" fill="currentColor" r="1"/></svg>
+            <div>
+                <p>Chaque écran s'ouvre sur son état par défaut, entièrement lisible sans JavaScript. Le lien
+                    <code>?state=…</code> montre un autre état, pré-rendu dans la même page&nbsp;; le script ne fait que
+                    l'afficher. À vérifier à 390, 768 et 1440 px.</p>
+                <p>Données synthétiques (PRIV-19)&nbsp;: aucun nom, contact ou bien réel. Montants et dates sont ceux du
+                    format locataire de l'exemple (FCFA, français).</p>
+                <p>Base&nbsp;: <span class="hub-asset">docs/prototype/partner-central/v2/</span> et
+                    <span class="hub-asset">docs/prototype/web/v2/</span>&nbsp;; les pages publiques inchangées
+                    (<span class="hub-asset">web/annonce.html</span>, <span class="hub-asset">proposition.html</span>,
+                    <span class="hub-asset">visite.html</span>, <span class="hub-asset">index.html</span>) et leurs
+                    assets sont copiées telles quelles de la base.</p>
+            </div>
+        </div>
+
+        <ul class="hub-toc">
+            <li><a href="#partner-central">Partner Central</a></li>
+            <li><a href="#web">Site public</a></li>
+            <li><a href="#messages">Messages</a></li>
+            <li><a href="#samples">Données d'exemple</a></li>
+        </ul>
+
+        <!-- ==================================================================================================== -->
+        <div class="section-list">
+            <section class="section" id="partner-central" aria-labelledby="pc-title">
+                <h2 id="pc-title">Partner Central — l'application des agents</h2>
+                <div class="section-list">
+                    <article class="hub-screen">
+                        <h3>Proposer un bien — étape <em>Visibilité de votre annonce</em>, revue, confirmation</h3>
+                        <p class="hub-screen__where">Assistant public, après <em>Vos coordonnées</em> et avant la revue —
+                            <span class="hub-asset">partner-central/offer-property.html</span>. Exemple&nbsp;: mandat de
+                            vente n° 301 (villa, Bonamoussadi).</p>
+                        <ul class="hub-states">
+                            <li><a href="partner-central/offer-property.html">Étape — Visible sur Internet (défaut)</a><span>Visible sur Internet présélectionné, 7 sur 8</span></li>
+                            <li><a href="partner-central/offer-property.html?state=step-reserved">Étape — Réservée aux agents Ndopify</a><span>l'autre option choisie</span></li>
+                            <li><a href="partner-central/offer-property.html?state=returned-reserved">Retour depuis la revue</a><span>réponse conservée, <em>Revenir à la revue</em></span></li>
+                            <li><a href="partner-central/offer-property.html?state=returned-visible">Retour depuis la revue — visible</a><span>même écran, Visible sélectionné</span></li>
+                            <li><a href="partner-central/offer-property.html?state=review-visible">Revue — Visible sur Internet</a><span>ligne <em>Visibilité de votre annonce</em> + <em>Modifier</em>, 8 sur 8</span></li>
+                            <li><a href="partner-central/offer-property.html?state=review-reserved">Revue — Réservée aux agents Ndopify</a><span>la réponse choisie</span></li>
+                            <li><a href="partner-central/offer-property.html?state=review-error">Revue — échec de l'enregistrement</a><span>alerte d'erreur, les réponses restent affichées</span></li>
+                            <li><a href="partner-central/offer-property.html?state=confirmation-visible">Confirmation — Visible sur Internet</a><span>la confirmation répète le choix</span></li>
+                            <li><a href="partner-central/offer-property.html?state=confirmation-reserved">Confirmation — Réservée aux agents Ndopify</a><span>la confirmation répète le choix</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Mandat — section <em>Visibilité</em> (le seul endroit où elle se change)</h3>
+                        <p class="hub-screen__where">Page d'un mandat de mise en vente/location —
+                            <span class="hub-asset">partner-central/mandate.html</span>. L'agent du bien voit et change
+                            le réglage, même avant que l'annonce existe&nbsp;: le bouton d'action est le bouton bleu
+                            clair compact, sur la ligne du titre <em>Visibilité</em>, comme les autres sections
+                            (<em>Envoyer au client</em>, <em>Modifier l'annonce</em>).</p>
+                        <ul class="hub-states">
+                            <li><a href="partner-central/mandate.html">Réservée aux agents Ndopify (défaut)</a><span>mandat 301, annonce 601 publiée&nbsp;; bouton <em>Visible sur Internet</em> sur la ligne du titre</span></li>
+                            <li><a href="partner-central/mandate.html?state=visible">Visible sur Internet</a><span>mandat 203, annonce 501 publiée&nbsp;; bouton <em>Réservée aux agents Ndopify</em> sur la ligne du titre</span></li>
+                            <li><a href="partner-central/mandate.html?state=no-listing">Aucune annonce</a><span>mandat 207&nbsp;: le réglage existe avant l'annonce</span></li>
+                            <li><a href="partner-central/mandate.html?state=unavailable">Visibilité indisponible</a><span>la lecture a échoué, le reste du mandat s'affiche&nbsp;; aucun bouton</span></li>
+                            <li><a href="partner-central/mandate.html?state=error">Échec de la modification</a><span><em>La visibilité n'a pas pu être modifiée. Réessayez.</em></span></li>
+                            <li><a href="partner-central/mandate.html?state=flash-reserved">Flash — masquée aussitôt</a><span>masquer s'applique sans confirmation</span></li>
+                            <li><a href="partner-central/mandate.html?state=flash-visible">Flash — de nouveau visible</a><span>après la confirmation</span></li>
+                        </ul>
+                        <p class="hub-screen__where">Pour marcher le parcours&nbsp;: depuis le mandat <em>Visible sur
+                            Internet</em>, le bouton <em>Réservée aux agents Ndopify</em> masque aussitôt et mène au
+                            flash de succès&nbsp;; depuis le mandat <em>Réservée</em>, le bouton <em>Visible sur
+                            Internet</em> ouvre la confirmation, qui ramène au mandat.</p>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Annonce — note de visibilité en lecture seule</h3>
+                        <p class="hub-screen__where">Page d'une annonce (<span class="hub-asset">/listings/{id}</span>) —
+                            <span class="hub-asset">partner-central/listing.html</span>. La visibilité n'y est qu'une
+                            ligne de métadonnées sous les métadonnées du mandat&nbsp;: icône du web + <em>Visible sur
+                            Internet</em> ou cadenas + <em>Visible uniquement par les agents Ndopify</em>, même police
+                            et même taille que les métadonnées du mandat (<em>Mandat n° … · créée le …</em>). Aucune
+                            section, aucun bouton, aucun contrôle. Tous les états&nbsp;: brouillon à fermée, vue du
+                            propriétaire et vue de lecture seule d'un autre agent.</p>
+                        <ul class="hub-states">
+                            <li><a href="partner-central/listing.html">Publiée — Réservée aux agents (défaut)</a><span>badge <em>Publiée</em>&nbsp;; cadenas + <em>Visible uniquement par les agents Ndopify</em>&nbsp;; ni lien public ni partage</span></li>
+                            <li><a href="partner-central/listing.html?state=published-visible">Publiée — Visible sur Internet</a><span>icône du web + <em>Visible sur Internet</em>, lien public, partage, activité</span></li>
+                            <li><a href="partner-central/listing.html?state=draft">Brouillon — réservée aux agents</a><span>annonce 701, cadenas + <em>Visible uniquement par les agents Ndopify</em></span></li>
+                            <li><a href="partner-central/listing.html?state=verification">En vérification — réservée aux agents</a><span>annonce 702, même ligne</span></li>
+                            <li><a href="partner-central/listing.html?state=under-offer">Sous offre — réservée aux agents</a><span>annonce 601, mandat sous offre, même ligne</span></li>
+                            <li><a href="partner-central/listing.html?state=closed">Fermée (louée) — réservée aux agents</a><span>annonce 603, RENTED&nbsp;: le réglage est conservé, même ligne</span></li>
+                            <li><a href="partner-central/listing.html?state=unavailable">Annonce indisponible</a><span>la lecture de l'annonce a échoué</span></li>
+                            <li><a href="partner-central/listing.html?state=readonly">Autre agent — réservée (lecture seule)</a><span>cadenas + <em>Visible uniquement par les agents Ndopify</em> sous les lignes d'origine et de co-courtage, aucun contrôle&nbsp;; annonce 604 d'Awa Nkoulou</span></li>
+                            <li><a href="partner-central/listing.html?state=readonly-visible">Autre agent — visible (lecture seule)</a><span>icône du web + <em>Visible sur Internet</em>, aucun contrôle&nbsp;; annonce 605</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Confirmation — <em>Afficher sur Internet</em></h3>
+                        <p class="hub-screen__where">Page de confirmation avant de rendre une annonce publique, atteinte
+                            depuis la page du mandat uniquement —
+                            <span class="hub-asset">partner-central/listing-public-confirm.html</span>. L'identité de
+                            l'annonce au-dessus de l'avertissement&nbsp;; <em>Annuler</em> ramène au mandat toujours
+                            réservé, <em>Afficher sur Internet</em> au mandat visible.</p>
+                        <ul class="hub-states">
+                            <li><a href="partner-central/listing-public-confirm.html">Confirmer (défaut)</a><span>phrase d'avertissement du PRD, <em>Annuler</em> / <em>Afficher sur Internet</em></span></li>
+                            <li><a href="partner-central/listing-public-confirm.html?state=failed">Échec de la confirmation</a><span>erreur dans le bloc, rien n'a changé</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Cartes et correspondances — le marqueur <em>Réservée aux agents</em></h3>
+                        <p class="hub-screen__where">Espace agent, mandat, <em>Suivi des correspondances</em> —
+                            <span class="hub-asset">partner-central/agent-cards.html</span>.</p>
+                        <ul class="hub-states">
+                            <li><a href="partner-central/agent-cards.html">Espace agent — Mes mandats (défaut)</a><span>marqueur discret sur les annonces 601 et 701, rien sur la 501</span></li>
+                            <li><a href="partner-central/agent-cards.html?state=matches">Mandat — Suivi des correspondances</a><span>marqueur sur la correspondance 604, rien sur la 501, carte 606 illisible</span></li>
+                            <li><a href="partner-central/agent-cards.html?state=listing-cards">Cartes d'annonce</a><span>réservée, visible (sans marqueur), indisponible</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Contrat de mandat — ligne <em>Diffusion de l'annonce</em></h3>
+                        <p class="hub-screen__where">Aperçu « Ce que le client signera », contrat de mandat de vente et
+                            de location — <span class="hub-asset">partner-central/contract.html</span>.</p>
+                        <ul class="hub-states">
+                            <li><a href="partner-central/contract.html">Vente n° 301 — Réservée aux agents Ndopify (défaut)</a><span>la ligne au contrat</span></li>
+                            <li><a href="partner-central/contract.html?state=visible">Location n° 203 — Visible sur Internet</a><span>même ligne, l'autre valeur</span></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ================================================================================================ -->
+            <section class="section" id="web" aria-labelledby="web-title">
+                <h2 id="web-title">Site public — ndopify-web</h2>
+                <div class="section-list">
+                    <article class="hub-screen">
+                        <h3>Annonce publique, visible sur Internet (inchangée)</h3>
+                        <p class="hub-screen__where"><span class="hub-asset">web/annonce.html</span> — copie de la base
+                            <span class="hub-asset">web/v2/annonce.html</span>&nbsp;; aucune modification pour les annonces
+                            visibles.</p>
+                        <ul class="hub-states">
+                            <li><a href="web/annonce.html">Location — Bonapriso</a><span>page publique d'une annonce visible</span></li>
+                            <li><a href="web/annonce.html?sale=1">Vente — villa</a><span>variante vente de la base</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Page 404 — annonce réservée aux agents ou inconnue</h3>
+                        <p class="hub-screen__where"><span class="hub-asset">web/404.html</span>. L'ancienne URL partagée
+                            d'une annonce réservée (…/listing/601/…) répond cette page, identique à celle d'une annonce
+                            inconnue (…/listing/999/…)&nbsp;: ni titre, ni image, ni prix, ni lieu, ni indice, et aucune
+                            balise Open Graph / Twitter.</p>
+                        <ul class="hub-states">
+                            <li><a href="web/404.html">Page 404</a><span>la même pour une annonce réservée et pour une annonce inconnue</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>Proposition et visite d'un acheteur (liens tokenisés, inchangés, jamais le marqueur)</h3>
+                        <p class="hub-screen__where"><span class="hub-asset">web/proposition.html</span> et
+                            <span class="hub-asset">web/visite.html</span> — copies de la base v2. La proposition sur
+                            l'annonce réservée 601 garde exactement cette page, sans le marqueur
+                            <em>Réservée aux agents</em> et sans lien public&nbsp;; l'acheteur accepte, refuse et demande
+                            une visite comme aujourd'hui.</p>
+                        <ul class="hub-states">
+                            <li><a href="web/proposition.html?sale=1">Proposition — en attente</a><span>l'acheteur répond ou demande une visite</span></li>
+                            <li><a href="web/proposition.html?sale=1&amp;state=accepted">Proposition — acceptée</a><span>visite à planifier</span></li>
+                            <li><a href="web/proposition.html?sale=1&amp;state=visit-requested">Proposition — visite demandée</a><span>créneau choisi</span></li>
+                            <li><a href="web/proposition.html?sale=1&amp;state=unavailable">Proposition — annonce indisponible</a><span>l'annonce ne se lit plus</span></li>
+                            <li><a href="web/visite.html?sale=1">Visite — confirmée</a><span>page de la visite, inchangée</span></li>
+                            <li><a href="web/visite.html?sale=1&amp;state=requested">Visite — demandée</a><span>en attente de l'agent</span></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ================================================================================================ -->
+            <section class="section" id="messages" aria-labelledby="msg-title">
+                <h2 id="msg-title">Messages — serveur</h2>
+                <div class="section-list">
+                    <article class="hub-screen">
+                        <h3>Avis de publication à l'agent — Telegram ou e-mail</h3>
+                        <p class="hub-screen__where"><span class="hub-asset">server/publication-notice.html</span>.
+                            Annonce réservée aux agents&nbsp;: aucun lien public, la photo n'est pas cliquable, le seul
+                            bouton ouvre Partner Central. Annonce visible&nbsp;: inchangé.</p>
+                        <ul class="hub-states">
+                            <li><a href="server/publication-notice.html">Réservée aux agents (défaut)</a><span>Telegram + e-mail, sans lien public</span></li>
+                            <li><a href="server/publication-notice.html?state=visible">Visible sur Internet</a><span>bouton <em>Voir l'annonce</em> vers la page publique</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="hub-screen">
+                        <h3>E-mail au propriétaire — à chaque changement fait par l'agent</h3>
+                        <p class="hub-screen__where"><span class="hub-asset">server/owner-visibility-email.html</span>.
+                            Dans la voix de l'agent, il dit le nouveau réglage et comment demander un changement
+                            (WhatsApp).</p>
+                        <ul class="hub-states">
+                            <li><a href="server/owner-visibility-email.html">Devenue réservée aux agents (défaut)</a><span>l'annonce n'apparaît plus sur Internet</span></li>
+                            <li><a href="server/owner-visibility-email.html?state=visible">Devenue visible sur Internet</a><span>la page publique et le lien partagé sont accessibles à tous</span></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ================================================================================================ -->
+            <section class="section" id="samples" aria-labelledby="samples-title">
+                <h2 id="samples-title">Données d'exemple (synthétiques)</h2>
+                <dl class="review review--reference">
+                    <div class="review__item"><dt class="review__term">Agent connecté</dt>
+                        <dd class="review__value">Serge Ngono · serge.ngono@example.com</dd></div>
+                    <div class="review__item"><dt class="review__term">Propriétaires</dt>
+                        <dd class="review__value">Mireille Tchoumi (mandats 203 et 301) · Étienne Mbarga (mandats 205 et
+                            207) · Clarisse Ndongo (mandats 206 et 208)</dd></div>
+                    <div class="review__item"><dt class="review__term">Autre agent</dt>
+                        <dd class="review__value">Awa Nkoulou (annonces 604 et 605, lecture seule)</dd></div>
+                    <div class="review__item"><dt class="review__term">Acheteuse</dt>
+                        <dd class="review__value">Sandrine Eboa (mandat de recherche 204, propositions sur la villa
+                            601)</dd></div>
+                    <div class="review__item"><dt class="review__term">Mandat 203 · Location</dt>
+                        <dd class="review__value">Visible sur Internet · annonce 501 — Appartement, Bonapriso, 235K FCFA /
+                            mois, publiée</dd></div>
+                    <div class="review__item"><dt class="review__term">Mandat 301 · Vente</dt>
+                        <dd class="review__value">Réservée aux agents Ndopify · annonce 601 — Villa, Bonamoussadi, 250M
+                            FCFA, publiée, photos, description, correspondances et co-courtage</dd></div>
+                    <div class="review__item"><dt class="review__term">Mandat 205 · Location</dt>
+                        <dd class="review__value">Réservée aux agents Ndopify · annonce 701 — Appartement, Bonapriso, 180K
+                            FCFA / mois, brouillon</dd></div>
+                    <div class="review__item"><dt class="review__term">Mandat 208 · Location</dt>
+                        <dd class="review__value">Réservée aux agents Ndopify · annonce 702 — Studio meublé, Akwa, 95K
+                            FCFA / mois, en vérification</dd></div>
+                    <div class="review__item"><dt class="review__term">Mandat 206 · Location</dt>
+                        <dd class="review__value">Réservée aux agents Ndopify · annonce 603 — Appartement, Bonabéri, 150K
+                            FCFA / mois, fermée (louée)</dd></div>
+                    <div class="review__item"><dt class="review__term">Mandat 207 · Location</dt>
+                        <dd class="review__value">Réservée aux agents Ndopify · aucune annonce encore</dd></div>
+                </dl>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>

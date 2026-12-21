@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Proposer un bien — Ndopify</title>
+    <meta content="Mettez votre bien en location ou en vente avec un Agent Vérifié Ndopify de votre quartier : audit et photos gratuits, commission due seulement si le projet aboutit."
+          name="description">
+    <meta content="noindex, nofollow" name="robots">
+    <meta content="#ffffff" name="theme-color">
+    <link href="assets/images/icon.png" rel="apple-touch-icon">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap"
+          rel="stylesheet">
+    <link href="assets/css/partner-central.css" rel="stylesheet">
+    <link href="assets/css/join.css" rel="stylesheet">
+    <link href="assets/css/find-property.css" rel="stylesheet">
+    <link href="assets/css/offer-property.css" rel="stylesheet">
+    <link href="assets/css/prototype.css" rel="stylesheet">
+    <script defer src="../assets/js/prototype.js"></script>
+</head>
+<!--
+  PRD-006 — public wizard "Proposer un bien": the new *Visibilité de votre annonce* step (after Vos coordonnées, before
+  the review), the review's Visibilité row and the confirmation line.
+
+  PROTOTYPE: every state is pre-rendered in this page and ?state= shows one (prototype.js). Without JavaScript the
+  default — step, Visible sur Internet preselected — renders. States:
+    step-visible (default) · step-reserved · returned-reserved (opened from the review's Modifier)
+    review-visible · review-reserved · review-error (the submit failed, answers kept)
+    confirmation-visible · confirmation-reserved
+  Sample: the sale listing mandate 301 (a villa in Bonamoussadi, owner Mireille Tchoumi, synthetic) with the answers
+  of that project. The visibility step is step 7 of 8 (step 8 is the review; a building sale has one step fewer).
+  Other steps' "Modifier" are inert here: only PRD-006's screens are reproduced; the rest of the wizard is unchanged
+  and lives in docs/prototype/partner-central/v2/offer-property.html.
+  The radio name internetVisibility (values PUBLIC / AGENTS) is the prototype's English field token; production names
+  the field in CreateMandateRequest / UpdateMandateRequest.
+-->
+<body data-page="offer-property">
+<a class="skip-link" href="#main">Aller au contenu</a>
+<div class="proto-bar">
+    <strong>Prototype PRD-006</strong>
+    <span>Proposer un bien — visibilité de votre annonce</span>
+    <span>État&nbsp;: <span class="proto-bar__state" data-state-name>Étape — Visible sur Internet</span></span>
+    <a href="../index.html">Index du prototype</a>
+</div>
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="site-header__brand" href="../web/index.html">
+            <img alt="Ndopify, accueil" height="40" src="assets/images/logo.png" width="84">
+        </a>
+        <a class="btn btn--outline" href="../web/vendre.html">
+            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                <path d="m6 6 8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-linecap="round"
+                      stroke-width="1.5"/>
+            </svg>
+            Quitter</a>
+    </div>
+</header>
+<main class="page" id="main">
+    <div class="column">
+
+        <!-- ====================================================================================================
+             STEP — Visible sur Internet preselected (default)
+             ==================================================================================================== -->
+        <div data-default data-screen-state="step-visible" data-state-label="Étape — Visible sur Internet"
+             data-title="Visibilité de votre annonce — Proposer un bien — Ndopify">
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-visible">Étape 7 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-visible" aria-valuemax="8" aria-valuemin="1" aria-valuenow="7"
+                     aria-valuetext="Étape 7 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(0.875)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <fieldset class="step" data-step="visibility" tabindex="-1">
+                    <legend class="visually-hidden">Étape 7 sur 8 : la visibilité de votre annonce</legend>
+                    <h3 aria-hidden="true">Visibilité de votre annonce</h3>
+                    <p>Par défaut, votre annonce est publiée sur le site public et dans la recherche. Sur certains
+                        marchés, pour des raisons de sécurité, vous pouvez choisir qu'elle ne soit visible que par les
+                        agents Ndopify.</p>
+                    <fieldset class="choices" data-group="internetVisibility">
+                        <legend class="choices__legend">Qui peut voir votre annonce&nbsp;?</legend>
+                        <div class="choices__grid">
+                            <label class="choice choice--described">
+                                <input checked name="internetVisibility" required type="radio" value="PUBLIC">
+                                <span>Visible sur Internet <span class="choice__detail">Publiée sur le site public et
+                                    dans la recherche.</span></span></label>
+                            <label class="choice choice--described">
+                                <input name="internetVisibility" required type="radio" value="AGENTS">
+                                <span>Réservée aux agents Ndopify <span class="choice__detail">Visible uniquement par
+                                    les agents Ndopify, pas sur Internet.</span></span></label>
+                        </div>
+                    </fieldset>
+                    <div class="form__actions">
+                        <button class="btn btn--outline" type="button">Précédent</button>
+                        <a class="btn btn--primary" data-next-visibility href="offer-property.html?state=review-visible">Suivant</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- ====================================================================================================
+             STEP — Réservée aux agents Ndopify selected
+             ==================================================================================================== -->
+        <div data-screen-state="step-reserved" data-state-label="Étape — Réservée aux agents Ndopify"
+             data-title="Visibilité de votre annonce — Proposer un bien — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-reserved">Étape 7 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-reserved" aria-valuemax="8" aria-valuemin="1" aria-valuenow="7"
+                     aria-valuetext="Étape 7 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(0.875)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <fieldset class="step" data-step="visibility" tabindex="-1">
+                    <legend class="visually-hidden">Étape 7 sur 8 : la visibilité de votre annonce</legend>
+                    <h3 aria-hidden="true">Visibilité de votre annonce</h3>
+                    <p>Par défaut, votre annonce est publiée sur le site public et dans la recherche. Sur certains
+                        marchés, pour des raisons de sécurité, vous pouvez choisir qu'elle ne soit visible que par les
+                        agents Ndopify.</p>
+                    <fieldset class="choices" data-group="internetVisibility">
+                        <legend class="choices__legend">Qui peut voir votre annonce&nbsp;?</legend>
+                        <div class="choices__grid">
+                            <label class="choice choice--described">
+                                <input name="internetVisibility" required type="radio" value="PUBLIC">
+                                <span>Visible sur Internet <span class="choice__detail">Publiée sur le site public et
+                                    dans la recherche.</span></span></label>
+                            <label class="choice choice--described">
+                                <input checked name="internetVisibility" required type="radio" value="AGENTS">
+                                <span>Réservée aux agents Ndopify <span class="choice__detail">Visible uniquement par
+                                    les agents Ndopify, pas sur Internet.</span></span></label>
+                        </div>
+                    </fieldset>
+                    <div class="form__actions">
+                        <button class="btn btn--outline" type="button">Précédent</button>
+                        <a class="btn btn--primary" data-next-visibility href="offer-property.html?state=review-reserved">Suivant</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- ====================================================================================================
+             STEP — returned from the review (Modifier on Visibilité), saved answer kept
+             ==================================================================================================== -->
+        <div data-screen-state="returned-reserved" data-state-label="Retour depuis la revue — Réservée aux agents Ndopify"
+             data-title="Visibilité de votre annonce — Proposer un bien — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-returned">Étape 7 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-returned" aria-valuemax="8" aria-valuemin="1" aria-valuenow="7"
+                     aria-valuetext="Étape 7 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(0.875)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <input name="returnTo" type="hidden" value="review">
+                <fieldset class="step" data-step="visibility" tabindex="-1">
+                    <legend class="visually-hidden">Étape 7 sur 8 : la visibilité de votre annonce</legend>
+                    <h3 aria-hidden="true">Visibilité de votre annonce</h3>
+                    <p>Par défaut, votre annonce est publiée sur le site public et dans la recherche. Sur certains
+                        marchés, pour des raisons de sécurité, vous pouvez choisir qu'elle ne soit visible que par les
+                        agents Ndopify.</p>
+                    <fieldset class="choices" data-group="internetVisibility">
+                        <legend class="choices__legend">Qui peut voir votre annonce&nbsp;?</legend>
+                        <div class="choices__grid">
+                            <label class="choice choice--described">
+                                <input name="internetVisibility" required type="radio" value="PUBLIC">
+                                <span>Visible sur Internet <span class="choice__detail">Publiée sur le site public et
+                                    dans la recherche.</span></span></label>
+                            <label class="choice choice--described">
+                                <input checked name="internetVisibility" required type="radio" value="AGENTS">
+                                <span>Réservée aux agents Ndopify <span class="choice__detail">Visible uniquement par
+                                    les agents Ndopify, pas sur Internet.</span></span></label>
+                        </div>
+                    </fieldset>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-property.html?state=review-reserved">Précédent</a>
+                        <a class="btn btn--primary" href="offer-property.html?state=review-reserved">Revenir à la revue</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- ====================================================================================================
+             REVIEW — Visible sur Internet
+             ==================================================================================================== -->
+        <div data-screen-state="review-visible" data-visibility="visible" data-state-label="Revue — Visible sur Internet"
+             data-title="Vérifiez votre bien — Proposer un bien — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-review-visible">Étape 8 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-review-visible" aria-valuemax="8" aria-valuemin="1"
+                     aria-valuenow="8" aria-valuetext="Étape 8 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(1)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <fieldset class="step" data-step="review" tabindex="-1">
+                    <legend class="visually-hidden">Étape 8 sur 8 : revue de votre bien</legend>
+                    <h3 aria-hidden="true">Vérifiez votre bien</h3>
+                    <p>Relisez avant d'envoyer. Vous pouvez modifier chaque élément.</p>
+                    <dl class="review review--edit">
+                        <div class="review__item">
+                            <dt class="review__term">Bien</dt>
+                            <dd class="review__value"><p>Vente, usage résidentiel</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> l'usage du bien</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Emplacement</dt>
+                            <dd class="review__value"><p>Bonamoussadi, Douala</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> l'emplacement</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Conditions</dt>
+                            <dd class="review__value">
+                                <p class="review__multiline">250 000 000 FCFA<br>Disponible à partir du
+                                    1<sup>er</sup>&nbsp;février 2027</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> vos conditions</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caractéristiques</dt>
+                            <dd class="review__value"><p>Villa · 4 chambres</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> les caractéristiques</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Document de propriété</dt>
+                            <dd class="review__value"><p>Titre foncier</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> le document de propriété</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Équipements</dt>
+                            <dd class="review__value"><p>Route bitumée, Compteur d'eau, Groupe électrogène</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> les équipements</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Vos coordonnées</dt>
+                            <dd class="review__value">
+                                <p class="review__multiline">Mireille Tchoumi<br>+237 6 77 12 34 56<br>m.tchoumi@example.com</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> vos coordonnées</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Visibilité de votre annonce</dt>
+                            <dd class="review__value"><p>Visible sur Internet</p></dd>
+                            <dd class="review__value"><a class="link-button review__edit"
+                                                         href="offer-property.html?state=returned-visible">Modifier<span
+                                    class="visually-hidden"> la visibilité de l'annonce</span></a></dd>
+                        </div>
+                    </dl>
+                    <div class="hint" id="review-hint-visible">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                            <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                        </svg>
+                        <div><p>L'enregistrement est gratuit et ne vous engage à rien. Rien n'est publié avant que vous
+                            ayez validé l'annonce.</p></div>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-property.html?state=step-visible">Précédent</a>
+                        <a aria-describedby="review-hint-visible" class="btn btn--primary" data-submit-review
+                           href="offer-property.html?state=confirmation-visible">Enregistrer mon bien</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- ====================================================================================================
+             REVIEW — Réservée aux agents Ndopify
+             ==================================================================================================== -->
+        <div data-screen-state="review-reserved" data-visibility="reserved"
+             data-state-label="Revue — Réservée aux agents Ndopify"
+             data-title="Vérifiez votre bien — Proposer un bien — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-review-reserved">Étape 8 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-review-reserved" aria-valuemax="8" aria-valuemin="1"
+                     aria-valuenow="8" aria-valuetext="Étape 8 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(1)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <fieldset class="step" data-step="review" tabindex="-1">
+                    <legend class="visually-hidden">Étape 8 sur 8 : revue de votre bien</legend>
+                    <h3 aria-hidden="true">Vérifiez votre bien</h3>
+                    <p>Relisez avant d'envoyer. Vous pouvez modifier chaque élément.</p>
+                    <dl class="review review--edit">
+                        <div class="review__item">
+                            <dt class="review__term">Bien</dt>
+                            <dd class="review__value"><p>Vente, usage résidentiel</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> l'usage du bien</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Emplacement</dt>
+                            <dd class="review__value"><p>Bonamoussadi, Douala</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> l'emplacement</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Conditions</dt>
+                            <dd class="review__value">
+                                <p class="review__multiline">250 000 000 FCFA<br>Disponible à partir du
+                                    1<sup>er</sup>&nbsp;février 2027</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> vos conditions</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caractéristiques</dt>
+                            <dd class="review__value"><p>Villa · 4 chambres</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> les caractéristiques</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Document de propriété</dt>
+                            <dd class="review__value"><p>Titre foncier</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> le document de propriété</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Équipements</dt>
+                            <dd class="review__value"><p>Route bitumée, Compteur d'eau, Groupe électrogène</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> les équipements</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Vos coordonnées</dt>
+                            <dd class="review__value">
+                                <p class="review__multiline">Mireille Tchoumi<br>+237 6 77 12 34 56<br>m.tchoumi@example.com</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> vos coordonnées</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Visibilité de votre annonce</dt>
+                            <dd class="review__value"><p>Réservée aux agents Ndopify</p></dd>
+                            <dd class="review__value"><a class="link-button review__edit"
+                                                         href="offer-property.html?state=returned-reserved">Modifier<span
+                                    class="visually-hidden"> la visibilité de l'annonce</span></a></dd>
+                        </div>
+                    </dl>
+                    <div class="hint" id="review-hint-reserved">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                            <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                        </svg>
+                        <div><p>L'enregistrement est gratuit et ne vous engage à rien. Rien n'est publié avant que vous
+                            ayez validé l'annonce.</p></div>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-property.html?state=step-reserved">Précédent</a>
+                        <a aria-describedby="review-hint-reserved" class="btn btn--primary" data-submit-review
+                           href="offer-property.html?state=confirmation-reserved">Enregistrer mon bien</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- ====================================================================================================
+             REVIEW — the submit failed; every answer stays in the review
+             ==================================================================================================== -->
+        <div data-screen-state="review-error" data-visibility="reserved"
+             data-state-label="Revue — échec de l'enregistrement" data-title="Vérifiez votre bien — Proposer un bien — Ndopify"
+             hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-review-error">Étape 8 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-review-error" aria-valuemax="8" aria-valuemin="1"
+                     aria-valuenow="8" aria-valuetext="Étape 8 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(1)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <fieldset class="step" data-step="review" tabindex="-1">
+                    <legend class="visually-hidden">Étape 8 sur 8 : revue de votre bien</legend>
+                    <h3 aria-hidden="true">Vérifiez votre bien</h3>
+                    <p>Relisez avant d'envoyer. Vous pouvez modifier chaque élément.</p>
+                    <dl class="review review--edit">
+                        <div class="review__item">
+                            <dt class="review__term">Bien</dt>
+                            <dd class="review__value"><p>Vente, usage résidentiel</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> l'usage du bien</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Emplacement</dt>
+                            <dd class="review__value"><p>Bonamoussadi, Douala</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> l'emplacement</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Conditions</dt>
+                            <dd class="review__value">
+                                <p class="review__multiline">250 000 000 FCFA<br>Disponible à partir du
+                                    1<sup>er</sup>&nbsp;février 2027</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> vos conditions</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caractéristiques</dt>
+                            <dd class="review__value"><p>Villa · 4 chambres</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> les caractéristiques</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Document de propriété</dt>
+                            <dd class="review__value"><p>Titre foncier</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> le document de propriété</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Équipements</dt>
+                            <dd class="review__value"><p>Route bitumée, Compteur d'eau, Groupe électrogène</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> les équipements</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Vos coordonnées</dt>
+                            <dd class="review__value">
+                                <p class="review__multiline">Mireille Tchoumi<br>+237 6 77 12 34 56<br>m.tchoumi@example.com</p></dd>
+                            <dd class="review__value"><button class="link-button review__edit" type="button">Modifier<span
+                                    class="visually-hidden"> vos coordonnées</span></button></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Visibilité de votre annonce</dt>
+                            <dd class="review__value"><p>Réservée aux agents Ndopify</p></dd>
+                            <dd class="review__value"><a class="link-button review__edit"
+                                                         href="offer-property.html?state=returned-reserved">Modifier<span
+                                    class="visually-hidden"> la visibilité de l'annonce</span></a></dd>
+                        </div>
+                    </dl>
+                    <div class="alert alert--error" role="alert">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <div><p class="alert__title">Votre bien n'a pas pu être enregistré. Réessayez.</p></div>
+                    </div>
+                    <div class="hint" id="review-hint-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                            <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                        </svg>
+                        <div><p>L'enregistrement est gratuit et ne vous engage à rien. Rien n'est publié avant que vous
+                            ayez validé l'annonce.</p></div>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-property.html?state=step-reserved">Précédent</a>
+                        <a aria-describedby="review-hint-error" class="btn btn--primary" data-submit-review
+                           href="offer-property.html?state=confirmation-reserved">Enregistrer mon bien</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <!-- ====================================================================================================
+             CONFIRMATION — Visible sur Internet
+             ==================================================================================================== -->
+        <div data-screen-state="confirmation-visible" data-state-label="Confirmation — Visible sur Internet"
+             data-title="Bien enregistré — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <section aria-labelledby="confirmation-visible-title" class="confirmation stack" tabindex="-1">
+                <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                      viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                                stroke="currentColor"
+                                                                                stroke-width="1.5"/><path
+                        d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+                <div class="confirmation__head">
+                    <h2 id="confirmation-visible-title">Bien enregistré</h2>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <p>Félicitations&nbsp;! Votre bien est enregistré. Voici la suite pour le vendre&nbsp;:</p>
+                <p>Visibilité de votre annonce&nbsp;: <strong>Visible sur Internet</strong></p>
+                <ol class="next-steps">
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Un agent vous est attribué</p>
+                            <p>Nous choisissons un Agent Vérifié qui connaît bien votre quartier.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Il vous contacte pour planifier l'audit</p>
+                            <p>Sur WhatsApp, au <strong>+237 6 77 12 34 56</strong>, le matin. Le suivi arrive aussi à
+                                <strong>m.tchoumi@example.com</strong>.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Préparez vos documents</p>
+                            <p>Votre pièce d'identité (CNI ou passeport) et une preuve de propriété&nbsp;: titre foncier,
+                                attestation d'attribution, mandat de gestion ou acte de vente.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Audit et photos, sans frais</p>
+                            <p>L'agent vérifie vos documents, inspecte le bien (Eneo, Camwater, accès) et réalise les
+                                photos et vidéos HD, sans rien vous demander d'avance.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Vous validez l'annonce</p>
+                            <p>L'annonce certifiée n'est publiée qu'après votre accord. Votre agent la présente aux
+                                acheteurs dont la recherche lui correspond.</p>
+                        </div>
+                    </li>
+                </ol>
+                <div class="hint">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <rect fill="none" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5" width="12" x="4"
+                              y="9"/>
+                        <path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-width="1.5"/>
+                    </svg>
+                    <div>
+                        <p><strong>Garantie anti-fraude.</strong> Aucun bien n'est publié sans vérification de l'identité
+                            du vendeur et de son titre de propriété. L'audit et la publication sont gratuits&nbsp;; la
+                            commission de votre agent, écrite dans votre mandat, n'est due que si votre bien est vendu
+                            grâce à lui.</p>
+                    </div>
+                </div>
+                <div class="cta-row">
+                    <a class="btn btn--primary" href="../web/index.html">Retour à l'accueil</a>
+                </div>
+            </section>
+        </div>
+
+        <!-- ====================================================================================================
+             CONFIRMATION — Réservée aux agents Ndopify
+             ==================================================================================================== -->
+        <div data-screen-state="confirmation-reserved" data-state-label="Confirmation — Réservée aux agents Ndopify"
+             data-title="Bien enregistré — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <section aria-labelledby="confirmation-reserved-title" class="confirmation stack" tabindex="-1">
+                <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                      viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                                stroke="currentColor"
+                                                                                stroke-width="1.5"/><path
+                        d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round" stroke-width="1.5"/></svg></span>
+                <div class="confirmation__head">
+                    <h2 id="confirmation-reserved-title">Bien enregistré</h2>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <p>Félicitations&nbsp;! Votre bien est enregistré. Voici la suite pour le vendre&nbsp;:</p>
+                <p>Visibilité de votre annonce&nbsp;: <strong>Réservée aux agents Ndopify</strong></p>
+                <ol class="next-steps">
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Un agent vous est attribué</p>
+                            <p>Nous choisissons un Agent Vérifié qui connaît bien votre quartier.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Il vous contacte pour planifier l'audit</p>
+                            <p>Sur WhatsApp, au <strong>+237 6 77 12 34 56</strong>, le matin. Le suivi arrive aussi à
+                                <strong>m.tchoumi@example.com</strong>.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Préparez vos documents</p>
+                            <p>Votre pièce d'identité (CNI ou passeport) et une preuve de propriété&nbsp;: titre foncier,
+                                attestation d'attribution, mandat de gestion ou acte de vente.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Audit et photos, sans frais</p>
+                            <p>L'agent vérifie vos documents, inspecte le bien (Eneo, Camwater, accès) et réalise les
+                                photos et vidéos HD, sans rien vous demander d'avance.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <div>
+                            <p class="next-steps__title">Vous validez l'annonce</p>
+                            <p>L'annonce certifiée n'est publiée qu'après votre accord. Votre agent la présente aux
+                                acheteurs dont la recherche lui correspond.</p>
+                        </div>
+                    </li>
+                </ol>
+                <div class="hint">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <rect fill="none" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5" width="12" x="4"
+                              y="9"/>
+                        <path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-width="1.5"/>
+                    </svg>
+                    <div>
+                        <p><strong>Garantie anti-fraude.</strong> Aucun bien n'est publié sans vérification de l'identité
+                            du vendeur et de son titre de propriété. L'audit et la publication sont gratuits&nbsp;; la
+                            commission de votre agent, écrite dans votre mandat, n'est due que si votre bien est vendu
+                            grâce à lui.</p>
+                    </div>
+                </div>
+                <div class="cta-row">
+                    <a class="btn btn--primary" href="../web/index.html">Retour à l'accueil</a>
+                </div>
+            </section>
+        </div>
+
+        <!-- Returned from the review with Visible sur Internet picked. -->
+        <div data-screen-state="returned-visible" data-state-label="Retour depuis la revue — Visible sur Internet"
+             data-title="Visibilité de votre annonce — Proposer un bien — Ndopify" hidden>
+            <div class="page-intro">
+                <h1>Proposer un bien</h1>
+            </div>
+            <div class="progress">
+                <div class="progress__head">
+                    <p class="progress__label" id="progress-label-returned-visible">Étape 7 sur 8</p>
+                    <p class="project-tag"><span class="visually-hidden">Projet&nbsp;: </span>Vente</p>
+                </div>
+                <div aria-labelledby="progress-label-returned-visible" aria-valuemax="8" aria-valuemin="1"
+                     aria-valuenow="7" aria-valuetext="Étape 7 sur 8" class="progress__track" role="progressbar">
+                    <div class="progress__bar" style="transform: scaleX(0.875)"></div>
+                </div>
+            </div>
+            <h2 class="visually-hidden">Étapes du formulaire</h2>
+            <form class="form" novalidate>
+                <input name="returnTo" type="hidden" value="review">
+                <fieldset class="step" data-step="visibility" tabindex="-1">
+                    <legend class="visually-hidden">Étape 7 sur 8 : la visibilité de votre annonce</legend>
+                    <h3 aria-hidden="true">Visibilité de votre annonce</h3>
+                    <p>Par défaut, votre annonce est publiée sur le site public et dans la recherche. Sur certains
+                        marchés, pour des raisons de sécurité, vous pouvez choisir qu'elle ne soit visible que par les
+                        agents Ndopify.</p>
+                    <fieldset class="choices" data-group="internetVisibility">
+                        <legend class="choices__legend">Qui peut voir votre annonce&nbsp;?</legend>
+                        <div class="choices__grid">
+                            <label class="choice choice--described">
+                                <input checked name="internetVisibility" required type="radio" value="PUBLIC">
+                                <span>Visible sur Internet <span class="choice__detail">Publiée sur le site public et
+                                    dans la recherche.</span></span></label>
+                            <label class="choice choice--described">
+                                <input name="internetVisibility" required type="radio" value="AGENTS">
+                                <span>Réservée aux agents Ndopify <span class="choice__detail">Visible uniquement par
+                                    les agents Ndopify, pas sur Internet.</span></span></label>
+                        </div>
+                    </fieldset>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-property.html?state=review-visible">Précédent</a>
+                        <a class="btn btn--primary" href="offer-property.html?state=review-visible">Revenir à la revue</a>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+    </div>
+</main>
+</body>
+</html>
