@@ -37,6 +37,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -178,6 +179,11 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         "http://localhost:8081/partner-central/kyc",
     )
 
+    private fun assertVerifiedEmail() = assertStatusEmail(
+        "Ndopify: Votre vérification KYC a réussi",
+        "http://localhost:8081/partner-central",
+    )
+
     private fun assertNoEmail() {
         // The email is sent asynchronously: give a wrongly sent one the time to arrive
         assertFalse(smtp.waitForIncomingEmail(1000, 1), "no email expected")
@@ -201,18 +207,22 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `identification and selfie verified - case and party rejected, no joinedAt`() {
+    fun `AC1 - identification and selfie verified - case and party verified with email and joinedAt`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
 
+        val start = System.currentTimeMillis()
         val response = verify()
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 95)
-        assertPartyKycStatus(KycStatus.REJECTED)
+        assertCase(KycStatus.VERIFIED, 95)
+        assertPartyKycStatus(KycStatus.VERIFIED)
         assertPaymentMethodStatus(PaymentMethodStatus.VERIFIED)
-        assertRejectedEmail()
-        assertNull(joinedAt())
+        assertVerifiedEmail()
+
+        val joinedAt = joinedAt()
+        assertNotNull(joinedAt)
+        assertTrue(joinedAt.time >= start - 1000) // DATETIME drops the milliseconds
 
         val isSubmittedCase = { c: KycCaseEntity -> c.id == "kyc-case-submitted" }
         verify(idVerifier).verify(argThat(isSubmittedCase))
@@ -221,7 +231,7 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `identification rejected - case and party rejected`() {
+    fun `AC2 - identification rejected - case and party rejected`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.REJECTED, 40)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
 
@@ -235,7 +245,7 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `selfie rejected - case and party rejected`() {
+    fun `AC3 - selfie rejected - case and party rejected`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 100)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.REJECTED, 20)
 
@@ -248,30 +258,30 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `no selfie verification - case rejected, score from identification only`() {
+    fun `AC1 - no selfie verification - case status and score from identification only`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpNoVerification(selfieVerifier)
 
         val response = verify()
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 90)
-        assertPartyKycStatus(KycStatus.REJECTED)
+        assertCase(KycStatus.VERIFIED, 90)
+        assertPartyKycStatus(KycStatus.VERIFIED)
     }
 
     @Test
-    fun `missing scores - counted as zero in the case score`() {
+    fun `AC1 - missing scores - counted as zero in the case score`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, null)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 80)
 
         val response = verify()
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 40)
+        assertCase(KycStatus.VERIFIED, 40)
     }
 
     @Test
-    fun `payment method rejected - payment method rejected, without affecting the case status nor score`() {
+    fun `AC1 - payment method rejected - payment method rejected, without affecting the case status nor score`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
         setUpPaymentMethodVerifier("payment-method-pending", KycStatus.REJECTED)
@@ -279,13 +289,13 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = verify()
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 95)
-        assertPartyKycStatus(KycStatus.REJECTED)
+        assertCase(KycStatus.VERIFIED, 95)
+        assertPartyKycStatus(KycStatus.VERIFIED)
         assertPaymentMethodStatus(PaymentMethodStatus.REJECTED)
     }
 
     @Test
-    fun `identification rejected - payment method still verified on its own result`() {
+    fun `AC2 - identification rejected - payment method still verified on its own result`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.REJECTED, 40)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
 
@@ -339,7 +349,7 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `payment verifier failure - ignore`() {
+    fun `AC1 - payment verifier failure - ignore`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 100)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
         doThrow(RuntimeException("Gateway down")).whenever(paymentMethodVerifier).verify(any())
@@ -347,8 +357,8 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = verify()
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 100)
-        assertPartyKycStatus(KycStatus.REJECTED)
+        assertCase(KycStatus.VERIFIED, 100)
+        assertPartyKycStatus(KycStatus.VERIFIED)
         assertPaymentMethodStatus(PaymentMethodStatus.PENDING_VERIFICATION)
     }
 
@@ -392,46 +402,46 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `retried case verified - previous error cleared, retries kept`() {
+    fun `AC1 - retried case verified - previous error cleared, retries kept`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
 
         val response = verify("kyc-case-retried")
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 95, "kyc-case-retried")
+        assertCase(KycStatus.VERIFIED, 95, "kyc-case-retried")
         assertRetry(1, null, "kyc-case-retried")
-        assertPartyKycStatus(KycStatus.REJECTED)
-        assertRejectedEmail()
+        assertPartyKycStatus(KycStatus.VERIFIED)
+        assertVerifiedEmail()
     }
 
     @Test
-    fun `agent already joined - joinedAt kept`() {
+    fun `AC1 - agent already joined - joinedAt kept`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
 
         val response = verify("kyc-case-already-joined")
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 95, "kyc-case-already-joined")
+        assertCase(KycStatus.VERIFIED, 95, "kyc-case-already-joined")
         assertEquals("2024-06-11", SimpleDateFormat("yyyy-MM-dd").format(joinedAt(400L)!!))
     }
 
     @Test
-    fun `party not an agent - case rejected, no agent created`() {
+    fun `AC1 - party not an agent - case verified, no agent created`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
 
         val response = verify("kyc-case-not-an-agent")
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 95, "kyc-case-not-an-agent")
-        assertPartyKycStatus(KycStatus.REJECTED, 500L)
+        assertCase(KycStatus.VERIFIED, 95, "kyc-case-not-an-agent")
+        assertPartyKycStatus(KycStatus.VERIFIED, 500L)
         assertNull(agentDao.findByParty(partyDao.findById(500L).orElseThrow()))
     }
 
     @Test
-    fun `email delivery failure - case still rejected`() {
+    fun `AC1 - email delivery failure - case still verified`() {
         smtp.stop()
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.VERIFIED, 100)
@@ -439,8 +449,8 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = verify()
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REJECTED, 95)
-        assertPartyKycStatus(KycStatus.REJECTED)
+        assertCase(KycStatus.VERIFIED, 95)
+        assertPartyKycStatus(KycStatus.VERIFIED)
     }
 
     @Test
@@ -491,7 +501,7 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `verifications saved with their final status`() {
+    fun `AC4 - verifications saved with their final status`() {
         setUpVerifier(idVerifier, KycVerificationType.IDENTIFICATION, KycStatus.VERIFIED, 90)
         setUpVerifier(selfieVerifier, KycVerificationType.SELFIE, KycStatus.REJECTED, 10)
 

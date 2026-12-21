@@ -12,8 +12,7 @@ class AgentKycEventListener(
 ) {
     /**
      * Synchronous, inside the KYC transaction: a VERIFIED event sets `joinedAt`, committing (or rolling back) with it.
-     * Lets the party domain stay unaware of agents. Since #356 `KycService` resolves KYC cases REJECTED and emits no
-     * VERIFIED case event, KYC no longer sets `joinedAt`.
+     * Lets the party domain stay unaware of agents.
      */
     @EventListener
     fun onKycCaseCompleted(event: KycCaseCompletedEvent) {
