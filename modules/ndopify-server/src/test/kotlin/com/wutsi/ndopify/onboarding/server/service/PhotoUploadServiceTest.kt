@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.onboarding.server.service
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
@@ -340,6 +341,54 @@ class PhotoUploadServiceTest {
     }
 
     @Test
+    fun `AC7 - the photos button restarts the chooser without creating or modifying a selection or listing`() {
+        stubSelection(null)
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD)
+
+        assertEquals(
+            OnboardingCopy.photoUploadChooser(
+                listOf(
+                    ChatButton("$RENTER_IDENTITY — 2 photos / 20", action = OnboardingActions.photoUploadListing(1001L)),
+                    ChatButton("$RENTER_2_IDENTITY — 0 photo / 20", action = OnboardingActions.photoUploadListing(1002L)),
+                    ChatButton("$HOUSE_IDENTITY — 20 photos / 20", action = OnboardingActions.photoUploadListing(1003L)),
+                ),
+            ),
+            reply,
+        )
+        verify(selectionDao, times(2)).findByAgentId(AGENT_ID)
+        verify(selectionDao, never()).save(any())
+        verify(selectionDao, never()).delete(any())
+        verify(listingImageService, never())
+            .addDraftPhotoForAgent(any<Long>(), any<Long>(), anyOrNull<ByteArray>(), any<Long>())
+        verify(listingDao, never()).save(any())
+        verify(listingDao, never()).delete(any<ListingEntity>())
+    }
+
+    @Test
+    fun `AC8 - the cancel button with no pending selection returns the cancelled copy and changes nothing`() {
+        stubSelection(null)
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL)
+
+        assertEquals(OnboardingCopy.photoUploadCancelled(), reply)
+        verify(selectionDao, never()).save(any())
+        verify(selectionDao, never()).delete(any())
+        verifyNoInteractions(listingDao, listingImageService)
+    }
+
+    @Test
+    fun `AC10 - an unverified agent's photo action returns null and changes nothing`() {
+        doReturn(unverifiedAgent).whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
+
+        assertNull(service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD))
+        assertNull(service.onAction(AGENT_ID, OnboardingActions.photoUploadListing(1001L)))
+        assertNull(service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL))
+
+        verifyNoInteractions(selectionDao, listingDao, listingImageService)
+    }
+
+    @Test
     fun `AC5 - an accepted photo increments the batch count and returns the acknowledgement with the stored reference`() {
         val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
         val first = selection(photoAckCount = 0, photoAckMessageId = null)
@@ -591,6 +640,23 @@ class PhotoUploadServiceTest {
         val saved = argumentCaptor<PhotoSelectionEntity>()
         verify(selectionDao).save(saved.capture())
         assertEquals(Date(NOW), saved.firstValue.modifiedAt)
+    }
+
+    @Test
+    fun `AC8 - a locked write that finds the listing no longer eligible clears the selection and replies the left-draft copy`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val active = selection(photoAckCount = 2, photoAckMessageId = 9000L)
+        stubSelection(active)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        doReturn(DraftPhotoUpload.NotEligible)
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadLeftDraft(RENTER_IDENTITY)), reply)
+        verify(selectionDao).delete(active)
+        verify(selectionDao, never()).save(any())
+        verify(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
     }
 
     @Test

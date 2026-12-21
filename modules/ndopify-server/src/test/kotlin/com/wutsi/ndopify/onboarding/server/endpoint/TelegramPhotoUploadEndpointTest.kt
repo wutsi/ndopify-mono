@@ -510,6 +510,29 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(26, countTable("T_LISTING_IMAGE"))
         assertTrue(storedFiles("listings").isEmpty())
 
+        val chooser = tap(CHAT_ID, "onb:photo-upload")
+        assertEquals(1, chooser.size)
+        assertEquals(chooserText(), chooser.single().text)
+        assertEquals(
+            listOf(
+                listingButtons(ETIENNE_IDENTITY, 2, 1001L),
+                listingButtons(CHANTAL_IDENTITY, 0, 1002L),
+                listingButtons(MIREILLE_IDENTITY, 20, 1003L),
+                cancelButton(),
+            ),
+            chooser.single().buttons,
+        )
+        val chooserStart = chooser.single().text.length - CHOOSER_PROMPT.length
+        assertEquals(
+            listOf(TelegramMessageEntity("bold", chooserStart, CHOOSER_PROMPT.length)),
+            chooser.single().entities,
+        )
+        assertNull(photoSelection())
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertEquals(26, countTable("T_LISTING_IMAGE"))
+        assertTrue(storedFiles("listings").isEmpty())
+
         tap(CHAT_ID, "onb:photo-upload-listing:1001")
         assertEquals(1001L, assertNotNull(photoSelection()).listingId)
         walkToPhotos()

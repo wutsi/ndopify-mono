@@ -26,7 +26,11 @@ import java.time.Clock
 import java.util.Date
 import java.util.UUID
 
-/** The photos of a listing. Adding or removing one is checked by [ListingAccessService]: an admin, or the agent. */
+/**
+ * The photos of a listing. Adding or removing one through the REST endpoints is checked by [ListingAccessService]:
+ * an admin, or the agent; the system-facing [addDraftPhotoForAgent] (the agent's chat) checks ownership and DRAFT
+ * itself instead.
+ */
 @Service
 class ListingImageService(
     private val dao: ListingImageRepository,
