@@ -92,9 +92,18 @@ class MandateConfirmationMailetTest {
         verify(mailService).send(email.capture())
         assertEquals("ray.sponsible@gmail.com", email.firstValue.recipient.email)
         assertEquals("Ray Sponsible", email.firstValue.recipient.displayName)
-        assertEquals("Confirmez votre adresse e-mail — Ndopify", email.firstValue.subject)
+        assertEquals("Confirmez votre adresse e-mail — Ndopify · mandat 1", email.firstValue.subject)
         assertEquals("fr", email.firstValue.language)
         assertEquals("<html>confirmation</html>", email.firstValue.body)
+    }
+
+    @Test
+    fun `AC6 - the confirmation subject includes the mandate number`() {
+        mailet.send(1L, "raw-token")
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("Confirmez votre adresse e-mail — Ndopify · mandat 1", email.firstValue.subject)
     }
 
     @Test

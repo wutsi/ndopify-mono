@@ -4,6 +4,9 @@ import com.wutsi.ndopify.BaseEndpointIntegrationTest
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
+import java.sql.Timestamp
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,7 +29,7 @@ class RemindVisitsJobTest : BaseEndpointIntegrationTest() {
 
         assertTrue(smtp.waitForIncomingEmail(5000, 4), "two e-mails per reminded visit")
         assertEquals(
-            "Votre recherche : appartement à Yaounde · mandat 1",
+            "Votre visite du ${tenantDate(1L)}, c'est demain · mandat 1",
             smtp.receivedMessages.first { it.allRecipients.single().toString().contains("ray.sponsible") }.subject,
         )
         assertNotNull(reminderSentAt(1L))
@@ -49,4 +52,9 @@ class RemindVisitsJobTest : BaseEndpointIntegrationTest() {
 
     private fun reminderSentAt(id: Long): Any? =
         jdbc.queryForList("SELECT reminder_sent_at FROM T_VISIT WHERE id = ?", id).single()["reminder_sent_at"]
+
+    private fun tenantDate(id: Long): String {
+        val date = jdbc.queryForObject("SELECT scheduled_at FROM T_VISIT WHERE id = ?", Timestamp::class.java, id)!!
+        return date.toInstant().atZone(ZoneId.of("Africa/Douala")).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    }
 }

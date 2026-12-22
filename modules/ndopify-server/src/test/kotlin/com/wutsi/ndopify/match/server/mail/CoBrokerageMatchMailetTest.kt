@@ -8,6 +8,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -174,7 +175,24 @@ class CoBrokerageMatchMailetTest {
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
         assertEquals("kim.possible@gmail.com", email.firstValue.recipient.email)
-        assertEquals("Ndopify: 1 bien d'un autre agent correspond à vos recherches", email.firstValue.subject)
+        assertEquals("Ndopify: 1 bien d'un autre agent correspond à vos recherches · mandat 1", email.firstValue.subject)
+    }
+
+    @Test
+    fun `AC6 - the digest subject lists every mandate the matches cover`() {
+        mailet.send(searchAgent, listOf(match))
+        mailet.send(
+            searchAgent,
+            listOf(match, match.copy(id = 102L, mandate = search.copy(id = 2L))),
+        )
+
+        val email = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(email.capture())
+        assertEquals("Ndopify: 1 bien d'un autre agent correspond à vos recherches · mandat 1", email.firstValue.subject)
+        assertEquals(
+            "Ndopify: 2 biens d'autres agents correspondent à vos recherches · mandats 1, 2",
+            email.secondValue.subject,
+        )
     }
 
     @Test

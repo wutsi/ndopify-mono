@@ -5,7 +5,6 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -13,8 +12,6 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.MandateConversation
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
@@ -42,9 +39,8 @@ class VisitCompletedMailetTest {
     private val linkTokenService = mock<MatchLinkTokenService>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
-    private val conversationService = mock<MandateConversationService>()
     private val mailet =
-        VisitCompletedMailet(tenantService, mailService, mailBodyResolver, linkTokenService, listingImageService, imageService, conversationService)
+        VisitCompletedMailet(tenantService, mailService, mailBodyResolver, linkTokenService, listingImageService, imageService)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -83,14 +79,6 @@ class VisitCompletedMailetTest {
         doReturn(tenant).whenever(tenantService).findById(1L)
         doReturn("xxx.yyy.zzz").whenever(linkTokenService).create(customer)
         doReturn("<html>completed</html>").whenever(mailBodyResolver).resolve(any(), any())
-        doReturn(
-            MandateConversation(
-                subject = "Votre recherche : appartement à Bastos (Yaounde) · mandat 1",
-                messageId = "mandate-1-1-abc@wutsi.com",
-                inReplyTo = "mandate-1-1@wutsi.com",
-                references = listOf("mandate-1-1@wutsi.com"),
-            ),
-        ).whenever(conversationService).of(1L)
     }
 
     @Test
@@ -122,12 +110,7 @@ class VisitCompletedMailetTest {
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
         assertEquals("ray.sponsible@gmail.com", email.firstValue.recipient.email)
-        assertEquals("Votre recherche : appartement à Bastos (Yaounde) · mandat 1", email.firstValue.subject)
-        assertEquals("mandate-1-1-abc@wutsi.com", email.firstValue.messageId)
-        assertEquals("mandate-1-1@wutsi.com", email.firstValue.inReplyTo)
-        assertEquals(listOf("mandate-1-1@wutsi.com"), email.firstValue.references)
-        verify(conversationService).of(1L)
-        verify(conversationService, never()).recordRoot(any(), any())
+        assertEquals("Alors, ce bien visité le 02/12/2026 vous intéresse ? · mandat 1", email.firstValue.subject)
         assertEquals("<html>completed</html>", email.firstValue.body)
         assertEquals("Kim Possible", email.firstValue.sender?.displayName)
     }
@@ -139,23 +122,6 @@ class VisitCompletedMailetTest {
         mailet.send(visit, customer, agent, listing)
 
         assertNull(context()["visit_url"])
-    }
-
-    @Test
-    fun `the first customer e-mail records the relay's id`() {
-        doReturn(
-            MandateConversation(
-                subject = "Votre recherche : appartement à Bastos (Yaounde) · mandat 1",
-                messageId = "mandate-1-1@wutsi.com",
-                inReplyTo = null,
-                references = emptyList(),
-            ),
-        ).whenever(conversationService).of(1L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
-
-        mailet.send(visit, customer, agent, listing)
-
-        verify(conversationService).recordRoot(1L, "0101-abc@email.amazonses.com")
     }
 
     private fun context(): Map<String, Any?> {

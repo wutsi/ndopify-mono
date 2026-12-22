@@ -2,11 +2,9 @@ package com.wutsi.ndopify.offer.server.mail
 
 import com.github.mustachejava.DefaultMustacheFactory
 import com.github.mustachejava.resolver.ClasspathResolver
-import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -15,8 +13,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.AgentConversation
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -41,13 +37,12 @@ import kotlin.test.assertTrue
 class OfferForwardedMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
-    private val conversationService = mock<AgentConversationService>()
     private val mailBodyResolver = MailBodyResolver(
         renderer = MjmlRenderer.create(),
         mustache = DefaultMustacheFactory(ClasspathResolver()),
         filters = listOf(MailFilterNull()),
     )
-    private val mailet = OfferForwardedMailet(tenantService, mailService, mailBodyResolver, conversationService)
+    private val mailet = OfferForwardedMailet(tenantService, mailService, mailBodyResolver)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -94,14 +89,11 @@ class OfferForwardedMailetTest {
         id = 30L,
         party = PartyEntity(id = 300L, firstName = "John", lastName = "Doe", email = "john.doe@example.com"),
     )
-    private val subject = "Ndopify: Votre mandat de vente - Synthetic Owner - Mandat 20"
+    private val subject = "Ndopify: l'offre n° OFF-2026-000200 a été signée · mandat 20"
 
     @BeforeTest
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
-        doReturn(AgentConversation(subject, "agent-1-30-20@wutsi.com", null, emptyList()))
-            .whenever(conversationService).of(30L, 20L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -112,13 +104,11 @@ class OfferForwardedMailetTest {
         assertEquals("john.doe@example.com", email.recipient.email)
         assertEquals("John Doe", email.recipient.displayName)
         assertEquals(subject, email.subject)
-        assertEquals("agent-1-30-20@wutsi.com", email.messageId)
         assertTrue(email.body.contains("Synthetic Customer"))
         assertTrue(email.body.contains("OFF-2026-000200"))
         assertTrue(email.body.contains("Synthetic apartment 120"))
         assertTrue(email.body.contains("https://partner.ndopify.com/mandates/20/offers-received/6001"))
         assertTrue(email.body.contains("Voir l'offre"))
-        verify(conversationService).of(30L, 20L)
     }
 
     @Test
@@ -158,25 +148,6 @@ class OfferForwardedMailetTest {
         val body = captured().body
         assertFalse(body.contains("Voir l'offre"))
         assertFalse(body.contains("href=\"\""))
-    }
-
-    @Test
-    fun `the first e-mail records the conversation's root`() {
-        mailet.send(offer, buyer, agent)
-
-        verify(conversationService).recordRoot(30L, 20L, "0101-abc@email.amazonses.com")
-    }
-
-    @Test
-    fun `a conversation already open is continued`() {
-        doReturn(AgentConversation(subject, "m2@wutsi.com", "root@wutsi.com", listOf("root@wutsi.com")))
-            .whenever(conversationService).of(30L, 20L)
-
-        mailet.send(offer, buyer, agent)
-
-        val email = captured()
-        assertEquals("root@wutsi.com", email.inReplyTo)
-        verify(conversationService, never()).recordRoot(any(), any(), any())
     }
 
     private fun captured(): Email {

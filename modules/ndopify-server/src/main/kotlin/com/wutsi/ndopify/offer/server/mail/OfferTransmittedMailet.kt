@@ -4,7 +4,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service
 
 /**
  * Tells the owner a buyer-signed offer reached him, in the listing's agent's voice ([AgentMailContext]: no Reply-To,
- * the reply goes to WhatsApp), on the listing mandate's customer conversation ([MandateConversationService]). It names
+ * the reply goes to WhatsApp), with its own offer-number subject. It names
  * the property and the offer's number, with one button to the offer's page on the e-signature portal,
  * `{eSignaturePortalUrl}/offers/{linkId}`. Never a term, a figure, a document, a buyer contact nor a deadline: the page
  * shows the offer once the owner signed in. Nothing is sent without the tenant's portal URL nor the owner's e-mail.
@@ -26,10 +26,10 @@ class OfferTransmittedMailet(
     private val tenantService: TenantService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
-    private val conversationService: MandateConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/offer/transmitted.mjml"
+        const val SUBJECT = "Une offre n° {{offer_number}} vous a été transmise"
     }
 
     /** Returns whether the owner was e-mailed: false without the portal URL or the owner's e-mail. */
@@ -41,16 +41,13 @@ class OfferTransmittedMailet(
 
         val formatter = TenantFormatter(tenant)
         val mandateId = listingMandate.id!!
-        val conversation = conversationService.of(mandateId)
         val fullName = party.fullName()
-        val sentMessageId = mailService.send(
+        val subject = MandateMailLabels.mandateSubject(SUBJECT.replace("{{offer_number}}", offer.number), mandateId)
+        mailService.send(
             Email(
                 sender = AgentMailContext.from(agent),
                 recipient = Receipient(email = email, displayName = fullName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -65,9 +62,6 @@ class OfferTransmittedMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(mandateId, sentMessageId)
-        }
         return true
     }
 }

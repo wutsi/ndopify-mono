@@ -2,11 +2,9 @@ package com.wutsi.ndopify.offer.server.mail
 
 import com.github.mustachejava.DefaultMustacheFactory
 import com.github.mustachejava.resolver.ClasspathResolver
-import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -14,8 +12,6 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.AgentConversation
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferAnswerSide
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
@@ -35,24 +31,22 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * The agents' e-mail, rendered by the real template: the outcome, the offer's number, the property and the link to the
- * offer, on the right conversation. A's buyer outcomes keep their #515 copy; an owner outcome goes to A and B, B's link
+ * offer. A's buyer outcomes keep their #515 copy; an owner outcome goes to A and B, B's link
  * being the received-offer page of his listing mandate. Never a figure, a document, a buyer comment or contact.
  */
 class OfferAnsweredMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
-    private val conversationService = mock<AgentConversationService>()
     private val mailBodyResolver = MailBodyResolver(
         renderer = MjmlRenderer.create(),
         mustache = DefaultMustacheFactory(ClasspathResolver()),
         filters = listOf(MailFilterNull()),
     )
-    private val mailet = OfferAnsweredMailet(tenantService, mailService, mailBodyResolver, conversationService)
+    private val mailet = OfferAnsweredMailet(tenantService, mailService, mailBodyResolver)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -95,17 +89,10 @@ class OfferAnsweredMailetTest {
         id = 30L,
         party = PartyEntity(id = 300L, firstName = "John", lastName = "Doe", email = "john.doe@example.com"),
     )
-    private val subject = "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1"
-    private val listingSubject = "Ndopify: Votre mandat de vente - Mandat 20"
 
     @BeforeTest
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
-        doReturn(AgentConversation(subject, "agent-1-20-1@wutsi.com", null, emptyList()))
-            .whenever(conversationService).of(20L, 1L)
-        doReturn(AgentConversation(listingSubject, "agent-1-30-20@wutsi.com", null, emptyList()))
-            .whenever(conversationService).of(30L, 20L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -114,9 +101,7 @@ class OfferAnsweredMailetTest {
 
         assertEquals("kim.possible@example.com", email.recipient.email)
         assertEquals("Kim Possible", email.recipient.displayName)
-        assertEquals(subject, email.subject)
-        assertEquals("agent-1-20-1@wutsi.com", email.messageId)
-        assertNull(email.inReplyTo)
+        assertEquals("Ndopify: Ray Sponsible a signé l'offre n° OFF-2026-000100 · mandat 1", email.subject)
 
         val body = email.body
         assertTrue(body.contains("Ray Sponsible"))
@@ -128,14 +113,13 @@ class OfferAnsweredMailetTest {
         assertFalse(body.contains("a refusé"))
         assertFalse(body.contains("à temps"))
         assertNoFigure(body)
-
-        // The conversation's first message: its root recorded
-        verify(conversationService).recordRoot(20L, 1L, "0101-abc@email.amazonses.com")
     }
 
     @Test
     fun `a refusal`() {
-        val body = send(OfferAnswerOutcome.REFUSED).body
+        val email = send(OfferAnswerOutcome.REFUSED)
+        val body = email.body
+        assertEquals("Ndopify: Ray Sponsible a refusé l'offre n° OFF-2026-000100 · mandat 1", email.subject)
 
         assertTrue(body.contains("a refusé l'offre"))
         assertTrue(body.contains("OFF-2026-000100"))
@@ -146,7 +130,9 @@ class OfferAnsweredMailetTest {
 
     @Test
     fun `an expiry`() {
-        val body = send(OfferAnswerOutcome.EXPIRED).body
+        val email = send(OfferAnswerOutcome.EXPIRED)
+        val body = email.body
+        assertEquals("Ndopify: Ray Sponsible n'a pas répondu à temps à l'offre n° OFF-2026-000100 · mandat 1", email.subject)
 
         assertTrue(body.contains("pas répondu à temps"))
         assertTrue(body.contains("OFF-2026-000100"))
@@ -160,7 +146,7 @@ class OfferAnsweredMailetTest {
         val email = send(OfferOwnerOutcome.OWNER_APPROVED)
 
         assertEquals("kim.possible@example.com", email.recipient.email)
-        assertEquals(subject, email.subject)
+        assertEquals("Ndopify: Le propriétaire a accepté l'offre n° OFF-2026-000100 · mandat 1", email.subject)
         val body = email.body
         assertTrue(body.contains("Le propriétaire a accepté l'offre"))
         assertTrue(body.contains("OFF-2026-000100"))
@@ -172,7 +158,9 @@ class OfferAnsweredMailetTest {
 
     @Test
     fun `an owner refusal to the search agent`() {
-        val body = send(OfferOwnerOutcome.OWNER_REFUSED).body
+        val email = send(OfferOwnerOutcome.OWNER_REFUSED)
+        val body = email.body
+        assertEquals("Ndopify: Le propriétaire a refusé l'offre n° OFF-2026-000100 · mandat 1", email.subject)
 
         assertTrue(body.contains("Le propriétaire a refusé l'offre"))
         assertTrue(body.contains("L'offre est close"))
@@ -182,7 +170,9 @@ class OfferAnsweredMailetTest {
 
     @Test
     fun `a relayed refusal to the search agent says so`() {
-        val body = send(OfferOwnerOutcome.OWNER_REFUSED, relayed = true).body
+        val email = send(OfferOwnerOutcome.OWNER_REFUSED, relayed = true)
+        val body = email.body
+        assertEquals("Ndopify: Le propriétaire a refusé l'offre n° OFF-2026-000100 · mandat 1", email.subject)
 
         assertTrue(body.contains("Le propriétaire a refusé l'offre"))
         assertTrue(body.contains("relayé par l'agent du bien"))
@@ -192,7 +182,9 @@ class OfferAnsweredMailetTest {
 
     @Test
     fun `an owner expiry to the search agent`() {
-        val body = send(OfferOwnerOutcome.OWNER_EXPIRED).body
+        val email = send(OfferOwnerOutcome.OWNER_EXPIRED)
+        val body = email.body
+        assertEquals("Ndopify: Le propriétaire n'a pas répondu à temps à l'offre n° OFF-2026-000100 · mandat 1", email.subject)
 
         assertTrue(body.contains("Le propriétaire n'a pas répondu à temps"))
         assertTrue(body.contains("L'offre a expiré"))
@@ -203,7 +195,12 @@ class OfferAnsweredMailetTest {
 
     @Test
     fun `an owner expiry to the listing agent`() {
-        val body = send(OfferOwnerOutcome.OWNER_EXPIRED, side = OfferAnswerSide.LISTING, recipient = listingAgent).body
+        val email = send(OfferOwnerOutcome.OWNER_EXPIRED, side = OfferAnswerSide.LISTING, recipient = listingAgent)
+        val body = email.body
+        assertEquals(
+            "Ndopify: Votre client n'a pas répondu à temps à l'offre n° OFF-2026-000100 · mandat 20",
+            email.subject,
+        )
 
         assertTrue(body.contains("Votre propriétaire n'a pas répondu à temps"))
         assertHidden(body)
@@ -215,7 +212,7 @@ class OfferAnsweredMailetTest {
 
         assertEquals("john.doe@example.com", email.recipient.email)
         assertEquals("John Doe", email.recipient.displayName)
-        assertEquals(listingSubject, email.subject)
+        assertEquals("Ndopify: Votre client a accepté l'offre n° OFF-2026-000100 · mandat 20", email.subject)
         val body = email.body
         assertTrue(body.contains("Votre client a accepté l'offre"))
         assertTrue(body.contains("OFF-2026-000100"))
@@ -226,23 +223,14 @@ class OfferAnsweredMailetTest {
 
     @Test
     fun `an owner refusal to the listing agent`() {
-        val body = send(OfferOwnerOutcome.OWNER_REFUSED, side = OfferAnswerSide.LISTING, recipient = listingAgent).body
+        val email = send(OfferOwnerOutcome.OWNER_REFUSED, side = OfferAnswerSide.LISTING, recipient = listingAgent)
+        val body = email.body
+        assertEquals("Ndopify: Votre client a refusé l'offre n° OFF-2026-000100 · mandat 20", email.subject)
 
         assertTrue(body.contains("Votre client a refusé l'offre"))
         assertTrue(body.contains("L'offre est close"))
         assertFalse(body.contains("relayé"))
         assertHidden(body)
-    }
-
-    @Test
-    fun `a conversation already open is continued`() {
-        doReturn(AgentConversation(subject, "m2@wutsi.com", "root@wutsi.com", listOf("root@wutsi.com")))
-            .whenever(conversationService).of(20L, 1L)
-
-        val email = send(OfferAnswerOutcome.SIGNED)
-
-        assertEquals("root@wutsi.com", email.inReplyTo)
-        verify(conversationService, never()).recordRoot(any(), any(), any())
     }
 
     @Test

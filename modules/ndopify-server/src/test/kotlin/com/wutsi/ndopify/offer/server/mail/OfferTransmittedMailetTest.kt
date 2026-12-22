@@ -15,8 +15,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.MandateConversation
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -41,13 +39,12 @@ import kotlin.test.assertTrue
 class OfferTransmittedMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
-    private val conversationService = mock<MandateConversationService>()
     private val mailBodyResolver = MailBodyResolver(
         renderer = MjmlRenderer.create(),
         mustache = DefaultMustacheFactory(ClasspathResolver()),
         filters = listOf(MailFilterNull()),
     )
-    private val mailet = OfferTransmittedMailet(tenantService, mailService, mailBodyResolver, conversationService)
+    private val mailet = OfferTransmittedMailet(tenantService, mailService, mailBodyResolver)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -110,19 +107,10 @@ class OfferTransmittedMailetTest {
     @BeforeTest
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
-        doReturn(
-            MandateConversation(
-                subject = "Votre bien : appartement · mandat 20",
-                messageId = "mandate-1-20-abc@wutsi.com",
-                inReplyTo = "mandate-1-20@wutsi.com",
-                references = listOf("mandate-1-20@wutsi.com"),
-            ),
-        ).whenever(conversationService).of(20L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
-    fun `sends in the listing agent's voice on the listing mandate's conversation`() {
+    fun `sends in the listing agent's voice with the offer subject`() {
         assertTrue(mailet.send(offer, listingMandate, owner, agent))
 
         val email = captured()
@@ -130,11 +118,7 @@ class OfferTransmittedMailetTest {
         assertEquals("Synthetic Owner", email.recipient.displayName)
         assertEquals("John Doe", email.sender?.displayName)
         assertEquals("", email.sender?.email) // The tenant's address, filled by the mail service
-        assertEquals("Votre bien : appartement · mandat 20", email.subject)
-        assertEquals("mandate-1-20-abc@wutsi.com", email.messageId)
-        assertEquals("mandate-1-20@wutsi.com", email.inReplyTo)
-        verify(conversationService).of(20L)
-        verify(conversationService, never()).recordRoot(any(), any())
+        assertEquals("Une offre n° OFF-2026-000202 vous a été transmise · mandat 20", email.subject)
     }
 
     @Test
@@ -172,17 +156,6 @@ class OfferTransmittedMailetTest {
         assertFalse(mailet.send(offer, listingMandate, owner.copy(party = owner.party.copy(email = " ")), agent))
 
         verify(mailService, never()).send(any())
-    }
-
-    @Test
-    fun `the first owner e-mail records the conversation's root`() {
-        doReturn(
-            MandateConversation("Votre bien : appartement · mandat 20", "mandate-1-20@wutsi.com", null, emptyList()),
-        ).whenever(conversationService).of(20L)
-
-        mailet.send(offer, listingMandate, owner, agent)
-
-        verify(conversationService).recordRoot(20L, "0101-abc@email.amazonses.com")
     }
 
     private fun captured(): Email {

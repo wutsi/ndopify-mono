@@ -16,6 +16,7 @@ import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
@@ -44,14 +45,15 @@ class MatchProposalServiceTest {
     private val matchService = mock<MatchService>()
     private val customerService = mock<CustomerService>()
     private val agentService = mock<AgentService>()
+    private val mandateDao = mock<MandateRepository>()
     private val mailet = mock<MatchProposedMailet>()
     private val notifier = mock<MatchAnsweredNotifier>()
     private val autoProposedNotifier = mock<MatchAutoProposedNotifier>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = Clock.fixed(Instant.parse("2026-11-15T10:00:00Z"), ZoneId.of("UTC"))
     private val service = MatchProposalService(
-        dao, matchService, customerService, agentService, mailet, notifier, autoProposedNotifier, eventPublisher,
-        clock, mock(), 7L, Duration.ofMinutes(15),
+        dao, matchService, customerService, agentService, mandateDao, mailet, notifier, autoProposedNotifier,
+        eventPublisher, clock, mock(), 7L, Duration.ofMinutes(15),
     )
 
     private val mandate = MandateEntity(

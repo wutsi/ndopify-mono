@@ -5,6 +5,9 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
+import java.sql.Timestamp
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,7 +39,11 @@ class VisitJobsTest : BaseEndpointIntegrationTest() {
             statuses(),
         )
         assertTrue(smtp.waitForIncomingEmail(5000, 4), "two e-mails per expired request")
-        assertTrue(smtp.receivedMessages.any { it.subject == "Votre recherche : appartement à Yaounde · mandat 1" })
+        assertTrue(
+            smtp.receivedMessages.any {
+                it.subject == "Je n'ai pas pu confirmer votre visite du ${tenantDate("requested_at", 1L)} · mandat 1"
+            },
+        )
     }
 
     @Test
@@ -68,11 +75,20 @@ class VisitJobsTest : BaseEndpointIntegrationTest() {
             statuses(),
         )
         assertTrue(smtp.waitForIncomingEmail(5000, 4), "both sides are told for each agent no-show")
-        assertTrue(smtp.receivedMessages.any { it.subject == "Votre recherche : appartement à Yaounde · mandat 1" })
+        assertTrue(
+            smtp.receivedMessages.any {
+                it.subject == "Notre visite du ${tenantDate("scheduled_at", 4L)} n'a pas eu lieu · mandat 1"
+            },
+        )
     }
 
     private fun statuses(): Map<Long, VisitStatus> =
         jdbc.queryForList("SELECT id, status FROM T_VISIT").associate { row ->
             (row["id"] as Number).toLong() to VisitStatus.valueOf(row["status"] as String)
         }
+
+    private fun tenantDate(column: String, id: Long): String {
+        val date = jdbc.queryForObject("SELECT $column FROM T_VISIT WHERE id = ?", Timestamp::class.java, id)!!
+        return date.toInstant().atZone(ZoneId.of("Africa/Douala")).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    }
 }

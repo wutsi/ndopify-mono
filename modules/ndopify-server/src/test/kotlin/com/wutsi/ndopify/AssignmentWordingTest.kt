@@ -286,8 +286,6 @@ class AssignmentWordingTest {
 
                 // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferMailetTest.kt
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferMailetTest.kt", "fun `send the offer to the agent`()", "fun `send the assignment to the agent`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferMailetTest.kt", "fun `the offer opens the agent's conversation`()", "fun `the assignment opens the agent's conversation`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferMailetTest.kt", "fun `a later offer e-mail continues the conversation`()", "fun `a later assignment e-mail continues the conversation`()"),
 
                 // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferTemplateTest.kt
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferTemplateTest.kt", "fun `an offer without ownership documents has no document line`()", "fun `an assignment without ownership documents has no document line`()"),

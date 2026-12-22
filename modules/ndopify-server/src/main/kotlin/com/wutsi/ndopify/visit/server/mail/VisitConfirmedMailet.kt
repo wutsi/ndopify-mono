@@ -5,8 +5,7 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -39,12 +38,12 @@ class VisitConfirmedMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: MandateConversationService,
-    private val agentConversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE_CUSTOMER = "/mail/visit/confirmed.mjml"
         const val TEMPLATE_AGENT = "/mail/visit/confirmed_agent.mjml"
+        const val SUBJECT_CUSTOMER = "Votre visite du {{visit_date}} est confirmée"
+        const val SUBJECT_AGENT = "{{tenant_name}}: visite confirmée avec {{customer_name}} le {{visit_date}}"
     }
 
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity) {
@@ -54,26 +53,26 @@ class VisitConfirmedMailet(
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val onSite = visit.type == VisitType.ON_SITE
+        val visitDate = formatter.date(visit.scheduledAt!!)
         val place = placeOf(listing)
         val landmark = landmarkOf(listing)
-        val event = "de la visite du bien ${listingTitle(listing)} le ${formatter.date(visit.scheduledAt!!)} à " +
-            "${formatter.time(visit.scheduledAt)}"
+        val event = "de la visite du bien ${listingTitle(listing)} le $visitDate à ${formatter.time(visit.scheduledAt)}"
         val token = tenant.publicPortalUrl?.let { linkTokenService.create(customer) }
         val customerUrl = tenant.publicPortalUrl?.removeSuffix("/")?.let { base ->
             val url = "$base/visits/${visit.id}"
             token?.let { "$url?token=$it" } ?: url
         }
         val agentUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/visits/${visit.id}" }
-        val conversation = conversationService.of(visit.mandateId)
+        val customerSubject = MandateMailLabels.mandateSubject(
+            SUBJECT_CUSTOMER.replace("{{visit_date}}", visitDate),
+            visit.mandateId,
+        )
 
-        val sentMessageId = mailService.send(
+        mailService.send(
             Email(
                 sender = AgentMailContext.from(agent),
                 recipient = Receipient(email = customer.party.email, displayName = customerName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = customerSubject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE_CUSTOMER,
                     context = mapOf(
@@ -86,7 +85,7 @@ class VisitConfirmedMailet(
                         "image_url" to imageUrl,
                         "agent_full_name" to agentName,
                         "agent_whatsapp" to formatter.phone(agent.whatsappNumber),
-                        "visit_date" to formatter.date(visit.scheduledAt!!),
+                        "visit_date" to visitDate,
                         "visit_time" to formatter.time(visit.scheduledAt),
                         "on_site" to onSite,
                         "code" to visit.code,
@@ -97,17 +96,16 @@ class VisitConfirmedMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(visit.mandateId, sentMessageId)
-        }
-        val agentConversation = agentConversationService.of(agent.id!!, visit.mandateId)
-        val sentAgentMessageId = mailService.send(
+        val agentSubject = MandateMailLabels.mandateSubject(
+            SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name)
+                .replace("{{customer_name}}", customerName)
+                .replace("{{visit_date}}", visitDate),
+            visit.mandateId,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agentName),
-                subject = agentConversation.subject,
-                messageId = agentConversation.messageId,
-                inReplyTo = agentConversation.inReplyTo,
-                references = agentConversation.references,
+                subject = agentSubject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE_AGENT,
                     context = mapOf(
@@ -119,7 +117,7 @@ class VisitConfirmedMailet(
                         "customer_whatsapp_url" to PhoneNumberUtils.whatsappUrlOrNull(customer.whatsappNumber),
                         "listing_title" to listingTitle(listing),
                         "image_url" to imageUrl,
-                        "visit_date" to formatter.date(visit.scheduledAt!!),
+                        "visit_date" to visitDate,
                         "visit_time" to formatter.time(visit.scheduledAt),
                         "on_site" to onSite,
                         "visit_url" to agentUrl,
@@ -127,9 +125,6 @@ class VisitConfirmedMailet(
                 ),
             ),
         )
-        if (agentConversation.inReplyTo == null) {
-            agentConversationService.recordRoot(agent.id!!, visit.mandateId, sentAgentMessageId)
-        }
     }
 
     private fun listingTitle(listing: ListingEntity): String =

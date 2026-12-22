@@ -10,6 +10,7 @@ import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.dto.RejectMatchRequest
@@ -44,6 +45,7 @@ class MatchProposalService(
     private val matchService: MatchService,
     private val customerService: CustomerService,
     private val agentService: AgentService,
+    private val mandateDao: MandateRepository,
     private val mailet: MatchProposedMailet,
     private val answeredNotifier: MatchAnsweredNotifier,
     private val autoProposedNotifier: MatchAutoProposedNotifier,
@@ -227,9 +229,8 @@ class MatchProposalService(
      * once the match isn't ACCEPTED or REJECTED (a second event, a match expired meanwhile).
      *
      * Still `@Transactional`: an answer is one match, not a fan-out, so at most one listener nests one pooled connection
-     * while the mailet's conversation opens its own `REQUIRES_NEW` one. The no-transaction shape of
-     * [sendProposedEmail] / [sendAutoProposedNotification] exists because those run concurrently per mandate: don't copy
-     * that rationale here without checking the concurrency.
+     * while the mailet sends. The no-transaction shape of [sendProposedEmail] / [sendAutoProposedNotification] exists
+     * because those run concurrently per mandate: don't copy that rationale here without checking the concurrency.
      */
     @Transactional
     fun sendAnsweredNotification(matchId: Long) {
@@ -268,10 +269,10 @@ class MatchProposalService(
      * meanwhile); nothing when none is. Best rank first.
      *
      * No transaction on purpose: the method only reads and delegates, and a batch of these runs concurrently. Holding
-     * one connection while the mailet's conversation opens its own `REQUIRES_NEW` one starves the pool (a batch larger
-     * than the pool deadlocks, every thread waiting for a second connection it alone releases). The entities handed on
-     * are detached, so `MatchEntity.mandate` / `listing` and the customer's and agent's `party` must stay EAGER: a LAZY
-     * switch would turn every notification into a caught `LazyInitializationException`.
+     * one connection while the mailet sends its message starves the pool (a batch larger than the pool deadlocks, every
+     * thread waiting for a second connection it alone releases). The entities handed on are detached, so
+     * `MatchEntity.mandate` / `listing` and the customer's and agent's `party` must stay EAGER: a LAZY switch would turn
+     * every notification into a caught `LazyInitializationException`.
      */
     fun sendAutoProposedNotification(matchIds: List<Long>) {
         val matches = dao.findAllById(matchIds).filter { it.status == MatchStatus.PROPOSED }
@@ -292,20 +293,21 @@ class MatchProposalService(
      * PROPOSED, nothing when none is.
      *
      * No transaction on purpose, same shape as [sendAutoProposedNotification]: a run can start one of these per mandate
-     * concurrently, and holding a connection while `MandateConversationService` opens its own `REQUIRES_NEW` one starves
-     * the pool (the 17th listener at the prod pool size waits, Hikari times out, and the customer never gets the mail).
-     * The entities handed on are detached, so `MatchEntity.mandate` / `listing` and the customer's and agent's `party`
-     * must stay EAGER: a LAZY switch would turn every notification into a caught `LazyInitializationException`. The
-     * customer's link token opens its own short transaction (`MatchLinkTokenService.create`), so no session is held
-     * across the conversation's `REQUIRES_NEW`.
+     * concurrently, and holding a connection while the mailet sends its message starves the pool (the 17th listener at
+     * the prod pool size waits, Hikari times out, and the customer never gets the mail). The entities handed on are
+     * detached, so `MatchEntity.mandate` / `listing` and the customer's and agent's `party` must stay EAGER: a LAZY
+     * switch would turn every notification into a caught `LazyInitializationException`. The mandate's neighbourhoods
+     * are read for the subject through `MandateRepository.findWithNeighborhoodsById`. The customer's link token opens
+     * its own short transaction (`MatchLinkTokenService.create`), so no session is held across the send.
      */
     fun sendProposedEmail(matchIds: List<Long>) {
         val matches = dao.findAllById(matchIds).filter { it.status == MatchStatus.PROPOSED }
         logger.add("match_count", matches.size)
         val match = matches.firstOrNull() ?: return
+        val mandate = match.mandate.id?.let { mandateDao.findWithNeighborhoodsById(it) } ?: match.mandate
         val customer = customerService.findById(match.mandate.customerId)
         val agent = agentService.findById(match.agentId)
-        mailet.send(matches.sortedByDescending { it.score }, customer, agent)
+        mailet.send(matches.sortedByDescending { it.score }.map { it.copy(mandate = mandate) }, customer, agent)
     }
 
     /**

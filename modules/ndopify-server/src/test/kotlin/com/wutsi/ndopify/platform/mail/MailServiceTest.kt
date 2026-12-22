@@ -159,53 +159,16 @@ class MailServiceTest {
     }
 
     @Test
-    fun `a pinned Message-ID survives the send`() {
-        service.send(
-            message.copy(
-                messageId = "mandate-1-1@wutsi.com",
-                inReplyTo = "mandate-1-1@wutsi.com",
-                references = listOf("mandate-1-1@wutsi.com"),
-            ),
-        )
-
-        val headers = smtp.receivedMessages[0].allHeaders.toList().associate { it.name to it.value }
-        assertEquals("<mandate-1-1@wutsi.com>", headers["Message-ID"])
-        assertEquals("<mandate-1-1@wutsi.com>", headers["In-Reply-To"])
-        assertEquals("<mandate-1-1@wutsi.com>", headers["References"])
-        assertEquals("Hello", headers["Thread-Topic"])
-        assertEquals("wutsi.com", service.fromDomain)
-    }
-
-    @Test
-    fun `several references are one space-separated header`() {
-        service.send(
-            message.copy(
-                messageId = "mandate-1-1-x@wutsi.com",
-                references = listOf("mandate-1-1@wutsi.com", "other@wutsi.com"),
-            ),
-        )
-
-        val headers = smtp.receivedMessages[0].allHeaders.toList().associate { it.name to it.value }
-        assertEquals("<mandate-1-1@wutsi.com> <other@wutsi.com>", headers["References"])
-    }
-
-    @Test
-    fun `no conversation headers without a message id`() {
+    fun `AC3 - a sent e-mail carries no threading headers`() {
         service.send(message)
 
         val headers = smtp.receivedMessages[0].allHeaders.toList().associate { it.name to it.value }
-        assertNull(headers["In-Reply-To"], "no In-Reply-To on a platform e-mail")
-        assertNull(headers["References"], "no References on a platform e-mail")
-        assertNull(headers["Thread-Topic"], "no Thread-Topic on a platform e-mail")
-        assertFalse(headers["Message-ID"].orEmpty().contains("mandate-"), "JavaMail keeps generating its own Message-ID")
-    }
-
-    @Test
-    fun `a relay that names no message id captures none`() {
-        val sentId = service.send(message.copy(messageId = "mandate-1-1@wutsi.com"))
-
-        assertNull(sentId, "GreenMail answers 250 OK, not an SES id")
-        assertEquals("<mandate-1-1@wutsi.com>", smtp.receivedMessages[0].getHeader("Message-ID")?.first())
+        assertNull(headers["In-Reply-To"])
+        assertNull(headers["References"])
+        assertNull(headers["Thread-Topic"])
+        assertTrue(headers["Message-ID"].orEmpty().startsWith("<"), "JavaMail generates the Message-ID")
+        assertFalse(headers["Message-ID"].orEmpty().contains("mandate-"))
+        assertFalse(headers["Message-ID"].orEmpty().contains("agent-"))
     }
 
     @Test

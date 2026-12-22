@@ -30,4 +30,30 @@ class MandateMailLabelsTest {
             MandateMailLabels.coBrokerage(CoBrokerage(50), formatter),
         )
     }
+
+    @Test
+    fun `AC1 - a mandate subject ends with its mandate number`() {
+        assertEquals(
+            "Votre visite du 12/01/2027 est confirmée · mandat 12",
+            MandateMailLabels.mandateSubject("Votre visite du 12/01/2027 est confirmée", 12L),
+        )
+    }
+
+    @Test
+    fun `AC6 - a digest subject lists every distinct mandate number once in ascending order`() {
+        assertEquals(
+            "Ndopify: 2 nouveaux biens correspondent à vos recherches · mandats 12, 16",
+            MandateMailLabels.mandateSubject(
+                "Ndopify: 2 nouveaux biens correspondent à vos recherches",
+                listOf(16L, 12L, 16L),
+            ),
+        )
+        assertEquals(
+            "Ndopify: 1 nouveau bien correspond à vos recherches · mandat 12",
+            MandateMailLabels.mandateSubject(
+                "Ndopify: 1 nouveau bien correspond à vos recherches",
+                listOf(12L),
+            ),
+        )
+    }
 }

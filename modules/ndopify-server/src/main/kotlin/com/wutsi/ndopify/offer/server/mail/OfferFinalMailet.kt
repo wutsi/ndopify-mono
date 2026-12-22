@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service
 
 /**
  * Sends an offer's final PDF to one of its two customers, as an attachment and never a link, in the platform's
- * voice (no agent, no conversation, no button): the buyer's copy says the owner approved or that the offer was
+ * voice (no agent voice, no button): the buyer's copy says the owner approved or that the offer was
  * refused — never the owner's identity in the e-mail body; the attached PDF names both parties with their e-mails
  * and masked identities (#562, #600) — and the owner's copy says he approved or refused, or that his agent declared
  * the refusal for his account. The subject carries the tenant's name and the offer's number only.

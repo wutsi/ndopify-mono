@@ -15,9 +15,9 @@ import org.springframework.stereotype.Service
 
 /**
  * Sends the signed PDF of a contract to one of its parties, as an attachment and never a link: the copy can be
- * archived or printed. A mandate's signing party joins the mandate's customer conversation in the agent's voice
- * ([MandateMailProvider]), exactly like the signature request; the agent party and a lease's parties keep the platform
- * subject and voice.
+ * archived or printed. A mandate's signing party gets the agent's voice and the mandate-suffixed customer subject
+ * ([MandateMailProvider]); the agent party of a mandate contract keeps the platform voice with the mandate suffix, and
+ * a lease agreement's parties keep the platform subject without a suffix.
  */
 @Service
 class ContractSignedMailet(
@@ -28,6 +28,7 @@ class ContractSignedMailet(
 ) {
     companion object {
         const val SUBJECT = "{{tenant_name}}: Votre contrat {{contract_number}} signé"
+        const val SUBJECT_CUSTOMER = "Votre contrat {{contract_number}} signé"
     }
 
     fun send(
@@ -37,24 +38,24 @@ class ContractSignedMailet(
     ) {
         val tenant = tenantService.findById(contract.tenantId!!)
         val contractId = contract.id!!
-        // A mandate's signing parties join its customer conversation; the agent party, and a lease, keep the platform copy
-        val mail = if (contractParty.signatureRequired) mailProvider.of(contractId) else null
-        val conversation = mail?.conversation
-        val agent = mail?.agent
+        val mail = mailProvider.of(contractId)
+        val agent = if (contractParty.signatureRequired) mail?.agent else null
         val formatter = TenantFormatter(tenant)
         val agentContext = agent?.let {
             AgentMailContext.customer(it, formatter) +
                 mapOf("agent_whatsapp_reply_url" to AgentMailContext.replyUrl(it, "de votre contrat ${contract.number}"))
         } ?: emptyMap()
-        val sentMessageId = mailService.send(
+        val subject = if (contractParty.signatureRequired && mail != null) {
+            SUBJECT_CUSTOMER.replace("{{contract_number}}", contract.number) + mail.subjectSuffix
+        } else {
+            SUBJECT.replace("{{tenant_name}}", tenant.name).replace("{{contract_number}}", contract.number) +
+                (mail?.subjectSuffix ?: "")
+        }
+        mailService.send(
             Email(
                 sender = agent?.let { AgentMailContext.from(it) },
                 recipient = Receipient(email = contractParty.legalEmail, displayName = contractParty.legalName),
-                subject = conversation?.subject
-                    ?: SUBJECT.replace("{{tenant_name}}", tenant.name).replace("{{contract_number}}", contract.number),
-                messageId = conversation?.messageId,
-                inReplyTo = conversation?.inReplyTo,
-                references = conversation?.references ?: emptyList(),
+                subject = subject,
                 attachments = listOf(attachment),
                 body = mailBodyResolver.resolve(
                     path = "/mail/contract/signed.mjml",
@@ -71,8 +72,5 @@ class ContractSignedMailet(
                 ),
             )
         )
-        if (conversation != null && conversation.inReplyTo == null) {
-            mailProvider.recordRoot(contractId, sentMessageId)
-        }
     }
 }

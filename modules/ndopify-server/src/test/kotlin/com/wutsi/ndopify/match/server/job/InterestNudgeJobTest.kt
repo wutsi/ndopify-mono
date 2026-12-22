@@ -39,7 +39,10 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
         assertEquals(3, smtp.receivedMessages.size)
 
         val first = message("kim.possible@gmail.com")
-        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", first.subject)
+        assertEquals(
+            "Ndopify: Ray Sponsible s'intéresse à plusieurs biens : « Liked apartment » · mandat 1",
+            first.subject,
+        )
         val body = first.content.toString()
         assertTrue(body.contains("Ray Sponsible"))
         assertTrue(body.contains("Liked apartment"))
@@ -63,7 +66,10 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
         ).forEach { assertFalse(body.contains(it), "$it must be left out of the nudge") }
 
         val second = message("other.agent@gmail.com")
-        assertEquals("Other: Votre mandat de recherche - Other Customer - Mandat 4", second.subject)
+        assertEquals(
+            "Other: Other Customer s'intéresse à un bien : « Other tenant listing » · mandat 4",
+            second.subject,
+        )
         val otherBody = second.content.toString()
         assertTrue(otherBody.contains("Other Customer"))
         assertTrue(otherBody.contains("Other tenant listing"))
@@ -128,7 +134,10 @@ class InterestNudgeJobTest : BaseEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 4), "only the non-like accepted match is nudged at 48 h")
         assertFalse(smtp.waitForIncomingEmail(1000, 5))
         val mail = message("lea.autre@gmail.com")
-        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 2", mail.subject)
+        assertEquals(
+            "Ndopify: Ray Sponsible attend une visite pour « Non-like listing » · mandat 2",
+            mail.subject,
+        )
         assertTrue(mail.content.toString().contains("Non-like listing"))
         assertNotNull(agentVisitNudgedAt(11L)) // Non-like nudged by the 48-hour job
         assertNull(agentVisitNudgedAt(7L)) // Expired-visit like: excluded from the 48-hour job too

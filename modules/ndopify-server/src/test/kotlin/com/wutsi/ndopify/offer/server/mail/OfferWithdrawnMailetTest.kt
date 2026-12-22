@@ -2,7 +2,6 @@ package com.wutsi.ndopify.offer.server.mail
 
 import com.github.mustachejava.DefaultMustacheFactory
 import com.github.mustachejava.resolver.ClasspathResolver
-import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
@@ -88,7 +87,6 @@ class OfferWithdrawnMailetTest {
     @BeforeTest
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test

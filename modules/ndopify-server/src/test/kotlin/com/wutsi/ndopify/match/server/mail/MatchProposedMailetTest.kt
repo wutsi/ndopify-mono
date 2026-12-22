@@ -6,6 +6,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -16,8 +17,6 @@ import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.MandateConversation
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
@@ -27,7 +26,9 @@ import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import java.net.URLDecoder
 import kotlin.test.BeforeTest
@@ -35,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MatchProposedMailetTest {
     private val tenantService = mock<TenantService>()
@@ -43,7 +45,7 @@ class MatchProposedMailetTest {
     private val linkTokenService = mock<MatchLinkTokenService>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
-    private val conversationService = mock<MandateConversationService>()
+    private val locationService = mock<LocationService>()
     private val mailet = MatchProposedMailet(
         tenantService,
         mailService,
@@ -51,7 +53,7 @@ class MatchProposedMailetTest {
         linkTokenService,
         listingImageService,
         imageService,
-        conversationService,
+        locationService,
     )
 
     private val tenant = TenantEntity(
@@ -98,14 +100,8 @@ class MatchProposedMailetTest {
         doReturn("xxx.yyy.zzz").whenever(linkTokenService).create(customer)
         doReturn(ListingImageEntity(id = 7L, listingId = 101L, url = "https://cdn.ndopify.com/7.jpg"))
             .whenever(listingImageService).cover(any())
-        doReturn(
-            MandateConversation(
-                subject = "Votre recherche : appartement à Bastos (Yaounde) · mandat 1",
-                messageId = "mandate-1-1-abc@wutsi.com",
-                inReplyTo = "mandate-1-1@wutsi.com",
-                references = listOf("mandate-1-1@wutsi.com"),
-            ),
-        ).whenever(conversationService).of(1L)
+        doReturn(LocationEntity(id = 2370201L, name = "Yaounde")).whenever(locationService).findByIdOrNull(2370201L)
+        doReturn(LocationEntity(id = 111L, name = "Bastos")).whenever(locationService).findByIdOrNull(111L)
     }
 
     @Test
@@ -148,32 +144,25 @@ class MatchProposedMailetTest {
         verify(mailService).send(email.capture())
         assertEquals("ray.sponsible@gmail.com", email.firstValue.recipient.email)
         assertEquals("Ray Sponsible", email.firstValue.recipient.displayName)
-        assertEquals("Votre recherche : appartement à Bastos (Yaounde) · mandat 1", email.firstValue.subject)
-        assertEquals("mandate-1-1-abc@wutsi.com", email.firstValue.messageId)
-        assertEquals("mandate-1-1@wutsi.com", email.firstValue.inReplyTo)
-        assertEquals(listOf("mandate-1-1@wutsi.com"), email.firstValue.references)
+        assertEquals(
+            "Je vous propose le bien « Nice apartment » à Bastos (Yaounde) · mandat 1",
+            email.firstValue.subject,
+        )
         assertEquals("<html>proposed</html>", email.firstValue.body)
         assertEquals("Kim Possible", email.firstValue.sender?.displayName)
         assertEquals("", email.firstValue.sender?.email)
-        verify(conversationService).of(1L)
-        verify(conversationService, never()).recordRoot(any(), any())
     }
 
     @Test
-    fun `the first customer e-mail records the relay's id`() {
-        doReturn(
-            MandateConversation(
-                "Votre recherche : appartement à Bastos (Yaounde) · mandat 1",
-                "mandate-1-1@wutsi.com",
-                null,
-                emptyList(),
-            ),
-        ).whenever(conversationService).of(1L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
-
+    fun `AC2 - two proposals of one mandate get subjects differing by the listing title`() {
         mailet.send(listOf(match), customer, agent)
+        mailet.send(listOf(match.copy(id = 2L, listing = listing.copy(id = 102L, title = "Big house"))), customer, agent)
 
-        verify(conversationService).recordRoot(1L, "0101-abc@email.amazonses.com")
+        val email = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(email.capture())
+        assertEquals("Je vous propose le bien « Nice apartment » à Bastos (Yaounde) · mandat 1", email.firstValue.subject)
+        assertEquals("Je vous propose le bien « Big house » à Bastos (Yaounde) · mandat 1", email.secondValue.subject)
+        assertTrue(email.firstValue.subject != email.secondValue.subject)
     }
 
     @Test
@@ -208,8 +197,10 @@ class MatchProposedMailetTest {
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
-        assertEquals("Votre recherche : appartement à Bastos (Yaounde) · mandat 1", email.firstValue.subject)
-        verify(conversationService).of(1L) // One conversation for the mandate, whatever the number of listings
+        assertEquals(
+            "Je vous propose 2 biens à Bastos (Yaounde), dont « Nice apartment » · mandat 1",
+            email.firstValue.subject,
+        )
     }
 
     @Test

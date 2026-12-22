@@ -5,7 +5,6 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -32,10 +31,10 @@ class MatchVisitAgentNudgeMailet(
     private val mailBodyResolver: MailBodyResolver,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/match/agent_visit_nudge.mjml"
+        const val SUBJECT = "{{tenant_name}}: {{customer_name}} attend une visite pour « {{listing_title}} »"
     }
 
     fun send(match: MatchEntity, customer: CustomerEntity, agent: AgentEntity) {
@@ -44,14 +43,17 @@ class MatchVisitAgentNudgeMailet(
         val listing = match.listing
         val customerName = customer.party.fullName()
         val baseUrl = tenant.partnerCentralUrl?.removeSuffix("/")
-        val conversation = conversationService.of(agent.id!!, match.mandate.id!!)
-        val sentMessageId = mailService.send(
+        val listingTitle = listing.title?.ifBlank { null } ?: "Bien n° ${listing.id}"
+        val subject = MandateMailLabels.mandateSubject(
+            SUBJECT.replace("{{tenant_name}}", tenant.name)
+                .replace("{{customer_name}}", customerName)
+                .replace("{{listing_title}}", listingTitle),
+            match.mandate.id!!,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agent.party.fullName()),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -59,7 +61,7 @@ class MatchVisitAgentNudgeMailet(
                         "tenant_name" to tenant.name,
                         "recipient_name" to agent.party.fullName(),
                         "customer_name" to customerName,
-                        "listing_title" to (listing.title?.ifBlank { null } ?: "Bien n° ${listing.id}"),
+                        "listing_title" to listingTitle,
                         "image_url" to MailImages.imageUrl(listingImageService.cover(listing)?.url, imageService, MailImages.COVER),
                         "price_label" to MandateMailLabels.priceLabel(match.mandate),
                         "price" to MandateMailLabels.price(
@@ -74,8 +76,5 @@ class MatchVisitAgentNudgeMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(agent.id!!, match.mandate.id!!, sentMessageId)
-        }
     }
 }

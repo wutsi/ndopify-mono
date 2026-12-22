@@ -5,8 +5,7 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -35,8 +34,6 @@ class VisitNoShowMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: MandateConversationService,
-    private val agentConversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/visit/no_show.mjml"
@@ -47,10 +44,14 @@ class VisitNoShowMailet(
         const val LABEL_CODE_REFUSED = "Le code de visite n'a pas pu être vérifié."
         const val LABEL_AGENT_ABSENT = "Je ne me suis pas présenté."
         const val LABEL_AGENT_ABSENT_TO_AGENT = "Vous ne vous êtes pas présenté."
+        const val SUBJECT_CUSTOMER = "Notre visite du {{visit_date}} n'a pas eu lieu"
+        const val SUBJECT_AGENT = "{{tenant_name}}: visite du {{visit_date}} manquée avec {{customer_name}}"
     }
 
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity) {
         val tenant = tenantService.findById(visit.tenantId!!)
+        val formatter = TenantFormatter(tenant)
+        val visitDate = formatter.date(visit.scheduledAt!!)
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val reason = reasonLabel(visit.noShowReason, agentRecipient = false)
@@ -60,15 +61,15 @@ class VisitNoShowMailet(
             val url = "$base/visits/${visit.id}"
             token?.let { "$url?token=$it" } ?: url
         }
-        val conversation = conversationService.of(visit.mandateId)
-        val sentMessageId = mailService.send(
+        val customerSubject = MandateMailLabels.mandateSubject(
+            SUBJECT_CUSTOMER.replace("{{visit_date}}", visitDate),
+            visit.mandateId,
+        )
+        mailService.send(
             Email(
                 sender = AgentMailContext.from(agent),
                 recipient = Receipient(email = customer.party.email, displayName = customerName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = customerSubject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = context(
@@ -89,20 +90,19 @@ class VisitNoShowMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(visit.mandateId, sentMessageId)
-        }
 
         if (visit.noShowParty == VisitParty.AGENT) {
             val agentUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/visits/${visit.id}" }
-            val agentConversation = agentConversationService.of(agent.id!!, visit.mandateId)
-            val sentAgentMessageId = mailService.send(
+            val agentSubject = MandateMailLabels.mandateSubject(
+                SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name)
+                    .replace("{{visit_date}}", visitDate)
+                    .replace("{{customer_name}}", customerName),
+                visit.mandateId,
+            )
+            mailService.send(
                 Email(
                     recipient = Receipient(email = agent.party.email, displayName = agentName),
-                    subject = agentConversation.subject,
-                    messageId = agentConversation.messageId,
-                    inReplyTo = agentConversation.inReplyTo,
-                    references = agentConversation.references,
+                    subject = agentSubject,
                     body = mailBodyResolver.resolve(
                         path = TEMPLATE,
                         context = context(
@@ -118,9 +118,6 @@ class VisitNoShowMailet(
                     ),
                 ),
             )
-            if (agentConversation.inReplyTo == null) {
-                agentConversationService.recordRoot(agent.id!!, visit.mandateId, sentAgentMessageId)
-            }
         }
     }
 
