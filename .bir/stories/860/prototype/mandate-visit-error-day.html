@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Planifier la visite — Ndopify Partner Central</title>
+    <meta name="description" content="Planifier la visite d'un bien accepté par le client : type, jour et heure.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/join.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/offer-property.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/visit.css">
+    <link rel="stylesheet" href="assets/css/offers.css">
+</head>
+<body data-page="mandate-visit">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <span class="user-menu__toggle" aria-hidden="true">SN</span>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link"><a href="mandate.html?id=204" data-back-link>← Mandat</a></p>
+            <div class="page-intro">
+                <h1>Planifier la visite</h1>
+                <p class="mandate__meta">Mandat n° 204 · Sandrine Eboa</p>
+            </div>
+            <form class="form" method="post" action="mandate.html?id=204" novalidate data-visit-form>
+                <div class="hint">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <p>Le client reçoit par e-mail la date, l'adresse et son code de visite. Il garde la main : il peut annuler depuis sa page de visite.</p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="matchId">Bien accepté par le client</label>
+                    <select class="input select" id="matchId" name="matchId" data-visit-property>
+                        <option value="9008">Appartement 3 chambres — annonce n° 501</option>
+                        <option value="9011" selected>Appartement 3 chambres — annonce n° 3050</option>
+                    </select>
+                </div>
+                <div class="visit-slot">
+                    <div class="field">
+                        <label class="field__label" for="date">Jour</label>
+                        <input class="input input--date" id="date" name="date" type="date" value="" min="2026-11-06" max="2026-11-12" aria-invalid="true" aria-describedby="date-error" data-visit-day>
+                        <p class="field__error" id="date-error" data-date-error>Choisissez un jour.</p>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="time">Heure</label>
+                        <select class="input select" id="time" name="time" data-visit-time>
+                            <option value="08:00">8h00</option>
+                            <option value="08:30">8h30</option>
+                            <option value="09:00">9h00</option>
+                            <option value="09:30">9h30</option>
+                            <option value="10:00">10h00</option>
+                            <option value="10:30" selected>10h30</option>
+                            <option value="11:00">11h00</option>
+                            <option value="11:30">11h30</option>
+                            <option value="12:00">12h00</option>
+                            <option value="12:30">12h30</option>
+                            <option value="13:00">13h00</option>
+                            <option value="13:30">13h30</option>
+                            <option value="14:00">14h00</option>
+                            <option value="14:30">14h30</option>
+                            <option value="15:00">15h00</option>
+                            <option value="15:30">15h30</option>
+                            <option value="16:00">16h00</option>
+                            <option value="16:30">16h30</option>
+                            <option value="17:00">17h00</option>
+                            <option value="17:30">17h30</option>
+                            <option value="18:00">18h00</option>
+                            <option value="18:30">18h30</option>
+                            <option value="19:00">19h00</option>
+                            <option value="19:30">19h30</option>
+                            <option value="20:00">20h00</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="type">Type de visite</label>
+                    <select class="input select" id="type" name="type" data-visit-type>
+                        <option value="">Choisissez…</option>
+                        <option value="ON_SITE" selected>Sur place</option>
+                        <option value="VIDEO">Visite vidéo</option>
+                    </select>
+                </div>
+                <div class="form__actions form__actions--end">
+                    <a class="btn btn--outline" href="mandate.html?id=204">Annuler</a>
+                    <button type="submit" class="btn btn--primary" data-visit-submit>Confirmer la visite</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

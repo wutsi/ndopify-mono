@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#860 Confirmer une visite sur l'accueil — prototype</title>
+    <meta name="description" content="Prototype de la story #860 : confirmer une visite demandée depuis sa carte de l'Espace agent.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/join.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/offer-property.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/visit.css">
+    <link rel="stylesheet" href="assets/css/offers.css">
+</head>
+<body>
+    <main id="main" class="page">
+        <div class="column">
+            <div class="page-intro">
+                <h1>Confirmer une visite sur l'accueil</h1>
+                <p>Story #860 — états du prototype.</p>
+            </div>
+            <div class="section-list">
+                <section class="section" aria-labelledby="s0">
+                    <h2 id="s0">Espace agent : la visite demandée</h2>
+                    <ul>
+                        <li><a href="home-requested.html">« Confirmer la visite »</a> (AC1, AC6, AC7)</li>
+                        <li><a href="home-requested-form-open.html">Formulaire ouvert, jour et heure demandés</a> (AC1, AC2, AC6, AC7)</li>
+                        <li><a href="home-requested-slot-gone.html">Créneau demandé indisponible : « Déplacer la visite »</a> (AC3)</li>
+                        <li><a href="home-requested-slot-gone-form-open.html">Créneau demandé indisponible, formulaire ouvert sur l'heure demandée</a> (AC3, AC7)</li>
+                        <li><a href="home-requested-slot-gone-first-hour.html">Jour et heure demandés indisponibles : « Déplacer la visite »</a> (AC3)</li>
+                        <li><a href="home-requested-slot-gone-first-hour-form-open.html">Jour et heure demandés indisponibles, formulaire ouvert sur la première heure</a> (AC3, AC7)</li>
+                        <li><a href="home-requested-confirmed.html">Visite confirmée : alerte et carte confirmée</a> (AC4)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s1">
+                    <h2 id="s1">Espace agent : après un échec</h2>
+                    <ul>
+                        <li><a href="home-requested-error-slot.html">Créneau indisponible</a> (AC5)</li>
+                        <li><a href="home-requested-error-changed.html">Visite modifiée entre-temps</a> (AC5)</li>
+                        <li><a href="home-requested-error-whatsapp.html">Visite vidéo, client sans WhatsApp</a> (AC5)</li>
+                        <li><a href="home-requested-error-unavailable.html">Service indisponible</a> (AC5)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s2">
+                    <h2 id="s2">Visite vidéo</h2>
+                    <ul>
+                        <li><a href="home-requested-video.html">« Confirmer la visite »</a> (AC1, AC6)</li>
+                        <li><a href="home-requested-video-form-open.html">Formulaire ouvert, visite vidéo</a> (AC1, AC6)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s3">
+                    <h2 id="s3">Mandat : planifier une visite</h2>
+                    <ul>
+                        <li><a href="mandate-visit.html">Planifier la visite : jour en champ de date</a> (AC7, AC8)</li>
+                        <li><a href="mandate-visit-error-day.html">Jour manquant ou invalide : « Choisissez un jour. »</a> (AC7, AC8)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s4">
+                    <h2 id="s4">Périmètre</h2>
+                    <p>Seule la section Visites de l'Espace agent est montrée ; les autres sections de l'accueil restent inchangées. La page de visite et la page de mandat sont celles de #857 ; la page Planifier la visite ajoute le jour en champ de date.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

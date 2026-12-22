@@ -1,0 +1,15 @@
+
+
+
+.input--date {
+    font-variant-numeric: tabular-nums;
+}
+
+.input--date::-webkit-date-and-time-value {
+    text-align: left;
+}
+
+
+.confirmation .hint {
+    text-align: left;
+}
