@@ -3,9 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Story:** #861 · **Epic:** none · **Blocked by:** #856
-**Base:** fc24d3cd814408b60c85999d4019017d4271a3a4
-**Builds on:** #856 ([Remove e-mail threading and give every e-mail its own subject](856-server-remove-e-mail-threading-and-give-every-e-mail-its-own.md))
+**Story:** #861 · **Epic:** none · **Blocked by:** none
+**Base:** ec89e93a27bbe7edff3e8b01c2e874a07aabbe3b
+**Builds on:** none
 
 **Goal:** Attach a minimal iCalendar (`.ics`) file to every e-mail of a scheduled Visit: `METHOD:PUBLISH` on the
 confirmation and 24 h reminder (visiting Customer, organizing Agent, co-brokerage Listing agent), and `METHOD:CANCEL`
@@ -21,10 +21,10 @@ summary/description, the Location text and the `EmailAttachment` content type. T
 pass `attachments = listOfNotNull(visitCalendar.publish/cancel(visit, listing, tenant))` to their `Email`; their
 bodies, templates, recipients, senders and subjects stay untouched. `MailService.from` becomes a public read-only
 `val` for the `ORGANIZER` address; `MailService`'s attachment branch and `EmailAttachment` are unchanged. This plan
-builds on #856: it starts from the four visit mailets as #856 leaves them (no conversation service, no threading
-fields on `Email`, `mailService.send` returns `Unit`) and never re-adds threading. #858's `VisitOwnerMailet` is not
-on `main`; it is not wired here — when #858 lands, the Owner copy takes the same attachment with
-`includeLocation = false` as a follow-up.
+starts from the four visit mailets as #856 left them on `main` (no conversation service, no threading fields on
+`Email`, `mailService.send` returns `Unit`, every subject built through `MandateMailLabels.mandateSubject`) and never
+re-adds threading. #858 has landed too: its `VisitOwnerMailet` exists on `main` and is not wired here — the Owner copy
+takes the same attachment with `includeLocation = false` as a follow-up.
 
 **Tech Stack:** Kotlin, Spring Boot 4, Jakarta Mail / JavaMail (MIME attachment), JUnit 5 + `kotlin.test`,
 mockito-kotlin, GreenMail, Maven (ktlint + JaCoCo).
@@ -127,9 +127,10 @@ Glossary terms used: **Visit** (*Visite*), **On-site visit** (*Visite sur place*
    same attachment on both copies; `CoBrokerageVisitMailet` passes `publish`/`cancel`/none to its private `send`;
    recipient, sender, subject, body and template stay byte-for-byte unchanged; `MailService` writes the calendar as a
    `Content-Disposition: attachment` `text/calendar` part with filename and UTF-8 bytes intact beside the HTML part.
-5. **#856 drift.** The visit mailets and their tests on `main` can differ from the snippets below if #856 merged off
-   its plan. Re-read the merged code and keep its subject/constructor shape, changing only the constructor
-   parameter, the `attachments` argument, the imports and the test fixtures.
+5. **Merged #856 shape.** #856 merged off its plan: the four visit mailets on `main` build every subject through
+   `MandateMailLabels.mandateSubject` (` · mandat <id>`) and their tests own that wording, and #858's
+   `VisitOwnerMailet` sits beside them on `main`. Keep the merged subjects, constructors and tests; change only the
+   `visitCalendar` constructor parameter, the `attachments` argument, the imports and the test fixtures.
 6. **Existing place-helper duplication.** `placeOf`/`landmarkOf` already exist separately in `VisitConfirmedMailet`
    and `VisitReminderMailet`; `VisitCalendar` computes its own combined `LOCATION` text because the templates still
    need separate `place` and `landmark` keys. Do not rename or refactor the mailets' helpers in this story.
@@ -774,7 +775,8 @@ In each of `VisitConfirmedMailetTest`, `VisitReminderMailetTest`, `VisitCancelle
    ```
    (import `com.wutsi.ndopify.platform.mail.EmailAttachment`).
 3. Add the AC tests below (stub `visitCalendar` inside each new test with the exact visit, listing and tenant; leave
-   the other existing tests unstubbed, their `attachments` are empty and unasserted).
+   the other existing tests unstubbed, their `attachments` are empty and unasserted; `CoBrokerageVisitMailetTest`
+   also imports `org.mockito.Mockito.verifyNoInteractions`).
 
 `VisitConfirmedMailetTest`:
 
@@ -886,8 +888,7 @@ In each of `VisitConfirmedMailetTest`, `VisitReminderMailetTest`, `VisitCancelle
         mailet.sendNoShow(visit.copy(noShowReason = VisitNoShowReason.CUSTOMER_ABSENT), listing, searchAgent)
 
         assertEquals(emptyList(), email("john.doe@gmail.com").attachments)
-        verify(visitCalendar, never()).publish(any(), any(), any())
-        verify(visitCalendar, never()).cancel(any(), any(), any())
+        verifyNoInteractions(visitCalendar)
     }
 ```
 
