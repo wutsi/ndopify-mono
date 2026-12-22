@@ -1283,20 +1283,6 @@ class OnboardingCopyTest {
             "Capturer la position d'un bien\n\nChoisissez le bien parmi tous vos biens en brouillon :",
             OnboardingCopy.positionChooserMessage(),
         )
-        assertEquals(
-            "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — position non enregistrée",
-            PositionListingLabel.choiceLabel(
-                "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois",
-                hasPosition = false,
-            ),
-        )
-        assertEquals(
-            "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — position enregistrée",
-            PositionListingLabel.choiceLabel(
-                "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA",
-                hasPosition = true,
-            ),
-        )
     }
 
     @Test
@@ -1432,7 +1418,7 @@ class OnboardingCopyTest {
     fun `AC1 - photo upload menu label and chooser prompt match the approved prototype`() {
         assertEquals("Ajouter des photos", OnboardingCopy.AJOUTER_DES_PHOTOS)
         assertEquals("Choisissez le bien parmi tous vos biens en brouillon :", OnboardingCopy.LISTING_CHOOSER_PROMPT)
-        val choice = ChatButton("Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — 2 photos / 20", action = OnboardingActions.photoUploadListing(203L))
+        val choice = ChatButton("n° 203 · 150K · Étienne · Bastos", action = OnboardingActions.photoUploadListing(203L))
         val reply = OnboardingCopy.photoUploadChooser(listOf(choice))
         assertNull(reply.answerLine)
         assertFalse(reply.inPlace)
@@ -1457,33 +1443,12 @@ class OnboardingCopyTest {
         assertEquals("1 photo / 20", OnboardingCopy.photoRatio(1))
         assertEquals("2 photos / 20", OnboardingCopy.photoRatio(2))
         assertEquals("20 photos / 20", OnboardingCopy.photoRatio(20))
-        assertEquals(
-            "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — 20 photos / 20",
-            OnboardingCopy.photoUploadChoiceLabel(
-                "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA",
-                20,
-            ),
-        )
-        assertEquals(
-            "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — 2 photos / 20",
-            OnboardingCopy.photoUploadChoiceLabel(
-                "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois",
-                2,
-            ),
-        )
-        assertEquals(
-            "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois — 0 photo / 20",
-            OnboardingCopy.photoUploadChoiceLabel(
-                "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois",
-                0,
-            ),
-        )
     }
 
     @Test
     fun `AC3 - photo upload sole and no-draft chooser copy match the prototype`() {
         val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
-        val choice = ChatButton("$identity — 2 photos / 20", action = OnboardingActions.photoUploadListing(203L))
+        val choice = ChatButton("n° 203 · 150K · Étienne · Bastos", action = OnboardingActions.photoUploadListing(203L))
         val sole = OnboardingCopy.photoUploadSole(identity, 2, choice).messages.single()
         val expected = "Ajouter des photos\n\nChoisissez le bien :\n\n" +
             "Un seul bien en brouillon — $identity (2 photos / 20)."

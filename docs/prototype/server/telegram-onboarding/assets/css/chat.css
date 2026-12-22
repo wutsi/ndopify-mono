@@ -455,6 +455,10 @@
     margin-bottom: 0;
 }
 
+.keys .btn--choice {
+    font-weight: 400;
+}
+
 /* Two pills per row for the recap's field picker; a wide pill has its own row. */
 .keys--grid .keys__row {
     display: flex;

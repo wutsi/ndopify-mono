@@ -29,8 +29,9 @@ import java.util.Date
 
 /**
  * The channel-neutral later photo-upload flow of one linked agent: `/photos` (or the bot-menu action) lists all the
- * agent's DRAFT listings in ascending id order, labelled through [DraftListingIdentity] with their photo count;
- * choosing one binds the agent's single pending selection and asks for the photos (or explains the 20-photo cap);
+ * agent's DRAFT listings in ascending id order, each choice button labelled through [DraftListingIdentity] with the
+ * short choice label (a sole listing's full identity and photo count stay in its body); choosing one binds the
+ * agent's single pending selection and asks for the photos (or explains the 20-photo cap);
  * each accepted image is attached through [ListingImageService.addDraftPhotoForAgent] and acknowledged as one batch
  * message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo
  * without a pending selection attaches to nothing; an invalid file or a failed save keeps the selection retryable; a
@@ -61,9 +62,10 @@ class PhotoUploadService(
     /**
      * Starts the photo-upload chooser for [agentId]: refuses an unverified party with the identity-check copy; an
      * expired pending selection is discarded and answered with the expired copy; an active pending selection is
-     * touched; otherwise lists all the agent's DRAFT listings in ascending id order (a sole one offered directly,
-     * none answered with the Partner Central fallback when the tenant has a URL), each with its identity and photo
-     * count. Creates no selection and modifies no listing.
+     * touched; otherwise lists all the agent's DRAFT listings in ascending id order (a sole one offered directly
+     * with its full identity and photo count in the body, none answered with the Partner Central fallback when the
+     * tenant has a URL), each choice button labelled with the short choice label; only a sole listing reads its
+     * photo count. Creates no selection and modifies no listing.
      */
     fun start(agentId: Long): ChatReply {
         val (agent, tenant) = load(agentId)
@@ -79,20 +81,21 @@ class PhotoUploadService(
         if (listings.isEmpty()) {
             return OnboardingCopy.photoUploadEmpty(tenant.partnerCentralUrl)
         }
-        val items = listings.map { listing ->
+        if (listings.size == 1) {
+            val listing = listings.single()
             val count = listingImageService.count(listing.id!!)
-            val label = identity.of(listing, tenant)
+            val labels = identity.labels(listing, tenant)
             val choice = ChatButton(
-                OnboardingCopy.photoUploadChoiceLabel(label, count),
+                labels.choiceLabel,
                 action = OnboardingActions.photoUploadListing(listing.id!!),
             )
-            Triple(label, count, choice)
+            return OnboardingCopy.photoUploadSole(labels.identity, count, choice)
         }
-        if (items.size == 1) {
-            val (label, count, choice) = items.single()
-            return OnboardingCopy.photoUploadSole(label, count, choice)
+        val choices = listings.map { listing ->
+            val labels = identity.labels(listing, tenant)
+            ChatButton(labels.choiceLabel, action = OnboardingActions.photoUploadListing(listing.id!!))
         }
-        return OnboardingCopy.photoUploadChooser(items.map { it.third })
+        return OnboardingCopy.photoUploadChooser(choices)
     }
 
     /**

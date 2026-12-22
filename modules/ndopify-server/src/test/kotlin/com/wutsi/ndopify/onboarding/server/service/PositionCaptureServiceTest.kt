@@ -78,6 +78,9 @@ class PositionCaptureServiceTest {
         private val PHONE_IDENTITY = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
         private val PHONE_IDENTITY_2 = "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
         private val HOUSE_IDENTITY = "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
+        private const val PHONE_CHOICE = "n° 203 · 150K · Étienne · Bastos"
+        private const val PHONE_CHOICE_2 = "n° 208 · 175K · Chantal · Bastos"
+        private const val HOUSE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
         private val CAPS = ChatCapabilities(supportsLocationPin = true)
         private val PIN_LESS = ChatCapabilities(supportsLocationPin = false)
     }
@@ -271,7 +274,7 @@ class PositionCaptureServiceTest {
     }
 
     @Test
-    fun `AC2 - lists all the agent's draft listings labelled with type, neighbourhood, mandate number, owner, compact price and position status`() {
+    fun `AC2 - lists all the agent's draft listings with the short choice label`() {
         stubSelection(null)
         doReturn(listOf(listing197, listing208, listing203))
             .whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
@@ -283,9 +286,9 @@ class PositionCaptureServiceTest {
                 ChatMessage(
                     "Capturer la position d'un bien\n\nChoisissez le bien parmi tous vos biens en brouillon :",
                     listOf(
-                        ChatButton("$PHONE_IDENTITY — position non enregistrée", action = OnboardingActions.positionListing(10L)),
-                        ChatButton("$PHONE_IDENTITY_2 — position non enregistrée", action = OnboardingActions.positionListing(11L)),
-                        ChatButton("$HOUSE_IDENTITY — position enregistrée", action = OnboardingActions.positionListing(12L)),
+                        ChatButton(PHONE_CHOICE, action = OnboardingActions.positionListing(10L)),
+                        ChatButton(PHONE_CHOICE_2, action = OnboardingActions.positionListing(11L)),
+                        ChatButton(HOUSE_CHOICE, action = OnboardingActions.positionListing(12L)),
                         ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
                     ),
                 ),
@@ -298,7 +301,86 @@ class PositionCaptureServiceTest {
     }
 
     @Test
-    fun `AC3 - a sole draft is offered directly and no draft listing returns the Partner Central fallback`() {
+    fun `AC4 - the chooser omits a missing owner first name price or neighbourhood from the short choice label`() {
+        stubSelection(null)
+        doReturn(customer("", "Nkoulou")).whenever(customerService).findByIdOrNull(603L)
+        val withoutFirstName = listing203.copy(
+            id = 13L,
+            mandate = MandateEntity(id = 203L, customerId = 603L),
+        )
+        val withoutPrice = listing203.copy(
+            id = 14L,
+            mandate = MandateEntity(id = 204L, customerId = 503L),
+            price = -1L,
+        )
+        val withoutNeighbourhood = listing203.copy(
+            id = 15L,
+            mandate = MandateEntity(id = 205L, customerId = 503L),
+            neighborhoodId = null,
+        )
+        doReturn(listOf(withoutFirstName, withoutPrice, withoutNeighbourhood))
+            .whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
+
+        val reply = service.start(AGENT_ID, CAPS)
+
+        assertEquals(
+            listOf(
+                ChatButton("n° 203 · 150K · Bastos", action = OnboardingActions.positionListing(13L)),
+                ChatButton("n° 204 · Étienne · Bastos", action = OnboardingActions.positionListing(14L)),
+                ChatButton("n° 205 · 150K · Étienne", action = OnboardingActions.positionListing(15L)),
+                ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
+            ),
+            reply.messages.single().buttons,
+        )
+    }
+
+    @Test
+    fun `AC6 - the pin request replacement notice and confirmation keep the full identity and position status`() {
+        stubSelection(null)
+        stubListingFind(listing203)
+        doAnswer { it.getArgument<PositionSelectionEntity>(0) }.whenever(selectionDao).save(any())
+
+        val request = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.positionListing(10L), CAPS))
+        assertTrue(request.messages.single().text.contains("$PHONE_IDENTITY (position non enregistrée)."))
+
+        stubListingFind(listing197)
+        val replace = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.positionListing(12L), CAPS))
+        assertTrue(replace.messages.single().text.contains("$HOUSE_IDENTITY (position enregistrée)."))
+        assertTrue(replace.messages.single().text.endsWith(OnboardingCopy.POSITION_REPLACE_REQUEST))
+
+        val active = selection(listingId = 10L)
+        stubSelection(active)
+        stubListingFind(listing203)
+        doReturn(listing203.copy(latitude = LAT, longitude = LONG))
+            .whenever(listingService).updatePositionForAgent(10L, AGENT_ID, LAT, LONG)
+        val saved = assertNotNull(service.onPin(AGENT_ID, LAT, LONG, CAPS))
+        assertEquals("Position du bien enregistrée pour $PHONE_IDENTITY.", saved.messages.single().text)
+    }
+
+    @Test
+    fun `AC7 - the chooser keeps the ascending listing order Annuler listing callbacks and cancel unchanged`() {
+        stubSelection(null)
+        doReturn(listOf(listing197, listing208, listing203))
+            .whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
+
+        val chooser = service.start(AGENT_ID, CAPS).messages.single()
+
+        assertEquals(
+            listOf(
+                ChatButton(PHONE_CHOICE, action = OnboardingActions.positionListing(10L)),
+                ChatButton(PHONE_CHOICE_2, action = OnboardingActions.positionListing(11L)),
+                ChatButton(HOUSE_CHOICE, action = OnboardingActions.positionListing(12L)),
+                ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
+            ),
+            chooser.buttons,
+        )
+        stubSelection(selection())
+        assertEquals(cancelledReply(), service.onAction(AGENT_ID, OnboardingActions.POSITION_CANCEL, CAPS))
+        verify(selectionDao).delete(any())
+    }
+
+    @Test
+    fun `AC5 - a sole draft is offered directly and no draft listing returns the Partner Central fallback`() {
         stubSelection(null)
         doReturn(listOf(listing203)).whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
 
@@ -309,7 +391,7 @@ class PositionCaptureServiceTest {
                     "Capturer la position d'un bien\n\nChoisissez le bien :\n\n" +
                         "Un seul bien en brouillon — $PHONE_IDENTITY (position non enregistrée).",
                     listOf(
-                        ChatButton("$PHONE_IDENTITY — position non enregistrée", action = OnboardingActions.positionListing(10L)),
+                        ChatButton(PHONE_CHOICE, action = OnboardingActions.positionListing(10L)),
                         ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
                     ),
                 ),
@@ -604,7 +686,7 @@ class PositionCaptureServiceTest {
                     "Capturer la position d'un bien\n\nChoisissez le bien :\n\n" +
                         "Un seul bien en brouillon — $PHONE_IDENTITY (position non enregistrée).",
                     listOf(
-                        ChatButton("$PHONE_IDENTITY — position non enregistrée", action = OnboardingActions.positionListing(10L)),
+                        ChatButton(PHONE_CHOICE, action = OnboardingActions.positionListing(10L)),
                         ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
                     ),
                 ),

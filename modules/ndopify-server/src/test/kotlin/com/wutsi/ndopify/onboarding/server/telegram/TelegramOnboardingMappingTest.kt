@@ -224,6 +224,31 @@ class TelegramOnboardingMappingTest {
     }
 
     @Test
+    fun `AC8 - chooser button labels map as plain Telegram text with no bold entity`() {
+        val label = "n° 203 · 150K · Étienne · Bastos"
+        val reply = OnboardingCopy.photoUploadChooser(
+            listOf(ChatButton(label, action = OnboardingActions.photoUploadListing(203L))),
+        )
+
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+
+        assertEquals(
+            listOf(
+                TelegramButton(label, callbackData = "onb:photo-upload-listing:203"),
+                TelegramButton("Annuler", callbackData = "onb:photo-upload-cancel"),
+            ),
+            outgoing.buttons,
+        )
+        val prompt = "Choisissez le bien parmi tous vos biens en brouillon :"
+        val start = outgoing.text.length - prompt.length
+        assertEquals(
+            listOf(TelegramMessageEntity("bold", start, prompt.length)),
+            outgoing.entities,
+        )
+        assertTrue(outgoing.buttons.all { it.text == label || it.text == "Annuler" })
+    }
+
+    @Test
     fun `AC9 - photo upload actions encode with the onb prefix within 64 bytes and round trip`() {
         for ((action, data) in listOf(
             OnboardingActions.PHOTO_UPLOAD to "onb:photo-upload",
