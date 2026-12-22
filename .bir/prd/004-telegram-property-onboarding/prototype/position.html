@@ -87,9 +87,45 @@
 <div class="msg__bubble"><p class="msg__meta">Capturer la position d'un bien</p>
 <p>Choisissez le bien parmi tous vos biens en brouillon :</p></div>
 <div class="keys" role="group" aria-label="Réponses possibles">
-<a class="btn btn--secondary" href="?state=pin-request">Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — position non enregistrée</a>
-<a class="btn btn--secondary" href="?state=pin-request-similar">Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois — position non enregistrée</a>
-<a class="btn btn--secondary" href="?state=pin-request-replace">Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — position enregistrée</a>
+<a class="btn btn--secondary btn--choice" href="?state=pin-request">n° 203 · 150K · Étienne · Bastos</a>
+<a class="btn btn--secondary btn--choice" href="?state=pin-request-similar">n° 208 · 175K · Chantal · Bastos</a>
+<a class="btn btn--secondary btn--choice" href="?state=pin-request-replace">n° 197 · 45M · Mireille · Bonapriso</a>
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="entry-partial" aria-labelledby="entry-partial-title" data-state-label="Entrée par /position — détails manquants omis" data-title="Entrée par /position — détails manquants omis — Capturer la position d'un bien (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="entry-partial-title"><span>Entrée par /position — détails manquants omis</span> <code>entry-partial</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/position</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Capturer la position d'un bien</p>
+<p>Choisissez le bien parmi tous vos biens en brouillon :</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary btn--choice">n° 203 · 150K · Bastos</span>
+<span class="btn btn--secondary btn--choice">n° 204 · Étienne · Bastos</span>
+<span class="btn btn--secondary btn--choice">n° 205 · 150K · Étienne</span>
 <a class="btn btn--outline" href="?state=cancelled">Annuler</a>
 </div>
 </li>
@@ -123,7 +159,7 @@
 <div class="msg__bubble"><p class="msg__meta">Capturer la position d'un bien</p>
 <p>Choisissez le bien :</p><p>Un seul bien en brouillon — Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).</p></div>
 <div class="keys" role="group" aria-label="Réponses possibles">
-<a class="btn btn--secondary" href="?state=pin-request">Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois — position non enregistrée</a>
+<a class="btn btn--secondary btn--choice" href="?state=pin-request">n° 203 · 150K · Étienne · Bastos</a>
 <a class="btn btn--outline" href="?state=cancelled">Annuler</a>
 </div>
 </li>
@@ -184,7 +220,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 203</p></div>
+<div class="msg__bubble"><p>n° 203 · 150K · Étienne · Bastos</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -217,7 +253,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 208</p></div>
+<div class="msg__bubble"><p>n° 208 · 175K · Chantal · Bastos</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -250,7 +286,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Maison, Bonapriso · mandat n° 197</p></div>
+<div class="msg__bubble"><p>n° 197 · 45M · Mireille · Bonapriso</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -283,7 +319,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 203</p></div>
+<div class="msg__bubble"><p>n° 203 · 150K · Étienne · Bastos</p></div>
 </li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -317,7 +353,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 208</p></div>
+<div class="msg__bubble"><p>n° 208 · 175K · Chantal · Bastos</p></div>
 </li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -382,7 +418,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Maison, Bonapriso · mandat n° 197</p></div>
+<div class="msg__bubble"><p>n° 197 · 45M · Mireille · Bonapriso</p></div>
 </li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -446,7 +482,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>Appartement, Bastos · mandat n° 203</p></div>
+<div class="msg__bubble"><p>n° 203 · 150K · Étienne · Bastos</p></div>
 </li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Envoyer la position du bien</p>
@@ -604,6 +640,7 @@
   <ul class="state-index__list">
 <li><a href="?state=menu">Menu du bot</a></li>
 <li><a href="?state=entry">Entrée — /position, tous les biens en brouillon (similaires distingués)</a></li>
+<li><a href="?state=entry-partial">Entrée — détail manquant (séparateur omis)</a></li>
 <li><a href="?state=one-listing">Un seul bien — offre directe</a></li>
 <li><a href="?state=no-eligible">Aucune annonce en brouillon</a></li>
   </ul>

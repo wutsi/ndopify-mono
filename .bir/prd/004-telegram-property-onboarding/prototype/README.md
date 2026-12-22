@@ -20,22 +20,33 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with thre
   (story #817, with the representative edit state `recap-edit-answer-kept`). Step 4 then asks *Meublé ?* and the
   amenities *Eau*, *Électricité* (several choices, ticked in place) and *Accès*, each with *Passer* (story #834).
   **113 pre-rendered states; default `entry`.**
-- **`position.html`** — the separate, later position capture: menu *Capturer la position d'un bien* / `/position`,
-  choosing among **all** the agent's draft listings — positioned ones included, shown *position enregistrée* and
-  replaceable — each labelled with type, neighbourhood, *mandat n°*, owner, compact price (K/M/G, e.g. 150K FCFA /
-  mois) and position status so two similar apartments in the same neighbourhood are told apart; pin request,
-  saved / replaced / outside-the-neighbourhood, unsolicited pin, save failure, cancel and expiry, channel without
-  pin support. **17 pre-rendered states; default `entry`.**
+- **`position.html`** — the separate, later position capture (story #851 short chooser labels): menu *Capturer la
+  position d'un bien* / `/position`, choosing among **all** the agent's draft listings — positioned ones included,
+  replaceable — each choice button labelled with the same four short details `n° <mandat> · <prix compact> ·
+  <prénom du propriétaire> · <quartier>` (e.g. *n° 203 · 150K · Étienne · Bastos*; property type, the word
+  *mandat*, the owner's last name, currency and position status absent from the button; a missing detail omitted
+  with its separator, `entry-partial`) and rendered at regular weight in the prototype (`btn--choice`), so two
+  similar apartments in Bastos are told apart without being cut off; the bot's messages after a tap (pin request,
+  replacement notice, confirmations, errors) keep the chosen listing's full identity — type, neighbourhood,
+  *mandat n°*, owner's full name, compact price with currency and `/ mois` for a rental — and its position status
+  (*position enregistrée* / *position non enregistrée*); sole draft offered directly with the same short label and
+  full-identity body; no draft listing at all pointing to Partner Central; pin request, saved / replaced /
+  outside-the-neighbourhood, unsolicited pin, save failure, cancel and expiry, channel without pin support. **18
+  pre-rendered states; default `entry`.**
 - **`photos.html`** — the separate, later photo upload (story #841 delta, PRD-004 §6 *Photo upload entry* / *Photo
-  upload*): menu *Ajouter des photos* / `/photos`, choosing among **all** the agent's draft listings — with or
-  without photos, including those at the 20-photo limit — each labelled with type, neighbourhood, *mandat n°*, owner,
-  compact price (K/M/G, e.g. 150K FCFA / mois) and photo count (`N photos / 20`), in ascending listing id order so
-  two similar apartments in Bastos are told apart; sole draft offered directly; no draft listing at all pointing to
-  Partner Central; photo request naming the chosen listing with its photo count; photo added and an album
-  acknowledged by one count message updated in place (`N photos sur 20 enregistrées`); invalid file refused with the
-  selection kept; 20-photo cap when choosing a listing already at the limit and when reaching it; unsolicited photo
-  explained; listing left draft refused; save failure retryable; cancel and expiry. **16 pre-rendered states; default
-  `entry`.**
+  upload*; story #851 short chooser labels): menu *Ajouter des photos* / `/photos`, choosing among **all** the
+  agent's draft listings — with or without photos, including those at the 20-photo limit — each choice button
+  labelled with the four short details `n° <mandat> · <prix compact> · <prénom du propriétaire> · <quartier>` (e.g.
+  *n° 203 · 150K · Étienne · Bastos*; property type, *mandat*, owner's last name and photo count absent from the
+  button; a missing detail omitted with its separator, `entry-partial`), in ascending listing id order so two
+  similar apartments in Bastos are told apart; the bot's messages after a tap (photo request, acknowledgements, cap
+  notice, left-draft refusal) keep the chosen listing's full identity — type, neighbourhood, *mandat n°*, owner's
+  full name, compact price with currency and `/ mois` for a rental — and its photo count (`N photos / 20`); sole
+  draft offered directly with the same short label; no draft listing at all pointing to Partner Central; photo
+  added and an album acknowledged by one count message updated in place (`N photos sur 20 enregistrées`); invalid
+  file refused with the selection kept; 20-photo cap when choosing a listing already at the limit and when reaching
+  it; unsolicited photo explained; listing left draft refused; save failure retryable; cancel and expiry. **20
+  pre-rendered states; default `entry`.**
 - **`index.html`** — hub: links every state of the three screens with its `?state=` id, the design note and the
   Partner Central pages the bot hands off to.
 - **`assets/`** — `css/partner-central.css` (the shipped shared stylesheet, copied verbatim from
@@ -67,7 +78,8 @@ prefix-less WhatsApp path `owner-whatsapp-no-prefix` → `recap-whatsapp-no-pref
 `recap-edit-owner-whatsapp` → `recap-edited-owner`; sale recap, sale picker and price edit, transaction change
 and its kept-answer sample `recap-change-transaction` → `recap-to-location` / `recap-to-sale` →
 `recap-edit-answer-kept`; position capture; photo upload: `entry` → `prompt` / `prompt-similar` /
-`limit-selected`, `one-listing` → `prompt`, and the `?state=cancelled` / `?state=entry` restarts); choices without a
+`limit-selected`, `entry-partial` (static partial-listing choices), `one-listing` → `prompt`, and the
+`?state=cancelled` / `?state=entry` restarts); choices without a
 next state in the sample are rendered as static `.btn` pills of the snapshot, never as dead links. Since story #817, a choice tap is rendered on the bot's question
 message itself — question still bold, `Réponse : <label>` appended as a regular line, keyboard removed, no agent
 bubble; a typed answer stays the agent's `msg--me` bubble under its question, and a navigation/utility tap shows the
@@ -104,30 +116,43 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   confirmation with *Voir le mandat*, the later-capture reminder, and *Ajouter un autre bien*. Unlinked chats get
   linking instructions, unverified agents a KYC link, group chats are sent to a private chat; a second `/ajouter`
   with a draft offers *Reprendre* or *Recommencer*; `/annuler` and the 48 h expiry discard the draft and say so.
-- **Flow 2 — later position capture.** On site, the agent opens *Capturer la position d'un bien* / `/position` →
-  *Choisissez le bien parmi tous vos biens en brouillon*: **all** the agent's draft listings are listed — whatever
-  created them, positioned ones included and marked *position enregistrée* — each labelled with its type,
-  neighbourhood, *mandat n°*, owner and compact price in the tenant's K/M/G format, so two similar apartments in
-  Bastos (mandat n° 203 — Étienne Nkoulou, 150K FCFA / mois; mandat n° 208 — Chantal Mbarga, 175K FCFA / mois) are
-  distinct choices; a sole draft listing is offered directly with the same details; the list is empty only when
-  the agent has no draft listing at all, then it points to Partner Central → the chosen property is named the same
-  way and the bot requests *Envoyer la position du bien* → the pin is saved and confirmed for that listing (or
-  replaces the earlier position if the agent chose a positioned listing). A pin sent without a chosen listing
-  attaches to nothing and the bot explains; a failed save keeps the selection and asks to resend; `/annuler` and
-  the 48 h expiry clear the selection without change; a channel without pin support omits the menu action or
-  answers `/position` with the explanation and the Partner Central fallback.
-- **Flow 3 — later photo upload (story #841 delta).** When the agent has more photos of the property on the phone,
-  they open *Ajouter des photos* / `/photos` → *Choisissez le bien parmi tous vos biens en brouillon :*: **all** the
-  agent's draft listings are listed in ascending listing id order — whatever created them, with or without photos
-  and including those at the 20-photo limit — each labelled with type, neighbourhood, *mandat n°*, owner, compact
-  price and photo count (`— 2 photos / 20`), so the two Bastos apartments (mandat n° 203 — Étienne Nkoulou, 150K
-  FCFA / mois, 2 photos / 20; mandat n° 208 — Chantal Mbarga, 175K FCFA / mois, 0 photo / 20) and the house at the
-  limit (mandat n° 197 — Mireille Ebongue, 45M FCFA, 20 photos / 20) are distinct choices; a sole draft listing is
-  offered directly with the same details; no draft listing at all says so and points to Partner Central → choosing
-  a listing below the limit binds the selection and the bot asks for the photos naming the listing with its photo
-  count and reusing the photo rules (*Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20
+- **Flow 2 — later position capture (story #851 short chooser labels).** On site, the agent opens *Capturer la
+  position d'un bien* / `/position` → *Choisissez le bien parmi tous vos biens en brouillon :*: **all** the agent's
+  draft listings are listed — whatever created them, positioned ones included and replaceable — each choice button
+  labelled with the four short details `n° <mandat> · <prix compact> · <prénom du propriétaire> · <quartier>` (the
+  tenant formatter's compact K/M/G amount with the tenant decimal separator, no currency, no `/ mois`; property
+  type, the word *mandat*, the owner's last name and the position status are absent from the button), so two
+  similar apartments in Bastos (*n° 203 · 150K · Étienne · Bastos*; *n° 208 · 175K · Chantal · Bastos*) and the
+  positioned house (*n° 197 · 45M · Mireille · Bonapriso*) are distinct choices that fit a phone width without
+  being cut off; a missing owner first name, price or neighbourhood is omitted with its separator, the mandate
+  number always shown (`entry-partial`: *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K ·
+  Étienne*); a sole draft listing is offered directly with the same short label while its body keeps the full
+  identity with *position non enregistrée*; the list is empty only when the agent has no draft listing at all, then
+  it points to Partner Central → the chosen property is named in full with its position status and the bot requests
+  *Envoyer la position du bien* (or warns that the new position replaces the recorded one) → the pin is saved and
+  confirmed for that listing in full (or replaces the earlier position if the agent chose a positioned listing). A
+  pin sent without a chosen listing attaches to nothing and the bot explains; a failed save keeps the selection and
+  asks to resend; `/annuler` and the 48 h expiry clear the selection without change; a channel without pin support
+  omits the menu action or answers `/position` with the explanation and the Partner Central fallback.
+- **Flow 3 — later photo upload (story #841 delta; story #851 short chooser labels).** When the agent has more
+  photos of the property on the phone, they open *Ajouter des photos* / `/photos` → *Choisissez le bien parmi tous
+  vos biens en brouillon :*: **all** the agent's draft listings are listed in ascending listing id order — whatever
+  created them, with or without photos and including those at the 20-photo limit — each choice button labelled with
+  the four short details `n° <mandat> · <prix compact> · <prénom du propriétaire> · <quartier>` (the tenant formatter's
+  compact K/M/G amount with the tenant decimal separator, no currency, no `/ mois`; property type, the word
+  *mandat*, the owner's last name and the photo count are absent from the button), so the two Bastos apartments
+  (*n° 203 · 150K · Étienne · Bastos*; *n° 208 · 175K · Chantal · Bastos*) and the house at the limit (*n° 197 · 45M ·
+  Mireille · Bonapriso*) are distinct choices that fit a phone width without being cut off; a missing owner first
+  name, price or neighbourhood is omitted with its separator, never leaving an empty or doubled separator, and the
+  mandate number is always shown (`entry-partial`: *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 ·
+  150K · Étienne*); a sole draft listing is offered directly with the same short label; no draft listing at all says
+  so and points to Partner Central → choosing
+  a listing below the limit binds the selection and the bot asks for the photos naming the listing in full (type,
+  neighbourhood, *mandat n°*, owner's full name, compact price with currency and `/ mois` for a rental) with its
+  photo count and reusing the photo rules (*Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20
   photos au plus.*) with *Annuler*; choosing a listing already at 20 photos binds the selection and immediately
-  explains the cap with the Partner Central fallback and *Annuler* → each image sent attaches to the chosen draft
+  explains the cap naming the listing in full with the Partner Central fallback and *Annuler* → each image sent
+  attaches to the chosen draft
   listing under the listing photo rules (JPEG/PNG/WEBP, 5 MB, 20 per listing counting existing photos) and the bot
   acknowledges the photo naming the listing with the updated total (*3 photos sur 20 enregistrées*), one
   acknowledgement per album updated in place → an invalid file is refused in French with the selection kept and
@@ -161,15 +186,15 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | The draft disappears silently or cannot be restarted | `draft-exists`, `draft-discarded`, `cancelled`, `expired` | *Reprendre* / *Recommencer* (consequence stated), `/annuler` names what was discarded and how to restart, expiry uses the PRD sentence and offers *Ajouter un bien*. |
 | Client data reaches a group, or an unlinked/unverified chat creates a draft | `group`, `unlinked`, `unverified` | Group refused and pointed to a private chat with the bot; unlinked gets the linking steps; unverified gets the Partner Central KYC link; none starts a draft or names an owner. |
 | The city or neighbourhood is wrong or outside tenant reference data | `city`, `city-list`, `neighbourhood`, `neighbourhood-other`, `neighbourhood-search`, `neighbourhood-other-city`, `neighbourhood-invalid`, `city-no-match`, `neighbourhood-no-match` | Buttons and search from the tenant's reference data only; registered city preselected; covered neighbourhoods first with an explicit *Autre quartier* path to the rest of the city; a free-form answer is re-explained and re-asked; no match says so and asks for another name. |
-| A stray pin lands on the wrong listing | `position.html`: `entry`, `pin-request`, `unsolicited-pin`, `cancelled`, `expired` | A pin attaches only to a listing explicitly chosen in the same chat; the pin request names the chosen property and its position status; an unsolicited pin attaches to nothing and explains how to capture; cancel/expiry says no position was changed. |
-| Similar properties in the same neighbourhood are confused | `entry`, `pin-request-similar`, `saved-similar`, `pin-request`, `saved` | Every choice, pin request and confirmation shows type, neighbourhood, *mandat n°*, owner name, compact price and position status; two similar Bastos apartments (mandats 203 and 208) are distinct choices, and the request + confirmation name the exact mandate, owner and price chosen. |
+| A stray pin lands on the wrong listing | `position.html`: `entry`, `entry-partial`, `one-listing`, `pin-request`, `pin-request-similar`, `pin-request-replace`, `unsolicited-pin`, `cancelled`, `expired` | A pin attaches only to a listing explicitly chosen in the same chat; the short choice label names the mandate number, compact price, owner's first name and neighbourhood, the tapped echo repeats it, and the pin request or replacement notice names the chosen property in full with its position status; an unsolicited pin attaches to nothing and explains how to capture; cancel/expiry says no position was changed. |
+| Similar properties in the same neighbourhood are confused | `entry`, `entry-partial`, `pin-request-similar`, `saved-similar`, `pin-request`, `saved` | Every choice button shows the four short differentiators — mandate number, compact price, owner's first name and neighbourhood — so the two similar Bastos apartments (mandats 203 and 208) are distinct choices; the pin request and confirmation keep the full identity (type, neighbourhood, *mandat n°*, owner's full name, compact price) and the position status, and name the exact mandate, owner and price chosen. |
 | Positioned draft listings are missing from the selection or cannot be corrected | Stale or uncorrectable position | All draft listings are listed, positioned ones shown *position enregistrée* and selectable to replace the position; the empty message appears only when the agent has no draft listing at all. |
 | An old position stays after moving the pin | `pin-request-replace`, `replaced` | A positioned listing stays offered; choosing it warns that the new position replaces the recorded one; the confirmation names the listing. |
 | A position outside the neighbourhood is silently refused | `saved-outside` | Kept as sent and confirmed; the bot says it is outside the neighbourhood and will be flagged at verification. |
 | A failed position save loses the choice | `save-failed` | The selection stays pending; the bot explains and asks to send the position again; *Annuler* is available. |
 | The channel does not support pins | `unsupported`, `unsupported-menu` | The menu omits *Capturer la position d'un bien*; `/position` answers with the PRD sentence and points to Partner Central; the fallback GPS section is always available. |
 | Coordinates or owner data leak publicly | All states | Exact coordinates appear only in the agent's own chat (synthetic samples) and in Partner Central (agent and admin only); no public page, no owner message, no identity document requested; the group sample shows no data. |
-| A photo attaches to the wrong or an unselected listing | `photos.html`: `entry`, `prompt`, `prompt-similar`, `added`, `count` | Every choice names type, neighbourhood, *mandat n°*, owner, compact price and photo count (two Bastos apartments: 203 at 2 photos / 20, 208 at 0 photo / 20); the request and acknowledgement repeat the chosen listing with its count; a photo without a chosen listing attaches to nothing (`unsolicited-photo`). |
+| A photo attaches to the wrong or an unselected listing | `photos.html`: `entry`, `entry-partial`, `one-listing`, `prompt`, `prompt-similar`, `added`, `count` | Every choice button carries the four short differentiators — *n° du mandat · prix compact · prénom du propriétaire · quartier* — so two Bastos apartments (203 at 2 photos / 20, 208 at 0 photo / 20) fit a phone width without being cut; a missing detail is omitted with its separator (`entry-partial`), the mandate number always shown; the tapped echo repeats that short label; the bot's request, acknowledgements and cap notice repeat the chosen listing in full with its count; a photo without a chosen listing attaches to nothing (`unsolicited-photo`). |
 | A photo slips onto a listing that has left draft or is already at 20 photos | `photos.html`: `limit-selected`, `limit-reached`, `left-draft` | Choosing a listing at 20 photos explains the cap at once with *Ouvrir Partner Central* and *Annuler*; the 20th photo is counted, then the cap notice points to Partner Central with no further photo request; a photo sent after the listing left draft is refused, the selection cleared and `/photos` offered. |
 | An invalid file or a failed save loses the choice or the photos already there | `photos.html`: `invalid`, `save-failed`, `added`, `count` | The refusal names what to send (*Photo refusée : envoyez une image de 5 Mo au plus.*), the selection stays bound and *Annuler* stays available; a failed save says the photo was not recorded and asks to resend; each accepted photo names the listing and the updated total (*3 photos sur 20 enregistrées*), one message per album updated in place. |
 | The agent does not know which action adds photos, or sends a photo at another step | `photos.html`: `unsolicited-photo`, `menu` | A photo with no chosen listing and no onboarding photo step attaches to nothing and replies with *Ajouter des photos*, which opens the chooser; the bot menu lists *Ajouter un bien*, *Ajouter des photos* and (where pins exist) *Capturer la position d'un bien* in that order. |
@@ -187,10 +212,10 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp` (CM tenant national example `6 71 23 45 67`, plain text, no country code), `owner-whatsapp-other-country` (SN tenant, national example `70 123 45 67`), `owner-whatsapp-no-example` (question without example), `owner-whatsapp-no-prefix` (`6 90 00 00 42` typed without prefix, photo prompt next), `photos` (`+237 6 90 00 00 42` typed with its prefix, accepted as given → photo prompt, AC4), `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `owner-whatsapp-required` (blank answer, required message), `owner-whatsapp-invalid` (`abc` → refusal naming the CM national example, draft stays on the question), `owner-whatsapp-other-country-invalid` (`70 12` → refusal naming the SN national example), `owner-whatsapp-no-example-invalid` (refusal without example), `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word; long WhatsApp questions and refusals wrap inside the bubble; the national example stays on one line inside a bubble (`&nbsp;` between groups) |
 | **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-five-plus` (same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²*), `recap-whatsapp-no-prefix` (rental with `6 90 00 00 42` typed without prefix, photos skipped, recap *Numéro WhatsApp : +237 6 90 00 00 42*), `recap-edited` (*Modifier* → *Loyer*, `Réponse : Loyer`, typed 165K FCFA, *Loyer mis à jour.*, recap), `recap-edited-owner` (*Modifier* → *Propriétaire*, typed `6 90 00 00 43`, *Réponse mise à jour.*, recap *Numéro WhatsApp : +237 6 90 00 00 43*), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers; `recap-whatsapp-no-prefix` with *Photos : Aucune* | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable; *Informations clés* opens `recap-edit-facts-rooms`, *Propriétaire* opens `recap-edit-owner-firstname`), `recap-edit-facts-rooms` (*Informations clés* → *Combien de pièces ?*, *Passer*), `recap-edit-facts-bathrooms` (*Passer* keeps 3 pièces, *Passer* to surface), `recap-edit-facts-area` (*Passer* keeps 2 salles de bain, typed *130*), `recap-edited-facts` (*Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* + attestation and *Confirmer* / *Modifier* / *Annuler*), `recap-edit-owner-firstname` (*Propriétaire* → *Prénom du propriétaire :*), `recap-edit-owner-lastname` (typed *Étienne* → *Nom du propriétaire :*), `recap-edit-owner-email` (typed *Nkoulou* → *E-mail du propriétaire :*), `recap-edit-owner-whatsapp` (typed e-mail → the same tenant-aware WhatsApp question), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt), `recap-edit-answer-kept` (*Modifier* → *Transaction*: the earlier `Location ou vente ?` keeps `Réponse : Location`, the picker records `Réponse : Transaction`, the new `Location ou vente ?` records `Réponse : Vente`, then the sale price prompt — AC4). Story #834: every recap shows `Meublé : …`, `Eau : …`, `Électricité : …`, `Accès : …` after the key facts, or `Équipements : Non renseignés` (`recap-amenities-none`, `recap-sale` and its Maison siblings); `recap-modify` / `recap-modify-sale` add *Équipements* after *Informations clés*; `recap-edit-facts-furniture` (area typed `130` → *Meublé ?*, *Passer* keeps *Non meublé* in `recap-edited-facts`), `recap-edit-amenities-water` (current ticks + *Valider*), `recap-edit-amenities-electricity`, `recap-edit-amenities-access`, `recap-edited-amenities` (*Équipements mis à jour.* + recap with *Accès : Piste accessible en voiture*) | Keypad 2 columns at 390 px; recap values wrap inside the bubble; bold questions and `Réponse : <label>` lines wrap inside the bubble |
 | **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
-| **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
-| **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
-| **Photo upload entry** (`photos.html`) | `menu` (three commands: *Ajouter un bien*, *Ajouter des photos*, *Capturer la position d'un bien*), `entry` (default: all draft listings in ascending id order — three samples: two similar Bastos apartments, 203 at 2 photos / 20 and 208 at 0 photo / 20, plus the Bonapriso house at 20 photos / 20, each with type, neighbourhood, *mandat n°*, owner, compact price and photo count), `one-listing` (sole draft 203 offered directly with its count), `prompt` (203 chosen: request with `(2 photos / 20)` and *Annuler*), `prompt-similar` (208 chosen: request with `(0 photo / 20)` and *Annuler*) | `no-eligible` (no draft listing at all: copy + *Ouvrir Partner Central*) | — (access denied reuses the onboarding `unlinked`, `unverified`, `group` states and copy, as `position.html` does) | `prompt`, `prompt-similar` (selection pending) | Listing pills wrap on several lines; the photo count stays readable at 390 px (words, no colour-only cue) |
-| **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à …* + *3 photos sur 20 enregistrées*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées*), `limit-selected` (listing 197 already at 20 photos: cap notice naming it + *Ouvrir Partner Central* + *Annuler*), `limit-reached` (20th photo on 203 counted, cap notice + *Ouvrir Partner Central* + *Annuler*) | — | `invalid` (PDF refused, selection kept, retry, *Annuler*), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button), `left-draft` (listing 203 no longer draft: refused, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry, *Annuler*), `cancelled`, `expired` | `added`, `count`, `invalid`, `save-failed`, `limit-reached` (selection still bound for the next image) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words |
+| **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos*, *n° 197 · 45M · Mireille · Bonapriso* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and *position non enregistrée*), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208: tapped echo *n° 208 · 175K · Chantal · Bastos*) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the pill, one or two lines, never cut or clipped; the full identity and position status stay readable in the bot's message at 390 px (words, no colour-only cue) |
+| **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace` (tap echoes use the short label; the bot's request/replacement notice keeps the full identity and status), `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
+| **Photo upload entry** (`photos.html`) | `menu` (three commands: *Ajouter un bien*, *Ajouter des photos*, *Capturer la position d'un bien*), `entry` (default: all draft listings in ascending id order — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 197 · 45M · Mireille · Bonapriso*, *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and `(2 photos / 20)`), `prompt` (203 chosen: tapped echo *n° 203 · 150K · Étienne · Bastos*, request naming 203 in full with `(2 photos / 20)` and *Annuler*), `prompt-similar` (208 chosen: tapped echo *n° 208 · 175K · Chantal · Bastos*, request naming 208 in full with `(0 photo / 20)` and *Annuler*) | `no-eligible` (no draft listing at all: copy + *Ouvrir Partner Central*) | — (access denied reuses the onboarding `unlinked`, `unverified`, `group` states and copy, as `position.html` does) | `prompt`, `prompt-similar` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the shipped pill, one or two lines, never cut or clipped; the full identity and photo count stay readable in the bot's message at 390 px (words, no colour-only cue) |
+| **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à [full identity]* + *3 photos sur 20 enregistrées*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées*), `limit-selected` (listing 197 already at 20 photos: tapped echo *n° 197 · 45M · Mireille · Bonapriso*, cap notice naming 197 in full + *Ouvrir Partner Central* + *Annuler*), `limit-reached` (20th photo on 203 counted, cap notice naming 203 in full + *Ouvrir Partner Central* + *Annuler*) | — | `invalid` (PDF refused, selection kept, retry, *Annuler*), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button), `left-draft` (listing 203 no longer draft: refused naming it in full, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry, *Annuler*), `cancelled`, `expired` | `added`, `count`, `invalid`, `save-failed`, `limit-reached` (selection still bound for the next image); `limit-refused`, `limit-refused-album`, `limit-selected-refused` (tap echoes use the short label, bot replies stay full) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words |
 
 **Not shown, with reason.** *Loading*: the bot is a text channel — Telegram renders the sending/delivery marks and the
 typing indicator, and Ndopify renders no async section or skeleton; there is no loading view to design (the service
@@ -220,7 +245,14 @@ prompt (`type`, `type-more`). *Empty, loading and denied for the photo-upload de
 `no-eligible` (no draft listing at all); *loading* is not drawn — the bot is a text channel with Telegram delivery
 marks and no skeleton; access denial is not redrawn — `/photos` reuses the onboarding `unlinked`, `unverified`,
 `group` states and copy unchanged, with no new copy; a channel without pin support still carries `/photos` (AC1),
-shown by the updated `position.html` `unsupported-menu` (*Ajouter un bien* and *Ajouter des photos* only).
+shown by the updated `position.html` `unsupported-menu` (*Ajouter un bien* and *Ajouter des photos* only). *Empty,
+loading and denied for the short-label delta (story #851):* no new empty, loading, error or denied state — the delta
+shortens the chooser button label on both `/photos` and `/position` and adds one representative `entry-partial`
+state per chooser (`photos.html` and `position.html`) for missing owner first name, price and neighbourhood (AC4);
+`entry` is the default, `no-eligible` the empty state, access denial unchanged. The regular-weight chooser label
+(`btn--choice`) is a prototype-only view of the label as plain text (AC8): Telegram's Bot API has no font-weight
+control and its client draws inline button text in its own weight, so production keeps the text plain and relies on
+the shorter label for the gain.
 
 ## Design system reuse (DS-1, DS-2, UX-3)
 
@@ -314,13 +346,34 @@ from the spacing scale, not new tokens.
   `btn--outline` (*Annuler*) and `btn--primary` (*Ouvrir Partner Central*, *Ajouter des photos* after an unsolicited
   photo), the `.menu-sheet` bot menu and the state index. The new page applies story #817's bold asking text (the
   chooser prompt, *Choisissez le bien :*, the photo request) and the approved position convention for a listing tap
-  (the short identity `Type, Quartier · mandat n° N` as the agent's line; *Annuler* and the restart buttons append
+  (originally the short identity `Type, Quartier · mandat n° N` as the agent's line; since story #851 the tapped
+  echo is the four-detail short button label; *Annuler* and the restart buttons append
   nothing, no agent bubble). The bot menu state of `onboarding.html` and the menu states of `position.html`
   (`menu` and the pin-less `unsupported-menu`, which now lists *Ajouter un bien* and *Ajouter des photos* only,
   since `/photos` is on every channel) gain *Ajouter des photos* between *Ajouter un bien* and *Capturer la
   position d'un bien*; the header flow link *Photos* is added on the three screens and the hub; no other state
   changes. Listing identity, count format, cap sentence and cancellation/expiry sentences follow the approved
   position wording.
+- **Photo and position chooser short-label delta (story #851):** no colour, type size, radius or spacing token and
+  no DESIGN.md change; `partner-central.css` and `prototype.js` are unchanged. `assets/css/chat.css` gains one
+  prototype-only modifier, `.keys .btn--choice { font-weight: 400; }`, applied to the mandate chooser choice pills
+  on both `photos.html` (`entry`, `entry-partial`, `one-listing`) and `position.html` (`entry`, `entry-partial`,
+  `one-listing`) so the prototype previews the plain-text label at regular weight (AC8); every other chat pill
+  (*Annuler*, *Ouvrir Partner Central*, *Ajouter des photos*, restart buttons) keeps the shipped `.btn` weight, and
+  the rule is a channel-representation exception like the rest of the chat chrome (DS-2: named, documented here,
+  reused on both screens, never a product component — the Bot API cannot set a font weight and Telegram's client
+  draws its own). The chooser buttons stay the shipped `.keys` pills with `btn--secondary` (listing choices, links
+  to the next state; static `.btn btn--secondary` pills for the partial-listing sample of `entry-partial`, as
+  onboarding's snapshot choices are) and `btn--outline` (*Annuler*). The delta shortens the button label to the four
+  details `n° <mandat> · <prix compact> · <prénom> · <quartier>` in `entry`, `one-listing` and the agent's tapped
+  echo (`msg__bubble`) on both screens; on `position.html` the position status moves off the button and stays in
+  the sole-listing body, the pin request, the replacement notice and the confirmations; on `photos.html` the photo
+  count moves off the button and stays in the sole-listing body, the request, the acknowledgements and the cap
+  notice. Each screen adds the representative `entry-partial` state (same message, prompt and keyboard as `entry`)
+  with the caption *Entrée par /photos — détails manquants omis* / *Entrée par /position — détails manquants
+  omis*, the index label *Entrée — détail manquant (séparateur omis)* and its hub link. Bot replies after a tap keep
+  the full identity with its photo count or position status verbatim (AC6); the listings offered, ascending listing
+  id order, *Annuler*, callback actions, selections and following messages are unchanged (AC7).
 
 ## Copy
 
@@ -460,11 +513,17 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
 - Photo upload (story #841): the bot menu lists *Ajouter un bien* (`/ajouter`), *Ajouter des photos* (`/photos`)
   and *Capturer la position d'un bien* (`/position`) in that order (the pin-less channel omits only `/position`).
   The chooser and sole-listing prompts reuse the position wording (*Choisissez le bien parmi tous vos biens en
-  brouillon :*, *Choisissez le bien :* + *Un seul bien en brouillon — [bien] (N photos / 20).*). Listing label:
-  *[type], [quartier] · mandat n° N · [propriétaire] · [prix] — N photos / 20* — samples *Maison, Bonapriso ·
-  mandat n° 197 · Mireille Ebongue · 45M FCFA — 20 photos / 20*, *Appartement, Bastos · mandat n° 203 · Étienne
-  Nkoulou · 150K FCFA / mois — 2 photos / 20*, *Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA /
-  mois — 0 photo / 20*; in the request and cap notice the count is in parentheses right after the identity
+  brouillon :*, *Choisissez le bien :* + *Un seul bien en brouillon — [bien] (N photos / 20).*). Chooser button
+  label (story #851; replaces the #841 long label *[type], [quartier] · mandat n° N · [propriétaire] · [prix] —
+  N photos / 20*): *n° [mandat] · [prix compact] · [prénom du propriétaire] · [quartier]* — samples *n° 197 · 45M ·
+  Mireille · Bonapriso*, *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos*; the compact price
+  is `TenantFormatter.compactNumber` (tenant decimal separator, K/M/G, no currency, no `/ mois`); the property type,
+  the word *mandat*, the owner's last name and the photo count are absent from the button; a missing owner's first
+  name, price or neighbourhood is omitted with its separator — samples *n° 203 · 150K · Bastos* (no first name),
+  *n° 204 · Étienne · Bastos* (no price), *n° 205 · 150K · Étienne* (no neighbourhood), the mandate number always
+  shown (`entry-partial`); the full listing identity [type], [quartier] · mandat n° N · [propriétaire] · [prix]
+  stays verbatim in every bot message after a tap (request, acknowledgement, cap notice, left-draft refusal); in
+  the request and cap notice the count is in parentheses right after the identity
   (*… (2 photos / 20).*, *… (0 photo / 20).*, *… (20 photos / 20).*); 0 and 1 take the singular (`0 photo / 20`,
   `1 photo / 20`), 2 and more the plural (`N photos / 20`). Photo request: *[bien] (N photos / 20).* followed by the
   reused onboarding photo rules copy *Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20
@@ -484,20 +543,26 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   n'a pas pu être enregistrée. Renvoyez la photo pour réessayer.* with *Annuler*. Cancelled: *Sélection annulée.
   Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.* + *Ajouter des photos*. Expired: *La sélection
   du bien a expiré. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.* + *Ajouter des photos*. The
-  user's listing tap is echoed as *Appartement, Bastos · mandat n° 203* (or 208, or *Maison, Bonapriso · mandat n°
-  197*), the short identity a tap carries. State captions and index labels: *Menu du bot — Ajouter des photos*,
-  *Entrée par /photos — choisir le bien*, *Un seul bien en brouillon, offert directement*, *Aucune annonce en
+  user's listing tap is echoed as the short button label it tapped (story #851): *n° 203 · 150K · Étienne · Bastos*
+  (or *n° 208 · 175K · Chantal · Bastos*, or *n° 197 · 45M · Mireille · Bonapriso*); in the #841 prototype it was
+  *Appartement, Bastos · mandat n° 203* (or 208, or *Maison, Bonapriso · mandat n° 197*). State captions and index
+  labels: *Menu du bot — Ajouter des photos*, *Entrée par /photos — choisir le bien*, *Entrée par /photos — détails
+  manquants omis*, *Un seul bien en brouillon, offert directement*, *Aucune annonce en
   brouillon*, *Demande de photos*, *Demande de photos — bien similaire sans photo*, *Photo ajoutée — 3 photos sur
   20*, *Album de 2 photos — un seul accusé, 4 photos sur 20*, *Bien déjà à 20 photos — limite atteinte*, *Limite de
   20 photos atteinte après ajout*, *Photo refusée*, *Photo envoyée sans bien choisi*, *Annonce sortie du brouillon —
   photo refusée*, *Échec d'enregistrement de la photo*, *Sélection annulée (/annuler)*, *Sélection expirée (48 h)*.
 - Position: the selection lists **all** the agent's draft listings (*Choisissez le bien parmi tous vos biens en
-  brouillon :*), positioned ones included and replaceable; listing choices name the mandate as PRD §9 decision 17
-  requires, with compact prices — *Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois —
-  position non enregistrée*; *Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois — position
-  non enregistrée*; *Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA — position enregistrée*. The
-  single-listing body is *Un seul bien en brouillon — Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K
-  FCFA / mois (position non enregistrée).* The pin requests and confirmations repeat the chosen listing:
+  brouillon :*), positioned ones included and replaceable; the chooser button label uses the same short format as
+  the photo upload (story #851): *n° [mandat] · [prix compact] · [prénom du propriétaire] · [quartier]* — samples
+  *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos*, *n° 197 · 45M · Mireille · Bonapriso* —
+  the mandate is still named (`n° N`, PRD §9 decision 17), with the tenant formatter's compact number (no currency,
+  no `/ mois`); property type, the word *mandat*, the owner's last name and the position status are absent from the
+  button; a missing owner's first name, price or neighbourhood is omitted with its separator — samples *n° 203 ·
+  150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne* (`entry-partial`), the mandate number
+  always shown. The single-listing body keeps the full identity and status: *Un seul bien en brouillon —
+  Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée).* The pin
+  requests and confirmations repeat the chosen listing in full with its position status:
   *Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois (position non enregistrée). Envoyez la
   position du bien : pièce jointe › Position.*; *Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA
   / mois (position non enregistrée). Envoyez la position du bien : pièce jointe › Position.*; *Maison, Bonapriso ·
@@ -511,8 +576,11 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   position du bien pour réessayer.*; *Sélection annulée. Aucune position n'a été modifiée. Envoyez /position pour
   recommencer.*; *La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez /position pour
   recommencer.*; *Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans Partner
-  Central.*; *Ouvrir Partner Central*. The user's choice is echoed as *Appartement, Bastos · mandat n° 203* (or
-  208, or *Maison, Bonapriso · mandat n° 197*) — the short identity a tap carries.
+  Central.*; *Ouvrir Partner Central*. The user's choice is echoed as the short button label it tapped (story
+  #851): *n° 203 · 150K · Étienne · Bastos* (or *n° 208 · 175K · Chantal · Bastos*, or *n° 197 · 45M · Mireille ·
+  Bonapriso*); in the #841 prototype it was *Appartement, Bastos · mandat n° 203* (or 208, or *Maison, Bonapriso ·
+  mandat n° 197*). State captions and index labels include the new *Entrée par /position — détails manquants omis*
+  and *Entrée — détail manquant (séparateur omis)* (`entry-partial`).
 
 ## Sample data (synthetic — PRIV-19)
 
@@ -530,9 +598,9 @@ libphonenumber's mobile example for the tenant's country in its national format 
 | Sale — outside registered city | **Maison, Bonapriso** (Douala) · Vente · Maison · key facts skipped (*Non renseignées*) · no photos (*Aucune*) · prix de vente **45M FCFA** (entered *45 000 000* without currency, or *45 000 000 FCFA*, or *45M FCFA*) · owner **Mireille Ebongue**, `mireille.ebongue@exemple.test`, `+237 6 90 00 01 17`. Edited-answer sample: **50M FCFA** (entered *50M FCFA* → *Prix de vente mis à jour.*, updated recap with *Prix de vente : 50M FCFA*). Price refusals: *45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*; *45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*; *900 000* → *Indiquez un prix d'au moins 1M FCFA.* |
 | Owner WhatsApp (stories #793, #818 samples) | **Cameroonian tenant (CM):** national mobile example without its country code in the question and the refusal `6 71 23 45 67` (in production, invisible U+2060 word joiners inside the groups prevent Telegram from auto-linking the example); sample invalid answers `abc` (and `70 12` for the Senegalese variant); sample no-prefix answer `6 90 00 00 42` → photos prompt → `recap-whatsapp-no-prefix` with `Numéro WhatsApp : +237 6 90 00 00 42` and `Photos : Aucune`; a `+237`-prefixed answer is accepted as given (`photos` shows the typed `+237 6 90 00 00 42` → photo prompt). **Senegalese variant tenant (SN):** national example `70 123 45 67` at the question and in the refusal; synthetic owner e-mail `aida.diop@exemple.test` as the previous answer. **Tenant country without a mobile example:** question `Numéro WhatsApp du propriétaire :`, refusal `Ce numéro n'est pas un numéro mobile valide.`, synthetic owner e-mail `mariam.issa@exemple.test`; the prototype does not name the country, only the omitted-example copy. **Owner edit sample:** `Propriétaire` → `Étienne` → `Nkoulou` → `etienne.nkoulou@exemple.test` → typed `6 90 00 00 43` → `Réponse mise à jour.` → recap `Numéro WhatsApp : +237 6 90 00 00 43`. Phone numbers are libphonenumber's national mobile examples (CM, SN) or the reserved `6 90 00 00 xx` synthetic pattern; owners, e-mails and answers are synthetic. |
 | Transaction change (samples) | **Vente → Location** keeps the sale's shared answers (Maison, Douala, Bonapriso, key facts skipped, Mireille Ebongue, no photos), clears the sale price, asks the rental terms (*175K FCFA / mois* — entered *175 000* —, dépôt 2 mois, avance 1 mois, bail 12 mois, disponibilité *15 janv. 2027* via *Autre date* `15/01/2027`), and shows the updated Location recap. **Location → Vente** keeps the rental's shared answers (Appartement, Yaoundé, Bastos, 3 pièces, 2 salles de bain, 120 m², Étienne Nkoulou, 2 photos), clears the rental terms, asks the sale price (*45M FCFA*) and shows the updated sale recap (*Prix de vente : 45M FCFA*, no rental line). Both samples use amounts, dates and owners already in this table. |
-| Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée**. **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position). The selection lists **all** the agent's draft listings, whatever their origin; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
+| Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée** (*n° 203 · 150K · Étienne · Bastos*). **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood; *n° 208 · 175K · Chantal · Bastos*). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position; *n° 197 · 45M · Mireille · Bonapriso*). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*), mandat n° 204 without price (*n° 204 · Étienne · Bastos*), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*) — the same synthetic representative drafts as the photo chooser, mandate number always shown. The selection lists **all** the agent's draft listings, whatever their origin; the chosen label is echoed short, while the sole-listing body, pin request, replacement notice and confirmation keep the full identity and position status; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
 | Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
-| Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order: **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (at the limit → `limit-selected`); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (`prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (`prompt-similar`). Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. |
+| Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order, each with its short chooser label (story #851): **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (*n° 197 · 45M · Mireille · Bonapriso*; at the limit → `limit-selected`); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (*n° 203 · 150K · Étienne · Bastos*; `prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (*n° 208 · 175K · Chantal · Bastos*; `prompt-similar`). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*; 150K rental in Bastos, owner first name missing), mandat n° 204 without price (*n° 204 · Étienne · Bastos*; owner Étienne, Bastos), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*; 150K rental, owner Étienne) — synthetic representative drafts, mandate number always shown. Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. |
 | Seeds | Cities and neighbourhoods are from the tenant seed (`refdata/neighbourhood/CM.csv`): Yaoundé (81), Douala (117), Bamenda, Bafoussam, Kribi; Yaoundé names include Bastos, Biyem-Assi, Nlongkak, Ekounou, Ekié, Ekoudou, Ekoumdoum, Anguissa, Awae, Biteng, Briqueterie, Carrière; Douala names include Akwa, Bonanjo, Bonapriso, Bonamoussadi, Deïdo. |
 
 **Handoff links in the static prototype** point to the existing standing prototype pages (production uses the
@@ -565,7 +633,7 @@ checked with the served-page run and by hand against the token table and the ren
 | `flat-type-hierarchy` (earlier run) | onboarding, position | **Fixed:** the state-index title went from `--step-h4` to `--step-h3` and group headings from `--step-hint` to `--step-body`; absent from the final run. |
 | `low-contrast` — 4.1:1 (#ffffff on #1d7edf), served-page run | onboarding (`recap-whatsapp-no-prefix`, `recap-edited-owner`, like the existing recap states) | **Stands:** the primary pill is DESIGN.md's documented brand exception (*Standing limitations*); no token change in this delta. |
 | `line-length` — ~89 chars on 2 of 4 rendered lines, served-page run | hub (`index.html`) | **Stands:** the hub's intro and hint use the shipped `.hub-page` (60 rem) / `.page-intro` / `.hint` measure from `partner-central.css`, read-only for this prototype; it is demo chrome, not a product page, and was not introduced by this delta. |
-| `tight-leading` — line-height 1.25x | `position.html` lines 89–91, 125 | **Stands:** untouched file, pre-existing; outside this delta. |
+| `tight-leading` — line-height 1.25x | `position.html` listing pills (long labels, before story #851) | **Stands at the time:** the shipped `.btn` line-height 1.25; since story #851 the chooser labels are short and set at regular weight, recorded in the story #851 pass below. |
 | `straggler` (advisory) | onboarding recap states (`recap-whatsapp-no-prefix`, `recap-edited-owner`) | **Stands:** the fixed 88 % message column and the existing recap copy produce single-word last lines (*Central.*, *2027*, *mandat.*) as in the approved `recap` states; the 390 px column was not widened for the delta. Advisory only. |
 
 **Critique rubric (story #750 delta).** The eleven new states are excerpts built from the reviewed bubbles and
@@ -819,6 +887,41 @@ Partner Central*, *Annuler*); the invalid refusal keeps the selection and stays 
 reordering or choosing a cover (AC10). No prototype defect was found, so `chat.css`, `partner-central.css` and
 `prototype.js` are unchanged.
 
+**Story #851 short-label pass (both `/photos` and `/position`, regular-weight preview).** `impeccable context`
+ran on the PRD folder; `impeccable detect` scanned `photos.html`, `position.html` and `index.html` in file mode
+and reports only the standing findings: `overused-font` (Montserrat is DESIGN.md's body face — stands) and the
+advisory `em-dash-overuse` (the state captions and hub text keep the house `—` convention — stands); the delta
+adds no finding, and the one new rule in `assets/css/chat.css` (`.keys .btn--choice { font-weight: 400; }`) is
+not flagged. Real Chromium renders (Playwright's cached Chrome for Testing `chromium-1255`, headless) were
+captured with JavaScript on at **390, 768 and 1440 px** for `photos.html` (`entry`, `entry-partial`,
+`one-listing`, `prompt`, `prompt-similar`, `limit-selected`), `position.html` (`entry`, `entry-partial`,
+`one-listing`, `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved`, `saved-similar`, `replaced`,
+`save-failed`) and the hub; all 20 `photos.html` states and all 18 `position.html` states were measured at the
+three widths: every state renders alone (one visible `[data-screen-state]`, the matching state-index link
+`aria-current="page"`), no page or state scrolls horizontally, no JavaScript error occurs, and each default
+`entry` stays readable with JavaScript off. Computed styles confirm the chooser labels at weight 400 against
+*Annuler* and every other chat pill at 600 on both screens (the regular-weight preview, AC8). Render finding —
+button label wrapping at 390 px: the prototype's phone column leaves chooser pills 286 px, so at 390 px
+*n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos* and *n° 197 · 45M · Mireille · Bonapriso*
+wrap to two centred lines inside the pill (46 → 66 px) on both screens; at 768 and 1440 px the pills are 315 px
+wide and all three labels fit one line (46 px) at weight 400, *Bonapriso* included; it **stands**: every character
+of the four details stays visible (no clipping, no ellipsis, `scrollWidth = clientWidth` on every button and no
+horizontal overflow), the wrap is the shipped `.btn` typography/padding and the shared `.keys .btn`
+`white-space: normal`, not restyled (DS-1/DS-2), and Telegram wraps inline button labels the same way — the
+shortened label replaces a 3–4-line cut-off label with one or two readable lines. The three `entry-partial` labels
+(*n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*) fit on one line each at 390 px
+on both screens. The hub's updated photo and position notes and the two new `entry-partial` links fit their cards
+at 390 and 1440 px; at 768/1440 px the phone sits left of the sticky state index and the hub cards reflow in two
+columns. Limitation recorded (AC8): the Bot API has no font-weight option and Telegram's client draws inline
+button text in its own weight; `btn--choice` is a prototype-only view of the plain-text label, the server sends
+plain text with no bold markup, and the gain in Telegram comes from the shorter label. Critique rubric: both
+choosers carry the four differentiators in a fixed order with the mandate number first; the tapped echo repeats
+the exact short label while the bot's reply keeps the full identity with its photo count or position status, so
+the thread still reads without scrolling back; `entry-partial` shows no empty or doubled separator and the mandate
+number always present; the regular-weight label stays legible on the shipped pill fill (same text-default on
+background-info contrast, far above 4.5:1). No prototype defect was found in the delta; `partner-central.css`
+and `prototype.js` are unchanged.
+
 ## UX-5 — Walkthrough personas
 
 - **Jordan (confused first-timer).** Sees one short question per message, a progress line (`Étape 3 sur 8 ·
@@ -842,15 +945,23 @@ reordering or choosing a cover (AC10). No prototype defect was found, so `chat.c
   and offers *Réessayer*. A choice tap leaves the question and its chosen answer in place, so the thread still reads
   without a separate agent bubble; typed answers stay the agent's own message. On site, choosing the listing is an
   explicit first step, so a stray pin can never land on a property by accident.
-- **Photo upload (story #841).** *Jordan* (confused first-timer) reads each bot message in the same three parts: the
-  label *Ajouter des photos*, the listing named in full with its count, then the bold request; a tapped listing is
-  echoed by its short identity, and the acknowledgement repeats the listing and the updated count so nothing has to
-  be remembered. *Sam* (keyboard / screen reader) meets the chooser as real anchors whose labels carry the full
-  identity and photo count in text; the count is always written (*3 photos sur 20 enregistrées*), never a bar alone;
-  the refusal, cap, left-draft and failure states say what happened in words. *Casey* (distracted mobile user) sees
-  one thing to tap at a time, the cap and the left-draft refusal each offer the next step (*Ouvrir Partner Central*
-  or *Ajouter des photos*), and an invalid file or a failed save keeps the selection so the photo can be sent again
-  without re-choosing the listing.
+- **Photo upload and position capture (story #841; short chooser labels story #851).** *Jordan* (confused
+  first-timer) reads each bot message in the same three parts: the label (*Ajouter des photos* / *Capturer la
+  position d'un bien*), the listing named in full with its photo count or position status, then the request; the
+  chooser button carries only the four details that tell two properties apart (*n° 203 · 150K · Étienne · Bastos*)
+  at regular weight so the prototype previews the plain-text label, a tapped listing is echoed by that same short
+  label, and the bot's reply (request, acknowledgement, replacement notice, confirmation) repeats the listing in
+  full with its count or status so nothing has to be remembered. *Sam* (keyboard / screen reader) meets either
+  chooser as real anchors whose labels carry the mandate number, compact price, owner's first name and
+  neighbourhood in text (a missing detail omitted with its separator, the mandate number always present), and the
+  full identity with its photo count or position status stays in the bot's messages; the count is always written
+  (*3 photos sur 20 enregistrées*), never a bar alone; the refusal, cap, left-draft, replacement and failure states
+  say what happened in words. *Casey* (distracted mobile user) reads each chooser button on a phone without its
+  details being cut off, sees one thing to tap at a time, the cap and the left-draft refusal each offer the next
+  step (*Ouvrir Partner Central* or *Ajouter des photos*), and an invalid file or a failed save keeps the selection
+  so the photo can be sent again without re-choosing the listing; the position status is no longer squeezed onto the
+  button (*position enregistrée* / *position non enregistrée*), it sits in the bot's request or confirmation right
+  after the tap.
 
 ## Assumptions and questions for the approver
 
@@ -991,3 +1102,28 @@ reordering or choosing a cover (AC10). No prototype defect was found, so `chat.c
     `position.html` (including the pin-less `unsupported-menu`, which lists *Ajouter un bien* and *Ajouter des
     photos* only, since `/photos` is on every channel) gain *Ajouter des photos*, and the clickable header flow link
     *Photos* is added on the three screens and the hub; no other state changes. `photos.html` has 16 states.
+15. **Photo and position chooser short-label delta (story #851).** Confirm: (a) the short chooser button label
+    on both `/photos` and `/position`: `n° <mandat> · <prix compact> · <prénom du propriétaire> · <quartier>`,
+    mandate number first, the neighbourhood last; the property type, the word *mandat*, the owner's last name and
+    the photo count or position status are absent from the button; the compact price uses the tenant formatter's
+    `compactNumber` (tenant decimal separator, K/M/G, no currency, no `/ mois`) — samples *n° 197 · 45M · Mireille ·
+    Bonapriso*, *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos*. (b) A missing owner's first
+    name, price or neighbourhood is omitted with its separator, the mandate number always shown — representative
+    `entry-partial` state in both `photos.html` and `position.html`, samples *n° 203 · 150K · Bastos*, *n° 204 ·
+    Étienne · Bastos*, *n° 205 · 150K · Étienne* (synthetic drafts, not the three main samples). (c) A sole draft
+    listing uses the same short button label on both screens, while its message body keeps the full identity with
+    its photo count or position status; the agent's tapped echo repeats the short button label it tapped, and the
+    bot's following messages (photo request, acknowledgements, cap notice, left-draft refusal; pin request,
+    replacement notice, confirmations, errors) keep the chosen listing's full identity and its photo count or
+    position status verbatim (AC5, AC6). (d) The `entry`, `one-listing` and tap-echo labels change on both screens;
+    the listings offered, their ascending listing id order, *Annuler*, the callback action, the binding, the
+    following messages and every other Telegram message (onboarding included) are unchanged (AC7). (e) **Bold
+    limitation:** the server sends the label as plain text with no bold markup; the Bot API has no font-weight
+    option and Telegram's client applies its own weight to inline button text. The prototype renders the chooser
+    labels at regular weight through the named prototype-only modifier `.keys .btn--choice { font-weight: 400; }`
+    in `assets/css/chat.css` (used on both screens, every other pill unchanged) as a view of that plain text; this
+    is not a typography change to production and no production code may try to remove Telegram's weight. (f)
+    `photos.html` has 20 pre-rendered states (19 before this delta — the story #841 note's "16 states" was a stale
+    count) and `position.html` has 18 (17 before); both new `entry-partial` states have their captions,
+    state-index links and hub links, and `index.html`'s photo and position hub notes describe the short labels; no
+    other file or state changes.
