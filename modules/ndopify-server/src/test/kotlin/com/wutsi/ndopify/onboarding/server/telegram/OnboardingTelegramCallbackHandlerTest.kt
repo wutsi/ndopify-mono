@@ -24,6 +24,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingAmenity
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftEntity
+import com.wutsi.ndopify.onboarding.server.service.MandateListService
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
@@ -59,6 +60,7 @@ class OnboardingTelegramCallbackHandlerTest {
     private val conversation = mock<OnboardingConversationService>()
     private val positionService = mock<PositionCaptureService>()
     private val photoUploadService = mock<PhotoUploadService>()
+    private val mandateListService = mock<MandateListService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
     private val client = mock<TelegramClient>()
@@ -67,6 +69,7 @@ class OnboardingTelegramCallbackHandlerTest {
         conversation,
         positionService,
         photoUploadService,
+        mandateListService,
         telegramService,
         tenantSession,
         client,
@@ -309,6 +312,7 @@ class OnboardingTelegramCallbackHandlerTest {
             conversation,
             positionService,
             photoUploadService,
+            mandateListService,
             telegramService,
             tenantSession,
             client,
@@ -333,6 +337,7 @@ class OnboardingTelegramCallbackHandlerTest {
             conversation,
             positionService,
             photoUploadService,
+            mandateListService,
             telegramService,
             tenantSession,
             client,
@@ -820,5 +825,80 @@ class OnboardingTelegramCallbackHandlerTest {
         verify(client).editMessageText(CHAT_ID, MESSAGE_ID, question, emptyList(), listOf(entity))
         val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.transactionPrompt()).messages.single()
         verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+    }
+
+    @Test
+    fun `AC4 - a mandate page action routes to the list service and edits the tapped message in place`() {
+        val reply = OnboardingCopy.mandatesList(
+            12,
+            2,
+            3,
+            listOf(
+                ChatButton("📋 n° 195 · 225K · Josiane · Biyem-Assi", url = "https://npc.example/mandates/195"),
+                ChatButton(OnboardingCopy.MANDATES_PREVIOUS, action = OnboardingActions.mandatesPage(1)),
+                ChatButton(OnboardingCopy.MANDATES_NEXT, action = OnboardingActions.mandatesPage(3)),
+            ),
+        ).copy(inPlace = true)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            assertEquals(OnboardingActions.mandatesPage(2), it.getArgument<String>(1))
+            reply
+        }.whenever(mandateListService).onAction(AGENT_ID, OnboardingActions.mandatesPage(2))
+
+        handler.handle(callback("onb:${OnboardingActions.mandatesPage(2)}"))
+
+        verify(tenantSession).reopen()
+        verify(mandateListService).onAction(AGENT_ID, OnboardingActions.mandatesPage(2))
+        verifyNoInteractions(conversation, positionService, photoUploadService)
+        verify(client).answerCallbackQuery("cb-1", "")
+        val outgoing = TelegramOnboardingMapping.toReply(reply).messages.single()
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        verify(client, never()).sendMessage(any(), any(), any(), any())
+        assertEquals(
+            "telegram_action=${OnboardingActions.mandatesPage(2)} telegram_outcome=OK",
+            kvLogger.toString(),
+        )
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - a malformed or ignored mandate action is answered once and changes nothing`() {
+        for (action in listOf("mandates:abc", OnboardingActions.mandatesPage(0))) {
+            doReturn(null).whenever(mandateListService).onAction(AGENT_ID, action)
+            handler.handle(callback("onb:$action"))
+        }
+
+        verify(mandateListService).onAction(AGENT_ID, "mandates:abc")
+        verify(mandateListService).onAction(AGENT_ID, OnboardingActions.mandatesPage(0))
+        verifyNoInteractions(conversation, positionService, photoUploadService)
+        verify(client, times(2)).answerCallbackQuery("cb-1", "Action impossible.")
+        verify(client, never()).editMessageText(any(), any(), any(), any(), any())
+        verify(client, never()).sendMessage(any(), any(), any(), any())
+        assertTrue(kvLogger.toString().contains("IGNORED:NO_ACTION"), kvLogger.toString())
+        assertFalse(kvLogger.toString().contains("OK"), kvLogger.toString())
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - a failing mandate action replies unavailable on the normal path`() {
+        doThrow(RuntimeException("boom mandates:2 $CHAT_ID")).whenever(mandateListService)
+            .onAction(AGENT_ID, OnboardingActions.mandatesPage(2))
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+
+        handler.handle(callback("onb:${OnboardingActions.mandatesPage(2)}"))
+
+        verify(mandateListService).onAction(AGENT_ID, OnboardingActions.mandatesPage(2))
+        verify(conversation).unavailable()
+        verify(conversation, never()).onAction(any(), any())
+        verify(client, times(1)).answerCallbackQuery("cb-1", "")
+        verify(client).editMessageText(CHAT_ID, MESSAGE_ID, "Question", emptyList(), emptyList())
+        val outgoing = TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()).messages.single()
+        verify(client).sendMessage(CHAT_ID, outgoing.text, outgoing.buttons, outgoing.entities)
+        assertEquals(
+            "telegram_action=${OnboardingActions.mandatesPage(2)} telegram_outcome=UNAVAILABLE",
+            kvLogger.toString(),
+        )
+        assertNull(TenantContext.get())
     }
 }

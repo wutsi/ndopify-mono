@@ -3,6 +3,7 @@ package com.wutsi.ndopify.onboarding.server.telegram
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
+import com.wutsi.ndopify.onboarding.server.service.MandateListService
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
@@ -18,21 +19,22 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * Answers the taps on the onboarding conversation's, the position capture's and the photo upload's inline buttons
- * (`onb:` callback data): runs a position action (`position`, `position-cancel`, `position-listing:<id>`) through
- * [PositionCaptureService.onAction] with [TELEGRAM_CAPABILITIES], a photo-upload action (`photo-upload`,
- * `photo-upload-cancel`, `photo-upload-listing:<id>`) through [PhotoUploadService.onAction], and any other action
- * through [OnboardingConversationService.onAction], in the chat link's tenant (set in [TenantContext], session
- * reopened);
+ * Answers the taps on the onboarding conversation's, the position capture's, the photo upload's and the
+ * open-mandates list's inline buttons (`onb:` callback data): runs a position action (`position`, `position-cancel`,
+ * `position-listing:<id>`) through [PositionCaptureService.onAction] with [TELEGRAM_CAPABILITIES], a photo-upload
+ * action (`photo-upload`, `photo-upload-cancel`, `photo-upload-listing:<id>`) through [PhotoUploadService.onAction],
+ * a mandate action (`mandates:<page>`) through [MandateListService.onAction], and any other action through
+ * [OnboardingConversationService.onAction], in the chat link's tenant (set in [TenantContext], session reopened);
  * answers the callback with an empty toast, edits the tapped message with [TelegramOnboardingMapping.editedMessage]
  * to append the `Réponse : <label>` line when the action answered a question and to remove its keyboard, keeping the
  * bold entities on the question, then sends each mapped reply message with its buttons and bold entities.
  *
- * When the reply is in place ([ChatReply.inPlace], a water or electricity toggle), the tapped message is instead
- * replaced with the reply's single mapped message via [TelegramOnboardingMapping.toOutgoing] — its text, its buttons
- * with the new ticks and its bold entities — no answer line is appended and nothing else is sent; a channel that
- * cannot edit would send it as a new message. A failing in-place edit is only logged (warn): the saved toggle stays,
- * the outcome is `OK` and the callback is still answered with the empty toast, never [FAILED].
+ * When the reply is in place ([ChatReply.inPlace], a water or electricity toggle or a mandate page tap), the tapped
+ * message is instead replaced with the reply's single mapped message via [TelegramOnboardingMapping.toOutgoing] —
+ * its text, its buttons with the new ticks or mandate rows and its bold entities — no answer line is appended and
+ * nothing else is sent; a channel that cannot edit would send it as a new message. A failing in-place edit is only
+ * logged (warn): the saved toggle or page stays, the outcome is `OK` and the callback is still answered with the
+ * empty toast, never [FAILED].
  *
  * A forged, unparseable, chatless, non-private or unlinked callback changes nothing and sends nothing: it is answered
  * once with the generic [FAILED] toast so Telegram stops the spinner. A non-START action without a draft or selection
@@ -40,8 +42,9 @@ import org.springframework.stereotype.Service
  * with no draft, is ignored the same way. An expired draft or selection answers with the expired reply on the normal
  * send path. A failing confirmation replies with [OnboardingConversationService.confirmFailed]; any other failure
  * replies with [OnboardingConversationService.unavailable] on the same edit/answer/send path. A utility or invalid tap
- * carries no answer line and only removes the keyboard; position and photo-upload actions carry no answer line
- * either, so they only remove the keyboard. A failing edit is only logged and never undoes the state or
+ * carries no answer line and only removes the keyboard; position, photo-upload and mandate actions carry no answer
+ * line either, so they only remove the keyboard or edit in place. A failing edit is only logged and never undoes the
+ * state or
  * blocks sending the reply. The message text and answer line are never logged. No exception escapes [handle], the
  * callback is answered once, and [TenantContext] is always removed.
  *
@@ -55,6 +58,7 @@ class OnboardingTelegramCallbackHandler(
     private val conversation: OnboardingConversationService,
     private val positionService: PositionCaptureService,
     private val photoUploadService: PhotoUploadService,
+    private val mandateListService: MandateListService,
     private val telegramService: AgentTelegramService,
     private val tenantSession: TenantSessionScope,
     private val client: TelegramClient,
@@ -101,10 +105,12 @@ class OnboardingTelegramCallbackHandler(
 
             val positionAction = OnboardingActions.isPosition(action)
             val photoAction = OnboardingActions.isPhotoUpload(action)
+            val mandatesAction = OnboardingActions.isMandates(action)
             val reply: ChatReply? = try {
                 val result = when {
                     positionAction -> positionService.onAction(link.agentId, action, TELEGRAM_CAPABILITIES)
                     photoAction -> photoUploadService.onAction(link.agentId, action)
+                    mandatesAction -> mandateListService.onAction(link.agentId, action)
                     else -> conversation.onAction(link.agentId, action)
                 }
                 outcome = "OK"
@@ -119,7 +125,11 @@ class OnboardingTelegramCallbackHandler(
                 }
             }
             if (reply == null) {
-                outcome = if (positionAction || photoAction) "IGNORED:NO_ACTION" else "IGNORED:NO_DRAFT"
+                outcome = if (positionAction || photoAction || mandatesAction) {
+                    "IGNORED:NO_ACTION"
+                } else {
+                    "IGNORED:NO_DRAFT"
+                }
                 return
             }
 

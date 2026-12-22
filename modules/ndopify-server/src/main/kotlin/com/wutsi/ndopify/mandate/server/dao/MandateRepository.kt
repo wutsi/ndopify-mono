@@ -71,6 +71,18 @@ interface MandateRepository : CrudRepository<MandateEntity, Long>, JpaSpecificat
         status: MandateStatus,
     ): List<MandateEntity>
 
+    // The agent's open mandates for the Telegram list, newest first (ties by descending id), with their
+    // neighbourhoods loaded: read outside a transaction by MandateListService.
+    @EntityGraph(attributePaths = ["neighborhoodIds"])
+    @Query(
+        "SELECT m FROM MandateEntity m WHERE m.agentId = :agentId AND m.status IN :statuses " +
+            "ORDER BY m.createdAt DESC, m.id DESC"
+    )
+    fun findOpenByAgentId(
+        @Param("agentId") agentId: Long,
+        @Param("statuses") statuses: Collection<MandateStatus>,
+    ): List<MandateEntity>
+
     // The customers of an agent's mandates, any status: the customer read rule (see CustomerAccessService)
     @Query("SELECT DISTINCT m.customerId FROM MandateEntity m WHERE m.agentId = :agentId")
     fun findCustomerIdsByAgentId(@Param("agentId") agentId: Long): List<Long>

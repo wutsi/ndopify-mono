@@ -102,4 +102,18 @@ class OnboardingActionsTest {
         assertFalse(OnboardingActions.isPhotoUpload("something-else"))
         assertFalse(OnboardingActions.isPhotoUpload(null))
     }
+
+    @Test
+    fun `AC4 and AC5 - mandate page actions carry the 1-based page and malformed tokens are recognised`() {
+        assertEquals("mandates:2", OnboardingActions.mandatesPage(2))
+        assertEquals(2, OnboardingActions.parseMandatesPage("mandates:2"))
+        assertNull(OnboardingActions.parseMandatesPage("mandates:0"))
+        assertNull(OnboardingActions.parseMandatesPage("mandates:abc"))
+        assertNull(OnboardingActions.parseMandatesPage("mandates:"))
+        assertNull(OnboardingActions.parseMandatesPage("start"))
+        assertTrue(OnboardingActions.isMandates("mandates:2"))
+        assertTrue(OnboardingActions.isMandates("mandates:abc"))
+        assertFalse(OnboardingActions.isMandates(OnboardingActions.START))
+        assertFalse(OnboardingActions.isMandates(null))
+    }
 }

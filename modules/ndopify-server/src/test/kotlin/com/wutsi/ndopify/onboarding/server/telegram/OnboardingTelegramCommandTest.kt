@@ -26,6 +26,7 @@ import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
+import com.wutsi.ndopify.onboarding.server.service.MandateListService
 import com.wutsi.ndopify.onboarding.server.service.OnboardingConversationService
 import com.wutsi.ndopify.onboarding.server.service.PhotoUploadService
 import com.wutsi.ndopify.onboarding.server.service.PositionCaptureService
@@ -64,6 +65,7 @@ class OnboardingTelegramCommandTest {
     private val conversation = mock<OnboardingConversationService>()
     private val positionService = mock<PositionCaptureService>()
     private val photoUploadService = mock<PhotoUploadService>()
+    private val mandateListService = mock<MandateListService>()
     private val telegramService = mock<AgentTelegramService>()
     private val tenantSession = mock<TenantSessionScope>()
     private val client = mock<TelegramClient>()
@@ -71,6 +73,7 @@ class OnboardingTelegramCommandTest {
         conversation,
         positionService,
         photoUploadService,
+        mandateListService,
         telegramService,
         tenantSession,
         client,
@@ -1341,5 +1344,87 @@ class OnboardingTelegramCommandTest {
         doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
         assertEquals(TelegramReply(emptyList()), command.replyTo(message("/annuler")))
         assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - mandates in a linked private chat runs in its tenant context and clears it`() {
+        val reply = OnboardingCopy.mandatesList(
+            3,
+            1,
+            1,
+            listOf(ChatButton("📋 n° 203 · 150K · Étienne · Bastos", url = "https://npc.example/mandates/203")),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doAnswer {
+            assertEquals(TENANT_ID, TenantContext.get())
+            assertEquals(AGENT_ID, it.getArgument<Long>(0))
+            reply
+        }.whenever(mandateListService).start(AGENT_ID)
+
+        val response = command.replyTo(message("/mandates"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(reply), response)
+        assertEquals("https://npc.example/mandates/203", response?.messages?.single()?.buttons?.single()?.url)
+        verify(tenantSession).reopen()
+        verify(mandateListService).start(AGENT_ID)
+        verifyNoInteractions(conversation, positionService, photoUploadService)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC8 - mandates in a group or unlinked chat is refused like photos and creates nothing`() {
+        val group = command.replyTo(message("/mandates", type = "group"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.group(BOT_USERNAME)), group)
+        assertEquals("https://t.me/$BOT_USERNAME", group?.messages?.single()?.buttons?.single()?.url)
+
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        val unlinked = command.replyTo(message("/mandates"))
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()), unlinked)
+
+        verifyNoInteractions(mandateListService, conversation, positionService, photoUploadService, tenantSession)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC1 - mandates is matched case-insensitively with an optional bot suffix`() {
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()),
+            command.replyTo(message("  /MANDATES@$BOT_USERNAME  ")),
+        )
+        verify(telegramService).findByChatId(CHAT_ID)
+        verifyNoInteractions(mandateListService)
+    }
+
+    @Test
+    fun `AC8 - a mandates failure replies unavailable and logs no personal data`() {
+        val personal = "Marie Ngo marie.ngo@example.test +237690000042"
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doThrow(RuntimeException("boom $personal")).whenever(mandateListService).start(AGENT_ID)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+        val logger = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
+                command.replyTo(message("/mandates")),
+            )
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertNull(TenantContext.get())
+        assertTrue(
+            appender.list.any {
+                it.formattedMessage == ">>> Onboarding TELEGRAM_COMMAND action=MANDATES outcome=UNAVAILABLE"
+            },
+        )
+        appender.list.forEach { event ->
+            listOf(CHAT_ID.toString(), personal, "Marie", "Ngo", "marie.ngo@example.test").forEach { secret ->
+                assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
+            }
+        }
     }
 }

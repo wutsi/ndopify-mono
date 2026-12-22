@@ -9,8 +9,9 @@ import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.time.LocalDate
 
 /**
- * Every French string of the property onboarding conversation (rental and sale), the later position capture and the
- * photo upload to a draft listing, in one place, built verbatim from the approved prototype's states (entry with the
+ * Every French string of the property onboarding conversation (rental and sale), the later position capture, the
+ * photo upload to a draft listing and the open-mandates list, in one place, built verbatim from the approved
+ * prototype's states (entry with the
  * configured conservation window, draft-exists, resumed, draft-discarded, cancelled, expired, the three structured
  * key-facts prompts — rooms and bathrooms from buttons, area typed in m² —, the furnishing question, the
  * water/electricity toggle prompts and their refusal, the single-choice access prompt, recap variants with their
@@ -505,6 +506,38 @@ object OnboardingCopy {
         val base = partnerCentralUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return emptyList()
         return listOf(ChatButton(OUVRIR_PARTNER_CENTRAL, url = "$base$path"))
     }
+
+    // --- Open mandates ---
+
+    const val MES_MANDATS = "Mes mandats"
+    const val MANDATES_TITLE = "Mes mandats en cours"
+    const val MANDATES_EMPTY = "Vous n'avez aucun mandat en cours."
+    const val MANDATES_UNAVAILABLE =
+        "La liste de vos mandats n'est pas disponible dans cette conversation. Consultez vos mandats dans Partner Central."
+    const val MANDATES_PREVIOUS = "Précédent"
+    const val MANDATES_NEXT = "Suivant"
+
+    /** The open-mandates list text: title, then the total and, when more than one page, `· page P sur C`. */
+    fun mandatesPageText(total: Int, page: Int, pageCount: Int): String {
+        val count = if (total == 1) "1 mandat" else "$total mandats"
+        val line = if (pageCount > 1) "$count · page $page sur $pageCount" else count
+        return "$MANDATES_TITLE\n$line"
+    }
+
+    /** The open-mandates list reply: [buttons] are the mandate URL buttons then the page controls. */
+    fun mandatesList(total: Int, page: Int, pageCount: Int, buttons: List<ChatButton>): ChatReply =
+        ChatReply.one(ChatMessage(mandatesPageText(total, page, pageCount), buttons))
+
+    /** The reply when the agent has no open mandate: the empty copy and *Ajouter un bien* starting onboarding. */
+    fun mandatesEmpty(): ChatReply = ChatReply.one(
+        ChatMessage(
+            "$MANDATES_TITLE\n$MANDATES_EMPTY",
+            listOf(ChatButton(AJOUTER_UN_BIEN, action = OnboardingActions.START)),
+        ),
+    )
+
+    /** The refusal when the tenant has no Partner Central URL: no mandate, no button. */
+    fun mandatesUnavailable(): ChatReply = ChatReply.one(ChatMessage(MANDATES_UNAVAILABLE))
 
     // --- Access and entry ---
 

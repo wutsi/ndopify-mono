@@ -2040,6 +2040,63 @@ class OnboardingCopyTest {
         assertEquals("Équipements", OnboardingCopy.editLabel(OnboardingEdit.AMENITIES))
     }
 
+    @Test
+    fun `AC1 and AC2 - the menu label, title and count lines match the approved copy`() {
+        assertEquals("Mes mandats", OnboardingCopy.MES_MANDATS)
+        assertEquals("Mes mandats en cours", OnboardingCopy.MANDATES_TITLE)
+        assertEquals(
+            "Mes mandats en cours\n12 mandats · page 1 sur 3",
+            OnboardingCopy.mandatesPageText(12, 1, 3),
+        )
+        assertEquals(
+            "Mes mandats en cours\n12 mandats · page 2 sur 3",
+            OnboardingCopy.mandatesPageText(12, 2, 3),
+        )
+        assertEquals("Mes mandats en cours\n5 mandats", OnboardingCopy.mandatesPageText(5, 1, 1))
+        assertEquals("Mes mandats en cours\n1 mandat", OnboardingCopy.mandatesPageText(1, 1, 1))
+    }
+
+    @Test
+    fun `AC4 and AC5 - mandatesList keeps the buttons it is given`() {
+        val buttons = listOf(
+            ChatButton("📋 n° 203 · 150K · Étienne · Bastos", url = "https://npc.example/mandates/203"),
+            ChatButton("Suivant", action = OnboardingActions.mandatesPage(2)),
+        )
+        val reply = OnboardingCopy.mandatesList(3, 1, 1, buttons)
+        assertFalse(reply.inPlace)
+        assertEquals(
+            OnboardingCopy.mandatesPageText(3, 1, 1),
+            reply.messages.single().text,
+        )
+        assertEquals(buttons, reply.messages.single().buttons)
+    }
+
+    @Test
+    fun `AC7 - the empty reply offers Ajouter un bien`() {
+        val reply = OnboardingCopy.mandatesEmpty()
+        assertFalse(reply.inPlace)
+        val message = reply.messages.single()
+        assertEquals("Mes mandats en cours\nVous n'avez aucun mandat en cours.", message.text)
+        assertEquals(
+            listOf(ChatButton("Ajouter un bien", action = OnboardingActions.START)),
+            message.buttons,
+        )
+    }
+
+    @Test
+    fun `AC10 - the no-Partner-Central refusal has the approved copy and no button`() {
+        val reply = OnboardingCopy.mandatesUnavailable()
+        assertFalse(reply.inPlace)
+        val message = reply.messages.single()
+        assertEquals(
+            "La liste de vos mandats n'est pas disponible dans cette conversation. " +
+                "Consultez vos mandats dans Partner Central.",
+            message.text,
+        )
+        assertEquals(OnboardingCopy.MANDATES_UNAVAILABLE, message.text)
+        assertEquals(emptyList(), message.buttons)
+    }
+
     private fun allCopy(): List<String> {
         val messages = buildList {
             addAll(OnboardingCopy.entry(48).messages)
