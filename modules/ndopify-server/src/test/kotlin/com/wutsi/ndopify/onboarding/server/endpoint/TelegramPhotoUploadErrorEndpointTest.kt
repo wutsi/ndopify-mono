@@ -3,6 +3,7 @@ package com.wutsi.ndopify.onboarding.server.endpoint
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.doAnswer
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingStatus
@@ -27,13 +28,15 @@ class TelegramPhotoUploadErrorEndpointTest : AbstractTelegramOnboardingEndpointT
         private const val ETIENNE_IDENTITY =
             "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
         private const val SAVE_FAILED_TEXT = "La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer."
-        private const val MORE_TEXT = "Envoyez d'autres photos, ou /annuler pour terminer."
+        private const val MORE_TEXT = "Envoyez d'autres photos, ou touchez Terminer."
     }
 
     @MockitoSpyBean
     private lateinit var listingImageService: ListingImageService
 
     private fun cancelButton() = TelegramButton("Annuler", callbackData = "onb:photo-upload-cancel")
+
+    private fun finishButton() = TelegramButton("Terminer", callbackData = "onb:photo-upload-cancel")
 
     private fun addPhotosButton() = TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")
 
@@ -76,7 +79,7 @@ class TelegramPhotoUploadErrorEndpointTest : AbstractTelegramOnboardingEndpointT
             "Photo ajoutée à $ETIENNE_IDENTITY.\n\n3 photos sur 20 enregistrées. $MORE_TEXT",
             retried.single().text,
         )
-        assertEquals(listOf(cancelButton()), retried.single().buttons)
+        assertEquals(listOf(finishButton()), retried.single().buttons)
         val afterRetry = assertNotNull(photoSelection())
         assertEquals(1, afterRetry.photoAckCount)
         assertEquals(lastSentMessageId, afterRetry.photoAckMessageId)
@@ -84,6 +87,27 @@ class TelegramPhotoUploadErrorEndpointTest : AbstractTelegramOnboardingEndpointT
         assertEquals(3, listingImages(1001L).size)
         assertEquals(1, storedFiles("listings/1001/images").size)
         verify(listingImageService, times(2)).addDraftPhotoForAgent(eq(1001L), eq(20L), anyOrNull(), any())
+    }
+
+    @Test
+    fun `AC5 - a save failure after a saved photo shows Terminer and keeps the selection`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        stubTelegramDownload("before-fail", "photos/before-fail.png", png.size.toLong(), png)
+        val seed = sendPhotoMessage(CHAT_ID, "before-fail", png.size.toLong())
+        assertEquals(1, seed.size)
+        doThrow(IllegalStateException("storage down"))
+            .whenever(listingImageService).addDraftPhotoForAgent(eq(1001L), eq(20L), anyOrNull(), any())
+        stubTelegramDownload("after-fail", "photos/after-fail.png", png.size.toLong(), png)
+
+        val failed = sendPhotoMessage(CHAT_ID, "after-fail", png.size.toLong())
+
+        assertEquals(1, failed.size)
+        assertEquals(SAVE_FAILED_TEXT, failed.single().text)
+        assertEquals(listOf(finishButton()), failed.single().buttons)
+        val selection = assertNotNull(photoSelection())
+        assertEquals(1, selection.photoAckCount)
+        assertEquals(3, listingImages(1001L).size)
     }
 
     @Test
