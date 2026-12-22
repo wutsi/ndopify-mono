@@ -1,0 +1,145 @@
+{
+  "story": 857,
+  "title": "npc: confirm a requested visit inside the match card on the mandate page",
+  "target": "local",
+  "run": "20261222T205442Z",
+  "url": "http://localhost:8081",
+  "commit": "d4caecc9255d4380759a9390314ffe0a5287d4ab",
+  "pr": 866,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "Confirm the requested slot from the card of a search mandate",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "As the Customer, open the link of a proposal e-mail for this mandate, accept the property and request an on-site visit for the day after tomorrow at 10h30",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "As the Agent, reload the mandate page and find the card under \"À confirmer\""
+        },
+        {
+          "text": "Click \"Confirmer la visite\""
+        },
+        {
+          "text": "Without changing the day or the time, click \"Confirmer\""
+        }
+      ],
+      "expect": [
+        "The form opens inside the card with the requested day and 10h30, and \"Confirmer la visite\" is grey",
+        "After \"Confirmer\", the page is still this mandate's, at \"Suivi des correspondances\"",
+        "The message \"Visite confirmée\" names the Customer, the date with its year, and 10:30",
+        "The card shows \"Confirmée\" and has no button",
+        "The Customer receives one confirmation e-mail with that date and time"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"As the Customer, open the link of a proposal e-mail for this mandate, accept the property and request an on-site visit for the day after tomorrow at 10h30\"): the local demo has no proposal e-mail link and no Customer session to request a visit",
+        "desktop": "step 1 (\"As the Customer, open the link of a proposal e-mail for this mandate, accept the property and request an on-site visit for the day after tomorrow at 10h30\"): the local demo has no proposal e-mail link and no Customer session to request a visit"
+      }
+    },
+    {
+      "ac": "AC4",
+      "title": "The same on a listing mandate, staying on that mandate",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "As the Customer of that Search mandate, accept this property from the proposal e-mail and request a visit for the day after tomorrow at 10h30",
+          "shots": {
+            "mobile": "AC4-1-mobile.webp",
+            "desktop": "AC4-1-desktop.webp"
+          }
+        },
+        {
+          "text": "As the Agent, reload the Listing mandate's page"
+        },
+        {
+          "text": "On the Customer's card, click \"Confirmer la visite\", choose 11h00, then click \"Confirmer\""
+        }
+      ],
+      "expect": [
+        "The page is still the Listing mandate's, not the Search mandate's",
+        "The message \"Visite confirmée\" gives 11:00, and the card shows \"Confirmée\""
+      ],
+      "final": {
+        "mobile": "AC4-end-mobile.webp",
+        "desktop": "AC4-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC4-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"As the Customer of that Search mandate, accept this property from the proposal e-mail and request a visit for the day after tomorrow at 10h30\"): the local demo has no proposal e-mail link and no Customer session to request a visit",
+        "desktop": "step 1 (\"As the Customer of that Search mandate, accept this property from the proposal e-mail and request a visit for the day after tomorrow at 10h30\"): the local demo has no proposal e-mail link and no Customer session to request a visit"
+      }
+    },
+    {
+      "ac": "AC8",
+      "title": "The date field offers only the bookable days on a real phone",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "On a phone, tap \"Confirmer la visite\", then the date",
+          "shots": {
+            "mobile": "AC8-1-mobile.webp"
+          }
+        },
+        {
+          "text": "Try to choose today, then a day more than 7 days ahead"
+        },
+        {
+          "text": "Tap \"Retour\""
+        },
+        {
+          "text": "Tap the visit's date to open its page, and try the same days in \"Jour\""
+        }
+      ],
+      "expect": [
+        "The phone's own calendar opens in both places",
+        "Today and the days after the 7th cannot be chosen; if the phone lets you, \"Confirmer\" answers \"Créneau indisponible\" on the mandate page and \"Ce créneau n'est plus disponible. Choisissez-en un autre.\" on the visit page",
+        "Nothing is confirmed"
+      ],
+      "final": {
+        "mobile": "AC8-end-mobile.webp"
+      },
+      "prototype": {
+        "mobile": "AC8-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"On a phone, tap \"Confirmer la visite\", then the date\"): the local demo has no requested visit, the mandate's only visit is confirmed"
+      }
+    }
+  ],
+  "skipped": [
+    "AC2 is covered by tests",
+    "AC3 is covered by tests",
+    "AC5 is covered by tests",
+    "AC6 is covered by tests",
+    "AC7 is covered by tests",
+    "AC9 is covered by tests",
+    "AC10 is covered by tests",
+    "AC11 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
