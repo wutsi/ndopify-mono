@@ -221,7 +221,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
     }
 
     @Test
-    fun `AC3 - a sole draft is offered directly and no draft gives the Partner Central fallback with the button only with a tenant URL`() {
+    fun `AC5 - a sole draft is offered directly and no draft gives the Partner Central fallback with the button only with a tenant URL`() {
         val sole = sendText(1002L, "/photos")
         assertEquals(1, sole.size)
         assertEquals(

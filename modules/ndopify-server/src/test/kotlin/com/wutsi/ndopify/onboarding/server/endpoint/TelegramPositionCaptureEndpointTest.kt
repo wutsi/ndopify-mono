@@ -154,7 +154,7 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
     }
 
     @Test
-    fun `AC3 - a sole draft is offered directly and no draft gives the Partner Central fallback with a button only when the tenant has a URL`() {
+    fun `AC5 - a sole draft is offered directly and no draft gives the Partner Central fallback with a button only when the tenant has a URL`() {
         val sole = sendText(1002L, "/position")
         assertEquals(1, sole.size)
         assertEquals(

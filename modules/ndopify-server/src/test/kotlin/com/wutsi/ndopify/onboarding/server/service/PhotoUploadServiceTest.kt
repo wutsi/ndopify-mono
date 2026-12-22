@@ -49,6 +49,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -286,7 +287,64 @@ class PhotoUploadServiceTest {
     }
 
     @Test
-    fun `AC3 - a sole draft is offered directly with its full identity body, photo count and short choice label`() {
+    fun `AC6 - the photo request acknowledgement cap notice and left-draft refusal keep the full identity and photo count`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        stubSelection(null)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val request = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.photoUploadListing(1001L)))
+
+        assertEquals(
+            "Ajouter des photos\n\n$RENTER_IDENTITY (2 photos / 20).\n\n${OnboardingCopy.PHOTOS_PROMPT}",
+            request.messages.single().text,
+        )
+
+        stubSelection(selection(photoAckCount = 0))
+        doReturn(DraftPhotoUpload.Added(3))
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+        val ack = service.onPhoto(AGENT_ID, photo).reply.messages.single().text
+        assertTrue(ack.startsWith("Photo ajoutée à $RENTER_IDENTITY.\n\n3 photos sur 20 enregistrées."))
+
+        stubSelection(null)
+        doReturn(Optional.of(listing1003)).whenever(listingDao).findById(1003L)
+        val cap = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.photoUploadListing(1003L)))
+            .messages.single().text
+        assertTrue(cap.contains("$HOUSE_IDENTITY (20 photos / 20)."))
+        assertTrue(cap.contains(OnboardingCopy.PHOTO_UPLOAD_CAP))
+
+        stubSelection(selection())
+        doReturn(Optional.of(listing1001.copy(status = ListingStatus.PUBLISHED)))
+            .whenever(listingDao).findById(1001L)
+        val left = service.onPhoto(AGENT_ID, photo).reply.messages.single().text
+        assertTrue(left.startsWith("L'annonce $RENTER_IDENTITY n'est plus en brouillon."))
+    }
+
+    @Test
+    fun `AC7 - the chooser keeps the ascending listing order Annuler listing callbacks and cancel unchanged`() {
+        stubSelection(null)
+
+        val chooser = service.start(AGENT_ID).messages.single()
+
+        assertEquals(
+            listOf(
+                ChatButton(RENTER_CHOICE, action = OnboardingActions.photoUploadListing(1001L)),
+                ChatButton(RENTER_2_CHOICE, action = OnboardingActions.photoUploadListing(1002L)),
+                ChatButton(HOUSE_CHOICE, action = OnboardingActions.photoUploadListing(1003L)),
+                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+            ),
+            chooser.buttons,
+        )
+        stubSelection(selection())
+        assertEquals(
+            OnboardingCopy.photoUploadCancelled(),
+            service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL),
+        )
+        verify(selectionDao).delete(any())
+        verify(selectionDao, never()).save(any())
+    }
+
+    @Test
+    fun `AC5 - a sole draft is offered directly with its full identity body, photo count and short choice label`() {
         doReturn(listOf(listing1001)).whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
 
         val reply = service.start(AGENT_ID)

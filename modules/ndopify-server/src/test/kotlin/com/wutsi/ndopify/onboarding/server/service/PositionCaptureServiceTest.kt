@@ -335,7 +335,52 @@ class PositionCaptureServiceTest {
     }
 
     @Test
-    fun `AC3 - a sole draft is offered directly and no draft listing returns the Partner Central fallback`() {
+    fun `AC6 - the pin request replacement notice and confirmation keep the full identity and position status`() {
+        stubSelection(null)
+        stubListingFind(listing203)
+        doAnswer { it.getArgument<PositionSelectionEntity>(0) }.whenever(selectionDao).save(any())
+
+        val request = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.positionListing(10L), CAPS))
+        assertTrue(request.messages.single().text.contains("$PHONE_IDENTITY (position non enregistrée)."))
+
+        stubListingFind(listing197)
+        val replace = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.positionListing(12L), CAPS))
+        assertTrue(replace.messages.single().text.contains("$HOUSE_IDENTITY (position enregistrée)."))
+        assertTrue(replace.messages.single().text.endsWith(OnboardingCopy.POSITION_REPLACE_REQUEST))
+
+        val active = selection(listingId = 10L)
+        stubSelection(active)
+        stubListingFind(listing203)
+        doReturn(listing203.copy(latitude = LAT, longitude = LONG))
+            .whenever(listingService).updatePositionForAgent(10L, AGENT_ID, LAT, LONG)
+        val saved = assertNotNull(service.onPin(AGENT_ID, LAT, LONG, CAPS))
+        assertEquals("Position du bien enregistrée pour $PHONE_IDENTITY.", saved.messages.single().text)
+    }
+
+    @Test
+    fun `AC7 - the chooser keeps the ascending listing order Annuler listing callbacks and cancel unchanged`() {
+        stubSelection(null)
+        doReturn(listOf(listing197, listing208, listing203))
+            .whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
+
+        val chooser = service.start(AGENT_ID, CAPS).messages.single()
+
+        assertEquals(
+            listOf(
+                ChatButton(PHONE_CHOICE, action = OnboardingActions.positionListing(10L)),
+                ChatButton(PHONE_CHOICE_2, action = OnboardingActions.positionListing(11L)),
+                ChatButton(HOUSE_CHOICE, action = OnboardingActions.positionListing(12L)),
+                ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
+            ),
+            chooser.buttons,
+        )
+        stubSelection(selection())
+        assertEquals(cancelledReply(), service.onAction(AGENT_ID, OnboardingActions.POSITION_CANCEL, CAPS))
+        verify(selectionDao).delete(any())
+    }
+
+    @Test
+    fun `AC5 - a sole draft is offered directly and no draft listing returns the Partner Central fallback`() {
         stubSelection(null)
         doReturn(listOf(listing203)).whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
 
