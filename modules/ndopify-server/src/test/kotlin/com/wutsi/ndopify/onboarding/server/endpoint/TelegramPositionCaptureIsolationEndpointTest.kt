@@ -31,6 +31,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
     companion object {
         private const val TENANT2_IDENTITY =
             "Appartement, Bastos · mandat n° 900 · Client Autre · 200K FCFA / mois"
+        private const val TENANT2_CHOICE = "n° 900 · 200K · Client · Bastos"
         private const val LAT = 3.8925
         private const val LONG = 11.5114
         private const val OUT_LAT = 3.8480
@@ -58,7 +59,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         )
         assertEquals(
             listOf(
-                "$TENANT2_IDENTITY — position non enregistrée",
+                TENANT2_CHOICE,
                 "Annuler",
             ),
             tenant2Chooser.single().buttons.map { it.text },

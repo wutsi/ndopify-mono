@@ -25,6 +25,10 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
             "Studio, Bastos · mandat n° 210 · Propriétaire Unique · 90K FCFA / mois"
         private const val TENANT2_IDENTITY =
             "Appartement, Bastos · mandat n° 900 · Client Autre · 200K FCFA / mois"
+        private const val ETIENNE_CHOICE = "n° 203 · 150K · Étienne · Bastos"
+        private const val CHANTAL_CHOICE = "n° 208 · 175K · Chantal · Bastos"
+        private const val MIREILLE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
+        private const val SOLE_CHOICE = "n° 210 · 90K · Propriétaire · Bastos"
         private const val LAT = 3.8925
         private const val LONG = 11.5114
         private const val OUT_LAT = 3.8480
@@ -125,9 +129,9 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(chooser(), sent.single().text)
         assertEquals(
             listOf(
-                "$ETIENNE_IDENTITY — position non enregistrée",
-                "$CHANTAL_IDENTITY — position non enregistrée",
-                "$MIREILLE_IDENTITY — position enregistrée",
+                ETIENNE_CHOICE,
+                CHANTAL_CHOICE,
+                MIREILLE_CHOICE,
                 "Annuler",
             ),
             sent.single().buttons.map { it.text },
@@ -160,7 +164,7 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         )
         assertEquals(
             listOf(
-                "$SOLE_IDENTITY — position non enregistrée",
+                SOLE_CHOICE,
                 "Annuler",
             ),
             sole.single().buttons.map { it.text },
