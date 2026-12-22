@@ -1065,6 +1065,8 @@ class MandateController(
             coBrokerage = coBrokerage,
             offers = offers,
             readOnly = readOnly,
+            listingPublished = listing.status == ListingStatus.PUBLISHED,
+            listingMandateId = listing.mandateId,
         )
     }
 

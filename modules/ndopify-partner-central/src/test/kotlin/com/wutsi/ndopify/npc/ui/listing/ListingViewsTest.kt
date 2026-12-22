@@ -902,13 +902,18 @@ class ListingViewsTest {
         coBrokerage: CoBrokerage? = null,
         offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
         matches: List<Match> = PROPOSALS,
+        mandates: Collection<MandateSummary> = SEARCHES,
+        listingPublished: Boolean = false,
+        listingMandateId: Long? = null,
         readOnly: Boolean = false,
     ) = ListingViews.clients(
-        matches, SEARCHES, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
+        matches, mandates, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
         hostedVisits = hostedVisits,
         coBrokerage = coBrokerage,
         offers = offers,
         readOnly = readOnly,
+        listingPublished = listingPublished,
+        listingMandateId = listingMandateId,
     )
 
     /**
@@ -1017,6 +1022,91 @@ class ListingViewsTest {
         assertEquals(OfferStatus.WITH_AGENT, row.offer?.status)
         assertTrue(row.offer!!.transmittable)
         assertTrue(view.readOnly)
+    }
+
+    private val approvedSearches = SEARCHES.map { it.copy(status = MandateStatus.APPROVED) }
+
+    @Test
+    fun `AC1 AC2 - an eligible own-buyer Proposal card links to the schedule page with its origin`() {
+        val view = clients(mandates = approvedSearches, listingPublished = true, listingMandateId = 203).proposals
+
+        val row = view.rows.first { it.matchId == 9002L }
+        assertEquals(
+            "/mandates/204/visits?match=9002&back=/mandates/203%23proposal-9002-title",
+            row.scheduleUrl,
+        )
+        assertNull(view.rows.first { it.matchId == 9001L }.scheduleUrl)
+        assertNull(view.rows.first { it.matchId == 9004L }.scheduleUrl)
+    }
+
+    @Test
+    fun `AC5 - another agent's accepted Buyer has no schedule link`() {
+        val view = clients(mandates = approvedSearches, listingPublished = true, listingMandateId = 203).proposals
+
+        val other = view.rows.first { it.matchId == 9003L }
+        assertTrue(other.otherAgent)
+        assertNull(other.scheduleUrl)
+    }
+
+    @Test
+    fun `AC6 - ineligible Proposal cards have no schedule link`() {
+        val withVisit = clients(
+            visits = listOf(visit()),
+            mandates = approvedSearches,
+            listingPublished = true,
+            listingMandateId = 203,
+        ).proposals
+        assertNull(withVisit.rows.first { it.matchId == 9002L }.scheduleUrl)
+
+        val completed = clients(
+            visits = listOf(visit(status = VisitStatus.COMPLETED)),
+            mandates = approvedSearches,
+            listingPublished = true,
+            listingMandateId = 203,
+        ).proposals
+        assertNotNull(completed.rows.first { it.matchId == 9002L }.scheduleUrl)
+
+        val hostedVisit = clients(
+            hostedVisits = listOf(hosted()),
+            mandates = approvedSearches,
+            listingPublished = true,
+            listingMandateId = 203,
+        ).proposals
+        assertNull(hostedVisit.rows.first { it.matchId == 9002L }.scheduleUrl)
+
+        val notApproved = clients(
+            mandates = SEARCHES.map { it.copy(status = MandateStatus.UNDER_OFFER) },
+            listingPublished = true,
+            listingMandateId = 203,
+        ).proposals
+        assertNull(notApproved.rows.first { it.matchId == 9002L }.scheduleUrl)
+
+        val unpublished = clients(
+            mandates = approvedSearches,
+            listingPublished = false,
+            listingMandateId = 203,
+        ).proposals
+        assertNull(unpublished.rows.first { it.matchId == 9002L }.scheduleUrl)
+
+        val unavailable = clients(
+            visits = null,
+            mandates = approvedSearches,
+            listingPublished = true,
+            listingMandateId = 203,
+        ).proposals
+        assertNull(unavailable.rows.first { it.matchId == 9002L }.scheduleUrl)
+    }
+
+    @Test
+    fun `AC7 - an ended Listing mandate has no schedule link`() {
+        val view = clients(
+            mandates = approvedSearches,
+            listingPublished = true,
+            listingMandateId = 203,
+            readOnly = true,
+        ).proposals
+
+        assertNull(view.rows.first { it.matchId == 9002L }.scheduleUrl)
     }
 
     @Test

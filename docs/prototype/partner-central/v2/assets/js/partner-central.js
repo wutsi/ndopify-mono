@@ -159,6 +159,13 @@
         return url + (url.indexOf("?") >= 0 ? "&" : "?") + "back=" + encodeURIComponent(back);
     }
 
+    function withQuery(url, key, value) {
+        var hashAt = url.indexOf("#");
+        var base = hashAt >= 0 ? url.slice(0, hashAt) : url;
+        var hash = hashAt >= 0 ? url.slice(hashAt) : "";
+        return base + (base.indexOf("?") >= 0 ? "&" : "?") + key + "=" + encodeURIComponent(value) + hash;
+    }
+
     // Images are created only once there is a photo, so the markup never carries an empty <img>.
     function placeImage(container, src, className) {
         var img = $("img", container);
@@ -3243,6 +3250,16 @@
                     [true, "Disponible avant la date d'emménagement"], [false, "Meublée : le client la veut vide"]]
             }
         ],
+        206: [
+            {
+                id: "9308", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.74,
+                initial: { status: "PROPOSED", sentAt: -4, answer: "ACCEPTED", answeredAt: -2 },
+                fit: [[true, "Dans le secteur recherché"], [false, "Plus de trois fois le budget"],
+                    [true, "Les 3 équipements demandés"], [false, "3 chambres au lieu d'une seule"],
+                    [true, "Disponible dès maintenant"], [false, "Non meublé : le client le veut meublé"]]
+            }
+        ],
         // v2 (#258): the buyers of the seller's villa (mandates 303 and 304): the villa of mandate 301 (its published
         // listing 601, see cardListingOf), and for 303 another agent's villa: closing the search on that one leaves it
         // and its mandate with that agent, the co-brokerage rule of a sale as of a rental.
@@ -4821,9 +4838,43 @@
         NONE: ["En attente", "neutral"]
     };
 
+    function proposalSearchMatch(m, listingId) {
+        if (!m || m.otherAgent || !m.mandateId || !listingId) return null;
+        if (!hasMatches(m.mandateId)) return null;
+        var found = null;
+        matchesOf(m.mandateId).forEach(function (sm) {
+            if (String(sm.listingId) === String(listingId)) found = sm;
+        });
+        return found;
+    }
+
+    function savedProposalVisit(m, listingId) {
+        var searchMatch = proposalSearchMatch(m, listingId);
+        if (!searchMatch) return null;
+        var states = matchStatesOf(m.mandateId);
+        var state = states[searchMatch.id];
+        if (!state || !state.visit) return null;
+        var status = state.visit.status || "REQUESTED";
+        return status === "REQUESTED" || status === "CONFIRMED" || status === "CHECKED_IN" ? state.visit : null;
+    }
+
+    function savedProposalVisitBySearchMatch(mandateId, searchMatchId, listingId) {
+        var found = null;
+        (LISTING_PROPOSALS[mandateId] || []).forEach(function (p) {
+            if (found) return;
+            var m = { id: p.id, otherAgent: !!p.otherAgent, mandateId: p.mandateId };
+            var sm = proposalSearchMatch(m, listingId);
+            if (sm && String(sm.id) === String(searchMatchId)) {
+                var visit = savedProposalVisit(m, listingId);
+                if (visit) found = { client: p.client, visit: visit };
+            }
+        });
+        return found;
+    }
+
     // #738: `hasListing` is the mandate's listing existence whatever its status; the section needs an approved
     // listing mandate with a listing, and only the ended one is read-only.
-    function renderListingProposals(box, mandateId, hasListing, endedOffer) {
+    function renderListingProposals(box, mandateId, hasListing, endedOffer, currentListing) {
         if (!box) return;
         var state = stateOf(mandateId);
         var listed = hasListing && state.approvedAt != null;
@@ -4831,6 +4882,10 @@
         if (box.hidden) return;
         var readOnly = isEndedMandateStatus(state.status);
         var params = new URLSearchParams(window.location.search);
+        var listing = currentListing || cardListingOf(mandateId);
+        var listingId = listing ? listing.id : null;
+        var listingPublished = !!listing && listing.status === "PUBLISHED";
+        var activeListingMandate = state.status === "APPROVED" || state.status === "UNDER_OFFER";
         // #596: the approved offers- and visits-unavailable states. A failed read leaves the cards without that
         // information — no offer lines, or no visits — and the section says so; it never reads as an empty list.
         var offersUnavailable = params.get("offers") === "unavailable";
@@ -4858,6 +4913,9 @@
             if (visitsUnavailable) {
                 m.visit = null;
                 m.hostedVisit = null;
+            } else if (!m.visit) {
+                var savedVisit = savedProposalVisit(m, listingId);
+                if (savedVisit) m.visit = savedVisit;
             }
         });
         var empty = $("[data-proposals-empty]", box);
@@ -4948,6 +5006,22 @@
                 (m.otherAgent && offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client),
                 m.agent, false, readOnly);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
+            var scheduleBox = $("[data-proposal-schedule]", item);
+            if (scheduleBox) {
+                var scheduleMatch = proposalSearchMatch(m, listingId);
+                var scheduleMatchAccepted = !!scheduleMatch &&
+                    (answerOf(scheduleMatch) === "ACCEPTED" || answerOf(scheduleMatch) === "VISIT");
+                var canSchedule = !readOnly && !visitsUnavailable && activeListingMandate && listingPublished &&
+                    !m.otherAgent && !hosted && answer === "ACCEPTED" && !m.visit && scheduleMatchAccepted;
+                scheduleBox.hidden = !canSchedule;
+                if (canSchedule) {
+                    var scheduleLink = $("[data-proposal-schedule-link]", scheduleBox);
+                    scheduleLink.href = withBack("mandate/visit.html?id=" + encodeURIComponent(m.mandateId) +
+                        "&match=" + encodeURIComponent(scheduleMatch.id), mandateBack("#" + item.id + "-title"));
+                    scheduleLink.setAttribute("aria-label", "Planifier une visite — " + m.client +
+                        " · annonce n° " + listingId);
+                }
+            }
             // #630 / #741: the client's newest received offer as a `.match-fragment`, the search card's layout. The
             // listing's agent never makes an offer, so the fragment renders only when the client has a received
             // offer — without one there is no fragment at all (never the empty « Aucune offre », no box, no CTA),
@@ -6295,7 +6369,7 @@
             // left out. (#737 passes the rendered state in; use it rather than re-reading the fixture.)
             var hasListing = show ? !!listing
                 : state.approvedAt != null && !!(listingOf(id) || state.closedListingId);
-            renderListingProposals($("[data-listing-proposals]"), id, hasListing, fallThroughOffer);
+            renderListingProposals($("[data-listing-proposals]"), id, hasListing, fallThroughOffer, listing);
             if (!show) return;
             var action = $("[data-listing-action]", listingSection);
             var empty = $("[data-listing-empty]", listingSection);
@@ -6834,7 +6908,14 @@
             }, 600);
         });
 
+        function scrollToHash() {
+            if (!window.location.hash) return;
+            var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+            if (target) target.scrollIntoView();
+        }
+
         render();
+        scrollToHash();
         $("[data-mandate]").hidden = false;
 
         var params = new URLSearchParams(window.location.search);
@@ -6896,9 +6977,19 @@
             if (plannedMatch && plannedMatch.visit) {
                 showFlash("Visite planifiée le " + window.NpcVisits.formatAt(plannedMatch.visit.at) + " : " + name +
                     " a reçu la date, l'adresse et son code par e-mail.");
+            } else if (MANDATES[id].party === "bailleur") {
+                var plannedListing = listingCardOf(id);
+                var plannedProposal = savedProposalVisitBySearchMatch(id, planned,
+                    plannedListing ? plannedListing.id : null);
+                if (plannedProposal) {
+                    showFlash("Visite planifiée le " + window.NpcVisits.formatAt(plannedProposal.visit.at) + " : " +
+                        plannedProposal.client + " a reçu la date, l'adresse et son code par e-mail.");
+                }
             }
             params.delete("visit");
-            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString() +
+                (window.location.hash || ""));
+            scrollToHash();
         }
 
         // Back from visit.html after confirming a requested visit (#756): one success flash on the mandate page,
@@ -8975,11 +9066,18 @@
     }
 
     function initMandateVisit() {
-        var id = new URLSearchParams(window.location.search).get("id");
-        var back = "../mandate.html?id=" + encodeURIComponent(id || "");
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get("id");
+        var defaultBack = "../mandate.html?id=" + encodeURIComponent(id || "");
+        var origin = backOrigin(params.get("back"));
+        var back = origin ? "../" + origin.value : defaultBack;
         $all("[data-back-link]").forEach(function (a) {
             a.href = back;
         });
+        if (origin && origin.kind === "home") {
+            var topBack = $(".back-link [data-back-link]");
+            if (topBack) topBack.textContent = "← Accueil";
+        }
         var lockedBox = $("[data-visit-locked]");
         if (!ownsMandate(id)) {
             lockedBox.hidden = false;
@@ -9046,7 +9144,7 @@
                     type: $("[data-visit-type]").value
                 }
             });
-            window.location.href = back + "&visit=" + encodeURIComponent(match.id);
+            window.location.href = withQuery(back, "visit", match.id);
         });
 
         $("[data-visit]").hidden = false;

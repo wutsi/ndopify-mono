@@ -12,14 +12,15 @@
 
     "mandate" the mandate, "client" the customer (may be null), "properties" the accepted matches to pick from
     (MandateVisitProperty), "days" / "times" the slots (VisitSlots), "types" the visit types, "form"
-    (MandateVisitForm) the answers and "errors" its errors per field.
+    (MandateVisitForm) the answers and "errors" its errors per field, and the validated origin: "back" its path,
+    "backLabel" its short label and "pageQuery" its encoded `?back=` suffix (absent without a valid origin).
 */-->
 <body data-page="mandate-visit">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
             <p class="back-link">
-                <a th:href="@{/mandates/{id}(id=${mandate.id})}" data-back-link>← Mandat</a>
+                <a th:href="${back}" data-back-link th:text="${backLabel}">← Mandat</a>
             </p>
 
             <div class="page-intro">
@@ -30,7 +31,7 @@
                 </p>
             </div>
 
-            <form class="form" method="post" novalidate th:action="@{/mandates/{id}/visits(id=${mandate.id})}"
+            <form class="form" method="post" novalidate th:action="@{|/mandates/${mandate.id}/visits${pageQuery}|}"
                   data-visit-form>
                 <div class="hint">
                     <svg th:replace="~{fragments/icon :: info}"></svg>
@@ -87,7 +88,7 @@
                 </div>
 
                 <div class="form__actions form__actions--end">
-                    <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${mandate.id})}">Annuler</a>
+                    <a class="btn btn--outline" th:href="${back}">Annuler</a>
                     <button type="submit" class="btn btn--primary" data-visit-submit>Confirmer la visite</button>
                 </div>
             </form>

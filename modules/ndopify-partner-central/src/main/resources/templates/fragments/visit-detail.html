@@ -15,9 +15,10 @@
   title link, the tag and the medium but omits the countdown, the CTA, its form and "Planifier une visite".
   v: VisitCardView or null (its `v.visitUrl` carries the origin back link and its `v.scheduleUrl` the form's
   action); label: the card's name, for the controls' screen-reader wording; scheduleUrl: the booking link of the
-  scheduling state, or null when the visit is shown (and on the listing card, which never books) — then a null v
-  renders nothing; readOnly: omit every CTA, the form and the countdown; pageUrl and anchor: this mandate page and
-  this card's title anchor, for `?visit={id}` and "Retour"; openVisit: the visit whose form is open without JS.
+  scheduling state, or null when the visit is shown — then a null v renders nothing; a Listing Proposal card
+  passes its own eligible Buyer's scheduleUrl (#862); readOnly: omit every CTA, the form and the countdown;
+  pageUrl and anchor: this mandate page and this card's title anchor, for `?visit={id}` and "Retour"; openVisit:
+  the visit whose form is open without JS.
 */-->
 <div th:fragment="detail(v, label, scheduleUrl, readOnly, pageUrl, anchor, openVisit)" class="visit-detail visit-detail--match match-fragment"
      th:classappend="${v == null} ? 'match-fragment--empty' : null"

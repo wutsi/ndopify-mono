@@ -320,4 +320,75 @@ class MandateVisitControllerTest {
 
         assertEquals("redirect:/login", mvc.perform(validForm()).andReturn().modelAndView?.viewName)
     }
+
+    @Test
+    fun `AC2 - show keeps a validated origin for the back links and form action`() {
+        val result = mvc.perform(
+            get("/mandates/201/visits")
+                .param("match", "9002")
+                .param("back", "/mandates/203#proposal-9002-title"),
+        ).andReturn()
+
+        assertEquals("/mandates/203#proposal-9002-title", model(result)["back"])
+        assertEquals("← Mandat", model(result)["backLabel"])
+        assertEquals("?back=/mandates/203%23proposal-9002-title", model(result)["pageQuery"])
+    }
+
+    @Test
+    fun `a forged, missing or home origin follows the shared back convention`() {
+        val forged = mvc.perform(
+            get("/mandates/201/visits").param("back", "https://evil.example/mandates/203"),
+        ).andReturn()
+        assertEquals("/mandates/201", model(forged)["back"])
+        assertEquals("← Mandat", model(forged)["backLabel"])
+        assertEquals("", model(forged)["pageQuery"])
+
+        val home = mvc.perform(get("/mandates/201/visits").param("back", "/")).andReturn()
+        assertEquals("/", model(home)["back"])
+        assertEquals("← Accueil", model(home)["backLabel"])
+    }
+
+    @Test
+    fun `AC3 - create with a validated origin returns to the Proposal card`() {
+        val result = mvc.perform(
+            validForm("ON_SITE").param("back", "/mandates/203#proposal-9002-title"),
+        ).andReturn()
+
+        assertEquals("redirect:/mandates/203#proposal-9002-title", result.modelAndView?.viewName)
+        assertEquals(MandateController.VISIT_SCHEDULED, outcome(result))
+        verify(visitClient).createForMatch(any(), any())
+    }
+
+    @Test
+    fun `AC4 - a refused booking with a validated origin returns to the Proposal card`() {
+        doThrow(conflict(ErrorCode.VISIT_INVALID_SLOT)).whenever(visitClient).createForMatch(any(), any())
+
+        val result = mvc.perform(
+            validForm().param("back", "/mandates/203#proposal-9002-title"),
+        ).andReturn()
+
+        assertEquals("redirect:/mandates/203#proposal-9002-title", result.modelAndView?.viewName)
+        assertEquals(MandateController.VISIT_INVALID_SLOT, outcome(result))
+    }
+
+    @Test
+    fun `create keeps the origin when the form has errors`() {
+        val result = mvc.perform(
+            form("matchId" to "9999", "date" to "", "time" to "", "type" to "")
+                .param("back", "/mandates/203#proposal-9002-title"),
+        ).andReturn()
+
+        assertEquals("mandate/visit", result.modelAndView?.viewName)
+        assertEquals("/mandates/203#proposal-9002-title", model(result)["back"])
+    }
+
+    @Test
+    fun `an invalid origin falls back to the Search mandate's contact`() {
+        val result = mvc.perform(
+            validForm().param("back", "https://evil.example/mandates/203"),
+        ).andReturn()
+
+        assertEquals("redirect:/mandates/201#contact-title", result.modelAndView?.viewName)
+        assertEquals(MandateController.VISIT_SCHEDULED, outcome(result))
+    }
 }

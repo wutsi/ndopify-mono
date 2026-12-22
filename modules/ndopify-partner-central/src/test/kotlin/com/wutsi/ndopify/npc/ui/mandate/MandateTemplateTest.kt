@@ -701,6 +701,117 @@ class MandateTemplateTest {
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
     }
 
+    private fun publishedListingWithApprovedSearches() {
+        publishedListing()
+        doReturn(ListingViewsTest.SEARCHES.map { it.copy(status = MandateStatus.APPROVED) })
+            .whenever(mandateClient).searchByIds(listOf(207L, 204L, 305L), AGENT.id)
+    }
+
+    @Test
+    fun `AC1 AC2 - a Listing Proposal card schedules its own Buyer's Visit`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListingWithApprovedSearches()
+
+        val page = render(listingMandate())
+        val box = page.selectFirst("#proposal-9002 [data-proposal-visit]")!!
+
+        assertTrue(box.selectFirst(".match-fragment")!!.hasClass("match-fragment--empty"))
+        assertEquals("Aucune visite", box.selectFirst(".match-fragment__title")?.text())
+        assertNull(box.selectFirst("[data-visit-when]"))
+        val action = box.selectFirst("[data-match-schedule-link]")!!
+        assertEquals("Planifier une visite", action.text())
+        assertEquals(
+            "/mandates/204/visits?match=9002&back=/mandates/203%23proposal-9002-title",
+            action.attr("href"),
+        )
+        assertTrue(action.hasClass("btn--secondary"))
+        assertTrue(action.hasClass("btn--compact"))
+    }
+
+    @Test
+    fun `AC3 - a booked Visit replaces the scheduling state on the Proposal card`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListingWithApprovedSearches()
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.confirmed().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+
+        doReturn(listingMandate()).whenever(mandateClient).get(201)
+        val page = render(
+            get("/mandates/201").flashAttr(MandateController.VISIT_OUTCOME, MandateController.VISIT_SCHEDULED),
+        )
+        val card = page.selectFirst("#proposal-9002")!!
+
+        assertEquals(
+            "Visite planifiée : le client a reçu par e-mail la date, l'adresse et son code.",
+            page.selectFirst("[data-mandate-flash-text]")?.text(),
+        )
+        assertNotNull(card.selectFirst("[data-proposal-visit] [data-visit-title]"))
+        assertNull(card.selectFirst("[data-match-schedule-link]"))
+    }
+
+    @Test
+    fun `AC5 - another agent's Buyer keeps its Proposal card unchanged`() {
+        publishedListingWithApprovedSearches()
+
+        val card = render(listingMandate()).selectFirst("#proposal-9003")!!
+
+        assertNull(card.selectFirst("[data-proposal-visit]"))
+        assertNull(card.selectFirst("[data-match-schedule-link]"))
+        assertNull(card.selectFirst("[data-proposal-link]"))
+        assertNotNull(card.selectFirst("[data-proposal-protected]"))
+    }
+
+    @Test
+    fun `AC6 - ineligible Listing Proposal cards show no scheduling state`() {
+        publishedListingWithApprovedSearches()
+        val proposed = render(listingMandate()).selectFirst("#proposal-9001")!!
+        assertNull(proposed.selectFirst("[data-proposal-visit]"))
+        assertNull(proposed.selectFirst("[data-match-schedule-link]"))
+
+        publishedListing()
+        assertNull(render(listingMandate()).selectFirst("[data-listing-proposals] [data-match-schedule-link]"))
+
+        publishedListingWithApprovedSearches()
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.DRAFT)).whenever(listingClient).get(501)
+        assertNull(render(listingMandate()).selectFirst("[data-listing-proposals] [data-match-schedule-link]"))
+
+        publishedListingWithApprovedSearches()
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        val open = render(listingMandate()).selectFirst("#proposal-9002")!!
+        assertNotNull(open.selectFirst("[data-proposal-visit]"))
+        assertNull(open.selectFirst("[data-match-schedule-link]"))
+
+        doThrow(ResourceAccessException("down")).whenever(visitClient).searchByListings(any(), any(), any(), any())
+        val unavailable = render(listingMandate())
+        assertEquals(4, unavailable.select("[data-proposal]").size)
+        assertNull(unavailable.selectFirst("[data-listing-proposals] [data-match-schedule-link]"))
+    }
+
+    @Test
+    fun `AC7 - an ended Listing mandate keeps its Proposal cards read-only`() {
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(MandateStatus.CLOSED, ListingStatus.RENTED, answered)
+
+        val page = render(get("/mandates/201"))
+
+        assertNotNull(page.selectFirst("[data-listing-proposals] [data-proposal]"))
+        assertNull(page.selectFirst("[data-listing-proposals] [data-proposal-visit]"))
+        assertNull(page.selectFirst("[data-listing-proposals] [data-match-schedule-link]"))
+    }
+
     @Test
     fun `AC3 - cancelled and closed listing mandates render the listing activity line`() {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)

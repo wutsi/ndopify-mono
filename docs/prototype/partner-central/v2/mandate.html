@@ -91,7 +91,9 @@
     below 640 px, right-aligned, and in the right-hand column from 640 px, filled or empty alike (an empty state's
     message is body size at weight 400). The title is the link: a confirmed visit has no CTA. An accepted search
     match with no visit shows the empty « Aucune visite » fragment with *Planifier une visite* only on a bookable
-    mandate (APPROVED, never under offer); a listing card with no visit has no visit fragment (B cannot book); an
+    mandate (APPROVED, never under offer); since #862 an eligible own Buyer's accepted listing card with no open
+    Visit and an active published Listing shows the same empty « Aucune visite » fragment, while another agent's
+    Buyer, an ended mandate and a failed visits read show none; an
     interested listing client with no offer showed the empty offer fragment, message only (#741 now hides it). The
     fragments render only for an interested (ACCEPTED) match — a sent, unanswered one shows neither. The sent/interest line sits
     directly under the card title, before the co-brokerage block, the facts and the fragments. A group heading
@@ -784,6 +786,18 @@
                                             WhatsApp
                                         </a>
                                     </div>
+                                </div>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-proposal-schedule hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-proposal-schedule-link>Planifier une visite</a>
                                 </div>
                                 <!-- The visit another agent hosts on this listing, attached to this match by its id:
                                      read-only, the slot and the type only (the card is the listing, and the
