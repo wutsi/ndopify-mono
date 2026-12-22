@@ -4,7 +4,6 @@ import com.auth0.jwt.JWT
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
-import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.dao.MatchRepository
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
@@ -20,20 +19,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@Sql(
-    value = ["/db/test/clean.sql", "/db/test/match/ProposeMatchEndpoint.sql"],
-    statements = [
-        "UPDATE T_MANDATE SET conversation_subject = 'Votre recherche : appartement à Bastos (Yaounde) · mandat 1' WHERE id = 1",
-    ],
-)
+@Sql(value = ["/db/test/clean.sql", "/db/test/match/ProposeMatchEndpoint.sql"])
 class ProposeMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired
     private lateinit var dao: MatchRepository
-
-    @Autowired
-    private lateinit var mandateDao: MandateRepository
 
     @Autowired
     private lateinit var accessTokenService: AccessTokenService
@@ -60,28 +52,17 @@ class ProposeMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         val message = smtp.receivedMessages.single()
         assertEquals("Ray Sponsible <ray.sponsible@gmail.com>", message.allRecipients.single().toString())
-        assertEquals("Votre recherche : appartement à Bastos (Yaounde) · mandat 1", message.subject)
-        assertEquals("<mandate-1-1@wutsi.com>", message.getHeader("In-Reply-To")?.first())
-        assertEquals("<mandate-1-1@wutsi.com>", message.getHeader("References")?.first())
-        assertTrue(message.getHeader("Message-ID")?.first().orEmpty().startsWith("<mandate-1-1-"))
+        assertEquals(
+            "Je vous propose le bien « Nice apartment » à Bastos (Yaounde) · mandat 1",
+            message.subject,
+        )
+        assertNull(message.getHeader("In-Reply-To")?.first())
+        assertNull(message.getHeader("References")?.first())
+        assertNull(message.getHeader("Thread-Topic")?.first())
+        assertTrue(message.getHeader("Message-ID")?.first().orEmpty().startsWith("<"))
         val body = message.content.toString()
         assertTrue(body.contains("https://www.ndopify.com/match/1?token="))
         assertTrue(body.contains("Nice apartment"))
-    }
-
-    @Test
-    fun `a captured SES id is the root of the later e-mails`() {
-        rest.postForEntity("/v1/matches/1/propose", null, Any::class.java)
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
-
-        // The first e-mail's 250 reply is what the mailet records; simulate the captured id here.
-        mandateDao.markConversationMessageId(1L, "0101-abc@email.amazonses.com")
-        rest.postForEntity("/v1/matches/10/propose", null, Any::class.java)
-
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "no second email received")
-        val second = smtp.receivedMessages[1]
-        assertEquals("<0101-abc@email.amazonses.com>", second.getHeader("In-Reply-To")?.first())
-        assertEquals("<0101-abc@email.amazonses.com>", second.getHeader("References")?.first())
     }
 
     @Test

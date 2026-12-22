@@ -11,6 +11,8 @@ import com.wutsi.ndopify.visit.server.dao.VisitRepository
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -41,7 +43,9 @@ class NoShowVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "one email expected")
         val message = smtp.receivedMessages.single()
         assertEquals("Ray Sponsible <ray.sponsible@gmail.com>", message.allRecipients.single().toString())
-        assertEquals("Votre recherche : appartement à Yaounde · mandat 1", message.subject)
+        val visitDate = visit.scheduledAt!!.toInstant().atZone(ZoneId.of("Africa/Douala"))
+            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        assertEquals("Notre visite du $visitDate n'a pas eu lieu · mandat 1", message.subject)
         assertTrue(message.content.toString().contains("Nice apartment"))
     }
 

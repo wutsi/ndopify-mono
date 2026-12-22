@@ -2,7 +2,7 @@ package com.wutsi.ndopify.listing.server.mail
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
@@ -24,10 +24,10 @@ class ListingSentBackMailet(
     private val locationService: LocationService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE_AGENT = "/mail/listing/sent_back_agent.mjml"
+        const val SUBJECT_AGENT = ListingSentBackCopy.SUBJECT
     }
 
     fun send(listing: ListingEntity, agent: AgentEntity) {
@@ -37,15 +37,13 @@ class ListingSentBackMailet(
             ?.let { id -> locationService.findByIdOrNull(id)?.name }
             ?.ifBlank { null }
         val fullName = agent.party.fullName()
-        val conversation = conversationService.of(agent.id!!, listing.mandate.id!!)
-
-        val sentMessageId = mailService.send(
+        mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = fullName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = MandateMailLabels.mandateSubject(
+                    SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name),
+                    listing.mandate.id!!,
+                ),
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE_AGENT,
                     context = mapOf(
@@ -58,8 +56,5 @@ class ListingSentBackMailet(
                 ),
             )
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(agent.id!!, listing.mandate.id!!, sentMessageId)
-        }
     }
 }

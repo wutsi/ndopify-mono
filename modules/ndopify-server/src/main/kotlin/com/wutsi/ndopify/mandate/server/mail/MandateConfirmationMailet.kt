@@ -28,6 +28,7 @@ class MandateConfirmationMailet(
     companion object {
         private val LOGGER = LoggerFactory.getLogger(MandateConfirmationMailet::class.java)
         const val TEMPLATE = "/mail/mandate/confirmation.mjml"
+        const val SUBJECT = "Confirmez votre adresse e-mail — {{tenant_name}}"
     }
 
     fun send(mandateId: Long, token: String) {
@@ -49,7 +50,7 @@ class MandateConfirmationMailet(
         mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = "Confirmez votre adresse e-mail — ${tenant.name}",
+                subject = MandateMailLabels.mandateSubject(SUBJECT.replace("{{tenant_name}}", tenant.name), mandateId),
                 language = "fr",
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,

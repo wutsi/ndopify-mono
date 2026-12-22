@@ -3,7 +3,6 @@ package com.wutsi.ndopify.match.server.mail
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -23,10 +22,13 @@ class MatchAutoProposedMailet(
     private val tenantService: TenantService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/match/auto_proposed.mjml"
+        const val SUBJECT_ONE =
+            "{{tenant_name}}: Votre bien « {{listing_title}} » a été proposé à {{customer_name}}"
+        const val SUBJECT_MANY =
+            "{{tenant_name}}: {{count}} de vos biens ont été proposés à {{customer_name}}, dont « {{listing_title}} »"
     }
 
     fun send(matches: List<MatchEntity>, customer: CustomerEntity, agent: AgentEntity) {
@@ -34,21 +36,27 @@ class MatchAutoProposedMailet(
         val formatter = TenantFormatter(tenant)
         val party = agent.party
         val fullName = party.fullName()
-        val conversation = conversationService.of(agent.id!!, matches.first().mandate.id!!)
-        val sentMessageId = mailService.send(
+        val customerName = customer.party.fullName()
+        val listingTitle = matches.first().listing.title?.ifBlank { null }
+            ?: "Bien n° ${matches.first().listing.id}"
+        val baseSubject = if (matches.size == 1) SUBJECT_ONE else SUBJECT_MANY.replace("{{count}}", "${matches.size}")
+        val subject = MandateMailLabels.mandateSubject(
+            baseSubject.replace("{{tenant_name}}", tenant.name)
+                .replace("{{listing_title}}", listingTitle)
+                .replace("{{customer_name}}", customerName),
+            matches.first().mandate.id!!,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
                         "tenant_logo_url" to tenant.logoUrl,
                         "tenant_name" to tenant.name,
                         "recipient_name" to fullName,
-                        "customer_name" to customer.party.fullName(),
+                        "customer_name" to customerName,
                         "listings" to matches.map { match ->
                             mapOf(
                                 "title" to (match.listing.title?.ifBlank { null } ?: "Bien n° ${match.listing.id}"),
@@ -66,8 +74,5 @@ class MatchAutoProposedMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(agent.id!!, matches.first().mandate.id!!, sentMessageId)
-        }
     }
 }

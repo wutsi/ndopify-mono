@@ -37,8 +37,8 @@ class AutoProposeOnMatchEventTest : BaseEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 2), "proposal and notification e-mails not received")
         assertEquals(
             setOf(
-                "Votre recherche : appartement à Bastos (Yaounde) · mandat 1",
-                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "Je vous propose 3 biens à Bastos (Yaounde), dont « A » · mandat 1",
+                "Ndopify: 3 de vos biens ont été proposés à Ray Sponsible, dont « A » · mandat 1",
             ),
             smtp.receivedMessages.map { it.subject }.toSet(),
         )

@@ -5,10 +5,7 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.AgentConversation
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
-import com.wutsi.ndopify.mandate.server.service.MandateConversation
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.image.ImageService
@@ -40,14 +37,14 @@ class VisitCancelledMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: MandateConversationService,
-    private val agentConversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/visit/cancelled.mjml"
 
         const val LABEL_BY_CUSTOMER = "Le client a annulé la visite."
         const val LABEL_BY_AGENT = "J'ai annulé la visite."
+        const val SUBJECT_CUSTOMER = "Je dois annuler notre visite"
+        const val SUBJECT_AGENT = "{{tenant_name}}: la visite"
     }
 
     /**
@@ -63,8 +60,9 @@ class VisitCancelledMailet(
         val formatter = TenantFormatter(tenant)
         val token = tenant.publicPortalUrl?.let { linkTokenService.create(customer) }
         val scheduled = visit.scheduledAt?.let { " le ${formatter.date(it)} à ${formatter.time(it)}" } ?: ""
-        val conversation = conversationService.of(visit.mandateId)
-        val sentMessageId = send(
+        val dateClause = visit.scheduledAt?.let { " du ${formatter.date(it)}" } ?: ""
+        val subject = MandateMailLabels.mandateSubject(SUBJECT_CUSTOMER + dateClause, visit.mandateId)
+        send(
             tenant = tenant,
             formatter = formatter,
             visit = visit,
@@ -72,7 +70,7 @@ class VisitCancelledMailet(
             recipient = customer.party,
             otherParty = agent.party.fullName(),
             sender = AgentMailContext.from(agent),
-            conversation = conversation,
+            subject = subject,
             label = LABEL_BY_AGENT,
             visitUrl = publicPortalUrl(tenant, visit, token),
             reason = visit.cancellationReason,
@@ -83,9 +81,6 @@ class VisitCancelledMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(visit.mandateId, sentMessageId)
-        }
     }
 
     /**
@@ -99,8 +94,12 @@ class VisitCancelledMailet(
 
         val tenant = tenantService.findById(visit.tenantId!!)
         val formatter = TenantFormatter(tenant)
-        val agentConversation = agentConversationService.of(agent.id!!, visit.mandateId)
-        val sentMessageId = send(
+        val dateClause = visit.scheduledAt?.let { " du ${formatter.date(it)}" } ?: ""
+        val subject = MandateMailLabels.mandateSubject(
+            SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name) + dateClause + " a été annulée",
+            visit.mandateId,
+        )
+        send(
             tenant = tenant,
             formatter = formatter,
             visit = visit,
@@ -108,16 +107,12 @@ class VisitCancelledMailet(
             recipient = agent.party,
             otherParty = customer.party.fullName(),
             sender = null,
-            conversation = null,
-            agentConversation = agentConversation,
+            subject = subject,
             label = LABEL_BY_CUSTOMER,
             visitUrl = partnerCentralUrl(tenant, visit),
             reason = visit.cancellationReason,
             footer = emptyMap(),
         )
-        if (agentConversation.inReplyTo == null) {
-            agentConversationService.recordRoot(agent.id!!, visit.mandateId, sentMessageId)
-        }
     }
 
     private fun send(
@@ -128,25 +123,17 @@ class VisitCancelledMailet(
         recipient: PartyEntity,
         otherParty: String,
         sender: Receipient?,
-        conversation: MandateConversation?,
-        agentConversation: AgentConversation? = null,
+        subject: String,
         label: String,
         visitUrl: String?,
         reason: String?,
         footer: Map<String, Any?>,
-    ): String? {
-        val message = conversation?.subject ?: agentConversation?.subject ?: error("no conversation")
-        val messageId = conversation?.messageId ?: agentConversation?.messageId
-        val inReplyTo = conversation?.inReplyTo ?: agentConversation?.inReplyTo
-        val references = conversation?.references ?: agentConversation?.references ?: emptyList()
-        return mailService.send(
+    ) {
+        mailService.send(
             Email(
                 sender = sender,
                 recipient = Receipient(email = recipient.email, displayName = recipient.fullName()),
-                subject = message,
-                messageId = messageId,
-                inReplyTo = inReplyTo,
-                references = references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = context(

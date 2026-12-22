@@ -13,9 +13,9 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Asks a party of a contract to read and sign it. A mandate's contract joins the customer's conversation about that
- * mandate ([MandateMailProvider]): its subject names the mandate, not the request. A lease keeps the platform
- * subject and carries no thread header, since it has no mandate to thread on.
+ * Asks a party of a contract to read and sign it. A mandate's contract signing party gets the agent's voice and the
+ * customer subject suffixed with the mandate number ([MandateMailProvider]). A lease agreement keeps the platform
+ * subject, and the agent party of a mandate contract keeps the platform voice with the mandate suffix.
  */
 @Service
 class ContractSignatureMailet(
@@ -26,28 +26,29 @@ class ContractSignatureMailet(
 ) {
     companion object {
         const val SUBJECT = "{{tenant_name}}: Votre contrat {{contract_number}} est prêt à être signé"
+        const val SUBJECT_CUSTOMER = "Votre contrat {{contract_number}} est prêt à être signé"
     }
 
     fun send(contract: ContractEntity, contractParty: ContractPartyEntity) {
         val tenant = tenantService.findById(contract.tenantId!!)
         val contractId = contract.id!!
         val mail = mailProvider.of(contractId)
-        val conversation = mail?.conversation
         val agent = mail?.agent
         val agentContext = agent?.let {
             AgentMailContext.customer(it, TenantFormatter(tenant)) +
                 mapOf("agent_whatsapp_reply_url" to AgentMailContext.replyUrl(it, "de votre contrat ${contract.number}"))
         } ?: emptyMap()
         val signUrl = tenant.eSignaturePortalUrl?.let { url -> "$url/sign/${contractParty.id}" }
-        val sentMessageId = mailService.send(
+        val subject = if (mail != null) {
+            SUBJECT_CUSTOMER.replace("{{contract_number}}", contract.number) + mail.subjectSuffix
+        } else {
+            SUBJECT.replace("{{tenant_name}}", tenant.name).replace("{{contract_number}}", contract.number)
+        }
+        mailService.send(
             Email(
                 sender = agent?.let { AgentMailContext.from(it) },
                 recipient = Receipient(email = contractParty.legalEmail, displayName = contractParty.legalName),
-                subject = conversation?.subject
-                    ?: SUBJECT.replace("{{tenant_name}}", tenant.name).replace("{{contract_number}}", contract.number),
-                messageId = conversation?.messageId,
-                inReplyTo = conversation?.inReplyTo,
-                references = conversation?.references ?: emptyList(),
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = "/mail/contract/signature_request.mjml",
                     context = mapOf(
@@ -65,8 +66,5 @@ class ContractSignatureMailet(
                 ),
             )
         )
-        if (conversation != null && conversation.inReplyTo == null) {
-            mailProvider.recordRoot(contractId, sentMessageId)
-        }
     }
 }

@@ -44,7 +44,9 @@ class CancelMandateVisitsEndpointTest : AuthorizationAwareEndpointIntegrationTes
         val bodies = smtp.receivedMessages.toList().joinToString("\n") { it.content.toString() }
         assertFalse(bodies.contains("J'ai trouvé un appartement par un ami"))
         assertTrue(
-            smtp.receivedMessages.any { it.subject == "Ndopify: Votre mandat de location - Secret Owner - Mandat 11" },
+            smtp.receivedMessages.any {
+                it.subject == "Ndopify: la visite de votre bien du 02/12/2026 est annulée · mandat 11"
+            },
         )
         assertTrue(
             smtp.receivedMessages.all { message ->

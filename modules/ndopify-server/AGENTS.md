@@ -93,12 +93,14 @@ rejected status.
 - Failures are logged, never rethrown; a job usually backs up a lost run.
 - Synchronous `@EventListener`s that must commit or roll back with the trigger are deliberate: don't make them async.
 
-### E-mail conversations and voice
+### E-mail subjects and voice
 
-- A mandate's customer e-mails come from its agent, in the agent's voice, with no Reply-To. They share the mandate's
-  conversation; an agent's e-mails about a mandate share one per (agent, mandate).
-- A conversation is opened by the mailet that actually sends, never by a notifier or botlet, and its subject is never
-  rebuilt. Account e-mails and digests stay standalone.
+- A mandate's customer e-mails come from its agent, in the agent's voice, with no Reply-To.
+- Every e-mail is standalone: no threading headers (`In-Reply-To`, `References`, `Thread-Topic`) and no stored
+  conversation subject or pinned `Message-ID`. Each mailet builds its own event-specific French subject; a mandate
+  e-mail ends with ` · mandat <id>` (a digest ` · mandats <ids>`), and a recurring event adds its visit date, listing
+  title or offer number so two sends of one mandate never share a subject.
+- Account e-mails, contracts and the already-numbered standalone e-mails keep their own subjects.
 
 ### Locking
 

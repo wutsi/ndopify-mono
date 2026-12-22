@@ -5,7 +5,7 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -14,8 +14,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.MandateConversation
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -34,14 +32,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The buyer's e-mail, in his agent's voice: the property, the number, the deadline and the link to the portal. */
 class OfferSentMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
     private val mailBodyResolver = mock<MailBodyResolver>()
-    private val conversationService = mock<MandateConversationService>()
-    private val mailet = OfferSentMailet(tenantService, mailService, mailBodyResolver, conversationService)
+    private val mailet = OfferSentMailet(tenantService, mailService, mailBodyResolver)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -92,18 +90,10 @@ class OfferSentMailetTest {
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
         doReturn("<html>offer</html>").whenever(mailBodyResolver).resolve(any(), any())
-        doReturn(
-            MandateConversation(
-                subject = "Votre recherche : appartement · mandat 1",
-                messageId = "mandate-1-1-abc@wutsi.com",
-                inReplyTo = "mandate-1-1@wutsi.com",
-                references = listOf("mandate-1-1@wutsi.com"),
-            ),
-        ).whenever(conversationService).of(1L)
     }
 
     @Test
-    fun `sends in the agent's voice on the mandate's conversation`() {
+    fun `sends in the agent's voice with the offer subject`() {
         mailet.send(offer, customer, agent)
 
         val email = argumentCaptor<Email>()
@@ -112,12 +102,20 @@ class OfferSentMailetTest {
         assertEquals("Synthetic Customer", email.firstValue.recipient.displayName)
         assertEquals("Kim Possible", email.firstValue.sender?.displayName)
         assertEquals("", email.firstValue.sender?.email) // The tenant's address, filled by the mail service
-        assertEquals("Votre recherche : appartement · mandat 1", email.firstValue.subject)
-        assertEquals("mandate-1-1-abc@wutsi.com", email.firstValue.messageId)
-        assertEquals("mandate-1-1@wutsi.com", email.firstValue.inReplyTo)
-        assertEquals(listOf("mandate-1-1@wutsi.com"), email.firstValue.references)
+        assertEquals("Offre n° OFF-2026-000100 : à signer ou refuser · mandat 1", email.firstValue.subject)
         assertEquals("<html>offer</html>", email.firstValue.body)
-        verify(conversationService, never()).recordRoot(any(), any())
+    }
+
+    @Test
+    fun `AC2 - two offers of one mandate get subjects differing by the offer number`() {
+        mailet.send(offer, customer, agent)
+        mailet.send(offer.copy(id = 5002L, number = "OFF-2026-000101"), customer, agent)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(email.capture())
+        assertEquals("Offre n° OFF-2026-000100 : à signer ou refuser · mandat 1", email.firstValue.subject)
+        assertEquals("Offre n° OFF-2026-000101 : à signer ou refuser · mandat 1", email.secondValue.subject)
+        assertTrue(email.firstValue.subject != email.secondValue.subject)
     }
 
     @Test
@@ -171,18 +169,6 @@ class OfferSentMailetTest {
         mailet.send(offer.copy(listing = listing.copy(title = "")), customer, agent)
 
         assertEquals("Bien n° 101", context()["listing_title"])
-    }
-
-    @Test
-    fun `the first customer e-mail records the relay's id`() {
-        doReturn(
-            MandateConversation("Votre recherche : appartement · mandat 1", "mandate-1-1@wutsi.com", null, emptyList()),
-        ).whenever(conversationService).of(1L)
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
-
-        mailet.send(offer, customer, agent)
-
-        verify(conversationService).recordRoot(1L, "0101-abc@email.amazonses.com")
     }
 
     private fun context(): Map<String, Any?> {

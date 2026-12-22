@@ -58,19 +58,6 @@ data class MandateEntity(
     /** The currency of [visitFeeAmount]; blank when no fee was ever set (a legacy row). */
     val visitFeeCurrency: String = "",
 
-    /**
-     * The subject of the customer's e-mail conversation about the mandate, set by the first e-mail sent and kept:
-     * an edit of the mandate's place or type must never split the conversation.
-     */
-    val conversationSubject: String? = null,
-
-    /**
-     * The Message-ID the relay assigned to the conversation's first message, captured from its 250 reply and kept:
-     * every later e-mail references it. Null when the relay named none (Mailpit / GreenMail) or for a conversation
-     * opened before it was captured; the pinned root is then the fallback.
-     */
-    val conversationMessageId: String? = null,
-
     /** The listing the mandate was seeded from; null for a mandate created another way. */
     @Column(name = "origin_listing_id")
     val originListingId: Long? = null,

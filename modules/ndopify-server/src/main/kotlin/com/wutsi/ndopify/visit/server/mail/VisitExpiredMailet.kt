@@ -5,8 +5,7 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -32,15 +31,18 @@ class VisitExpiredMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: MandateConversationService,
-    private val agentConversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/visit/expired.mjml"
+        const val SUBJECT_CUSTOMER = "Je n'ai pas pu confirmer votre visite du {{requested_date}}"
+        const val SUBJECT_AGENT =
+            "{{tenant_name}}: demande de visite du {{requested_date}} expirée avec {{customer_name}}"
     }
 
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity) {
         val tenant = tenantService.findById(visit.tenantId!!)
+        val formatter = TenantFormatter(tenant)
+        val requestedDate = formatter.date(visit.requestedAt)
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val token = tenant.publicPortalUrl?.let { linkTokenService.create(customer) }
@@ -49,16 +51,16 @@ class VisitExpiredMailet(
             token?.let { "$url?token=$it" } ?: url
         }
         val agentUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/visits/${visit.id}" }
-        val conversation = conversationService.of(visit.mandateId)
+        val customerSubject = MandateMailLabels.mandateSubject(
+            SUBJECT_CUSTOMER.replace("{{requested_date}}", requestedDate),
+            visit.mandateId,
+        )
 
-        val sentMessageId = mailService.send(
+        mailService.send(
             Email(
                 sender = AgentMailContext.from(agent),
                 recipient = Receipient(email = customer.party.email, displayName = customerName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = customerSubject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = context(
@@ -78,26 +80,22 @@ class VisitExpiredMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(visit.mandateId, sentMessageId)
-        }
-        val agentConversation = agentConversationService.of(agent.id!!, visit.mandateId)
-        val sentAgentMessageId = mailService.send(
+        val agentSubject = MandateMailLabels.mandateSubject(
+            SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name)
+                .replace("{{requested_date}}", requestedDate)
+                .replace("{{customer_name}}", customerName),
+            visit.mandateId,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agentName),
-                subject = agentConversation.subject,
-                messageId = agentConversation.messageId,
-                inReplyTo = agentConversation.inReplyTo,
-                references = agentConversation.references,
+                subject = agentSubject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = context(tenant, agentName, customerName, visit, listing, agentUrl, agentRecipient = true),
                 ),
             ),
         )
-        if (agentConversation.inReplyTo == null) {
-            agentConversationService.recordRoot(agent.id!!, visit.mandateId, sentAgentMessageId)
-        }
     }
 
     private fun listingTitle(listing: ListingEntity): String =

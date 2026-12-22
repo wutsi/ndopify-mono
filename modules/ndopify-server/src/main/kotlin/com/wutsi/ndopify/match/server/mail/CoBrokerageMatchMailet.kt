@@ -98,7 +98,10 @@ class CoBrokerageMatchMailet(
         mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = subject.replace("{{tenant_name}}", tenant.name),
+                subject = MandateMailLabels.mandateSubject(
+                    subject.replace("{{tenant_name}}", tenant.name),
+                    matches.map { match -> match.mandate.id!! },
+                ),
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(

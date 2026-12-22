@@ -151,7 +151,7 @@ class MatchNotificationMailetTest {
         verify(mailService).send(email.capture())
         assertEquals("kim.possible@gmail.com", email.firstValue.recipient.email)
         assertEquals("Kim Possible", email.firstValue.recipient.displayName)
-        assertEquals("Ndopify: 3 nouveaux biens correspondent à vos recherches", email.firstValue.subject)
+        assertEquals("Ndopify: 3 nouveaux biens correspondent à vos recherches · mandats 1, 2", email.firstValue.subject)
         assertEquals("<html>matches</html>", email.firstValue.body)
     }
 
@@ -161,7 +161,27 @@ class MatchNotificationMailetTest {
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
-        assertEquals("Ndopify: 1 nouveau bien correspond à vos recherches", email.firstValue.subject)
+        assertEquals("Ndopify: 1 nouveau bien correspond à vos recherches · mandat 1", email.firstValue.subject)
+    }
+
+    @Test
+    fun `AC6 - the digest subject lists every mandate the matches cover`() {
+        mailet.send(agent, listOf(match(search1, listing(301L, "Studio Bastos", 150000), 0.72)))
+        mailet.send(
+            agent,
+            listOf(
+                match(search1, listing(301L, "Studio Bastos", 150000), 0.72),
+                match(search2, listing(302L, "Villa Etoudi", 400000), 0.91),
+            ),
+        )
+
+        val email = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(email.capture())
+        assertEquals("Ndopify: 1 nouveau bien correspond à vos recherches · mandat 1", email.firstValue.subject)
+        assertEquals(
+            "Ndopify: 2 nouveaux biens correspondent à vos recherches · mandats 1, 2",
+            email.secondValue.subject,
+        )
     }
 
     @Test

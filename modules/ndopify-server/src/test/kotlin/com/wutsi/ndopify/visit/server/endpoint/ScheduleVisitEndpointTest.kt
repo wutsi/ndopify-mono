@@ -13,6 +13,7 @@ import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +43,11 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 2), "two emails expected")
         val messages = smtp.receivedMessages.toList()
         val customerMessage = messages.single { it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>" }
-        assertEquals("Votre recherche : appartement à Yaounde · mandat 1", customerMessage.subject)
+        assertEquals("Votre visite du ${date(2)} est confirmée · mandat 1", customerMessage.subject)
+        assertNull(customerMessage.getHeader("In-Reply-To")?.first())
+        assertNull(customerMessage.getHeader("References")?.first())
+        assertNull(customerMessage.getHeader("Thread-Topic")?.first())
+        assertTrue(customerMessage.getHeader("Message-ID")?.first().orEmpty().startsWith("<"))
         val customerBody = customerMessage.content.toString()
         assertTrue(customerBody.contains(visit.code!!))
         assertTrue(customerBody.contains("Bastos, Yaounde"), customerBody)
@@ -53,9 +58,14 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(customerBody.contains("https://www.ndopify.com/visits/1?token="))
 
         val agentMessage = messages.single { it.allRecipients.single().toString() == "Kim Possible <kim.possible@gmail.com>" }
-        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", agentMessage.subject)
-        assertEquals("<agent-1-20-1@wutsi.com>", agentMessage.getHeader("Message-ID")?.first())
-        assertNull(agentMessage.getHeader("In-Reply-To")?.first(), "the confirmation opens the agent's conversation")
+        assertEquals(
+            "Ndopify: visite confirmée avec Ray Sponsible le ${date(2)} · mandat 1",
+            agentMessage.subject,
+        )
+        assertNull(agentMessage.getHeader("In-Reply-To")?.first())
+        assertNull(agentMessage.getHeader("References")?.first())
+        assertNull(agentMessage.getHeader("Thread-Topic")?.first())
+        assertTrue(agentMessage.getHeader("Message-ID")?.first().orEmpty().startsWith("<"))
         val agentBody = agentMessage.content.toString()
         assertTrue(agentBody.contains("+237 6 00 00 00 01"))
         assertTrue(agentBody.contains("Demandez le code de visite"))
@@ -189,4 +199,7 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     private fun slot(dayOffset: Long, hour: Int, minute: Int): Date =
         Date.from(LocalDate.now(zone).plusDays(dayOffset).atTime(LocalTime.of(hour, minute)).atZone(zone).toInstant())
+
+    private fun date(dayOffset: Long): String =
+        LocalDate.now(zone).plusDays(dayOffset).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
 }

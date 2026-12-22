@@ -5,7 +5,6 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
-import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
@@ -16,6 +15,7 @@ import com.wutsi.ndopify.platform.mail.MailImages
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.Receipient
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
@@ -26,8 +26,8 @@ import org.springframework.stereotype.Service
  * to its proposal's page on the public portal, `{publicPortalUrl}/match/{matchId}?token={token}`, where the customer
  * accepts or rejects it (none without the tenant's `publicPortalUrl`: the customer then answers its agent). The token
  * signs the customer in to the public portal ([MatchLinkTokenService]); without one, the link has no `token`. The photo
- * is resized through [MailImages] for the e-mail (never the original URL). The e-mail joins the mandate's conversation
- * ([MandateConversationService]): its subject names the mandate, not the event.
+ * is resized through [MailImages] for the e-mail (never the original URL). The e-mail is standalone: its subject names
+ * the event, the first listing and the mandate.
  */
 @Service
 class MatchProposedMailet(
@@ -37,10 +37,12 @@ class MatchProposedMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: MandateConversationService,
+    private val locationService: LocationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/match/proposed.mjml"
+        const val SUBJECT_ONE = "Je vous propose le bien « {{listing_title}} » à {{place}}"
+        const val SUBJECT_MANY = "Je vous propose {{count}} biens à {{place}}, dont « {{listing_title}} »"
     }
 
     /** [matches]: of one mandate, in the order shown. */
@@ -51,16 +53,21 @@ class MatchProposedMailet(
         val party = customer.party
         val fullName = party.fullName()
         val agentName = agent.party.fullName()
-        val conversation = conversationService.of(mandate.id!!)
+        val city = locationService.findByIdOrNull(mandate.cityId)?.name ?: ""
+        val place = MandateMailLabels.place(mandate, city, locationService)
+        val listingTitle = matches.first().listing.title?.ifBlank { null }
+            ?: "Bien n° ${matches.first().listing.id}"
+        val baseSubject = if (matches.size == 1) SUBJECT_ONE else SUBJECT_MANY.replace("{{count}}", "${matches.size}")
+        val subject = MandateMailLabels.mandateSubject(
+            baseSubject.replace("{{listing_title}}", listingTitle).replace("{{place}}", place),
+            mandate.id!!,
+        )
         val token = tenant.publicPortalUrl?.let { linkTokenService.create(customer) } // One for all the links
-        val sentMessageId = mailService.send(
+        mailService.send(
             Email(
                 sender = AgentMailContext.from(agent),
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -77,9 +84,6 @@ class MatchProposedMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(mandate.id!!, sentMessageId)
-        }
     }
 
     private fun listing(

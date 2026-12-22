@@ -4,7 +4,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -31,10 +31,10 @@ class VisitFeedbackMailet(
     private val mailBodyResolver: MailBodyResolver,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/visit/feedback.mjml"
+        const val SUBJECT = "{{tenant_name}}: l'avis de {{customer_name}} sur la visite du {{visit_date}}"
     }
 
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity) {
@@ -44,15 +44,18 @@ class VisitFeedbackMailet(
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val at = visit.scheduledAt ?: visit.requestedAt
+        val visitDate = formatter.date(at)
         val notInterested = visit.interest == VisitInterest.NOT_INTERESTED
-        val conversation = conversationService.of(agent.id!!, visit.mandateId)
-        val sentMessageId = mailService.send(
+        val subject = MandateMailLabels.mandateSubject(
+            SUBJECT.replace("{{tenant_name}}", tenant.name)
+                .replace("{{customer_name}}", customerName)
+                .replace("{{visit_date}}", visitDate),
+            visit.mandateId,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agentName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -62,7 +65,7 @@ class VisitFeedbackMailet(
                         "customer_name" to customerName,
                         "listing_title" to (listing.title?.ifBlank { null } ?: "Bien n° ${listing.id}"),
                         "image_url" to imageUrl,
-                        "visit_date" to formatter.date(at),
+                        "visit_date" to visitDate,
                         "visit_time" to formatter.time(at),
                         "interest" to VisitFeedbackLabels.interest(visit.interest!!),
                         "reason" to visit.feedbackReasonCode.takeIf { notInterested }?.let { VisitFeedbackLabels.reason(it) },
@@ -72,8 +75,5 @@ class VisitFeedbackMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(agent.id!!, visit.mandateId, sentMessageId)
-        }
     }
 }

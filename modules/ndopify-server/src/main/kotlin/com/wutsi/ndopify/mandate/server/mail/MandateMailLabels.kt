@@ -148,27 +148,20 @@ internal object MandateMailLabels {
         return if (city.isEmpty()) neighbourhoods else "$neighbourhoods ($city)"
     }
 
-    // The subject of the customer's conversation about the mandate, fixed at the first e-mail and stored: event-free,
-    // never the tenant's name, and naming the mandate so two mandates in one place never share it.
-    // Ex: "Votre recherche : appartement à Bastos, Mvan (Yaounde) · mandat 12", "Votre bien à Yaounde · mandat 12"
-    fun conversationSubject(mandate: MandateEntity, city: String, locationService: LocationService): String {
-        val owner = mandate.mandateType == MandateType.LISTING
-        val type = if (owner) null else propertyType(mandate)?.lowercase()
-        val where = place(mandate, city, locationService).ifBlank { null }
-        val subject = (if (owner) "Votre bien" else "Votre recherche") +
-            (type?.let { " : $it" } ?: "") +
-            (where?.let { " à $it" } ?: "")
-        return "$subject · mandat ${mandate.id}"
+    // The suffix every mandate e-mail subject ends with: " · mandat 12", or " · mandats 12, 16" for a digest covering
+    // several mandates (ids deduplicated and sorted ascending).
+    fun mandateSuffix(mandateId: Long): String = mandateSuffix(listOf(mandateId))
+
+    fun mandateSuffix(mandateIds: Collection<Long>): String {
+        val ids = mandateIds.distinct().sorted()
+        val label = if (ids.size == 1) "mandat ${ids.single()}" else "mandats ${ids.joinToString(", ")}"
+        return " · $label"
     }
 
-    // The subject of an agent's conversation about a mandate, fixed at the first e-mail and stored: the customer the
-    // mandate serves, the tenant's name and the mandate number. The product owner approved the customer's name here
-    // (PRIV-13 deviation, 2026-11-29): the recipient is the mandate's own agent.
-    // Ex: "Ndopify: Votre mandat de recherche - Kim Possible - Mandat 12", "Ndopify: Votre mandat de location - …"
-    fun agentConversationSubject(mandate: MandateEntity, customerName: String, tenantName: String): String {
-        val kind = if (mandate.mandateType == MandateType.LISTING) listingType(mandate).lowercase() else "recherche"
-        return "$tenantName: Votre mandat de $kind - $customerName - Mandat ${mandate.id}"
-    }
+    // A mandate e-mail's event-specific subject followed by its mandate number(s).
+    fun mandateSubject(subject: String, mandateId: Long): String = subject + mandateSuffix(mandateId)
+
+    fun mandateSubject(subject: String, mandateIds: Collection<Long>): String = subject + mandateSuffix(mandateIds)
 
     // Ex: 150 000 FCFA / mois
     fun budget(mandate: MandateEntity, formatter: TenantFormatter): String =

@@ -3,7 +3,6 @@ package com.wutsi.ndopify.match.server.mail
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.platform.mail.Email
@@ -27,10 +26,13 @@ class MatchAnsweredMailet(
     private val locationService: LocationService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/match/answered.mjml"
+        const val SUBJECT_ACCEPTED =
+            "{{tenant_name}}: {{customer_name}} a accepté la proposition pour « {{listing_title}} »"
+        const val SUBJECT_REJECTED =
+            "{{tenant_name}}: {{customer_name}} a refusé la proposition pour « {{listing_title}} »"
     }
 
     fun send(match: MatchEntity, customer: CustomerEntity, agent: AgentEntity) {
@@ -43,14 +45,18 @@ class MatchAnsweredMailet(
         val customerName = customer.party.fullName()
         val formatter = TenantFormatter(tenant)
         val accepted = match.status == MatchStatus.ACCEPTED
-        val conversation = conversationService.of(agent.id!!, mandate.id!!)
-        val sentMessageId = mailService.send(
+        val listingTitle = listing.title?.ifBlank { null } ?: "Bien n° ${listing.id}"
+        val subject = MandateMailLabels.mandateSubject(
+            (if (accepted) SUBJECT_ACCEPTED else SUBJECT_REJECTED)
+                .replace("{{tenant_name}}", tenant.name)
+                .replace("{{customer_name}}", customerName)
+                .replace("{{listing_title}}", listingTitle),
+            mandate.id!!,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -61,7 +67,7 @@ class MatchAnsweredMailet(
                         "accepted" to accepted,
                         "rejection_reason" to MatchAnsweredLabels.rejectionReason(match.rejectionReasonCode),
                         "comment" to match.rejectionReason?.ifBlank { null },
-                        "listing_title" to (listing.title?.ifBlank { null } ?: "Bien n° ${listing.id}"),
+                        "listing_title" to listingTitle,
                         "price_label" to MandateMailLabels.priceLabel(mandate),
                         "price" to MandateMailLabels.price(
                             listing.price,
@@ -80,8 +86,5 @@ class MatchAnsweredMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(agent.id!!, mandate.id!!, sentMessageId)
-        }
     }
 }

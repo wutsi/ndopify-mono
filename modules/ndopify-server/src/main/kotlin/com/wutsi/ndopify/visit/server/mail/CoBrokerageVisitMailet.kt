@@ -4,7 +4,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
+import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -35,20 +35,23 @@ class CoBrokerageVisitMailet(
     private val mailBodyResolver: MailBodyResolver,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE_CONFIRMED = "/mail/visit/co_brokerage_confirmed.mjml"
+        const val SUBJECT_CONFIRMED = "{{tenant_name}}: visite de votre bien confirmée le {{visit_date}}"
+        const val SUBJECT_REMINDER = "{{tenant_name}}: rappel de la visite de votre bien le {{visit_date}}"
+        const val SUBJECT_CANCELLED = "{{tenant_name}}: la visite de votre bien{{date_clause}} est annulée"
+        const val SUBJECT_NO_SHOW = "{{tenant_name}}: la visite de votre bien{{date_clause}} n'a pas eu lieu"
         const val TEMPLATE_REMINDER = "/mail/visit/co_brokerage_reminder.mjml"
         const val TEMPLATE_CANCELLED = "/mail/visit/co_brokerage_cancelled.mjml"
         const val TEMPLATE_NO_SHOW = "/mail/visit/co_brokerage_no_show.mjml"
     }
 
     fun sendConfirmed(visit: VisitEntity, listing: ListingEntity, agent: AgentEntity) =
-        send(visit, listing, agent, TEMPLATE_CONFIRMED, withVisitLink = true)
+        send(visit, listing, agent, TEMPLATE_CONFIRMED, SUBJECT_CONFIRMED, withVisitLink = true)
 
     fun sendReminder(visit: VisitEntity, listing: ListingEntity, agent: AgentEntity) =
-        send(visit, listing, agent, TEMPLATE_REMINDER, withVisitLink = true)
+        send(visit, listing, agent, TEMPLATE_REMINDER, SUBJECT_REMINDER, withVisitLink = true)
 
     fun sendCancelled(visit: VisitEntity, listing: ListingEntity, agent: AgentEntity) =
         send(
@@ -56,6 +59,7 @@ class CoBrokerageVisitMailet(
             listing = listing,
             agent = agent,
             template = TEMPLATE_CANCELLED,
+            subject = SUBJECT_CANCELLED,
             extra = mapOf(
                 "cancelled_by_label" to CoBrokerageVisitLabels.cancelledBy(visit.cancelledBy),
                 "cancellation_reason" to null,
@@ -68,6 +72,7 @@ class CoBrokerageVisitMailet(
             listing = listing,
             agent = agent,
             template = TEMPLATE_NO_SHOW,
+            subject = SUBJECT_NO_SHOW,
             extra = mapOf(
                 "reason_label" to CoBrokerageVisitLabels.noShowReason(visit.noShowReason),
             ),
@@ -78,21 +83,25 @@ class CoBrokerageVisitMailet(
         listing: ListingEntity,
         agent: AgentEntity,
         template: String,
+        subject: String,
         extra: Map<String, Any?> = emptyMap(),
         withVisitLink: Boolean = false,
     ) {
         val tenant = tenantService.findById(visit.tenantId!!)
         val formatter = TenantFormatter(tenant)
         val recipient = listing.agent.party
-        val agentConversation = conversationService.of(listing.agent.id!!, listing.mandate.id!!)
-        val sentMessageId = mailService.send(
+        val visitDate = visit.scheduledAt?.let { formatter.date(it) }
+        val subject = MandateMailLabels.mandateSubject(
+            subject.replace("{{tenant_name}}", tenant.name)
+                .replace("{{visit_date}}", visitDate ?: "")
+                .replace("{{date_clause}}", visitDate?.let { " du $it" } ?: ""),
+            listing.mandate.id!!,
+        )
+        mailService.send(
             Email(
                 sender = AgentMailContext.from(agent),
                 recipient = Receipient(email = recipient.email, displayName = recipient.fullName()),
-                subject = agentConversation.subject,
-                messageId = agentConversation.messageId,
-                inReplyTo = agentConversation.inReplyTo,
-                references = agentConversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = template,
                     context = mapOf(
@@ -101,7 +110,7 @@ class CoBrokerageVisitMailet(
                         "recipient_name" to recipient.fullName(),
                         "listing_title" to (listing.title?.ifBlank { null } ?: "Bien n° ${listing.id}"),
                         "image_url" to MailImages.imageUrl(listingImageService.cover(listing)?.url, imageService, MailImages.COVER),
-                        "visit_date" to visit.scheduledAt?.let { formatter.date(it) },
+                        "visit_date" to visitDate,
                         "visit_time" to visit.scheduledAt?.let { formatter.time(it) },
                         "type_label" to CoBrokerageVisitLabels.typeLabel(visit.type),
                         "on_site" to (visit.type == VisitType.ON_SITE),
@@ -111,9 +120,6 @@ class CoBrokerageVisitMailet(
                 ),
             ),
         )
-        if (agentConversation.inReplyTo == null) {
-            conversationService.recordRoot(listing.agent.id!!, listing.mandate.id!!, sentMessageId)
-        }
     }
 
     private fun visitUrl(visit: VisitEntity, tenant: TenantEntity): String? =

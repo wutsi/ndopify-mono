@@ -13,8 +13,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.service.AgentConversation
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
@@ -32,8 +30,7 @@ class MatchAutoProposedMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
     private val mailBodyResolver = mock<MailBodyResolver>()
-    private val conversationService = mock<AgentConversationService>()
-    private val mailet = MatchAutoProposedMailet(tenantService, mailService, mailBodyResolver, conversationService)
+    private val mailet = MatchAutoProposedMailet(tenantService, mailService, mailBodyResolver)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -78,25 +75,19 @@ class MatchAutoProposedMailetTest {
     fun setUp() {
         doReturn(tenant).whenever(tenantService).findById(1L)
         doReturn("<html>auto proposed</html>").whenever(mailBodyResolver).resolve(any(), any())
-        doReturn(
-            AgentConversation(
-                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
-                "agent-1-20-1@wutsi.com",
-                null,
-                emptyList(),
-            ),
-        ).whenever(conversationService).of(any(), any())
-        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
-    fun `the notice names the customer and every proposed property, in the agent's conversation`() {
+    fun `the notice names the customer and every proposed property`() {
         mailet.send(matches, customer, agent)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
         assertEquals("kim.possible@gmail.com", email.firstValue.recipient.email)
-        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", email.firstValue.subject)
+        assertEquals(
+            "Ndopify: 2 de vos biens ont été proposés à Ray Sponsible, dont « Apartment A » · mandat 1",
+            email.firstValue.subject,
+        )
         val context = argumentCaptor<Map<String, Any?>>()
         verify(mailBodyResolver).resolve(eq("/mail/match/auto_proposed.mjml"), context.capture())
         assertEquals("Ray Sponsible", context.firstValue["customer_name"])
@@ -108,7 +99,18 @@ class MatchAutoProposedMailetTest {
             context.firstValue["listings"],
         )
         assertEquals("https://partner.ndopify.com/mandates/1", context.firstValue["mandate_url"])
-        verify(conversationService).recordRoot(20L, 1L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `one proposed property`() {
+        mailet.send(listOf(matches.first()), customer, agent)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals(
+            "Ndopify: Votre bien « Apartment A » a été proposé à Ray Sponsible · mandat 1",
+            email.firstValue.subject,
+        )
     }
 
     @Test

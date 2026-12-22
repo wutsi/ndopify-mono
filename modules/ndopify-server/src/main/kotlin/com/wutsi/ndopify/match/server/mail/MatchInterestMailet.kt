@@ -6,7 +6,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
-import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -24,8 +23,8 @@ import org.springframework.stereotype.Service
  * Nudges the agent that its customer liked listings on their public pages and none has a visit yet: who, every
  * still-pending liked listing of the search (title, place, price — its photo resized through [MailImages], never the
  * original URL), how to reach the customer (a WhatsApp button when it has a number) and a link to the search's page on
- * Partner Central, where it organises the visit. The message lists every unbooked liked listing of the search and
- * threads into the (agent, mandate) conversation. The customer keeps its agent: this message never names another one.
+ * Partner Central, where it organises the visit. The message lists every unbooked liked listing of the search. The
+ * customer keeps its agent: this message never names another one.
  */
 @Service
 class MatchInterestMailet(
@@ -35,10 +34,10 @@ class MatchInterestMailet(
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
     private val locationService: LocationService,
-    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val TEMPLATE = "/mail/match/interest.mjml"
+        const val SUBJECT = "{{tenant_name}}: {{customer_name}} s'intéresse à {{asset}} : « {{listing_title}} »"
     }
 
     fun send(matches: List<MatchEntity>, customer: CustomerEntity, agent: AgentEntity) {
@@ -49,14 +48,19 @@ class MatchInterestMailet(
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val mandateUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/mandates/${mandate.id}" }
-        val conversation = conversationService.of(agent.id!!, mandate.id!!)
-        val sentMessageId = mailService.send(
+        val listingTitle = matches.first().listing.title?.ifBlank { null }
+            ?: "Bien n° ${matches.first().listing.id}"
+        val subject = MandateMailLabels.mandateSubject(
+            SUBJECT.replace("{{tenant_name}}", tenant.name)
+                .replace("{{customer_name}}", customerName)
+                .replace("{{asset}}", asset)
+                .replace("{{listing_title}}", listingTitle),
+            mandate.id!!,
+        )
+        mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agentName),
-                subject = conversation.subject,
-                messageId = conversation.messageId,
-                inReplyTo = conversation.inReplyTo,
-                references = conversation.references,
+                subject = subject,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -73,9 +77,6 @@ class MatchInterestMailet(
                 ),
             ),
         )
-        if (conversation.inReplyTo == null) {
-            conversationService.recordRoot(agent.id!!, mandate.id!!, sentMessageId)
-        }
     }
 
     private fun listingContext(listing: ListingEntity, formatter: TenantFormatter): Map<String, Any?> {
