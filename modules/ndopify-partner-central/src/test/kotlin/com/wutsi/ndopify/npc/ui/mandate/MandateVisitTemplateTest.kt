@@ -222,4 +222,21 @@ class MandateVisitTemplateTest {
         assertEquals("/", home.selectFirst(".back-link a")?.attr("href"))
         assertEquals("← Accueil", home.selectFirst(".back-link a")?.text())
     }
+
+    @Test
+    fun `AC8 - the schedule page from a Proposal card works without JavaScript and books as before`() {
+        val page = render(
+            get("/mandates/201/visits")
+                .param("match", "9002")
+                .param("back", "/mandates/203#proposal-9002-title"),
+        )
+
+        assertEquals(0, page.select("script[src]").count { it.attr("src").contains("visit.js") })
+        assertEquals(listOf("9001", "9002"), page.select("select#matchId option").map { it.attr("value") })
+        assertEquals("Confirmer la visite", page.selectFirst("button[data-visit-submit]")?.text())
+        assertEquals(
+            "/mandates/201/visits?back=/mandates/203%23proposal-9002-title",
+            page.selectFirst("form[data-visit-form]")?.attr("action"),
+        )
+    }
 }
