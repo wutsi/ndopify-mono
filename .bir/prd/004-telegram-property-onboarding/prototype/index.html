@@ -63,7 +63,7 @@
       <div class="hub-grid">
         <article class="card hub-card">
           <h2>Ajouter un bien — accès et entrée</h2>
-          <p class="hub-note">Entrée par le menu <em>Ajouter un bien</em> ou <code>/ajouter</code> ; comptes liés et vérifiés seulement ; un brouillon se reprend ou s'efface ; expiration après 48 h.</p>
+          <p class="hub-note">Entrée par le menu <em>Ajouter un bien</em> ou <code>/add</code> ; comptes liés et vérifiés seulement ; un brouillon se reprend ou s'efface ; expiration après 48 h. Les commandes tapées sont en anglais (<code>/add</code>, <code>/cancel</code>, <code>/done</code>, <code>/photos</code>, <code>/position</code>) ; les descriptions du menu, les boutons et les messages restent en français.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=menu">Menu du bot</a> <code>menu</code></li>
           <li><a href="onboarding.html?state=entry">Entrée — introduction et étape 1</a> <code>entry</code></li>
@@ -165,7 +165,7 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter un bien — récapitulatif, confirmation et sortie</h2>
-          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em> et le numéro WhatsApp sans indicatif affiché en format international), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du propriétaire (prénom, nom, e-mail, numéro WhatsApp — relu dans le pays du tenant puis récapitulatif en format international), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour, ancienne réponse conservée à côté de la nouvelle), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation, service indisponible. Les questions sont en gras et une réponse choisie par bouton s'affiche sous la question (<code>Réponse : …</code>), sans clavier.</p>
+          <p class="hub-note">Récapitulatif complet et attestation (dont <em>Pièces : 5 et +</em> et le numéro WhatsApp sans indicatif affiché en format international), modification d'une réponse (Location et Vente), modification des informations clés (pièces, salles de bain, surface — <em>Passer</em> conserve la réponse existante), modification du propriétaire (prénom, nom, e-mail, numéro WhatsApp — relu dans le pays du tenant puis récapitulatif en format international), modification du prix de vente, changement de transaction (réponses communes conservées, questions propres à la transaction choisie puis récapitulatif mis à jour, ancienne réponse conservée à côté de la nouvelle), échantillon Vente hors ville enregistrée, échec de confirmation conservé pour réessai, relais vers le mandat et rappel de la position, annulation par <code>/cancel</code>, commande <code>/done</code> pendant un brouillon ou sans rien en cours (<em>Aucune photo à terminer.</em>, rien n'est supprimé), service indisponible. Les questions sont en gras et une réponse choisie par bouton s'affiche sous la question (<code>Réponse : …</code>), sans clavier.</p>
           <ul class="hub-card__states">
           <li><a href="onboarding.html?state=recap">Récapitulatif et attestation</a> <code>recap</code></li>
           <li><a href="onboarding.html?state=recap-five-plus">Récapitulatif — Pièces 5 et +</a> <code>recap-five-plus</code></li>
@@ -200,7 +200,9 @@
           <li><a href="onboarding.html?state=confirm-failed">Confirmation échouée</a> <code>confirm-failed</code></li>
           <li><a href="onboarding.html?state=handoff">Confirmation et relais — Location</a> <code>handoff</code></li>
           <li><a href="onboarding.html?state=handoff-sale">Confirmation et relais — Vente</a> <code>handoff-sale</code></li>
-          <li><a href="onboarding.html?state=cancelled">Annuler — /annuler</a> <code>cancelled</code></li>
+          <li><a href="onboarding.html?state=cancelled">Annuler — /cancel</a> <code>cancelled</code></li>
+          <li><a href="onboarding.html?state=done-draft">/done — brouillon en cours (étape à finir ou /cancel)</a> <code>done-draft</code></li>
+          <li><a href="onboarding.html?state=done-nothing">/done — rien en cours</a> <code>done-nothing</code></li>
           <li><a href="onboarding.html?state=unavailable">Service indisponible</a> <code>unavailable</code></li>
           </ul>
         </article>
@@ -230,11 +232,12 @@
         </article>
         <article class="card hub-card">
           <h2>Capturer la position — cas particuliers et sortie</h2>
-          <p class="hub-note">Position envoyée sans bien choisi (attachée à rien), échec d'enregistrement, annulation par <code>/annuler</code>, sélection expirée après 48 h, canal sans capture (commande et menu).</p>
+          <p class="hub-note">Position envoyée sans bien choisi (attachée à rien), échec d'enregistrement, annulation par <code>/cancel</code>, commande <code>/done</code> sans photo enregistrée (réponse <em>Aucune photo à terminer.</em>, capture conservée), sélection expirée après 48 h, canal sans capture (commande et menu).</p>
           <ul class="hub-card__states">
           <li><a href="position.html?state=unsolicited-pin">Position sans bien choisi</a> <code>unsolicited-pin</code></li>
           <li><a href="position.html?state=save-failed">Échec d'enregistrement</a> <code>save-failed</code></li>
-          <li><a href="position.html?state=cancelled">Sélection annulée</a> <code>cancelled</code></li>
+          <li><a href="position.html?state=cancelled">Sélection annulée (/cancel)</a> <code>cancelled</code></li>
+          <li><a href="position.html?state=done-nothing">/done — aucune photo à terminer (capture conservée)</a> <code>done-nothing</code></li>
           <li><a href="position.html?state=expired">Sélection expirée</a> <code>expired</code></li>
           <li><a href="position.html?state=unsupported">Canal sans position — commande</a> <code>unsupported</code></li>
           <li><a href="position.html?state=unsupported-menu">Canal sans position — menu</a> <code>unsupported-menu</code></li>
@@ -268,11 +271,12 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter des photos — fin de la sélection (Terminer)</h2>
-          <p class="hub-note">Quand au moins une photo a été enregistrée depuis le choix, <em>Terminer</em>, <code>/annuler</code> ou un bouton <em>Annuler</em> antérieur mettent fin à la sélection sans toucher aux photos enregistrées : le bot répond <em>Photo ajoutée à [bien].</em> ou <em>N photos ajoutées à [bien].</em> (nombre de photos acceptées depuis le choix, pas le total de l'annonce), avec <em>Ouvrir Partner Central</em> vers les photos de l'annonce (omis quand le tenant n'a pas d'URL Partner Central), sans ligne de total ni de limite ; le clavier du message touché est retiré. Sans photo enregistrée, <em>Annuler</em> garde la réponse actuelle (<a href="photos.html?state=cancelled">sélection annulée</a>) et une photo envoyée après la fin suit le guide actuel (<a href="photos.html?state=unsolicited-photo">photo sans bien choisi</a>).</p>
+          <p class="hub-note">Quand au moins une photo a été enregistrée depuis le choix, <em>Terminer</em>, <code>/done</code>, <code>/cancel</code> ou un bouton <em>Annuler</em> antérieur mettent fin à la sélection sans toucher aux photos enregistrées : le bot répond <em>Photo ajoutée à [bien].</em> ou <em>N photos ajoutées à [bien].</em> (nombre de photos acceptées depuis le choix, pas le total de l'annonce), avec <em>Ouvrir Partner Central</em> vers les photos de l'annonce (omis quand le tenant n'a pas d'URL Partner Central), sans ligne de total ni de limite ; le clavier du message touché est retiré. Sans photo enregistrée, <em>/done</em> ne supprime rien (<a href="photos.html?state=done-nothing"><em>Aucune photo à terminer.</em>, sélection conservée</a>), <em>Annuler</em> et <code>/cancel</code> gardent la réponse actuelle (<a href="photos.html?state=cancelled">sélection annulée</a>) et une photo envoyée après la fin suit le guide actuel (<a href="photos.html?state=unsolicited-photo">photo sans bien choisi</a>).</p>
           <ul class="hub-card__states">
           <li><a href="photos.html?state=finished">Terminer — une photo ajoutée</a> <code>finished</code></li>
           <li><a href="photos.html?state=finished-many">Terminer — deux photos ajoutées</a> <code>finished-many</code></li>
-          <li><a href="photos.html?state=finished-annuler">Terminer — /annuler après un ajout</a> <code>finished-annuler</code></li>
+          <li><a href="photos.html?state=finished-done">Terminer — /done après un ajout</a> <code>finished-done</code></li>
+          <li><a href="photos.html?state=finished-annuler">Terminer — /cancel après un ajout</a> <code>finished-annuler</code></li>
           <li><a href="photos.html?state=finished-earlier-annuler">Terminer — bouton Annuler antérieur</a> <code>finished-earlier-annuler</code></li>
           <li><a href="photos.html?state=finished-cap">Terminer — 18 photos ajoutées à la limite</a> <code>finished-cap</code></li>
           <li><a href="photos.html?state=finished-cap-similar">Terminer — 20 photos ajoutées à la limite</a> <code>finished-cap-similar</code></li>
@@ -280,7 +284,7 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter des photos — cas particuliers et sortie</h2>
-          <p class="hub-note">Photo refusée (PDF) avec sélection conservée — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; photo sans bien choisi (attachée à rien) ; annonce sortie du brouillon (refusée, sélection effacée) ; échec d'enregistrement — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; sélection annulée par <code>/annuler</code> sans photo enregistrée (réponse actuelle) ; sélection expirée après 48 h.</p>
+          <p class="hub-note">Photo refusée (PDF) avec sélection conservée — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; <code>/done</code> sans photo enregistrée répond <em>Aucune photo à terminer.</em> et garde la sélection ; photo sans bien choisi (attachée à rien) ; annonce sortie du brouillon (refusée, sélection effacée) ; échec d'enregistrement — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; sélection annulée par <code>/cancel</code> sans photo enregistrée (réponse actuelle) ; sélection expirée après 48 h.</p>
           <ul class="hub-card__states">
           <li><a href="photos.html?state=invalid">Photo refusée (aucune photo enregistrée)</a> <code>invalid</code></li>
           <li><a href="photos.html?state=invalid-after-saved">Photo refusée — après un ajout</a> <code>invalid-after-saved</code></li>
@@ -288,7 +292,8 @@
           <li><a href="photos.html?state=left-draft">Annonce sortie du brouillon</a> <code>left-draft</code></li>
           <li><a href="photos.html?state=save-failed">Échec d'enregistrement (aucune photo enregistrée)</a> <code>save-failed</code></li>
           <li><a href="photos.html?state=save-failed-after-saved">Échec d'enregistrement — après un ajout</a> <code>save-failed-after-saved</code></li>
-          <li><a href="photos.html?state=cancelled">Sélection annulée (sans photo enregistrée)</a> <code>cancelled</code></li>
+          <li><a href="photos.html?state=cancelled">Sélection annulée (/cancel, sans photo enregistrée)</a> <code>cancelled</code></li>
+          <li><a href="photos.html?state=done-nothing">/done — aucune photo à terminer (sélection conservée)</a> <code>done-nothing</code></li>
           <li><a href="photos.html?state=expired">Sélection expirée</a> <code>expired</code></li>
           </ul>
         </article>
@@ -306,7 +311,7 @@
         </article>
         <article class="card hub-card">
           <h2>Mes mandats — cas particuliers</h2>
-          <p class="hub-note">Détails manquants (prénom du client, prix ou quartier omis avec son séparateur ; plusieurs quartiers : <em>Bastos +2</em> ; numéro de mandat toujours affiché), mandats demandés pendant <code>/ajouter</code>, <code>/photos</code> ou <code>/position</code> (liste affichée, action conservée), aucun mandat en cours (proposé <em>Ajouter un bien</em>), tenant sans URL Partner Central (refus dédié, aucun mandat affiché). Comptes non liés, non vérifiés et groupes : mêmes refus que <code>/photos</code> (<a href="onboarding.html?state=unlinked">non lié</a>, <a href="onboarding.html?state=unverified">non vérifié</a>, <a href="onboarding.html?state=group">groupe</a>).</p>
+          <p class="hub-note">Détails manquants (prénom du client, prix ou quartier omis avec son séparateur ; plusieurs quartiers : <em>Bastos +2</em> ; numéro de mandat toujours affiché), mandats demandés pendant <code>/add</code>, <code>/photos</code> ou <code>/position</code> (liste affichée, action conservée), aucun mandat en cours (proposé <em>Ajouter un bien</em>), tenant sans URL Partner Central (refus dédié, aucun mandat affiché). Comptes non liés, non vérifiés et groupes : mêmes refus que <code>/photos</code> (<a href="onboarding.html?state=unlinked">non lié</a>, <a href="onboarding.html?state=unverified">non vérifié</a>, <a href="onboarding.html?state=group">groupe</a>).</p>
           <ul class="hub-card__states">
           <li><a href="mandates.html?state=partial">Détails manquants — séparateur omis, Bastos +2</a> <code>partial</code></li>
           <li><a href="mandates.html?state=mid-action">Pendant une action — action conservée</a> <code>mid-action</code></li>
@@ -319,7 +324,7 @@
           <p class="hub-note">Écrans par défaut, note de conception et pages Partner Central existantes vers
             lesquelles le bot renvoie.</p>
           <ul class="hub-card__states">
-            <li><a href="onboarding.html">Ajouter un bien — état par défaut : entrée par /ajouter</a></li>
+            <li><a href="onboarding.html">Ajouter un bien — état par défaut : entrée par /add</a></li>
             <li><a href="position.html">Capturer la position d'un bien — état par défaut : /position</a></li>
             <li><a href="photos.html">Ajouter des photos — état par défaut : /photos</a></li>
             <li><a href="mandates.html">Mes mandats — état par défaut : /mandates, page 1 sur 3</a></li>
