@@ -1,7 +1,8 @@
 # Visit calendar attachment — Design
 
 **Date:** 2026-12-22
-**Status:** proposed, awaiting approval
+**Status:** approved (2026-12-22)
+**Story:** #861 — plan: https://github.com/wutsi/ndopify-mono/blob/bir/.bir/plans/861-server-attach-a-calendar-event-to-visit-e-mails.md
 **Size:** small project (server only: one calendar helper, four mailets, tests)
 **Base:** `origin/main` at `fc24d3cd8` (fetched 2026-12-22); the visit mail sources are unchanged since `46133897c`
 **In flight (not on `main`):** #856 removes e-mail threading from `Email`/`MailService`; #858 plans an owner e-mail
