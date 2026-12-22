@@ -546,7 +546,7 @@ class PhotoUploadServiceTest {
     }
 
     @Test
-    fun `AC5 - the 20th accepted photo acknowledges the cap with the Partner Central link and Annuler`() {
+    fun `AC5 - the 20th accepted photo acknowledges the cap with the Partner Central link and Terminer`() {
         val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
         stubSelection(selection(photoAckCount = 18, photoAckMessageId = 9000L))
         doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
@@ -566,7 +566,7 @@ class PhotoUploadServiceTest {
         assertEquals(
             listOf(
                 ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos"),
-                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+                ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             message.buttons,
         )
@@ -606,7 +606,7 @@ class PhotoUploadServiceTest {
 
         val reply = service.onPhoto(AGENT_ID, photo)
 
-        assertEquals(PhotoReply(OnboardingCopy.photoUploadInvalid()), reply)
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadInvalid(finishing = true)), reply)
         val saved = argumentCaptor<PhotoSelectionEntity>()
         verify(selectionDao).save(saved.capture())
         assertEquals(1, saved.firstValue.photoAckCount)
@@ -800,7 +800,7 @@ class PhotoUploadServiceTest {
 
         val reply = service.onPhoto(AGENT_ID, photo)
 
-        assertEquals(PhotoReply(OnboardingCopy.photoUploadSaveFailed()), reply)
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadSaveFailed(finishing = true)), reply)
         val saved = argumentCaptor<PhotoSelectionEntity>()
         verify(selectionDao).save(saved.capture())
         assertEquals(1001L, saved.firstValue.listingId)
@@ -942,6 +942,115 @@ class PhotoUploadServiceTest {
         )
         verify(selectionDao, times(2)).delete(active)
         verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingImageService)
+    }
+
+    @Test
+    fun `AC2 - finishing after a saved photo ends the selection and replies with the batch count and Partner Central link`() {
+        val held = selection(photoAckCount = 2, photoAckMessageId = 501L)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val reply = service.cancelCommand(AGENT_ID)
+
+        assertEquals(
+            OnboardingCopy.photoUploadFinished(RENTER_IDENTITY, 2, 1001L, "https://npc.example"),
+            reply,
+        )
+        assertEquals("2 photos ajoutées à $RENTER_IDENTITY.", reply!!.messages.single().text)
+        verify(selectionDao).delete(held)
+        verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingImageService)
+    }
+
+    @Test
+    fun `AC3 - the cancel action and cancelCommand after a saved photo finish the same way`() {
+        val held = selection(photoAckCount = 1, photoAckMessageId = 501L)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val expected = OnboardingCopy.photoUploadFinished(RENTER_IDENTITY, 1, 1001L, "https://npc.example")
+
+        assertEquals(expected, service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL))
+        assertEquals(expected, service.cancelCommand(AGENT_ID))
+        verify(selectionDao, times(2)).delete(held)
+        verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingImageService)
+    }
+
+    @Test
+    fun `AC2 - finishing without a Partner Central URL omits the link`() {
+        doReturn(tenant.copy(partnerCentralUrl = null)).whenever(tenantService).findById(TENANT_ID)
+        val held = selection(photoAckCount = 1)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val reply = service.cancelCommand(AGENT_ID)
+
+        assertEquals(OnboardingCopy.photoUploadFinished(RENTER_IDENTITY, 1, 1001L, null), reply)
+        assertTrue(reply!!.messages.single().buttons.isEmpty())
+    }
+
+    @Test
+    fun `AC2 - finishing with a missing or foreign listing discards the selection with the expired copy`() {
+        val held = selection(photoAckCount = 1)
+        stubSelection(held)
+        doReturn(Optional.empty<ListingEntity>()).whenever(listingDao).findById(1001L)
+        assertEquals(OnboardingCopy.photoUploadExpired(), service.cancelCommand(AGENT_ID))
+
+        doReturn(Optional.of(listing1001.copy(agent = otherAgent))).whenever(listingDao).findById(1001L)
+        assertEquals(OnboardingCopy.photoUploadExpired(), service.cancelCommand(AGENT_ID))
+        verify(selectionDao, times(2)).delete(held)
+        verifyNoInteractions(listingImageService)
+    }
+
+    @Test
+    fun `AC5 - an invalid photo before any saved photo keeps the Annuler refusal`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        stubSelection(selection(photoAckCount = 0))
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        doReturn(DraftPhotoUpload.Invalid)
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadInvalid(finishing = false)), reply)
+        assertEquals(
+            listOf(ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)),
+            reply.reply.messages.single().buttons,
+        )
+    }
+
+    @Test
+    fun `AC5 - a save failure after a saved photo shows Terminer and keeps the selection`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val held = selection(photoAckCount = 1, photoAckMessageId = 9000L)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        doThrow(RuntimeException("storage down"))
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadSaveFailed(finishing = true)), reply)
+        assertEquals(
+            listOf(ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)),
+            reply.reply.messages.single().buttons,
+        )
+        verify(selectionDao, never()).delete(any())
+    }
+
+    @Test
+    fun `AC6 - after finishing a photo without a chosen listing gets the unsolicited guidance`() {
+        val held = selection(photoAckCount = 1)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        service.cancelCommand(AGENT_ID)
+        stubSelection(null)
+
+        val reply = service.onPhoto(AGENT_ID, IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3))
+
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadUnsolicited()), reply)
         verifyNoInteractions(listingImageService)
     }
 

@@ -34,10 +34,12 @@ import java.util.Date
  * agent's single pending selection and asks for the photos (or explains the 20-photo cap);
  * each accepted image is attached through [ListingImageService.addDraftPhotoForAgent] and acknowledged as one batch
  * message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo
- * without a pending selection attaches to nothing; an invalid file or a failed save keeps the selection retryable; a
- * listing that left DRAFT (or vanished / is foreign) stores nothing and clears the selection; a selection expired
- * under the shared [OnboardingDraftPolicy] system-wide window is discarded lazily on every interaction (start,
- * action, photo, cancel); `/annuler` discards it too.
+ * without a pending selection attaches to nothing; an invalid file or a failed save keeps the selection retryable,
+ * its refusal showing *Terminer* once a photo was saved since the choice; a listing that left DRAFT (or vanished / is
+ * foreign) stores nothing and clears the selection; a selection expired under the shared [OnboardingDraftPolicy]
+ * system-wide window is discarded lazily on every interaction (start, action, photo, cancel). Ending the selection
+ * (`/annuler` or the cancel-slot button) replies with the finish summary once at least one photo was saved in it
+ * (or the expired copy when its listing is missing or another agent's), and the cancelled copy otherwise.
  *
  * All operations run in the caller's [TenantContext]: selections and listings are scoped by tenant and agent, and
  * only the agent's own DRAFT listings are offered or written. The service imports no Telegram type; photo bytes,
@@ -101,10 +103,12 @@ class PhotoUploadService(
     /**
      * Handles a photo-upload button action for [agentId]: returns null for any other action, an unverified agent or
      * an unparseable, forged, foreign or non-draft listing choice. An expired selection is discarded and answered with
-     * the expired copy for any photo action; `PHOTO_UPLOAD` restarts the chooser, `PHOTO_UPLOAD_CANCEL` discards the
-     * selection and confirms the cancellation, and `photo-upload-listing:<id>` binds the selection to the agent's own
-     * still-DRAFT listing (replacing any previous one and resetting its acknowledgement batch) and sends the photo
-     * request or, at the cap, the cap notice with the Partner Central link.
+     * the expired copy for any photo action; `PHOTO_UPLOAD` restarts the chooser, `PHOTO_UPLOAD_CANCEL` ends the
+     * selection — replying with the finish summary when at least one photo was saved in it (or the expired copy when
+     * its listing is missing or another agent's), the cancelled copy otherwise — and `photo-upload-listing:<id>`
+     * binds the selection to the agent's own still-DRAFT listing (replacing any previous one and resetting its
+     * acknowledgement batch) and sends the photo request or, at the cap, the cap notice with the Partner Central
+     * link.
      */
     fun onAction(agentId: Long, action: String): ChatReply? {
         if (!OnboardingActions.isPhotoUpload(action)) return null
@@ -116,10 +120,9 @@ class PhotoUploadService(
         }
         return when (action) {
             OnboardingActions.PHOTO_UPLOAD -> start(agentId)
-            OnboardingActions.PHOTO_UPLOAD_CANCEL -> {
-                selection?.let { selectionDao.delete(it) }
-                OnboardingCopy.photoUploadCancelled()
-            }
+            OnboardingActions.PHOTO_UPLOAD_CANCEL -> selection?.let {
+                finishOrCancel(agentId, it, tenant)
+            } ?: OnboardingCopy.photoUploadCancelled()
             else -> {
                 val listingId = OnboardingActions.parsePhotoUploadListing(action) ?: return null
                 val listing = listingDao.findById(listingId).orElse(null)
@@ -164,11 +167,12 @@ class PhotoUploadService(
      * expired copy; a listing that left DRAFT is discarded and answered with the left-draft copy naming it. Otherwise
      * the image is attached through [ListingImageService.addDraftPhotoForAgent]: an accepted photo increments the
      * batch count and returns the batch acknowledgement carrying the stored message reference; an invalid file keeps
-     * the selection and returns the refusal; a photo at the cap keeps the selection, counts the refusal and returns
-     * the batch acknowledgement, or the cap notice when the batch accepted none, with the refused count; a failure
-     * keeping the selection returns the save-failed reply; a locked write that finds the listing no longer eligible
-     * clears the selection and returns the left-draft copy. Only ids and outcome are logged, never identity, path,
-     * URL or bytes.
+     * the selection and returns the refusal (*Terminer* once a photo was saved in the selection, *Annuler*
+     * otherwise); a photo at the cap keeps the selection, counts the refusal and returns the batch acknowledgement,
+     * or the cap notice when the batch accepted none, with the refused count; a failure keeping the selection returns
+     * the save-failed reply (*Terminer* once a photo was saved, *Annuler* otherwise); a locked write that finds the
+     * listing no longer eligible clears the selection and returns the left-draft copy. Only ids and outcome are
+     * logged, never identity, path, URL or bytes.
      */
     fun onPhoto(agentId: Long, photo: IncomingPhoto): PhotoReply {
         val (agent, tenant) = load(agentId)
@@ -200,7 +204,7 @@ class PhotoUploadService(
                 listing.id,
             )
             touch(selection)
-            return PhotoReply(OnboardingCopy.photoUploadSaveFailed())
+            return PhotoReply(OnboardingCopy.photoUploadSaveFailed(selection.photoAckCount > 0))
         }
         return when (outcome) {
             is DraftPhotoUpload.Added -> {
@@ -220,7 +224,7 @@ class PhotoUploadService(
             }
             DraftPhotoUpload.Invalid -> {
                 touch(selection)
-                PhotoReply(OnboardingCopy.photoUploadInvalid())
+                PhotoReply(OnboardingCopy.photoUploadInvalid(selection.photoAckCount > 0))
             }
             DraftPhotoUpload.Limit -> {
                 val refused = selection.photoRefusedCount + 1
@@ -263,16 +267,36 @@ class PhotoUploadService(
     }
 
     /**
-     * Cancels the agent's pending photo selection for `/annuler`: null when none exists, the expired copy when it
-     * expired (discarding it), and the cancelled copy otherwise (discarding it). Never touches a listing.
+     * Ends the agent's pending photo selection for `/annuler`: null when none exists, the expired copy when it
+     * expired (discarding it), and otherwise discards it — replying with the finish summary when at least one photo
+     * was saved in the selection (or the expired copy when its listing is missing or another agent's), the cancelled
+     * copy otherwise. Never touches a listing or its images.
      */
     fun cancelCommand(agentId: Long): ChatReply? {
         val selection = selectionDao.findByAgentId(agentId) ?: return null
         if (expire(selection)) {
             return OnboardingCopy.photoUploadExpired()
         }
+        val (_, tenant) = load(agentId)
+        return finishOrCancel(agentId, selection, tenant)
+    }
+
+    /**
+     * Ends [selection]: deletes it, then returns the finish summary when at least one photo was saved in the
+     * selection (or the expired copy if its listing is missing or another agent's), and the cancelled copy otherwise.
+     */
+    private fun finishOrCancel(agentId: Long, selection: PhotoSelectionEntity, tenant: TenantEntity): ChatReply {
         selectionDao.delete(selection)
-        return OnboardingCopy.photoUploadCancelled()
+        if (selection.photoAckCount <= 0) return OnboardingCopy.photoUploadCancelled()
+        val listing = listingDao.findById(selection.listingId).orElse(null)
+            ?.takeIf { it.agent.id == agentId }
+            ?: return OnboardingCopy.photoUploadExpired()
+        return OnboardingCopy.photoUploadFinished(
+            identity.of(listing, tenant),
+            selection.photoAckCount,
+            listing.id!!,
+            tenant.partnerCentralUrl,
+        )
     }
 
     private fun expire(selection: PhotoSelectionEntity): Boolean {

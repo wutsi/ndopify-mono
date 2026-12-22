@@ -57,10 +57,12 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         private const val SAVE_FAILED_TEXT = "La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer."
         private const val CAP_TEXT =
             "Vous avez atteint la limite de 20 photos. Pour en ajouter d'autres, complétez dans Partner Central."
-        private const val MORE_TEXT = "Envoyez d'autres photos, ou /annuler pour terminer."
+        private const val MORE_TEXT = "Envoyez d'autres photos, ou touchez Terminer."
     }
 
     private fun cancelButton() = TelegramButton("Annuler", callbackData = "onb:photo-upload-cancel")
+
+    private fun finishButton() = TelegramButton("Terminer", callbackData = "onb:photo-upload-cancel")
 
     private fun addPhotosButton() = TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")
 
@@ -342,7 +344,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(1, first.size)
         assertEquals(ackText(ETIENNE_IDENTITY, 1, 3), first.single().text)
         assertTrue(first.single().entities.isEmpty())
-        assertEquals(listOf(cancelButton()), first.single().buttons)
+        assertEquals(listOf(finishButton()), first.single().buttons)
         val ackId = lastSentMessageId
         val afterFirst = assertNotNull(photoSelection())
         assertEquals(ackId, afterFirst.photoAckMessageId)
@@ -360,7 +362,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
                     CHAT_ID,
                     ackId,
                     ackText(ETIENNE_IDENTITY, 2, 4),
-                    listOf(cancelButton()),
+                    listOf(finishButton()),
                 ),
             ),
             editedMessages(),
@@ -438,7 +440,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
 
         assertEquals(1, second.size)
         assertEquals(ackText(ETIENNE_IDENTITY, 1, 4), second.single().text)
-        assertEquals(listOf(cancelButton()), second.single().buttons)
+        assertEquals(listOf(finishButton()), second.single().buttons)
         val secondAckId = lastSentMessageId
         assertTrue(secondAckId != firstAckId)
         assertTrue(editedMessages().isEmpty())
@@ -540,7 +542,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertTrue(refused.isEmpty())
         val buttons = listOf(
             TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos"),
-            cancelButton(),
+            finishButton(),
         )
         assertEquals(
             listOf(
@@ -572,7 +574,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(20, listingImages(1001L).size)
         val buttons = listOf(
             TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos"),
-            cancelButton(),
+            finishButton(),
         )
 
         val first = upload(CHAT_ID, "refused-1", "photos/refused-1.png", png)
@@ -705,6 +707,124 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         val after = assertNotNull(photoSelection())
         assertEquals(newAckId, after.photoAckMessageId)
         assertEquals(1, after.photoRefusedCount)
+    }
+
+    @Test
+    fun `AC1 - the acknowledgement after a saved photo shows Terminer and the new line`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+
+        val added = upload(CHAT_ID, "term-1", "photos/term-1.png", png)
+
+        assertEquals(1, added.size)
+        assertEquals(ackText(ETIENNE_IDENTITY, 1, 3), added.single().text)
+        assertTrue(added.single().text.endsWith("Envoyez d'autres photos, ou touchez Terminer."))
+        assertEquals(listOf(finishButton()), added.single().buttons)
+    }
+
+    @Test
+    fun `AC2 - tapping Terminer after a saved photo ends the selection and replies with the photo count and Partner Central link`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        upload(CHAT_ID, "term-photo", "photos/term-photo.png", png)
+
+        val finished = tap(CHAT_ID, "onb:photo-upload-cancel")
+
+        assertEquals(1, finished.size)
+        assertEquals("Photo ajoutée à $ETIENNE_IDENTITY.", finished.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")),
+            finished.single().buttons,
+        )
+        assertNull(photoSelection())
+        assertEquals(3, listingImages(1001L).size)
+        assertEquals(1, storedFiles("listings/1001/images").size)
+        assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC3 - annuler and an earlier annuler action after a saved photo finish the same way`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        upload(CHAT_ID, "command-photo", "photos/command-photo.png", png)
+
+        val fromCommand = sendText(CHAT_ID, "/annuler")
+
+        assertEquals(1, fromCommand.size)
+        assertEquals("Photo ajoutée à $ETIENNE_IDENTITY.", fromCommand.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")),
+            fromCommand.single().buttons,
+        )
+        assertNull(photoSelection())
+
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        upload(CHAT_ID, "button-photo", "photos/button-photo.png", png)
+        val fromButton = tap(CHAT_ID, "onb:photo-upload-cancel")
+        assertEquals("Photo ajoutée à $ETIENNE_IDENTITY.", fromButton.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")),
+            fromButton.single().buttons,
+        )
+        assertNull(photoSelection())
+        assertEquals(4, listingImages(1001L).size)
+    }
+
+    @Test
+    fun `AC4 - without a saved photo the chooser prompt and limit notice keep Annuler and cancel with today's reply`() {
+        val chooser = sendText(CHAT_ID, "/photos")
+        assertEquals(cancelButton(), chooser.single().buttons.last())
+        val chooserCancelled = tap(CHAT_ID, "onb:photo-upload-cancel")
+        assertEquals(CANCELLED_TEXT, chooserCancelled.single().text)
+        assertEquals(listOf(addPhotosButton()), chooserCancelled.single().buttons)
+        assertNull(photoSelection())
+
+        val prompt = tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        assertEquals(listOf(cancelButton()), prompt.single().buttons)
+        val promptCancelled = sendText(CHAT_ID, "/annuler")
+        assertEquals(CANCELLED_TEXT, promptCancelled.single().text)
+        assertNull(photoSelection())
+
+        val atCap = tap(CHAT_ID, "onb:photo-upload-listing:1003")
+        assertEquals(cancelButton(), atCap.single().buttons.last())
+        val capCancelled = tap(CHAT_ID, "onb:photo-upload-cancel")
+        assertEquals(CANCELLED_TEXT, capCancelled.single().text)
+        assertNull(photoSelection())
+    }
+
+    @Test
+    fun `AC5 - an invalid file after a saved photo shows Terminer and keeps the selection`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        upload(CHAT_ID, "saved-before-pdf", "photos/saved-before-pdf.png", png)
+        val pdf = "%PDF-1.7 not an image".toByteArray()
+        stubTelegramDownload("pdf-after", "files/dossier-after.pdf", pdf.size.toLong(), pdf)
+
+        val refused = sendDocumentMessage(CHAT_ID, "pdf-after", "dossier-after.pdf", pdf.size.toLong())
+
+        assertEquals(1, refused.size)
+        assertEquals(INVALID_TEXT, refused.single().text)
+        assertEquals(listOf(finishButton()), refused.single().buttons)
+        val selection = assertNotNull(photoSelection())
+        assertEquals(1, selection.photoAckCount)
+        assertEquals(3, listingImages(1001L).size)
+    }
+
+    @Test
+    fun `AC6 - a photo sent after finishing is not saved and gets the unsolicited guidance`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        upload(CHAT_ID, "finish-photo", "photos/finish-photo.png", png)
+        tap(CHAT_ID, "onb:photo-upload-cancel")
+        assertNull(photoSelection())
+
+        val stray = upload(CHAT_ID, "after-finish", "photos/after-finish.png", png)
+
+        assertEquals(1, stray.size)
+        assertEquals(UNSOLICITED_TEXT, stray.single().text)
+        assertEquals(listOf(addPhotosButton()), stray.single().buttons)
+        assertEquals(3, listingImages(1001L).size)
+        assertEquals(1, storedFiles("listings/1001/images").size)
     }
 
     @Test
