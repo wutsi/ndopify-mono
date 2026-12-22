@@ -123,11 +123,20 @@ checklist in chat (chat is intake); a Telegram-specific flow (channel neutrality
 9. **Position capture later (optional channel enhancement):** from the bot menu *Capturer la position d'un bien*
    / `/position`, a linked KYC-verified agent picks one of their listings still in draft — **all** of the
    agent's draft listings are listed, whatever created them, including those that already have a position
-   (shown *position enregistrée*) — each choice shows the property type, neighbourhood, mandate number (*mandat
-   n° N*), owner name, compact price and position status; a sole listing is offered directly with the same
-   details; the list is empty only when the agent has no draft listing at all — then sends a location pin where
-   the channel supports it; the pin sets the listing's GPS position and the bot confirms naming the chosen
-   listing the same way;
+   (replaceable; the position status stays in the sole-listing body, pin request and confirmation) — each
+   listing's choice button carries the short label
+   `n° <mandat> · <prix compact> · <prénom> · <quartier>`: mandate number first, then the compact price in the
+   tenant formatter's K/M/G form without currency or `/ mois`, the owner's first name and the neighbourhood
+   last; a missing owner first name, price or neighbourhood is omitted with its separator, the mandate number
+   always shown; the property type, the word *mandat*, the owner's last name and the position status are absent
+   from the button, which is plain text (the server sends plain text; Telegram controls the button font weight
+   and the Bot API has no weight option); a sole listing is offered directly with the same choice button, its
+   message body keeping the full identity (type, neighbourhood, *mandat n° N*, owner full name, compact price
+   with currency and `/ mois` for a rent) and position status; the list is empty only when the agent has no
+   draft listing at all — then sends a location pin where the channel supports it; the pin sets the listing's
+   GPS position and the bot confirms naming the chosen listing in full with its position status; a choice tap
+   echoes the short label, while the pin request, replacement notice and confirmation keep the chosen listing's
+   full identity and position status;
    picking an already-positioned listing replaces its position; a listing that has left draft is not offered; a
    pin sent without a chosen listing attaches to nothing and the bot explains how to capture; a pin outside the
    neighbourhood is kept as sent and verification flags it; `/annuler` or the 48h TTL clears an unfinished
@@ -141,15 +150,23 @@ checklist in chat (chat is intake); a Telegram-specific flow (channel neutrality
     detection (one owner may have several properties).
 12. **Photo upload later:** from the bot menu *Ajouter des photos* / `/photos`, a linked KYC-verified agent picks
     one of their listings still in draft — **all** the agent's draft listings are listed, whatever created them,
-    including those that already have photos — each choice shows the property type, neighbourhood, mandate number
-    (*mandat n° N*), owner name, compact price and photo count; a sole listing is offered directly with the same
-    details; the list is empty only when the agent has no draft listing at all — then sends images that attach to
-    the chosen listing under existing listing photo rules (images only, 5 MB each, 20 per listing counting its
-    existing photos) and follow the same verification and publication gates; each photo is counted and
-    acknowledged, an invalid file is explained in French and can be retried, reaching 20 photos is explained and
-    points to Partner Central for more; a photo sent without a chosen listing attaches to nothing and the bot
-    explains how to add; a listing that has left draft is not offered; `/annuler` or the 48h TTL clears an
-    unfinished selection; only adding is offered, no removal, reorder or cover choice.
+    including those that already have photos — each listing's choice button carries the same short label
+    `n° <mandat> · <prix compact> · <prénom> · <quartier>`: mandate number first, then the compact price in the
+    tenant formatter's K/M/G form without currency or `/ mois`, the owner's first name and the neighbourhood
+    last; a missing owner first name, price or neighbourhood is omitted with its separator, the mandate number
+    always shown; the property type, the word *mandat*, the owner's last name and the photo count are absent from
+    the button, which is plain text (the server sends plain text; Telegram controls the button font weight and
+    the Bot API has no weight option); a sole listing is offered directly with the same choice button, its
+    message body keeping the full identity (type, neighbourhood, *mandat n° N*, owner full name, compact price
+    with currency and `/ mois` for a rent) and photo count; the list is empty only when the agent has no draft
+    listing at all — then sends images that attach to the chosen listing under existing listing photo rules
+    (images only, 5 MB each, 20 per listing counting its existing photos) and follow the same verification and
+    publication gates; each photo is counted and acknowledged, an invalid file is explained in French and can be
+    retried, reaching 20 photos is explained and points to Partner Central for more; a photo sent without a
+    chosen listing attaches to nothing and the bot explains how to add; a choice tap echoes the short label,
+    while the photo request, acknowledgements, cap notice, left-draft refusal and confirmations keep the chosen
+    listing's full identity and photo count; a listing that has left draft is not offered; `/annuler` or the
+    48h TTL clears an unfinished selection; only adding is offered, no removal, reorder or cover choice.
 
 **Out of scope** — SEARCH mandates; customer messages; WhatsApp/Messenger; contract generation or signature;
 onboarding documents; batch; duplicate detection; position capture or photo upload for listings that have left
