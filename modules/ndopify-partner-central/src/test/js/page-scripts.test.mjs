@@ -179,7 +179,9 @@ const ALL_FIXTURES = [
     /* #845: the visit-fee page and its two invalid server values. */
     "mandate-visit-fee", "mandate-visit-fee-error", "mandate-visit-fee-error-abc",
     /* #845: the sale offer form and the listing terms section, editable and sent. */
-    "offer-form-sale", "listing-terms", "listing-terms-sent"
+    "offer-form-sale", "listing-terms", "listing-terms-sent",
+    /* #857: the mandate page's match card with a requested visit's confirmation form. */
+    "mandate-visit"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -1125,6 +1127,39 @@ test("mandate page: each match's Rejeter opens its own confirmation in place and
     assert.equal(confirmed.getAttribute("aria-disabled"), "true");
     assert.equal(confirmed.textContent.trim(), "Envoi…");
     assert.equal(submit(), false, "a second submit is prevented");
+    assert.deepEqual(page.errors, []);
+});
+
+test("AC1 AC7 - mandate page: the visit's button opens its form, Retour restores it and Confirmer goes busy", async () => {
+    const page = await load("mandate-visit");
+    assert.deepEqual(page.errors, []);
+    const card = page.document.querySelector("#match-9001");
+    const button = card.querySelector("[data-visit-schedule]");
+    const form = card.querySelector("[data-visit-schedule-form]");
+    const day = form.querySelector('input[name="date"]');
+    const back = form.querySelector("[data-visit-schedule-back]");
+    const submit = form.querySelector('button[type="submit"]');
+    const click = (element) =>
+        element.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    click(button);
+    assert.equal(form.hidden, false);
+    assert.equal(button.getAttribute("aria-disabled"), "true");
+    assert.equal(button.hasAttribute("href"), false);
+    assert.equal(page.document.activeElement, day);
+
+    day.value = "2026-11-09";
+    click(back);
+    assert.equal(form.hidden, true);
+    assert.equal(day.value, "2026-11-07");
+    assert.equal(button.getAttribute("href"), "/mandates/201?visit=7001#match-9001-title");
+    assert.equal(button.hasAttribute("aria-disabled"), false);
+    assert.equal(page.document.activeElement, button);
+
+    click(button);
+    assert.equal(form.hidden, false);
+    form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(submit.getAttribute("aria-disabled"), "true");
     assert.deepEqual(page.errors, []);
 });
 

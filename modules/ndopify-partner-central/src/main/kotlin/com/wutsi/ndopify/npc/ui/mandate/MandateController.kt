@@ -50,6 +50,7 @@ import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferViews
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
+import com.wutsi.ndopify.npc.ui.visit.VisitController
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -120,9 +121,12 @@ import java.time.ZoneOffset
  * its visits and its offers, a stayed match and its ended offer included; a failed stats read or all-zero counts
  * leave the line out. Their actions are `MatchController`'s; the dismiss confirmation opens without JS through
  * `GET /mandates/{id}?dismiss=`.
- * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed, and orders
- * the groups. The visits are another secondary read: failing, they leave the section's "visits unavailable" and
- * hide no match. Past visits aren't shown.
+ * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed in place, and
+ * orders the groups. The visits are another secondary read: failing, they leave the section's "visits unavailable" and
+ * hide no match. Past visits aren't shown. `?visit={id}` opens that visit's form in its card without JS (`openVisit`,
+ * only for a visit the page renders); a confirmation posted from a card comes back with
+ * [VisitController.OUTCOME_VISIT_URL], and `visitAnsweredInCard` then puts its outcome inside *Suivi des
+ * correspondances*, or at the top of the page when the page no longer shows its cards.
  *
  * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
  * search. The offers are one secondary read: failing, the cards render without their offer lines and the section
@@ -179,12 +183,12 @@ class MandateController(
         // Saved while out for signature: ndopify-server cancelled its contract, the mandate is ASSIGNED again
         const val SAVED_UNSENT = "saved-unsent"
 
-        // A visit's outcome on the mandate page: booking one for an accepted match (MandateVisitController) or
-        // confirming a requested one from the visit page (VisitController)
+        // A visit's outcome on the mandate page: booking one for an accepted match (MandateVisitController), confirming
+        // a requested one from a match card or from the visit page (VisitController)
         const val VISIT_OUTCOME = "visitOutcome"
         const val VISIT_SCHEDULED = "scheduled"
 
-        // Confirming a requested visit from the visit page (VisitController)
+        // Confirming a requested visit from a match card or the visit page (VisitController)
         const val VISIT_CONFIRMED = "confirmed"
         const val VISIT_INVALID_SLOT = "invalid-slot"
         const val VISIT_WHATSAPP_MISSING = "whatsapp-missing"
@@ -228,21 +232,23 @@ class MandateController(
     private val sector = SectorValidator(locationClient, tenantContext)
 
     /**
-     * [end] and [dismiss] (the id of an ACTIVE match shown on the page, whose confirmation is open) are Strings so that
-     * a hand-edited value is ignored instead of failing the page; same for [id].
+     * [end], [dismiss] (the id of an ACTIVE match shown on the page, whose confirmation is open) and [visit] (the id
+     * of a requested visit whose confirmation form is open in its card) are Strings so that a hand-edited value is
+     * ignored instead of failing the page; same for [id].
      */
     @GetMapping("/{id}")
     fun show(
         @PathVariable id: String,
         @RequestParam(required = false) end: String?,
         @RequestParam(required = false) dismiss: String?,
+        @RequestParam(required = false) visit: String?,
         model: Model,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return locked(model)
-        return render(agent, mandate, end, MandateEndForm(), emptyMap(), model, dismiss)
+        return render(agent, mandate, end, MandateEndForm(), emptyMap(), model, dismiss, openVisit = visit?.toLongOrNull())
     }
 
     /** An unknown code (hand-edited form) fails the binding: it reads as no code, [binding] keeps it from a 400. */
@@ -412,6 +418,7 @@ class MandateController(
         errors: Map<String, String>,
         model: Model,
         dismiss: String? = null,
+        openVisit: Long? = null,
     ): String {
         val now = clock.millis()
         // The documents of the mandate start here, with the page's other reads, and are joined at the end: failing,
@@ -574,6 +581,7 @@ class MandateController(
             model.addAttribute("dismissing", dismissing(section, dismiss))
         }
         model.addAttribute("searchStats", searchStats)
+        model.addAttribute("openVisit", openVisit)
         model.addAttribute("end", end?.takeIf { it == END_CANCEL && view.cancellable })
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
@@ -643,7 +651,14 @@ class MandateController(
         (model.getAttribute(CO_BROKERAGE_OUTCOME) as? String)?.let { outcome -> coBrokerageOutcome(outcome, model) }
         (model.getAttribute(VISIT_FEE_OUTCOME) as? String)?.let { outcome -> visitFeeOutcome(outcome, model) }
         (model.getAttribute(OUTCOME) as? String)?.let { outcome -> outcome(outcome, view, model) }
-        (model.getAttribute(VISIT_OUTCOME) as? String)?.let { outcome -> visitOutcome(outcome, model) }
+        // Answered from a match card, the outcome shows with the cards; without them, at the top of the page.
+        val searchCards = (model.getAttribute("matchSection") as? MatchSectionView)?.let { !it.unavailable } == true
+        val answeredInCard = model.containsAttribute(VisitController.OUTCOME_VISIT_URL) &&
+            (searchCards || clients != null)
+        model.addAttribute("visitAnsweredInCard", answeredInCard)
+        (model.getAttribute(VISIT_OUTCOME) as? String)?.let { outcome ->
+            if (!answeredInCard) visitOutcome(outcome, model)
+        }
         (model.getAttribute(MatchController.OUTCOME) as? String)?.let { outcome ->
             matchOutcome(outcome, model.getAttribute(MatchController.LISTING) as? Long, view, model)
         }
@@ -775,9 +790,10 @@ class MandateController(
         }
 
     /**
-     * The flash outcome of the visit actions on the mandate page: planning a visit for an accepted match
-     * ([MandateVisitController]) or confirming a requested one from the visit page ([VisitController]) — the booking,
-     * the confirmation, a slot the server refused, the customer's missing WhatsApp for a video visit, or a stale page.
+     * The flash outcome of the visit actions on the mandate page, shown at the top when the page no longer has the
+     * cards: planning a visit for an accepted match ([MandateVisitController]) or confirming a requested one from the
+     * visit page ([VisitController]) — the booking, the confirmation, a slot the server refused, the customer's
+     * missing WhatsApp for a video visit, or a stale page.
      */
     private fun visitOutcome(outcome: String, model: Model) {
         val text = when (outcome) {

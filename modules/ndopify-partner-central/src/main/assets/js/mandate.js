@@ -7,7 +7,8 @@
  *   with the server's messages; a button that posted is disabled ("Envoi…", "Annulation…"), so a double click doesn't
  *   post twice; the outcome of the last action gets the focus;
  * - mandate page, *Suivi des correspondances*: "Écarter" / "Annuler" toggle the confirmation in place (?dismiss= without
- *   JS), "Envoyer au client" and "Confirmer" can't post twice;
+ *   JS), "Envoyer au client" and "Confirmer" can't post twice; a requested visit's button opens its confirmation form
+ *   in place (?visit= without JS) and "Retour" closes it;
  * - edit page: the types of the chosen category only, the follow-up questions the shared rule table says the type
  *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the Nationalité group
  *   opened on #nationality-group (#448, the contact card's Modifier), the neighbourhoods a
@@ -127,6 +128,43 @@
 
         initEnd();
         initMatches();
+        initVisits();
+    }
+
+    /* Suivi des correspondances: a requested visit's button opens its form in place, as ?visit= does without JS. */
+    function initVisits() {
+        var outcome = $("[data-visit-outcome]");
+        if (outcome) outcome.focus();
+
+        $all("[data-visit-schedule-form]").forEach(function (form) {
+            var button = $("[data-visit-schedule]", form.parentNode);
+            if (!button) return;
+
+            button.addEventListener("click", function (event) {
+                event.preventDefault();
+                if (button.getAttribute("aria-disabled") === "true") return;
+                button.removeAttribute("href");
+                button.setAttribute("role", "link");
+                button.setAttribute("aria-disabled", "true");
+                form.hidden = false;
+                var day = $('input[name="date"]', form);
+                if (day) day.focus();
+            });
+
+            $all("[data-visit-schedule-back]", form).forEach(function (back) {
+                back.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    form.reset();
+                    form.hidden = true;
+                    button.setAttribute("href", button.getAttribute("data-open-url"));
+                    button.removeAttribute("role");
+                    button.removeAttribute("aria-disabled");
+                    button.focus();
+                });
+            });
+
+            guardSubmit(form, "Envoi…");
+        });
     }
 
     /* Suivi des correspondances: "Écarter" opens its confirmation in place, as ?dismiss= does without JS. */

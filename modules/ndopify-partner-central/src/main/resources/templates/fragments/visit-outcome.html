@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/*
+  The outcome of confirming a requested visit from a card's inline form, shared by the Espace agent's Visites section
+  and the mandate page's Suivi des correspondances. `outcome` is VisitController's flash outcome, `text` its
+  confirmation text (null on a failure), `visitUrl` where the "Changer le type de visite" link goes (the visit page
+  with its origin; null on the home page).
+*/-->
+<th:block th:fragment="outcome(outcome, text, visitUrl)" th:switch="${outcome}">
+    <div class="alert alert--success" role="status" tabindex="-1" th:case="'confirmed'" data-visit-outcome>
+        <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+        <div>
+            <p class="alert__title">Visite confirmée</p>
+            <p th:if="${text}" th:text="${text}">Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.</p>
+            <p th:unless="${text}">Date, adresse et code envoyés au client.</p>
+        </div>
+    </div>
+    <div class="alert alert--warning" role="status" tabindex="-1" th:case="'invalid-slot'" data-visit-outcome>
+        <svg th:replace="~{fragments/icon :: warning}"></svg>
+        <div>
+            <p class="alert__title">Créneau indisponible</p>
+            <p>Ce créneau n'est plus disponible. Choisissez-en un autre.</p>
+        </div>
+    </div>
+    <div class="alert alert--warning" role="status" tabindex="-1" th:case="'changed'" data-visit-outcome>
+        <svg th:replace="~{fragments/icon :: warning}"></svg>
+        <div>
+            <p class="alert__title">Cette visite a changé</p>
+            <p>Vérifiez son état avant de recommencer.</p>
+        </div>
+    </div>
+    <div class="alert alert--warning" role="status" tabindex="-1" th:case="'whatsapp-missing'" data-visit-outcome>
+        <svg th:replace="~{fragments/icon :: warning}"></svg>
+        <div>
+            <p class="alert__title">Visite vidéo impossible</p>
+            <p>Le client n'a pas de numéro WhatsApp : choisissez une visite sur place.</p>
+            <p th:if="${visitUrl != null}"><a class="alert__link" th:href="${visitUrl}" data-visit-outcome-link>Changer le type de visite</a></p>
+        </div>
+    </div>
+    <div class="alert alert--error" role="alert" tabindex="-1" th:case="'error'" data-visit-outcome>
+        <svg th:replace="~{fragments/icon :: close}"></svg>
+        <div>
+            <p class="alert__title">Action impossible pour le moment</p>
+            <p>Réessayez dans quelques instants.</p>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

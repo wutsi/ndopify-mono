@@ -1106,20 +1106,20 @@
             return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(t[0]), Number(t[1])).getTime();
         }
 
-        // The 7 days starting tomorrow, 08:00–20:00 every 30 min, prefilled with the client's slot.
+        // #857: the day is a date field bounded to the 7 days starting tomorrow; the time stays a list. Prefilled
+        // with the client's slot, or the first bookable day when it is gone.
         function fillSlots(selected) {
-            daySelect.textContent = "";
-            for (var i = 1; i <= SLOT_DAYS; i++) {
-                var day = at(i, "00:00");
-                daySelect.appendChild(new Option(formatDay(day), isoDay(day)));
-            }
+            var min = isoDay(at(1, "00:00"));
+            var max = isoDay(at(SLOT_DAYS, "00:00"));
+            daySelect.min = min;
+            daySelect.max = max;
             timeSelect.textContent = "";
             for (var m = FIRST_SLOT; m <= LAST_SLOT; m += SLOT_MINUTES) {
                 timeSelect.appendChild(new Option(two(Math.floor(m / 60)) + "h" + two(m % 60),
                     two(Math.floor(m / 60)) + ":" + two(m % 60)));
             }
-            daySelect.value = isoDay(selected);
-            if (!daySelect.value) daySelect.selectedIndex = 0;
+            var day = isoDay(selected);
+            daySelect.value = day >= min && day <= max ? day : min;
             timeSelect.value = two(new Date(selected).getHours()) + ":" + two(new Date(selected).getMinutes());
             if (!timeSelect.value) timeSelect.selectedIndex = 0;
             syncSlots();

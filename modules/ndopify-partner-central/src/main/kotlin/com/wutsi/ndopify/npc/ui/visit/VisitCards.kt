@@ -70,6 +70,7 @@ object VisitCards {
                 VisitCardView(
                     id = visit.id,
                     visitUrl = visitUrl,
+                    scheduleUrl = back?.let { OriginRules.withBack("/visits/${visit.id}/schedule", it) },
                     matchId = visit.matchId,
                     customerName = name(customers[visit.customerId]),
                     coBrokerage = listingAgent,
