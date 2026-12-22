@@ -1,13 +1,18 @@
 package com.wutsi.ndopify.onboarding.server.endpoint
 
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.domain.ImageKind
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
+import com.wutsi.ndopify.platform.telegram.TelegramException
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.platform.telegram.model.TelegramMessageEntity
 import org.junit.jupiter.api.DisplayName
@@ -80,6 +85,25 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
             else -> "$total photos sur 20 enregistrées. $MORE_TEXT"
         }
         return "$batch\n\n$totalLine"
+    }
+
+    private fun refusedLine(refused: Int): String = when (refused) {
+        1 -> "\n\n1 photo non enregistrée : limite de 20 photos atteinte."
+        else -> "\n\n$refused photos non enregistrées : limite de 20 photos atteinte."
+    }
+
+    private fun seedListingImages(listingId: Long, count: Int) {
+        for (index in 1..count) {
+            jdbc.update(
+                "INSERT INTO T_LISTING_IMAGE(tenant_id, listing_id, path, url, mime_type, status, kind, " +
+                    "created_at, modified_at) VALUES (?, ?, ?, ?, 'image/png', 'VERIFIED', 'PHOTO', " +
+                    "'2026-12-18 09:00:00', '2026-12-18 09:00:00')",
+                TENANT_ID,
+                listingId,
+                "listings/$listingId/images/seed-$index.png",
+                "https://cdn.example.test/listings/$listingId/images/seed-$index.png",
+            )
+        }
     }
 
     private fun listingImages(listingId: Long, tenantId: Long = TENANT_ID) =
@@ -476,7 +500,8 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         val overCap = upload(CHAT_ID, "over-cap", "photos/over-cap.png", png)
 
         assertEquals(1, overCap.size)
-        assertEquals(capText(MIREILLE_IDENTITY, 20), overCap.single().text)
+        assertEquals(capText(MIREILLE_IDENTITY, 20) + refusedLine(1), overCap.single().text)
+        val overCapId = lastSentMessageId
         assertEquals(
             listOf(
                 TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1003/photos"),
@@ -491,7 +516,192 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         val stillSelected = assertNotNull(photoSelection())
         assertEquals(1003L, stillSelected.listingId)
         assertEquals(0, stillSelected.photoAckCount)
+        assertEquals(overCapId, stillSelected.photoAckMessageId)
+        assertEquals(1, stillSelected.photoRefusedCount)
         assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC1 - a photo past the cap edits the batch acknowledgement in place with one refused line and posts nothing`() {
+        seedListingImages(1001L, 17)
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        val accepted = upload(CHAT_ID, "accepted-20", "photos/accepted-20.png", png)
+        assertEquals(1, accepted.size)
+        assertEquals(ackText(ETIENNE_IDENTITY, 1, 20), accepted.single().text)
+        val ackId = lastSentMessageId
+        assertEquals(20, listingImages(1001L).size)
+
+        val refused = upload(CHAT_ID, "refused-1", "photos/refused-1.png", png)
+
+        assertTrue(refused.isEmpty())
+        val buttons = listOf(
+            TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos"),
+            cancelButton(),
+        )
+        assertEquals(
+            listOf(
+                EditedMessage(
+                    CHAT_ID,
+                    ackId,
+                    ackText(ETIENNE_IDENTITY, 1, 20) + refusedLine(1),
+                    buttons,
+                ),
+            ),
+            editedMessages(),
+        )
+        assertEquals(20, listingImages(1001L).size)
+        val selection = assertNotNull(photoSelection())
+        assertEquals(ackId, selection.photoAckMessageId)
+        assertEquals(1, selection.photoAckCount)
+        assertEquals(1, selection.photoRefusedCount)
+        assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC2 - further photos past the cap update the same message with the running count and never a second line`() {
+        seedListingImages(1001L, 17)
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        val accepted = upload(CHAT_ID, "accepted-20", "photos/accepted-20.png", png)
+        assertEquals(1, accepted.size)
+        val ackId = lastSentMessageId
+        assertEquals(20, listingImages(1001L).size)
+        val buttons = listOf(
+            TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos"),
+            cancelButton(),
+        )
+
+        val first = upload(CHAT_ID, "refused-1", "photos/refused-1.png", png)
+        assertTrue(first.isEmpty())
+        assertEquals(ackId, editedMessages().single().messageId)
+        assertEquals(ackText(ETIENNE_IDENTITY, 1, 20) + refusedLine(1), editedMessages().single().text)
+
+        val second = upload(CHAT_ID, "refused-2", "photos/refused-2.png", png)
+        assertTrue(second.isEmpty())
+        assertEquals(ackId, editedMessages().single().messageId)
+        assertEquals(ackText(ETIENNE_IDENTITY, 1, 20) + refusedLine(2), editedMessages().single().text)
+
+        val third = upload(CHAT_ID, "refused-3", "photos/refused-3.png", png)
+        assertTrue(third.isEmpty())
+        assertEquals(ackId, editedMessages().single().messageId)
+        val last = editedMessages().single().text
+        assertEquals(ackText(ETIENNE_IDENTITY, 1, 20) + refusedLine(3), last)
+        assertTrue(last.endsWith("3 photos non enregistrées : limite de 20 photos atteinte."))
+        assertEquals(1, Regex("photos non enregistrées").findAll(last).count())
+        assertEquals(buttons, editedMessages().single().buttons)
+        val selection = assertNotNull(photoSelection())
+        assertEquals(ackId, selection.photoAckMessageId)
+        assertEquals(1, selection.photoAckCount)
+        assertEquals(3, selection.photoRefusedCount)
+        assertEquals(20, listingImages(1001L).size)
+    }
+
+    @Test
+    fun `AC3 - a listing chosen at the cap gets one message for its refused photos, then edits it`() {
+        val png = Images.png(1, 1)
+        tap(CHAT_ID, "onb:photo-upload-listing:1003")
+        val buttons = listOf(
+            TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1003/photos"),
+            cancelButton(),
+        )
+
+        val first = upload(CHAT_ID, "cap-refused-1", "photos/cap-refused-1.png", png)
+
+        assertEquals(1, first.size)
+        assertEquals(capText(MIREILLE_IDENTITY, 20) + refusedLine(1), first.single().text)
+        assertEquals(buttons, first.single().buttons)
+        val ackId = lastSentMessageId
+        val afterFirst = assertNotNull(photoSelection())
+        assertEquals(ackId, afterFirst.photoAckMessageId)
+        assertEquals(1, afterFirst.photoRefusedCount)
+        assertTrue(editedMessages().isEmpty())
+
+        val second = upload(CHAT_ID, "cap-refused-2", "photos/cap-refused-2.png", png)
+
+        assertTrue(second.isEmpty())
+        assertEquals(
+            listOf(EditedMessage(CHAT_ID, ackId, capText(MIREILLE_IDENTITY, 20) + refusedLine(2), buttons)),
+            editedMessages(),
+        )
+        val afterSecond = assertNotNull(photoSelection())
+        assertEquals(ackId, afterSecond.photoAckMessageId)
+        assertEquals(2, afterSecond.photoRefusedCount)
+        assertEquals(0, afterSecond.photoAckCount)
+        assertEquals(20, listingImages(1003L).size)
+        assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC4 - a refused photo whose acknowledgement cannot be edited posts it anew and the next one edits the new message`() {
+        val png = Images.png(1, 1)
+        tap(CHAT_ID, "onb:photo-upload-listing:1003")
+        val buttons = listOf(
+            TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1003/photos"),
+            cancelButton(),
+        )
+        val first = upload(CHAT_ID, "cap-refused-1", "photos/cap-refused-1.png", png)
+        assertEquals(1, first.size)
+        assertEquals(capText(MIREILLE_IDENTITY, 20) + refusedLine(1), first.single().text)
+        val firstAckId = assertNotNull(assertNotNull(photoSelection()).photoAckMessageId)
+        assertEquals(lastSentMessageId, firstAckId)
+        doThrow(TelegramException("Bad Request: message to edit not found"))
+            .whenever(client).editMessageText(eq(CHAT_ID), eq(firstAckId), any(), any(), any())
+
+        val second = upload(CHAT_ID, "cap-refused-2", "photos/cap-refused-2.png", png)
+
+        assertEquals(1, second.size)
+        assertEquals(capText(MIREILLE_IDENTITY, 20) + refusedLine(2), second.single().text)
+        assertEquals(buttons, second.single().buttons)
+        val secondAckId = assertNotNull(assertNotNull(photoSelection()).photoAckMessageId)
+        assertTrue(secondAckId != firstAckId)
+        assertEquals(lastSentMessageId, secondAckId)
+        assertEquals(
+            listOf(EditedMessage(CHAT_ID, firstAckId, capText(MIREILLE_IDENTITY, 20) + refusedLine(2), buttons)),
+            editedMessages(),
+        )
+
+        val third = upload(CHAT_ID, "cap-refused-3", "photos/cap-refused-3.png", png)
+
+        assertTrue(third.isEmpty())
+        assertEquals(
+            listOf(EditedMessage(CHAT_ID, secondAckId, capText(MIREILLE_IDENTITY, 20) + refusedLine(3), buttons)),
+            editedMessages(),
+        )
+        val selection = assertNotNull(photoSelection())
+        assertEquals(secondAckId, selection.photoAckMessageId)
+        assertEquals(3, selection.photoRefusedCount)
+    }
+
+    @Test
+    fun `AC5 - re-choosing the listing restarts the refused count on a new acknowledgement`() {
+        val png = Images.png(1, 1)
+        tap(CHAT_ID, "onb:photo-upload-listing:1003")
+        val first = upload(CHAT_ID, "cap-refused-1", "photos/cap-refused-1.png", png)
+        assertEquals(1, first.size)
+        val firstAckId = lastSentMessageId
+        val second = upload(CHAT_ID, "cap-refused-2", "photos/cap-refused-2.png", png)
+        assertTrue(second.isEmpty())
+        assertEquals(firstAckId, editedMessages().single().messageId)
+        assertEquals(2, assertNotNull(photoSelection()).photoRefusedCount)
+
+        val reselected = tap(CHAT_ID, "onb:photo-upload-listing:1003")
+        assertEquals(1, reselected.size)
+        assertEquals(capText(MIREILLE_IDENTITY, 20), reselected.single().text)
+        val fresh = assertNotNull(photoSelection())
+        assertNull(fresh.photoAckMessageId)
+        assertEquals(0, fresh.photoRefusedCount)
+
+        val third = upload(CHAT_ID, "cap-refused-3", "photos/cap-refused-3.png", png)
+
+        assertEquals(1, third.size)
+        assertEquals(capText(MIREILLE_IDENTITY, 20) + refusedLine(1), third.single().text)
+        val newAckId = lastSentMessageId
+        assertTrue(newAckId != firstAckId)
+        assertTrue(editedMessages().isEmpty())
+        val after = assertNotNull(photoSelection())
+        assertEquals(newAckId, after.photoAckMessageId)
+        assertEquals(1, after.photoRefusedCount)
     }
 
     @Test
