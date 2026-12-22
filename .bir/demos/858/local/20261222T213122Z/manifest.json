@@ -1,0 +1,60 @@
+{
+  "story": 858,
+  "title": "server: e-mail the property owner when a visit is confirmed, cancelled or rescheduled",
+  "target": "local",
+  "run": "20261222T213122Z",
+  "url": "http://localhost:8081",
+  "commit": "b355d46f6efdce37469922b3bf31b4609190174f",
+  "pr": 867,
+  "mocked": true,
+  "viewports": [
+    {"name": "mobile", "width": 390},
+    {"name": "desktop", "width": 1440}
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "Owner receives a confirmation e-mail for every scheduled visit on their listing",
+      "as": "busy-agent",
+      "steps": [
+        {"text": "With an agent account whose Listing's Owner mailbox you can read, open a published Listing with an accepted match and no open visit.", "shots": {"mobile": "AC1-1-mobile.webp", "desktop": "AC1-1-desktop.webp"}},
+        {"text": "Book a future Visit for that match (on-site or video), either from the mandate's visits page or by confirming a requested Visit.", "shots": {"mobile": "AC1-2-mobile.webp", "desktop": "AC1-2-desktop.webp"}},
+        {"text": "Read the Owner's confirmation e-mail in that mailbox.", "shots": {}}
+      ],
+      "expect": [
+        "The Owner receives an e-mail with subject `Une visite de votre bien est confirmée le <dd/MM/yyyy> · mandat <listing mandate id>` using the Listing mandate's number.",
+        "The e-mail names the Listing, the tenant-formatted Visit date and time, and the Visit type (`Sur place` or `Visite vidéo`).",
+        "The e-mail is signed with the Listing agent's name and WhatsApp contact and shows the reply button; it contains no button or link to a Visit page.",
+        "It contains no visiting customer name, e-mail, WhatsApp, check-in code, note or exact address."
+      ],
+      "final": {"mobile": "AC1-end-mobile.webp", "desktop": "AC1-end-desktop.webp"},
+      "replay_failures": {
+        "mobile": "step 2 (\"Book a future Visit for that match (on-site or video), either from the mandate's visits page or by confirming a requested Visit.\"): the mock does not serve visit scheduling (POST /v1/matches/6007/visits)",
+        "desktop": "step 2 (\"Book a future Visit for that match (on-site or video), either from the mandate's visits page or by confirming a requested Visit.\"): the mock does not serve visit scheduling (POST /v1/matches/6007/visits)"
+      }
+    },
+    {
+      "ac": "AC2",
+      "title": "Owner receives a cancellation e-mail for a scheduled visit while the listing mandate is live",
+      "as": "busy-agent",
+      "steps": [
+        {"text": "With a confirmed Visit on a Listing whose Owner mailbox you can read, open the Visit page and cancel it as its agent (or have the visiting customer cancel it).", "shots": {"mobile": "AC2-1-mobile.webp", "desktop": "AC2-1-desktop.webp"}},
+        {"text": "Read the Owner's cancellation e-mail.", "shots": {"mobile": "AC2-2-mobile.webp", "desktop": "AC2-2-desktop.webp"}},
+        {"text": "Cancel a Visit that was only requested (never scheduled) and read that the Owner mailbox receives nothing new.", "shots": {}}
+      ],
+      "expect": [
+        "The Owner receives an e-mail with subject `La visite de votre bien du <dd/MM/yyyy> est annulée · mandat <listing mandate id>` using the Listing mandate's number.",
+        "The e-mail names the Listing, the tenant-formatted Visit date and time, and the Visit type.",
+        "It names no cancellation actor or reason and no visiting customer detail, and has no Visit-page button or link.",
+        "Cancelling a never-scheduled Visit sends the Owner no e-mail."
+      ],
+      "final": {"mobile": "AC2-end-mobile.webp", "desktop": "AC2-end-desktop.webp"},
+      "replay_failures": {
+        "mobile": "step 2 (\"Read the Owner's cancellation e-mail.\"): the local demo has no mailbox; e-mails exist only on TEST",
+        "desktop": "step 2 (\"Read the Owner's cancellation e-mail.\"): the local demo has no mailbox; e-mails exist only on TEST"
+      }
+    }
+  ],
+  "skipped": ["AC3 is covered by tests", "AC4 is covered by tests", "AC5 is covered by tests"],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
