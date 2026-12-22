@@ -16,7 +16,8 @@ import java.time.LocalDate
  * water/electricity toggle prompts and their refusal, the single-choice access prompt, recap variants with their
  * furnishing and amenity lines and *Annuler*, the edit picker, failed confirmation with *Annuler*, the position
  * chooser/pin/confirmation/cancel/expiry/unsupported states, the photo-upload chooser/request/acknowledgement/cap/
- * refusal/cancel/expiry states — the chooser buttons carrying the short choice label of [DraftListingChoiceLabel] —
+ * refusal/finish/cancel/expiry states — the chooser buttons carrying the short choice label of [DraftListingChoiceLabel],
+ * the cancel-slot button *Terminer* once a photo was saved and the finish reply naming the batch count —
  * the handoff reminder; no proactive-reminder copy) plus the authored validation and
  * unavailable messages. Dates, amounts, currency, phone display and the tenant's mobile example go through
  * [TenantFormatter], never a hard-coded pattern or currency.
@@ -31,6 +32,7 @@ object OnboardingCopy {
     const val REPRENDRE = "Reprendre"
     const val RECOMMENCER = "Recommencer"
     const val ANNULER = "Annuler"
+    const val TERMINER = "Terminer"
     const val AJOUTER_UN_BIEN = "Ajouter un bien"
     const val AJOUTER_DES_PHOTOS = "Ajouter des photos"
 
@@ -316,7 +318,7 @@ object OnboardingCopy {
     val PHOTO_UPLOAD_CAP =
         "Vous avez atteint la limite de ${OnboardingRules.MAX_PHOTOS} photos. " +
             "Pour en ajouter d'autres, complétez dans Partner Central."
-    const val PHOTO_UPLOAD_MORE = "Envoyez d'autres photos, ou /annuler pour terminer."
+    const val PHOTO_UPLOAD_MORE = "Envoyez d'autres photos, ou touchez Terminer."
     val PHOTO_UPLOAD_INVALID = "Photo refusée : envoyez une image de ${OnboardingRules.MAX_PHOTO_MB} Mo au plus."
     const val PHOTO_UPLOAD_SAVE_FAILED =
         "La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer."
@@ -395,8 +397,9 @@ object OnboardingCopy {
     /**
      * The batch acknowledgement after an accepted photo or a photo refused at the cap (`/photos`): [added] photos in
      * the current batch and the listing's updated [total], with the cap notice and *Ouvrir Partner Central* at
-     * [OnboardingRules.MAX_PHOTOS], and *Annuler*. [refused] photos refused at the cap in the batch add the paragraph
-     * *N photo(s) non enregistrée(s) : limite de 20 photos atteinte.*; 0 leaves the message unchanged.
+     * [OnboardingRules.MAX_PHOTOS], and *Terminer* (a photo was saved since the choice). [refused] photos refused at
+     * the cap in the batch add the paragraph *N photo(s) non enregistrée(s) : limite de 20 photos atteinte.*; 0 leaves
+     * the message unchanged.
      */
     fun photoUploadAcknowledgement(
         identity: String,
@@ -406,15 +409,28 @@ object OnboardingCopy {
         partnerCentralUrl: String?,
         refused: Int = 0,
     ): ChatReply {
-        val batch = if (added == 1) "Photo ajoutée à $identity." else "$added photos ajoutées à $identity."
+        val batch = photoUploadBatchLine(identity, added)
         val buttons = if (total >= OnboardingRules.MAX_PHOTOS) {
-            partnerCentralButton(partnerCentralUrl, "/listings/$listingId/photos") + photoUploadCancelButton()
+            partnerCentralButton(partnerCentralUrl, "/listings/$listingId/photos") + photoUploadCancelButton(TERMINER)
         } else {
-            listOf(photoUploadCancelButton())
+            listOf(photoUploadCancelButton(TERMINER))
         }
         val text = "$batch\n\n${photoUploadTotalLine(total)}" + photoUploadRefusedLine(refused)
         return ChatReply.one(ChatMessage(text, buttons))
     }
+
+    /** The reply when the agent finishes a photo upload after at least one saved photo, with *Ouvrir Partner Central*. */
+    fun photoUploadFinished(
+        identity: String,
+        added: Int,
+        listingId: Long,
+        partnerCentralUrl: String?,
+    ): ChatReply = ChatReply.one(
+        ChatMessage(
+            photoUploadBatchLine(identity, added),
+            partnerCentralButton(partnerCentralUrl, "/listings/$listingId/photos"),
+        ),
+    )
 
     /** The refused-at-the-cap paragraph for [refused] photos of the batch, empty when none was refused. */
     private fun photoUploadRefusedLine(refused: Int): String = when {
@@ -430,14 +446,20 @@ object OnboardingCopy {
         else -> "$total photos sur ${OnboardingRules.MAX_PHOTOS} enregistrées. $PHOTO_UPLOAD_MORE"
     }
 
-    /** The refusal of an invalid photo, keeping the selection, with *Annuler*. */
-    fun photoUploadInvalid(): ChatReply = ChatReply.one(
-        ChatMessage(PHOTO_UPLOAD_INVALID, listOf(photoUploadCancelButton())),
+    /**
+     * The refusal of an invalid photo, keeping the selection: *Terminer* when [finishing] (a photo was saved since the
+     * choice), *Annuler* otherwise.
+     */
+    fun photoUploadInvalid(finishing: Boolean = false): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_INVALID, listOf(photoUploadCancelButton(cancelSlotLabel(finishing)))),
     )
 
-    /** The save-failure reply asking to resend the photo, keeping the selection, with *Annuler*. */
-    fun photoUploadSaveFailed(): ChatReply = ChatReply.one(
-        ChatMessage(PHOTO_UPLOAD_SAVE_FAILED, listOf(photoUploadCancelButton())),
+    /**
+     * The save-failure reply asking to resend the photo, keeping the selection: *Terminer* when [finishing] (a photo
+     * was saved since the choice), *Annuler* otherwise.
+     */
+    fun photoUploadSaveFailed(finishing: Boolean = false): ChatReply = ChatReply.one(
+        ChatMessage(PHOTO_UPLOAD_SAVE_FAILED, listOf(photoUploadCancelButton(cancelSlotLabel(finishing)))),
     )
 
     /** The cancelled-selection reply with *Ajouter des photos* to restart the chooser. */
@@ -464,8 +486,13 @@ object OnboardingCopy {
         ChatMessage(PHOTO_UPLOAD_UNSOLICITED, listOf(photoUploadRestartButton())),
     )
 
-    private fun photoUploadCancelButton(): ChatButton =
-        ChatButton(ANNULER, action = OnboardingActions.PHOTO_UPLOAD_CANCEL)
+    private fun photoUploadBatchLine(identity: String, added: Int): String =
+        if (added == 1) "Photo ajoutée à $identity." else "$added photos ajoutées à $identity."
+
+    private fun cancelSlotLabel(finishing: Boolean): String = if (finishing) TERMINER else ANNULER
+
+    private fun photoUploadCancelButton(label: String = ANNULER): ChatButton =
+        ChatButton(label, action = OnboardingActions.PHOTO_UPLOAD_CANCEL)
 
     private fun photoUploadRestartButton(): ChatButton =
         ChatButton(AJOUTER_DES_PHOTOS, action = OnboardingActions.PHOTO_UPLOAD)
