@@ -2,7 +2,7 @@
 
 Static prototype for **PRD-004, Property onboarding via messaging (Telegram first)**
 (`docs/prd/004-telegram-property-onboarding/README.md`, §6, §7 and §11; §4–§5 for the constraints). It is a **phone
-chat prototype of the Ndopify bot** — not a Partner Central page — with three surfaces:
+chat prototype of the Ndopify bot** — not a Partner Central page — with four surfaces:
 
 - **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/ajouter`, one
   question at a time (transaction, type, city and neighbourhood from tenant reference data, optional key facts as
@@ -56,7 +56,20 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with thre
   [bien].* / *N photos ajoutées à [bien].* (the photos accepted since the choice) with *Ouvrir Partner Central* to
   the listing's photos page (omitted when the tenant has no URL), no total line, refused paragraph or *Annuler*.
   **28 pre-rendered states; default `entry`.**
-- **`index.html`** — hub: links every state of the three screens with its `?state=` id, the design note and the
+- **`mandates.html`** — the open-mandates list (story #853 delta): the bot menu *Mes mandats* / `/mandates`, the
+  linked agent's open mandates (Search and Listing, for rent and for sale, newest first) five per page, each choice
+  button labelled with the #851 short chooser label prefixed with `📋`:
+  `📋 n° <mandat> · <prix compact> · <prénom du client> · <quartier>` (e.g. *📋 n° 203 · 150K · Étienne · Bastos*),
+  with no status or type; *Précédent* and *Suivant* update the same message instead of posting a new one; five
+  mandates or fewer show the total alone; the last page may hold fewer than five rows; a requested page that no
+  longer exists shows the current last page; a missing customer first name, price or neighbourhood is omitted with
+  its separator and the mandate number is always shown, several neighbourhoods show the first with the count of the
+  others (*Bastos +2*); tapping a mandate opens its Partner Central page (`{partnerCentralUrl}/mandates/{id}`; the
+  static sample links to the standing prototype's `mandate.html?id=…`); no open mandate says so and offers
+  *Ajouter un bien*; a tenant without `partnerCentralUrl` gets the dedicated refusal copy and no mandate, while the
+  global bot menu still lists *Mes mandats*; mandates asked during `/ajouter`, `/photos` or `/position` show the
+  list and keep the action in progress. **10 pre-rendered states; default `list`.**
+- **`index.html`** — hub: links every state of the four screens with its `?state=` id, the design note and the
   Partner Central pages the bot hands off to.
 - **`assets/`** — `css/partner-central.css` (the shipped shared stylesheet, copied verbatim from
   `docs/prototype/partner-central/v2/assets/css/`), `css/chat.css` (prototype stylesheet, tier-2 tokens only),
@@ -96,6 +109,13 @@ message itself — question still bold, `Réponse : <label>` appended as a regul
 bubble; a typed answer stays the agent's `msg--me` bubble under its question, and a navigation/utility tap shows the
 tapped message with its keyboard removed and no answer line. The header's menu button is an anchor to
 `?state=menu`.
+
+On **`mandates.html`** the default is `list` (page 1 of 3); `page-2` and `page-3` are the *same* bot message after
+*Suivant* / *Précédent* (the original `/mandates` bubble above, no new agent bubble), `page-clamped` is that message
+showing the current last page of a shortened list, and `partial`, `page-clamped` and the partial snapshot choices
+are static `.btn` pills where the sample does not continue. The bot menu sheet (`menu` on every screen, and the
+pin-less `unsupported-menu` of `position.html`) lists *Ajouter un bien*, *Ajouter des photos*, *Capturer la position
+d'un bien* (where pins exist) and *Mes mandats* (`/mandates`, last).
 
 ## UX-1 — Journey, audience, emotional risk points
 
@@ -186,10 +206,32 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   keep today's reply (*Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*), the
   48 h expiry clears the selection without touching any listing, and `/photos` with nothing pending lists the drafts
   and changes nothing. Only adding is offered from the chat.
+
+- **Flow 4 — open mandates (story #853).** In the private chat with the bot, the linked, KYC-verified agent opens
+  *Mes mandats* in the bot menu or sends `/mandates` (`/mandates@<bot>`, case-insensitive) → the bot lists **the
+  agent's own open mandates** in the linked tenant — the same four statuses as the Partner Central home page's
+  mandates in progress (`MandateRules.ACTIVE`: `ASSIGNED`, `PENDING_APPROVAL`, `APPROVED`, `UNDER_OFFER`), Search and
+  Listing alike, for rent and for sale, newest first across all open mandates (not the home page's triage order), at
+  most five per page → *Mes mandats en cours* carries the total and the page (`12 mandats · page 1 sur 3`) and one
+  button per mandate, each labelled with the shared short label of #851 prefixed with `📋`: `📋 n° <mandat> · <prix
+  compact> · <prénom du client> · <quartier>` (no status or type), a missing detail omitted with its separator and
+  the mandate number always shown, several neighbourhoods shown as the first plus the count of the others (*Bastos
+  +2*). Tapping a mandate opens its Partner Central page (`{partnerCentralUrl}/mandates/{id}`); an agent who is not
+  signed in signs in first, then lands on that page. More than five open mandates add the page number and *Suivant*
+  unless the last page, *Précédent* unless the first; tapping either updates the same message in place (no new
+  message) and re-reads the current open mandates, a page that no longer exists showing the current last page.
+  Five mandates or fewer show the total only, with no page number or page buttons. No open mandate replies
+  *Vous n'avez aucun mandat en cours.* and offers *Ajouter un bien*. Unlinked chats, unverified agents and group
+  chats get the `/photos` refusals (the onboarding `unlinked`, `unverified` and `group` states and copy) and show no
+  mandate. A tenant without `partnerCentralUrl` gets the dedicated refusal copy (*La liste de vos mandats n'est pas
+  disponible dans cette conversation. Consultez vos mandats dans Partner Central.*) and no mandate, while the global
+  bot menu still lists *Mes mandats*. Sending `/mandates` during `/ajouter`, `/photos` or `/position` shows the list
+  and keeps the action in progress.
 - **Audience.** Field agents and agency-attached agents on a phone, in French, often on mobile data: Aïcha
   (agency-attached, registered in Yaoundé, covers Bastos, Biyem-Assi and Nlongkak) onboarding a rental at the
-  office and a sale outside her city; the same agent later on site capturing a position and, while the listing is
-  still in draft, adding the photos already on her phone. The owner is not a participant and receives no message.
+  office and a sale outside her city; the same agent later on site capturing a position, while the listing is
+  still in draft adding the photos already on her phone, and between two visits opening her open mandates from the
+  chat to jump to one of their Partner Central pages. The owner is not a participant and receives no message.
   The map's core fears (being bypassed, handing an ID to an unknown platform) and the product truth (verification
   is what makes visibility credible) frame the flow; the messaging intake adds the risks below.
 
@@ -225,6 +267,10 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | The agent does not know which action adds photos, or sends a photo at another step | `photos.html`: `unsolicited-photo`, `menu`, `finished` | A photo with no chosen listing and no onboarding photo step attaches to nothing and replies with *Ajouter des photos*, which opens the chooser — including a photo sent after finishing (AC6); the bot menu lists *Ajouter un bien* (`/ajouter`), *Ajouter des photos* (`/photos`) and (where pins exist) *Capturer la position d'un bien* (`/position`) in that order. |
 | The agent expects to delete, reorder or pick a cover photo from the chat | All photos states | Only adding photos and ending the selection (*Annuler* or *Terminer*) are offered; no remove, reorder or cover action appears; the cap notice points to Partner Central for anything more (AC10). |
 | After a photo is saved, *Annuler* reads as "undo the photos", the old reply says nothing changed, and the line contradicts the button (story #852) | `photos.html`: `added`, `count`, `limit-reached`, `limit-refused`, `limit-refused-album`, `finished`, `finished-many`, `finished-annuler`, `finished-earlier-annuler`, `finished-cap`, `finished-cap-similar` | Once at least one photo is saved the button reads *Terminer*, the line says *Envoyez d'autres photos, ou touchez Terminer.* below 20 photos, and ending the selection (*Terminer*, `/annuler` or an earlier *Annuler*) replies *Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* with *Ouvrir Partner Central* — the photos accepted since the choice (18 for 203 at the cap, 20 for 208), kept on the listing; without a saved photo the button stays *Annuler* and `cancelled` keeps today's reply (AC2, AC3, AC4). |
+| The agent cannot find a mandate from the chat or scrolls back to an old message (story #853) | `mandates.html`: `menu`, `list`, `page-2`, `page-3`, `few` | *Mes mandats* in the global bot menu and `/mandates` list the agent's own open mandates — Search and Listing, rent and sale — newest first, five per page; each choice button carries the mandate number, compact price, customer first name and neighbourhood (the #851 short label prefixed with `📋`; no status or type); *Suivant* / *Précédent* update the same message in place; tapping a mandate opens its Partner Central page `{partnerCentralUrl}/mandates/{id}`; five or fewer show the total only, with no page number or page buttons. |
+| A displayed page is stale because mandates changed since the list was shown | `mandates.html`: `page-clamped` | Every page tap re-reads the current open mandates; a page that no longer exists shows the current last page with the updated total (*6 mandats · page 2 sur 2*). |
+| The list is empty, partial or unavailable, or looks like a dead end | `mandates.html`: `empty`, `no-partner-central`, `partial` | No open mandate replies *Vous n'avez aucun mandat en cours.* with *Ajouter un bien*; a tenant without `partnerCentralUrl` gets the dedicated refusal copy and no mandate, while the global bot menu still lists *Mes mandats*; a missing customer first name, price or neighbourhood is omitted with its separator and the mandate number always stays; several neighbourhoods read *Bastos +2*. |
+| `/mandates` interrupts an action in progress or arrives from an unlinked, unverified or group chat | `mandates.html`: `mid-action`; onboarding `unlinked`, `unverified`, `group` | The list is shown as a new message while the pending question stays above and the draft or selection is kept; access refusals reuse the `/photos` copy and show no mandate. |
 
 ## UX-2 — States covered
 
@@ -242,6 +288,8 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace` (tap echoes use the short label; the bot's request/replacement notice keeps the full identity and status), `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
 | **Photo upload entry** (`photos.html`) | `menu` (three commands: *Ajouter un bien*, *Ajouter des photos*, *Capturer la position d'un bien*), `entry` (default: all draft listings in ascending id order — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 197 · 45M · Mireille · Bonapriso*, *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and `(2 photos / 20)`), `prompt` (203 chosen: tapped echo *n° 203 · 150K · Étienne · Bastos*, request naming 203 in full with `(2 photos / 20)` and *Annuler*), `prompt-similar` (208 chosen: tapped echo *n° 208 · 175K · Chantal · Bastos*, request naming 208 in full with `(0 photo / 20)` and *Annuler*) — the chooser and the request keep *Annuler* until a photo is saved (AC4) | `no-eligible` (no draft listing at all: copy + *Ouvrir Partner Central*) | — (access denied reuses the onboarding `unlinked`, `unverified`, `group` states and copy, as `position.html` does) | `prompt`, `prompt-similar` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the shipped pill, one or two lines, never cut or clipped; the full identity and photo count stay readable in the bot's message at 390 px (words, no colour-only cue) |
 | **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à [full identity]* + *3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.* + *Terminer*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.* + *Terminer*), `limit-selected` (listing 197 already at 20 photos, no photo saved: tapped echo *n° 197 · 45M · Mireille · Bonapriso*, cap notice naming 197 in full + *Ouvrir Partner Central* + *Annuler*, AC4), `limit-reached` (20th photo on 203 counted, cap notice naming 203 in full + *Ouvrir Partner Central* + *Terminer*), `limit-refused` (one more photo on 203 at 20 updates the acknowledgement in place with *1 photo non enregistrée : limite de 20 photos atteinte.* + *Terminer*), `limit-refused-album` (25 photos on 208: one message ending *5 photos non enregistrées : limite de 20 photos atteinte.* + *Terminer*), `limit-selected-refused` (listing 197 already at 20, no accepted photo: one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.* + *Annuler*) | — | `invalid` (PDF refused before any saved photo, selection kept, retry, *Annuler*), `invalid-after-saved` (one photo saved then PDF refused: *Terminer* on both messages), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button; also today's guidance after finishing, AC6), `left-draft` (listing 203 no longer draft: refused naming it in full, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry before any saved photo, *Annuler*), `save-failed-after-saved` (one photo saved then the next save fails: *Terminer*), `cancelled` (`/annuler`, no photo saved: *Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*), `expired` | `added`, `count`, `invalid-after-saved`, `save-failed-after-saved`, `limit-reached` (selection still bound for the next image); `limit-refused`, `limit-refused-album`, `limit-selected-refused` (tap echoes use the short label, bot replies stay full); `finished` (tapped *Terminer* after 1 photo: acknowledgement message without keyboard, reply *Photo ajoutée à [bien].* + *Ouvrir Partner Central*), `finished-many` (after 2 photos: *2 photos ajoutées à [bien].*), `finished-annuler` (`/annuler` after 1 saved photo), `finished-earlier-annuler` (tapped an earlier *Annuler*), `finished-cap` (18 photos accepted since 203's 2 existing photos: *18 photos ajoutées à [bien].*), `finished-cap-similar` (208 from 0 to 20: *20 photos ajoutées à [bien].*) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words; the finish reply and its *Ouvrir Partner Central* pill fit the 390 px column |
+
+| **Open mandates** (`mandates.html`, story #853) | `menu` (bot menu sheet listing *Mes mandats* / `/mandates` last), `list` (default: `/mandates`, *12 mandats · page 1 sur 3*, five `📋` short-label buttons, *Suivant*), `page-2` (*12 mandats · page 2 sur 3*, *Précédent* and *Suivant*, same message updated in place), `page-3` (*12 mandats · page 3 sur 3*, two rows, *Précédent* only), `page-clamped` (*6 mandats · page 2 sur 2* after a stale page request, one row, static *Précédent*), `few` (*5 mandats*, total only, no page number or page buttons) | `empty` (no open mandate: *Vous n'avez aucun mandat en cours.* + *Ajouter un bien*) | `no-partner-central` (tenant without `partnerCentralUrl`: dedicated refusal copy, no mandate, the global bot menu still lists *Mes mandats*); access denied reuses the onboarding `unlinked`, `unverified`, `group` states and `/photos` copy | `partial` (representative partial rows: missing customer first name, price or neighbourhood omitted with its separator; several neighbourhoods *Bastos +2*; mandate number always shown), `mid-action` (list displayed during `/ajouter`, the pending question kept above) | Every `📋` label stays fully visible at 390 px inside the pill on one or two lines; *Précédent* and *Suivant* share one row; the aside note names the Partner Central target `{partnerCentralUrl}/mandates/{id}` |
 
 **Not shown, with reason.** *Loading*: the bot is a text channel — Telegram renders the sending/delivery marks and the
 typing indicator, and Ndopify renders no async section or skeleton; there is no loading view to design (the service
@@ -283,6 +331,12 @@ acknowledgement and of every refusal after at least one saved photo from *Annule
 line below 20 photos, and adds the finish replies; the empty state stays `no-eligible`, access denial (`unlinked`,
 `unverified`, `group`) is unchanged, and a photo sent after finishing reuses `unsolicited-photo`; `cancelled` remains
 the no-photo `/annuler` reply.
+ *Empty,
+loading and denied for the mandates-list delta (story #853):* the empty state is `empty` (no open mandate); the
+dedicated refusal of a tenant without `partnerCentralUrl` is `no-partner-central`; *loading* is not drawn — the bot
+is a text channel with Telegram delivery marks and no skeleton; access denial is not redrawn — `/mandates` reuses
+the onboarding `unlinked`, `unverified`, `group` states and copy, as `/photos` does, with no new copy; a list read
+failure has no specified copy and no state; an action in progress is represented by `mid-action`.
 
 ## Design system reuse (DS-1, DS-2, UX-3)
 
@@ -420,6 +474,19 @@ from the spacing scale, not new tokens.
   `msg--me` command bubble; `invalid-after-saved` and `save-failed-after-saved` reuse `added`'s photo and
   acknowledgement bubbles followed by `invalid`'s `msg__file` / refusal and `save-failed`'s photo / failure. No new
   component or variant is proposed.
+- **Mandates-list delta (story #853):** no colour, type size, radius or spacing token and no DESIGN.md change;
+  `chat.css`, `partner-central.css` and `prototype.js` are unchanged. The list reuses the approved bot message
+  (`msg msg--bot msg--has-keys`, `.msg__meta` *Mes mandats en cours* + count line), the shipped pill choices in the
+  existing `.keys keys--grid` layout (`btn--secondary btn--choice keys__wide` — story #851's regular-weight
+  modifier — for each mandate URL button), the two-up `.keys__row` for *Précédent* / *Suivant* (`btn--outline`,
+  both updating the same message), the primary `btn--primary` for the empty state's *Ajouter un bien*, the existing
+  `.menu-sheet` bot menu with *Mes mandats* / `/mandates` added last, and the `phone`, `.chat`, `.msg`, `.msg__meta`
+  and `.keys` chat chrome. The `📋` prefix is plain text inside the button label (Telegram inline buttons carry
+  text only and the Bot API has no icon slot); it is part of the label, not an icon stand-in. The `partial` and
+  `page-clamped` choices that do not continue are static `.btn` pills as elsewhere. The bot menu sheet of
+  `onboarding.html`, `photos.html`, `position.html` (including the pin-less `unsupported-menu`) and `mandates.html`
+  gains *Mes mandats*; the header flow link *Mandats* is added on the four screens and the hub. No new component or
+  variant is proposed.
 
 ## Copy
 
@@ -666,6 +733,26 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   Bonapriso*); in the #841 prototype it was *Appartement, Bastos · mandat n° 203* (or 208, or *Maison, Bonapriso ·
   mandat n° 197*). State captions and index labels include the new *Entrée par /position — détails manquants omis*
   and *Entrée — détail manquant (séparateur omis)* (`entry-partial`).
+- Open mandates (story #853): the bot menu entry *Mes mandats* (`/mandates`, last after *Capturer la position d'un
+  bien*) and the command `/mandates`. List message title *Mes mandats en cours*, count line *12 mandats · page 1
+  sur 3* (or *N mandats* alone when five or fewer; *1 mandat* singular), buttons *Précédent* / *Suivant*, empty
+  reply *Vous n'avez aucun mandat en cours.* + *Ajouter un bien*, dedicated refusal for a tenant without
+  `partnerCentralUrl`: *La liste de vos mandats n'est pas disponible dans cette conversation. Consultez vos mandats
+  dans Partner Central.* Each mandate button is the #851 short label prefixed with `📋 ` — `📋 n° <mandat> · <prix
+  compact> · <prénom du client> · <quartier>` — samples *📋 n° 216 · 350K · Sandrine · Bastos +2*, *📋 n° 214 · 60M
+  · Boris · Bonamoussadi +1*, *📋 n° 208 · 175K · Chantal · Bastos*, *📋 n° 203 · 150K · Étienne · Bastos*, *📋 n°
+  197 · 45M · Mireille · Bonapriso*; no status or type appears; several neighbourhoods show the first plus the count
+  of the others (*Bastos +2*, *Bonamoussadi +1*); partial samples *📋 n° 204 · 150K · Bastos* (no first name), *📋
+  n° 205 · Étienne · Bastos* (no price), *📋 n° 206 · 150K · Étienne* (no neighbourhood), *📋 n° 207 · 350K ·
+  Sandrine · Bastos +2* (several neighbourhoods). State captions and index labels: *Menu du bot — Mes mandats*,
+  *Liste — page 1 sur 3*, *Page 2 sur 3 — même message mis à jour*, *Page 3 sur 3 — dernière page, deux mandats*,
+  *Page demandée disparue — dernière page à jour*, *Cinq mandats ou moins — total seul, sans pagination*, *Détails
+  manquants et plusieurs quartiers — n° toujours affiché*, *Mandats demandés pendant /ajouter — action conservée*,
+  *Aucun mandat en cours — proposer Ajouter un bien*, *Tenant sans URL Partner Central — refus dédié*. The `📋 `
+  prefix joins the shared chooser label; the `/photos` and `/position` chooser buttons are not changed in this
+  delta (a separate `revise 851` updates them), only their bot-menu sheet gains *Mes mandats*.
+
+
 ## Sample data (synthetic — PRIV-19)
 
 No real person, owner, e-mail, phone number, property or map. E-mails use the reserved `.test` TLD; sample owner
@@ -685,6 +772,8 @@ libphonenumber's mobile example for the tenant's country in its national format 
 | Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée** (*n° 203 · 150K · Étienne · Bastos*). **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood; *n° 208 · 175K · Chantal · Bastos*). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position; *n° 197 · 45M · Mireille · Bonapriso*). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*), mandat n° 204 without price (*n° 204 · Étienne · Bastos*), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*) — the same synthetic representative drafts as the photo chooser, mandate number always shown. The selection lists **all** the agent's draft listings, whatever their origin; the chosen label is echoed short, while the sole-listing body, pin request, replacement notice and confirmation keep the full identity and position status; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
 | Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
 | Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order, each with its short chooser label (story #851): **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (*n° 197 · 45M · Mireille · Bonapriso*; at the limit → `limit-selected`; `limit-selected-refused`: two refused photos → one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (*n° 203 · 150K · Étienne · Bastos*; `prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection, and `limit-refused`: one more photo refused at 20 → the acknowledgement updated in place with *1 photo non enregistrée : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (*n° 208 · 175K · Chantal · Bastos*; `prompt-similar`; `limit-refused-album`: 25 photos → one message ending *5 photos non enregistrées : limite de 20 photos atteinte.*). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*; 150K rental in Bastos, owner first name missing), mandat n° 204 without price (*n° 204 · Étienne · Bastos*; owner Étienne, Bastos), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*; 150K rental, owner Étienne) — synthetic representative drafts, mandate number always shown. Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. Finish samples (story #852): `finished`, `finished-annuler` and `finished-earlier-annuler` show one photo accepted since the choice (*Photo ajoutée à …*), `finished-many` two (*2 photos ajoutées à …*), `finished-cap` 18 on 203 (2 existing photos → 20; the accepted count since the choice, not the 20 total), `finished-cap-similar` 20 on 208 (0 → 20); `invalid-after-saved` and `save-failed-after-saved` reuse the one-photo selection (photo 1 accepted, then `dossier.pdf` / photo 2 failing). |
+
+| Open mandates (story #853) | Twelve synthetic open mandates of agent **Aïcha Tchoumi**, newest first across all open mandates, across the four open statuses (`ASSIGNED`, `PENDING_APPROVAL`, `APPROVED`, `UNDER_OFFER`), Search and Listing, rent and sale, five per page. Page 1: **n° 216** Search Location, buyer **Sandrine**, Yaoundé [Bastos, Biyem-Assi, Nlongkak], 350K FCFA / mois (*📋 n° 216 · 350K · Sandrine · Bastos +2*); **n° 214** Search Vente, buyer **Boris**, Douala [Bonamoussadi, Akwa], 60M FCFA (*📋 n° 214 · 60M · Boris · Bonamoussadi +1*); **n° 208** Listing Location, owner **Chantal Mbarga**, Yaoundé Bastos, 175K FCFA / mois (*📋 n° 208 · 175K · Chantal · Bastos*); **n° 203** Listing Location, owner **Étienne Nkoulou**, Yaoundé Bastos, 150K FCFA / mois (*📋 n° 203 · 150K · Étienne · Bastos*); **n° 197** Listing Vente, owner **Mireille Ebongue**, Douala Bonapriso, 45M FCFA (*📋 n° 197 · 45M · Mireille · Bonapriso*). Page 2: **n° 195** Listing Location, owner **Josiane**, Yaoundé Biyem-Assi, 225K FCFA / mois (*📋 n° 195 · 225K · Josiane · Biyem-Assi*); **n° 193** Search Vente, buyer **Landry**, Yaoundé [Ekounou, Anguissa], 80M FCFA (*📋 n° 193 · 80M · Landry · Ekounou +1*); **n° 191** Listing Location, owner **Carine**, Yaoundé Nlongkak, 120K FCFA / mois (*📋 n° 191 · 120K · Carine · Nlongkak*); **n° 190** Search Location, buyer **Hervé**, Douala Akwa, 180K FCFA / mois (*📋 n° 190 · 180K · Hervé · Akwa*); **n° 188** Listing Vente, owner **Inès**, Douala Bonapriso, 28M FCFA (*📋 n° 188 · 28M · Inès · Bonapriso*). Page 3: **n° 186** Search Vente, buyer **Yannick**, Douala Bonamoussadi, 52M FCFA (*📋 n° 186 · 52M · Yannick · Bonamoussadi*); **n° 185** Listing Location, owner **Nadia**, Yaoundé Bastos, 100K FCFA / mois (*📋 n° 185 · 100K · Nadia · Bastos*). `few` keeps the five newest (216, 214, 208, 203, 197) with *5 mandats*; `page-clamped` assumes mandates 193 to 185 closed since the display and shows the current page 2 sur 2 of 6 mandates (row 195); `partial` uses representative rows **n° 204** (no customer first name, *📋 n° 204 · 150K · Bastos*), **n° 205** (no price), **n° 206** (no neighbourhood) and **n° 207** (three neighbourhoods, *Bastos +2*); `mid-action` shows 3 mandates (208, 203, 197); `empty` assumes no open mandate; `no-partner-central` assumes a tenant without `partnerCentralUrl`. Closed, cancelled and not-yet-accepted mandates are never listed; the buyer/owner first names beyond the established owners, the new mandate numbers and all details are synthetic. |
 | Seeds | Cities and neighbourhoods are from the tenant seed (`refdata/neighbourhood/CM.csv`): Yaoundé (81), Douala (117), Bamenda, Bafoussam, Kribi; Yaoundé names include Bastos, Biyem-Assi, Nlongkak, Ekounou, Ekié, Ekoudou, Ekoumdoum, Anguissa, Awae, Biteng, Briqueterie, Carrière; Douala names include Akwa, Bonanjo, Bonapriso, Bonamoussadi, Deïdo. |
 
 **Handoff links in the static prototype** point to the existing standing prototype pages (production uses the
@@ -697,7 +786,12 @@ replies for 203 (`finished`, `finished-many`, `finished-annuler`, `finished-earl
 `?id=203`, on `limit-refused-album` and `finished-cap-similar` → `?id=208` (production uses
 `{partnerCentralUrl}/listings/{id}/photos` for the chosen listing, omitted from the finish reply when the tenant has
 no Partner Central URL, as recorded in assumption 14); the no-draft `no-eligible` fallback →
-`…/v2/index.html` (production target recorded in assumption 14).
+`…/v2/index.html` (production target recorded in assumption 14). Open mandates: each of the twelve sample mandate
+buttons links to `../../../prototype/partner-central/v2/mandate.html?id=<numéro>` (`203`, `208`, `197`, `216`,
+`214`, `195`, `193`, `191`, `190`, `188`, `186`, `185`; the `mid-action` sample repeats 208, 203 and 197;
+production uses `{partnerCentralUrl}/mandates/{id}`); the bot menu's *Mes mandats* entry links to
+`mandates.html?state=list`, the empty state's *Ajouter un bien* to `onboarding.html?state=entry`, and *Précédent* /
+*Suivant* to the sibling `mandates.html?state=…` states of the same message.
 
 ## UX-4 — Critique record
 
@@ -709,8 +803,10 @@ states), and again after the story #834 furnishing and amenities delta (113 onbo
 #851 and #852 passes). On the story #793, #818 and #817 passes the detector also scanned the locally served pages
 (`http://127.0.0.1:8766/…`), so the element-level rules (tiny-text, low-contrast, line length, etc.) ran on the
 changed states and the hub. The detector was re-run in file mode and on the locally served pages
-(`http://127.0.0.1:8767/…`) for the photo-upload delta (story #841), the short-label delta (story #851) and the
-*Terminer* delta (story #852), at 390x844, 768x900 and 1440x900 — see the story #852 pass below.
+(`http://127.0.0.1:8767/…`) for the photo-upload delta (story #841), the short-label delta (story #851), the
+*Terminer* delta (story #852) and the mandates-list delta (story #853), at 390x844, 768x900 and 1440x900 — see the
+story #852 and #853 passes below.
+
 The file-mode detector reports that element-level rules need a parsed page and do not run that way, so those were
 checked with the served-page run and by hand against the token table and the rendered states.
 
@@ -1051,6 +1147,40 @@ after a saved photo keeps the selection with *Terminer* (AC5); a photo sent afte
 (AC6). No prototype defect was found in the delta, so `chat.css`, `partner-central.css` and `prototype.js` are
 unchanged.
 
+**Story #853 open-mandates pass (`mandates.html`, `index.html`, menu sheets).** `impeccable context` ran on the
+PRD folder; `impeccable detect` scanned `mandates.html` and `index.html` in file mode and the locally served
+(read-only) pages at **390x844, 768x900 and 1440x900**: all ten `mandates.html` states, `index.html`, and the
+updated menu states (`onboarding.html?state=menu`, `photos.html?state=menu`, `position.html?state=menu`,
+`position.html?state=unsupported-menu`). File mode and the served runs repeat only the standing findings:
+`overused-font` (Montserrat is DESIGN.md's body face — stands), `low-contrast` 4.1:1 on the primary
+*Ajouter un bien* pill of `empty` (DESIGN.md's documented brand exception on the primary pill — stands), the
+advisory `em-dash-overuse` (state captions and the hub keep the house `—` convention — stands), the page intro's
+`straggler` « synthétiques » at 390 px (the
+shipped `.page-intro` measure shared with the other screens — stands), one new advisory `straggler` « (optionnel) »
+on the `mid-action` onboarding meta line at 390 px (the approved `Étape 4 sur 8 · Informations clés (optionnel)`
+label reused verbatim — stands), and the hub notes' existing stragglers; the delta adds no blocking finding and no
+CSS rule. Real Chromium renders (Playwright's cached Chrome for Testing `chromium-1255`, headless) were captured
+with JavaScript on at **390, 768 and 1440 px** for all ten states, the hub and the updated menu states: every state
+renders alone (one visible `[data-screen-state]`, the matching state-index link `aria-current="page"`,
+`document.title` from `data-title`), no page or state scrolls horizontally, no JavaScript error occurs, the
+default `list` state is readable with JavaScript off, all buttons are at least 44 px high with no clipped label,
+and the flow links resolve (`list` → `page-2` → `page-3` → `page-2` → `list`; `empty` → `onboarding.html?state=entry`;
+menu entries to `onboarding.html?state=entry`, `photos.html?state=entry`, `position.html?state=entry`,
+`mandates.html?state=list`). At 390 px the `📋` labels wrap to one or two centred lines inside the pill with every
+character visible (the same shipped `.btn` wrap as the story #851 chooser labels); the `Précédent` / `Suivant` row
+fits two pills on one line; at 768 and 1440 px the phone sits left of the sticky state index and the hub's 15 cards
+reflow in two columns (10 unique `mandates.html?state=` links, no overlap). Critique rubric: the list is one bot
+message updated in place by *Suivant* / *Précédent* (same `/mandates` bubble above, no new agent bubble; the count
+and page line always match the rows shown); each mandate button carries the four differentiators with the mandate
+number first and no status or type, so Search and Listing mandates (rent and sale) mix in one newest-first list
+without a second list to choose from; the total is written in words (*12 mandats · page 1 sur 3*, *5 mandats*) and
+five or fewer show no page number or page buttons; *Précédent* and *Suivant* are labelled in words (no icon-only
+navigation); `empty` says why the list is empty and offers *Ajouter un bien*; `no-partner-central` says the list is
+unavailable and points to Partner Central without showing a mandate or a dead link; `partial` never shows an empty
+or doubled separator and always keeps the mandate number; `page-clamped` shows the current total and the last page
+instead of an error. No prototype defect was found in the delta, so `chat.css`, `partner-central.css` and
+`prototype.js` are unchanged.
+
 ## UX-5 — Walkthrough personas
 
 - **Jordan (confused first-timer).** Sees one short question per message, a progress line (`Étape 3 sur 8 ·
@@ -1096,6 +1226,21 @@ unchanged.
   so the photo can be sent again without re-choosing the listing; the position status is no longer squeezed onto the
   button (*position enregistrée* / *position non enregistrée*), it sits in the bot's request or confirmation right
   after the tap.
+- **Open mandates (story #853).** *Jordan* (confused first-timer) finds *Mes mandats* in the bot menu and
+  `/mandates`; the bot reply opens with the title *Mes mandats en cours*, the total and the page, then one labelled
+  button per mandate with the same four details as the `/photos` and `/position` choosers, so the mandate number
+  and the customer, price and neighbourhood are read in a fixed order; *Suivant* and *Précédent* sit under the
+  list and update the same message, so the thread does not grow with one message per page; five or fewer hide
+  pagination altogether; the empty state says so and offers *Ajouter un bien*; a tenant without Partner Central
+  reads a plain refusal instead of a dead button. *Sam* (keyboard / screen reader) gets a real anchor for each
+  mandate (its visible text carries the mandate number, compact price, customer first name and neighbourhood,
+  missing details omitted with their separator), real anchors for *Précédent* / *Suivant* and *Ajouter un bien*,
+  the total and page number in text beside the buttons, and a bot bubble that names the page before the keyboard;
+  the `📋` prefix is text inside the anchor, not a colour or icon-only cue; the static sample pills of `partial`
+  and `page-clamped` are plain spans, not fake controls. *Casey* (distracted mobile user) reads every `📋` label
+  fully at 390 px on one or two lines with no clipping, one mandate per full-width pill, pagination in one row
+  under the list, the tap opening the mandate's Partner Central page in one step, and the pending onboarding
+  question still above the list when she checks her mandates mid-action.
 
 ## Assumptions and questions for the approver
 
@@ -1292,3 +1437,25 @@ unchanged.
     removed, the saved photo and acknowledgement, then the finish reply); stale keyboards on earlier messages behave
     as Telegram leaves them, while the story's server slice decides finish vs cancel from whether at least one
     photo was accepted in the current selection.
+18. **Mandates-list delta (story #853).** Confirm: (a) the authored copy — the list title *Mes mandats en cours* and
+    count line *12 mandats · page 1 sur 3* (or *N mandats* alone when five or fewer; *1 mandat* singular), the page
+    buttons *Précédent* / *Suivant* (outline pills, both updating the same message — `page-2` and `page-3` are that
+    message, with no new agent bubble), the empty reply *Vous n'avez aucun mandat en cours.* with *Ajouter un bien*
+    (primary), and the dedicated refusal of a tenant without `partnerCentralUrl`: *La liste de vos mandats n'est
+    pas disponible dans cette conversation. Consultez vos mandats dans Partner Central.* (no button, no mandate;
+    the menu sheet still lists *Mes mandats*). (b) The label is the #851 short label prefixed with `📋 ` (plain
+    text inside the button — the Bot API has no icon slot; `/photos` and `/position` chooser buttons are unchanged
+    here, a separate `revise 851` adds the prefix there); a missing customer first name, price or neighbourhood is
+    omitted with its separator and the mandate number always stays; several neighbourhoods show the first plus
+    the count of the others (*Bastos +2*, *Bonamoussadi +1*). (c) The bot menu lists *Mes mandats* / `/mandates`
+    last, after *Ajouter un bien*, *Ajouter des photos* and *Capturer la position d'un bien* (omitting `/position`
+    on the pin-less channel), on every screen's menu sheet, and the header gains the flow link *Mandats*. (d) The
+    sample order is creation date descending, with mandate numbers descending (216 → 185) so the order reads on the
+    buttons; page 1 keeps *n° 203* and *n° 197* from the story's proposed display among the five; 12 mandates fill
+    3 pages (5/5/2); `few` uses the five newest; `page-clamped` assumes mandates 193–185 closed since the display
+    and shows *6 mandats · page 2 sur 2*; `mid-action` shows 3 mandates (208, 203, 197) under the pending
+    `/ajouter` question; `partial` uses representative mandates 204–207 (no first name, no price, no
+    neighbourhood, three neighbourhoods); `no-partner-central` names no link and shows no mandate. (e) Access denial
+    reuses the onboarding `unlinked`, `unverified`, `group` states and copy (as `/photos` and `/position` do) and is
+    not redrawn; a list read failure is not specified and has no state. `mandates.html` has 10 states; label to
+    confirm: *Mes mandats en cours* and the count/page wording.
