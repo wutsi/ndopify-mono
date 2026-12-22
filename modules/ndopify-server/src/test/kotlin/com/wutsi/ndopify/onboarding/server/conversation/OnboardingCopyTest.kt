@@ -1521,23 +1521,23 @@ class OnboardingCopyTest {
         val one = OnboardingCopy.photoUploadAcknowledgement(identity, 1, 3, 203L, "https://npc.example").messages.single()
         assertEquals(
             "Photo ajoutée à $identity.\n\n" +
-                "3 photos sur 20 enregistrées. Envoyez d'autres photos, ou /annuler pour terminer.",
+                "3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.",
             one.text,
         )
         assertTrue(one.emphasis.isEmpty())
-        assertEquals(listOf(ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)), one.buttons)
+        assertEquals(listOf(ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)), one.buttons)
 
         val album = OnboardingCopy.photoUploadAcknowledgement(identity, 2, 4, 203L, "https://npc.example").messages.single()
         assertEquals(
             "2 photos ajoutées à $identity.\n\n" +
-                "4 photos sur 20 enregistrées. Envoyez d'autres photos, ou /annuler pour terminer.",
+                "4 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.",
             album.text,
         )
 
         val single = OnboardingCopy.photoUploadAcknowledgement(identity, 1, 1, 203L, "https://npc.example").messages.single()
         assertEquals(
             "Photo ajoutée à $identity.\n\n" +
-                "1 photo sur 20 enregistrée. Envoyez d'autres photos, ou /annuler pour terminer.",
+                "1 photo sur 20 enregistrée. Envoyez d'autres photos, ou touchez Terminer.",
             single.text,
         )
 
@@ -1552,7 +1552,7 @@ class OnboardingCopyTest {
         assertEquals(
             listOf(
                 ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/203/photos"),
-                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+                ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             cap.buttons,
         )
@@ -1574,7 +1574,7 @@ class OnboardingCopyTest {
         assertEquals(
             listOf(
                 ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/203/photos"),
-                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+                ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             message.buttons,
         )
@@ -1595,7 +1595,7 @@ class OnboardingCopyTest {
         assertEquals(
             listOf(
                 ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/208/photos"),
-                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+                ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             message.buttons,
         )
@@ -1633,6 +1633,60 @@ class OnboardingCopyTest {
             OnboardingCopy.photoUploadCapNotice(identity, 20, 197L, "https://npc.example"),
             OnboardingCopy.photoUploadCapNotice(identity, 20, 197L, "https://npc.example", 0),
         )
+    }
+
+    @Test
+    fun `AC1 - the acknowledgement after a saved photo shows Terminer and the new line`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        val one = OnboardingCopy.photoUploadAcknowledgement(identity, 1, 3, 203L, "https://npc.example").messages.single()
+        assertEquals(
+            "Photo ajoutée à $identity.\n\n" +
+                "3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.",
+            one.text,
+        )
+        assertEquals(
+            listOf(ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)),
+            one.buttons,
+        )
+        assertEquals("Envoyez d'autres photos, ou touchez Terminer.", OnboardingCopy.PHOTO_UPLOAD_MORE)
+    }
+
+    @Test
+    fun `AC2 - the finish reply names the listing with the batch count and only Ouvrir Partner Central`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        val one = OnboardingCopy.photoUploadFinished(identity, 1, 203L, "https://npc.example").messages.single()
+        assertEquals("Photo ajoutée à $identity.", one.text)
+        assertEquals(
+            listOf(ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/203/photos")),
+            one.buttons,
+        )
+        assertTrue(one.emphasis.isEmpty())
+        val many = OnboardingCopy.photoUploadFinished(identity, 5, 203L, "https://npc.example").messages.single()
+        assertEquals("5 photos ajoutées à $identity.", many.text)
+        val withoutUrl = OnboardingCopy.photoUploadFinished(identity, 2, 203L, null).messages.single()
+        assertEquals("2 photos ajoutées à $identity.", withoutUrl.text)
+        assertTrue(withoutUrl.buttons.isEmpty())
+    }
+
+    @Test
+    fun `AC4 - the chooser request and cap notice keep Annuler without a saved photo`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        val annuler = ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)
+        val choice = ChatButton("n° 203 · 150K · Étienne · Bastos", action = OnboardingActions.photoUploadListing(203L))
+        assertEquals(listOf(choice, annuler), OnboardingCopy.photoUploadChooser(listOf(choice)).messages.single().buttons)
+        assertEquals(listOf(annuler), OnboardingCopy.photoUploadPrompt(identity, 2).messages.single().buttons)
+        assertEquals(listOf(annuler), OnboardingCopy.photoUploadCapNotice(identity, 20, 203L, null).messages.single().buttons)
+    }
+
+    @Test
+    fun `AC5 - refusals after a saved photo show Terminer`() {
+        val terminer = ChatButton("Terminer", action = OnboardingActions.PHOTO_UPLOAD_CANCEL)
+        val invalid = OnboardingCopy.photoUploadInvalid(finishing = true).messages.single()
+        assertEquals("Photo refusée : envoyez une image de 5 Mo au plus.", invalid.text)
+        assertEquals(listOf(terminer), invalid.buttons)
+        val failed = OnboardingCopy.photoUploadSaveFailed(finishing = true).messages.single()
+        assertEquals("La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer.", failed.text)
+        assertEquals(listOf(terminer), failed.buttons)
     }
 
     @Test
@@ -2047,8 +2101,11 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.photoUploadPrompt("Bien", 2).messages)
             addAll(OnboardingCopy.photoUploadCapNotice("Bien", 20, 1L, "https://npc.example").messages)
             addAll(OnboardingCopy.photoUploadAcknowledgement("Bien", 1, 3, 1L, "https://npc.example").messages)
+            addAll(OnboardingCopy.photoUploadFinished("Bien", 1, 1L, "https://npc.example").messages)
             addAll(OnboardingCopy.photoUploadInvalid().messages)
+            addAll(OnboardingCopy.photoUploadInvalid(finishing = true).messages)
             addAll(OnboardingCopy.photoUploadSaveFailed().messages)
+            addAll(OnboardingCopy.photoUploadSaveFailed(finishing = true).messages)
             addAll(OnboardingCopy.photoUploadCancelled().messages)
             addAll(OnboardingCopy.photoUploadExpired().messages)
             addAll(OnboardingCopy.photoUploadLeftDraft("Bien").messages)
@@ -2067,6 +2124,7 @@ class OnboardingCopyTest {
             OnboardingCopy.REPRENDRE,
             OnboardingCopy.RECOMMENCER,
             OnboardingCopy.ANNULER,
+            OnboardingCopy.TERMINER,
             OnboardingCopy.AJOUTER_UN_BIEN,
             OnboardingCopy.positionChooserMessage(),
             OnboardingCopy.positionSoleMessage("Appartement, Bastos · mandat n° 203", false),

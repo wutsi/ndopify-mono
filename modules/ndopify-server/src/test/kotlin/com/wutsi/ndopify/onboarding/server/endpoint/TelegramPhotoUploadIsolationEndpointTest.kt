@@ -14,7 +14,6 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
 import com.wutsi.ndopify.onboarding.server.conversation.ChatMenuCommand
-import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingMenu
 import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.telegram.model.TelegramBotCommand
@@ -38,15 +37,13 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
             "Appartement, Bastos · mandat n° 900 · Client Autre · 200K FCFA / mois"
         private const val TENANT2_CHOICE = "n° 900 · 200K · Client · Bastos"
         private const val TTL_MS = 48L * 3_600_000L
-        private const val MORE_TEXT = "Envoyez d'autres photos, ou /annuler pour terminer."
+        private const val MORE_TEXT = "Envoyez d'autres photos, ou touchez Terminer."
     }
 
     @MockitoSpyBean
     private lateinit var listingImageService: ListingImageService
 
-    private fun cancelButton() = TelegramButton("Annuler", callbackData = "onb:photo-upload-cancel")
-
-    private fun addPhotosButton() = TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload")
+    private fun finishButton() = TelegramButton("Terminer", callbackData = "onb:photo-upload-cancel")
 
     private fun listingImages(listingId: Long, tenantId: Long = TENANT_ID) =
         inTenant(tenantId) { listingImageDao.findByListingIdOrderById(listingId) }
@@ -105,7 +102,7 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
             "Photo ajoutée à $TENANT2_IDENTITY.\n\n2 photos sur 20 enregistrées. $MORE_TEXT",
             added.single().text,
         )
-        assertEquals(listOf(cancelButton()), added.single().buttons)
+        assertEquals(listOf(finishButton()), added.single().buttons)
         assertEquals(2, listingImages(900L, 2L).size)
         assertEquals(2, listingImages(1001L, 1L).size)
         assertEquals(tenant1Selection, photoSelection(20L, 1L))
@@ -113,10 +110,10 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
         assertTrue(storedFiles("listings/900/images").isNotEmpty())
         assertTrue(storedFiles("listings/1001/images").isEmpty())
 
-        val cancelled = sendText(OTHER_TENANT_CHAT_ID, "/annuler")
-        assertEquals(1, cancelled.size)
-        assertEquals(OnboardingCopy.photoUploadCancelled().messages.single().text, cancelled.single().text)
-        assertEquals(listOf(addPhotosButton()), cancelled.single().buttons)
+        val finished = sendText(OTHER_TENANT_CHAT_ID, "/annuler")
+        assertEquals(1, finished.size)
+        assertEquals("Photo ajoutée à $TENANT2_IDENTITY.", finished.single().text)
+        assertTrue(finished.single().buttons.isEmpty())
         assertNull(photoSelection(90L, 2L))
         assertEquals(tenant1Selection, photoSelection(20L, 1L))
 
