@@ -130,6 +130,11 @@ data class ProposalRow(
     val sent: String,
     /** The visit the client asked for, inside the card that led to it; null without one. */
     val visit: VisitCardView? = null,
+    /**
+     * The schedule page of the Buyer's Search mandate, with the Property preselected and this Proposal card as the
+     * origin; null when the card offers no scheduling state (#862).
+     */
+    val scheduleUrl: String? = null,
     /** The visit another agent hosts on this listing for that client; null without one. Read-only: no action, no link. */
     val hostedVisit: ListingVisitView? = null,
     /**

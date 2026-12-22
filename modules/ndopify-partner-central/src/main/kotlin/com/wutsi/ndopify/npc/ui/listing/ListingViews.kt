@@ -15,11 +15,13 @@ import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateSummary
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.mandate.Amenity
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
@@ -452,6 +454,10 @@ object ListingViews {
      *
      * [readOnly] is a `CLOSED` / `CANCELLED` mandate's consult-only history: carried on [ProposalsView.readOnly] for
      * the template to omit the confirm-visit, transmit-offer and scheduling CTAs, while the data and links stay.
+     *
+     * A Listing mandate's active published page passes [listingPublished] and its [listingMandateId]: only its own
+     * Buyer's accepted Match with no open Visit or hosted Visit, on an approved Search mandate, gets a
+     * [ProposalRow.scheduleUrl], never another agent's Buyer, an ended mandate or a failed visits read.
      */
     fun clients(
         matches: List<Match>,
@@ -468,6 +474,8 @@ object ListingViews {
         coBrokerage: CoBrokerage? = null,
         offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
         readOnly: Boolean = false,
+        listingPublished: Boolean = false,
+        listingMandateId: Long? = null,
     ): ListingClientsView {
         val hosted = hostedVisits.filter { it.matchId > 0 }.associateBy { it.matchId }
         val own = mandates.filter { it.agentId == agentId }.associateBy { it.id }
@@ -486,6 +494,7 @@ object ListingViews {
             formatter,
             back = back,
         )
+        val scheduleListing = listingMandateId?.takeIf { !readOnly && listingPublished && !cards.unavailable }
         val byMatch = (cards.requested + cards.upcoming)
             .mapNotNull { visit -> visit.matchId?.let { it to visit } }
             .toMap()
@@ -502,6 +511,17 @@ object ListingViews {
                 val offer = offers?.get(match.id)
                 // The visit another agent organizes for its own client on this match: read-only, no own visit block.
                 val hostedVisit = hosted[match.id]?.let { this.visit(it, null, null, tenant, formatter) }
+                val scheduleUrl = if (
+                    scheduleListing != null && mandate != null && mandate.status == MandateStatus.APPROVED &&
+                    match.status == MatchStatus.ACCEPTED && visit == null && hostedVisit == null
+                ) {
+                    OriginRules.withBack(
+                        "/mandates/${mandate.id}/visits?match=${match.id}",
+                        OriginRules.mandate(scheduleListing, "proposal-${match.id}-title"),
+                    )
+                } else {
+                    null
+                }
                 // Another agent's client: only that agent may be named and linked, and the client only by its
                 // received offer's buyer (#596); never its mandate.
                 ProposalRow(
@@ -532,6 +552,7 @@ object ListingViews {
                         null
                     },
                     visit = visit,
+                    scheduleUrl = scheduleUrl,
                     hostedVisit = hostedVisit,
                     offer = offer,
                     group = group(match, visit, hostedVisit != null, offer),

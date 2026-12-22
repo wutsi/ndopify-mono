@@ -300,9 +300,12 @@
                     card on an active mandate only (#738). The listing's agent never makes an offer, so a client with
                     no received offer renders no offer fragment at all (#741). A co-brokered client is named only by
                     its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate is protected);
-                    its agent card stays for every shown status. A hosted visit with no proposal row is not shown
-                    here; the Espace agent still lists it. The refused/unanswered outcomes line is gone: each proposal
-                    is either a card or deliberately left out on an ended mandate.
+                    its agent card stays for every shown status. An own Buyer's accepted Proposal card with no open
+                    Visit and an active published Listing shows the shared *Aucune visite* / *Planifier une visite*
+                    scheduling state (#862); another Agent's Buyer, an ended mandate and a failed visits read show
+                    none. A hosted visit with no proposal row is not shown here; the Espace agent still lists it. The
+                    refused/unanswered outcomes line is gone: each proposal is either a card or deliberately left out
+                    on an ended mandate.
                 */-->
                 <section class="section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
@@ -356,8 +359,8 @@
                                             <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
                                                     data-co-brokerage-figure>50 % - 6,25M FCFA</strong>
                                         </div>
-                                        <div th:if="${row.interested and row.visit != null}" data-proposal-visit>
-                                            <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${null}, ${p.readOnly}, |/mandates/${m.id}|, |proposal-${row.matchId}-title|, ${openVisit})}"></div>
+                                        <div th:if="${row.interested and (row.visit != null or row.scheduleUrl != null)}" data-proposal-visit>
+                                            <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${row.scheduleUrl}, ${p.readOnly}, |/mandates/${m.id}|, |proposal-${row.matchId}-title|, ${openVisit})}"></div>
                                         </div>
                                         <div class="visit-detail visit-detail--hosted" th:if="${row.hostedVisit}" th:with="v=${row.hostedVisit}"
                                              data-proposal-hosted-visit>
