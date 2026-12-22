@@ -72,6 +72,7 @@ class VisitController(
 
         const val OUTCOME = "visitOutcome"
         const val OUTCOME_TEXT = "visitOutcomeText"
+
         /** Set when a confirmation was posted from a match card: the visit's page, back to its mandate. */
         const val OUTCOME_VISIT_URL = "visitOutcomeUrl"
         const val FROM_HOME = "home"
