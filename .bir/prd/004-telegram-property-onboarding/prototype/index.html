@@ -232,12 +232,13 @@
         </article>
         <article class="card hub-card">
           <h2>Capturer la position — cas particuliers et sortie</h2>
-          <p class="hub-note">Position envoyée sans bien choisi (attachée à rien), échec d'enregistrement, annulation par <code>/cancel</code>, commande <code>/done</code> sans photo enregistrée (réponse <em>Aucune photo à terminer.</em>, capture conservée), sélection expirée après 48 h, canal sans capture (commande et menu).</p>
+          <p class="hub-note">Position envoyée sans bien choisi (attachée à rien), échec d'enregistrement, annulation par <code>/cancel</code>, commande <code>/done</code> sans photo enregistrée (réponse <em>Aucune photo à terminer.</em>, capture conservée), mandat terminé depuis le choix (position refusée, sélection effacée), sélection expirée après 48 h, canal sans capture (commande et menu).</p>
           <ul class="hub-card__states">
           <li><a href="position.html?state=unsolicited-pin">Position sans bien choisi</a> <code>unsolicited-pin</code></li>
           <li><a href="position.html?state=save-failed">Échec d'enregistrement</a> <code>save-failed</code></li>
           <li><a href="position.html?state=cancelled">Sélection annulée (/cancel)</a> <code>cancelled</code></li>
           <li><a href="position.html?state=done-nothing">/done — aucune photo à terminer (capture conservée)</a> <code>done-nothing</code></li>
+          <li><a href="position.html?state=mandate-ended">Mandat terminé</a> <code>mandate-ended</code></li>
           <li><a href="position.html?state=expired">Sélection expirée</a> <code>expired</code></li>
           <li><a href="position.html?state=unsupported">Canal sans position — commande</a> <code>unsupported</code></li>
           <li><a href="position.html?state=unsupported-menu">Canal sans position — menu</a> <code>unsupported-menu</code></li>
@@ -284,12 +285,13 @@
         </article>
         <article class="card hub-card">
           <h2>Ajouter des photos — cas particuliers et sortie</h2>
-          <p class="hub-note">Photo refusée (PDF) avec sélection conservée — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; <code>/done</code> sans photo enregistrée répond <em>Aucune photo à terminer.</em> et garde la sélection ; photo sans bien choisi (attachée à rien) ; annonce sortie du brouillon (refusée, sélection effacée) ; échec d'enregistrement — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; sélection annulée par <code>/cancel</code> sans photo enregistrée (réponse actuelle) ; sélection expirée après 48 h.</p>
+          <p class="hub-note">Photo refusée (PDF) avec sélection conservée — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; <code>/done</code> sans photo enregistrée répond <em>Aucune photo à terminer.</em> et garde la sélection ; photo sans bien choisi (attachée à rien) ; annonce sortie du brouillon (refusée, sélection effacée) ; mandat terminé depuis le choix (photo refusée, sélection effacée) ; échec d'enregistrement — <em>Annuler</em> avant tout ajout, <em>Terminer</em> après un ajout ; sélection annulée par <code>/cancel</code> sans photo enregistrée (réponse actuelle) ; sélection expirée après 48 h.</p>
           <ul class="hub-card__states">
           <li><a href="photos.html?state=invalid">Photo refusée (aucune photo enregistrée)</a> <code>invalid</code></li>
           <li><a href="photos.html?state=invalid-after-saved">Photo refusée — après un ajout</a> <code>invalid-after-saved</code></li>
           <li><a href="photos.html?state=unsolicited-photo">Photo sans bien choisi</a> <code>unsolicited-photo</code></li>
           <li><a href="photos.html?state=left-draft">Annonce sortie du brouillon</a> <code>left-draft</code></li>
+          <li><a href="photos.html?state=mandate-ended">Mandat terminé</a> <code>mandate-ended</code></li>
           <li><a href="photos.html?state=save-failed">Échec d'enregistrement (aucune photo enregistrée)</a> <code>save-failed</code></li>
           <li><a href="photos.html?state=save-failed-after-saved">Échec d'enregistrement — après un ajout</a> <code>save-failed-after-saved</code></li>
           <li><a href="photos.html?state=cancelled">Sélection annulée (/cancel, sans photo enregistrée)</a> <code>cancelled</code></li>
