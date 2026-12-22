@@ -91,7 +91,9 @@
     below 640 px, right-aligned, and in the right-hand column from 640 px, filled or empty alike (an empty state's
     message is body size at weight 400). The title is the link: a confirmed visit has no CTA. An accepted search
     match with no visit shows the empty « Aucune visite » fragment with *Planifier une visite* only on a bookable
-    mandate (APPROVED, never under offer); a listing card with no visit has no visit fragment (B cannot book); an
+    mandate (APPROVED, never under offer); since #862 an eligible own Buyer's accepted listing card with no open
+    Visit and an active published Listing shows the same empty « Aucune visite » fragment, while another agent's
+    Buyer, an ended mandate and a failed visits read show none; an
     interested listing client with no offer showed the empty offer fragment, message only (#741 now hides it). The
     fragments render only for an interested (ACCEPTED) match — a sent, unanswered one shows neither. The sent/interest line sits
     directly under the card title, before the co-brokerage block, the facts and the fragments. A group heading
