@@ -56,7 +56,7 @@ class CreateMatchVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertTrue(Regex("^\\d{4}$").matches(visit.code!!), "invalid code ${visit.code}")
         assertNull(visit.reminderSentAt) // more than 24 h ahead
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "customer + agent e-mails")
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "customer, agent and owner e-mails")
         val customer = smtp.receivedMessages.single { "ray.sponsible" in it.allRecipients.single().toString() }
         assertEquals("Votre visite du ${date(2)} est confirmée · mandat 1", customer.subject)
         assertTrue(customer.content.toString().contains(visit.code!!))
@@ -68,6 +68,14 @@ class CreateMatchVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         )
         assertTrue(customer.content.toString().contains("Vous pouvez annuler"), customer.content.toString())
         assertTrue(customer.content.toString().contains("Bonapriso"))
+
+        val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
+        assertTrue(owner.subject.startsWith("Une visite de votre bien est confirmée le "), owner.subject)
+        assertTrue(owner.subject.endsWith(" · mandat 11"), owner.subject)
+        val ownerBody = owner.content.toString()
+        assertTrue(ownerBody.contains("Nice apartment"), ownerBody)
+        assertFalse(ownerBody.contains(visit.code!!), "the owner must not receive the check-in code")
+        assertFalse(ownerBody.contains("Ray Sponsible"), "the owner must not learn the visiting customer")
     }
 
     @Test
@@ -160,14 +168,14 @@ class CreateMatchVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     fun `an open visit already exists`() {
         val first = post(1L, CreateMatchVisitRequest(VisitType.ON_SITE, slot(2, 10, 0)))
         assertEquals(HttpStatus.OK, first.statusCode)
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "two e-mails expected")
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "customer, agent and owner e-mails expected")
 
         val second = postError(2L, CreateMatchVisitRequest(VisitType.ON_SITE, slot(3, 10, 0)))
 
         assertEquals(HttpStatus.CONFLICT, second.statusCode)
         assertEquals(ErrorCode.VISIT_ALREADY_EXISTS, second.body?.error?.code)
         assertEquals(1, visits(2L).size)
-        assertFalse(smtp.waitForIncomingEmail(1000, 3), "no second e-mail")
+        assertFalse(smtp.waitForIncomingEmail(1000, 4), "no second e-mail")
     }
 
     @Test

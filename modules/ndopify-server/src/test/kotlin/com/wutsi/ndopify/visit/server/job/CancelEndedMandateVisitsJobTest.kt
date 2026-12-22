@@ -45,6 +45,12 @@ class CancelEndedMandateVisitsJobTest : BaseEndpointIntegrationTest() {
             },
             "B ended the listing mandate itself: no co-brokerage cancellation is mailed to B",
         )
+        assertFalse(
+            smtp.receivedMessages.any { message ->
+                message.allRecipients.any { it.toString().contains("owner@gmail.com") }
+            },
+            "the Listing mandate ended: no owner cancellation",
+        )
     }
 
     private fun statuses(): Map<Long, VisitStatus> =

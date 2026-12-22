@@ -40,7 +40,7 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(Regex("^\\d{4}$").matches(visit.code!!), "invalid code ${visit.code}")
         assertNull(visit.reminderSentAt) // More than 24h ahead
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "two emails expected")
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "customer, agent and owner emails expected")
         val messages = smtp.receivedMessages.toList()
         val customerMessage = messages.single { it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>" }
         assertEquals("Votre visite du ${date(2)} est confirmée · mandat 1", customerMessage.subject)
@@ -71,6 +71,16 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(agentBody.contains("Demandez le code de visite"))
         assertTrue(agentBody.contains("https://partner.ndopify.com/visits/1"))
         assertFalse(agentBody.contains(visit.code!!), "the agent must not receive the code")
+
+        val ownerMessage = messages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
+        assertTrue(ownerMessage.subject.startsWith("Une visite de votre bien est confirmée le "), ownerMessage.subject)
+        assertTrue(ownerMessage.subject.endsWith(" · mandat 11"), ownerMessage.subject)
+        val ownerBody = ownerMessage.content.toString()
+        assertTrue(ownerBody.contains("Nice apartment"), ownerBody)
+        assertTrue(ownerBody.contains("Sur place"), ownerBody)
+        assertFalse(ownerBody.contains(visit.code!!), "the owner must not receive the check-in code")
+        assertFalse(ownerBody.contains("Ray Sponsible"), "the owner must not learn the visiting customer")
+        assertFalse(ownerBody.contains("Voir la visite"))
     }
 
     @Test
@@ -95,7 +105,7 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(VisitType.VIDEO, dao.findById(1L).get().type)
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "two emails expected")
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "three emails expected")
         val customerBody = smtp.receivedMessages.single {
             it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>"
         }.content.toString()
