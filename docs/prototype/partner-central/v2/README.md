@@ -1571,6 +1571,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `offer/received.html`, `assets/js/partner-central.js`, `README.md` (#779) | **An ended listing mandate's received offer opens read-only, never unavailable.** On a `CLOSED` listing mandate or a `CANCELLED` one approved before cancellation (`approvedAt` set), the received-offer page is consult-only: no *Transmettre au propriétaire* action even for a `WITH_AGENT` offer, while the offer's number, type and status tag, parties, terms, documents, *L'annonce* and the owner's answer/dates stay readable; the top back link keeps #765's origin (mandate's *Suivi des correspondances* / closed listing's *Offres reçues* / home's *Offres*). The active (`APPROVED` / `UNDER_OFFER`) page keeps its copy and action unchanged. Another mandate's offer, a `CANCELLED` mandate never signed, a search mandate, an unknown offer or a failed read keep the existing denied / unknown / unavailable views. Each ended state's panel and live-step facts are reworded in the past/neutral, distinct per state (no shared notice): `to-send`/`to-send-own`/`with-agent` -> tag *Non transmise* (`neutral`), *Offre non transmise*, *Le mandat d'annonce s'est terminé avant la transmission de l'offre à votre propriétaire.*; `with-owner`/`with-owner-sale` -> tag *Transmise* (`info`), *Offre transmise*, *Le mandat s'est terminé avant la réponse de votre propriétaire.*, deadline row *Échéance de réponse* (date kept); `expired` -> *Votre propriétaire n'a pas répondu avant la fin du délai.*; `approved` -> *Offre acceptée*, *Le mandat s'est terminé après l'acceptation du propriétaire.*, link *Voir l'annonce* (was *Voir l'annonce sous offre*); `refused` -> *Refus du propriétaire* (relayed *Refus relayé*), *L'agent de l'acheteur a été prévenu de ce refus.*; `closed-by-acceptance` -> *Offre fermée*, *Votre propriétaire avait accepté une autre offre : cette offre a été fermée par cette acceptation.*; `closed` / `closed-sale` keep their already-past *Location conclue* / *Vente conclue* and *Le mandat d'annonce a été clôturé le … et l'annonce retirée du marché.*; `sans-suite` -> *L'agent de l'acheteur avait mis fin au projet, puis le mandat d'annonce s'est terminé.* Sale states say *vendeur*. Fixtures: 321 (closed LISTING · SALE mandate) and offer 8052 (own-inventory sale, closed at 230M) carry the `closed-sale` and own-inventory states; 319's 8050/8051 and 314's 8007 carry the cancelled/closed rental states. Review switches (prototype only): `?mandate=<id>` opens the page under another mandate (denied: another mandate's offer, `320` cancelled before approval); `?listing=unavailable` renders *L'annonce*'s unavailable sentence. Fixes the received page's SVG state icons (the `hidden` attribute plus the existing close icon for error panels) and the missing transit-date fallback that crashed the active `?state=approved` sample. No new component, variant, token, CSS or DTO. |
 | `agent.html`, `agent-own.html`, `assets/css/agent.css`, `assets/js/agent.js`, `README.md` (#803) | **The agent profile's WhatsApp action and section headings.** The profile header's WhatsApp action reads exactly « WhatsApp » (WhatsApp icon kept, `https://wa.me/<digits>`, `target="_blank" rel="noopener"`, still absent without a WhatsApp number). It sits in the identity column (column 2, beside the avatar), below the sector chips: full width of that column on mobile (below 640 px) and left-aligned at its natural width from 640 px; the avatar column stays as is. Long names, meta and wrapping sector chips stay above it in the same column (`minmax(0, 1fr)`; sector chips and « Membre depuis » wrap anywhere), and the action follows them without overlapping or truncating them; the page does not scroll sideways at 320, 390, 639, 640, 641, 768 and 1440 px. Both profile section headings are fixed French copy: **Performance** (peer and own profile, including its unavailable state) and **Annonces** (listings present or unavailable; the section stays absent when the read succeeded with no listings). `.agent-listings` no longer sets `margin: 0` (which suppressed the section rhythm): it takes `margin-top: var(--space-3)` (12 px) like `.section > * + *`, so the « Annonces » heading has a 12 px gap before the first listing card on both profile pages at every width, while the pager keeps its 12 px gap. `agent-own.html` follows production's same template: it now shows the WhatsApp action (own synthetic number) and an « Annonces » section (own verified listing 706, `status-tag--warning` *Vérifiée*, linking to `listing.html?id=706&back=agent-own.html`). The standalone `performance.html` and the account-menu *Ma performance* entry are unchanged. Review switches: `?listings=unavailable` shows the production failed-read alert *Annonces indisponibles pour le moment. Réessayez plus tard.* under « Annonces » (with or without listings); `?id=1003` is a synthetic long-name / many-sector fixture for the hero wrapping. No new component, variant or token: the shipped `.btn.btn--primary`, the existing `.agent-hero` grid, the `.alert.alert--warning` and the Listing card are reused. |
 | `mandate.html`, `visit.html`, `assets/js/partner-central.js`, `assets/js/visit.js`, `assets/css/visit.css`, `README.md` (#857) | **A requested visit is confirmed inside its match card, and the visit page's day is a date field.** In both mandates' *Suivi des correspondances*, a requested visit's card has one CTA — *Confirmer la visite*, or *Déplacer la visite* when the requested slot can no longer be booked — that opens its confirmation form in place (a date field bounded to the next 7 days, the time list, *Retour* and *Confirmer*), prefilled with the requested slot or the first bookable day at the requested hour; the card's date still opens the visit page. On `visit.html`, the requested panel's *Jour* is the same date field instead of a list. No new component, variant or token: the shipped form controls and `.match-fragment__form` / wrapped title rules are reused. |
+| `mandate.html`, `assets/js/partner-central.js`, `README.md` (#862) | **An interested Buyer's Proposal card on a Listing mandate schedules their Visit.** On a Listing mandate's *Suivi des correspondances* (`#proposals-title`), an eligible own-Buyer Proposal card — the signed-in agent also holds the Buyer's Search mandate, the Match is accepted with no open Visit, the Buyer's Search mandate is `APPROVED`, the Listing mandate is active (`APPROVED` or `UNDER_OFFER`) and its Listing is `PUBLISHED` — shows the shared `.visit-detail--match.match-fragment.match-fragment--empty` scheduling fragment (*Aucune visite*, decorative calendar icon, unlinked title, *Planifier une visite* in `btn btn--secondary btn--compact`) where the card's Visit block sits, in place of any other Visit block. Its *Planifier une visite* opens the existing schedule page `mandate/visit.html?id=<buyer-search-mandate>&match=<buyer-search-match>&back=<encoded mandate.html?id=<listing-mandate>&...#proposal-<proposal-id>-title>` with that Property preselected; the schedule page validates the same-origin `back` origin (the #765 `backOrigin` convention), so its *← Mandat* top link, *Annuler* and the booking redirect all return to that Listing Proposal card anchor, while an absent or invalid origin keeps today's *← Mandat* and destination on the Buyer's Search mandate. Booking stores the Visit on the Buyer's match, returns to the Listing mandate page at the Proposal card anchor with the existing top outcome flash naming the Buyer (*Visite planifiée le … : <Buyer> a reçu la date, l'adresse et son code par e-mail.*), and the card shows the booked Visit (*Confirmée*, date and hour, *Sur place* / *Visite vidéo*) in place of *Aucune visite* (the card regroups into *Visites à venir*). Another agent's Buyer keeps its card unchanged (no scheduling state or action, same links); a non-accepted Match, an open Visit, a Search mandate not approved, a Listing not published, a failed visits read or an ended (`CLOSED` / `CANCELLED`) Listing mandate renders no *Aucune visite* state nor *Planifier une visite* action while keeping the existing Visit, offer and Search mandate links. The schedule page's fields, validation and resulting Visit are unchanged; the refused-booking return is recorded in the design note. Sale and rental alike; no new component, variant, token or CSS. Match 9308 on Search mandate 206 (Listing 501) makes the rental sample's card 2061 reviewable. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2720,6 +2721,99 @@ entry were not edited. For the implementation (outside this prototype tree): the
 comments and the *Where* bullet of `docs/references/design/components.md` (Listing card, still quoting *Ses annonces*)
 are updated in the same change (DOC-3), and production `agent.css` carries the same `.agent-listings` top-margin fix so
 the heading gap is ported.
+
+## To review #862 — schedule a Visit from an interested Buyer's Proposal card on the Listing mandate
+
+Open `mandate.html?id=301&listing=published` (Rodrigue Essomba's active sale listing 601) and scroll to *Suivi des
+correspondances*: the two eligible own-Buyer cards **3031 Mireille Tchoumi** and **3041 Patrice Owona** show the
+shared *Aucune visite* fragment with *Planifier une visite*; the other agent's Buyer **3022** keeps its card unchanged
+with no scheduling state. Open `mandate.html?id=203&listing=published` (Emmanuel Tchoua's active rental listing 501):
+**2061 Nadège Atangana** shows the same scheduling fragment; **2041** (requested Visit) and **2071** (confirmed Visit)
+keep their Visit block, **2081** (Search mandate 208 not `APPROVED`) shows none, and the other agent's Buyers stay
+unchanged. One URL per state:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=301&listing=published` | Eligible own-Buyer cards 3031 and 3041 (active sale Listing mandate, Listing 601 `PUBLISHED`, Search mandates 303 and 304 `APPROVED`, accepted Match, no Visit): *Aucune visite* + *Planifier une visite* opening `mandate/visit.html?id=303&match=9301&back=mandate.html%3Fid%3D301%26listing%3Dpublished%23proposal-3031-title` (3031) and `id=304&match=9303&back=…#proposal-3041-title` (3041). Another agent's Buyer 3022 (accepted, no Visit) unchanged: no *Aucune visite*, no *Planifier une visite*. |
+| `mandate.html?id=203&listing=published` | Rental Listing 501 `PUBLISHED`: eligible own-Buyer card 2061 opens `mandate/visit.html?id=206&match=9308&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2061-title`. 2041 and 2071 show their existing requested / confirmed Visit block and no scheduling state; 2081 (Search mandate 208 `ASSIGNED`, not approved) shows none; sent, refused and expired cards and another agent's Buyers (2033, 2044, 2102, 2103, 2104) show none and keep their links. |
+| `mandate.html?id=203&listing=draft` (also `rejected`, `sent`, `verified`, `closed`, `unavailable`) | Active Listing mandate whose Listing is not `PUBLISHED`: no card shows *Aucune visite* nor *Planifier une visite*. |
+| `mandate.html?id=203&listing=published&visits=unavailable` | Failed visits read: the cards stay, the section warning shows, and no card shows *Aucune visite* nor *Planifier une visite*. |
+| `mandate.html?id=203&listing=underoffer` and `mandate.html?id=203&listing=published&offers=under-offer` | Listing `PUBLISHED` under offer: 2061 keeps the scheduling state (the Listing stays visitable); another agent's Buyer unchanged. |
+| `mandate.html?id=314` | `CLOSED` Listing mandate (Listing 4025 `RENTED`): read-only history, no scheduling state or action on 9020; its offer link and own Search mandate link remain. |
+| `mandate.html?id=319` | `CANCELLED` Listing mandate (Listing 14 `CANCELLED`): read-only history, no scheduling state or action on 19 or 20 (or 21); visit, offer and own Search mandate links remain. |
+| `mandate.html?id=204` | Search side unchanged: the same *Aucune visite* scheduling fragment on accepted matches with no open Visit, its link `mandate/visit.html?id=204&match=…` and the booking flash. |
+| `mandate/visit.html?id=303&match=9301&back=mandate.html%3Fid%3D301%26listing%3Dpublished%23proposal-3031-title` | Schedule page opened from Proposal card 3031: Property *Villa · 5 chambres — annonce n° 601* (match 9301) preselected; *← Mandat* and *Annuler* lead to `../mandate.html?id=301&listing=published#proposal-3031-title`; *Confirmer la visite* returns to `mandate.html?id=301&listing=published#proposal-3031-title`, shows the top flash *Visite planifiée le … : Mireille Tchoumi a reçu la date, l'adresse et son code par e-mail.*, and card 3031 shows the booked Visit (*Confirmée*, date and hour, *Sur place*) in place of *Aucune visite* while card 3041 keeps *Planifier une visite*. The schedule page's fields and validation are unchanged. |
+| `mandate/visit.html?id=303&match=9301` (or `&back=https%3A%2F%2Fevil.example%2F`) | Missing or invalid origin: today's fallback — *← Mandat* and *Annuler* to `../mandate.html?id=303` (the Buyer's Search mandate), Property 9301 preselected, booking returns to `mandate.html?id=303&visit=9301`. |
+| `mandate/visit.html?id=206&match=9308&back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2061-title` | Same origin on the rental sample: Property *Appartement · 3 chambres — annonce n° 501* preselected; *← Mandat* and *Annuler* to `../mandate.html?id=203&listing=published#proposal-2061-title`; booking returns there with the flash naming Nadège Atangana and card 2061 showing the confirmed Visit. |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) maps sign-up, login and KYC and fixes the audience: field agents on Android phones, short French
+sentences in the vouvoiement, whose core fear is being bypassed. This story extends the listing-mandate proposal
+history (#738) and the match-card visit scheduling (#630): the listing's agent sees an interested Buyer who accepted the
+listing but has no Visit yet, even though the same agent holds that Buyer's Search mandate, and needs the next step on
+the card in front of them. The flow is the listing mandate page → *Suivi des correspondances* → the interested own
+Buyer's Proposal card → *Planifier une visite* → the existing schedule page with the property preselected → *Confirmer
+la visite* → back to the same Proposal card with the outcome flash and the booked Visit. The emotional risk points this
+story removes: a dead-end card that shows "Intéressé" with no way to start the Visit; sending the agent to the Buyer's
+Search mandate and losing their place on the Listing mandate; scheduling a property for another agent's Buyer (their
+card stays unchanged); and acting on a closed or cancelled mandate's history (read-only, no scheduling). The map owner
+should record this extension from this note.
+
+States (UX-2). Eligible own-Buyer card (default, sale 301 and rental 203); another agent's Buyer (unchanged, no
+scheduling state or CTA); open Visit (requested and confirmed samples keep their Visit block only); non-accepted Match
+(sent, refused, expired); Buyer's Search mandate not approved (2081); Listing not published (draft, rejected, sent,
+verified, closed, unavailable); Listing published under offer (still visitable); failed visits read (warning, no
+scheduling state/CTA); ended Listing mandate read-only (314 closed, 319 cancelled); schedule page from a proposal card
+(preselected Property, *← Mandat* and *Annuler* back to the card); schedule page with missing/invalid origin (today's
+fallback on the Buyer's Search mandate); booking success (return at the card anchor, top outcome flash naming the Buyer,
+card showing the booked Visit, regrouping into *Visites à venir*); booking refusal (recorded below: returns to the same
+card with the existing outcome flash saying why, the card keeps *Planifier une visite* when still eligible). Loading:
+none (the page is server-rendered; the prototype's cards are its existing JS-rendered baseline). No-JavaScript: the
+production cards and the scheduling fragment remain server-rendered, the schedule page keeps its existing
+no-JavaScript form and `back` origin is read and validated server-side; the prototype adds no client-only validation or
+route. Widths: 390 px (the design), 768 px and 1440 px.
+
+Decisions and assumptions. Eligibility is the story's: an own Buyer (not another agent's Buyer) whose Search mandate the
+same agent holds and is `APPROVED`, an accepted Match with no open Visit (`REQUESTED`, `CONFIRMED`, `CHECKED_IN`; a
+completed Visit does not block a new booking), an active Listing mandate (`APPROVED` or `UNDER_OFFER`, never `CLOSED`
+or `CANCELLED`) and a `PUBLISHED` Listing; a failed visits read hides the scheduling state and keeps the existing
+warning. A published Listing under offer stays visitable. In the prototype the listing-side Proposal id (3031) and the
+Buyer's search-side Match id (9301) are separate fixtures; production uses the same Match, and the return anchor is the
+Proposal card's `#proposal-<proposal-id>-title` (3031) while the schedule page selects the search-side Match (9301) on
+the Buyer's Search mandate (303). Search mandate 206 gains accepted Match 9308 on Listing 501 so the rental sample
+2061 has a Property to preselect. The schedule page reuses `backOrigin` (#765): a valid same-origin mandate origin
+sets *← Mandat* and the return destination, a home origin reads *← Accueil*, and missing/invalid keeps the Buyer's
+Search mandate destination; no schedule field, validation or resulting Visit changes. The booking outcome stays in the
+existing top mandate flash: on the listing side the prototype names the Proposal's Buyer and the saved Visit, keeps the
+return anchor in the URL, preserves the hash when consuming the outcome, and scrolls to the anchor after the
+JS-rendered cards settle. A refused booking is not simulated by the existing schedule form; production returns to the
+same `back` origin (the card anchor) with the schedule page's existing warning/error outcome flash, and the card still
+offers *Planifier une visite* when the conditions hold. The prototype stores the booked Visit on the Buyer's match
+state; the Proposal card reads an open saved Visit for its listing and shows it, then groups into *Visites à venir*
+(the prototype's saved Visit has no id, so its title link keeps the shipped `visit.html` fallback). Fixtures
+are synthetic (PRIV-19): Match 9308 and its fit lines are new, all other cards, clients and offers are the existing
+samples.
+
+Critique (UX-4). Rendered with Playwright Chromium at 390×844, 768×1024 and 1440×900 on `mandate.html?id=301&listing=published`,
+`mandate.html?id=203&listing=published`, `?id=203&listing=draft`, `?listing=published&visits=unavailable`, `?id=314`,
+`?id=319`, `mandate/visit.html?id=303&match=9301&back=…` and the booking return: no horizontal scroll
+(`scrollWidth == clientWidth` on the page and the section), no console error beyond the prototype's favicon 404, the
+scheduling fragment measures 325 px wide (body row 1, right-aligned CTA row 2) at 390 px and 665 / 678 px wide with the
+CTA in the right column at 768 / 1440 px, the CTA target is 160 × 44 px at every width, and the schedule page keeps
+*← Mandat* and *Annuler* on the same back destination with its fields and validation untouched. `impeccable detect`
+on the rendered pages at the three widths returns only the standing project findings: Montserrat as the brand face
+(`typography.body-md`) and, on the schedule page, the brand button's white on `--primary` at 4.1:1 (DESIGN.md's
+`button-primary`, not a silent fix). Walked as Sam (keyboard / screen reader: the scheduling CTA is an ordinary link
+in reading order inside the card labelled by the Buyer's name, its accessible name *Planifier une visite — <Buyer> ·
+annonce n° <listing>*, the shared focus ring, the booked Visit carries its *Confirmée* word, not colour alone),
+Casey (phone: the fragment stacks like the search Match card, one full-width card column, the CTA 44 px high in the
+thumb row, the booking returns at the card anchor), Riley (another agent's Buyer and an ended mandate show no
+scheduling control; a hand-edited `back` is rejected; a missing origin keeps the Buyer's Search mandate destination;
+a failed visits read leaves the warning and no dead action) and Jordan (the same *Aucune visite* + *Planifier une
+visite* wording as the Match card, so one concept keeps one label on both mandates). No new component, variant, token
+or CSS was added: the shipped `.visit-detail--match.match-fragment.match-fragment--empty`, `.match-fragment__body` /
+`__head` / `__icon` / `__title` / `__cta`, `btn btn--secondary btn--compact`, status pills and the mandate page's
+existing outcome alert are reused.
 
 ## Out of scope, never promised here
 
