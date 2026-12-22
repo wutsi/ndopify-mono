@@ -375,20 +375,30 @@ object OnboardingCopy {
 
     /**
      * The cap notice naming the chosen listing at [OnboardingRules.MAX_PHOTOS] photos, with *Ouvrir Partner Central*
-     * pointing at the listing's photos page when a URL is configured, and *Annuler*.
+     * pointing at the listing's photos page when a URL is configured, and *Annuler*. [refused] photos refused at the
+     * cap in the batch add the paragraph *N photo(s) non enregistrée(s) : limite de 20 photos atteinte.*; 0 leaves
+     * the message unchanged.
      */
-    fun photoUploadCapNotice(identity: String, count: Int, listingId: Long, partnerCentralUrl: String?): ChatReply =
+    fun photoUploadCapNotice(
+        identity: String,
+        count: Int,
+        listingId: Long,
+        partnerCentralUrl: String?,
+        refused: Int = 0,
+    ): ChatReply =
         ChatReply.one(
             ChatMessage(
-                "$AJOUTER_DES_PHOTOS\n\n$identity (${photoRatio(count)}).\n\n$PHOTO_UPLOAD_CAP",
+                "$AJOUTER_DES_PHOTOS\n\n$identity (${photoRatio(count)}).\n\n$PHOTO_UPLOAD_CAP" +
+                    photoUploadRefusedLine(refused),
                 partnerCentralButton(partnerCentralUrl, "/listings/$listingId/photos") + photoUploadCancelButton(),
             ),
         )
 
     /**
-     * The batch acknowledgement after an accepted photo: [added] photos in the current batch and the listing's
-     * updated [total], with the cap notice and *Ouvrir Partner Central* at [OnboardingRules.MAX_PHOTOS], and
-     * *Annuler*.
+     * The batch acknowledgement after an accepted photo or a photo refused at the cap (`/photos`): [added] photos in
+     * the current batch and the listing's updated [total], with the cap notice and *Ouvrir Partner Central* at
+     * [OnboardingRules.MAX_PHOTOS], and *Annuler*. [refused] photos refused at the cap in the batch add the paragraph
+     * *N photo(s) non enregistrée(s) : limite de 20 photos atteinte.*; 0 leaves the message unchanged.
      */
     fun photoUploadAcknowledgement(
         identity: String,
@@ -396,6 +406,7 @@ object OnboardingCopy {
         total: Int,
         listingId: Long,
         partnerCentralUrl: String?,
+        refused: Int = 0,
     ): ChatReply {
         val batch = if (added == 1) "Photo ajoutée à $identity." else "$added photos ajoutées à $identity."
         val buttons = if (total >= OnboardingRules.MAX_PHOTOS) {
@@ -403,7 +414,15 @@ object OnboardingCopy {
         } else {
             listOf(photoUploadCancelButton())
         }
-        return ChatReply.one(ChatMessage("$batch\n\n${photoUploadTotalLine(total)}", buttons))
+        val text = "$batch\n\n${photoUploadTotalLine(total)}" + photoUploadRefusedLine(refused)
+        return ChatReply.one(ChatMessage(text, buttons))
+    }
+
+    /** The refused-at-the-cap paragraph for [refused] photos of the batch, empty when none was refused. */
+    private fun photoUploadRefusedLine(refused: Int): String = when {
+        refused <= 0 -> ""
+        refused == 1 -> "\n\n1 photo non enregistrée : limite de ${OnboardingRules.MAX_PHOTOS} photos atteinte."
+        else -> "\n\n$refused photos non enregistrées : limite de ${OnboardingRules.MAX_PHOTOS} photos atteinte."
     }
 
     private fun photoUploadTotalLine(total: Int): String = when {

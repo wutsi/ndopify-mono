@@ -191,6 +191,7 @@ class PhotoUploadServiceTest {
         listingId: Long = 1001L,
         photoAckMessageId: Long? = null,
         photoAckCount: Int = 0,
+        photoRefusedCount: Int = 0,
         modifiedAt: Date = Date(NOW),
         id: Long = 5L,
     ) = PhotoSelectionEntity(
@@ -199,6 +200,7 @@ class PhotoUploadServiceTest {
         listingId = listingId,
         photoAckMessageId = photoAckMessageId,
         photoAckCount = photoAckCount,
+        photoRefusedCount = photoRefusedCount,
         createdAt = Date(NOW - 10 * HOUR_MS),
         modifiedAt = modifiedAt,
     )
@@ -506,7 +508,71 @@ class PhotoUploadServiceTest {
     }
 
     @Test
-    fun `AC6 - a photo sent at the cap stores nothing and returns the cap notice`() {
+    fun `AC1 - a photo refused at the cap updates the held acknowledgement with one refused photo`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val held = selection(
+            listingId = 1003L,
+            photoAckCount = 3,
+            photoAckMessageId = 501L,
+            photoRefusedCount = 0,
+        )
+        stubSelection(held)
+        doReturn(Optional.of(listing1003)).whenever(listingDao).findById(1003L)
+        doReturn(DraftPhotoUpload.Limit)
+            .whenever(listingImageService).addDraftPhotoForAgent(1003L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(
+            PhotoReply(
+                OnboardingCopy.photoUploadAcknowledgement(HOUSE_IDENTITY, 3, 20, 1003L, "https://npc.example", 1),
+                PhotoAcknowledgement(previousMessageId = 501L),
+            ),
+            reply,
+        )
+        val saved = argumentCaptor<PhotoSelectionEntity>()
+        verify(selectionDao).save(saved.capture())
+        assertEquals(3, saved.firstValue.photoAckCount)
+        assertEquals(501L, saved.firstValue.photoAckMessageId)
+        assertEquals(1, saved.firstValue.photoRefusedCount)
+        assertEquals(1003L, saved.firstValue.listingId)
+        assertEquals(Date(NOW), saved.firstValue.modifiedAt)
+        verify(selectionDao, never()).delete(any())
+    }
+
+    @Test
+    fun `AC2 - each further refused photo increments the count on the same acknowledgement`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val held = selection(
+            listingId = 1001L,
+            photoAckCount = 20,
+            photoAckMessageId = 501L,
+            photoRefusedCount = 4,
+        )
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        doReturn(DraftPhotoUpload.Limit)
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(
+            PhotoReply(
+                OnboardingCopy.photoUploadAcknowledgement(RENTER_IDENTITY, 20, 20, 1001L, "https://npc.example", 5),
+                PhotoAcknowledgement(previousMessageId = 501L),
+            ),
+            reply,
+        )
+        val saved = argumentCaptor<PhotoSelectionEntity>()
+        verify(selectionDao).save(saved.capture())
+        assertEquals(20, saved.firstValue.photoAckCount)
+        assertEquals(5, saved.firstValue.photoRefusedCount)
+        assertEquals(501L, saved.firstValue.photoAckMessageId)
+        verify(selectionDao, never()).delete(any())
+    }
+
+    @Test
+    fun `AC3 - a refusal with no accepted photo in the batch returns the cap notice as the first acknowledgement`() {
         val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
         val atCap = selection(listingId = 1003L, photoAckCount = 0, photoAckMessageId = null)
         stubSelection(atCap)
@@ -517,14 +583,89 @@ class PhotoUploadServiceTest {
         val reply = service.onPhoto(AGENT_ID, photo)
 
         assertEquals(
-            PhotoReply(OnboardingCopy.photoUploadCapNotice(HOUSE_IDENTITY, 20, 1003L, "https://npc.example")),
+            PhotoReply(
+                OnboardingCopy.photoUploadCapNotice(HOUSE_IDENTITY, 20, 1003L, "https://npc.example", 1),
+                PhotoAcknowledgement(previousMessageId = null),
+            ),
             reply,
         )
         val saved = argumentCaptor<PhotoSelectionEntity>()
         verify(selectionDao).save(saved.capture())
+        assertEquals(1, saved.firstValue.photoRefusedCount)
         assertEquals(1003L, saved.firstValue.listingId)
         assertEquals(Date(NOW), saved.firstValue.modifiedAt)
         verify(selectionDao, never()).delete(any())
+    }
+
+    @Test
+    fun `AC3 - a later refusal keeps the cap notice and targets its recorded message`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val atCap = selection(
+            listingId = 1003L,
+            photoAckCount = 0,
+            photoAckMessageId = 77L,
+            photoRefusedCount = 1,
+        )
+        stubSelection(atCap)
+        doReturn(Optional.of(listing1003)).whenever(listingDao).findById(1003L)
+        doReturn(DraftPhotoUpload.Limit)
+            .whenever(listingImageService).addDraftPhotoForAgent(1003L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(
+            PhotoReply(
+                OnboardingCopy.photoUploadCapNotice(HOUSE_IDENTITY, 20, 1003L, "https://npc.example", 2),
+                PhotoAcknowledgement(previousMessageId = 77L),
+            ),
+            reply,
+        )
+        val saved = argumentCaptor<PhotoSelectionEntity>()
+        verify(selectionDao).save(saved.capture())
+        assertEquals(2, saved.firstValue.photoRefusedCount)
+        assertEquals(77L, saved.firstValue.photoAckMessageId)
+        verify(selectionDao, never()).delete(any())
+    }
+
+    @Test
+    fun `AC5 - choosing a listing again resets the refused count with the batch`() {
+        val held = selection(photoAckCount = 20, photoAckMessageId = 501L, photoRefusedCount = 3)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val reply = service.onAction(AGENT_ID, OnboardingActions.photoUploadListing(1001L))
+
+        assertEquals(OnboardingCopy.photoUploadPrompt(RENTER_IDENTITY, 2), reply)
+        val saved = argumentCaptor<PhotoSelectionEntity>()
+        verify(selectionDao).save(saved.capture())
+        assertEquals(0, saved.firstValue.photoAckCount)
+        assertEquals(0, saved.firstValue.photoRefusedCount)
+        assertNull(saved.firstValue.photoAckMessageId)
+        verify(selectionDao, never()).delete(any())
+    }
+
+    @Test
+    fun `AC2 - an accepted photo keeps the batch's refused line on the acknowledgement`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val held = selection(photoAckCount = 19, photoAckMessageId = 501L, photoRefusedCount = 2)
+        stubSelection(held)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        doReturn(DraftPhotoUpload.Added(20))
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(
+            PhotoReply(
+                OnboardingCopy.photoUploadAcknowledgement(RENTER_IDENTITY, 20, 20, 1001L, "https://npc.example", 2),
+                PhotoAcknowledgement(previousMessageId = 501L),
+            ),
+            reply,
+        )
+        val saved = argumentCaptor<PhotoSelectionEntity>()
+        verify(selectionDao).save(saved.capture())
+        assertEquals(20, saved.firstValue.photoAckCount)
+        assertEquals(2, saved.firstValue.photoRefusedCount)
     }
 
     @Test

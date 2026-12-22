@@ -1594,6 +1594,83 @@ class OnboardingCopyTest {
     }
 
     @Test
+    fun `AC1 - the acknowledgement at the cap gains the singular refused line and keeps its buttons`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        val reply = OnboardingCopy.photoUploadAcknowledgement(identity, 1, 20, 203L, "https://npc.example", 1)
+        val message = reply.messages.single()
+        assertEquals(
+            "Photo ajoutée à $identity.\n\n" +
+                "20 photos sur 20 enregistrées. Vous avez atteint la limite de 20 photos. " +
+                "Pour en ajouter d'autres, complétez dans Partner Central.\n\n" +
+                "1 photo non enregistrée : limite de 20 photos atteinte.",
+            message.text,
+        )
+        assertTrue(message.emphasis.isEmpty())
+        assertEquals(
+            listOf(
+                ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/203/photos"),
+                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+            ),
+            message.buttons,
+        )
+    }
+
+    @Test
+    fun `AC2 - the refused line counts the batch's refused photos in the plural`() {
+        val identity = "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
+        val message = OnboardingCopy.photoUploadAcknowledgement(identity, 20, 20, 208L, "https://npc.example", 5)
+            .messages.single()
+        assertEquals(
+            "20 photos ajoutées à $identity.\n\n" +
+                "20 photos sur 20 enregistrées. Vous avez atteint la limite de 20 photos. " +
+                "Pour en ajouter d'autres, complétez dans Partner Central.\n\n" +
+                "5 photos non enregistrées : limite de 20 photos atteinte.",
+            message.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/208/photos"),
+                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+            ),
+            message.buttons,
+        )
+    }
+
+    @Test
+    fun `AC3 - the cap notice gains the refused line`() {
+        val identity = "Maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
+        val message = OnboardingCopy.photoUploadCapNotice(identity, 20, 197L, "https://npc.example", 2)
+            .messages.single()
+        assertEquals(
+            "Ajouter des photos\n\n$identity (20 photos / 20).\n\n" +
+                "Vous avez atteint la limite de 20 photos. Pour en ajouter d'autres, complétez dans Partner Central.\n\n" +
+                "2 photos non enregistrées : limite de 20 photos atteinte.",
+            message.text,
+        )
+        assertTrue(message.emphasis.isEmpty())
+        assertEquals(
+            listOf(
+                ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/197/photos"),
+                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+            ),
+            message.buttons,
+        )
+    }
+
+    @Test
+    fun `AC1 - no refused photo leaves the acknowledgement and the cap notice unchanged`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        assertEquals(
+            OnboardingCopy.photoUploadAcknowledgement(identity, 1, 20, 203L, "https://npc.example"),
+            OnboardingCopy.photoUploadAcknowledgement(identity, 1, 20, 203L, "https://npc.example", 0),
+        )
+        assertEquals(
+            OnboardingCopy.photoUploadCapNotice(identity, 20, 197L, "https://npc.example"),
+            OnboardingCopy.photoUploadCapNotice(identity, 20, 197L, "https://npc.example", 0),
+        )
+    }
+
+    @Test
     fun `AC6 - photo upload refusal and cap messages match the prototype`() {
         val invalid = OnboardingCopy.photoUploadInvalid().messages.single()
         assertEquals("Photo refusée : envoyez une image de 5 Mo au plus.", invalid.text)
