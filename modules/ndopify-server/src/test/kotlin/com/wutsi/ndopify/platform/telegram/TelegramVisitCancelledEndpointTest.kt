@@ -50,7 +50,11 @@ class TelegramVisitCancelledEndpointTest : AuthorizationAwareEndpointIntegration
             ),
             buttons.firstValue,
         )
-        assertFalse(smtp.waitForIncomingEmail(1000, 1), "no cancellation e-mail for a linked agent")
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "the owner cancellation is e-mailed")
+        val owner = smtp.receivedMessages.single()
+        assertEquals("Alice Martin <alice@gmail.com>", owner.allRecipients.single().toString())
+        assertTrue(owner.subject.endsWith(" · mandat 12"), owner.subject)
+        assertFalse(smtp.receivedMessages.any { "kim.possible@gmail.com" in it.allRecipients.single().toString() })
     }
 
     @Test
@@ -81,10 +85,16 @@ class TelegramVisitCancelledEndpointTest : AuthorizationAwareEndpointIntegration
         awaitAsyncTasks()
 
         verifyNoInteractions(client)
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "one e-mail to the customer")
+        assertTrue(smtp.waitForIncomingEmail(5000, 2), "the customer and the owner are e-mailed")
         assertEquals(
             "Ray Sponsible <ray.sponsible@gmail.com>",
-            smtp.receivedMessages.single().allRecipients.single().toString(),
+            smtp.receivedMessages.single {
+                it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>"
+            }.allRecipients.single().toString(),
         )
+        val owner = smtp.receivedMessages.single {
+            it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>"
+        }
+        assertTrue(owner.subject.endsWith(" · mandat 12"), owner.subject)
     }
 }
