@@ -16,7 +16,7 @@ data class VisitScheduleForm(
     val date: String? = null,
     val time: String? = null,
     val type: String? = null,
-    /** "home" when the form was posted from the Espace agent's inline confirmation. */
+    /** "home" or "mandate" when the form was posted from a card's inline confirmation. */
     val from: String? = null,
 ) {
     fun toRequest(tenant: Tenant, fallback: VisitType): ScheduleVisitRequest? {

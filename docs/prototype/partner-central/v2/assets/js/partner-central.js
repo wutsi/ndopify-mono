@@ -3420,18 +3420,107 @@
         }
         // #630: the requested visit's one CTA; a confirmed, started or completed visit has none — its title
         // is the way in. #738: read-only history omits the confirm CTA too; the visit's title link stays.
-        var link = $("[data-visit-link]", box);
-        if (visit.id && status === "REQUESTED" && !readOnly) {
-            link.hidden = false;
-            link.href = visitUrl;
-            link.textContent = "Confirmer la visite";
-            link.className = "btn btn--secondary btn--compact match-fragment__cta";
-            var parts = ["Confirmer la visite"];
-            if (label) parts.push(label);
-            parts.push(whenLabel);
-            link.setAttribute("aria-label", parts.join(" — "));
-        } else {
-            link.hidden = true;
+        // #857: the CTA opens the confirmation form in place (day, time, type) as production's match card does.
+        var link = $("[data-visit-schedule]", box);
+        var form = $("[data-visit-schedule-form]", box);
+        var requested = visit.id && status === "REQUESTED" && !readOnly;
+        link.hidden = !requested;
+        form.hidden = true;
+        if (!requested) return;
+
+        function isoDay(ms) {
+            var d = new Date(ms);
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+                String(d.getDate()).padStart(2, "0");
+        }
+
+        function timeOfDay(ms) {
+            var d = new Date(ms);
+            return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        var currentMandate = new URLSearchParams(window.location.search).get("id") || "";
+        var card = box.closest("[data-match], [data-proposal]");
+        var anchor = card && card.id ? card.id + "-title"
+            : (box.hasAttribute("data-proposal-visit") ? "proposals-title" : "matches-title");
+        var openUrl = "mandate.html?id=" + encodeURIComponent(currentMandate) +
+            "&visit=" + encodeURIComponent(visit.id) + "#" + anchor;
+        var backUrl = "mandate.html?id=" + encodeURIComponent(currentMandate) + "#" + anchor;
+        var days = window.NpcVisits.days();
+        var times = window.NpcVisits.times();
+        var requestedDay = isoDay(visit.at);
+        var requestedTime = timeOfDay(visit.at);
+        var dayValid = days.some(function (d) {
+            return d.value === requestedDay;
+        });
+        var timeValid = times.some(function (t) {
+            return t.value === requestedTime;
+        });
+        var selectedDay = dayValid ? requestedDay : days[0].value;
+        var selectedTime = timeValid ? requestedTime : times[0].value;
+        var wording = dayValid && timeValid ? "Confirmer la visite" : "Déplacer la visite";
+
+        var dateInput = $('input[name="date"]', form);
+        var timeSelect = $('select[name="time"]', form);
+        var typeInput = $('input[name="type"]', form);
+        var back = $("[data-visit-schedule-back]", form);
+        dateInput.id = "visit-date-" + visit.id;
+        timeSelect.id = "visit-time-" + visit.id;
+        dateInput.min = days[0].value;
+        dateInput.max = days[days.length - 1].value;
+        dateInput.value = selectedDay;
+        dateInput.defaultValue = selectedDay;
+        dateInput.setAttribute("aria-label", label ? "Jour — " + label : "Jour");
+        timeSelect.textContent = "";
+        times.forEach(function (t) {
+            var option = new Option(t.value.replace(":", "h"), t.value);
+            option.defaultSelected = t.value === selectedTime;
+            option.selected = t.value === selectedTime;
+            timeSelect.appendChild(option);
+        });
+        timeSelect.setAttribute("aria-label", label ? "Heure — " + label : "Heure");
+        typeInput.value = video ? "VIDEO" : "ON_SITE";
+        typeInput.defaultValue = typeInput.value;
+        back.href = backUrl;
+        link.textContent = wording;
+        var suffix = document.createElement("span");
+        suffix.className = "visually-hidden";
+        suffix.textContent = " — " + (label ? label + " — " : "") + whenLabel;
+        link.appendChild(suffix);
+        link.setAttribute("data-open-url", openUrl);
+        link.setAttribute("href", openUrl);
+
+        link.onclick = function (event) {
+            event.preventDefault();
+            if (link.getAttribute("aria-disabled") === "true") return;
+            link.removeAttribute("href");
+            link.setAttribute("role", "link");
+            link.setAttribute("aria-disabled", "true");
+            form.hidden = false;
+            dateInput.focus();
+        };
+        back.onclick = function (event) {
+            event.preventDefault();
+            form.reset();
+            form.hidden = true;
+            link.setAttribute("href", link.getAttribute("data-open-url"));
+            link.removeAttribute("role");
+            link.removeAttribute("aria-disabled");
+            link.focus();
+        };
+        form.onsubmit = function (event) {
+            event.preventDefault();
+            var submit = $('button[type="submit"]', form);
+            if (submit.getAttribute("aria-disabled") === "true") return;
+            submit.setAttribute("aria-disabled", "true");
+            submit.textContent = "Envoi…";
+        };
+
+        if (new URLSearchParams(window.location.search).get("visit") === String(visit.id)) {
+            link.removeAttribute("href");
+            link.setAttribute("role", "link");
+            link.setAttribute("aria-disabled", "true");
+            form.hidden = false;
         }
     }
 

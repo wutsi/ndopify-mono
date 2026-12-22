@@ -65,6 +65,7 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
+import com.wutsi.ndopify.npc.ui.visit.VisitController
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.offer.dto.Offer
@@ -968,11 +969,15 @@ class MandateTemplateTest {
         assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
         assertNull(card.selectFirst("[data-visit-kind]"))
         assertEquals("Il reste 47 h pour confirmer", card.selectFirst("[data-visit-timer]")?.text())
-        assertEquals("Confirmer la visite", card.selectFirst("[data-visit-link]")?.text())
-        assertEquals("/visits/7001?back=/mandates/203%23proposals-title", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertTrue(card.selectFirst("[data-visit-schedule]")?.text()?.startsWith("Confirmer la visite") == true)
+        assertEquals("/mandates/201?visit=7001#proposal-9002-title", card.selectFirst("[data-visit-schedule]")?.attr("href"))
         assertEquals(
             "btn btn--secondary btn--compact match-fragment__cta",
-            card.selectFirst("[data-visit-link]")?.className(),
+            card.selectFirst("[data-visit-schedule]")?.className(),
+        )
+        assertEquals(
+            "/visits/7001?back=/mandates/203%23proposals-title",
+            card.selectFirst("a.match-fragment__title")?.attr("href"),
         )
         assertEquals("Envoyé le 28 oct. 2026", card.selectFirst("[data-proposal-summary]")?.text())
         assertNull(page.selectFirst("[data-proposal-outcomes]"))
@@ -1002,7 +1007,7 @@ class MandateTemplateTest {
         assertEquals("Visite vidéo", card.selectFirst("[data-hosted-visit-type]")?.text())
         assertEquals("En cours", card.selectFirst("[data-hosted-visit-progress]")?.text())
         // Read-only and private: no visit page, no second agent card, no customer, no listing line
-        assertNull(card.selectFirst("[data-visit-link]"))
+        assertNull(card.selectFirst("[data-visit-schedule]"))
         assertEquals(1, card.select("[data-agent-card]").size)
         assertFalse(card.selectFirst("[data-proposal-hosted-visit]")!!.text().contains("Sandrine Eboa"))
         assertNull(page.selectFirst("[data-co-brokerage-visits]"))
@@ -1026,7 +1031,7 @@ class MandateTemplateTest {
 
         assertEquals("Sur place", card.selectFirst("[data-hosted-visit-type]")?.text())
         assertNull(card.selectFirst("[data-hosted-visit-progress]"))
-        assertNull(card.selectFirst("[data-visit-link]"))
+        assertNull(card.selectFirst("[data-visit-schedule]"))
     }
 
     @Test
@@ -2194,12 +2199,12 @@ class MandateTemplateTest {
         assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
         assertNull(card.selectFirst("[data-visit-kind]"))
         assertEquals("Il reste 47 h pour confirmer", card.selectFirst("[data-visit-timer]")?.text())
-        assertEquals("Confirmer la visite", card.selectFirst("[data-visit-link]")?.text())
+        assertTrue(card.selectFirst("[data-visit-schedule]")?.text()?.startsWith("Confirmer la visite") == true)
         assertEquals(
             "btn btn--secondary btn--compact match-fragment__cta",
-            card.selectFirst("[data-visit-link]")?.className(),
+            card.selectFirst("[data-visit-schedule]")?.className(),
         )
-        assertEquals("/visits/7001?back=/mandates/201%23matches-title", card.selectFirst("[data-visit-link]")?.attr("href"))
+        assertEquals("/mandates/201?visit=7001#match-9001-title", card.selectFirst("[data-visit-schedule]")?.attr("href"))
         assertEquals("Envoyé le 28 oct. 2026", card.selectFirst("[data-match-answer]")?.text())
 
         // The only actionable card's send button is secondary while a visit waits for an answer.
@@ -2218,6 +2223,204 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC1 AC8 - the card's form is closed, prefilled with the requested slot and bounded to the bookable days`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
+
+        val page = render(APPROVED)
+        ScriptFixtures.write("mandate-visit", page)
+        val card = page.selectFirst("[data-match-id=9001]")!!
+        val form = card.selectFirst("[data-visit-schedule-form]")!!
+
+        assertTrue(form.hasAttr("hidden"))
+        assertEquals("/visits/7001/schedule?back=/mandates/201%23matches-title", form.attr("action"))
+        assertEquals("mandate", form.selectFirst("input[name=from]")?.attr("value"))
+        assertEquals("ON_SITE", form.selectFirst("input[name=type]")?.attr("value"))
+        val day = form.selectFirst("input[type=date]")!!
+        assertEquals("2026-11-07", day.attr("value"))
+        assertEquals("2026-11-06", day.attr("min"))
+        assertEquals("2026-11-12", day.attr("max"))
+        assertEquals("10:30", form.selectFirst("select[name=time] option[selected]")?.attr("value"))
+        val submit = form.selectFirst("button[type=submit]")!!
+        assertTrue(submit.hasClass("btn--primary"))
+        assertTrue(submit.text().startsWith("Confirmer"), submit.text())
+    }
+
+    @Test
+    fun `AC7 AC11 - the visit parameter opens the form with its button disabled, and Retour closes it`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+
+        val open = render(get("/mandates/201").param("visit", "7001")).selectFirst("[data-match-id=9001]")!!
+        val form = open.selectFirst("[data-visit-schedule-form]")!!
+        assertFalse(form.hasAttr("hidden"))
+        val button = open.selectFirst("[data-visit-schedule]")!!
+        assertEquals("true", button.attr("aria-disabled"))
+        assertFalse(button.hasAttr("href"))
+        assertEquals("/mandates/201#match-9001-title", form.selectFirst("[data-visit-schedule-back]")?.attr("href"))
+
+        listOf("7999", "abc", "").forEach { value ->
+            val closed = render(get("/mandates/201").param("visit", value)).selectFirst("[data-match-id=9001]")!!
+            assertTrue(closed.selectFirst("[data-visit-schedule-form]")!!.hasAttr("hidden"), value)
+            assertFalse(closed.selectFirst("[data-visit-schedule]")!!.hasAttr("aria-disabled"), value)
+        }
+    }
+
+    @Test
+    fun `AC3 - a slot that can no longer be booked reads Deplacer la visite and keeps the requested hour`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        withVisits(
+            VisitFixtures.summary(
+                VisitFixtures.requested().copy(
+                    mandateId = 201,
+                    matchId = 9001,
+                    requestedAt = VisitFixtures.date("2026-11-05T17:00:00Z"),
+                ),
+            ),
+        )
+
+        val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+        assertTrue(card.selectFirst("[data-visit-schedule]")?.text()?.startsWith("Déplacer la visite") == true)
+        val form = card.selectFirst("[data-visit-schedule-form]")!!
+        assertEquals("2026-11-06", form.selectFirst("input[type=date]")?.attr("value"))
+        assertEquals("18:00", form.selectFirst("select[name=time] option[selected]")?.attr("value"))
+    }
+
+    @Test
+    fun `AC4 - a listing mandate's card opens the same form and shows the outcome with the cards`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListing()
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+        val visitUrl = "/visits/7001?back=/mandates/203%23proposals-title"
+
+        val page = render(
+            get("/mandates/201").param("visit", "7001")
+                .flashAttr(VisitController.OUTCOME, VisitController.CHANGED)
+                .flashAttr(VisitController.OUTCOME_VISIT_URL, visitUrl),
+        )
+        val card = page.selectFirst("#proposal-9002")!!
+        val form = card.selectFirst("[data-visit-schedule-form]")!!
+        assertFalse(form.hasAttr("hidden"))
+        assertEquals("/visits/7001/schedule?back=/mandates/203%23proposals-title", form.attr("action"))
+        val alert = page.selectFirst("[data-listing-proposals] [data-visit-outcome]")!!
+        assertEquals("Cette visite a changé", alert.selectFirst(".alert__title")?.text())
+        assertNull(page.selectFirst("[data-mandate-flash]"))
+    }
+
+    @Test
+    fun `AC5 AC6 - the outcome of a card's confirmation shows with the cards, not at the top of the page`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        val visitUrl = "/visits/7001?back=/mandates/201%23matches-title"
+        val confirmation = "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client."
+
+        mapOf(
+            VisitController.CONFIRMED to "Visite confirmée",
+            VisitController.INVALID_SLOT to "Créneau indisponible",
+            VisitController.CHANGED to "Cette visite a changé",
+            VisitController.FAILED to "Action impossible pour le moment",
+            VisitController.WHATSAPP_MISSING to "Visite vidéo impossible",
+        ).forEach { (outcome, title) ->
+            val request = get("/mandates/201")
+                .flashAttr(VisitController.OUTCOME, outcome)
+                .flashAttr(VisitController.OUTCOME_VISIT_URL, visitUrl)
+            if (outcome == VisitController.CONFIRMED) {
+                request.flashAttr(VisitController.OUTCOME_TEXT, confirmation)
+            }
+            val page = render(request)
+            val alert = page.selectFirst("[data-matches-section] [data-visit-outcome]")
+            assertNotNull(alert, outcome)
+            assertEquals(title, alert.selectFirst(".alert__title")?.text(), outcome)
+            assertNull(page.selectFirst("[data-mandate-flash]"), outcome)
+            if (outcome == VisitController.CONFIRMED) {
+                assertTrue(alert.text().contains(confirmation), outcome)
+            }
+            if (outcome == VisitController.WHATSAPP_MISSING) {
+                val link = alert.selectFirst("[data-visit-outcome-link]")!!
+                assertEquals("Changer le type de visite", link.text())
+                assertEquals(visitUrl, link.attr("href"))
+            }
+        }
+    }
+
+    @Test
+    fun `the outcome of a card's confirmation shows at the top when the page no longer has the cards`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        doReturn(
+            APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"), finalPrice = 240000, age = 12),
+        ).whenever(mandateClient).get(201)
+
+        val page = render(
+            get("/mandates/201")
+                .flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED)
+                .flashAttr(VisitController.OUTCOME_TEXT, "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.")
+                .flashAttr(VisitController.OUTCOME_VISIT_URL, "/visits/7001?back=/mandates/201%23matches-title"),
+        )
+
+        assertNull(page.selectFirst("[data-visit-outcome]"))
+        assertEquals(
+            "Visite confirmée : le client a reçu date, adresse et code par e-mail.",
+            page.selectFirst("[data-mandate-flash-text]")?.text(),
+        )
+    }
+
+    @Test
+    fun `the outcome of a card's confirmation shows at the top when the cards cannot be read`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val visitUrl = "/visits/7001?back=/mandates/201%23matches-title"
+        val expected = "Visite confirmée : le client a reçu date, adresse et code par e-mail."
+        fun request() = get("/mandates/201")
+            .flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED)
+            .flashAttr(VisitController.OUTCOME_VISIT_URL, visitUrl)
+
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doThrow(ResourceAccessException("down")).whenever(matchClient).search(any(), any(), any())
+        doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
+        val search = render(request())
+        assertNull(search.selectFirst("[data-visit-outcome]"))
+        assertEquals(expected, search.selectFirst("[data-mandate-flash-text]")?.text())
+
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+        publishedListing()
+        doThrow(ResourceAccessException("down")).whenever(matchClient).searchByListings(any(), any(), any())
+        val listing = render(request())
+        assertNull(listing.selectFirst("[data-visit-outcome]"))
+        assertEquals(expected, listing.selectFirst("[data-mandate-flash-text]")?.text())
+    }
+
+    @Test
+    fun `AC10 - an ended mandate's requested visit has no button and no form`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(
+            MandateStatus.CANCELLED,
+            ListingStatus.CANCELLED,
+            answered,
+            visits = listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        )
+
+        val card = render(get("/mandates/201").param("visit", "7001")).selectFirst("#proposal-9002")!!
+
+        assertNull(card.selectFirst("[data-visit-schedule]"))
+        assertNull(card.selectFirst("[data-visit-schedule-form]"))
+    }
+
+    @Test
     fun `visits - confirmed`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         withVisits(VisitFixtures.summary(VisitFixtures.confirmed().copy(mandateId = 201, matchId = 9001)))
@@ -2231,7 +2434,7 @@ class MandateTemplateTest {
         assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
         assertNull(card.selectFirst("[data-visit-kind]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
-        assertNull(card.selectFirst("[data-visit-link]"))
+        assertNull(card.selectFirst("[data-visit-schedule]"))
         // The confirmed visit fragment has no CTA; the card's offer fragment below may carry its own (#630).
         assertNull(card.selectFirst(".visit-detail--match")!!.selectFirst(".match-fragment__cta"))
         // The confirmed visit waits in En attente (after the expired match's À faire).
@@ -2325,7 +2528,7 @@ class MandateTemplateTest {
         val search = render(APPROVED)
         assertNull(search.selectFirst("[data-mandate-pending-visit]"))
         // The visit is confirmed in its card, under À confirmer.
-        assertNotNull(search.selectFirst("[data-match-id=9001] [data-visit-link]"))
+        assertNotNull(search.selectFirst("[data-match-id=9001] [data-visit-schedule]"))
 
         val listing = render(APPROVED.copy(mandateType = MandateType.LISTING))
         assertNull(listing.selectFirst("[data-mandate-pending-visit]"))
@@ -4402,7 +4605,7 @@ class MandateTemplateTest {
             card.selectFirst("[data-proposal-visit] a.match-fragment__title")?.attr("href"),
         )
         assertEquals("À confirmer", card.selectFirst("[data-proposal-visit] [data-visit-tag]")?.text())
-        assertNull(card.selectFirst("[data-visit-link]"))
+        assertNull(card.selectFirst("[data-visit-schedule]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
         assertEquals(
             "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
@@ -4425,7 +4628,7 @@ class MandateTemplateTest {
             .whenever(offerClient).searchByListingMandate(201L)
 
         val active = render(listingMandate()).selectFirst("#proposal-9002")!!
-        assertEquals("Confirmer la visite", active.selectFirst("[data-visit-link]")?.text())
+        assertTrue(active.selectFirst("[data-visit-schedule]")?.text()?.startsWith("Confirmer la visite") == true)
         assertEquals("Il reste 47 h pour confirmer", active.selectFirst("[data-visit-timer]")?.text())
         assertEquals("Ouvrir et transmettre", active.selectFirst("[data-proposal-offer-send]")?.text())
     }

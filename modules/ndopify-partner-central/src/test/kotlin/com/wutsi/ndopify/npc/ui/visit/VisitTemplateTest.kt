@@ -135,7 +135,7 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `requested panel`() {
+    fun `AC8 AC9 - the requested panel chooses its day in a date field and keeps its times, type and refusal`() {
         val page = render(requested())
         val panel = panel(page, "REQUESTED")!!
 
@@ -143,9 +143,13 @@ class VisitTemplateTest {
         assertEquals("À confirmer", page.selectFirst(".visit-intro .status-tag")?.text())
         assertEquals("post", panel.selectFirst("form[data-schedule-form]")?.attr("method"))
         assertEquals("/visits/7001/schedule", panel.selectFirst("form[data-schedule-form]")?.attr("action"))
-        assertEquals(7, panel.select("select[name=date] option").size)
+        val day = panel.selectFirst("input[name=date]")!!
+        assertEquals("date", day.attr("type"))
+        assertEquals("2026-11-07", day.attr("value"))
+        assertEquals("2026-11-06", day.attr("min"))
+        assertEquals("2026-11-12", day.attr("max"))
+        assertEquals("Jour", panel.selectFirst("label[for=visit-date]")?.text())
         assertEquals(25, panel.select("select[name=time] option").size)
-        assertEquals("2026-11-07", panel.selectFirst("select[name=date] option[selected]")?.attr("value"))
         assertEquals("10:30", panel.selectFirst("select[name=time] option[selected]")?.attr("value"))
         assertEquals(listOf("ON_SITE", "VIDEO"), panel.select("input[name=type]").map { it.attr("value") })
         assertEquals("/visits/7001/cancel", panel.selectFirst("form[data-cancel-form]")?.attr("action"))

@@ -514,6 +514,38 @@ class VisitCardsTest {
     }
 
     @Test
+    fun `a requested card carries where its form posts`() {
+        fun requested(back: String?) = VisitCards.of(
+            listOf(VisitFixtures.summary(requested())),
+            emptyMap(),
+            emptyMap(),
+            LOCATIONS,
+            NOW,
+            TENANT,
+            VisitFixtures.FORMATTER,
+            back = back,
+        ).requested.single()
+
+        assertEquals(
+            "/visits/7001/schedule?back=/mandates/201%23matches-title",
+            requested("/mandates/201#matches-title").scheduleUrl,
+        )
+        assertNull(requested(null).scheduleUrl)
+        assertNull(
+            VisitCards.of(
+                listOf(VisitFixtures.summary(confirmed())),
+                emptyMap(),
+                emptyMap(),
+                LOCATIONS,
+                NOW,
+                TENANT,
+                VisitFixtures.FORMATTER,
+                back = "/mandates/201#matches-title",
+            ).upcoming.single().scheduleUrl,
+        )
+    }
+
+    @Test
     fun `AC1 - a visit card's link returns to its origin`() {
         val cards = VisitCards.of(
             listOf(VisitFixtures.summary(requested())),

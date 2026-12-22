@@ -280,44 +280,7 @@
                     <p>Vos visites ne peuvent pas être affichées pour le moment. Réessayez dans quelques instants.</p>
                 </div>
 
-                <th:block th:switch="${visitOutcome}">
-                    <div class="alert alert--success" role="status" th:case="'confirmed'" data-visit-outcome>
-                        <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
-                        <div>
-                            <p class="alert__title">Visite confirmée</p>
-                            <p th:if="${visitOutcomeText}" th:text="${visitOutcomeText}">Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.</p>
-                            <p th:unless="${visitOutcomeText}">Date, adresse et code envoyés au client.</p>
-                        </div>
-                    </div>
-                    <div class="alert alert--warning" role="status" th:case="'invalid-slot'" data-visit-outcome>
-                        <svg th:replace="~{fragments/icon :: warning}"></svg>
-                        <div>
-                            <p class="alert__title">Créneau indisponible</p>
-                            <p>Ce créneau n'est plus disponible. Choisissez-en un autre.</p>
-                        </div>
-                    </div>
-                    <div class="alert alert--warning" role="status" th:case="'changed'" data-visit-outcome>
-                        <svg th:replace="~{fragments/icon :: warning}"></svg>
-                        <div>
-                            <p class="alert__title">Cette visite a changé</p>
-                            <p>Vérifiez son état avant de recommencer.</p>
-                        </div>
-                    </div>
-                    <div class="alert alert--warning" role="status" th:case="'whatsapp-missing'" data-visit-outcome>
-                        <svg th:replace="~{fragments/icon :: warning}"></svg>
-                        <div>
-                            <p class="alert__title">Visite vidéo impossible</p>
-                            <p>Le client n'a pas de numéro WhatsApp : choisissez une visite sur place.</p>
-                        </div>
-                    </div>
-                    <div class="alert alert--error" role="alert" th:case="'error'" data-visit-outcome>
-                        <svg th:replace="~{fragments/icon :: close}"></svg>
-                        <div>
-                            <p class="alert__title">Action impossible pour le moment</p>
-                            <p>Réessayez dans quelques instants.</p>
-                        </div>
-                    </div>
-                </th:block>
+                <th:block th:insert="~{fragments/visit-outcome :: outcome(${visitOutcome}, ${visitOutcomeText}, ${null})}"></th:block>
 
                 <div class="visit-group" th:if="${!#lists.isEmpty(visits.requested)}" data-visit-group="requested">
                     <h3 class="visit-group__title">À confirmer</h3>
