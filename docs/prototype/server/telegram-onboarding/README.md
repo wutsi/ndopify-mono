@@ -27,15 +27,18 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with thre
   saved / replaced / outside-the-neighbourhood, unsolicited pin, save failure, cancel and expiry, channel without
   pin support. **17 pre-rendered states; default `entry`.**
 - **`photos.html`** — the separate, later photo upload (story #841 delta, PRD-004 §6 *Photo upload entry* / *Photo
-  upload*): menu *Ajouter des photos* / `/photos`, choosing among **all** the agent's draft listings — with or
-  without photos, including those at the 20-photo limit — each labelled with type, neighbourhood, *mandat n°*, owner,
-  compact price (K/M/G, e.g. 150K FCFA / mois) and photo count (`N photos / 20`), in ascending listing id order so
-  two similar apartments in Bastos are told apart; sole draft offered directly; no draft listing at all pointing to
-  Partner Central; photo request naming the chosen listing with its photo count; photo added and an album
-  acknowledged by one count message updated in place (`N photos sur 20 enregistrées`); invalid file refused with the
-  selection kept; 20-photo cap when choosing a listing already at the limit and when reaching it; unsolicited photo
-  explained; listing left draft refused; save failure retryable; cancel and expiry. **16 pre-rendered states; default
-  `entry`.**
+  upload*; story #848 refused-at-the-cap delta): menu *Ajouter des photos* / `/photos`, choosing among **all** the
+  agent's draft listings — with or without photos, including those at the 20-photo limit — each labelled with type,
+  neighbourhood, *mandat n°*, owner, compact price (K/M/G, e.g. 150K FCFA / mois) and photo count (`N photos / 20`),
+  in ascending listing id order so two similar apartments in Bastos are told apart; sole draft offered directly; no
+  draft listing at all pointing to Partner Central; photo request naming the chosen listing with its photo count;
+  photo added and an album acknowledged by one count message updated in place (`N photos sur 20 enregistrées`);
+  invalid file refused with the selection kept; 20-photo cap when choosing a listing already at the limit and when
+  reaching it, a photo refused at the cap updating the batch acknowledgement in place — or the cap notice as the
+  first acknowledgement when the batch accepted none — with the final paragraph *1 photo non enregistrée : limite de
+  20 photos atteinte.* / *N photos non enregistrées : limite de 20 photos atteinte.* (`limit-refused`,
+  `limit-refused-album`, `limit-selected-refused`); unsolicited photo explained; listing left draft refused; save
+  failure retryable; cancel and expiry. **19 pre-rendered states; default `entry`.**
 - **`index.html`** — hub: links every state of the three screens with its `?state=` id, the design note and the
   Partner Central pages the bot hands off to.
 - **`assets/`** — `css/partner-central.css` (the shipped shared stylesheet, copied verbatim from
@@ -67,7 +70,9 @@ prefix-less WhatsApp path `owner-whatsapp-no-prefix` → `recap-whatsapp-no-pref
 `recap-edit-owner-whatsapp` → `recap-edited-owner`; sale recap, sale picker and price edit, transaction change
 and its kept-answer sample `recap-change-transaction` → `recap-to-location` / `recap-to-sale` →
 `recap-edit-answer-kept`; position capture; photo upload: `entry` → `prompt` / `prompt-similar` /
-`limit-selected`, `one-listing` → `prompt`, and the `?state=cancelled` / `?state=entry` restarts); choices without a
+`limit-selected`, `one-listing` → `prompt`, the photo-send continuations `added`, `count`, `limit-refused`,
+`limit-refused-album`, `limit-reached` and `limit-selected-refused`, and the `?state=cancelled` / `?state=entry`
+restarts); choices without a
 next state in the sample are rendered as static `.btn` pills of the snapshot, never as dead links. Since story #817, a choice tap is rendered on the bot's question
 message itself — question still bold, `Réponse : <label>` appended as a regular line, keyboard removed, no agent
 bubble; a typed answer stays the agent's `msg--me` bubble under its question, and a navigation/utility tap shows the
@@ -170,7 +175,7 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | The channel does not support pins | `unsupported`, `unsupported-menu` | The menu omits *Capturer la position d'un bien*; `/position` answers with the PRD sentence and points to Partner Central; the fallback GPS section is always available. |
 | Coordinates or owner data leak publicly | All states | Exact coordinates appear only in the agent's own chat (synthetic samples) and in Partner Central (agent and admin only); no public page, no owner message, no identity document requested; the group sample shows no data. |
 | A photo attaches to the wrong or an unselected listing | `photos.html`: `entry`, `prompt`, `prompt-similar`, `added`, `count` | Every choice names type, neighbourhood, *mandat n°*, owner, compact price and photo count (two Bastos apartments: 203 at 2 photos / 20, 208 at 0 photo / 20); the request and acknowledgement repeat the chosen listing with its count; a photo without a chosen listing attaches to nothing (`unsolicited-photo`). |
-| A photo slips onto a listing that has left draft or is already at 20 photos | `photos.html`: `limit-selected`, `limit-reached`, `left-draft` | Choosing a listing at 20 photos explains the cap at once with *Ouvrir Partner Central* and *Annuler*; the 20th photo is counted, then the cap notice points to Partner Central with no further photo request; a photo sent after the listing left draft is refused, the selection cleared and `/photos` offered. |
+| A photo slips onto a listing that has left draft or is already at 20 photos | `photos.html`: `limit-selected`, `limit-reached`, `limit-refused`, `limit-refused-album`, `limit-selected-refused`, `left-draft` | Choosing a listing at 20 photos explains the cap at once with *Ouvrir Partner Central* and *Annuler*; the 20th photo is counted, then the cap notice points to Partner Central with no further photo request; a photo sent at the cap updates the batch acknowledgement in place (or the cap notice as the first acknowledgement when the batch accepted none) with *1 photo non enregistrée : limite de 20 photos atteinte.* / *N photos non enregistrées : limite de 20 photos atteinte.*, one message per batch, keeping *Ouvrir Partner Central* and *Annuler*; a photo sent after the listing left draft is refused, the selection cleared and `/photos` offered. |
 | An invalid file or a failed save loses the choice or the photos already there | `photos.html`: `invalid`, `save-failed`, `added`, `count` | The refusal names what to send (*Photo refusée : envoyez une image de 5 Mo au plus.*), the selection stays bound and *Annuler* stays available; a failed save says the photo was not recorded and asks to resend; each accepted photo names the listing and the updated total (*3 photos sur 20 enregistrées*), one message per album updated in place. |
 | The agent does not know which action adds photos, or sends a photo at another step | `photos.html`: `unsolicited-photo`, `menu` | A photo with no chosen listing and no onboarding photo step attaches to nothing and replies with *Ajouter des photos*, which opens the chooser; the bot menu lists *Ajouter un bien*, *Ajouter des photos* and (where pins exist) *Capturer la position d'un bien* in that order. |
 | The agent expects to delete, reorder or pick a cover photo from the chat | All photos states | Only sending images and *Annuler* are offered; no remove, reorder or cover action appears; the cap notice points to Partner Central for anything more (AC10). |
@@ -190,7 +195,7 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 | **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples: two similar apartments in Bastos with mandate n°, owner, compact rent and status, plus the positioned house in Bonapriso marked *position enregistrée*), `one-listing` (sole draft offered directly with the same details), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending) | Listing pills wrap on several lines; status carried by words |
 | **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace`, `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
 | **Photo upload entry** (`photos.html`) | `menu` (three commands: *Ajouter un bien*, *Ajouter des photos*, *Capturer la position d'un bien*), `entry` (default: all draft listings in ascending id order — three samples: two similar Bastos apartments, 203 at 2 photos / 20 and 208 at 0 photo / 20, plus the Bonapriso house at 20 photos / 20, each with type, neighbourhood, *mandat n°*, owner, compact price and photo count), `one-listing` (sole draft 203 offered directly with its count), `prompt` (203 chosen: request with `(2 photos / 20)` and *Annuler*), `prompt-similar` (208 chosen: request with `(0 photo / 20)` and *Annuler*) | `no-eligible` (no draft listing at all: copy + *Ouvrir Partner Central*) | — (access denied reuses the onboarding `unlinked`, `unverified`, `group` states and copy, as `position.html` does) | `prompt`, `prompt-similar` (selection pending) | Listing pills wrap on several lines; the photo count stays readable at 390 px (words, no colour-only cue) |
-| **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à …* + *3 photos sur 20 enregistrées*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées*), `limit-selected` (listing 197 already at 20 photos: cap notice naming it + *Ouvrir Partner Central* + *Annuler*), `limit-reached` (20th photo on 203 counted, cap notice + *Ouvrir Partner Central* + *Annuler*) | — | `invalid` (PDF refused, selection kept, retry, *Annuler*), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button), `left-draft` (listing 203 no longer draft: refused, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry, *Annuler*), `cancelled`, `expired` | `added`, `count`, `invalid`, `save-failed`, `limit-reached` (selection still bound for the next image) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words |
+| **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à …* + *3 photos sur 20 enregistrées*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées*), `limit-selected` (listing 197 already at 20 photos: cap notice naming it + *Ouvrir Partner Central* + *Annuler*), `limit-reached` (20th photo on 203 counted, cap notice + *Ouvrir Partner Central* + *Annuler*), `limit-refused` (one more photo on 203 at 20 updates the acknowledgement in place with *1 photo non enregistrée : limite de 20 photos atteinte.*), `limit-refused-album` (25 photos on 208: one message ending *5 photos non enregistrées : limite de 20 photos atteinte.*), `limit-selected-refused` (listing 197 already at 20: one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.*) | — | `invalid` (PDF refused, selection kept, retry, *Annuler*), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button), `left-draft` (listing 203 no longer draft: refused, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry, *Annuler*), `cancelled`, `expired` | `added`, `count`, `invalid`, `save-failed`, `limit-reached`, `limit-refused`, `limit-refused-album`, `limit-selected-refused` (selection still bound for the next image) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words |
 
 **Not shown, with reason.** *Loading*: the bot is a text channel — Telegram renders the sending/delivery marks and the
 typing indicator, and Ndopify renders no async section or skeleton; there is no loading view to design (the service
@@ -321,6 +326,11 @@ from the spacing scale, not new tokens.
   position d'un bien*; the header flow link *Photos* is added on the three screens and the hub; no other state
   changes. Listing identity, count format, cap sentence and cancellation/expiry sentences follow the approved
   position wording.
+- **Photo upload refused-at-the-cap delta (story #848):** no stylesheet rule, token or component was added or
+  changed; `chat.css`, `partner-central.css` and `prototype.js` are unchanged. The three new states reuse the
+  existing bot bubble, its `.msg__meta` label, the `.keys` buttons (`btn--primary` *Ouvrir Partner Central* and
+  `btn--outline` *Annuler*) and the media bubble; the refused paragraph is a regular `<p>` in the existing
+  acknowledgement or cap-notice bubble, and the hub's state list gains the three links (its note unchanged).
 
 ## Copy
 
@@ -491,6 +501,15 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   20*, *Album de 2 photos — un seul accusé, 4 photos sur 20*, *Bien déjà à 20 photos — limite atteinte*, *Limite de
   20 photos atteinte après ajout*, *Photo refusée*, *Photo envoyée sans bien choisi*, *Annonce sortie du brouillon —
   photo refusée*, *Échec d'enregistrement de la photo*, *Sélection annulée (/annuler)*, *Sélection expirée (48 h)*.
+- Photo upload refused-at-the-cap delta (story #848): a photo refused because the chosen listing already has 20 photos
+  appends a final paragraph to the batch acknowledgement — *1 photo non enregistrée : limite de 20 photos atteinte.*
+  (one) / *N photos non enregistrées : limite de 20 photos atteinte.* (two and more) — updating it in place with
+  *Ouvrir Partner Central* and *Annuler*; when the batch accepted no photo yet (the listing was chosen at the cap) the
+  first refused photo sends that paragraph on the cap notice and becomes the batch acknowledgement, and later
+  refusals update it with the running count. State captions: *Photo de plus à la limite — accusé mis à jour*,
+  *Album de 25 photos sur un bien sans photo — un seul message*, *Bien déjà à 20 photos — 2 photos envoyées, un seul
+  message*; index labels: *Photo de plus à la limite (accusé mis à jour)*, *Album de 25 photos (un seul message, 5 non
+  enregistrées)*, *Bien déjà à 20 photos — 2 photos envoyées*.
 - Position: the selection lists **all** the agent's draft listings (*Choisissez le bien parmi tous vos biens en
   brouillon :*), positioned ones included and replaceable; listing choices name the mandate as PRD §9 decision 17
   requires, with compact prices — *Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois —
@@ -532,17 +551,18 @@ libphonenumber's mobile example for the tenant's country in its national format 
 | Transaction change (samples) | **Vente → Location** keeps the sale's shared answers (Maison, Douala, Bonapriso, key facts skipped, Mireille Ebongue, no photos), clears the sale price, asks the rental terms (*175K FCFA / mois* — entered *175 000* —, dépôt 2 mois, avance 1 mois, bail 12 mois, disponibilité *15 janv. 2027* via *Autre date* `15/01/2027`), and shows the updated Location recap. **Location → Vente** keeps the rental's shared answers (Appartement, Yaoundé, Bastos, 3 pièces, 2 salles de bain, 120 m², Étienne Nkoulou, 2 photos), clears the rental terms, asks the sale price (*45M FCFA*) and shows the updated sale recap (*Prix de vente : 45M FCFA*, no rental line). Both samples use amounts, dates and owners already in this table. |
 | Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée**. **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position). The selection lists **all** the agent's draft listings, whatever their origin; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
 | Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
-| Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order: **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (at the limit → `limit-selected`); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (`prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (`prompt-similar`). Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. |
+| Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order: **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (at the limit → `limit-selected`; `limit-selected-refused`: two refused photos → one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (`prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection, and `limit-refused`: one more photo refused at 20 → the acknowledgement updated in place with *1 photo non enregistrée : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (`prompt-similar`; `limit-refused-album`: 25 photos → one message ending *5 photos non enregistrées : limite de 20 photos atteinte.*). Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. |
 | Seeds | Cities and neighbourhoods are from the tenant seed (`refdata/neighbourhood/CM.csv`): Yaoundé (81), Douala (117), Bamenda, Bafoussam, Kribi; Yaoundé names include Bastos, Biyem-Assi, Nlongkak, Ekounou, Ekié, Ekoudou, Ekoumdoum, Anguissa, Awae, Biteng, Briqueterie, Carrière; Douala names include Akwa, Bonanjo, Bonapriso, Bonamoussadi, Deïdo. |
 
 **Handoff links in the static prototype** point to the existing standing prototype pages (production uses the
 tenant's `partnerCentralUrl`): *Voir le mandat* → `../../../prototype/partner-central/v2/mandate.html?id=203`;
 *Vérifier mon identité* → `…/v2/kyc.html`; *Ouvrir Partner Central* (unlinked) → `…/v2/telegram.html`; Partner
 Central position fallback → `…/v2/listing/position.html?id=706`; the private-chat button links to
-`https://t.me/ndopify_bot` (synthetic bot handle). Photo upload: *Ouvrir Partner Central* on `limit-selected` and
-`limit-reached` → `…/v2/listing/photos.html?id=197` / `?id=203` (production uses
-`{partnerCentralUrl}/listings/{id}/photos` for the chosen listing); the no-draft `no-eligible` fallback →
-`…/v2/index.html` (production target recorded in assumption 14).
+`https://t.me/ndopify_bot` (synthetic bot handle). Photo upload: *Ouvrir Partner Central* on `limit-selected`,
+`limit-selected-refused` and `limit-reached` → `…/v2/listing/photos.html?id=197` / `?id=203` (production uses
+`{partnerCentralUrl}/listings/{id}/photos` for the chosen listing); on `limit-refused` → `?id=203`, on
+`limit-refused-album` → `?id=208`; the no-draft `no-eligible` fallback → `…/v2/index.html` (production target
+recorded in assumption 14).
 
 ## UX-4 — Critique record
 
@@ -987,7 +1007,16 @@ reordering or choosing a cover (AC10). No prototype defect was found, so `chat.c
     Central* link to the telegram page, whereas production's unlinked reply has no URL button — no new copy is
     authored. (f) `limit-reached` is shown as an excerpt without its earlier request message: the bound selection
     continues from 203's 2 photos / 20 until the 20th photo; further images store nothing and return the same cap
-    notice, with no photo request. (g) The bot menu state of `onboarding.html` and the menu states of
+    notice, with no photo request (superseded by story #848, item 15: a refused photo now updates the batch
+    acknowledgement with the refused count). (g) The bot menu state of `onboarding.html` and the menu states of
     `position.html` (including the pin-less `unsupported-menu`, which lists *Ajouter un bien* and *Ajouter des
     photos* only, since `/photos` is on every channel) gain *Ajouter des photos*, and the clickable header flow link
-    *Photos* is added on the three screens and the hub; no other state changes. `photos.html` has 16 states.
+    *Photos* is added on the three screens and the hub; no other state changes. `photos.html` has 19 states (three
+    added by story #848, item 15).
+15. **Photo-upload refused-at-the-cap delta (story #848).** Confirm: the refused paragraph *1 photo non enregistrée :
+    limite de 20 photos atteinte.* / *N photos non enregistrées : limite de 20 photos atteinte.* appended as the last
+    paragraph of the batch acknowledgement (and of the cap notice when the batch has not accepted a photo yet), the
+    three new states and their captions and index labels listed under *Copy*, and that #841's per-photo cap notice
+    for a photo refused at 20 is replaced: a refused photo updates the held acknowledgement in place (or sends the
+    cap notice once as the batch acknowledgement) with no new message while the edit succeeds. `photos.html` and
+    `index.html` only; CSS and JS unchanged.
