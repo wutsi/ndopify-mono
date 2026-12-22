@@ -37,6 +37,10 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
             "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
         private const val SOLE_IDENTITY =
             "Studio, Bastos · mandat n° 210 · Propriétaire Unique · 90K FCFA / mois"
+        private const val ETIENNE_CHOICE = "n° 203 · 150K · Étienne · Bastos"
+        private const val CHANTAL_CHOICE = "n° 208 · 175K · Chantal · Bastos"
+        private const val MIREILLE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
+        private const val SOLE_CHOICE = "n° 210 · 90K · Propriétaire · Bastos"
         private const val TTL_MS = 48L * 3_600_000L
         private const val PHOTO_PROMPT = "Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus."
         private const val CHOOSER_PROMPT = "Choisissez le bien parmi tous vos biens en brouillon :"
@@ -63,11 +67,10 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
     private fun chooserText() = "Ajouter des photos\n\n$CHOOSER_PROMPT"
 
     private fun listingButtons(
-        identity: String,
-        count: Int,
+        label: String,
         listingId: Long,
     ) = TelegramButton(
-        "$identity — ${if (count <= 1) "$count photo" else "$count photos"} / 20",
+        label,
         callbackData = "onb:photo-upload-listing:$listingId",
     )
 
@@ -128,9 +131,9 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(chooserText(), sent.single().text)
         assertEquals(
             listOf(
-                TelegramButton("$ETIENNE_IDENTITY — 2 photos / 20", callbackData = "onb:photo-upload-listing:1001"),
-                TelegramButton("$CHANTAL_IDENTITY — 0 photo / 20", callbackData = "onb:photo-upload-listing:1002"),
-                TelegramButton("$MIREILLE_IDENTITY — 20 photos / 20", callbackData = "onb:photo-upload-listing:1003"),
+                TelegramButton(ETIENNE_CHOICE, callbackData = "onb:photo-upload-listing:1001"),
+                TelegramButton(CHANTAL_CHOICE, callbackData = "onb:photo-upload-listing:1002"),
+                TelegramButton(MIREILLE_CHOICE, callbackData = "onb:photo-upload-listing:1003"),
                 cancelButton(),
             ),
             sent.single().buttons,
@@ -193,9 +196,9 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(chooserText(), sent.single().text)
         assertEquals(
             listOf(
-                "$ETIENNE_IDENTITY — 2 photos / 20",
-                "$CHANTAL_IDENTITY — 0 photo / 20",
-                "$MIREILLE_IDENTITY — 20 photos / 20",
+                ETIENNE_CHOICE,
+                CHANTAL_CHOICE,
+                MIREILLE_CHOICE,
                 "Annuler",
             ),
             sent.single().buttons.map { it.text },
@@ -234,7 +237,7 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         )
         assertEquals(
             listOf(
-                "$SOLE_IDENTITY — 1 photo / 20",
+                SOLE_CHOICE,
                 "Annuler",
             ),
             sole.single().buttons.map { it.text },
@@ -725,9 +728,9 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(chooserText(), chooser.single().text)
         assertEquals(
             listOf(
-                listingButtons(ETIENNE_IDENTITY, 2, 1001L),
-                listingButtons(CHANTAL_IDENTITY, 0, 1002L),
-                listingButtons(MIREILLE_IDENTITY, 20, 1003L),
+                listingButtons(ETIENNE_CHOICE, 1001L),
+                listingButtons(CHANTAL_CHOICE, 1002L),
+                listingButtons(MIREILLE_CHOICE, 1003L),
                 cancelButton(),
             ),
             chooser.single().buttons,

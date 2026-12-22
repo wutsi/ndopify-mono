@@ -16,7 +16,8 @@ import java.time.LocalDate
  * water/electricity toggle prompts and their refusal, the single-choice access prompt, recap variants with their
  * furnishing and amenity lines and *Annuler*, the edit picker, failed confirmation with *Annuler*, the position
  * chooser/pin/confirmation/cancel/expiry/unsupported states, the photo-upload chooser/request/acknowledgement/cap/
- * refusal/cancel/expiry states, the handoff reminder; no proactive-reminder copy) plus the authored validation and
+ * refusal/cancel/expiry states — the chooser buttons carrying the short choice label of [DraftListingChoiceLabel] —
+ * the handoff reminder; no proactive-reminder copy) plus the authored validation and
  * unavailable messages. Dates, amounts, currency, phone display and the tenant's mobile example go through
  * [TenantFormatter], never a hard-coded pattern or currency.
  *
@@ -289,7 +290,7 @@ object OnboardingCopy {
     fun availabilityConfirmation(date: LocalDate, formatter: TenantFormatter): String =
         "Disponible à partir du ${formatter.date(date)}."
 
-    /** The written position status shown on chooser labels and confirmation lines. */
+    /** The written position status, shown in the sole-listing body, pin request and confirmation lines. */
     fun positionStatus(hasPosition: Boolean): String =
         if (hasPosition) "position enregistrée" else "position non enregistrée"
 
@@ -332,10 +333,7 @@ object OnboardingCopy {
     fun photoRatio(count: Int): String =
         if (count <= 1) "$count photo / ${OnboardingRules.MAX_PHOTOS}" else "$count photos / ${OnboardingRules.MAX_PHOTOS}"
 
-    /** The label of one draft listing in the photo-upload chooser: its identity and its photo count. */
-    fun photoUploadChoiceLabel(identity: String, count: Int): String = "$identity — ${photoRatio(count)}"
-
-    /** The chooser of all the agent's draft listings with their identity and photo count, plus *Annuler*. */
+    /** The chooser of all the agent's draft listings with their short choice labels, plus *Annuler*. */
     fun photoUploadChooser(choices: List<ChatButton>): ChatReply = ChatReply.one(
         question(
             "$AJOUTER_DES_PHOTOS\n\n$LISTING_CHOOSER_PROMPT",
