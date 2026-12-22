@@ -5,7 +5,7 @@
 
 **Story:** #848 · **Epic:** #748 (PRD-004)
 
-**Base:** bd5746466bae00b3dcd01903198825f7f7079ed8
+**Base:** a51e557bc02fa095f2418e9f744b3ea8a6fa719a
 
 **Builds on:** none
 
@@ -38,8 +38,9 @@ changes; its AC6 behaviour (a photo at the cap gets the cap notice as a new mess
 
 - **DATA-1, DATA-2, DATA-3:** the column arrives in a new Flyway script under
   `modules/ndopify-server/src/main/resources/db/migration/common/`, the next free version when implemented (today
-  `V57_0`), named `V<n>_0__photo-selection-refused-count.sql`. `V56_0__photo-upload-selection.sql` is applied on TEST
-  and is never edited. The change is expand-only: `NOT NULL DEFAULT 0`, so the running code (which does not map the
+  `V58_0`; `V57_0__contract-drop-visit-fee.sql` shipped with #836), named
+  `V<n>_0__photo-selection-refused-count.sql`. `V56_0__photo-upload-selection.sql` is applied on TEST and is never
+  edited. The change is expand-only: `NOT NULL DEFAULT 0`, so the running code (which does not map the
   column) and the new code both work during the deployment.
 - **TEN-2:** no new query. The column lives on the tenant-scoped selection row, read and written only through
   `PhotoSelectionRepository.findByAgentId` and `save` in the caller's `TenantContext`.
