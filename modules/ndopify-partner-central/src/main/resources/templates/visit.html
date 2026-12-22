@@ -141,10 +141,9 @@
                         <div class="visit-slot">
                             <div class="field">
                                 <label class="field__label" for="visit-date">Jour</label>
-                                <select class="input select" id="visit-date" name="date">
-                                    <option th:each="d : ${p.days}" th:value="${d.value}" th:text="${d.label}"
-                                            th:selected="${d.value == p.selectedDay}">sam. 7 novembre 2026</option>
-                                </select>
+                                <input class="input input--date" id="visit-date" name="date" type="date"
+                                       th:value="${p.selectedDay}"
+                                       th:attr="min=${p.days[0].value},max=${p.days[p.days.size() - 1].value}">
                             </div>
                             <div class="field">
                                 <label class="field__label" for="visit-time">Heure</label>
