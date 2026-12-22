@@ -15,6 +15,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
+import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitSlots
@@ -51,7 +52,10 @@ import java.util.Date
  * `whatsapp-missing` for a 409 `VISIT_WHATSAPP_MISSING`, `changed` for a 403 / 404 / 409 (the mandate or the match moved
  * on), `error` for a 5xx.
  *
- * The page has no script: every field posts, and the rules mirror ndopify-server's.
+ * The page has no script: every field posts, and the rules mirror ndopify-server's. It follows a validated
+ * same-origin `back` origin (the Espace agent home or a mandate page): its *← Mandat* / *Annuler* and its outcome
+ * redirects return there (#862); a missing or invalid origin keeps the Buyer's Search mandate destination. The fields,
+ * validation and resulting Visit are unchanged.
  */
 @Controller
 @RequestMapping("/mandates/{id}/visits")
@@ -80,40 +84,44 @@ class MandateVisitController(
     fun show(
         @PathVariable id: String,
         @RequestParam(name = "match", required = false) match: String?,
+        @RequestParam(name = "back", required = false) back: String?,
         model: Model,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
+        val origin = OriginRules.of(back)
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
         if (mandate.status != MandateStatus.APPROVED) {
-            return "redirect:/mandates/${mandate.id}"
+            return "redirect:" + (origin?.url ?: "/mandates/${mandate.id}")
         }
         val matches = schedulable(agent, mandate)
         if (matches.isEmpty()) {
-            return "redirect:/mandates/${mandate.id}"
+            return "redirect:" + (origin?.url ?: "/mandates/${mandate.id}")
         }
-        return render(agent, mandate, matches, MandateVisitForm(matchId = preselected(match, matches)), emptyMap(), model)
+        return render(agent, mandate, matches, MandateVisitForm(matchId = preselected(match, matches)), emptyMap(), model, origin)
     }
 
     @PostMapping
     fun create(
         @PathVariable id: Long,
         @ModelAttribute form: MandateVisitForm,
+        @RequestParam(name = "back", required = false) back: String?,
         model: Model,
         redirect: RedirectAttributes,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
+        val origin = OriginRules.of(back)
 
         val mandate = load(id)
         val matches = mandate?.takeIf { it.status == MandateStatus.APPROVED }?.let { schedulable(agent, it) }
         if (mandate == null || matches == null || matches.isEmpty()) {
             redirect.addFlashAttribute(MandateController.VISIT_OUTCOME, MandateController.CHANGED)
-            return back(id)
+            return back(id, origin)
         }
 
         val errors = MandateVisitRules.errors(form, matches)
         if (errors.isNotEmpty()) {
-            return render(agent, mandate, matches, form, errors, model)
+            return render(agent, mandate, matches, form, errors, model, origin)
         }
 
         val outcome =
@@ -136,7 +144,7 @@ class MandateVisitController(
                 MandateController.FAILED
             }
         redirect.addFlashAttribute(MandateController.VISIT_OUTCOME, outcome)
-        return back(mandate.id)
+        return back(mandate.id, origin)
     }
 
     private fun render(
@@ -146,6 +154,7 @@ class MandateVisitController(
         form: MandateVisitForm,
         errors: Map<String, String>,
         model: Model,
+        origin: OriginRules.Origin?,
     ): String {
         ProfileRules.header(agent, model)
         val tenant = tenantContext.getTenant()
@@ -160,6 +169,9 @@ class MandateVisitController(
         model.addAttribute("types", MandateVisitRules.TYPES)
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
+        model.addAttribute("back", origin?.url ?: "/mandates/${mandate.id}")
+        model.addAttribute("backLabel", if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else OriginRules.MANDAT)
+        model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
         return VIEW
     }
 
@@ -195,7 +207,8 @@ class MandateVisitController(
     private fun load(id: Long): Mandate? =
         lookup("mandate $id") { mandateClient.get(id) }
 
-    private fun back(id: Long): String = "redirect:" + BACK.format(id)
+    private fun back(id: Long, origin: OriginRules.Origin? = null): String =
+        "redirect:" + (origin?.url ?: BACK.format(id))
 
     /**
      * The property the card that opened the page named, or the first accepted one: a hand-edited or unknown id never

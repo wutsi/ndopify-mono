@@ -189,4 +189,37 @@ class MandateVisitTemplateTest {
         assertTrue(page.selectFirst("select#type option[value=ON_SITE]")!!.hasAttr("selected"))
         assertFalse(page.selectFirst("[data-match-error]")!!.hasAttr("hidden"))
     }
+
+    @Test
+    fun `AC2 - the schedule page opened from a Proposal card returns to it`() {
+        val page = render(
+            get("/mandates/201/visits")
+                .param("match", "9002")
+                .param("back", "/mandates/203#proposal-9002-title"),
+        )
+
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("/mandates/203#proposal-9002-title", back.attr("href"))
+        assertEquals("← Mandat", back.text())
+        assertEquals("/mandates/203#proposal-9002-title", page.selectFirst("form a.btn--outline")?.attr("href"))
+        assertEquals(
+            "/mandates/201/visits?back=/mandates/203%23proposal-9002-title",
+            page.selectFirst("form[data-visit-form]")?.attr("action"),
+        )
+        assertEquals("9002", page.selectFirst("select#matchId option[selected]")?.attr("value"))
+    }
+
+    @Test
+    fun `a forged or missing origin keeps the Search mandate's back links`() {
+        val page = render(get("/mandates/201/visits").param("back", "https://evil.example/x"))
+
+        assertEquals("/mandates/201", page.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Mandat", page.selectFirst(".back-link a")?.text())
+        assertEquals("/mandates/201", page.selectFirst("form a.btn--outline")?.attr("href"))
+        assertEquals("/mandates/201/visits", page.selectFirst("form[data-visit-form]")?.attr("action"))
+
+        val home = render(get("/mandates/201/visits").param("back", "/"))
+        assertEquals("/", home.selectFirst(".back-link a")?.attr("href"))
+        assertEquals("← Accueil", home.selectFirst(".back-link a")?.text())
+    }
 }
