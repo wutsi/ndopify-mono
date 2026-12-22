@@ -1,6 +1,6 @@
 # Sprint 2026-12-22
 
-Resume: ship-sprint --resume 2026-12-22-telegram-chat-and-email; lane A #852 (developer, session ses_d60ad1943ffeCLDgMdlb4HYfLi); waiting: #853, #854, #857, #858, #861, #862
+Resume: ship-sprint --resume 2026-12-22-telegram-chat-and-email; lane A #852 (developer, session ses_d60ad1943ffeCLDgMdlb4HYfLi); waiting: #853, #854, #857, #858, #861, #862, #865
 Ids: none
 Lanes: 1 of 4 — merges: 1 at a time
 
@@ -15,6 +15,7 @@ Lanes: 1 of 4 — merges: 1 at a time
 | 858 | - | server: e-mail the property owner when a visit is confirmed, cancelled or rescheduled | - | server | added mid-run, blocked by #856, priority unset |
 | 861 | - | server: attach a calendar event to visit e-mails | - | server | added mid-run, blocked by #856, priority unset |
 | 862 | - | npc: schedule a visit from an interested Buyer's Proposal card on the Listing mandate | - | partner-central | added mid-run, blocked by #857, priority unset |
+| 865 | - | server: drop the legacy e-mail conversation table and columns | - | server | added mid-run, no blocker, priority unset |
 
 ## Merge queue
 
