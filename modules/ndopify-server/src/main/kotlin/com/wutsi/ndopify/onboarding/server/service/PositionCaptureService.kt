@@ -13,7 +13,6 @@ import com.wutsi.ndopify.onboarding.server.conversation.ChatMessage
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
-import com.wutsi.ndopify.onboarding.server.conversation.PositionListingLabel
 import com.wutsi.ndopify.onboarding.server.dao.PositionSelectionRepository
 import com.wutsi.ndopify.onboarding.server.domain.OnboardingDraftPolicy
 import com.wutsi.ndopify.onboarding.server.domain.PositionSelectionEntity
@@ -28,10 +27,11 @@ import java.util.Date
 
 /**
  * The channel-neutral later position-capture flow of one linked agent: `/position` (or the bot-menu action) lists the
- * agent's DRAFT listings in ascending id order, labelled with type, neighbourhood, mandate number, owner, compact price
- * and written position status; choosing one binds the agent's single pending selection and asks for a location pin
- * (or warns it replaces the recorded position); the chooser and pin request use the shared [DraftListingIdentity];
- * a pin saves or replaces that draft listing's GPS coordinates through
+ * agent's DRAFT listings in ascending id order, labelled with the short choice label (mandate number, compact price,
+ * owner's first name and neighbourhood); choosing one binds the agent's single pending selection and asks for a
+ * location pin (or warns it replaces the recorded position). The chooser buttons and sole-listing body use the shared
+ * [DraftListingIdentity]: the sole body, pin request, replacement notice and confirmations keep the full identity and
+ * written position status. A pin saves or replaces that draft listing's GPS coordinates through
  * [ListingService.updatePositionForAgent], clears the selection and confirms, adding the outside-neighbourhood notice
  * from [ListingVerifierGeoLocalization.isOutsideNeighborhood]. An unsolicited pin attaches to nothing; a save failure
  * keeps the selection retryable; a selection that expired under the shared [OnboardingDraftPolicy] system-wide window
@@ -86,14 +86,14 @@ class PositionCaptureService(
         }
         if (listings.size == 1) {
             val listing = listings.single()
-            val identity = identity.of(listing, tenant)
+            val labels = identity.labels(listing, tenant)
             val hasPosition = hasPosition(listing)
             return ChatReply.one(
                 ChatMessage(
-                    OnboardingCopy.positionSoleMessage(identity, hasPosition),
+                    OnboardingCopy.positionSoleMessage(labels.identity, hasPosition),
                     listOf(
                         ChatButton(
-                            PositionListingLabel.choiceLabel(identity, hasPosition),
+                            labels.choiceLabel,
                             action = OnboardingActions.positionListing(listing.id!!),
                         ),
                         ChatButton(OnboardingCopy.ANNULER, action = OnboardingActions.POSITION_CANCEL),
@@ -102,11 +102,8 @@ class PositionCaptureService(
             )
         }
         val choices = listings.map { listing ->
-            val identity = identity.of(listing, tenant)
-            ChatButton(
-                PositionListingLabel.choiceLabel(identity, hasPosition(listing)),
-                action = OnboardingActions.positionListing(listing.id!!),
-            )
+            val labels = identity.labels(listing, tenant)
+            ChatButton(labels.choiceLabel, action = OnboardingActions.positionListing(listing.id!!))
         }
         return ChatReply.one(
             ChatMessage(

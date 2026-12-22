@@ -100,4 +100,144 @@ class DraftListingIdentityTest {
         assertFalse(sparseIdentity.contains("999"))
         assertFalse(sparseIdentity.contains("13"))
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("AC1 and AC2 - labels return the full identity and the short choice label from one listing")
+    fun `AC1 and AC2 - labels return the full identity and the short choice label from one listing`() {
+        doReturn(LocationEntity(id = 100L, name = "Bastos", country = "CM")).whenever(locationService)
+            .findByIdOrNull(100L)
+        doReturn(LocationEntity(id = 200L, name = "Bonapriso", country = "CM")).whenever(locationService)
+            .findByIdOrNull(200L)
+        doReturn(customer("Étienne", "Nkoulou")).whenever(customerService).findByIdOrNull(503L)
+        doReturn(customer("Mireille", "Ebongue")).whenever(customerService).findByIdOrNull(597L)
+
+        val rental = ListingEntity(
+            id = 10L,
+            mandate = MandateEntity(id = 203L, customerId = 503L),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.RENTAL,
+            neighborhoodId = 100L,
+            propertyType = PropertyType.APARTMENT,
+            price = 150_000L,
+            currencyCode = "XAF",
+            pricePeriodicityType = PeriodicityType.MONTHLY,
+        )
+        assertEquals(
+            DraftListingLabels(
+                identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois",
+                choiceLabel = "n° 203 · 150K · Étienne · Bastos",
+            ),
+            identity.labels(rental, tenant),
+        )
+
+        val sale = ListingEntity(
+            id = 12L,
+            mandate = MandateEntity(id = 197L, customerId = 597L),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.SALE,
+            neighborhoodId = 200L,
+            propertyType = PropertyType.HOUSE,
+            price = 45_000_000L,
+            currencyCode = "XAF",
+            pricePeriodicityType = PeriodicityType.NONE,
+        )
+        assertEquals(
+            DraftListingLabels(
+                identity = "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA",
+                choiceLabel = "n° 197 · 45M · Mireille · Bonapriso",
+            ),
+            identity.labels(sale, tenant),
+        )
+
+        val decimalRental = rental.copy(
+            id = 11L,
+            mandate = MandateEntity(id = 204L, customerId = 503L),
+            price = 152_500L,
+        )
+        assertEquals(
+            "n° 204 · 152,5K · Étienne · Bastos",
+            identity.labels(decimalRental, tenant).choiceLabel,
+        )
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("AC4 - labels omit a missing owner first name price or neighbourhood from the short choice label")
+    fun `AC4 - labels omit a missing owner first name price or neighbourhood from the short choice label`() {
+        doReturn(LocationEntity(id = 100L, name = "Bastos", country = "CM")).whenever(locationService)
+            .findByIdOrNull(100L)
+        doReturn(customer("Étienne", "Nkoulou")).whenever(customerService).findByIdOrNull(503L)
+        doReturn(customer("", "Nkoulou")).whenever(customerService).findByIdOrNull(603L)
+
+        val withoutFirstName = ListingEntity(
+            id = 14L,
+            mandate = MandateEntity(id = 203L, customerId = 603L),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.RENTAL,
+            neighborhoodId = 100L,
+            propertyType = PropertyType.APARTMENT,
+            price = 150_000L,
+            currencyCode = "XAF",
+            pricePeriodicityType = PeriodicityType.MONTHLY,
+        )
+        val withoutFirstNameLabels = identity.labels(withoutFirstName, tenant)
+        assertEquals("n° 203 · 150K · Bastos", withoutFirstNameLabels.choiceLabel)
+        assertEquals(
+            "Appartement, Bastos · mandat n° 203 · Nkoulou · 150K FCFA / mois",
+            withoutFirstNameLabels.identity,
+        )
+
+        val blankCurrency = ListingEntity(
+            id = 15L,
+            mandate = MandateEntity(id = 204L, customerId = 503L),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.RENTAL,
+            neighborhoodId = 100L,
+            propertyType = PropertyType.APARTMENT,
+            price = 150_000L,
+            currencyCode = "",
+            pricePeriodicityType = PeriodicityType.NONE,
+        )
+        val blankCurrencyLabels = identity.labels(blankCurrency, tenant)
+        assertEquals("n° 204 · Étienne · Bastos", blankCurrencyLabels.choiceLabel)
+        assertEquals(
+            "Appartement, Bastos · mandat n° 204 · Étienne Nkoulou · 150K",
+            blankCurrencyLabels.identity,
+        )
+
+        val unsetPrice = ListingEntity(
+            id = 16L,
+            mandate = MandateEntity(id = 206L, customerId = 503L),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.RENTAL,
+            neighborhoodId = 100L,
+            propertyType = PropertyType.APARTMENT,
+            price = -1L,
+            currencyCode = "XAF",
+            pricePeriodicityType = PeriodicityType.NONE,
+        )
+        val unsetPriceLabels = identity.labels(unsetPrice, tenant)
+        assertEquals("n° 206 · Étienne · Bastos", unsetPriceLabels.choiceLabel)
+        assertEquals(
+            "Appartement, Bastos · mandat n° 206 · Étienne Nkoulou · -1 FCFA",
+            unsetPriceLabels.identity,
+        )
+
+        val withoutNeighbourhood = ListingEntity(
+            id = 17L,
+            mandate = MandateEntity(id = 205L, customerId = 503L),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.RENTAL,
+            neighborhoodId = null,
+            propertyType = PropertyType.APARTMENT,
+            price = 150_000L,
+            currencyCode = "XAF",
+            pricePeriodicityType = PeriodicityType.MONTHLY,
+        )
+        val withoutNeighbourhoodLabels = identity.labels(withoutNeighbourhood, tenant)
+        assertEquals("n° 205 · 150K · Étienne", withoutNeighbourhoodLabels.choiceLabel)
+        assertEquals(
+            "Appartement · mandat n° 205 · Étienne Nkoulou · 150K FCFA / mois",
+            withoutNeighbourhoodLabels.identity,
+        )
+    }
 }

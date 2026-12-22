@@ -23,6 +23,7 @@ import com.wutsi.ndopify.listing.server.service.DraftPhotoUpload
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
+import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingActions
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
@@ -48,6 +49,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -67,6 +69,9 @@ class PhotoUploadServiceTest {
             "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
         private val HOUSE_IDENTITY =
             "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
+        private const val RENTER_CHOICE = "n° 203 · 150K · Étienne · Bastos"
+        private const val RENTER_2_CHOICE = "n° 208 · 175K · Chantal · Bastos"
+        private const val HOUSE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
     }
 
     private val tenant = TenantEntity(
@@ -210,7 +215,7 @@ class PhotoUploadServiceTest {
     }
 
     @Test
-    fun `AC2 - the chooser lists all the agent's draft listings in ascending id order with their identity and photo count`() {
+    fun `AC1 - the chooser lists all the agent's draft listings in ascending id order with the short choice label`() {
         val reply = service.start(AGENT_ID)
 
         val message = reply.messages.single()
@@ -220,23 +225,126 @@ class PhotoUploadServiceTest {
         )
         assertEquals(
             listOf(
-                ChatButton("$RENTER_IDENTITY — 2 photos / 20", action = OnboardingActions.photoUploadListing(1001L)),
-                ChatButton("$RENTER_2_IDENTITY — 0 photo / 20", action = OnboardingActions.photoUploadListing(1002L)),
-                ChatButton("$HOUSE_IDENTITY — 20 photos / 20", action = OnboardingActions.photoUploadListing(1003L)),
+                ChatButton(RENTER_CHOICE, action = OnboardingActions.photoUploadListing(1001L)),
+                ChatButton(RENTER_2_CHOICE, action = OnboardingActions.photoUploadListing(1002L)),
+                ChatButton(HOUSE_CHOICE, action = OnboardingActions.photoUploadListing(1003L)),
                 ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             message.buttons,
         )
         verify(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
-        verify(listingImageService).count(1001L)
-        verify(listingImageService).count(1002L)
-        verify(listingImageService).count(1003L)
+        verifyNoInteractions(listingImageService)
         verify(selectionDao, never()).save(any())
         verify(selectionDao, never()).delete(any())
     }
 
     @Test
-    fun `AC3 - a sole draft is offered directly with its photo count and Annuler`() {
+    fun `AC8 - the chooser reply has no button formatting or emphasis on the short choice label`() {
+        val reply = service.start(AGENT_ID)
+
+        val message = reply.messages.single()
+        val prompt = "Choisissez le bien parmi tous vos biens en brouillon :"
+        val start = message.text.indexOf(prompt)
+        assertEquals(listOf(ChatSpan(start, start + prompt.length)), message.emphasis)
+        assertEquals(
+            listOf(RENTER_CHOICE, RENTER_2_CHOICE, HOUSE_CHOICE, "Annuler"),
+            message.buttons.map { it.label },
+        )
+        assertTrue(message.buttons.take(3).all { it.label == it.label.trim() })
+    }
+
+    @Test
+    fun `AC4 - the chooser omits a missing owner first name price or neighbourhood from the button`() {
+        doReturn(customer("", "Nkoulou")).whenever(customerService).findByIdOrNull(603L)
+        val withoutFirstName = listing1001.copy(
+            id = 1010L,
+            mandate = MandateEntity(id = 203L, customerId = 603L),
+        )
+        val withoutPrice = listing1001.copy(
+            id = 1011L,
+            mandate = MandateEntity(id = 204L, customerId = 503L),
+            price = -1L,
+        )
+        val withoutNeighbourhood = listing1001.copy(
+            id = 1012L,
+            mandate = MandateEntity(id = 205L, customerId = 503L),
+            neighborhoodId = null,
+        )
+        doReturn(listOf(withoutFirstName, withoutPrice, withoutNeighbourhood))
+            .whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
+
+        val message = service.start(AGENT_ID).messages.single()
+
+        assertEquals(
+            listOf(
+                ChatButton("n° 203 · 150K · Bastos", action = OnboardingActions.photoUploadListing(1010L)),
+                ChatButton("n° 204 · Étienne · Bastos", action = OnboardingActions.photoUploadListing(1011L)),
+                ChatButton("n° 205 · 150K · Étienne", action = OnboardingActions.photoUploadListing(1012L)),
+                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+            ),
+            message.buttons,
+        )
+    }
+
+    @Test
+    fun `AC6 - the photo request acknowledgement cap notice and left-draft refusal keep the full identity and photo count`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        stubSelection(null)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val request = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.photoUploadListing(1001L)))
+
+        assertEquals(
+            "Ajouter des photos\n\n$RENTER_IDENTITY (2 photos / 20).\n\n${OnboardingCopy.PHOTOS_PROMPT}",
+            request.messages.single().text,
+        )
+
+        stubSelection(selection(photoAckCount = 0))
+        doReturn(DraftPhotoUpload.Added(3))
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+        val ack = service.onPhoto(AGENT_ID, photo).reply.messages.single().text
+        assertTrue(ack.startsWith("Photo ajoutée à $RENTER_IDENTITY.\n\n3 photos sur 20 enregistrées."))
+
+        stubSelection(null)
+        doReturn(Optional.of(listing1003)).whenever(listingDao).findById(1003L)
+        val cap = assertNotNull(service.onAction(AGENT_ID, OnboardingActions.photoUploadListing(1003L)))
+            .messages.single().text
+        assertTrue(cap.contains("$HOUSE_IDENTITY (20 photos / 20)."))
+        assertTrue(cap.contains(OnboardingCopy.PHOTO_UPLOAD_CAP))
+
+        stubSelection(selection())
+        doReturn(Optional.of(listing1001.copy(status = ListingStatus.PUBLISHED)))
+            .whenever(listingDao).findById(1001L)
+        val left = service.onPhoto(AGENT_ID, photo).reply.messages.single().text
+        assertTrue(left.startsWith("L'annonce $RENTER_IDENTITY n'est plus en brouillon."))
+    }
+
+    @Test
+    fun `AC7 - the chooser keeps the ascending listing order Annuler listing callbacks and cancel unchanged`() {
+        stubSelection(null)
+
+        val chooser = service.start(AGENT_ID).messages.single()
+
+        assertEquals(
+            listOf(
+                ChatButton(RENTER_CHOICE, action = OnboardingActions.photoUploadListing(1001L)),
+                ChatButton(RENTER_2_CHOICE, action = OnboardingActions.photoUploadListing(1002L)),
+                ChatButton(HOUSE_CHOICE, action = OnboardingActions.photoUploadListing(1003L)),
+                ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
+            ),
+            chooser.buttons,
+        )
+        stubSelection(selection())
+        assertEquals(
+            OnboardingCopy.photoUploadCancelled(),
+            service.onAction(AGENT_ID, OnboardingActions.PHOTO_UPLOAD_CANCEL),
+        )
+        verify(selectionDao).delete(any())
+        verify(selectionDao, never()).save(any())
+    }
+
+    @Test
+    fun `AC5 - a sole draft is offered directly with its full identity body, photo count and short choice label`() {
         doReturn(listOf(listing1001)).whenever(listingDao).findByAgentIdAndStatus(AGENT_ID, ListingStatus.DRAFT)
 
         val reply = service.start(AGENT_ID)
@@ -249,11 +357,12 @@ class PhotoUploadServiceTest {
         )
         assertEquals(
             listOf(
-                ChatButton("$RENTER_IDENTITY — 2 photos / 20", action = OnboardingActions.photoUploadListing(1001L)),
+                ChatButton(RENTER_CHOICE, action = OnboardingActions.photoUploadListing(1001L)),
                 ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             message.buttons,
         )
+        verify(listingImageService).count(1001L)
         verify(selectionDao, never()).save(any())
     }
 
@@ -351,9 +460,9 @@ class PhotoUploadServiceTest {
         assertEquals(
             OnboardingCopy.photoUploadChooser(
                 listOf(
-                    ChatButton("$RENTER_IDENTITY — 2 photos / 20", action = OnboardingActions.photoUploadListing(1001L)),
-                    ChatButton("$RENTER_2_IDENTITY — 0 photo / 20", action = OnboardingActions.photoUploadListing(1002L)),
-                    ChatButton("$HOUSE_IDENTITY — 20 photos / 20", action = OnboardingActions.photoUploadListing(1003L)),
+                    ChatButton(RENTER_CHOICE, action = OnboardingActions.photoUploadListing(1001L)),
+                    ChatButton(RENTER_2_CHOICE, action = OnboardingActions.photoUploadListing(1002L)),
+                    ChatButton(HOUSE_CHOICE, action = OnboardingActions.photoUploadListing(1003L)),
                 ),
             ),
             reply,
@@ -770,9 +879,9 @@ class PhotoUploadServiceTest {
         assertEquals(
             OnboardingCopy.photoUploadChooser(
                 listOf(
-                    ChatButton("$RENTER_IDENTITY — 2 photos / 20", action = OnboardingActions.photoUploadListing(1001L)),
-                    ChatButton("$RENTER_2_IDENTITY — 0 photo / 20", action = OnboardingActions.photoUploadListing(1002L)),
-                    ChatButton("$HOUSE_IDENTITY — 20 photos / 20", action = OnboardingActions.photoUploadListing(1003L)),
+                    ChatButton(RENTER_CHOICE, action = OnboardingActions.photoUploadListing(1001L)),
+                    ChatButton(RENTER_2_CHOICE, action = OnboardingActions.photoUploadListing(1002L)),
+                    ChatButton(HOUSE_CHOICE, action = OnboardingActions.photoUploadListing(1003L)),
                 ),
             ),
             reply,

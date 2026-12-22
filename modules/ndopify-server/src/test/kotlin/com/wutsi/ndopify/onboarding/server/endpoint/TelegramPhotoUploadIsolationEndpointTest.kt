@@ -36,6 +36,7 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
     companion object {
         private const val TENANT2_IDENTITY =
             "Appartement, Bastos · mandat n° 900 · Client Autre · 200K FCFA / mois"
+        private const val TENANT2_CHOICE = "n° 900 · 200K · Client · Bastos"
         private const val TTL_MS = 48L * 3_600_000L
         private const val MORE_TEXT = "Envoyez d'autres photos, ou /annuler pour terminer."
     }
@@ -65,7 +66,7 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
         )
         assertEquals(
             listOf(
-                "$TENANT2_IDENTITY — 1 photo / 20",
+                TENANT2_CHOICE,
                 "Annuler",
             ),
             tenant2Chooser.single().buttons.map { it.text },
