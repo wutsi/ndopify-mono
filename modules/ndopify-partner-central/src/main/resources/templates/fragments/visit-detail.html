@@ -5,17 +5,21 @@
   The visit inside a card of Suivi des correspondances on either mandate (the prototype's `fillVisit`): one
   `.match-fragment` shared by the search and the listing card. Line 1: the calendar icon, the visit's date and
   hour as a linked title (a visually hidden suffix names the card and the medium), and the state badge
-  ([stateTag], every status). Line 2: the medium with its icon, then the countdown while requested. The one CTA
-  is "Confirmer la visite" while the visit waits; a confirmed, started or completed one has none — its title
+  ([stateTag], every status). Line 2: the medium with its icon, then the countdown while requested. A requested
+  visit's one CTA is "Confirmer la visite" (or "Déplacer la visite" when its slot can no longer be booked) and
+  opens its form in place, posted to `v.scheduleUrl` with `from=mandate`; the form is prefilled from `v` and
+  works without JavaScript through `?visit={id}`; a confirmed, started or completed visit has no CTA — its title
   opens it. Without a visit but with a schedule URL, the same box is the scheduling state ("Aucune visite",
   unlinked, no badge) with "Planifier une visite"; with neither it renders nothing. Another agent's listing
   agent card follows, in the fragment's footer. #738: readOnly (an ended listing mandate's history) keeps the
-  title link, the tag and the medium but omits the countdown, "Confirmer la visite" and "Planifier une visite".
-  v: VisitCardView or null (its `v.visitUrl` carries the origin back link); label: the card's name, for the links'
-  screen-reader wording; scheduleUrl: the booking link of the scheduling state, or null when the visit is shown (and
-  on the listing card, which never books) — then a null v renders nothing; readOnly: omit every CTA and the countdown.
+  title link, the tag and the medium but omits the countdown, the CTA, its form and "Planifier une visite".
+  v: VisitCardView or null (its `v.visitUrl` carries the origin back link and its `v.scheduleUrl` the form's
+  action); label: the card's name, for the controls' screen-reader wording; scheduleUrl: the booking link of the
+  scheduling state, or null when the visit is shown (and on the listing card, which never books) — then a null v
+  renders nothing; readOnly: omit every CTA, the form and the countdown; pageUrl and anchor: this mandate page and
+  this card's title anchor, for `?visit={id}` and "Retour"; openVisit: the visit whose form is open without JS.
 */-->
-<div th:fragment="detail(v, label, scheduleUrl, readOnly)" class="visit-detail visit-detail--match match-fragment"
+<div th:fragment="detail(v, label, scheduleUrl, readOnly, pageUrl, anchor, openVisit)" class="visit-detail visit-detail--match match-fragment"
      th:classappend="${v == null} ? 'match-fragment--empty' : null"
      th:if="${v != null or scheduleUrl != null}"
      th:attr="data-match-schedule=${v == null} ? 'true' : null,
@@ -46,9 +50,34 @@
                 data-visit-timer>Il reste <strong th:text="${v.expiresIn}">47 h</strong> pour confirmer</span></th:block>
         </p>
     </div>
-    <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v != null and v.status.name() == 'REQUESTED' and !readOnly}"
-       th:href="${v.visitUrl}"
-       th:attr="aria-label=|Confirmer la visite — ${label} — ${v.whenLabel}|" data-visit-link>Confirmer la visite</a>
+    <th:block th:if="${v != null and v.status.name() == 'REQUESTED' and !readOnly}"
+              th:with="open=${openVisit == v.id}, openUrl=|${pageUrl}?visit=${v.id}#${anchor}|">
+        <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-schedule
+           th:attr="href=${open ? null : openUrl},data-open-url=${openUrl},role=${open ? 'link' : null},aria-disabled=${open ? 'true' : null}"><th:block
+                th:text="${v.requestedSlotValid ? 'Confirmer la visite' : 'Déplacer la visite'}">Confirmer la visite</th:block><span
+                class="visually-hidden" th:text="| — ${label} — ${v.whenLabel}|"></span></a>
+        <form method="post" class="match-fragment__form" th:action="${v.scheduleUrl}" novalidate
+              data-visit-schedule-form th:attr="hidden=${open ? null : 'hidden'}">
+            <input type="hidden" name="from" value="mandate">
+            <input type="hidden" name="type" th:value="${v.video ? 'VIDEO' : 'ON_SITE'}">
+            <div class="visit-slot">
+                <input class="input input--date" th:id="|visit-date-${v.id}|" name="date" type="date"
+                       th:value="${v.selectedDay}"
+                       th:attr="min=${v.days[0].value},max=${v.days[v.days.size() - 1].value}"
+                       th:aria-label="|Jour — ${label}|">
+                <select class="input select" th:id="|visit-time-${v.id}|" name="time" th:aria-label="|Heure — ${label}|">
+                    <option th:each="t : ${v.times}" th:value="${t.first}" th:text="${t.second}"
+                            th:selected="${t.first == v.selectedTime}">10h30</option>
+                </select>
+            </div>
+            <div class="form__actions">
+                <a class="btn btn--outline" th:href="|${pageUrl}#${anchor}|" data-visit-schedule-back>Retour<span
+                        class="visually-hidden" th:text="| — ${label}|"></span></a>
+                <button type="submit" class="btn btn--primary">Confirmer<span
+                        class="visually-hidden" th:text="| — ${label}|"></span></button>
+            </div>
+        </form>
+    </th:block>
     <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v == null and !readOnly}"
        th:href="${scheduleUrl}" data-match-schedule-link
        th:attr="aria-label=|Planifier une visite pour ${label}|">Planifier une visite</a>

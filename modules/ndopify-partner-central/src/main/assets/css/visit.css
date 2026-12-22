@@ -201,6 +201,21 @@ a.match-fragment__title {
     grid-column: 1 / -1;
 }
 
+/* #857: a requested visit's one CTA opens this form, on its own row across the block under the CTA. */
+.match-fragment__form {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+/* The agent now confirms from the card, so the slot is never cut: on a phone the date wraps beside its badge, inside the
+   same 44px line. The offer's number keeps its ellipsis. */
+.visit-detail--match a.match-fragment__title {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.3;
+    white-space: normal;
+}
+
 /* Under 12 h to confirm: the text colour carries it (the warning fill is too light on its own). */
 .match-fragment[data-urgent] [data-visit-timer] {
     color: var(--color-warning-fg);
