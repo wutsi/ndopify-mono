@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ajouter un bien par messagerie — prototype PRD-004</title>
-  <meta name="description" content="Prototype statique de PRD-004 : conversation du bot Ndopify pour ajouter un bien par messagerie (Telegram), capturer la position d'un bien et ajouter des photos plus tard.">
+  <meta name="description" content="Prototype statique de PRD-004 : conversation du bot Ndopify pour ajouter un bien par messagerie (Telegram), capturer la position d'un bien, ajouter des photos plus tard et lister ses mandats en cours.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/images/icon.png" sizes="any">
@@ -25,6 +25,7 @@
         <a class="proto-link proto-link--flow" href="onboarding.html">Ajouter un bien</a>
         <a class="proto-link proto-link--flow" href="photos.html">Photos</a>
         <a class="proto-link proto-link--flow" href="position.html">Position</a>
+        <a class="proto-link proto-link--flow" href="mandates.html">Mandats</a>
         <a class="proto-link" href="README.md">Note de conception</a>
       </div>
     </div>
@@ -35,10 +36,10 @@
       <div class="page-intro">
         <h1>Ajouter un bien par messagerie</h1>
         <p>Prototype statique de PRD-004 : la conversation du bot Ndopify dans Telegram pour enregistrer un
-          mandat existant depuis le téléphone, puis la capture de la position d'un bien plus tard, sur place, et
-          l'ajout de photos à une annonce en brouillon. Trois écrans : <a href="onboarding.html">Ajouter un
-          bien</a>, <a href="position.html">Capturer la position d'un bien</a> et <a href="photos.html">Ajouter
-          des photos</a>.</p>
+          mandat existant depuis le téléphone, puis la capture de la position d'un bien plus tard, sur place,
+          l'ajout de photos à une annonce en brouillon et la liste des mandats en cours (story #853). Quatre
+          écrans : <a href="onboarding.html">Ajouter un bien</a>, <a href="position.html">Capturer la position
+          d'un bien</a>, <a href="photos.html">Ajouter des photos</a> et <a href="mandates.html">Mes mandats</a>.</p>
       </div>
 
       <div class="hint">
@@ -292,6 +293,28 @@
           </ul>
         </article>
         <article class="card hub-card">
+          <h2>Mes mandats — entrée, liste et pagination</h2>
+          <p class="hub-note">Menu <em>Mes mandats</em> ou <code>/mandates</code> : les mandats ouverts de l'agent lié et vérifié — Search et Listing, Location et Vente — du plus récent au plus ancien, 5 par page. Chaque bouton porte le libellé court de #851 préfixé de 📋 : <em>📋 n° &lt;mandat&gt; · &lt;prix compact&gt; · &lt;prénom du client&gt; · &lt;quartier&gt;</em>, sans statut ni type ; <em>Précédent</em> et <em>Suivant</em> mettent à jour le même message. Toucher un mandat ouvre sa page Partner Central <code>{partnerCentralUrl}/mandates/{id}</code> (dans le prototype : <code>mandate.html?id=…</code>). Cinq mandats ou moins : total seul, sans numéro de page ni pagination. Page demandée disparue : dernière page à jour. Le menu du bot garde <em>Mes mandats</em> même quand le tenant n'a pas d'URL Partner Central.</p>
+          <ul class="hub-card__states">
+          <li><a href="mandates.html?state=menu">Menu du bot — Mes mandats</a> <code>menu</code></li>
+          <li><a href="mandates.html?state=list">Liste — page 1 sur 3 (12 mandats, 5 par page)</a> <code>list</code></li>
+          <li><a href="mandates.html?state=page-2">Page 2 sur 3 — Précédent et Suivant</a> <code>page-2</code></li>
+          <li><a href="mandates.html?state=page-3">Page 3 sur 3 — Précédent seulement</a> <code>page-3</code></li>
+          <li><a href="mandates.html?state=page-clamped">Page demandée disparue — dernière page affichée</a> <code>page-clamped</code></li>
+          <li><a href="mandates.html?state=few">Cinq mandats ou moins — total seul</a> <code>few</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
+          <h2>Mes mandats — cas particuliers</h2>
+          <p class="hub-note">Détails manquants (prénom du client, prix ou quartier omis avec son séparateur ; plusieurs quartiers : <em>Bastos +2</em> ; numéro de mandat toujours affiché), mandats demandés pendant <code>/ajouter</code>, <code>/photos</code> ou <code>/position</code> (liste affichée, action conservée), aucun mandat en cours (proposé <em>Ajouter un bien</em>), tenant sans URL Partner Central (refus dédié, aucun mandat affiché). Comptes non liés, non vérifiés et groupes : mêmes refus que <code>/photos</code> (<a href="onboarding.html?state=unlinked">non lié</a>, <a href="onboarding.html?state=unverified">non vérifié</a>, <a href="onboarding.html?state=group">groupe</a>).</p>
+          <ul class="hub-card__states">
+          <li><a href="mandates.html?state=partial">Détails manquants — séparateur omis, Bastos +2</a> <code>partial</code></li>
+          <li><a href="mandates.html?state=mid-action">Pendant une action — action conservée</a> <code>mid-action</code></li>
+          <li><a href="mandates.html?state=empty">Aucun mandat en cours</a> <code>empty</code></li>
+          <li><a href="mandates.html?state=no-partner-central">Sans URL Partner Central — refus dédié</a> <code>no-partner-central</code></li>
+          </ul>
+        </article>
+        <article class="card hub-card">
           <h2>Points d'entrée et preuves</h2>
           <p class="hub-note">Écrans par défaut, note de conception et pages Partner Central existantes vers
             lesquelles le bot renvoie.</p>
@@ -299,6 +322,7 @@
             <li><a href="onboarding.html">Ajouter un bien — état par défaut : entrée par /ajouter</a></li>
             <li><a href="position.html">Capturer la position d'un bien — état par défaut : /position</a></li>
             <li><a href="photos.html">Ajouter des photos — état par défaut : /photos</a></li>
+            <li><a href="mandates.html">Mes mandats — état par défaut : /mandates, page 1 sur 3</a></li>
             <li><a href="README.md">Note de conception : parcours, états, données, critique (UX-1 à UX-5)</a></li>
             <li><a href="../../../prototype/partner-central/v2/mandate.html?id=203">Voir le mandat — page mandat de Partner Central (relais)</a></li>
             <li><a href="../../../prototype/partner-central/v2/kyc.html">Vérification d'identité — KYC de Partner Central (compte non vérifié)</a></li>

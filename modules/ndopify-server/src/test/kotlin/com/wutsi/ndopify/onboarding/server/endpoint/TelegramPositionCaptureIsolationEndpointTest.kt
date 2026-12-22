@@ -197,6 +197,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
                 TelegramBotCommand("ajouter", "Ajouter un bien"),
                 TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
+                TelegramBotCommand("mandates", "Mes mandats"),
             ),
             TelegramConfiguration.MENU_COMMANDS,
         )
@@ -204,6 +205,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
             listOf(
                 ChatMenuCommand("ajouter", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
+                ChatMenuCommand("mandates", "Mes mandats"),
             ),
             OnboardingMenu.commands(ChatCapabilities(supportsLocationPin = false)),
         )
@@ -212,6 +214,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
                 ChatMenuCommand("ajouter", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("position", "Capturer la position d'un bien"),
+                ChatMenuCommand("mandates", "Mes mandats"),
             ),
             OnboardingMenu.commands(ChatCapabilities(supportsLocationPin = true)),
         )

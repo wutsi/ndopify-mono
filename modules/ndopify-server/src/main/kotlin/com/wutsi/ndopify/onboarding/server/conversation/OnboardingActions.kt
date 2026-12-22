@@ -53,6 +53,24 @@ object OnboardingActions {
     fun isPhotoUpload(action: String?): Boolean =
         action == PHOTO_UPLOAD || action == PHOTO_UPLOAD_CANCEL || action?.startsWith(PHOTO_UPLOAD_LISTING_PREFIX) == true
 
+    private const val MANDATES_PAGE_PREFIX = "mandates:"
+
+    /** The page-change action of the open-mandates list; carries the 1-based target page. */
+    fun mandatesPage(page: Int): String = "$MANDATES_PAGE_PREFIX$page"
+
+    /** Parses a [mandatesPage] action back to its 1-based page, or null for another or non-positive action. */
+    fun parseMandatesPage(action: String?): Int? =
+        action?.takeIf { it.startsWith(MANDATES_PAGE_PREFIX) }
+            ?.removePrefix(MANDATES_PAGE_PREFIX)
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
+
+    /**
+     * True for every open-mandates action token, including a malformed page so the handler routes it to the list
+     * flow (where it changes nothing) instead of the onboarding conversation.
+     */
+    fun isMandates(action: String?): Boolean = action?.startsWith(MANDATES_PAGE_PREFIX) == true
+
     fun transaction(listingType: ListingType) = "transaction:${listingType.name}"
 
     fun category(category: PropertyCategory) = "category:${category.name}"
