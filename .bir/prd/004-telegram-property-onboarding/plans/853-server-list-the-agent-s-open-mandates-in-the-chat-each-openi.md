@@ -5,9 +5,9 @@
 
 **Story:** #853 · **Epic:** #748 (PRD-004)
 
-**Base:** 08c1dd5d11fd7f59e806cf4f68d30b0f9641b388
+**Base:** e36bae54e165ebf83eb395e0badd05a485cf22d2
 
-**Builds on:** #851 ([shorten the draft listing choices in the chat](851-server-shorten-the-draft-listing-choices-in-the-chat.md)), #852 ([end a /photos upload with Terminer instead of Annuler](852-server-end-a-photos-upload-with-terminer-instead-of-annuler.md))
+**Builds on:** none
 
 **Goal:** In Telegram, `/mandates` (*Mes mandats*) lists the linked, verified agent's open Search and Listing
 mandates in the linked tenant, newest first, five per page, each with the shared short label prefixed with `📋` and a
@@ -17,13 +17,14 @@ dedicated refusal; unlinked, unverified and group chats get the `/photos` guidan
 onboarding draft or a photo/position selection in progress.
 
 **Architecture:** `modules/ndopify-server` only. A new pure `MandateListRules` (open statuses, five-per-page clamp),
-a new `MandateListLabels` reusing #851's `DraftListingChoiceLabel` and `TenantFormatter.compactNumber`, and a new
-`MandateListService` reading the agent's open mandates through a new `MandateRepository.findOpenByAgentId` query and
-building the channel-neutral `ChatReply` (normal on `/mandates`, `inPlace` on page taps).
-`OnboardingTelegramCommand` handles `/mandates`, `OnboardingTelegramCallbackHandler` routes `mandates:<page>` taps to
-the service, and `OnboardingMenu`, `OnboardingActions` and `OnboardingCopy` gain the menu entry, page action tokens
-and the approved French copy. The story #853 prototype delta is ported into the standing prototype mirror. No DTO,
-REST endpoint, web app, Flyway migration or Telegram adapter change.
+a new `MandateListLabels` reusing #851's `DraftListingChoiceLabel` (prefixing its shared label with `📋 `) and
+`TenantFormatter.compactNumber`, and a new `MandateListService` reading the agent's open mandates through a new
+`MandateRepository.findOpenByAgentId` query and building the channel-neutral `ChatReply` (normal on `/mandates`,
+`inPlace` on page taps). `OnboardingTelegramCommand` handles `/mandates`, `OnboardingTelegramCallbackHandler` routes
+`mandates:<page>` taps to the service, and `OnboardingMenu`, `OnboardingActions` and `OnboardingCopy` gain the menu
+entry, page action tokens and the approved French copy. The story #853 prototype delta is ported into the standing
+prototype mirror. No DTO, REST endpoint, web app, Flyway migration, `TelegramClient` or `TelegramOnboardingMapping`
+change.
 
 **Tech Stack:** Kotlin 2.3, Spring Boot 4, JPA/Hibernate multi-tenancy, JUnit 5 + `kotlin.test`, `mockito-kotlin`,
 Maven with ktlint and JaCoCo.
@@ -36,11 +37,18 @@ context, accepted decisions (both Search and Listing, newest first, `/mandates`,
 [`prototype/onboarding.html`](../prototype/onboarding.html), [`prototype/photos.html`](../prototype/photos.html),
 [`prototype/position.html`](../prototype/position.html) and the design note
 [`prototype/README.md`](../prototype/README.md) (assumption 17; approved 2026-12-22), plus the PRD §9 row
-`Prototype delta, #853`. Copy the approved French strings verbatim. The blocker plans are the baseline:
-[#851 (short chooser labels)](851-server-shorten-the-draft-listing-choices-in-the-chat.md) **as revised for the
-user-approved `📋 ` prefix on every chooser button** (the revision is reported as `revise 851`; if it has not landed,
-ask for it before implementing), and [#852 (Terminer)](852-server-end-a-photos-upload-with-terminer-instead-of-annuler.md),
-whose `OnboardingCopy` and prototype changes are merged first.
+`Prototype delta, #853`. The PRD prototype folder is shared: it now also carries #854's later English-command delta
+(`/add`, `/cancel`, `/done`, the `done-*` states), so read the #853 delta as published with this plan at commit
+`d78205383` on the `bir` branch (`git show d78205383:.bir/prd/004-telegram-property-onboarding/prototype/<file>`), not
+at the current tip, and port only #853's delta. Copy the approved French strings verbatim.
+
+Both blockers merged on the base: [#851 (short chooser labels)](851-server-shorten-the-draft-listing-choices-in-the-chat.md)
+in #859 and [#852 (Terminer)](852-server-end-a-photos-upload-with-terminer-instead-of-annuler.md) in #864. #851 merged
+off its plan without the user-approved `📋 ` prefix on the shared chooser label (its sole-draft tests were named `AC5`,
+the story criterion, instead of the plan's inherited `AC3`); `/photos` and `/position` carry its shared `n° …` label
+without emoji, and #851 is now Done, so a `revise 851` is no longer possible. #853 prefixes its mandate buttons'
+labels with `📋 ` in `MandateListLabels`; updating the shared label for the other choosers needs a new story and is out
+of scope.
 
 ## Global Constraints
 
@@ -54,10 +62,13 @@ whose `OnboardingCopy` and prototype changes are merged first.
   French UI copy and English code/KDoc/tests (DOC-4); `kotlin.test` and `mockito-kotlin` (TDD-3); tests mirror the
   main package; every KDoc says what the class/method is for and the non-obvious rules (DOC-2, DOC-3).
 - **One short label, one resolver (DRY-1, DEEP-5, KISS-5):** the four-detail short label lives once, in #851's
-  `DraftListingChoiceLabel.of(mandateId, price, ownerFirstName, neighbourhood)`, which after #851's revision returns
-  `📋 n° <mandateId> · <compact price> · <first name> · <neighbourhood>`. `MandateListLabels` calls it; #853 never
-  writes the `📋` prefix or duplicates the format. The compact amount is `TenantFormatter.compactNumber(price)`, with
-  no currency and no `/ mois`; an unset price (`< 0`) or blank currency omits it.
+  merged `DraftListingChoiceLabel.of(mandateId, price, ownerFirstName, neighbourhood)`, which returns
+  `n° <mandateId> · <compact price> · <first name> · <neighbourhood>` with no emoji. `MandateListLabels` calls it and
+  prefixes the returned shared label with `📋 ` for the mandate buttons only; #853 never re-implements the four-detail
+  format or changes #851's `DraftListingChoiceLabel`. `/photos` and `/position` keep the shared label without `📋`; a
+  new story updates the shared label for those choosers, since #851 is Done. The compact amount is
+  `TenantFormatter.compactNumber(price)`, with no currency and no `/ mois`; an unset price (`< 0`) or blank currency
+  omits it.
 - **Open mandates, order and tenancy (TEN-1, TEN-2, TEN-6, DRY-1):** open means the four statuses of
   `MandateListRules.ACTIVE` (`ASSIGNED`, `PENDING_APPROVAL`, `APPROVED`, `UNDER_OFFER`), matching Partner Central's
   `MandateRules.ACTIVE`. Both SEARCH and LISTING mandates, rent and sale, are listed, newest first (`createdAt`
@@ -77,11 +88,12 @@ whose `OnboardingCopy` and prototype changes are merged first.
   the refusal *La liste de vos mandats n'est pas disponible dans cette conversation. Consultez vos mandats dans
   Partner Central.* (`MANDATES_UNAVAILABLE`). Logs carry ids and outcome only — never chat ids, mandate labels,
   customer names, prices, neighbourhoods or URLs.
-- **Prototype port (DS-1, DS-2, UX-4):** bring only story #853's delta into `docs/prototype/server/telegram-onboarding/`
-  on top of the merged #851 and #852 deltas; never copy a whole file over the standing one and keep the #848/#851/#852
-  README sections. Add story #853's assumption as **18** in the standing README (PRD prototype README has it as 17).
-  Do not touch the PRD README prose, the PRD index, `assets/` or `/photos` and `/position` chooser labels (those
-  belong to `revise 851`).
+- **Prototype port (DS-1, DS-2, UX-4):** bring only story #853's delta (as published at commit `d78205383` on `bir`)
+  into `docs/prototype/server/telegram-onboarding/` on top of the merged #851 and #852 deltas; never copy a whole file
+  over the standing one and keep the #848/#851/#852 README sections. Add story #853's assumption as **18** in the
+  standing README (the PRD prototype README numbers it 17). Do not port #854's later English-command delta (`/add`,
+  `/cancel`, `/done`, the `done-*` states) or touch the PRD README prose, the PRD index, `assets/` or the `/photos`
+  and `/position` chooser labels.
 - **Tests (TDD-1, TDD-2, TDD-7, TDD-8, DEEP-5):** every acceptance criterion has at least one test named
   `AC<n> - …`. Pure rules, labels and copy are unit-tested; the service is unit-tested with mocked collaborators; the
   Telegram messages are pinned through the webhook endpoint tests (including a second tenant for TEN-6). Update every
@@ -89,11 +101,12 @@ whose `OnboardingCopy` and prototype changes are merged first.
 
 ## Review Focus
 
-1. **Label reuse and the `📋` prefix.** `MandateListLabels` calls `DraftListingChoiceLabel.of` and never writes `📋`
-   or re-implements the four-detail format. Price uses `compactNumber` (no currency, no `/ mois`), omitted when
-   `< 0` or blank currency; first name omitted when blank or the customer is missing; neighbourhoods are resolved in
-   stored order, omitted when none, shown as first + ` +N` of the other resolved names; the mandate number always
-   stays.
+1. **Label reuse and the `📋` prefix.** `MandateListLabels` calls `DraftListingChoiceLabel.of` (which returns
+   `n° …`, no emoji) and prefixes the returned shared label with `📋 `, never re-implementing the four-detail format;
+   #851's `DraftListingChoiceLabel` and the `/photos` and `/position` labels stay unchanged. Price uses
+   `compactNumber` (no currency, no `/ mois`), omitted when `< 0` or blank currency; first name omitted when blank or
+   the customer is missing; neighbourhoods are resolved in stored order, omitted when none, shown as first + ` +N` of
+   the other resolved names; the mandate number always stays.
 2. **Membership and order.** Only the calling agent's own mandates in the linked tenant, only the four open statuses;
    closed, cancelled, `PENDING_CONFIRMATION`, `PENDING_ASSIGNMENT`, another agent's and another tenant's are never
    listed. Both SEARCH and LISTING, rent and sale, are included; order is `createdAt` desc then `id` desc, not the
@@ -110,9 +123,10 @@ whose `OnboardingCopy` and prototype changes are merged first.
 5. **Isolation and privacy.** Tenant 1 never lists tenant 3's mandate (and tenant 3 lists only its own); tenant 2's
    refusal shows no mandate. Logs contain no chat id, label, customer name, price, neighbourhood or URL. KDoc and
    tests stay in English/French as the repository requires.
-6. **Prototype mirror drift.** Only #853's delta lands in the standing mirror: new `mandates.html` with 10 states,
-   menu entry added on all screens (including the pin-less `unsupported-menu`), hub links and README sections match
-   the approved PRD prototype; `assets/` unchanged; `/photos` and `/position` chooser labels untouched.
+6. **Prototype mirror drift.** Only #853's delta lands in the standing mirror: new `mandates.html` with 10 states and
+   #853's `/ajouter` copy (not #854's `/add`, `/cancel`, `/done` or `done-*` states), menu entry added on all screens
+   (including the pin-less `unsupported-menu`), hub links and README sections match the #853 delta; `assets/`
+   unchanged; `/photos` and `/position` chooser labels untouched (no `📋`).
 
 ## Design of the interface change (DEEP-5, DEEP-7)
 
@@ -123,9 +137,12 @@ whose `OnboardingCopy` and prototype changes are merged first.
   action, as the position and photo services do. Rejected alternative: putting the query and formatting in the
   Telegram command — it would mix transport and business rules.
 - **`MandateListLabels.of(mandate: MandateEntity, tenant: TenantEntity): String`** reuses
-  `DraftListingChoiceLabel.of` from #851's conversation package and reads `LocationService` and `CustomerService` in
-  the caller's tenant context, mirroring `DraftListingIdentity`. Rejected alternative: a separate mandate label
-  format — it would drift from the `/photos` and `/position` label and its `📋` prefix.
+  `DraftListingChoiceLabel.of` from #851's conversation package (the shared `n° …` label) and prefixes it with `📋 `
+  for the mandate buttons; it reads `LocationService` and `CustomerService` in the caller's tenant context, mirroring
+  `DraftListingIdentity`. Rejected alternative: a separate mandate label format — it would drift from the shared
+  `/photos` and `/position` format. Rejected alternative: changing #851's `DraftListingChoiceLabel` to include `📋` —
+  it would change `/photos` and `/position` buttons beyond this story's approved prototype and out of scope (#851 is
+  Done; a new story would update those choosers).
 - **`MandateListRules`** (pure object in `onboarding/server/conversation`): `ACTIVE`, `PAGE_SIZE`, `pageCount`,
   `clampPage`. Rejected alternative: importing Partner Central's `MandateRules.ACTIVE` — `ndopify-server` cannot
   depend on the web app, so the four statuses are named once here with the cross-reference in its KDoc.
@@ -148,7 +165,7 @@ whose `OnboardingCopy` and prototype changes are merged first.
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingActions.kt` | `mandatesPage`, `parseMandatesPage`, `isMandates` (Task 2) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingMenu.kt` | `mandates` menu entry last (Task 2) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingCopy.kt` | approved mandates copy and builders (Task 2) |
-| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/MandateListLabels.kt` | new mandate choice-label resolver reusing #851 (Task 3) |
+| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/MandateListLabels.kt` | new mandate choice-label resolver: #851's shared label prefixed with `📋 ` (Task 3) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/dao/MandateRepository.kt` | `findOpenByAgentId` query (Task 3) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/MandateListService.kt` | new list flow service (Task 4) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/telegram/OnboardingTelegramCommand.kt` | `/mandates` command and service dependency (Task 5) |
@@ -161,6 +178,7 @@ whose `OnboardingCopy` and prototype changes are merged first.
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/service/MandateListServiceTest.kt` | new service tests (Task 4) |
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/telegram/OnboardingTelegramCommandTest.kt` | constructor and `/mandates` tests (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/telegram/OnboardingTelegramCallbackHandlerTest.kt` | constructor and routing tests (Task 5) |
+| `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/endpoint/TelegramOnboardingEntryEndpointTest.kt` | menu expectations with mandates (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/endpoint/TelegramPhotoUploadIsolationEndpointTest.kt` | menu expectations with mandates (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/onboarding/server/endpoint/TelegramPositionCaptureIsolationEndpointTest.kt` | menu expectations with mandates (Task 5) |
 | `modules/ndopify-server/src/test/resources/db/test/onboarding/OnboardingMandatesEndpoint.sql` | new webhook fixture (Task 6) |
@@ -172,29 +190,35 @@ whose `OnboardingCopy` and prototype changes are merged first.
 
 **Component:** `docs/prototype/server/telegram-onboarding/` (no build).
 
-Read the approved #853 delta from `origin/bir`:
-`git fetch origin bir`, then `git show origin/bir:.bir/prd/004-telegram-property-onboarding/prototype/<file>` for
-each file below. The standing mirror already carries the #851 and #852 deltas after those blockers merge.
+Read the approved #853 delta as published with this plan on the `bir` branch:
+`git fetch origin bir`, then `git show d78205383:.bir/prd/004-telegram-property-onboarding/prototype/<file>` for each
+file below. Do not read those files at the current `origin/bir` tip: the shared PRD prototype folder now also carries
+#854's later English-command delta (`/add`, `/cancel`, `/done`, the `done-*` states), which is out of scope here. The
+standing mirror already carries the #851 and #852 deltas (both merged).
 
-- [ ] Add `docs/prototype/server/telegram-onboarding/mandates.html` from the approved delta: 10 states (`menu`,
-  `list` default, `page-2`, `page-3`, `page-clamped`, `few`, `partial`, `mid-action`, `empty`, `no-partner-central`),
-  the phone-chat frame, `📋` short-label mandate buttons, *Précédent*/*Suivant* in-place pages, the empty reply with
-  *Ajouter un bien* and the no-`partnerCentralUrl` refusal. Copy it verbatim; do not change `assets/`.
+- [ ] Add `docs/prototype/server/telegram-onboarding/mandates.html` from the approved delta at `d78205383`: 10 states
+  (`menu`, `list` default, `page-2`, `page-3`, `page-clamped`, `few`, `partial`, `mid-action`, `empty`,
+  `no-partner-central`), the phone-chat frame, `📋` short-label mandate buttons, *Précédent*/*Suivant* in-place pages,
+  the empty reply with *Ajouter un bien* and the no-`partnerCentralUrl` refusal. Copy it verbatim; its menu and
+  `mid-action` caption name `/ajouter` (not #854's `/add`); do not change `assets/`.
 - [ ] Add the *Mes mandats* / `/mandates` menu entry last in each menu sheet:
   - `onboarding.html`, `photos.html`: the `menu` state's `.menu-sheet`;
   - `position.html`: both the `menu` state's `.menu-sheet` and the pin-less `unsupported-menu` `.menu-sheet`
     (which lists *Ajouter un bien*, *Ajouter des photos*, *Mes mandats*);
   - `mandates.html`: its `menu` state.
-  Keep the `/photos` and `/position` chooser button labels untouched (the `📋` emoji there belongs to `revise 851`).
+  Keep the `/photos` and `/position` chooser button labels untouched: they carry #851's merged label without `📋`.
 - [ ] Add the header flow link `<a class="proto-link proto-link--flow" href="mandates.html">Mandats</a>` to
-  `onboarding.html`, `photos.html`, `position.html`, `mandates.html` and `index.html`, as in the approved delta.
+  `onboarding.html`, `photos.html`, `position.html`, `mandates.html` and `index.html`, as in the `d78205383` delta.
 - [ ] Update `index.html`: the description/intro for four screens, the two mandates hub cards with all ten
-  `mandates.html?state=…` links, and the default entry link *Mes mandats*. Keep every #848/#851/#852 hub card.
-- [ ] Merge the story #853 sections into `README.md` on top of the existing #848/#851/#852 sections: four surfaces,
-  the `mandates.html` screen bullet, the mandates state switch note, Flow 4, the risk row, UX-2 states, DS reuse, Copy,
-  sample data, UX-4 critique, UX-5 walkthrough and the mandates assumption. Renumber the mandates assumption to **18**
-  in the standing README (the PRD prototype README numbers it 17); keep assumptions 15–17 intact.
-- [ ] Do not touch `assets/`, `partner-central.css`, `prototype.js`, the PRD README or the PRD index.
+  `mandates.html?state=…` links, and the default entry link *Mes mandats*, from the `d78205383` delta. Keep every
+  #848/#851/#852 hub card; do not port #854's `/add`, `/cancel`, `/done` notes or `done-*` links.
+- [ ] Merge the story #853 sections from the `d78205383` README into the standing `README.md` on top of the existing
+  #848/#851/#852 sections: four surfaces, the `mandates.html` screen bullet, the mandates state switch note, Flow 4,
+  the risk row, UX-2 states, DS reuse, Copy, sample data, UX-4 critique, UX-5 walkthrough and the mandates assumption.
+  Renumber the mandates assumption to **18** in the standing README (the PRD prototype README numbers it 17); keep
+  assumptions 15–17 intact.
+- [ ] Do not touch `assets/`, `partner-central.css`, `prototype.js`, the PRD README or the PRD index, and do not
+  port #854's English commands (`/add`, `/cancel`, `/done`) or `done-*` states.
 
 **Checks:**
 
@@ -205,6 +229,8 @@ each file below. The standing mirror already carries the #851 and #852 deltas af
 - [ ] `grep -l 'href="mandates.html"'` on `onboarding.html`, `photos.html`, `position.html` prints all three.
 - [ ] `grep -n '^18\. \*\*Mandates-list delta (story #853)' docs/prototype/server/telegram-onboarding/README.md`
   prints one line.
+- [ ] `grep -c '/add' docs/prototype/server/telegram-onboarding/mandates.html` prints `0` (the copied screen names
+  `/ajouter`, not #854's `/add`).
 - [ ] `git diff --name-only -- docs/prototype/server/telegram-onboarding/assets` prints nothing.
 
 ### Task 2: Add the pure mandates rules, action tokens, menu entry and copy
@@ -342,11 +368,14 @@ object MandateListRules {
 **Component:** `server` — `onboarding/server/service` and `mandate/server/dao`.
 
 - [ ] Add `MandateListLabels.kt` under
-  `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/`. It reuses #851's shared
-  `DraftListingChoiceLabel.of` (which supplies the `📋 n° …` format after #851's revision), resolves the compact
-  amount through `TenantFormatter.compactNumber` (omitted when `price < 0` or `currencyCode` is blank), the customer
-  first name through `CustomerService`, and the neighbourhood through `LocationService` in stored order (first
-  resolved name plus ` +N` for the other resolved names; null when none). KDoc states the shared label, missing
+  `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/`. It reuses #851's merged
+  shared `DraftListingChoiceLabel.of` (which returns `n° <mandateId> · <compact price> · <first name> ·
+  <neighbourhood>`, no emoji) and prefixes the returned label with `📋 ` for the mandate buttons; import
+  `com.wutsi.ndopify.onboarding.server.conversation.DraftListingChoiceLabel`. The four-detail format stays in
+  `DraftListingChoiceLabel`, and `/photos` and `/position` keep their labels unchanged. It resolves the compact amount
+  through `TenantFormatter.compactNumber` (omitted when `price < 0` or `currencyCode` is blank), the customer first
+  name through `CustomerService`, and the neighbourhood through `LocationService` in stored order (first resolved name
+  plus ` +N` for the other resolved names; null when none). KDoc states the shared label prefixed with `📋`, missing
   fragments and the caller's tenant context.
 
 ```kotlin
@@ -363,7 +392,7 @@ class MandateListLabels(
             formatter.compactNumber(mandate.price)
         }
         val firstName = customerService.findByIdOrNull(mandate.customerId)?.party?.firstName
-        return DraftListingChoiceLabel.of(mandate.id!!, price, firstName, neighbourhood(mandate))
+        return "📋 " + DraftListingChoiceLabel.of(mandate.id!!, price, firstName, neighbourhood(mandate))
     }
 
     private fun neighbourhood(mandate: MandateEntity): String? {
@@ -483,12 +512,12 @@ class MandateListService(
 - [ ] Add `MandateListServiceTest` (mock `MandateRepository`, `AgentService`, `TenantService`, `MandateListLabels`;
   `TenantContext.set(TENANT_ID)` in setup and remove in `AfterTest`, like `PhotoUploadServiceTest`):
   - `AC2 - the list shows the agent's open mandates newest first five per page with URL buttons and Suivant`:
-    seven open mandates in repository order → page 1 text `Mes mandats en cours\n7 mandats · page 1 sur 2`, four
+    seven open mandates in repository order → page 1 text `Mes mandats en cours\n7 mandats · page 1 sur 2`, five
     URL buttons for the first five mandates `https://npc.example/mandates/<id>` plus `Suivant`
     (`mandatesPage(2)`); verify `findOpenByAgentId(AGENT_ID, MandateListRules.ACTIVE)` and `labels.of` called for
     the five listed mandates only; `inPlace` false.
   - `AC3 - each mandate button opens the tenant Partner Central mandate page and trims a trailing slash`: tenant
-    URL `https://npc.example/` gives `https://npc.example/mandates/203`; `callbackData` null on mandate buttons.
+    URL `https://npc.example/` gives `https://npc.example/mandates/203`; `action` null on mandate buttons.
   - `AC4 - the middle page shows Précédent then Suivant and page taps return one in-place message`: with 12 open
     mandates and `mandatesPage(2)` → single message `Mes mandats en cours\n12 mandats · page 2 sur 3`, buttons
     *Précédent* (`mandatesPage(1)`), *Suivant* (`mandatesPage(3)`) last, `inPlace == true`; page 1 has *Suivant* only;
@@ -547,9 +576,12 @@ class MandateListService(
     ignored tests).
   - `AC4 - a failing mandate action replies unavailable on the normal path`: stub `onAction` to throw; assert
     `conversation.unavailable()` is mapped and sent.
-- [ ] Update the menu assertions in `TelegramPhotoUploadIsolationEndpointTest.kt` and
-  `TelegramPositionCaptureIsolationEndpointTest.kt` (`TelegramConfiguration.MENU_COMMANDS` and both
-  `OnboardingMenu.commands(...)` lists, adding `mandates` / *Mes mandats* last).
+- [ ] Update the menu assertions in `TelegramOnboardingEntryEndpointTest.kt`,
+  `TelegramPhotoUploadIsolationEndpointTest.kt` and `TelegramPositionCaptureIsolationEndpointTest.kt`:
+  `TelegramConfiguration.MENU_COMMANDS` gains `mandates` / *Mes mandats* last (and its size assertion `3` → `4` in
+  `TelegramOnboardingEntryEndpointTest` and `TelegramPhotoUploadIsolationEndpointTest`); both
+  `OnboardingMenu.commands(...)` lists gain `ChatMenuCommand("mandates", "Mes mandats")` last (pin-less: `ajouter`,
+  `photos`, `mandates`; pin-capable: `ajouter`, `photos`, `position`, `mandates`).
 - [ ] `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='OnboardingTelegramCommandTest,OnboardingTelegramCallbackHandlerTest' -Dsurefire.failIfNoSpecifiedTests=false`
 
 ### Task 6: Prove AC1–AC10 through the Telegram webhook endpoint
@@ -598,7 +630,8 @@ class MandateListService(
   - `AC2 - the list shows the agent's own open mandates newest first, both kinds, five per page, with short labels`:
     `sendText(1000, "/mandates")` gives one message `Mes mandats en cours\n7 mandats · page 1 sur 2`; its buttons
     are the five labels above (216, 214, 208, 203, 197) as URL buttons then `Suivant`; `entities` empty; no excluded
-    mandate number (204–207, 209, 900, 950) or excluded customer name appears in text or buttons.
+    mandate number (204–207, 209, 301–303, 310, 900, 950) or another tenant's customer name appears in text or
+    buttons.
   - `AC2 - a tenant's list shows only its own mandates`: `sendText(3000, "/mandates")` gives
     `Mes mandats en cours\n1 mandat`, one button `📋 n° 950 · 200K · Awa · Bastos` with URL
     `https://tenant3.example/mandates/950` (TEN-6).
@@ -632,7 +665,7 @@ class MandateListService(
     `sendText(2000, "/mandates")` gives one message `OnboardingCopy.MANDATES_UNAVAILABLE` with no buttons and no
     `900`/customer name.
 - [ ] With local MySQL and GreenMail running:
-  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='TelegramMandatesEndpointTest,TelegramPhotoUploadIsolationEndpointTest,TelegramPositionCaptureIsolationEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='TelegramMandatesEndpointTest,TelegramOnboardingEntryEndpointTest,TelegramPhotoUploadIsolationEndpointTest,TelegramPositionCaptureIsolationEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`
 
 ### Task 7: Full verification
 
@@ -648,9 +681,11 @@ class MandateListService(
     prints one line;
   - `git diff --name-only -- docs/prototype/server/telegram-onboarding/assets` prints nothing;
   - `grep -R 'DraftListingChoiceLabel' modules/ndopify-server/src/main` shows `MandateListLabels` calling it;
-  - `grep -R '📋' modules/ndopify-server/src/main` prints only #851's `DraftListingChoiceLabel.kt` (never a #853
-    file);
-  - `grep -R 'FCFA' modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding` prints nothing.
+  - `grep -R '📋' modules/ndopify-server/src/main` prints only `MandateListLabels.kt` (#851's shared label stays
+    without emoji, and no other #853 file writes it);
+  - `grep -R 'FCFA' modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/MandateList*.kt
+    modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/MandateListRules.kt` prints
+    nothing (the mandate labels format through `TenantFormatter.compactNumber`, never a hard-coded currency).
 
 ## QA
 
