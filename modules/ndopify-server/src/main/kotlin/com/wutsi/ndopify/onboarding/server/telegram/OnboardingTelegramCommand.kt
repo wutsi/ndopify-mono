@@ -48,13 +48,15 @@ import org.springframework.stereotype.Component
  * handles the photo (or returns the unsolicited-photo reply). A group or unlinked message is ignored (null, `OK`) and
  * stores nothing; the caption is never read.
  *
- * An accepted photo's batch acknowledgement is delivered straight through [TelegramClient] rather than returned as
- * the reply: a stored [PhotoAcknowledgement.previousMessageId] is updated in place with
- * [TelegramClient.editMessageText], falling back to a new message when the update fails, and the id of a sent message
- * is recorded through the flow that produced it ([OnboardingConversationService.recordPhotoAcknowledgement] or
- * [PhotoUploadService.recordPhotoAcknowledgement]) inside the same tenant context. A refusal, prompt, replay or extra
- * photo at the cap (no acknowledgement) maps to the returned reply. An acknowledgement delivery failure is contained,
- * logged as `ACK_FAILED` and never turned into the `unavailable` reply because the photo is already kept.
+ * A batch acknowledgement — an accepted photo's, or a photo refused at the cap in `/photos` — is delivered straight
+ * through [TelegramClient] rather than returned as the reply: a stored [PhotoAcknowledgement.previousMessageId] is
+ * updated in place with [TelegramClient.editMessageText], falling back to a new message when the update fails, and
+ * the id of a sent message is recorded through the flow that produced it
+ * ([OnboardingConversationService.recordPhotoAcknowledgement] or
+ * [PhotoUploadService.recordPhotoAcknowledgement]) inside the same tenant context. An invalid-file refusal, a prompt
+ * or a replay, and the onboarding step's cap turn when it already holds an acknowledgement (an empty reply), map to
+ * the returned reply. An acknowledgement delivery failure is contained, logged as `ACK_FAILED` and never turned into
+ * the `unavailable` reply because the photo is already kept.
  *
  * Download, validation and photo-handling failures are contained and answered with
  * [OnboardingConversationService.unavailable]. Logs carry only the action and outcome, never the chat id, message id,

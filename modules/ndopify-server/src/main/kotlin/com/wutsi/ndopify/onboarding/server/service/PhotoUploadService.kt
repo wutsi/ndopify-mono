@@ -32,11 +32,11 @@ import java.util.Date
  * agent's DRAFT listings in ascending id order, labelled through [DraftListingIdentity] with their photo count;
  * choosing one binds the agent's single pending selection and asks for the photos (or explains the 20-photo cap);
  * each accepted image is attached through [ListingImageService.addDraftPhotoForAgent] and acknowledged as one batch
- * message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo without
- * a pending selection attaches to nothing; an
- * invalid file or a failed save keeps the selection retryable; a listing that left DRAFT (or vanished / is foreign)
- * stores nothing and clears the selection; a selection expired under the shared [OnboardingDraftPolicy] system-wide
- * window is discarded lazily on every interaction (start, action, photo, cancel); `/annuler` discards it too.
+ * message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo
+ * without a pending selection attaches to nothing; an invalid file or a failed save keeps the selection retryable; a
+ * listing that left DRAFT (or vanished / is foreign) stores nothing and clears the selection; a selection expired
+ * under the shared [OnboardingDraftPolicy] system-wide window is discarded lazily on every interaction (start,
+ * action, photo, cancel); `/annuler` discards it too.
  *
  * All operations run in the caller's [TenantContext]: selections and listings are scoped by tenant and agent, and
  * only the agent's own DRAFT listings are offered or written. The service imports no Telegram type; photo bytes,

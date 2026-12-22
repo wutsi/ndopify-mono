@@ -395,10 +395,10 @@ object OnboardingCopy {
         )
 
     /**
-     * The batch acknowledgement after an accepted photo: [added] photos in the current batch and the listing's
-     * updated [total], with the cap notice and *Ouvrir Partner Central* at [OnboardingRules.MAX_PHOTOS], and
-     * *Annuler*. [refused] photos refused at the cap in the batch add the paragraph *N photo(s) non enregistrée(s) :
-     * limite de 20 photos atteinte.*; 0 leaves the message unchanged.
+     * The batch acknowledgement after an accepted photo or a photo refused at the cap (`/photos`): [added] photos in
+     * the current batch and the listing's updated [total], with the cap notice and *Ouvrir Partner Central* at
+     * [OnboardingRules.MAX_PHOTOS], and *Annuler*. [refused] photos refused at the cap in the batch add the paragraph
+     * *N photo(s) non enregistrée(s) : limite de 20 photos atteinte.*; 0 leaves the message unchanged.
      */
     fun photoUploadAcknowledgement(
         identity: String,
