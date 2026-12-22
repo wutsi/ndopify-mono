@@ -32,7 +32,8 @@ import java.util.Date
  * agent's DRAFT listings in ascending id order, labelled through [DraftListingIdentity] with their photo count;
  * choosing one binds the agent's single pending selection and asks for the photos (or explains the 20-photo cap);
  * each accepted image is attached through [ListingImageService.addDraftPhotoForAgent] and acknowledged as one batch
- * message updated in place ([PhotoAcknowledgement]). A photo without a pending selection attaches to nothing; an
+ * message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo without
+ * a pending selection attaches to nothing; an
  * invalid file or a failed save keeps the selection retryable; a listing that left DRAFT (or vanished / is foreign)
  * stores nothing and clears the selection; a selection expired under the shared [OnboardingDraftPolicy] system-wide
  * window is discarded lazily on every interaction (start, action, photo, cancel); `/annuler` discards it too.
@@ -137,6 +138,7 @@ class PhotoUploadService(
                             listingId = listingId,
                             photoAckMessageId = null,
                             photoAckCount = 0,
+                            photoRefusedCount = 0,
                             modifiedAt = timestamp,
                         ),
                     )
@@ -159,7 +161,8 @@ class PhotoUploadService(
      * expired copy; a listing that left DRAFT is discarded and answered with the left-draft copy naming it. Otherwise
      * the image is attached through [ListingImageService.addDraftPhotoForAgent]: an accepted photo increments the
      * batch count and returns the batch acknowledgement carrying the stored message reference; an invalid file keeps
-     * the selection and returns the refusal; a photo at the cap keeps it and returns the cap notice; a failure
+     * the selection and returns the refusal; a photo at the cap keeps the selection, counts the refusal and returns
+     * the batch acknowledgement, or the cap notice when the batch accepted none, with the refused count; a failure
      * keeping the selection returns the save-failed reply; a locked write that finds the listing no longer eligible
      * clears the selection and returns the left-draft copy. Only ids and outcome are logged, never identity, path,
      * URL or bytes.
@@ -207,6 +210,7 @@ class PhotoUploadService(
                         outcome.count,
                         listing.id!!,
                         tenant.partnerCentralUrl,
+                        selection.photoRefusedCount,
                     ),
                     PhotoAcknowledgement(previousMessageId = selection.photoAckMessageId),
                 )
@@ -216,15 +220,27 @@ class PhotoUploadService(
                 PhotoReply(OnboardingCopy.photoUploadInvalid())
             }
             DraftPhotoUpload.Limit -> {
-                touch(selection)
-                PhotoReply(
+                val refused = selection.photoRefusedCount + 1
+                selectionDao.save(selection.copy(photoRefusedCount = refused, modifiedAt = now()))
+                val reply = if (selection.photoAckCount > 0) {
+                    OnboardingCopy.photoUploadAcknowledgement(
+                        label,
+                        selection.photoAckCount,
+                        OnboardingRules.MAX_PHOTOS,
+                        listing.id!!,
+                        tenant.partnerCentralUrl,
+                        refused,
+                    )
+                } else {
                     OnboardingCopy.photoUploadCapNotice(
                         label,
                         OnboardingRules.MAX_PHOTOS,
                         listing.id!!,
                         tenant.partnerCentralUrl,
-                    ),
-                )
+                        refused,
+                    )
+                }
+                PhotoReply(reply, PhotoAcknowledgement(previousMessageId = selection.photoAckMessageId))
             }
             DraftPhotoUpload.NotEligible -> {
                 selectionDao.delete(selection)
