@@ -1,0 +1,150 @@
+{
+  "story": 862,
+  "title": "npc: schedule a visit from an interested Buyer's Proposal card on the Listing mandate",
+  "target": "local",
+  "run": "20261222T212415Z",
+  "url": "http://localhost:8081",
+  "commit": "9f08a424697bc10f6346292540b213193bf241d3",
+  "pr": 868,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "The eligible Proposal card offers Planifier une visite",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the Listing mandate page",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Scroll to \"Suivi des correspondances\"",
+          "shots": {
+            "mobile": "AC1-2-mobile.webp",
+            "desktop": "AC1-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Find the Proposal card of that accepted Buyer",
+          "shots": {
+            "mobile": "AC1-3-mobile.webp",
+            "desktop": "AC1-3-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "The card shows \"Aucune visite\" with the calendar icon",
+        "The card shows \"Planifier une visite\" in the same compact light-blue style as on the Buyer's Search mandate",
+        "No other visit block appears on that card"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 3 (\"Find the Proposal card of that accepted Buyer\"): no accepted Buyer's Proposal card — the Listing mandate's only card is En attente",
+        "desktop": "step 3 (\"Find the Proposal card of that accepted Buyer\"): no accepted Buyer's Proposal card — the Listing mandate's only card is En attente"
+      }
+    },
+    {
+      "ac": "AC2",
+      "title": "The schedule page opens with that Property and returns to the card",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "On the accepted Buyer's Proposal card, click \"Planifier une visite\"",
+          "shots": {
+            "mobile": "AC2-1-mobile.webp",
+            "desktop": "AC2-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the selected Property on the schedule page"
+        },
+        {
+          "text": "Click \"← Mandat\""
+        },
+        {
+          "text": "On the Listing mandate page, click \"Planifier une visite\" again, then click \"Annuler\""
+        }
+      ],
+      "expect": [
+        "The schedule page is the Buyer's Search mandate and names the Buyer",
+        "\"Bien accepté par le client\" shows that Property preselected",
+        "\"← Mandat\" and \"Annuler\" both return to the Listing mandate at that Proposal card"
+      ],
+      "final": {
+        "mobile": "AC2-end-mobile.webp",
+        "desktop": "AC2-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC2-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"On the accepted Buyer's Proposal card, click \"Planifier une visite\"\"): no \"Planifier une visite\" link — the Listing mandate has no accepted Buyer's Proposal card",
+        "desktop": "step 1 (\"On the accepted Buyer's Proposal card, click \"Planifier une visite\"\"): no \"Planifier une visite\" link — the Listing mandate has no accepted Buyer's Proposal card"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "Booking a Visit returns to the Proposal card with the Visit",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "On the accepted Buyer's Proposal card, click \"Planifier une visite\"",
+          "shots": {
+            "mobile": "AC3-1-mobile.webp",
+            "desktop": "AC3-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Choose a day, an hour and \"Sur place\""
+        },
+        {
+          "text": "Click \"Confirmer la visite\""
+        }
+      ],
+      "expect": [
+        "The page is the Listing mandate page, at that Proposal card",
+        "The outcome message \"Visite planifiée\" appears",
+        "The Proposal card shows the booked Visit as \"Confirmée\" with its date, hour and \"Sur place\"",
+        "The card no longer shows \"Aucune visite\" nor \"Planifier une visite\""
+      ],
+      "final": {
+        "mobile": "AC3-end-mobile.webp",
+        "desktop": "AC3-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC3-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"On the accepted Buyer's Proposal card, click \"Planifier une visite\"\"): no \"Planifier une visite\" link — the Listing mandate has no accepted Buyer's Proposal card",
+        "desktop": "step 1 (\"On the accepted Buyer's Proposal card, click \"Planifier une visite\"\"): no \"Planifier une visite\" link — the Listing mandate has no accepted Buyer's Proposal card"
+      }
+    }
+  ],
+  "skipped": [
+    "AC4 is covered by tests",
+    "AC5 is covered by tests",
+    "AC6 is covered by tests",
+    "AC7 is covered by tests",
+    "AC8 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
