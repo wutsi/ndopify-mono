@@ -1,0 +1,94 @@
+{
+  "story": 856,
+  "title": "server: remove e-mail threading and give every e-mail its own subject",
+  "target": "local",
+  "run": "20261222T195147Z",
+  "url": "http://localhost:8081",
+  "commit": "ec30a5b099b598e371f512cfb0321cacbb787a74",
+  "pr": 863,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "Mandate e-mails carry their own event subject ending with the mandate number",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "With an agent account whose mailbox you can read, open a mandate with an accepted match and schedule two visits on two different dates; open a second mandate with an accepted match and schedule a visit.",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the agent's confirmation e-mails for these visits and open each message's original (raw) source.",
+          "shots": {}
+        },
+        {
+          "text": "Read one more mandate e-mail you can trigger (for example a listing published or a visit cancellation) and its raw source.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "Each confirmation e-mail's subject names its event and ends with ` · mandat <id>` using that e-mail's mandate number.",
+        "The two mandates' subjects differ; the two visits of the same mandate differ by the tenant-formatted visit date.",
+        "Gmail or Outlook shows the two mandates' e-mails as separate conversations, not grouped under one subject."
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"With an agent account whose mailbox you can read, open a mandate with an accepted match and schedule two visits on two different dates; open a second mandate with an accepted match and schedule a visit.\"): the mock does not serve visit scheduling (POST /v1/matches/6007/visits)",
+        "desktop": "step 1 (\"With an agent account whose mailbox you can read, open a mandate with an accepted match and schedule two visits on two different dates; open a second mandate with an accepted match and schedule a visit.\"): the mock does not serve visit scheduling (POST /v1/matches/6007/visits)"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "Delivered e-mails carry no threading header and a generated Message-ID",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "On TEST, trigger an e-mail you can read (for example schedule a visit on an accepted match) and open its raw source in the mailbox (for example Gmail's Show original).",
+          "shots": {
+            "mobile": "AC3-1-mobile.webp",
+            "desktop": "AC3-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Look for the In-Reply-To, References and Thread-Topic headers and read the Message-ID.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "No In-Reply-To, References or Thread-Topic header appears on the message.",
+        "The Message-ID is a mail-client/relay id, not a pinned `mandate-…` or `agent-…` id."
+      ],
+      "final": {
+        "mobile": "AC3-end-mobile.webp",
+        "desktop": "AC3-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"On TEST, trigger an e-mail you can read (for example schedule a visit on an accepted match) and open its raw source in the mailbox (for example Gmail's Show original).\"): the local demo has no mailbox; e-mails exist only on TEST",
+        "desktop": "step 1 (\"On TEST, trigger an e-mail you can read (for example schedule a visit on an accepted match) and open its raw source in the mailbox (for example Gmail's Show original).\"): the local demo has no mailbox; e-mails exist only on TEST"
+      }
+    }
+  ],
+  "skipped": [
+    "AC2 is covered by tests",
+    "AC4 is covered by tests",
+    "AC5 is covered by tests",
+    "AC6 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
