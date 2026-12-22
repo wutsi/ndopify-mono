@@ -11,9 +11,9 @@ import java.util.Date
 
 /**
  * One agent's pending photo-upload selection: the DRAFT listing the agent chose for `/photos`, the opaque channel id
- * of the current batch acknowledgement and how many photos that batch has added. One active selection per tenant and
- * agent (another listing choice replaces it and resets the acknowledgement batch); the row is temporary and deleted
- * on cancel, expiry or when the listing left draft.
+ * of the current batch acknowledgement and how many photos that batch has added and how many it refused at the
+ * 20-photo cap. One active selection per tenant and agent (another listing choice replaces it and resets the
+ * acknowledgement batch); the row is temporary and deleted on cancel, expiry or when the listing left draft.
  */
 @Entity
 @Table(name = "T_PHOTO_SELECTION")
@@ -30,6 +30,7 @@ data class PhotoSelectionEntity(
     val listingId: Long = -1,
     val photoAckMessageId: Long? = null,
     val photoAckCount: Int = 0,
+    val photoRefusedCount: Int = 0,
 
     // Optimistic locking: a write based on a stale read fails instead of silently overwriting the change
     @Version

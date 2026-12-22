@@ -57,6 +57,24 @@ class PhotoSelectionRepositoryTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `AC2 - a pending photo selection round-trips its refused count, 0 by default`() {
+        TenantContext.set(TENANT_ID)
+        transactionTemplate.execute {
+            dao.save(PhotoSelectionEntity(agentId = 20, listingId = 100))
+        }
+
+        val initial = transactionTemplate.execute { dao.findByAgentId(20) }
+        assertEquals(0, initial?.photoRefusedCount)
+
+        transactionTemplate.execute {
+            dao.save(initial!!.copy(photoRefusedCount = 5))
+        }
+
+        val updated = transactionTemplate.execute { dao.findByAgentId(20) }
+        assertEquals(5, updated?.photoRefusedCount)
+    }
+
+    @Test
     fun `AC10 - another tenant's photo selection is never visible under tenant 1`() {
         TenantContext.set(2L)
         transactionTemplate.execute {
