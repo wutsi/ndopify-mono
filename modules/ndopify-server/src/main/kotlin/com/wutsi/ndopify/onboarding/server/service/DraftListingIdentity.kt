@@ -2,6 +2,7 @@ package com.wutsi.ndopify.onboarding.server.service
 
 import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.onboarding.server.conversation.DraftListingChoiceLabel
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingRules
 import com.wutsi.ndopify.onboarding.server.conversation.PositionListingLabel
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -10,30 +11,45 @@ import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import org.springframework.stereotype.Service
 
+/** The two chat labels of one draft listing: its full [identity] and its short [choiceLabel]. */
+data class DraftListingLabels(val identity: String, val choiceLabel: String)
+
 /**
- * The shared chat identity of a draft listing for the later actions (position capture and photo upload): its
- * property type and neighbourhood, mandate number, owner full name and compact price, with ` / mois` only for a
- * monthly rent — built through [PositionListingLabel.identity] so missing fragments are omitted and no id or `null`
- * is printed. Reads the tenant's location and customer data in the caller's tenant context.
+ * The shared full identity and short chooser label of a draft listing for position capture and photo upload: the
+ * full identity carries property type and neighbourhood, mandate number, owner full name and compact price with
+ * ` / mois` only for a monthly rent, built through [PositionListingLabel.identity]; the short chooser label is
+ * [DraftListingChoiceLabel.of] with the mandate number, compact price, owner first name and neighbourhood. Missing
+ * optional fragments are omitted and no id or `null` is printed. Reads the tenant's location and customer data in the
+ * caller's tenant context.
  */
 @Service
 class DraftListingIdentity(
     private val locationService: LocationService,
     private val customerService: CustomerService,
 ) {
-    fun of(listing: ListingEntity, tenant: TenantEntity): String {
+    fun of(listing: ListingEntity, tenant: TenantEntity): String = labels(listing, tenant).identity
+
+    fun labels(listing: ListingEntity, tenant: TenantEntity): DraftListingLabels {
         val formatter = TenantFormatter(tenant)
         val typeLabel = listing.propertyType?.let { OnboardingRules.typeLabel(it) }
         val neighbourhood = listing.neighborhoodId?.let { locationService.findByIdOrNull(it)?.name }
-        val ownerName = customerService.findByIdOrNull(listing.mandate.customerId)?.party?.fullName()
+        val customer = customerService.findByIdOrNull(listing.mandate.customerId)
+        val ownerName = customer?.party?.fullName()
         val price = formatter.compactMoney(listing.price, listing.currencyCode) +
             if (listing.pricePeriodicityType == PeriodicityType.MONTHLY) " / mois" else ""
-        return PositionListingLabel.identity(
-            typeLabel,
+        val mandateId = listing.mandate.id!!
+        val identity = PositionListingLabel.identity(typeLabel, neighbourhood, mandateId, ownerName, price)
+        val compactPrice = if (listing.price < 0 || listing.currencyCode.isBlank()) {
+            null
+        } else {
+            formatter.compactNumber(listing.price)
+        }
+        val choiceLabel = DraftListingChoiceLabel.of(
+            mandateId,
+            compactPrice,
+            customer?.party?.firstName,
             neighbourhood,
-            listing.mandate.id!!,
-            ownerName,
-            price,
         )
+        return DraftListingLabels(identity, choiceLabel)
     }
 }

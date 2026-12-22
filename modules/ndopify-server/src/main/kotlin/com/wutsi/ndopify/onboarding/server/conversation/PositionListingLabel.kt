@@ -1,9 +1,9 @@
 package com.wutsi.ndopify.onboarding.server.conversation
 
 /**
- * Pure formatting of a draft listing's identity and choice label for the position-capture conversation, built from
- * already-resolved fragments: `{type}, {neighbourhood} · mandat n° {mandateId} · {ownerName} · {price}`. Missing or
- * blank fragments are omitted; the mandate number is always kept, and no id or `null` is ever printed.
+ * Pure formatting of a draft listing's full identity for the position-capture and photo-upload conversations, built
+ * from already-resolved fragments: `{type}, {neighbourhood} · mandat n° {mandateId} · {ownerName} · {price}`. Missing
+ * or blank fragments are omitted; the mandate number is always kept, and no id or `null` is ever printed.
  */
 object PositionListingLabel {
     fun identity(
@@ -25,7 +25,4 @@ object PositionListingLabel {
         )
         return parts.joinToString(" · ")
     }
-
-    fun choiceLabel(identity: String, hasPosition: Boolean): String =
-        "$identity — ${OnboardingCopy.positionStatus(hasPosition)}"
 }

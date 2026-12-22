@@ -57,17 +57,4 @@ class PositionListingLabelTest {
             ),
         )
     }
-
-    @Test
-    fun `AC5 - choice labels carry the written position status`() {
-        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
-        assertEquals(
-            "$identity — position non enregistrée",
-            PositionListingLabel.choiceLabel(identity, hasPosition = false),
-        )
-        assertEquals(
-            "$identity — position enregistrée",
-            PositionListingLabel.choiceLabel(identity, hasPosition = true),
-        )
-    }
 }
