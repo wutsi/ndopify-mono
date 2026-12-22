@@ -17,6 +17,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
+import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -47,6 +48,7 @@ class VisitConfirmedMailetTest {
     private val linkTokenService = mock<MatchLinkTokenService>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
+    private val visitCalendar = mock<VisitCalendar>()
     private val mailet =
         VisitConfirmedMailet(
             tenantService,
@@ -56,6 +58,7 @@ class VisitConfirmedMailetTest {
             linkTokenService,
             listingImageService,
             imageService,
+            visitCalendar,
         )
 
     private val tenant = TenantEntity(
@@ -97,6 +100,11 @@ class VisitConfirmedMailetTest {
         type = VisitType.ON_SITE,
         scheduledAt = date(2026, 12, 2, 10, 0),
         code = "1234",
+    )
+    private val attachment = EmailAttachment(
+        name = "visite-1.ics",
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
     )
 
     @BeforeTest
@@ -235,6 +243,20 @@ class VisitConfirmedMailetTest {
         assertTrue(
             captor.allValues.any { it.subject == "Ndopify: visite confirmée avec Ray Sponsible le 03/12/2026 · mandat 1" },
         )
+    }
+
+    @Test
+    fun `AC1 - both confirmation e-mails carry the published visit calendar`() {
+        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+
+        mailet.send(visit, customer, agent, listing)
+
+        verify(visitCalendar).publish(visit, listing, tenant)
+        val customerEmail = email("ray.sponsible@gmail.com")
+        val agentEmail = email("kim.possible@gmail.com")
+        assertEquals(listOf(attachment), customerEmail.attachments)
+        assertEquals(listOf(attachment), agentEmail.attachments)
+        assertEquals(customerEmail.attachments, agentEmail.attachments)
     }
 
     private fun email(address: String): Email {

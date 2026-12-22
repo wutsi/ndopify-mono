@@ -15,7 +15,7 @@ import java.util.Date
 
 class MailService(
     private val mail: JavaMailSender,
-    private val from: String = "no-reply@wutsi.com",
+    val from: String = "no-reply@wutsi.com",
 ) {
     /**
      * Sends the message through the configured transport. Each send takes its own transport; JavaMail generates the

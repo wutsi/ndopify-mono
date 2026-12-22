@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service
  * address, which can be forwarded), the WhatsApp call (VIDEO), its agent's name and number, and **the code**: the agent
  * asks for it at check-in, so its e-mail never carries it. The customer's link signs it in to the public portal
  * ([MatchLinkTokenService]).
+ * Both copies carry the visit's calendar file ([VisitCalendar]).
  * The photo is resized through [MailImages] for the e-mail (never the original URL).
  */
 @Service
@@ -38,6 +39,7 @@ class VisitConfirmedMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
+    private val visitCalendar: VisitCalendar,
 ) {
     companion object {
         const val TEMPLATE_CUSTOMER = "/mail/visit/confirmed.mjml"
@@ -48,6 +50,7 @@ class VisitConfirmedMailet(
 
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity) {
         val tenant = tenantService.findById(visit.tenantId!!)
+        val calendar = visitCalendar.publish(visit, listing, tenant)
         val formatter = TenantFormatter(tenant)
         val imageUrl = MailImages.imageUrl(listingImageService.cover(listing)?.url, imageService, MailImages.COVER)
         val customerName = customer.party.fullName()
@@ -94,6 +97,7 @@ class VisitConfirmedMailet(
                         "agent_whatsapp_reply_url" to AgentMailContext.replyUrl(agent, event),
                     ) + AgentMailContext.customer(agent, formatter),
                 ),
+                attachments = listOfNotNull(calendar),
             ),
         )
         val agentSubject = MandateMailLabels.mandateSubject(
@@ -123,6 +127,7 @@ class VisitConfirmedMailet(
                         "visit_url" to agentUrl,
                     ),
                 ),
+                attachments = listOfNotNull(calendar),
             ),
         )
     }

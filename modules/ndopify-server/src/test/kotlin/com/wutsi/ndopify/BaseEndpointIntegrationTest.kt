@@ -3,6 +3,8 @@ package com.wutsi.ndopify
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import com.wutsi.ndopify.common.dto.HttpHeader
+import jakarta.mail.Multipart
+import jakarta.mail.internet.MimeMessage
 import jakarta.persistence.EntityManagerFactory
 import org.apache.commons.io.IOUtils
 import org.hibernate.SessionFactory
@@ -92,6 +94,21 @@ abstract class BaseEndpointIntegrationTest : ClientHttpRequestInterceptor {
         while (asyncTasks.count() > 0 && System.currentTimeMillis() < deadline) {
             Thread.sleep(10)
         }
+    }
+
+    /**
+     * The readable HTML body of a received e-mail: its inline part when the message is multipart (it carries an
+     * attachment, such as a visit's calendar file), the content itself otherwise.
+     */
+    protected fun mailBodyOf(message: MimeMessage): String {
+        val content = message.content
+        if (content is Multipart) {
+            return (0 until content.count)
+                .map { content.getBodyPart(it) }
+                .first { it.isMimeType("text/html") }
+                .content.toString()
+        }
+        return content.toString()
     }
 
     /**

@@ -59,20 +59,21 @@ class CreateMatchVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertTrue(smtp.waitForIncomingEmail(5000, 3), "customer, agent and owner e-mails")
         val customer = smtp.receivedMessages.single { "ray.sponsible" in it.allRecipients.single().toString() }
         assertEquals("Votre visite du ${date(2)} est confirmée · mandat 1", customer.subject)
-        assertTrue(customer.content.toString().contains(visit.code!!))
+        val customerBody = mailBodyOf(customer)
+        assertTrue(customerBody.contains(visit.code!!))
         // The customer's copy is the agent-booked wording ("Je vous confirme la visite que j'ai organisée"); the
         // e-mail body is quoted-printable, so the assertion stays ASCII.
         assertTrue(
-            customer.content.toString().contains("Je vous confirme la visite que j'ai organis"),
-            customer.content.toString(),
+            customerBody.contains("Je vous confirme la visite que j'ai organis"),
+            customerBody,
         )
-        assertTrue(customer.content.toString().contains("Vous pouvez annuler"), customer.content.toString())
-        assertTrue(customer.content.toString().contains("Bonapriso"))
+        assertTrue(customerBody.contains("Vous pouvez annuler"), customerBody)
+        assertTrue(customerBody.contains("Bonapriso"))
 
         val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
         assertTrue(owner.subject.startsWith("Une visite de votre bien est confirmée le "), owner.subject)
         assertTrue(owner.subject.endsWith(" · mandat 11"), owner.subject)
-        val ownerBody = owner.content.toString()
+        val ownerBody = mailBodyOf(owner)
         assertTrue(ownerBody.contains("Nice apartment"), ownerBody)
         assertFalse(ownerBody.contains(visit.code!!), "the owner must not receive the check-in code")
         assertFalse(ownerBody.contains("Ray Sponsible"), "the owner must not learn the visiting customer")

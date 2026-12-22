@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service
  * [sendCustomer] is the customer's copy, the only one with the code, the exact address and the public-portal link;
  * [sendAgent] mirrors it for the agent, without them. A channel that fails for one side must never resend the other
  * side's copy, hence two methods rather than one shared one.
+ * Both copies carry the visit's calendar file ([VisitCalendar]).
  * The photo is resized through [MailImages] for the e-mail (never the original URL).
  */
 @Service
@@ -39,6 +40,7 @@ class VisitReminderMailet(
     private val linkTokenService: MatchLinkTokenService,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
+    private val visitCalendar: VisitCalendar,
 ) {
     companion object {
         const val TEMPLATE_CUSTOMER = "/mail/visit/reminder.mjml"
@@ -92,6 +94,7 @@ class VisitReminderMailet(
                         ),
                     ) + AgentMailContext.customer(agent, formatter),
                 ),
+                attachments = listOfNotNull(visitCalendar.publish(visit, listing, tenant)),
             ),
         )
     }
@@ -132,6 +135,7 @@ class VisitReminderMailet(
                         "visit_url" to agentUrl,
                     ),
                 ),
+                attachments = listOfNotNull(visitCalendar.publish(visit, listing, tenant)),
             ),
         )
     }

@@ -37,7 +37,7 @@ class CancelEndedMandateVisitsJobTest : BaseEndpointIntegrationTest() {
             statuses(),
         )
         awaitAsyncTasks()
-        val bodies = smtp.receivedMessages.toList().joinToString("\n") { it.content.toString() }
+        val bodies = smtp.receivedMessages.toList().joinToString("\n") { mailBodyOf(it) }
         assertFalse(bodies.contains("La visite est annul"), "a SYSTEM cancellation notifies neither side")
         assertFalse(
             smtp.receivedMessages.any { message ->

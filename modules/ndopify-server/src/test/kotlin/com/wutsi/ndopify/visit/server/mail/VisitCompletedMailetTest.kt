@@ -2,6 +2,7 @@ package com.wutsi.ndopify.visit.server.mail
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.atLeastOnce
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
@@ -31,6 +32,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class VisitCompletedMailetTest {
     private val tenantService = mock<TenantService>()
@@ -122,6 +124,16 @@ class VisitCompletedMailetTest {
         mailet.send(visit, customer, agent, listing)
 
         assertNull(context()["visit_url"])
+    }
+
+    @Test
+    fun `AC5 - a completed visit e-mail carries no calendar attachment`() {
+        mailet.send(visit, customer, agent, listing)
+
+        val captor = argumentCaptor<Email>()
+        verify(mailService, atLeastOnce()).send(captor.capture())
+        assertTrue(captor.allValues.isNotEmpty())
+        assertTrue(captor.allValues.all { it.attachments.isEmpty() }, "no calendar file on an out-of-scope e-mail")
     }
 
     private fun context(): Map<String, Any?> {

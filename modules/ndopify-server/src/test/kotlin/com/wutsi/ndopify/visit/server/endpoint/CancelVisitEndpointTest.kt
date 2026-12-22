@@ -56,8 +56,8 @@ class CancelVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
         assertEquals("La visite de votre bien du 01/12/2026 est annulée · mandat 12", owner.subject)
-        assertTrue(owner.content.toString().contains("Small apartment"))
-        assertFalse(owner.content.toString().contains("Voir la visite"))
+        assertTrue(mailBodyOf(owner).contains("Small apartment"))
+        assertFalse(mailBodyOf(owner).contains("Voir la visite"))
     }
 
     @Test
@@ -80,11 +80,11 @@ class CancelVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
             it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>"
         }
         assertEquals("Ray Sponsible <ray.sponsible@gmail.com>", message.allRecipients.single().toString())
-        assertTrue(message.content.toString().contains("Le bien est lou"))
+        assertTrue(mailBodyOf(message).contains("Le bien est lou"))
 
         val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
         assertEquals("La visite de votre bien du 01/12/2026 est annulée · mandat 12", owner.subject)
-        assertFalse(owner.content.toString().contains("Le bien est lou"), "the cancellation reason stays private")
+        assertFalse(mailBodyOf(owner).contains("Le bien est lou"), "the cancellation reason stays private")
     }
 
     @Test
