@@ -1,0 +1,187 @@
+/* PRD-001, story #514 — the mandate's Offres thread, the accepted match's offer fragment and the offer form's document rows.
+   Ported from the approved prototype (.bir/prd/001-offer-process/prototype/assets/css/app.css): the same tokens, no
+   new colour, size, radius or spacing value. The match cards, the empty state and the alerts reuse the shipped
+   components (.card, .match__facts, .section-empty, .alert, .status-tag, .btn). */
+
+/* ---------- The mandate's Offres thread ---------- */
+
+.offer-list {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* #535: the documents list's gap between rows. */
+.offer-list > li + li {
+    margin-top: var(--space-2);
+}
+
+/* #535: a bordered card like the document row, the first row included. Applies to .offer-row itself only: the match
+   cards use the shared .match-fragment block, never .offer-row. */
+.offer-row {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+@media (max-width: 359px) {
+    .offer-row {
+        padding: var(--space-3);
+    }
+}
+
+.offer-row__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.offer-row__title {
+    min-width: 0;
+    font: 600 var(--step-body) / 1.3 var(--font-body);
+}
+
+.offer-row__facts {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+.offer-row__context {
+    font-size: var(--step-hint);
+}
+
+.offer-row__answer {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+/* ---------- The match's offer fragment and its action (search mandate page) ---------- */
+
+/* #630: the offer shares the visit's `.match-fragment` layout (visit.css, copied from the approved PRD-001 prototype
+   with the same names and values): the linked number "Offre n° ..." and its status badge on line 1, the compact price
+   and the date on line 2, or "Aucune offre" when there is none, and the one CTA ("Faire une offre" on the search
+   side, "Ouvrir et transmettre" on the listing side) under the body below 640 px and in the right-hand column from
+   640 px. The old `.match__offer-box` / `-line` / `-none` / `-new` rules are gone; `.match__offer` remains only as
+   the fragment's outer class, for its top margin in the card. */
+.match__offer {
+    margin-top: var(--space-2);
+}
+
+/* ---------- The offer form's document rows ---------- */
+
+.offer-document-choice {
+    align-items: flex-start;
+}
+
+.offer-document-choice .choice__detail {
+    font-weight: 400;
+}
+
+/* ---------- The offer form and the draft's page ---------- */
+
+.offer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.offer-head .status-tag {
+    margin: 0;
+}
+
+.offer-meta {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+/* The status panel stands apart from the property line (#527). */
+.offer-meta + .mandate-panel {
+    margin-top: var(--space-4);
+}
+
+/* The offer sheets are shared .section blocks inside a .section-list (partner-central.css): no page margin. */
+.offer-sheet .review__value {
+    font-variant-numeric: tabular-nums;
+}
+
+/* #591: the listing's key facts and asks inside the L'annonce section — a composition of the shipped
+   .listing-facts and .review--specs, no new colour, size, radius or spacing value. */
+.offer-comparison > * + * {
+    margin-top: var(--space-3);
+}
+
+.offer-documents {
+    margin: var(--space-3) 0 0;
+    padding-left: var(--space-4);
+    list-style: disc;
+}
+
+.offer-documents li {
+    padding-block: var(--space-1);
+}
+
+.offer-documents__type {
+    font-weight: 600;
+}
+
+.offer-documents__title {
+    font-size: var(--step-hint);
+}
+
+.signature-list {
+    margin-top: var(--space-3);
+}
+
+.signature-list .review__item {
+    padding-block: var(--space-2);
+}
+
+/* #515: the closed offer's alert stands apart from the property line, as the panel does. */
+.offer-meta + .alert {
+    margin-top: var(--space-4);
+}
+
+/* #516: the offer's state panel, its sheet, and B's relay/transmission sections (the approved prototype's tokens). */
+.offer-state__body > * + * {
+    margin-top: var(--space-2);
+}
+
+.offer-state__content > * + * {
+    margin-top: var(--space-3);
+}
+
+.offer-state__icons {
+    display: flex;
+    flex: none;
+}
+
+.offer-state__icons[hidden] {
+    display: none;
+}
+
+.offer-state__icons .icon {
+    flex: none;
+}
+
+/* The status panel stands apart from the property line (#527); the hidden flash and error alerts may sit between. */
+.offer-meta ~ .offer-state {
+    margin-top: var(--space-4);
+}
+
+[data-page="offer-received"] .field__hint {
+    font-size: var(--step-hint);
+}
+
+/* #515: the send's confirmation, in the draft's panel in place of its actions (#527's in-panel pattern). */
+.offer-ending__form {
+    margin-top: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.offer-ending__form > * + * {
+    margin-top: var(--space-3);
+}

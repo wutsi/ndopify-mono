@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#857 Confirmer une visite sur la carte — prototype</title>
+    <meta name="description" content="Prototype de la story #857 : confirmer une visite demandée sur la carte de correspondance.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css">
+    <link rel="stylesheet" href="assets/css/join.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/offer-property.css">
+    <link rel="stylesheet" href="assets/css/home.css">
+    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/visit.css">
+    <link rel="stylesheet" href="assets/css/offers.css">
+</head>
+<!--
+    PROTOTYPE #857, the review index (not a Partner Central page). Each state is its own static file, no script (AC11), so
+    every page reads as the server renders it. Baseline: docs/prototype/partner-central/v2, with the shipped templates and
+    stylesheets where they are ahead of it. All the data is synthetic; "now" is jeu. 5 novembre 2026, 21:30.
+-->
+<body>
+    <main id="main" class="page">
+        <div class="column">
+            <div class="page-intro">
+                <h1>Confirmer une visite sur la carte</h1>
+                <p>Story #857 — états du prototype.</p>
+            </div>
+            <div class="section-list">
+                <section class="section" aria-labelledby="s0">
+                    <h2 id="s0">Mandat de recherche : la visite à confirmer</h2>
+                    <ul>
+                        <li><a href="mandate-search.html">« Confirmer la visite »</a> (AC1)</li>
+                        <li><a href="mandate-search-form-open.html">Formulaire ouvert</a> (AC1, AC2, AC7, AC8)</li>
+                        <li><a href="mandate-search-slot-gone.html">Créneau demandé indisponible : « Déplacer la visite »</a> (AC3)</li>
+                        <li><a href="mandate-search-slot-gone-form-open.html">Créneau demandé indisponible, formulaire ouvert</a> (AC3, AC7, AC8)</li>
+                        <li><a href="mandate-search-several.html">Plusieurs visites à confirmer</a> (AC1)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s1">
+                    <h2 id="s1">Mandat de recherche : après la confirmation</h2>
+                    <ul>
+                        <li><a href="mandate-search-confirmed.html#matches-title">Visite confirmée</a> (AC5)</li>
+                        <li><a href="mandate-search-error-slot.html#matches-title">Créneau indisponible</a> (AC6, AC8)</li>
+                        <li><a href="mandate-search-error-changed.html#matches-title">Visite modifiée entre-temps</a> (AC6)</li>
+                        <li><a href="mandate-search-error-unavailable.html#matches-title">Service indisponible</a> (AC6)</li>
+                        <li><a href="mandate-search-error-whatsapp.html#matches-title">Visite vidéo, client sans WhatsApp</a> (AC6, AC9)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s2">
+                    <h2 id="s2">Mandat de mise en location</h2>
+                    <ul>
+                        <li><a href="mandate-listing.html">Visite à confirmer</a> (AC4)</li>
+                        <li><a href="mandate-listing-form-open.html">Formulaire ouvert</a> (AC4, AC7, AC8)</li>
+                        <li><a href="mandate-listing-confirmed.html#proposals-title">Visite confirmée</a> (AC5)</li>
+                        <li><a href="mandate-listing-ended.html">Mandat annulé : lecture seule</a> (AC10)</li>
+                    </ul>
+                </section>
+                <section class="section" aria-labelledby="s3">
+                    <h2 id="s3">Page de la visite : le jour en champ de date</h2>
+                    <ul>
+                        <li><a href="visit.html">Visite sur place</a> (AC8, AC9)</li>
+                        <li><a href="visit-video.html">Visite vidéo</a> (AC8, AC9)</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
