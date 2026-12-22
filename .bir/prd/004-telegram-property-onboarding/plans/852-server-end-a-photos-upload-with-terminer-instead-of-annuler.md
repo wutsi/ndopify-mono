@@ -5,9 +5,9 @@
 
 **Story:** #852 · **Epic:** #748 (PRD-004)
 
-**Base:** 08c1dd5d11fd7f59e806cf4f68d30b0f9641b388
+**Base:** fc24d3cd814408b60c85999d4019017d4271a3a4
 
-**Builds on:** #851 ([shorten the draft listing choices in the chat](851-server-shorten-the-draft-listing-choices-in-the-chat.md))
+**Builds on:** none
 
 **Goal:** In the Telegram `/photos` (*Ajouter des photos*) flow, once at least one photo has been saved since the
 listing was chosen, the cancel-slot button reads *Terminer* and the acknowledgement line says *Envoyez d'autres
@@ -32,9 +32,9 @@ context, proposed copy, acceptance criteria AC1–AC6, risks, assumptions and ou
 note [`prototype/README.md`](../prototype/README.md) (assumption 16; approved 2026-12-22), plus the PRD §9 row
 `Prototype delta, #852`. Copy the approved French strings verbatim. The sibling plans are the baseline:
 [#841 (photos from the chat)](841-server-add-photos-to-a-draft-listing-from-the-chat.md),
-[#848 (photos past the limit)](848-server-report-photos-past-the-limit-in-the-photos-acknowledg.md), and the
-blocker [#851 (short chooser labels)](851-server-shorten-the-draft-listing-choices-in-the-chat.md), whose code is on
-the base once it merges.
+[#848 (photos past the limit)](848-server-report-photos-past-the-limit-in-the-photos-acknowledg.md), and
+[#851 (short chooser labels)](851-server-shorten-the-draft-listing-choices-in-the-chat.md), whose code is on the
+base (merged in #859).
 
 ## Global Constraints
 
@@ -76,8 +76,11 @@ the base once it merges.
   tests against the migrated MySQL. Update every existing assertion the new copy or button changes; keep its other
   assertions.
 - **Prototype port (DS-1, DS-2, UX-4):** only the story #852 delta goes into the standing mirror. Never copy a whole
-  PRD prototype file over the standing one: keep the standing #848 and #851 content, and number this story's
-  assumption 17 there (the PRD note lacks #848's note and numbers it 16). Do not touch CSS, JS, `onboarding.html` or
+  PRD prototype file over the standing one: keep the standing #848 and #851 content (the three-command menu,
+  `/ajouter` and `/annuler` copy), and number this story's assumption 17 there (the PRD note lacks #848's note and
+  numbers it 16). The shared PRD prototype also carries stories #853/#854 deltas (the *Mes mandats* menu entry,
+  `/add`/`/cancel`/`/done` commands, `finished-done`/`done-nothing` states): leave them out and add only the eight
+  #852 states, with `finished-annuler` and `cancelled` on `/annuler`. Do not touch CSS, JS, `onboarding.html` or
   `position.html`.
 
 ## Review Focus
@@ -100,8 +103,10 @@ the base once it merges.
 6. **Refused photos at finish are not repeated.** Finishing after photos refused at the cap returns the batch line
    for the accepted photos only; the in-place acknowledgement already showed the refused paragraph.
 7. **Prototype mirror drift.** The standing README carries #848 and #851 sections absent from the PRD note; merge
-   only #852 changes and keep them. The standing `photos.html` ends at 28 states, with `index.html` links for the
-   eight new states and the updated notes; no CSS/JS or other screen changes.
+   only #852 changes and keep them. The shared PRD prototype also carries #853/#854's *Mes mandats* menu entry,
+   `/add`/`/cancel`/`/done` commands and `finished-done`/`done-nothing` states: keep the standing `/annuler` copy and
+   three-command menu, and add only #852's eight states. The standing `photos.html` ends at 28 states, with
+   `index.html` links for the eight new states and the updated notes; no CSS/JS or other screen changes.
 
 ## Design of the interface change (DEEP-5, DEEP-7)
 
@@ -151,25 +156,33 @@ Weighed against:
 **Component:** `docs/prototype/server/telegram-onboarding/` (no build).
 
 - [ ] Read the approved delta in the PRD prototype (`../prototype/photos.html`, `../prototype/index.html`,
-  `../prototype/README.md`, on `bir` after publication or in the grooming worktree).
+  `../prototype/README.md`, on `bir` after publication or in the grooming worktree). The shared PRD prototype now
+  also carries stories #853/#854 deltas (`mandates.html`, the *Mes mandats* menu entry, `/add`/`/cancel`/`/done`
+  copy, `finished-done`/`done-nothing` states): bring only this story's #852 delta, keeping `/annuler` and the
+  standing three-command menu.
 - [ ] Apply only the story #852 changes to the standing
   [`photos.html`](https://github.com/wutsi/ndopify-mono/blob/main/docs/prototype/server/telegram-onboarding/photos.html):
   - change `added`, `count`, `limit-reached`, `limit-refused` and `limit-refused-album` to the approved *Terminer*
     button, the line *Envoyez d'autres photos, ou touchez Terminer.* below 20 photos, and the approved state text;
   - add the eight new states `finished`, `finished-many`, `finished-annuler`, `finished-earlier-annuler`,
     `finished-cap`, `finished-cap-similar`, `invalid-after-saved`, `save-failed-after-saved` with their captions,
-    hrefs and state-index links; keep `invalid`, `save-failed`, `cancelled`, `expired`, `unsolicited-photo`,
-    `limit-selected` and `limit-selected-refused` as approved (no saved photo: *Annuler*);
-  - keep the standing `entry-partial` state and the #851 short chooser labels that the blocker ported.
+    hrefs and state-index links (`finished-annuler` and its caption/index label say `/annuler`; the shared PRD
+    prototype's `/cancel` is story #854's delta); keep `invalid`, `save-failed`, `cancelled`, `expired`,
+    `unsolicited-photo`, `limit-selected` and `limit-selected-refused` as approved (no saved photo: *Annuler*, the
+    standing `cancelled` state keeping `/annuler`); add neither #854's `finished-done`/`done-nothing` states nor
+    #853/#854's *Mes mandats* menu entry;
+  - keep the standing `entry-partial` state and the #851 short chooser labels that #851 ported.
 - [ ] Apply the #852 hub changes to the standing
   [`index.html`](https://github.com/wutsi/ndopify-mono/blob/main/docs/prototype/server/telegram-onboarding/index.html):
-  add the eight new state links and update the photo-upload note; keep the #848 hub links and notes.
+  add the eight new state links and update the photo-upload note; keep the #848 and #851 hub links and notes.
 - [ ] Merge the #852 sections into the standing
   [`README.md`](https://github.com/wutsi/ndopify-mono/blob/main/docs/prototype/server/telegram-onboarding/README.md)
   on top of the existing #848 and #851 sections: `photos.html` description and 28 states, state-switch flow, Flow 3,
   risk rows, screen table, copy, sample data, handoff links, UX-4 critique record and UX-5 note. Add the story #852
   assumption as **17** (the PRD note numbers it 16; keep the standing #848 assumption 15 and #851 assumption 16).
-- [ ] Do not copy a whole PRD file over a standing file; do not touch `onboarding.html`, `position.html`, CSS, JS or
+  Keep the #852 copy on `/annuler` and exclude the #853/#854 sections the shared PRD note now carries.
+- [ ] Do not copy a whole PRD file over a standing file; do not bring in #853/#854's English `/add`/`/cancel`/`/done`
+  commands, *Mes mandats* menu entry or `mandates.html`; do not touch `onboarding.html`, `position.html`, CSS, JS or
   any asset.
 - [ ] Check:
   `grep -c 'data-screen-state=' docs/prototype/server/telegram-onboarding/photos.html` prints `28`;
@@ -641,8 +654,8 @@ Weighed against:
   `mvn -pl modules/ndopify-server -am verify` (ktlint, the whole suite, the JaCoCo gate; needs local MySQL and
   GreenMail as noted in the profile).
 - [ ] Re-check the copy and prototype counts:
-  `grep -R "ou /annuler pour terminer" modules/ndopify-server/src docs/prototype/server/telegram-onboarding` prints
-  nothing; `grep -R "Terminer" modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingCopy.kt`
+  `grep -R "ou /annuler pour terminer" modules/ndopify-server/src docs/prototype/server/telegram-onboarding/photos.html docs/prototype/server/telegram-onboarding/index.html`
+  prints nothing (the design note may quote the replaced #841 line); `grep -R "Terminer" modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingCopy.kt`
   finds the label, the new line and the finish builder;
   `grep -c 'data-screen-state=' docs/prototype/server/telegram-onboarding/photos.html` prints `28`;
   `git status --porcelain` names only the files in the File Structure table (and no `.bir/` record).
