@@ -5,6 +5,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -29,6 +30,7 @@ import com.wutsi.ndopify.visit.server.mail.VisitCompletedMailet
 import com.wutsi.ndopify.visit.server.mail.VisitConfirmedMailet
 import com.wutsi.ndopify.visit.server.mail.VisitExpiredMailet
 import com.wutsi.ndopify.visit.server.mail.VisitNoShowMailet
+import com.wutsi.ndopify.visit.server.mail.VisitOwnerMailet
 import com.wutsi.ndopify.visit.server.mail.VisitReminderMailet
 import org.mockito.Mockito.verifyNoInteractions
 import java.time.LocalDateTime
@@ -54,6 +56,7 @@ class VisitNotificationServiceTest {
     private val reminderMailet = mock<VisitReminderMailet>()
     private val expiredMailet = mock<VisitExpiredMailet>()
     private val coBrokerageVisitNotifier = mock<CoBrokerageVisitNotifier>()
+    private val ownerMailet = mock<VisitOwnerMailet>()
     private val logger = DefaultKVLogger()
 
     private val service = VisitNotificationService(
@@ -72,6 +75,7 @@ class VisitNotificationServiceTest {
         reminderNotifier,
         expiredMailet,
         coBrokerageVisitNotifier,
+        ownerMailet,
         logger,
     )
 
@@ -98,10 +102,15 @@ class VisitNotificationServiceTest {
         id = 30L,
         party = PartyEntity(id = 300L, firstName = "John", lastName = "Doe"),
     )
-    private val coBrokerageListing = ListingEntity(id = 101L, agent = owner)
+    private val listingMandate = MandateEntity(id = 11L, customerId = 11L)
+    private val coBrokerageListing = ListingEntity(id = 101L, mandate = listingMandate, agent = owner)
     private val customer = CustomerEntity(
         id = 10L,
         party = PartyEntity(id = 100L, firstName = "Secret", lastName = "Client"),
+    )
+    private val ownerCustomer = CustomerEntity(
+        id = 11L,
+        party = PartyEntity(id = 400L, firstName = "Alice", lastName = "Martin", email = "alice@gmail.com"),
     )
 
     @BeforeTest
@@ -110,6 +119,7 @@ class VisitNotificationServiceTest {
         doReturn(coBrokerageListing).whenever(listingService).findById(101L)
         doReturn(agent20).whenever(agentService).findById(20L)
         doReturn(customer).whenever(customerService).findById(10L)
+        doReturn(ownerCustomer).whenever(customerService).findById(11L)
     }
 
     @Test
@@ -180,7 +190,7 @@ class VisitNotificationServiceTest {
     fun `confirmed - an own-inventory visit does not mail the listing agent`() {
         doReturn(Optional.of(visit.copy(status = VisitStatus.CONFIRMED, scheduledAt = date(2026, 12, 2, 10, 0))))
             .whenever(dao).findById(1L)
-        doReturn(ListingEntity(id = 101L, agent = agent20)).whenever(listingService).findById(101L)
+        doReturn(ListingEntity(id = 101L, mandate = listingMandate, agent = agent20)).whenever(listingService).findById(101L)
 
         service.sendConfirmedEmails(1L)
 
@@ -244,7 +254,7 @@ class VisitNotificationServiceTest {
         doReturn(
             ListingEntity(
                 id = 101L,
-                mandate = MandateEntity(id = 11L, status = MandateStatus.CANCELLED),
+                mandate = MandateEntity(id = 11L, customerId = 11L, status = MandateStatus.CANCELLED),
                 agent = owner,
             ),
         ).whenever(listingService).findById(101L)
@@ -252,6 +262,7 @@ class VisitNotificationServiceTest {
         service.sendCancelledNotification(1L)
 
         verify(coBrokerageVisitNotifier, never()).sendCancelled(any(), any(), any())
+        verify(ownerMailet, never()).sendCancelled(any(), any(), any())
     }
 
     @Test
@@ -302,7 +313,7 @@ class VisitNotificationServiceTest {
     }
 
     @Test
-    fun `system cancelled - neither side is notified`() {
+    fun `system cancelled - neither party is notified, the Owner is e-mailed`() {
         doReturn(
             Optional.of(
                 visit.copy(
@@ -318,6 +329,7 @@ class VisitNotificationServiceTest {
         verifyNoInteractions(cancelledNotifier)
         verify(cancelledMailet, never()).sendToCustomer(any(), any(), any(), any())
         verify(cancelledMailet, never()).sendToAgent(any(), any(), any(), any())
+        verify(ownerMailet).sendCancelled(any(), eq(coBrokerageListing), eq(ownerCustomer))
     }
 
     @Test
@@ -332,6 +344,7 @@ class VisitNotificationServiceTest {
         verifyNoInteractions(cancelledNotifier)
         verify(cancelledMailet, never()).sendToCustomer(any(), any(), any(), any())
         verify(coBrokerageVisitNotifier, never()).sendCancelled(any(), any(), any())
+        verify(ownerMailet, never()).sendCancelled(any(), any(), any())
     }
 
     @Test
@@ -358,6 +371,84 @@ class VisitNotificationServiceTest {
         }
 
         verify(coBrokerageVisitNotifier, never()).sendNoShow(any(), any(), any())
+    }
+
+    @Test
+    fun `AC1 - a confirmed visit e-mails the Owner`() {
+        doReturn(Optional.of(visit.copy(status = VisitStatus.CONFIRMED, scheduledAt = date(2026, 12, 2, 10, 0))))
+            .whenever(dao).findById(1L)
+
+        service.sendConfirmedEmails(1L)
+
+        verify(ownerMailet).sendConfirmed(
+            eq(visit.copy(status = VisitStatus.CONFIRMED, scheduledAt = date(2026, 12, 2, 10, 0))),
+            eq(coBrokerageListing),
+            eq(ownerCustomer),
+        )
+    }
+
+    @Test
+    fun `AC2 - a cancelled scheduled visit e-mails the Owner while the listing mandate is live`() {
+        listOf(VisitParty.CUSTOMER, VisitParty.AGENT, VisitParty.SYSTEM).forEach { party ->
+            doReturn(
+                Optional.of(
+                    visit.copy(
+                        status = VisitStatus.CANCELLED,
+                        cancelledBy = party,
+                        scheduledAt = date(2026, 12, 2, 10, 0),
+                    ),
+                ),
+            ).whenever(dao).findById(1L)
+
+            service.sendCancelledNotification(1L)
+        }
+
+        verify(ownerMailet, times(3)).sendCancelled(any(), eq(coBrokerageListing), eq(ownerCustomer))
+    }
+
+    @Test
+    fun `AC3 - a reschedule e-mails the Owner the cancellation and the new confirmation`() {
+        val old = visit.copy(
+            id = 1L,
+            status = VisitStatus.CANCELLED,
+            cancelledBy = VisitParty.CUSTOMER,
+            scheduledAt = date(2026, 12, 2, 10, 0),
+        )
+        val new = visit.copy(
+            id = 2L,
+            status = VisitStatus.CONFIRMED,
+            scheduledAt = date(2026, 12, 4, 15, 0),
+        )
+        doReturn(Optional.of(old)).whenever(dao).findById(1L)
+        doReturn(Optional.of(new)).whenever(dao).findById(2L)
+
+        service.sendCancelledNotification(1L)
+        service.sendConfirmedEmails(2L)
+
+        verify(ownerMailet).sendCancelled(eq(old), eq(coBrokerageListing), eq(ownerCustomer))
+        verify(ownerMailet).sendConfirmed(eq(new), eq(coBrokerageListing), eq(ownerCustomer))
+    }
+
+    @Test
+    fun `AC5 - requested, reminder, no-show, completion and expiry never e-mail the Owner`() {
+        doReturn(Optional.of(visit)).whenever(dao).findById(1L)
+        service.sendRequestedNotification(1L)
+
+        val confirmed = visit.copy(status = VisitStatus.CONFIRMED, scheduledAt = date(2026, 12, 2, 10, 0))
+        doReturn(Optional.of(confirmed)).whenever(dao).findById(1L)
+        service.sendReminderNotifications(1L)
+
+        val noShow = confirmed.copy(status = VisitStatus.NO_SHOW, noShowParty = VisitParty.CUSTOMER)
+        doReturn(Optional.of(noShow)).whenever(dao).findById(1L)
+        service.sendNoShowEmails(1L)
+
+        doReturn(Optional.of(visit.copy(status = VisitStatus.COMPLETED))).whenever(dao).findById(1L)
+        service.sendCompletedEmail(1L)
+
+        doReturn(Optional.of(visit.copy(status = VisitStatus.EXPIRED))).whenever(dao).findById(1L)
+        service.sendExpiredEmails(1L)
+
+        verifyNoInteractions(ownerMailet)
     }
 
     private fun date(year: Int, month: Int, day: Int, hour: Int, minute: Int): Date =

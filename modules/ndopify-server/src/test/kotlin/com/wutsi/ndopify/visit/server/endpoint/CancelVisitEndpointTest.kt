@@ -52,7 +52,12 @@ class CancelVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(VisitStatus.CANCELLED, dao.findById(2L).get().status)
         assertEquals(VisitParty.CUSTOMER, dao.findById(2L).get().cancelledBy)
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "one email expected")
+        assertTrue(smtp.waitForIncomingEmail(5000, 2), "agent and owner emails expected")
+
+        val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
+        assertEquals("La visite de votre bien du 01/12/2026 est annulée · mandat 12", owner.subject)
+        assertTrue(owner.content.toString().contains("Small apartment"))
+        assertFalse(owner.content.toString().contains("Voir la visite"))
     }
 
     @Test
@@ -69,11 +74,17 @@ class CancelVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(VisitParty.AGENT, visit.cancelledBy)
         assertEquals("Le bien est loué", visit.cancellationReason)
 
-        // The other side is told: the customer
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "one email expected")
-        val message = smtp.receivedMessages.single()
+        // The other side is told: the customer, and the Owner of the listing
+        assertTrue(smtp.waitForIncomingEmail(5000, 2), "customer and owner emails expected")
+        val message = smtp.receivedMessages.single {
+            it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>"
+        }
         assertEquals("Ray Sponsible <ray.sponsible@gmail.com>", message.allRecipients.single().toString())
         assertTrue(message.content.toString().contains("Le bien est lou"))
+
+        val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
+        assertEquals("La visite de votre bien du 01/12/2026 est annulée · mandat 12", owner.subject)
+        assertFalse(owner.content.toString().contains("Le bien est lou"), "the cancellation reason stays private")
     }
 
     @Test

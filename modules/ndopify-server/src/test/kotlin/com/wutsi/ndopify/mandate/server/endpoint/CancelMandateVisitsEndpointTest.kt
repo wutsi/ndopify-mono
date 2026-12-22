@@ -40,7 +40,10 @@ class CancelMandateVisitsEndpointTest : AuthorizationAwareEndpointIntegrationTes
         assertEquals("CANCELLED", visit(3)["status"])
         assertEquals("CHECKED_IN", visit(2)["status"])
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "only the co-brokerage cancellation to B")
+        assertTrue(
+            smtp.waitForIncomingEmail(5000, 2),
+            "the co-brokerage cancellation to B and the owner cancellation",
+        )
         val bodies = smtp.receivedMessages.toList().joinToString("\n") { it.content.toString() }
         assertFalse(bodies.contains("J'ai trouvé un appartement par un ami"))
         assertTrue(
@@ -48,9 +51,17 @@ class CancelMandateVisitsEndpointTest : AuthorizationAwareEndpointIntegrationTes
                 it.subject == "Ndopify: la visite de votre bien du 02/12/2026 est annulée · mandat 11"
             },
         )
+        val owner = smtp.receivedMessages.single {
+            it.allRecipients.single().toString() == "Secret Owner <owner@gmail.com>"
+        }
+        assertEquals("La visite de votre bien du 02/12/2026 est annulée · mandat 11", owner.subject)
+        val ownerBody = owner.content.toString()
+        assertFalse(ownerBody.contains("J'ai trouvé un appartement par un ami"))
+        assertFalse(ownerBody.contains("Ray Sponsible"))
+        assertFalse(ownerBody.contains("1234"))
         assertTrue(
             smtp.receivedMessages.all { message ->
-                message.allRecipients.all { it.toString().contains("john.doe@gmail.com") }
+                message.allRecipients.all { it.toString().contains("john.doe@gmail.com") || it.toString().contains("owner@gmail.com") }
             },
             "a SYSTEM cancellation notifies neither the customer nor the agent",
         )
@@ -70,6 +81,12 @@ class CancelMandateVisitsEndpointTest : AuthorizationAwareEndpointIntegrationTes
                 message.allRecipients.any { it.toString().contains("john.doe@gmail.com") }
             },
             "B ended the listing mandate itself: no co-brokerage cancellation is mailed to B",
+        )
+        assertFalse(
+            smtp.receivedMessages.any { message ->
+                message.allRecipients.any { it.toString().contains("owner@gmail.com") }
+            },
+            "ending the Listing mandate itself mails the Owner no cancellation",
         )
     }
 

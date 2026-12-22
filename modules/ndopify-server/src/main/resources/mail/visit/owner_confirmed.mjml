@@ -1,0 +1,58 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>{{visit_date}} à {{visit_time}} · {{listing_title}}</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
+            <mj-section padding="0">
+                <mj-column>
+                    <!-- Divider with class for CSS injection: the card's only brand mark -->
+                    <mj-divider css-class="divider"/>
+
+                    <!-- The listing's photo, if any, never linked: the Owner has no visit page -->
+                    {{#image_url}}
+                    <mj-image src="{{image_url}}" alt="{{listing_title}}" border-radius="8px" padding="10px 0"/>
+                    {{/image_url}}
+
+                    <!-- Body Text -->
+                    <mj-text>
+                        Bonjour <strong>{{recipient_name}}</strong>,
+                    </mj-text>
+                    {{#co_brokerage}}
+                    <mj-text>
+                        Une visite de votre bien <strong>{{listing_title}}</strong> est confirmée le
+                        <strong>{{visit_date}} à {{visit_time}}</strong> ({{type_label}}).
+                    </mj-text>
+                    {{/co_brokerage}}
+                    {{^co_brokerage}}
+                    <mj-text>
+                        J'ai organisé une visite de votre bien <strong>{{listing_title}}</strong> le
+                        <strong>{{visit_date}} à {{visit_time}}</strong> ({{type_label}}).
+                    </mj-text>
+                    {{/co_brokerage}}
+                    {{#on_site}}
+                    <mj-text>
+                        {{#co_brokerage}}Un agent se présentera sur place.{{/co_brokerage}}
+                        {{^co_brokerage}}Je me présenterai sur place.{{/co_brokerage}}
+                    </mj-text>
+                    {{/on_site}}
+                    {{^on_site}}
+                    <mj-text>
+                        {{#co_brokerage}}Un agent se déplacera sur place pour la visite vidéo.{{/co_brokerage}}
+                        {{^co_brokerage}}Je me déplacerai sur place pour la visite vidéo.{{/co_brokerage}}
+                    </mj-text>
+                    {{/on_site}}
+
+                    {{> mail/fragments/whatsapp-reply.mjml}}
+
+                    <!-- Sign-off -->
+                    <mj-text>
+                        Cordialement,
+                    </mj-text>
+                </mj-column>
+            </mj-section>
+            {{> mail/fragments/agent-footer.mjml}}
+        </mj-wrapper>
+    </mj-body>
+</mjml>

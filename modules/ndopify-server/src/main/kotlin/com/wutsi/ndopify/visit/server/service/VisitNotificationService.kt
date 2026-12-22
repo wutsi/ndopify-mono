@@ -15,6 +15,7 @@ import com.wutsi.ndopify.visit.server.mail.VisitCompletedMailet
 import com.wutsi.ndopify.visit.server.mail.VisitConfirmedMailet
 import com.wutsi.ndopify.visit.server.mail.VisitExpiredMailet
 import com.wutsi.ndopify.visit.server.mail.VisitNoShowMailet
+import com.wutsi.ndopify.visit.server.mail.VisitOwnerMailet
 import com.wutsi.ndopify.visit.server.mail.VisitReminderMailet
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -41,6 +42,7 @@ class VisitNotificationService(
     private val reminderNotifier: VisitReminderNotifier,
     private val expiredMailet: VisitExpiredMailet,
     private val coBrokerageVisitNotifier: CoBrokerageVisitNotifier,
+    private val ownerMailet: VisitOwnerMailet,
     private val logger: KVLogger,
 ) {
     /**
@@ -81,9 +83,9 @@ class VisitNotificationService(
     }
 
     /**
-     * Notifies the customer and the agent, and the listing agent of a co-brokerage visit: Telegram when B's chat is
-     * linked, the e-mail otherwise or as the fallback. Called by `VisitEventListener`; nothing when no longer
-     * CONFIRMED.
+     * Notifies the customer, the agent and the Listing's Owner; the listing agent of a co-brokerage visit over
+     * Telegram when B's chat is linked, the e-mail otherwise or as the fallback. Called by `VisitEventListener`;
+     * nothing when no longer CONFIRMED.
      */
     @Transactional
     fun sendConfirmedEmails(visitId: Long) {
@@ -103,6 +105,11 @@ class VisitNotificationService(
         if (visit.agentId != listing.agent.id) {
             coBrokerageVisitNotifier.sendConfirmed(visit, listing, agent)
         }
+        ownerMailet.sendConfirmed(
+            visit = visit,
+            listing = listing,
+            owner = customerService.findById(listing.mandate.customerId),
+        )
     }
 
     /** E-mails the customer that the visit is over. Called by `VisitEventListener`; nothing when not COMPLETED. */
@@ -148,8 +155,10 @@ class VisitNotificationService(
     /**
      * Notifies the side a party left behind, once the visit had a slot: a customer cancellation reaches the agent over
      * Telegram or e-mail, an agent cancellation reaches the customer by e-mail. A `SYSTEM` cancellation (the mandate
-     * ended) and a visit that was never scheduled notify nobody, while the listing agent's co-brokerage e-mail is
-     * untouched. Called by `VisitEventListener`; nothing when the visit isn't `CANCELLED`.
+     * ended) notifies neither the customer nor the agent, while the Listing agent's co-brokerage e-mail is untouched.
+     * The Listing's Owner is e-mailed whenever a scheduled visit is cancelled while the Listing's mandate is still
+     * live (including a `SYSTEM` cancellation from the Search mandate ending); ending the Listing's own mandate mails
+     * the Owner nothing. Called by `VisitEventListener`; nothing when the visit isn't `CANCELLED`.
      */
     @Transactional
     fun sendCancelledNotification(visitId: Long) {
@@ -169,7 +178,21 @@ class VisitNotificationService(
         if (notifyListingAgentOfCancellation(visit, listing)) {
             coBrokerageVisitNotifier.sendCancelled(visit, listing, agent)
         }
+        if (listingMandateLive(listing)) {
+            ownerMailet.sendCancelled(
+                visit = visit,
+                listing = listing,
+                owner = customerService.findById(listing.mandate.customerId),
+            )
+        }
     }
+
+    /**
+     * Whether the Listing's mandate is still live: an ended one means there is nothing left to host, and the Owner is
+     * party to that ending.
+     */
+    private fun listingMandateLive(listing: ListingEntity): Boolean =
+        listing.mandate.status !in VisitStatuses.ENDED_MANDATE_STATUSES
 
     /**
      * Whether B still needs the co-brokerage cancellation: another agent's confirmed visit, on a listing whose mandate
@@ -179,7 +202,7 @@ class VisitNotificationService(
     private fun notifyListingAgentOfCancellation(visit: VisitEntity, listing: ListingEntity): Boolean =
         visit.agentId != listing.agent.id &&
             visit.scheduledAt != null &&
-            listing.mandate.status !in VisitStatuses.ENDED_MANDATE_STATUSES
+            listingMandateLive(listing)
 
     /**
      * Notifies both sides of the 24 h reminder: the customer by e-mail, the agent over Telegram when its chat is
