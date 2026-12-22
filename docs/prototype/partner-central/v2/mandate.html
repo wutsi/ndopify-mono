@@ -525,7 +525,9 @@
                                 <dl class="match__facts" data-match-facts></dl>
                                 <!-- #630: the accepted client's visit as a `.match-fragment` — calendar icon, linked
                                      date title, state badge; the medium ("Sur place" / "Visite vidéo") with its icon,
-                                     then the countdown; the requested visit's CTA only, no "Voir la visite". -->
+                                     then the countdown. #857: the requested visit's CTA opens its confirmation form in
+                                     place (day, time, type; "Retour" closes it); a confirmed, started or completed
+                                     visit has none — its title opens the visit page. -->
                                 <div class="visit-detail visit-detail--match match-fragment" data-match-visit hidden>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head">
@@ -537,7 +539,19 @@
                                         </p>
                                         <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon></span></span> <span data-visit-kind></span><span data-visit-timer hidden> · Il reste <strong data-visit-left></strong> pour confirmer</span></p>
                                     </div>
-                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link hidden></a>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-schedule hidden></a>
+                                    <form method="post" class="match-fragment__form" novalidate data-visit-schedule-form hidden>
+                                        <input type="hidden" name="from" value="mandate">
+                                        <input type="hidden" name="type" value="ON_SITE">
+                                        <div class="visit-slot">
+                                            <input class="input input--date" name="date" type="date" aria-label="Jour">
+                                            <select class="input select" name="time" aria-label="Heure"></select>
+                                        </div>
+                                        <div class="form__actions">
+                                            <a class="btn btn--outline" href="#" data-visit-schedule-back>Retour</a>
+                                            <button type="submit" class="btn btn--primary">Confirmer</button>
+                                        </div>
+                                    </form>
                                     <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
                                     <div class="agent-card" data-visit-agent-card hidden>
                                         <span class="agent-card__avatar" aria-hidden="true">
@@ -725,8 +739,10 @@
                                             data-co-brokerage-amount hidden></span></strong>
                                 </div>
                                 <!-- #630: the client's visit as a `.match-fragment` — calendar icon, linked date
-                                     title, state badge; medium with its icon, then the countdown; the requested
-                                     visit's CTA only, no "Voir la visite". -->
+                                     title, state badge; medium with its icon, then the countdown. #857: the requested
+                                     visit's CTA opens its confirmation form in place (day, time, type; "Retour"
+                                     closes it); a confirmed, started or completed visit has none — its title opens
+                                     the visit page. -->
                                 <div class="visit-detail visit-detail--match match-fragment" data-proposal-visit hidden>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head">
@@ -738,7 +754,19 @@
                                         </p>
                                         <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon></span></span> <span data-visit-kind></span><span data-visit-timer hidden> · Il reste <strong data-visit-left></strong> pour confirmer</span></p>
                                     </div>
-                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link hidden></a>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-schedule hidden></a>
+                                    <form method="post" class="match-fragment__form" novalidate data-visit-schedule-form hidden>
+                                        <input type="hidden" name="from" value="mandate">
+                                        <input type="hidden" name="type" value="ON_SITE">
+                                        <div class="visit-slot">
+                                            <input class="input input--date" name="date" type="date" aria-label="Jour">
+                                            <select class="input select" name="time" aria-label="Heure"></select>
+                                        </div>
+                                        <div class="form__actions">
+                                            <a class="btn btn--outline" href="#" data-visit-schedule-back>Retour</a>
+                                            <button type="submit" class="btn btn--primary">Confirmer</button>
+                                        </div>
+                                    </form>
                                     <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
                                     <div class="agent-card" data-visit-agent-card hidden>
                                         <span class="agent-card__avatar" aria-hidden="true">
