@@ -829,4 +829,100 @@ class VisitControllerTest {
         assertEquals("/mandates/204", result.response.redirectedUrl)
         assertEquals("confirmed", result.flashMap["visitOutcome"])
     }
+
+    @Test
+    fun `AC5 - a confirmation from a match card returns to the mandate it was made on`() {
+        listOf("/mandates/204#matches-title", "/mandates/203#proposals-title").forEach { back ->
+            val result = mvc.perform(
+                post("/visits/7001/schedule")
+                    .param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE")
+                    .param("from", "mandate").param("back", back),
+            ).andReturn()
+
+            assertEquals(back, result.response.redirectedUrl)
+            assertEquals(VisitController.CONFIRMED, result.flashMap[VisitController.OUTCOME])
+            assertEquals(
+                "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
+                result.flashMap[VisitController.OUTCOME_TEXT],
+            )
+            assertEquals(
+                "/visits/7001?back=${back.replace("#", "%23")}",
+                result.flashMap[VisitController.OUTCOME_VISIT_URL],
+            )
+        }
+    }
+
+    @Test
+    fun `AC1 AC2 - the chosen slot and the requested type are sent once`() {
+        val result = mvc.perform(
+            post("/visits/7001/schedule")
+                .param("date", "2026-11-09").param("time", "14:00").param("type", "VIDEO")
+                .param("from", "mandate").param("back", "/mandates/204#matches-title"),
+        ).andReturn()
+
+        verify(visitClient, times(1)).schedule(
+            7001,
+            ScheduleVisitRequest(Date.from(Instant.parse("2026-11-09T13:00:00Z")), VisitType.VIDEO),
+        )
+        verify(visitClient, times(1)).get(7001)
+        assertEquals("/mandates/204#matches-title", result.response.redirectedUrl)
+    }
+
+    @Test
+    fun `AC6 AC8 - a failure from a match card returns to the same mandate with its reason and the visit's link`() {
+        val back = "/mandates/203#proposals-title"
+        val visitUrl = "/visits/7001?back=/mandates/203%23proposals-title"
+        fun form(date: String, type: String = "ON_SITE") = post("/visits/7001/schedule")
+            .param("date", date).param("time", "10:30").param("type", type)
+            .param("from", "mandate").param("back", back)
+
+        var result = mvc.perform(form(date = "")).andReturn()
+        assertEquals(back, result.response.redirectedUrl)
+        assertEquals(VisitController.INVALID_SLOT, outcome(result))
+        assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
+        assertEquals(visitUrl, result.flashMap[VisitController.OUTCOME_VISIT_URL])
+        verify(visitClient, never()).schedule(any(), any())
+
+        doThrow(error(HttpStatus.BAD_REQUEST, "VISIT_INVALID_SLOT")).whenever(visitClient).schedule(eq(7001), any())
+        result = mvc.perform(form(date = "2026-11-07")).andReturn()
+        assertEquals(back, result.response.redirectedUrl)
+        assertEquals(VisitController.INVALID_SLOT, outcome(result))
+        assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
+        assertEquals(visitUrl, result.flashMap[VisitController.OUTCOME_VISIT_URL])
+
+        doThrow(error(HttpStatus.CONFLICT, "VISIT_WHATSAPP_MISSING")).whenever(visitClient).schedule(eq(7001), any())
+        result = mvc.perform(form(date = "2026-11-07", type = "VIDEO")).andReturn()
+        assertEquals(back, result.response.redirectedUrl)
+        assertEquals(VisitController.WHATSAPP_MISSING, outcome(result))
+        assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
+        assertEquals(visitUrl, result.flashMap[VisitController.OUTCOME_VISIT_URL])
+
+        doThrow(HttpServerErrorException(HttpStatus.BAD_GATEWAY)).whenever(visitClient).schedule(eq(7001), any())
+        result = mvc.perform(form(date = "2026-11-07")).andReturn()
+        assertEquals(back, result.response.redirectedUrl)
+        assertEquals(VisitController.FAILED, outcome(result))
+        assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
+        assertEquals(visitUrl, result.flashMap[VisitController.OUTCOME_VISIT_URL])
+
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+        result = mvc.perform(form(date = "2026-11-07")).andReturn()
+        assertEquals(back, result.response.redirectedUrl)
+        assertEquals(VisitController.CHANGED, outcome(result))
+        assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
+        assertEquals(visitUrl, result.flashMap[VisitController.OUTCOME_VISIT_URL])
+    }
+
+    @Test
+    fun `a match card's form with an invalid origin behaves as the visit page's`() {
+        listOf("https://evil.example/mandates/203", "//evil.example", "/#visits-title").forEach { back ->
+            val result = mvc.perform(
+                post("/visits/7001/schedule")
+                    .param("date", "2026-11-07").param("time", "10:30").param("type", "ON_SITE")
+                    .param("from", "mandate").param("back", back),
+            ).andReturn()
+
+            assertEquals("/mandates/204", result.response.redirectedUrl, back)
+            assertNull(result.flashMap[VisitController.OUTCOME_VISIT_URL], back)
+        }
+    }
 }

@@ -41,13 +41,14 @@ import java.time.Clock
  * The page's top back link follows the validated `back` origin (the Espace agent home or a mandate page; anything else
  * falls back to the home visits section), and every action returning to the page keeps that origin. Every action is a
  * form posting here, then back to the visit page with the [OUTCOME] flash attribute, except a successful confirmation
- * submitted from the visit page (not the home queue): it still redirects to the visit's mandate page
- * `/mandates/{mandateId}` (no `back`) with that page's `visitOutcome` flash `confirmed`. The home queue's inline
- * confirmation returns to the Espace agent home with its confirmation text. The page works without JavaScript. The visit is read
- * first and its status checked before the call, so a double post (or a page left open) is [CHANGED] without a second
- * call or e-mail; so are ndopify-server's 403, 404 and 409. The agent never receives the code; after
- * `VISIT_CODE_LOCKED`, the session remembers it for this agent ([SESSION_CODE_LOCKED]) so the check-in form stays
- * hidden.
+ * submitted from a card's inline form (the home queue or a mandate page's match card): it returns to that card's page
+ * with its confirmation text — the home queue to `/#visits-title`, a match card to its mandate page, with
+ * [OUTCOME_VISIT_URL] so the page knows the outcome belongs beside its cards. A confirmation from the visit page itself
+ * still redirects to the visit's mandate page `/mandates/{mandateId}` (no `back`) with that page's `visitOutcome` flash
+ * `confirmed`. The page works without JavaScript. The visit is read first and its status checked before the call, so a
+ * double post (or a page left open) is [CHANGED] without a second call or e-mail; so are ndopify-server's 403, 404 and
+ * 409. The agent never receives the code; after `VISIT_CODE_LOCKED`, the session remembers it for this agent
+ * ([SESSION_CODE_LOCKED]) so the check-in form stays hidden.
  */
 @Controller
 @RequestMapping("/visits")
@@ -71,6 +72,10 @@ class VisitController(
 
         const val OUTCOME = "visitOutcome"
         const val OUTCOME_TEXT = "visitOutcomeText"
+        /** Set when a confirmation was posted from a match card: the visit's page, back to its mandate. */
+        const val OUTCOME_VISIT_URL = "visitOutcomeUrl"
+        const val FROM_HOME = "home"
+        const val FROM_MANDATE = "mandate"
         const val FLASH_TEXT = "flashText"
         const val FLASH_STYLE = "flashStyle"
         const val CHECK_IN_LOCKED = "checkInLocked"
@@ -206,16 +211,25 @@ class VisitController(
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val visitId = id.toLongOrNull() ?: return "redirect:/"
-        val origin = OriginRules.of(back)?.url
-        // The home page's inline confirmation comes back to the queue, not to the visit page.
-        val fromHome = form.from == "home"
-        val returnUrl = if (fromHome) "redirect:/#visits-title" else null
+        val source = OriginRules.of(back)
+        val origin = source?.url
+        // An inline confirmation comes back to the page it was made on, not to the visit page.
+        val fromHome = form.from == FROM_HOME
+        val fromMandate = form.from == FROM_MANDATE && source?.kind == OriginRules.Kind.MANDATE
+        val returnUrl = when {
+            fromHome -> "redirect:" + OriginRules.HOME_VISITS
+            fromMandate -> "redirect:$origin"
+            else -> null
+        }
+        if (fromMandate) {
+            redirect.addFlashAttribute(OUTCOME_VISIT_URL, OriginRules.withBack("/visits/$visitId", origin))
+        }
         val visit = current(agent, visitId, redirect) { it.status == VisitStatus.REQUESTED }
             ?: return returnUrl ?: back(visitId, origin)
 
         val request = form.toRequest(tenantContext.getTenant(), visit.type)
             ?: return flashed(visitId, INVALID_SLOT, redirect, returnUrl, origin)
-        val confirmation = if (fromHome) {
+        val confirmation = if (returnUrl != null) {
             val tenant = tenantContext.getTenant()
             val customer = lookup("customer ${visit.customerId} of visit $visitId") {
                 customerClient.get(visit.customerId)
@@ -229,7 +243,7 @@ class VisitController(
             redirect,
             CONFIRMED,
             returnUrl = returnUrl,
-            successUrl = if (fromHome) null else "redirect:/mandates/${visit.mandateId}",
+            successUrl = if (returnUrl != null) null else "redirect:/mandates/${visit.mandateId}",
             origin = origin,
             flash = confirmation?.let { mapOf(OUTCOME_TEXT to it) }.orEmpty(),
             map = { ex ->
