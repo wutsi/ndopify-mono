@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#862](https://github.com/wutsi/ndopify-mono/issues/862) (`UI: yes`)
-**Base:** fc24d3cd814408b60c85999d4019017d4271a3a4
-**Builds on:** #857 ([`857-npc-confirm-a-requested-visit-inside-the-match-card-on-the-m.md`](857-npc-confirm-a-requested-visit-inside-the-match-card-on-the-m.md))
+**Base:** e36bae54e165ebf83eb395e0badd05a485cf22d2
+**Builds on:** none
 **Prototype (approved):** [`.bir/stories/862/prototype/`](../stories/862/prototype/README.md)
 
 **Goal:** On a Listing mandate's *Suivi des correspondances*, an accepted own Buyer's Proposal card with no open Visit
@@ -22,9 +22,9 @@ form action. No server, DTO, e-mail, schedule field, validation or resulting Vis
 jsoup.
 
 **Spec:** the story body of #862 (AC1–AC8, *Assumptions*) and the approved prototype
-`.bir/stories/862/prototype/`. The piece this plan completes is #857's plan: #857 changes the shared Visit fragment to
-`detail(v, label, scheduleUrl, readOnly, pageUrl, anchor, openVisit)` and adds `openVisit` to the mandate page model.
-This plan starts from that signature and does not re-plan any #857 step.
+`.bir/stories/862/prototype/`. It builds on #857, already merged: the shared Visit fragment takes
+`detail(v, label, scheduleUrl, readOnly, pageUrl, anchor, openVisit)` and the mandate page model carries `openVisit`
+and `visitAnsweredInCard`. This plan starts from that merged signature and does not re-plan any #857 step.
 
 Paths below are relative to `modules/ndopify-partner-central/` unless noted; the standing prototype is under the
 repository root (`docs/prototype/partner-central/v2/`).
@@ -40,7 +40,7 @@ repository root (`docs/prototype/partner-central/v2/`).
 | `src/main/resources/templates/fragments/visit-detail.html` | Comment: a Listing Proposal card passes a `scheduleUrl` for its own Buyer (#862) |
 | `src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateVisitController.kt` | Validated `back` origin on the schedule page and its return redirects |
 | `src/main/resources/templates/mandate/visit.html` | *← Mandat*, *Annuler* and the form action follow the validated origin |
-| `docs/prototype/partner-central/v2/{mandate.html,assets/js/partner-central.js,README.md}` (repository root) | Fold the approved #862 delta into the standing prototype, keeping #857's delta |
+| `docs/prototype/partner-central/v2/{mandate.html,assets/js/partner-central.js,README.md}` (repository root) | Fold the approved #862 delta into the standing prototype, keeping #857's delta (including `assets/js/visit.js`'s date-field `fillSlots`) |
 | Tests | `ListingViewsTest`, `MandateTemplateTest`, `MandateVisitControllerTest`, `MandateVisitTemplateTest` |
 
 ## Global Constraints
@@ -72,9 +72,11 @@ repository root (`docs/prototype/partner-central/v2/`).
 
 ## Review Focus
 
-- **Building on #857.** Use #857's seven-parameter `visit-detail` call and `${openVisit}` model attribute; do not
-  remove or re-add #857's inline requested-visit form or outcome fragment. Keep *Planifier une visite* outcomes in the
-  existing top mandate flash.
+- **Building on #857 (merged).** Use #857's seven-parameter `visit-detail` call, `${openVisit}` model attribute and
+  its `answeredInCard` rule (a card's inline confirmation outcome shows with the cards only when the search section is
+  readable or the listing clients are, otherwise at the top); do not remove or re-add #857's inline requested-visit
+  form or outcome fragment. #862's *Planifier une visite* sets only `VISIT_OUTCOME`, never
+  `VisitController.OUTCOME_VISIT_URL`, so its booking outcome stays in the existing top mandate flash.
 - **Two mandate ids.** The schedule page is `/mandates/{buyer-search-mandate-id}/visits?match={matchId}`; the return
   origin is `/mandates/{listing-mandate-id}#proposal-{matchId}-title` (the Listing's `mandateId`). Never use the
   Search mandate id in the return origin or the Listing mandate id in the schedule page path.
@@ -88,8 +90,13 @@ repository root (`docs/prototype/partner-central/v2/`).
 - **Existing search flow.** With no `back`, `MandateVisitController` and `mandate/visit.html` behave exactly as today
   (`/mandates/{search-id}#contact-title` on booking, `/mandates/{search-id}` on the page). The ended Listing mandate
   still has no `[data-match-schedule-link]`.
-- **Standing prototype.** Fold only the #862 delta into `docs/prototype/partner-central/v2/`; #857's approved delta
-  will already be there when this ships. Do not copy a pre-#857 baseline over it.
+- **Standing prototype.** Fold only the #862 delta into `docs/prototype/partner-central/v2/`, keeping #857's merged
+  delta: its inline requested-visit form and `fillVisit`, its two `visit.css` rules, `visit.html`'s date field and
+  `assets/js/visit.js`'s date-field `fillSlots` (which #857 shipped outside its plan). The story prototype was captured
+  on the pre-#857 baseline: never copy its `mandate.html`, `partner-central.js`, `visit.html`, `visit.css` or
+  `visit.js` wholesale over v2. Add #862's row and review section to `README.md` after #857's row, dropping the
+  story-prototype-only sentences that say #857's inline confirmation is not reproduced and that the prototype carries
+  only #862's delta.
 - **No scope creep.** Do not move the booking outcome into the card, alter the schedule page's fields or validation,
   or add scheduling for another Agent's Buyer.
 
@@ -104,13 +111,27 @@ repository root (`docs/prototype/partner-central/v2/`).
 and `docs/prototype/partner-central/v2/{mandate.html,assets/js/partner-central.js,README.md}` at the repository root.
 Test: `ListingViewsTest`, `MandateTemplateTest`.
 
-- [ ] **Step 1: Fold #862 into the standing prototype.** In `docs/prototype/partner-central/v2/`, apply the #862
-  delta from `.bir/stories/862/prototype/` to `mandate.html`, `assets/js/partner-central.js` and `README.md`, keeping
-  #857's existing v2 changes. The delta is: the eligible own-Buyer Proposal card's *Aucune visite* / *Planifier une
-  visite* scheduling fragment, the schedule page's `backOrigin` handling, the synthetic rental fixture Match 9308 on
-  Search mandate 206 (Listing 501), and the #862 row and review section in `README.md`. Check at 390 px and 1440 px
-  that `mandate.html?id=301&listing=published` and `mandate/visit.html?id=303&match=9301&back=mandate.html%3Fid%3D301%26listing%3Dpublished%23proposal-3031-title`
-  show the approved look. Commit `docs(prototype): show the #862 visit scheduling state`.
+- [ ] **Step 1: Fold #862 into the standing prototype.** The standing `docs/prototype/partner-central/v2/` already
+  carries #857, while the story prototype in `.bir/stories/862/prototype/` (on the `bir` branch: `git fetch origin bir`,
+  then `git show origin/bir:<file>`) was captured on the pre-#857 baseline. Fold only #862's delta into the current
+  `mandate.html`, `assets/js/partner-central.js` and `README.md`, keeping every #857 change in place:
+  - `mandate.html`: add the `data-proposal-schedule` *Aucune visite* / *Planifier une visite* block after the
+    proposal template's `data-proposal-visit` block; leave #857's `data-visit-schedule` button and
+    `data-visit-schedule-form` in both `data-match-visit` and `data-proposal-visit` blocks.
+  - `assets/js/partner-central.js`: add #862's hunks only — `withQuery`, the Match 9308 fixture on Search mandate 206
+    (Listing 501), `proposalSearchMatch`, `savedProposalVisit`, `savedProposalVisitBySearchMatch`,
+    `renderListingProposals(..., currentListing)` with the saved-visit and schedule-box handling and its call site's
+    `listing` argument, `scrollToHash`, the planned listing flash, and `initMandateVisit`'s `backOrigin` handling with
+    `withQuery`; keep #857's `fillVisit`.
+  - `README.md`: add #862's row after #857's row and its review section, dropping the story-prototype-only sentences
+    that say #857's inline requested-visit confirmation form is not reproduced and that the prototype carries only
+    #862's delta.
+  Never copy `mandate.html`, `partner-central.js`, `visit.html`, `visit.css` or `assets/js/visit.js` wholesale from the
+  story prototype: its `visit.css`, `visit.html` and `visit.js` predate #857 (whose `fillSlots` date field is now in
+  `assets/js/visit.js`). Check at 390 px and 1440 px that
+  `mandate.html?id=301&listing=published` and `mandate/visit.html?id=303&match=9301&back=mandate.html%3Fid%3D301%26listing%3Dpublished%23proposal-3031-title`
+  show the approved look and that #857's inline form and `visit.html` date field still work. Commit
+  `docs(prototype): show the #862 visit scheduling state`.
 - [ ] **Step 2: Failing tests.** In `ListingViewsTest`, extend the `clients(...)` helper with `mandates`, `listingPublished`
   and `listingMandateId` parameters (defaults keep existing calls unchanged), then add:
 
