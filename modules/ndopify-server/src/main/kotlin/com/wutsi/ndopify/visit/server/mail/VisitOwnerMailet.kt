@@ -7,10 +7,12 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
+import com.wutsi.ndopify.platform.mail.EmailCalendar
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailImages
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.Receipient
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.visit.dto.VisitType
@@ -25,6 +27,9 @@ import org.springframework.stereotype.Service
  * never the visiting Customer's name, e-mail, WhatsApp, check-in code, note, address, interest or feedback, nor a
  * cancellation's actor or reason (AGENTS.md anti-sautage and Privacy in outputs). The photo is resized through
  * [MailImages] (never the original URL) and left unlinked: the Owner has no Visit page.
+ * The confirmation and the cancellation carry the Visit's native calendar invitation ([VisitCalendar]) with
+ * `includeLocation = false` — the Owner's privacy allow-list excludes the place and landmark — and attendees the
+ * Owner and the Listing's Agent only ([VisitCalendarAttendees]).
  */
 @Service
 class VisitOwnerMailet(
@@ -33,6 +38,7 @@ class VisitOwnerMailet(
     private val mailBodyResolver: MailBodyResolver,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
+    private val visitCalendar: VisitCalendar,
 ) {
     companion object {
         const val TEMPLATE_CONFIRMED = "/mail/visit/owner_confirmed.mjml"
@@ -42,10 +48,40 @@ class VisitOwnerMailet(
     }
 
     fun sendConfirmed(visit: VisitEntity, listing: ListingEntity, owner: CustomerEntity) =
-        send(visit, listing, owner, TEMPLATE_CONFIRMED, SUBJECT_CONFIRMED)
+        send(
+            visit = visit,
+            listing = listing,
+            owner = owner,
+            template = TEMPLATE_CONFIRMED,
+            subjectTemplate = SUBJECT_CONFIRMED,
+            calendar = { tenant ->
+                visitCalendar.request(
+                    visit,
+                    listing,
+                    tenant,
+                    VisitCalendarAttendees.owner(owner, listing),
+                    includeLocation = false,
+                )
+            },
+        )
 
     fun sendCancelled(visit: VisitEntity, listing: ListingEntity, owner: CustomerEntity) =
-        send(visit, listing, owner, TEMPLATE_CANCELLED, SUBJECT_CANCELLED)
+        send(
+            visit = visit,
+            listing = listing,
+            owner = owner,
+            template = TEMPLATE_CANCELLED,
+            subjectTemplate = SUBJECT_CANCELLED,
+            calendar = { tenant ->
+                visitCalendar.cancel(
+                    visit,
+                    listing,
+                    tenant,
+                    VisitCalendarAttendees.owner(owner, listing),
+                    includeLocation = false,
+                )
+            },
+        )
 
     private fun send(
         visit: VisitEntity,
@@ -53,6 +89,7 @@ class VisitOwnerMailet(
         owner: CustomerEntity,
         template: String,
         subjectTemplate: String,
+        calendar: (TenantEntity) -> EmailCalendar?,
     ) {
         val tenant = tenantService.findById(visit.tenantId!!)
         val formatter = TenantFormatter(tenant)
@@ -94,6 +131,7 @@ class VisitOwnerMailet(
                         ),
                     ) + AgentMailContext.customer(agent, formatter),
                 ),
+                calendar = calendar(tenant),
             ),
         )
     }

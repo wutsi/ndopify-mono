@@ -71,8 +71,8 @@ class TelegramCoBrokerageVisitEndpointTest : AuthorizationAwareEndpointIntegrati
         val owner = smtp.receivedMessages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
         assertTrue(owner.subject.startsWith("Une visite de votre bien est confirmée le "), owner.subject)
         assertTrue(owner.subject.endsWith(" · mandat 11"), owner.subject)
-        assertFalse(owner.content.toString().contains("Ray Sponsible"))
-        assertFalse(owner.content.toString().contains("secret@example.com"))
+        assertFalse(mailBodyOf(owner).contains("Ray Sponsible"))
+        assertFalse(mailBodyOf(owner).contains("secret@example.com"))
         assertFalse(
             smtp.receivedMessages.any { it.allRecipients.single().toString() == "Kim Possible <kim.possible@gmail.com>" },
             "no co-brokerage e-mail for a linked listing agent",
