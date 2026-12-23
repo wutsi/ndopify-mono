@@ -62,7 +62,8 @@ import java.util.Date
  * once published, its activity ([listingStats]), a signed search with its one-line activity ([mandateStats]), and its
  * visits still open plus the expired and completed ones that ended within the grace window (*Visites*, [visits], the
  * window sized by [endedDays]). An agent who isn't verified yet gets neither, but a banner leading to the KYC page,
- * worded after its case ([kyc]).
+ * worded after its case ([kyc]). A requested visit's form opens without JavaScript through the `visit` parameter
+ * (`GET /?visit={id}`); a hand-edited or unknown id opens none.
  */
 @Controller
 class HomeController(
@@ -98,8 +99,13 @@ class HomeController(
     private val sector = SectorValidator(locationClient, tenantContext)
 
     @GetMapping("/")
-    fun show(@RequestParam(required = false) decline: String?, model: Model): String {
+    fun show(
+        @RequestParam(required = false) decline: String?,
+        @RequestParam(required = false) visit: String?,
+        model: Model,
+    ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
+        model.addAttribute("openVisit", visit?.toLongOrNull())
 
         ProfileRules.header(agent, model)
         model.addAttribute("photoMissing", agent.party.photoUrl.isNullOrBlank())

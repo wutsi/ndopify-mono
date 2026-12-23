@@ -284,6 +284,23 @@ class VisitControllerTest {
             "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
             result.flashMap[VisitController.OUTCOME_TEXT],
         )
+        assertEquals("/visits/7001?back=/%23visits-title", result.flashMap[VisitController.OUTCOME_VISIT_URL])
+    }
+
+    @Test
+    fun `AC5 AC8 - a failure from the home queue flashes the visit page link`() {
+        doThrow(error(HttpStatus.CONFLICT, "VISIT_WHATSAPP_MISSING"))
+            .whenever(visitClient).schedule(eq(7001), any())
+
+        val result = mvc.perform(
+            post("/visits/7001/schedule")
+                .param("date", "2026-11-07").param("time", "10:30").param("type", "VIDEO")
+                .param("from", "home"),
+        ).andReturn()
+
+        assertEquals("/#visits-title", result.response.redirectedUrl)
+        assertEquals(VisitController.WHATSAPP_MISSING, outcome(result))
+        assertEquals("/visits/7001?back=/%23visits-title", result.flashMap[VisitController.OUTCOME_VISIT_URL])
     }
 
     @Test

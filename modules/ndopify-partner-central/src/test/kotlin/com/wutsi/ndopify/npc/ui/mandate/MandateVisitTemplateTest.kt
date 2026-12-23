@@ -140,9 +140,7 @@ class MandateVisitTemplateTest {
         assertEquals("Nice apartment — annonce n° 3012", property.select("option")[0].text())
         assertEquals("9001", property.selectFirst("option[selected]")?.attr("value"))
 
-        // The 7 days and the 25 times of the tenant's slots
-        assertEquals(7, page.select("select#date option").size)
-        assertEquals("2026-10-19", page.select("select#date option")[0].attr("value"))
+        // The 25 times of the tenant's slots
         assertEquals(25, page.select("select#time option").size)
         assertEquals("08:00", page.select("select#time option")[0].attr("value"))
         assertEquals("8h00", page.select("select#time option")[0].text())
@@ -184,10 +182,38 @@ class MandateVisitTemplateTest {
 
         assertEquals("Choisissez le bien accepté par le client.", page.selectFirst("[data-match-error]")?.text())
         assertTrue(page.selectFirst("select#matchId")!!.attr("aria-invalid") == "true")
-        assertEquals("2026-10-19", page.selectFirst("select#date option[selected]")?.attr("value"))
+        assertEquals("2026-10-19", page.selectFirst("input#date")?.attr("value"))
         assertEquals("10:30", page.selectFirst("select#time option[selected]")?.attr("value"))
         assertTrue(page.selectFirst("select#type option[value=ON_SITE]")!!.hasAttr("selected"))
         assertFalse(page.selectFirst("[data-match-error]")!!.hasAttr("hidden"))
+    }
+
+    @Test
+    fun `AC7 AC8 - the day is a date field bounded to the seven bookable days`() {
+        val page = render(get("/mandates/201/visits"))
+
+        assertEquals(0, page.select("select#date").size)
+        val day = page.selectFirst("input#date")!!
+        assertEquals("date", day.attr("type"))
+        assertEquals("2026-10-19", day.attr("value"))
+        assertEquals("2026-10-19", day.attr("min"))
+        assertEquals("2026-10-25", day.attr("max"))
+    }
+
+    @Test
+    fun `AC7 - a missing day shows Choisissez un jour and keeps the answers`() {
+        val page = render(
+            post("/mandates/201/visits")
+                .param("matchId", "9001")
+                .param("date", "")
+                .param("time", "10:30")
+                .param("type", "ON_SITE"),
+        )
+
+        assertEquals("Choisissez un jour.", page.selectFirst("[data-date-error]")?.text())
+        assertEquals("true", page.selectFirst("input#date")?.attr("aria-invalid"))
+        assertEquals("date-error", page.selectFirst("input#date")?.attr("aria-describedby"))
+        assertEquals("10:30", page.selectFirst("select#time option[selected]")?.attr("value"))
     }
 
     @Test

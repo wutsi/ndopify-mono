@@ -1572,6 +1572,7 @@ and keeps #515's buyer-stage expiry. No new component: the deadline is a `review
 | `agent.html`, `agent-own.html`, `assets/css/agent.css`, `assets/js/agent.js`, `README.md` (#803) | **The agent profile's WhatsApp action and section headings.** The profile header's WhatsApp action reads exactly « WhatsApp » (WhatsApp icon kept, `https://wa.me/<digits>`, `target="_blank" rel="noopener"`, still absent without a WhatsApp number). It sits in the identity column (column 2, beside the avatar), below the sector chips: full width of that column on mobile (below 640 px) and left-aligned at its natural width from 640 px; the avatar column stays as is. Long names, meta and wrapping sector chips stay above it in the same column (`minmax(0, 1fr)`; sector chips and « Membre depuis » wrap anywhere), and the action follows them without overlapping or truncating them; the page does not scroll sideways at 320, 390, 639, 640, 641, 768 and 1440 px. Both profile section headings are fixed French copy: **Performance** (peer and own profile, including its unavailable state) and **Annonces** (listings present or unavailable; the section stays absent when the read succeeded with no listings). `.agent-listings` no longer sets `margin: 0` (which suppressed the section rhythm): it takes `margin-top: var(--space-3)` (12 px) like `.section > * + *`, so the « Annonces » heading has a 12 px gap before the first listing card on both profile pages at every width, while the pager keeps its 12 px gap. `agent-own.html` follows production's same template: it now shows the WhatsApp action (own synthetic number) and an « Annonces » section (own verified listing 706, `status-tag--warning` *Vérifiée*, linking to `listing.html?id=706&back=agent-own.html`). The standalone `performance.html` and the account-menu *Ma performance* entry are unchanged. Review switches: `?listings=unavailable` shows the production failed-read alert *Annonces indisponibles pour le moment. Réessayez plus tard.* under « Annonces » (with or without listings); `?id=1003` is a synthetic long-name / many-sector fixture for the hero wrapping. No new component, variant or token: the shipped `.btn.btn--primary`, the existing `.agent-hero` grid, the `.alert.alert--warning` and the Listing card are reused. |
 | `mandate.html`, `visit.html`, `assets/js/partner-central.js`, `assets/js/visit.js`, `assets/css/visit.css`, `README.md` (#857) | **A requested visit is confirmed inside its match card, and the visit page's day is a date field.** In both mandates' *Suivi des correspondances*, a requested visit's card has one CTA — *Confirmer la visite*, or *Déplacer la visite* when the requested slot can no longer be booked — that opens its confirmation form in place (a date field bounded to the next 7 days, the time list, *Retour* and *Confirmer*), prefilled with the requested slot or the first bookable day at the requested hour; the card's date still opens the visit page. On `visit.html`, the requested panel's *Jour* is the same date field instead of a list. No new component, variant or token: the shipped form controls and `.match-fragment__form` / wrapped title rules are reused. |
 | `mandate.html`, `assets/js/partner-central.js`, `README.md` (#862) | **An interested Buyer's Proposal card on a Listing mandate schedules their Visit.** On a Listing mandate's *Suivi des correspondances* (`#proposals-title`), an eligible own-Buyer Proposal card — the signed-in agent also holds the Buyer's Search mandate, the Match is accepted with no open Visit, the Buyer's Search mandate is `APPROVED`, the Listing mandate is active (`APPROVED` or `UNDER_OFFER`) and its Listing is `PUBLISHED` — shows the shared `.visit-detail--match.match-fragment.match-fragment--empty` scheduling fragment (*Aucune visite*, decorative calendar icon, unlinked title, *Planifier une visite* in `btn btn--secondary btn--compact`) where the card's Visit block sits, in place of any other Visit block. Its *Planifier une visite* opens the existing schedule page `mandate/visit.html?id=<buyer-search-mandate>&match=<buyer-search-match>&back=<encoded mandate.html?id=<listing-mandate>&...#proposal-<proposal-id>-title>` with that Property preselected; the schedule page validates the same-origin `back` origin (the #765 `backOrigin` convention), so its *← Mandat* top link, *Annuler* and the booking redirect all return to that Listing Proposal card anchor, while an absent or invalid origin keeps today's *← Mandat* and destination on the Buyer's Search mandate. Booking stores the Visit on the Buyer's match, returns to the Listing mandate page at the Proposal card anchor with the existing top outcome flash naming the Buyer (*Visite planifiée le … : <Buyer> a reçu la date, l'adresse et son code par e-mail.*), and the card shows the booked Visit (*Confirmée*, date and hour, *Sur place* / *Visite vidéo*) in place of *Aucune visite* (the card regroups into *Visites à venir*). Another agent's Buyer keeps its card unchanged (no scheduling state or action, same links); a non-accepted Match, an open Visit, a Search mandate not approved, a Listing not published, a failed visits read or an ended (`CLOSED` / `CANCELLED`) Listing mandate renders no *Aucune visite* state nor *Planifier une visite* action while keeping the existing Visit, offer and Search mandate links. The schedule page's fields, validation and resulting Visit are unchanged; the refused-booking return is recorded in the design note. Sale and rental alike; no new component, variant, token or CSS. Match 9308 on Search mandate 206 (Listing 501) makes the rental sample's card 2061 reviewable. |
+| `index.html`, `mandate/visit.html`, `assets/js/visit.js`, `assets/js/partner-central.js`, `assets/css/home.css`, `README.md` (#860) | **A requested visit is confirmed from its Espace agent home card, and *Planifier une visite*'s day is a date field.** On the Espace agent home's *Visites* > *À confirmer*, the requested visit's card takes #857's controls: its visit information sits in `.visit-card__body` (two rows on a phone, two columns from 640 px with the CTA on the right) and one action button — *Confirmer la visite*, or *Déplacer la visite* when the requested slot can no longer be booked — opens the shared form in place (a date field bounded to the next 7 days, the time list, *Retour* and *Confirmer*; `?visit=<id>` opens it without JavaScript). The form is prefilled with the requested day and hour, or the first bookable day (keeping the requested hour when it is still offered, the first hour otherwise), posts the requested type with `from=home`, confirms in place with the existing success outcome and stays on the home page; *Retour* resets and closes it; the *Changer le créneau* / *Choisir un créneau* picker and the *Le client reçoit la date, l'adresse et son code.* hint are gone. The outcome box renders the production failure states (unavailable slot, changed visit, video visit without WhatsApp with its *Changer le type de visite* link to the visit page, service unavailable) through `?visits=outcome-*` switches. On *Planifier une visite* (`mandate/visit.html`), the day is the same date field bounded to the seven bookable days, first day preselected, while #862's origin links and the other fields stay as they are. The WhatsApp outcome link and the form's stacking guard over the card's title link are kept; no new component, variant or token. |
 
 Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
 revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
@@ -2814,6 +2815,78 @@ visite* wording as the Match card, so one concept keeps one label on both mandat
 or CSS was added: the shipped `.visit-detail--match.match-fragment.match-fragment--empty`, `.match-fragment__body` /
 `__head` / `__icon` / `__title` / `__cta`, `btn btn--secondary btn--compact`, status pills and the mandate page's
 existing outcome alert are reused.
+
+## To review #860 — confirm a requested visit on the home card
+
+The Espace agent home (`index.html`) shows the requested visit cards under *Visites* > *À confirmer*; open one card's
+*Confirmer la visite* or *Déplacer la visite*, change the day or the time, press *Retour*, then confirm. On a phone
+(390 px) the card is two rows with the button right-aligned below the visit information; from 640 px it is two columns
+with the button on the right. *Planifier une visite* (`mandate/visit.html`) keeps #862's origin links and its other
+fields; only *Jour* becomes a date field. One URL per state:
+
+| URL | State |
+|---|---|
+| `index.html` | Closed requested cards: **7001 Sandrine Eboa** (*Confirmer la visite*, requested slot still bookable) and **7002 Carine Ndongo** (*Déplacer la visite*, its requested 18h10 slot is not offered), one button each, no *Changer le créneau* picker and no *Le client reçoit la date, l'adresse et son code.* hint. |
+| `index.html?visit=7001` | **7001**'s form open: the date field offers the 7 bookable days (the requested day preselected), the time list has 10h30 chosen, *Retour* and *Confirmer*; the button is disabled while the form is open. |
+| `index.html?visit=7002` | **7002**'s form open on *Déplacer la visite*: the first bookable day and the first bookable hour (08h00), since both its requested day and its 18h10 time are gone. |
+| `index.html?visit=7019` | **7019 Sandrine Eboa**'s video visit open: the hidden type is `VIDEO`, the requested day and 18h00 chosen. |
+| `index.html`, pressing *Confirmer* | The confirmation succeeds in place: the page stays on the home page at *Visites*, the success outcome names the Customer and the confirmed date and time, and the card shows *Confirmée* with no button. Pressing *Retour* after changing the day or time closes the form, resets the date and time, restores the button and focuses it. |
+| `index.html?visits=outcome-slot`, `outcome-changed`, `outcome-whatsapp`, `outcome-unavailable` | The failure outcomes: *Créneau indisponible*, *Cette visite a changé*, *Visite vidéo impossible* (with the *Changer le type de visite* link to the video visit 7019's page) and *Action impossible pour le moment*; the requested card stays answerable. |
+| `mandate/visit.html?id=204&match=9008` (also `id=303&match=9301&back=mandate.html%3Fid%3D301%26listing%3Dpublished%23proposal-3031-title`) | *Planifier une visite*: *Jour* is a date field bounded to the seven bookable days with the first day preselected; *Heure* stays a list; #862's *← Mandat*, *Annuler* and booking return keep the validated origin. |
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) fixes the audience: field agents on Android phones, short French sentences in the vouvoiement,
+whose core fear is being bypassed. This story extends #857's requested-visit controls from the mandat card to the
+Espace agent home card: a request expires if the agent does not answer it in time, and the agent should meet the same
+one-button, one-form controls wherever the request appears. The flow is the Espace agent home → *Visites* → a
+requested visit card → *Confirmer la visite* (or *Déplacer la visite*) → the prefilled form → *Confirmer* → back on the
+home page at *Visites* with the success outcome, or *Retour* to the card. The emotional risk points this story removes:
+a different, older two-part control on the home page; a day chosen from a long dropdown on a phone; losing the
+requested slot's context when the requested time is gone; and losing the agent's place on the home page after acting
+or after a refusal.
+
+States (UX-2). Closed (valid slot: *Confirmer la visite*; gone slot: *Déplacer la visite*); form open with the
+requested day and hour; slot gone with the requested hour kept, or the first hour when the requested hour is gone;
+video visit (type `VIDEO` kept); success (outcome naming the Customer, the date and the time; the card *Confirmée*, no
+button); failures (unavailable slot, changed visit, video visit without WhatsApp with *Changer le type de visite*,
+service unavailable) with the card still answerable; *Retour* resets the day and time and closes the form; *Planifier
+une visite* with the day date field bounded to the seven bookable days and the other fields, validation and booking
+unchanged. Loading: none (the pages are server-rendered; the prototype's cards are its existing JS-rendered baseline).
+No-JavaScript: production opens the home form through `?visit=<id>`, posts the form to the existing schedule endpoint
+with `from=home`, and re-checks the slot server-side; the *Planifier une visite* page posts its date field. Widths: 390
+px (the design), 768 px and 1440 px.
+
+Decisions and assumptions. The home card reuses #857's approved labels (*Confirmer la visite*, *Déplacer la visite*,
+*Confirmer*, *Retour*, *Changer le type de visite*) and the shared `visit-schedule` fragment/script in production; the
+standing prototype keeps the same markup hooks (`data-visit-schedule`, `data-visit-schedule-form`,
+`data-visit-schedule-back`, `data-visit-actions`) with the home card's own `visit-card__form` class and the form's
+stacking guard over the card's title-link overlay. The requested day and time are prefilled independently: the
+requested day when it is one of the seven bookable days, else the first; the requested hour when it is one of the list,
+else the first. The confirmation keeps the requested type and returns to the home page; the WhatsApp failure links to
+the visit page with the home origin so the agent can switch the visit to on-site on the visit page. The failure
+outcomes come from the server's flash; the prototype's `?visits=outcome-*` switches render the same copy and tones.
+The *Planifier une visite* day is a date field bounded to the same seven days, the first day preselected; its other
+fields, validation, #862 origin links and booking stay unchanged. Fixtures are the existing samples (7001, 7002, 7019,
+and #862's schedule pages); nothing new was invented.
+
+Critique (UX-4). Checked in headless Chromium at 390×844 and 1440×900 on `index.html`, `index.html?visit=7001`,
+`index.html?visit=7002`, `index.html?visit=7019`, `index.html?visits=outcome-*` and
+`mandate/visit.html?id=204&match=9008`: no horizontal scroll (`scrollWidth == clientWidth` on the page), the requested
+card is two rows with the CTA right-aligned below the visit information at 390 px (card 351 px wide, body 325 px,
+button 157×44 px) and two columns with the CTA on the right at 1440 px (body 509 px, button beside it); the form spans
+both columns at every width (date/time 444×48 and 222×48 px at 1440, stacked 325 px at 390); the date field offers the
+seven bookable days with the requested day or the first day preselected, the time list has the requested hour (10h30
+for 7001, 18h00 for 7019) or the first hour (08h00 for 7002); *Retour* closes the form, resets the day and time,
+restores the link and focuses the button; confirming 7001 moves its card to *Visites à venir* with the *Confirmée* tag
+and no button, and shows the success outcome naming Sandrine Eboa, the date and the time; the WhatsApp outcome links to
+`visit.html?id=7019&back=index.html%23visits-title`; `mandate/visit.html`'s *Jour* is a date field bounded to the
+seven days with the first day preselected, *Heure* stays a list of 25 options and #862's `back` origin keeps its back
+and cancel links; `mandate.html?id=204&visit=7001` still opens #857's match-card form (date field, 10h30, type) and
+`visit.html?id=7001` still has its date field; `mandate.html?id=301&listing=published` still shows the #862
+*Planifier une visite* scheduling action. The approved story prototype holds the design critique record (journey,
+states and widths) for this delta; this standing prototype ports its look and behaviour without redesigning it. No new
+component, variant or token: the shipped `.visit-card`, `.btn btn--secondary btn--compact`, `.input.input--date`,
+`.input.select`, `.visit-slot`, `.form__actions` and the outcome alert are reused.
 
 ## Out of scope, never promised here
 

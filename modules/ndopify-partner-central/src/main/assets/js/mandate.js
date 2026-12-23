@@ -8,7 +8,7 @@
  *   post twice; the outcome of the last action gets the focus;
  * - mandate page, *Suivi des correspondances*: "Écarter" / "Annuler" toggle the confirmation in place (?dismiss= without
  *   JS), "Envoyer au client" and "Confirmer" can't post twice; a requested visit's button opens its confirmation form
- *   in place (?visit= without JS) and "Retour" closes it;
+ *   in place (?visit= without JS) and "Retour" closes it (the shared visit-schedule.js);
  * - edit page: the types of the chosen category only, the follow-up questions the shared rule table says the type
  *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the Nationalité group
  *   opened on #nationality-group (#448, the contact card's Modifier), the neighbourhoods a
@@ -29,6 +29,8 @@
     var MAX_NEIGHBORHOODS = 3;
     // The shared city/neighbourhood helper: slim-select, or the native select when it is off or unavailable (#406).
     var LOCATIONS = window.NdUtil.locations;
+    // The shared submit guard, so a double click doesn't post twice.
+    var guardSubmit = window.NdUtil.guardSubmit;
     var SUMMARY_LENGTH = 40;
     // A surface is at most 1 000 000 m² (7 digits), as in the two wizards.
     var MAX_AREA_DIGITS = 7;
@@ -95,22 +97,6 @@
         return window.NdUtil.compactNumber(amount, decimalSeparator()) + "\u00a0" + currency() + (sale ? "" : " / mois");
     }
 
-    // A form's submit button, once pressed: disabled and relabelled, so the form can't be posted twice.
-    function guardSubmit(form, label) {
-        if (!form) return;
-        var button = $('[type="submit"]', form);
-        if (!button) return;
-        form.addEventListener("submit", function (event) {
-            if (event.defaultPrevented) return;
-            if (button.getAttribute("aria-disabled") === "true") {
-                event.preventDefault();
-                return;
-            }
-            button.setAttribute("aria-disabled", "true");
-            button.textContent = label;
-        });
-    }
-
     /* ---------- mandate.html ---------- */
     function initMandate() {
         var flash = $("[data-mandate-flash]");
@@ -128,43 +114,7 @@
 
         initEnd();
         initMatches();
-        initVisits();
-    }
-
-    /* Suivi des correspondances: a requested visit's button opens its form in place, as ?visit= does without JS. */
-    function initVisits() {
-        var outcome = $("[data-visit-outcome]");
-        if (outcome) outcome.focus();
-
-        $all("[data-visit-schedule-form]").forEach(function (form) {
-            var button = $("[data-visit-schedule]", form.parentNode);
-            if (!button) return;
-
-            button.addEventListener("click", function (event) {
-                event.preventDefault();
-                if (button.getAttribute("aria-disabled") === "true") return;
-                button.removeAttribute("href");
-                button.setAttribute("role", "link");
-                button.setAttribute("aria-disabled", "true");
-                form.hidden = false;
-                var day = $('input[name="date"]', form);
-                if (day) day.focus();
-            });
-
-            $all("[data-visit-schedule-back]", form).forEach(function (back) {
-                back.addEventListener("click", function (event) {
-                    event.preventDefault();
-                    form.reset();
-                    form.hidden = true;
-                    button.setAttribute("href", button.getAttribute("data-open-url"));
-                    button.removeAttribute("role");
-                    button.removeAttribute("aria-disabled");
-                    button.focus();
-                });
-            });
-
-            guardSubmit(form, "Envoi…");
-        });
+        window.NdVisitSchedule.init();
     }
 
     /* Suivi des correspondances: "Écarter" opens its confirmation in place, as ?dismiss= does without JS. */

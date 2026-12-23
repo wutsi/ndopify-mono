@@ -11,7 +11,7 @@ import java.time.LocalTime
 /**
  * The rules of the visit page: check the accepted property, the day, the time and the type, and turn the answers into
  * the booking request. Pure functions, re-checked by ndopify-server (the slot's window included: a hand-edited date
- * outside it is its 400 `VISIT_INVALID_SLOT`, shown as `invalid-slot`).
+ * outside the date field's seven bookable days is its 400 `VISIT_INVALID_SLOT`, shown as `invalid-slot`).
  */
 object MandateVisitRules {
     /** The types the agent may choose, in the order the page offers them. */
@@ -28,7 +28,7 @@ object MandateVisitRules {
             errors["matchId"] = "Choisissez le bien accepté par le client."
         }
         if (date(form) == null) {
-            errors["date"] = "Choisissez un jour dans la liste."
+            errors["date"] = "Choisissez un jour."
         }
         if (time(form) == null) {
             errors["time"] = "Choisissez une heure dans la liste."

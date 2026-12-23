@@ -42,8 +42,9 @@ import java.time.Clock
  * falls back to the home visits section), and every action returning to the page keeps that origin. Every action is a
  * form posting here, then back to the visit page with the [OUTCOME] flash attribute, except a successful confirmation
  * submitted from a card's inline form (the home queue or a mandate page's match card): it returns to that card's page
- * with its confirmation text — the home queue to `/#visits-title`, a match card to its mandate page, with
- * [OUTCOME_VISIT_URL] so the page knows the outcome belongs beside its cards. A confirmation from the visit page itself
+ * with its confirmation text — the home queue to `/#visits-title`, a match card to its mandate page, both with
+ * [OUTCOME_VISIT_URL] (the visit page back to where the agent came from) so the page can offer the visit link on a
+ * failure (the WhatsApp-missing video visit). A confirmation from the visit page itself
  * still redirects to the visit's mandate page `/mandates/{mandateId}` (no `back`) with that page's `visitOutcome` flash
  * `confirmed`. The page works without JavaScript. The visit is read first and its status checked before the call, so a
  * double post (or a page left open) is [CHANGED] without a second call or e-mail; so are ndopify-server's 403, 404 and
@@ -73,7 +74,7 @@ class VisitController(
         const val OUTCOME = "visitOutcome"
         const val OUTCOME_TEXT = "visitOutcomeText"
 
-        /** Set when a confirmation was posted from a match card: the visit's page, back to its mandate. */
+        /** Set when a confirmation was posted from a card: the visit's page, back to that card's page. */
         const val OUTCOME_VISIT_URL = "visitOutcomeUrl"
         const val FROM_HOME = "home"
         const val FROM_MANDATE = "mandate"
@@ -224,6 +225,12 @@ class VisitController(
         }
         if (fromMandate) {
             redirect.addFlashAttribute(OUTCOME_VISIT_URL, OriginRules.withBack("/visits/$visitId", origin))
+        }
+        if (fromHome) {
+            redirect.addFlashAttribute(
+                OUTCOME_VISIT_URL,
+                OriginRules.withBack("/visits/$visitId", OriginRules.HOME_VISITS),
+            )
         }
         val visit = current(agent, visitId, redirect) { it.status == VisitStatus.REQUESTED }
             ?: return returnUrl ?: back(visitId, origin)
