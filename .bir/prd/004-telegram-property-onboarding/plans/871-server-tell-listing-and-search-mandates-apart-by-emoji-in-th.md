@@ -5,11 +5,9 @@
 
 **Story:** #871 · **Epic:** #748 (PRD-004)
 
-**Base:** f5a9c331fc523f70c2103120d10cd2c80114e691
+**Base:** b2d5324dafeed65a477b06567e9f550ed336f3b6
 
-**Builds on:** #854 ([use English names for the bot's mandate commands](854-server-use-english-names-for-the-bot-s-mandate-commands.md))
-
-**Builds on:** #869 ([leave ended mandates out of the /photos and /position choices](869-server-leave-ended-mandates-out-of-the-photos-and-position-c.md))
+**Builds on:** none
 
 **Goal:** The bot's mandate list, its `/photos` and `/position` choices and its *Nouveau mandat* notification start with
 `🔑` for a Listing mandate and `🔍` for a Search mandate.
@@ -34,8 +32,9 @@ with that emoji, so the list and both choosers get it from one place; the notifi
 - **A choice follows its listing's mandate**, never a fixed `🔑`: the API accepts a listing on a Search mandate.
 - **Docs (DOC-2, DOC-3):** each KDoc that describes a prefixed label says which emoji, by type.
 - **Tests (TDD-2, TDD-8):** each `AC<n>` test is named `AC<n> - …`, with this story's numbers.
-- **#854 and #869:** nothing here depends on their Kotlin. #854 renames the commands some of the same test files send;
-  keep its names. This story needs their prototype ports: 115, 31, 20 and 10 states, assumptions 19 and 20.
+- **#854 and #869 (merged):** their Kotlin and prototype ports are on the base — 115 onboarding, 31 photo, 20 position
+  and 10 mandate states, assumptions 19 (#854) and 20 (#869) in the standing design note. Keep #854's English command
+  names in the test files it touched; #869's mandate-ended tests and copy keep their names and behaviour.
 
 ## Review Focus
 
@@ -110,9 +109,14 @@ with that emoji, so the list and both choosers get it from one place; the notifi
   - `DraftListingChoiceLabelTest`: pass `MandateType.LISTING` first and expect `🔑 ` in front of each label.
 - [ ] **Update the existing expectations:**
   - `DraftListingIdentityTest`, `PhotoUploadServiceTest`, `PositionCaptureServiceTest`: every
-    `MandateEntity(id = …, customerId = …)` gets `mandateType = MandateType.LISTING`, and every short label `🔑 `.
+    `MandateEntity(id = …, customerId = …)` gets `mandateType = MandateType.LISTING`, including the `CANCELLED` fixture
+    of #869's mandate-ended test in `PositionCaptureServiceTest`, and every short label `🔑 `.
   - The four photo and position endpoint tests of *File Structure*: `🔑 ` in front of the `…_CHOICE` constants. Their SQL
     mandates are already LISTING.
+  - #854's and #869's tests added alongside these keep their names and expectations: #869's mandate-ended tests in
+    `PhotoUploadServiceTest`, `PositionCaptureServiceTest` and `OnboardingCopyTest` assert the full identity or the
+    mandate-ended copy, never a short chooser label; only the fixture above takes a type. Their endpoint tests read the
+    same `…_CHOICE` constants.
   - `TelegramMandatesEndpointTest`: `🔍` for mandates 216, 214 and 193, `🔑` for the others, as in its SQL. Its two
     `startsWith("📋 ")` checks become `contains(" n° ")`: they only tell a mandate button from a page button.
   - `MandateListServiceTest`, `OnboardingCopyTest`, `OnboardingTelegramCommandTest`,
@@ -170,8 +174,13 @@ with that emoji, so the list and both choosers get it from one place; the notifi
   - `mandates.html`: the emoji of the 25 mandate labels, by mandate number as in the PRD's file;
   - `photos.html` and `position.html`: `🔑 ` in front of the 13 and 15 short labels (choice buttons and tapped echoes);
   - `index.html`: the three hub notes naming `story #871`;
-  - `README.md`: the passages marked `story #871` or `#871`. The design note's assumption 20 becomes **21** here, with the
-    references to it, because #854 takes 19 and #869 takes 20.
+  - `README.md`: apply this story's emoji delta wherever the PRD note now carries `🔑` / `🔍` — the passages marked
+    `story #871`, the flows, screen-state table, Copy and Sample data samples, and the accessibility notes — keeping
+    every other sentence of the standing note as it is (including #848's refused-at-the-cap detail and #869's
+    `mandate-ended` passages). The standing note already carries #854 and #869 as assumptions 19 and 20 (the PRD note
+    numbers them 18 and 19) and its #869 assumption 20 omits the PRD note's false "standing prototype untouched"
+    clause; keep that. The design note's assumption 20 (#871) becomes **21** here, with its references in assumptions 16
+    (#851) and 18 (#853), because #854 takes 19 and #869 takes 20.
 - [ ] Check, in that folder: `grep -c '🔑\|🔍' mandates.html photos.html position.html` prints 25, 13 and 15;
   `grep -c '📋' mandates.html photos.html position.html index.html` prints 0 four times;
   `grep -c 'data-screen-state=' mandates.html photos.html position.html` prints 10, 31 and 20; the diff touches only those
