@@ -5,6 +5,7 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
@@ -59,6 +60,7 @@ class MandateOfferBotletTest {
                 id = 1L, tenantId = 1L, cityId = 2370201L, neighborhoodIds = listOf(111L),
                 listingType = ListingType.RENTAL, propertyType = PropertyType.APARTMENT, rooms = "2",
                 price = 150000, currencyCode = "XAF", pricePeriodicityType = PeriodicityType.MONTHLY,
+                mandateType = MandateType.LISTING,
             ),
         )
 
@@ -66,7 +68,7 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat
+            🔑 Nouveau mandat
             Location - Appartement (Bastos) - 150K/mois
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
@@ -84,6 +86,7 @@ class MandateOfferBotletTest {
                 id = 1L, tenantId = 1L, cityId = 2370201L, neighborhoodIds = listOf(111L),
                 listingType = ListingType.RENTAL, propertyType = PropertyType.APARTMENT, rooms = "2",
                 price = 150000, currencyCode = "XAF", pricePeriodicityType = PeriodicityType.MONTHLY,
+                mandateType = MandateType.LISTING,
             ),
         )
 
@@ -96,7 +99,13 @@ class MandateOfferBotletTest {
     @Test
     fun `the assignment's third button opens its card on Partner Central`() {
         doReturn(tenant.copy(partnerCentralUrl = "https://partner.ndopify.com/")).whenever(tenantService).findById(1L)
-        val assignment = assignment(99L, MandateEntity(id = 1L, tenantId = 1L, listingType = ListingType.RENTAL))
+        val assignment = assignment(
+            99L,
+            MandateEntity(
+                id = 1L, tenantId = 1L, listingType = ListingType.RENTAL,
+                mandateType = MandateType.LISTING,
+            ),
+        )
 
         botlet.send(assignment, agent, 1000L)
 
@@ -120,6 +129,7 @@ class MandateOfferBotletTest {
                 price = 10_000_000, currencyCode = "XAF",
                 financingType = FinancingType.CASH,
                 titleDocuments = listOf(TitleDocumentType.LAND_TITLE, TitleDocumentType.SURVEY_PLAN),
+                mandateType = MandateType.SEARCH,
             ),
         )
 
@@ -127,7 +137,7 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat
+            🔍 Nouveau mandat
             Achat - Terrain (Bastos) - 10M
             Financement : Comptant · Documents : Titre foncier · Plan de bornage
             Expire le 15/01/2027 à 09:00.
@@ -150,7 +160,7 @@ class MandateOfferBotletTest {
         botlet.send(assignment, agent, 1000L)
 
         val text = text()
-        assertTrue(text.startsWith("📋 Nouveau mandat\nAchat - Appartement"))
+        assertTrue(text.startsWith("🔍 Nouveau mandat\nAchat - Appartement"))
         assertTrue(text.contains("\nAchat - Appartement (Bastos) - 250M\n"))
         assertNoRentalWord(text)
     }
@@ -169,9 +179,26 @@ class MandateOfferBotletTest {
         botlet.send(assignment, agent, 1000L)
 
         val text = text()
-        assertTrue(text.startsWith("📋 Nouveau mandat\nVente - Villa"))
+        assertTrue(text.startsWith("🔑 Nouveau mandat\nVente - Villa"))
         assertTrue(text.contains(" - 250M"))
         assertNoRentalWord(text)
+    }
+
+    @Test
+    fun `AC3 and AC4 - only the first line's emoji tells a Listing mandate from a Search mandate`() {
+        val mandate = MandateEntity(
+            id = 1L, tenantId = 1L, cityId = 2370201L, neighborhoodIds = listOf(111L),
+            listingType = ListingType.RENTAL, propertyType = PropertyType.APARTMENT,
+            price = 150000, currencyCode = "XAF", pricePeriodicityType = PeriodicityType.MONTHLY,
+        )
+
+        botlet.send(assignment(99L, mandate.copy(mandateType = MandateType.LISTING)), agent, 1000L)
+        botlet.send(assignment(99L, mandate.copy(mandateType = MandateType.SEARCH)), agent, 1000L)
+
+        val texts = argumentCaptor<String>()
+        verify(client, times(2)).sendMessageRows(eq(1000L), texts.capture(), any())
+        val rest = "Nouveau mandat\nLocation - Appartement (Bastos) - 150K/mois\nExpire le 15/01/2027 à 09:00."
+        assertEquals(listOf("🔑 $rest", "🔍 $rest"), texts.allValues)
     }
 
     private fun assertNoRentalWord(text: String) {
@@ -197,7 +224,7 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat
+            🔑 Nouveau mandat
             Vente - Villa (Bastos) - 25M
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
@@ -226,7 +253,7 @@ class MandateOfferBotletTest {
 
         assertEquals(
             """
-            📋 Nouveau mandat
+            🔑 Nouveau mandat
             Vente - Immeuble (Bastos) - 240M
             Expire le 15/01/2027 à 09:00.
             """.trimIndent(),
@@ -248,7 +275,7 @@ class MandateOfferBotletTest {
 
         botlet.send(assignment, agent, 1000L)
 
-        assertTrue(text().startsWith("📋 Nouveau mandat\nLocation - Appartement - 150K/mois"))
+        assertTrue(text().startsWith("🔍 Nouveau mandat\nLocation - Appartement - 150K/mois"))
         assertFalse(text().contains("()"))
     }
 

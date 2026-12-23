@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
+import com.wutsi.ndopify.mandate.server.service.MandateTypeEmoji
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
@@ -11,8 +12,9 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Offers a mandate to an agent over Telegram: the event line `📋 Nouveau mandat`, the mandate line (criteria,
- * neighbourhoods, compact price), the buyer's purchase details line when present (financing and documents), then the
+ * Offers a mandate to an agent over Telegram: the event line `🔑 Nouveau mandat` for a Listing mandate or
+ * `🔍 Nouveau mandat` for a Search mandate, the mandate line (criteria, neighbourhoods, compact price), the buyer's
+ * purchase details line when present (financing and documents), then the
  * assignment's expiry. The assignment stays short on purpose — the agent decides from the buttons.
  *
  * The message is plain text with the two callback rows `Accepter` / `Refuser`, which answer the assignment, then a
@@ -48,7 +50,7 @@ class MandateOfferBotlet(
             details,
         )
         val expiresAt = assignment.expiresAt
-        val lines = listOf("📋 Nouveau mandat", labels.line(mandate, formatter)) +
+        val lines = listOf("${MandateTypeEmoji.of(mandate.mandateType)} Nouveau mandat", labels.line(mandate, formatter)) +
             listOfNotNull(purchaseLine(mandate)) +
             "Expire le ${formatter.date(expiresAt)} à ${formatter.time(expiresAt)}."
         client.sendMessageRows(chatId, lines.joinToString("\n"), rows)
