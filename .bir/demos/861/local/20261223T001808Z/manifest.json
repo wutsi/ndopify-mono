@@ -1,0 +1,62 @@
+{
+  "story": 861,
+  "title": "server: attach a calendar event to visit e-mails",
+  "target": "local",
+  "run": "20261223T001808Z",
+  "url": "http://localhost:8081",
+  "commit": "0eb6c75add2d93612f9a5880616689f70d4feba1",
+  "pr": 872,
+  "mocked": true,
+  "viewports": [
+    {"name": "mobile", "width": 390},
+    {"name": "desktop", "width": 1440}
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "Visit confirmation and reminder e-mails carry the visit calendar",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "With an agent account whose mailbox you can read, open a published Listing with an accepted match and no open Visit.",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Book a future On-site Visit for that match, then read the agent's confirmation e-mail and open its attachments.",
+          "shots": {
+            "mobile": "AC1-2-mobile.webp",
+            "desktop": "AC1-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Open the `visite-<id>.ics` attachment in a calendar.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The agent's confirmation e-mail carries a `visite-<id>.ics` attachment of type `text/calendar` with `method=PUBLISH`.",
+        "The calendar shows a one-hour event on the Visit's scheduled date and time, titled `Visite : <Listing title>` with description `Visite sur place du bien <Listing title>.`.",
+        "The event's location is the Listing's neighbourhood and city, with `près de <landmark>`, and no exact address or Check-in code appears in the event.",
+        "The event's organizer is the Tenant's name and the platform sender address."
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 2 (\"Book a future On-site Visit for that match, then read the agent's confirmation e-mail and open its attachments.\"): the mock has no visit booking (501) or mailbox",
+        "desktop": "step 2 (\"Book a future On-site Visit for that match, then read the agent's confirmation e-mail and open its attachments.\"): the mock has no visit booking (501) or mailbox"
+      }
+    }
+  ],
+  "skipped": [
+    "AC2 is covered by tests",
+    "AC3 is covered by tests",
+    "AC4 is covered by tests",
+    "AC5 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
