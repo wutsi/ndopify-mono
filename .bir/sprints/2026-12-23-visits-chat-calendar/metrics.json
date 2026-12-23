@@ -1,0 +1,476 @@
+{
+  "sprint": "2026-12-23-visits-chat-calendar",
+  "run": {
+    "start": "2026-12-23T17:34:14Z",
+    "end": "2026-12-23T20:32:01Z",
+    "ended": true,
+    "wall_seconds": 10667,
+    "stopped_seconds": 0,
+    "active_seconds": 10667,
+    "lanes": 4,
+    "lane_utilization": 0.4744,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 4
+  },
+  "counts": {
+    "stories": {
+      "shipped": 4,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 0,
+    "revises": 2,
+    "handoffs": 0,
+    "notes": {
+      "env": 2,
+      "off-plan": 7,
+      "plan": 8,
+      "repo": 1,
+      "tooling": 3
+    },
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "analyst": 528,
+      "developer": 17784,
+      "reviewer": 1868,
+      "presenter": 1486,
+      "deployer": 767
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {
+      "#869": 7824
+    },
+    "merge_queue_seconds": 1523
+  },
+  "stories": [
+    {
+      "id": 860,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "881",
+      "lead_seconds": 6320,
+      "agent_seconds": {
+        "analyst": 205,
+        "developer": 5468,
+        "reviewer": 261,
+        "presenter": 199,
+        "deployer": 159
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 206,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC7 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the approved prototype leaves the home card form under the card's title-link overlay"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "MandateVisitTemplateTest's error test also asserted select#date and the original plan's test update omitted it"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 3's test snippet calls .size() on jsoup Elements, which Kotlin exposes as the size property and failed test compilation"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "the new home-visit script fixture hung npm test in jsdom because home.js's assignment countdown interval never clears"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 Step 1: the home-visit script fixture renders with no proposed assignment, since the assignment countdown interval kept jsdom alive"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 4 Step 1: the standing prototype also renders the failure outcomes through ?visits=outcome-* switches with the WhatsApp visit link, which the story prototype record held but v2 lacked"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 6: HomeControllerTest's existing show(null, model) call was updated for the new visit parameter"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "AC1 and AC7 QA steps require a Customer visit request and a requested visit card the demo mock does not seed"
+        },
+        {
+          "agent": "presenter",
+          "kind": "env",
+          "text": "playwright-cli 0.1.26 defaulted to the chrome channel and needed PLAYWRIGHT_MCP_BROWSER=chromium"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T17:34:36Z",
+          "seconds": 205,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 860",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T17:38:09Z",
+          "seconds": 5468,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 881",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-23T19:09:20Z",
+          "seconds": 261,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 881",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:13:46Z",
+          "seconds": 199,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:17:07Z",
+          "seconds": 159,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 869,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "882",
+      "lead_seconds": 7800,
+      "agent_seconds": {
+        "developer": 7391,
+        "reviewer": 179,
+        "presenter": 12,
+        "deployer": 197
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 20,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC4 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "the approved PRD prototype on bir also carried story #871's emoji delta, so the #869 port had to be copied selectively"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "full server verify timed out twice under concurrent sprint lanes before passing in the background"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 README: assumption 20 omits the false \"standing prototype untouched\" clause because this port edits it"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3 tests: added AC4 unit tests in PhotoUploadServiceTest and PositionCaptureServiceTest and a copy test in OnboardingCopyTest beyond the plan's listed failing tests"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T17:34:36Z",
+          "seconds": 7391,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 882",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-23T19:37:50Z",
+          "seconds": 179,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 882",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:40:55Z",
+          "seconds": 12,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:41:09Z",
+          "seconds": 197,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 871,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "883",
+      "lead_seconds": 2806,
+      "agent_seconds": {
+        "analyst": 323,
+        "developer": 2089,
+        "reviewer": 148,
+        "presenter": 12,
+        "deployer": 212
+      },
+      "gates": [],
+      "wait_seconds": 7824,
+      "merge_queue_seconds": 19,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 3 README port named only #871-marked passages while the PRD emoji delta also sits in unmarked states, copy and samples"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 3 README delta had to be mapped by hand because the PRD note lacks the standing note's merged #848/#869 details and numbers its assumptions one lower"
+        },
+        {
+          "agent": "developer",
+          "kind": "tooling",
+          "text": "gh pr checks without --watch blocked past the 120 s tool timeout while the build was pending"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 AC5 fixture: set PeriodicityType.NONE on the listing so the expected identity keeps \"150K FCFA\" without \" / mois\""
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "docs/README.md historical #851 samples keep no emoji because they describe that earlier pass"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:44:57Z",
+          "seconds": 323,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 871",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:50:26Z",
+          "seconds": 2089,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 883",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-23T20:25:17Z",
+          "seconds": 148,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 883",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T20:27:50Z",
+          "seconds": 12,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T20:28:04Z",
+          "seconds": 212,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 878,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "880",
+      "lead_seconds": 5607,
+      "agent_seconds": {
+        "developer": 2836,
+        "reviewer": 1280,
+        "presenter": 1263,
+        "deployer": 199
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 1278,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC4 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "tooling",
+          "text": "gh pr checks --watch exited on a transient GitHub GraphQL EOF and had to be polled through check-runs"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "the QA start path /home 404s on partner-central and all three manual scripts need a visit booking and Gmail/Outlook/Yahoo, which the mock does not serve (POST /v1/matches/6007/visits returns 501)"
+        },
+        {
+          "agent": "presenter",
+          "kind": "tooling",
+          "text": "playwright-cli defaulted to a Chrome channel absent here and opened with PLAYWRIGHT_MCP_BROWSER=chromium"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T17:34:36Z",
+          "seconds": 2836,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 880",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-23T18:21:56Z",
+          "seconds": 1280,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 880",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T18:43:25Z",
+          "seconds": 1263,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T19:04:34Z",
+          "seconds": 199,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [],
+  "unparsed_lines": []
+}
