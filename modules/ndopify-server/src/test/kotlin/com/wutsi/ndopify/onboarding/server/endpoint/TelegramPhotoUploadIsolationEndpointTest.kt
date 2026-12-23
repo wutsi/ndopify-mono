@@ -221,10 +221,10 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
     }
 
     @Test
-    fun `AC1 and AC9 - the Telegram menu carries ajouter, photos, position and mandates in order`() {
+    fun `AC1 and AC9 - the Telegram menu carries add, photos, position and mandates in order`() {
         assertEquals(
             listOf(
-                TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramBotCommand("add", "Ajouter un bien"),
                 TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
                 TelegramBotCommand("mandates", "Mes mandats"),
@@ -234,7 +234,7 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
         assertEquals(4, TelegramConfiguration.MENU_COMMANDS.size)
         assertEquals(
             listOf(
-                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("add", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("mandates", "Mes mandats"),
             ),
@@ -242,7 +242,7 @@ class TelegramPhotoUploadIsolationEndpointTest : AbstractTelegramOnboardingEndpo
         )
         assertEquals(
             listOf(
-                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("add", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("position", "Capturer la position d'un bien"),
                 ChatMenuCommand("mandates", "Mes mandats"),

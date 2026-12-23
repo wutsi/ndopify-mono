@@ -156,7 +156,7 @@ class TelegramOnboardingIsolationEndpointTest : AbstractTelegramOnboardingEndpoi
         assertEquals(1, cancelled.size)
         assertEquals(
             "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             cancelled.single().text,
         )
         assertNull(draft(90L, 2L))

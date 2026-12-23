@@ -194,7 +194,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
     fun `AC9 - Telegram menu carries position as Capturer la position d'un bien, while a pin-less capability omits it`() {
         assertEquals(
             listOf(
-                TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramBotCommand("add", "Ajouter un bien"),
                 TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
                 TelegramBotCommand("mandates", "Mes mandats"),
@@ -203,7 +203,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         )
         assertEquals(
             listOf(
-                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("add", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("mandates", "Mes mandats"),
             ),
@@ -211,7 +211,7 @@ class TelegramPositionCaptureIsolationEndpointTest : AbstractTelegramOnboardingE
         )
         assertEquals(
             listOf(
-                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("add", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("position", "Capturer la position d'un bien"),
                 ChatMenuCommand("mandates", "Mes mandats"),
