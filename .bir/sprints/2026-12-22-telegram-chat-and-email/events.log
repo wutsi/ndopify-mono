@@ -210,3 +210,8 @@
 2026-12-23T04:54:33Z event="phase.start" story="865" agent="deployer" session="ses_d5ebfc2b7ffeC7g7lvnuty5QyU" phase="merge" pr="874"
 2026-12-23T04:54:58Z event="phase.end" story="865" agent="deployer" session="ses_d5ebfc2b7ffeC7g7lvnuty5QyU" outcome="gate" gate="question" approval="yes" next="answer the question" pr="874" findings="-"
 2026-12-23T04:54:58Z event="gate.open" story="865" agent="deployer" session="ses_d5ebfc2b7ffeC7g7lvnuty5QyU" type="question"
+2026-12-23T11:49:51Z event="gate.answer" story="865" decision="answered"
+2026-12-23T11:49:51Z event="phase.start" story="865" agent="deployer" session="ses_d5ebfc2b7ffeC7g7lvnuty5QyU" phase="merge" pr="874" resume="yes"
+2026-12-23T11:52:40Z event="phase.end" story="865" agent="deployer" session="ses_d5ebfc2b7ffeC7g7lvnuty5QyU" outcome="done" gate="-" approval="yes" next="none" pr="874" findings="-"
+2026-12-23T11:52:40Z event="story.shipped" story="865" pr="874" qa_left="AC1 (manual)"
+2026-12-23T11:53:03Z event="run.end" shipped="10" dropped="0" skipped="0" left="0"
