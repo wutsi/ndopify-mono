@@ -37,10 +37,10 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
             "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
         private const val SOLE_IDENTITY =
             "Studio, Bastos · mandat n° 210 · Propriétaire Unique · 90K FCFA / mois"
-        private const val ETIENNE_CHOICE = "n° 203 · 150K · Étienne · Bastos"
-        private const val CHANTAL_CHOICE = "n° 208 · 175K · Chantal · Bastos"
-        private const val MIREILLE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
-        private const val SOLE_CHOICE = "n° 210 · 90K · Propriétaire · Bastos"
+        private const val ETIENNE_CHOICE = "🔑 n° 203 · 150K · Étienne · Bastos"
+        private const val CHANTAL_CHOICE = "🔑 n° 208 · 175K · Chantal · Bastos"
+        private const val MIREILLE_CHOICE = "🔑 n° 197 · 45M · Mireille · Bonapriso"
+        private const val SOLE_CHOICE = "🔑 n° 210 · 90K · Propriétaire · Bastos"
         private const val TTL_MS = 48L * 3_600_000L
         private const val PHOTO_PROMPT = "Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus."
         private const val CHOOSER_PROMPT = "Choisissez le bien parmi tous vos biens en brouillon :"

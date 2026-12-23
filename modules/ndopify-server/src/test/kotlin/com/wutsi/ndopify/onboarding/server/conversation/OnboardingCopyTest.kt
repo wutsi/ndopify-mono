@@ -2116,7 +2116,7 @@ class OnboardingCopyTest {
     @Test
     fun `AC4 and AC5 - mandatesList keeps the buttons it is given`() {
         val buttons = listOf(
-            ChatButton("📋 n° 203 · 150K · Étienne · Bastos", url = "https://npc.example/mandates/203"),
+            ChatButton("🔑 n° 203 · 150K · Étienne · Bastos", url = "https://npc.example/mandates/203"),
             ChatButton("Suivant", action = OnboardingActions.mandatesPage(2)),
         )
         val reply = OnboardingCopy.mandatesList(3, 1, 1, buttons)

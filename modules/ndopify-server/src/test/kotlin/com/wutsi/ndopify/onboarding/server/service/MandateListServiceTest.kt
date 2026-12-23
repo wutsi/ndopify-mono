@@ -68,7 +68,7 @@ class MandateListServiceTest {
         doReturn(tenant).whenever(tenantService).findById(TENANT_ID)
         doReturn(agent).whenever(agentService).findWithNeighborhoodsById(AGENT_ID)
         doAnswer { invocation ->
-            "📋 n° ${invocation.getArgument<MandateEntity>(0).id}"
+            "🔑 n° ${invocation.getArgument<MandateEntity>(0).id}"
         }.whenever(labels).of(any(), any())
     }
 
@@ -84,7 +84,7 @@ class MandateListServiceTest {
     }
 
     private fun rows(ids: List<Long>) = ids.map {
-        ChatButton("📋 n° $it", url = "$BASE/mandates/$it")
+        ChatButton("🔑 n° $it", url = "$BASE/mandates/$it")
     }
 
     @Test
@@ -119,7 +119,7 @@ class MandateListServiceTest {
         val message = service.start(AGENT_ID).messages.single()
 
         val button = message.buttons.single()
-        assertEquals("📋 n° 203", button.label)
+        assertEquals("🔑 n° 203", button.label)
         assertEquals("$BASE/mandates/203", button.url)
         assertNull(button.action)
     }

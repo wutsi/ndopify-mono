@@ -21,6 +21,7 @@ import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.DraftPhotoUpload
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatSpan
@@ -69,9 +70,9 @@ class PhotoUploadServiceTest {
             "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
         private val HOUSE_IDENTITY =
             "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
-        private const val RENTER_CHOICE = "n° 203 · 150K · Étienne · Bastos"
-        private const val RENTER_2_CHOICE = "n° 208 · 175K · Chantal · Bastos"
-        private const val HOUSE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
+        private const val RENTER_CHOICE = "🔑 n° 203 · 150K · Étienne · Bastos"
+        private const val RENTER_2_CHOICE = "🔑 n° 208 · 175K · Chantal · Bastos"
+        private const val HOUSE_CHOICE = "🔑 n° 197 · 45M · Mireille · Bonapriso"
     }
 
     private val tenant = TenantEntity(
@@ -103,7 +104,7 @@ class PhotoUploadServiceTest {
     private val listing1001 = ListingEntity(
         id = 1001L,
         tenantId = TENANT_ID,
-        mandate = MandateEntity(id = 203L, customerId = 503L),
+        mandate = MandateEntity(id = 203L, customerId = 503L, mandateType = MandateType.LISTING),
         agent = agent,
         status = ListingStatus.DRAFT,
         cityId = 10L,
@@ -117,7 +118,7 @@ class PhotoUploadServiceTest {
     private val listing1002 = ListingEntity(
         id = 1002L,
         tenantId = TENANT_ID,
-        mandate = MandateEntity(id = 208L, customerId = 508L),
+        mandate = MandateEntity(id = 208L, customerId = 508L, mandateType = MandateType.LISTING),
         agent = agent,
         status = ListingStatus.DRAFT,
         cityId = 10L,
@@ -131,7 +132,7 @@ class PhotoUploadServiceTest {
     private val listing1003 = ListingEntity(
         id = 1003L,
         tenantId = TENANT_ID,
-        mandate = MandateEntity(id = 197L, customerId = 597L),
+        mandate = MandateEntity(id = 197L, customerId = 597L, mandateType = MandateType.LISTING),
         agent = agent,
         status = ListingStatus.DRAFT,
         cityId = 11L,
@@ -258,16 +259,16 @@ class PhotoUploadServiceTest {
         doReturn(customer("", "Nkoulou")).whenever(customerService).findByIdOrNull(603L)
         val withoutFirstName = listing1001.copy(
             id = 1010L,
-            mandate = MandateEntity(id = 203L, customerId = 603L),
+            mandate = MandateEntity(id = 203L, customerId = 603L, mandateType = MandateType.LISTING),
         )
         val withoutPrice = listing1001.copy(
             id = 1011L,
-            mandate = MandateEntity(id = 204L, customerId = 503L),
+            mandate = MandateEntity(id = 204L, customerId = 503L, mandateType = MandateType.LISTING),
             price = -1L,
         )
         val withoutNeighbourhood = listing1001.copy(
             id = 1012L,
-            mandate = MandateEntity(id = 205L, customerId = 503L),
+            mandate = MandateEntity(id = 205L, customerId = 503L, mandateType = MandateType.LISTING),
             neighborhoodId = null,
         )
         doReturn(listOf(withoutFirstName, withoutPrice, withoutNeighbourhood))
@@ -277,9 +278,9 @@ class PhotoUploadServiceTest {
 
         assertEquals(
             listOf(
-                ChatButton("n° 203 · 150K · Bastos", action = OnboardingActions.photoUploadListing(1010L)),
-                ChatButton("n° 204 · Étienne · Bastos", action = OnboardingActions.photoUploadListing(1011L)),
-                ChatButton("n° 205 · 150K · Étienne", action = OnboardingActions.photoUploadListing(1012L)),
+                ChatButton("🔑 n° 203 · 150K · Bastos", action = OnboardingActions.photoUploadListing(1010L)),
+                ChatButton("🔑 n° 204 · Étienne · Bastos", action = OnboardingActions.photoUploadListing(1011L)),
+                ChatButton("🔑 n° 205 · 150K · Étienne", action = OnboardingActions.photoUploadListing(1012L)),
                 ChatButton("Annuler", action = OnboardingActions.PHOTO_UPLOAD_CANCEL),
             ),
             message.buttons,

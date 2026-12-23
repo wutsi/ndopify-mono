@@ -17,8 +17,9 @@ data class DraftListingLabels(val identity: String, val choiceLabel: String)
 /**
  * The shared full identity and short chooser label of a draft listing for position capture and photo upload: the
  * full identity carries property type and neighbourhood, mandate number, owner full name and compact price with
- * ` / mois` only for a monthly rent, built through [PositionListingLabel.identity]; the short chooser label is
- * [DraftListingChoiceLabel.of] with the mandate number, compact price, owner first name and neighbourhood. Missing
+ * ` / mois` only for a monthly rent, built through [PositionListingLabel.identity]; the short chooser label starts
+ * with the emoji of the listing's mandate and is [DraftListingChoiceLabel.of] with the mandate number, compact
+ * price, owner first name and neighbourhood. Missing
  * optional fragments are omitted and no id or `null` is printed. Reads the tenant's location and customer data in the
  * caller's tenant context.
  */
@@ -45,6 +46,7 @@ class DraftListingIdentity(
             formatter.compactNumber(listing.price)
         }
         val choiceLabel = DraftListingChoiceLabel.of(
+            listing.mandate.mandateType,
             mandateId,
             compactPrice,
             customer?.party?.firstName,

@@ -31,11 +31,11 @@ class TelegramMandatesEndpointTest : AbstractTelegramOnboardingEndpointTest() {
         )
 
     private fun pageOneButtons() = listOf(
-        mandateButton("📋 n° 216 · 350K · Sandrine · Bastos +2", 216L),
-        mandateButton("📋 n° 214 · 60M · Boris · Bonamoussadi +1", 214L),
-        mandateButton("📋 n° 208 · 175K · Chantal · Bastos", 208L),
-        mandateButton("📋 n° 203 · 150K · Étienne · Bastos", 203L),
-        mandateButton("📋 n° 197 · 45M · Mireille · Bonapriso", 197L),
+        mandateButton("🔍 n° 216 · 350K · Sandrine · Bastos +2", 216L),
+        mandateButton("🔍 n° 214 · 60M · Boris · Bonamoussadi +1", 214L),
+        mandateButton("🔑 n° 208 · 175K · Chantal · Bastos", 208L),
+        mandateButton("🔑 n° 203 · 150K · Étienne · Bastos", 203L),
+        mandateButton("🔑 n° 197 · 45M · Mireille · Bonapriso", 197L),
         nextButton(2),
     )
 
@@ -86,7 +86,7 @@ class TelegramMandatesEndpointTest : AbstractTelegramOnboardingEndpointTest() {
         val message = sent.single()
         assertEquals("Mes mandats en cours\n1 mandat", message.text)
         assertEquals(
-            listOf(TelegramButton("📋 n° 950 · 200K · Awa · Bastos", url = "https://tenant3.example/mandates/950")),
+            listOf(TelegramButton("🔑 n° 950 · 200K · Awa · Bastos", url = "https://tenant3.example/mandates/950")),
             message.buttons,
         )
     }
@@ -94,7 +94,7 @@ class TelegramMandatesEndpointTest : AbstractTelegramOnboardingEndpointTest() {
     @Test
     fun `AC3 - each mandate button is a URL to the tenant Partner Central mandate page`() {
         val sent = sendText(1000, "/mandates")
-        val mandateButtons = sent.single().buttons.filter { it.text.startsWith("📋 ") }
+        val mandateButtons = sent.single().buttons.filter { it.text.contains(" n° ") }
 
         assertEquals(5, mandateButtons.size)
         for (button in mandateButtons) {
@@ -125,8 +125,8 @@ class TelegramMandatesEndpointTest : AbstractTelegramOnboardingEndpointTest() {
         assertEquals("Mes mandats en cours\n7 mandats · page 2 sur 2", pageTwo.text)
         assertEquals(
             listOf(
-                mandateButton("📋 n° 195 · 225K · Josiane · Biyem-Assi", 195L),
-                mandateButton("📋 n° 193 · 80M · Landry · Biyem-Assi +1", 193L),
+                mandateButton("🔑 n° 195 · 225K · Josiane · Biyem-Assi", 195L),
+                mandateButton("🔍 n° 193 · 80M · Landry · Biyem-Assi +1", 193L),
                 previousButton(1),
             ),
             pageTwo.buttons,
@@ -156,7 +156,7 @@ class TelegramMandatesEndpointTest : AbstractTelegramOnboardingEndpointTest() {
         val message = sent.single()
         assertEquals("Mes mandats en cours\n3 mandats", message.text)
         assertEquals(3, message.buttons.size)
-        assertTrue(message.buttons.all { it.text.startsWith("📋 ") && it.url != null && it.callbackData == null })
+        assertTrue(message.buttons.all { it.text.contains(" n° ") && it.url != null && it.callbackData == null })
         assertFalse(
             message.buttons.any {
                 it.text == OnboardingCopy.MANDATES_PREVIOUS || it.text == OnboardingCopy.MANDATES_NEXT
@@ -181,10 +181,10 @@ class TelegramMandatesEndpointTest : AbstractTelegramOnboardingEndpointTest() {
         assertEquals("Mes mandats en cours\n4 mandats", edit.text)
         assertEquals(
             listOf(
-                mandateButton("📋 n° 216 · 350K · Sandrine · Bastos +2", 216L),
-                mandateButton("📋 n° 214 · 60M · Boris · Bonamoussadi +1", 214L),
-                mandateButton("📋 n° 195 · 225K · Josiane · Biyem-Assi", 195L),
-                mandateButton("📋 n° 193 · 80M · Landry · Biyem-Assi +1", 193L),
+                mandateButton("🔍 n° 216 · 350K · Sandrine · Bastos +2", 216L),
+                mandateButton("🔍 n° 214 · 60M · Boris · Bonamoussadi +1", 214L),
+                mandateButton("🔑 n° 195 · 225K · Josiane · Biyem-Assi", 195L),
+                mandateButton("🔍 n° 193 · 80M · Landry · Biyem-Assi +1", 193L),
             ),
             edit.buttons,
         )

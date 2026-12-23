@@ -9,6 +9,7 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -53,7 +54,7 @@ class DraftListingIdentityTest {
 
         val rental = ListingEntity(
             id = 10L,
-            mandate = MandateEntity(id = 203L, customerId = 503L),
+            mandate = MandateEntity(id = 203L, customerId = 503L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             neighborhoodId = 100L,
@@ -69,7 +70,7 @@ class DraftListingIdentityTest {
 
         val sale = ListingEntity(
             id = 12L,
-            mandate = MandateEntity(id = 197L, customerId = 597L),
+            mandate = MandateEntity(id = 197L, customerId = 597L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.SALE,
             neighborhoodId = 200L,
@@ -85,7 +86,7 @@ class DraftListingIdentityTest {
 
         val sparse = ListingEntity(
             id = 13L,
-            mandate = MandateEntity(id = 777L, customerId = 999L),
+            mandate = MandateEntity(id = 777L, customerId = 999L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             propertyType = null,
@@ -113,7 +114,7 @@ class DraftListingIdentityTest {
 
         val rental = ListingEntity(
             id = 10L,
-            mandate = MandateEntity(id = 203L, customerId = 503L),
+            mandate = MandateEntity(id = 203L, customerId = 503L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             neighborhoodId = 100L,
@@ -125,14 +126,14 @@ class DraftListingIdentityTest {
         assertEquals(
             DraftListingLabels(
                 identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois",
-                choiceLabel = "n° 203 · 150K · Étienne · Bastos",
+                choiceLabel = "🔑 n° 203 · 150K · Étienne · Bastos",
             ),
             identity.labels(rental, tenant),
         )
 
         val sale = ListingEntity(
             id = 12L,
-            mandate = MandateEntity(id = 197L, customerId = 597L),
+            mandate = MandateEntity(id = 197L, customerId = 597L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.SALE,
             neighborhoodId = 200L,
@@ -144,18 +145,18 @@ class DraftListingIdentityTest {
         assertEquals(
             DraftListingLabels(
                 identity = "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA",
-                choiceLabel = "n° 197 · 45M · Mireille · Bonapriso",
+                choiceLabel = "🔑 n° 197 · 45M · Mireille · Bonapriso",
             ),
             identity.labels(sale, tenant),
         )
 
         val decimalRental = rental.copy(
             id = 11L,
-            mandate = MandateEntity(id = 204L, customerId = 503L),
+            mandate = MandateEntity(id = 204L, customerId = 503L, mandateType = MandateType.LISTING),
             price = 152_500L,
         )
         assertEquals(
-            "n° 204 · 152,5K · Étienne · Bastos",
+            "🔑 n° 204 · 152,5K · Étienne · Bastos",
             identity.labels(decimalRental, tenant).choiceLabel,
         )
     }
@@ -170,7 +171,7 @@ class DraftListingIdentityTest {
 
         val withoutFirstName = ListingEntity(
             id = 14L,
-            mandate = MandateEntity(id = 203L, customerId = 603L),
+            mandate = MandateEntity(id = 203L, customerId = 603L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             neighborhoodId = 100L,
@@ -180,7 +181,7 @@ class DraftListingIdentityTest {
             pricePeriodicityType = PeriodicityType.MONTHLY,
         )
         val withoutFirstNameLabels = identity.labels(withoutFirstName, tenant)
-        assertEquals("n° 203 · 150K · Bastos", withoutFirstNameLabels.choiceLabel)
+        assertEquals("🔑 n° 203 · 150K · Bastos", withoutFirstNameLabels.choiceLabel)
         assertEquals(
             "Appartement, Bastos · mandat n° 203 · Nkoulou · 150K FCFA / mois",
             withoutFirstNameLabels.identity,
@@ -188,7 +189,7 @@ class DraftListingIdentityTest {
 
         val blankCurrency = ListingEntity(
             id = 15L,
-            mandate = MandateEntity(id = 204L, customerId = 503L),
+            mandate = MandateEntity(id = 204L, customerId = 503L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             neighborhoodId = 100L,
@@ -198,7 +199,7 @@ class DraftListingIdentityTest {
             pricePeriodicityType = PeriodicityType.NONE,
         )
         val blankCurrencyLabels = identity.labels(blankCurrency, tenant)
-        assertEquals("n° 204 · Étienne · Bastos", blankCurrencyLabels.choiceLabel)
+        assertEquals("🔑 n° 204 · Étienne · Bastos", blankCurrencyLabels.choiceLabel)
         assertEquals(
             "Appartement, Bastos · mandat n° 204 · Étienne Nkoulou · 150K",
             blankCurrencyLabels.identity,
@@ -206,7 +207,7 @@ class DraftListingIdentityTest {
 
         val unsetPrice = ListingEntity(
             id = 16L,
-            mandate = MandateEntity(id = 206L, customerId = 503L),
+            mandate = MandateEntity(id = 206L, customerId = 503L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             neighborhoodId = 100L,
@@ -216,7 +217,7 @@ class DraftListingIdentityTest {
             pricePeriodicityType = PeriodicityType.NONE,
         )
         val unsetPriceLabels = identity.labels(unsetPrice, tenant)
-        assertEquals("n° 206 · Étienne · Bastos", unsetPriceLabels.choiceLabel)
+        assertEquals("🔑 n° 206 · Étienne · Bastos", unsetPriceLabels.choiceLabel)
         assertEquals(
             "Appartement, Bastos · mandat n° 206 · Étienne Nkoulou · -1 FCFA",
             unsetPriceLabels.identity,
@@ -224,7 +225,7 @@ class DraftListingIdentityTest {
 
         val withoutNeighbourhood = ListingEntity(
             id = 17L,
-            mandate = MandateEntity(id = 205L, customerId = 503L),
+            mandate = MandateEntity(id = 205L, customerId = 503L, mandateType = MandateType.LISTING),
             status = ListingStatus.DRAFT,
             listingType = ListingType.RENTAL,
             neighborhoodId = null,
@@ -234,10 +235,40 @@ class DraftListingIdentityTest {
             pricePeriodicityType = PeriodicityType.MONTHLY,
         )
         val withoutNeighbourhoodLabels = identity.labels(withoutNeighbourhood, tenant)
-        assertEquals("n° 205 · 150K · Étienne", withoutNeighbourhoodLabels.choiceLabel)
+        assertEquals("🔑 n° 205 · 150K · Étienne", withoutNeighbourhoodLabels.choiceLabel)
         assertEquals(
             "Appartement · mandat n° 205 · Étienne Nkoulou · 150K FCFA / mois",
             withoutNeighbourhoodLabels.identity,
         )
+    }
+
+    @Test
+    fun `AC5 - the choice label starts with the emoji of the listing's mandate and the identity has none`() {
+        doReturn(customer("Étienne", "Nkoulou")).whenever(customerService).findByIdOrNull(503L)
+        val listing = ListingEntity(
+            id = 10L,
+            mandate = MandateEntity(id = 203L, customerId = 503L, mandateType = MandateType.LISTING),
+            status = ListingStatus.DRAFT,
+            listingType = ListingType.RENTAL,
+            neighborhoodId = null,
+            propertyType = null,
+            price = 150_000L,
+            currencyCode = "XAF",
+            pricePeriodicityType = PeriodicityType.NONE,
+        )
+
+        assertEquals(
+            DraftListingLabels(
+                identity = "mandat n° 203 · Étienne Nkoulou · 150K FCFA",
+                choiceLabel = "🔑 n° 203 · 150K · Étienne",
+            ),
+            identity.labels(listing, tenant),
+        )
+        val search = identity.labels(
+            listing.copy(mandate = listing.mandate.copy(mandateType = MandateType.SEARCH)),
+            tenant,
+        )
+        assertEquals("mandat n° 203 · Étienne Nkoulou · 150K FCFA", search.identity)
+        assertEquals("🔍 n° 203 · 150K · Étienne", search.choiceLabel)
     }
 }

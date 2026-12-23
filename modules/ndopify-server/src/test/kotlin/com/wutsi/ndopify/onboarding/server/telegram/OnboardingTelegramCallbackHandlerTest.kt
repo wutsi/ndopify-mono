@@ -834,7 +834,7 @@ class OnboardingTelegramCallbackHandlerTest {
             2,
             3,
             listOf(
-                ChatButton("📋 n° 195 · 225K · Josiane · Biyem-Assi", url = "https://npc.example/mandates/195"),
+                ChatButton("🔑 n° 195 · 225K · Josiane · Biyem-Assi", url = "https://npc.example/mandates/195"),
                 ChatButton(OnboardingCopy.MANDATES_PREVIOUS, action = OnboardingActions.mandatesPage(1)),
                 ChatButton(OnboardingCopy.MANDATES_NEXT, action = OnboardingActions.mandatesPage(3)),
             ),

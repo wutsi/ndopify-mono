@@ -27,6 +27,7 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierGeoLocalization
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
@@ -79,9 +80,9 @@ class PositionCaptureServiceTest {
         private val PHONE_IDENTITY = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
         private val PHONE_IDENTITY_2 = "Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois"
         private val HOUSE_IDENTITY = "Villa, maison, Bonapriso · mandat n° 197 · Mireille Ebongue · 45M FCFA"
-        private const val PHONE_CHOICE = "n° 203 · 150K · Étienne · Bastos"
-        private const val PHONE_CHOICE_2 = "n° 208 · 175K · Chantal · Bastos"
-        private const val HOUSE_CHOICE = "n° 197 · 45M · Mireille · Bonapriso"
+        private const val PHONE_CHOICE = "🔑 n° 203 · 150K · Étienne · Bastos"
+        private const val PHONE_CHOICE_2 = "🔑 n° 208 · 175K · Chantal · Bastos"
+        private const val HOUSE_CHOICE = "🔑 n° 197 · 45M · Mireille · Bonapriso"
         private val CAPS = ChatCapabilities(supportsLocationPin = true)
         private val PIN_LESS = ChatCapabilities(supportsLocationPin = false)
     }
@@ -140,7 +141,7 @@ class PositionCaptureServiceTest {
     private val listing203 = ListingEntity(
         id = 10L,
         tenantId = TENANT_ID,
-        mandate = MandateEntity(id = 203L, customerId = 503L),
+        mandate = MandateEntity(id = 203L, customerId = 503L, mandateType = MandateType.LISTING),
         agent = agent,
         status = ListingStatus.DRAFT,
         cityId = 10L,
@@ -154,7 +155,7 @@ class PositionCaptureServiceTest {
     private val listing208 = ListingEntity(
         id = 11L,
         tenantId = TENANT_ID,
-        mandate = MandateEntity(id = 208L, customerId = 508L),
+        mandate = MandateEntity(id = 208L, customerId = 508L, mandateType = MandateType.LISTING),
         agent = agent,
         status = ListingStatus.DRAFT,
         cityId = 10L,
@@ -168,7 +169,7 @@ class PositionCaptureServiceTest {
     private val listing197 = ListingEntity(
         id = 12L,
         tenantId = TENANT_ID,
-        mandate = MandateEntity(id = 197L, customerId = 597L),
+        mandate = MandateEntity(id = 197L, customerId = 597L, mandateType = MandateType.LISTING),
         agent = agent,
         status = ListingStatus.DRAFT,
         cityId = 11L,
@@ -307,16 +308,16 @@ class PositionCaptureServiceTest {
         doReturn(customer("", "Nkoulou")).whenever(customerService).findByIdOrNull(603L)
         val withoutFirstName = listing203.copy(
             id = 13L,
-            mandate = MandateEntity(id = 203L, customerId = 603L),
+            mandate = MandateEntity(id = 203L, customerId = 603L, mandateType = MandateType.LISTING),
         )
         val withoutPrice = listing203.copy(
             id = 14L,
-            mandate = MandateEntity(id = 204L, customerId = 503L),
+            mandate = MandateEntity(id = 204L, customerId = 503L, mandateType = MandateType.LISTING),
             price = -1L,
         )
         val withoutNeighbourhood = listing203.copy(
             id = 15L,
-            mandate = MandateEntity(id = 205L, customerId = 503L),
+            mandate = MandateEntity(id = 205L, customerId = 503L, mandateType = MandateType.LISTING),
             neighborhoodId = null,
         )
         doReturn(listOf(withoutFirstName, withoutPrice, withoutNeighbourhood))
@@ -326,9 +327,9 @@ class PositionCaptureServiceTest {
 
         assertEquals(
             listOf(
-                ChatButton("n° 203 · 150K · Bastos", action = OnboardingActions.positionListing(13L)),
-                ChatButton("n° 204 · Étienne · Bastos", action = OnboardingActions.positionListing(14L)),
-                ChatButton("n° 205 · 150K · Étienne", action = OnboardingActions.positionListing(15L)),
+                ChatButton("🔑 n° 203 · 150K · Bastos", action = OnboardingActions.positionListing(13L)),
+                ChatButton("🔑 n° 204 · Étienne · Bastos", action = OnboardingActions.positionListing(14L)),
+                ChatButton("🔑 n° 205 · 150K · Étienne", action = OnboardingActions.positionListing(15L)),
                 ChatButton("Annuler", action = OnboardingActions.POSITION_CANCEL),
             ),
             reply.messages.single().buttons,
@@ -808,7 +809,12 @@ class PositionCaptureServiceTest {
         stubSelection(active)
         stubListingFind(
             listing203.copy(
-                mandate = MandateEntity(id = 203L, customerId = 503L, status = MandateStatus.CANCELLED),
+                mandate = MandateEntity(
+                    id = 203L,
+                    customerId = 503L,
+                    status = MandateStatus.CANCELLED,
+                    mandateType = MandateType.LISTING,
+                ),
             ),
         )
 
