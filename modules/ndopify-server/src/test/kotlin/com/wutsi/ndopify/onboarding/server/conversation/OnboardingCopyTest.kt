@@ -257,7 +257,7 @@ class OnboardingCopyTest {
         assertEquals(
             "Ajouter un bien\n" +
                 "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
-                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
+                "Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.",
             intro.text,
         )
         assertTrue(intro.buttons.isEmpty())
@@ -1212,10 +1212,10 @@ class OnboardingCopyTest {
     fun `AC7 - intro shows the configured conservation window and annuler`() {
         assertEquals(
             "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
-                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
+                "Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.",
             OnboardingCopy.intro(48),
         )
-        assertTrue(OnboardingCopy.intro(24).contains("Vos réponses sont conservées 24 h ; envoyez /annuler pour effacer."))
+        assertTrue(OnboardingCopy.intro(24).contains("Vos réponses sont conservées 24 h ; envoyez /cancel pour effacer."))
         assertFalse(OnboardingCopy.intro(24).contains("48 h"))
         assertEquals(
             "Ajouter un bien\n" + OnboardingCopy.intro(24),
@@ -1250,17 +1250,74 @@ class OnboardingCopyTest {
         assertEquals("Brouillon supprimé. Aucun mandat n'a été créé.", OnboardingCopy.draftDiscarded())
         assertEquals(
             "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             OnboardingCopy.cancelled("Location · Appartement · Yaoundé — Bastos"),
         )
         assertEquals(
             "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             OnboardingCopy.cancelled(""),
         )
         assertEquals(
             "Ce brouillon a expiré. Envoyez Ajouter un bien pour recommencer.",
             OnboardingCopy.expired(),
+        )
+    }
+
+    @Test
+    fun `AC5 - every command-naming reply uses the English command`() {
+        assertEquals(
+            "Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.",
+            OnboardingCopy.intro(48).substringAfter("\n\n"),
+        )
+        assertEquals(
+            "Envoyez /add ou Ajouter un bien pour recommencer.",
+            OnboardingCopy.cancelled("").substringAfter("\n\n"),
+        )
+        assertTrue(OnboardingCopy.PHOTO_UPLOAD_CANCELLED.contains("/photos"))
+        assertTrue(OnboardingCopy.PHOTO_UPLOAD_EXPIRED.contains("/photos"))
+        assertTrue(OnboardingCopy.photoUploadLeftDraft("Bien").messages.single().text.contains("/photos"))
+        assertTrue(OnboardingCopy.POSITION_CANCELLED.contains("/position"))
+        assertTrue(OnboardingCopy.POSITION_EXPIRED.contains("/position"))
+        assertTrue(OnboardingCopy.POSITION_REMINDER.contains("/position"))
+        val copy = allCopy() + listOf(
+            OnboardingCopy.photoUploadNothingToFinish().messages.single().text,
+            OnboardingCopy.positionNothingToFinish().messages.single().text,
+            OnboardingCopy.draftNothingToFinish().messages.single().text,
+            OnboardingCopy.nothingToFinish().messages.single().text,
+        )
+        assertTrue(copy.none { it.contains("/ajouter") || it.contains("/annuler") })
+    }
+
+    @Test
+    fun `AC10 - done replies with nothing to finish keep the pending state and name the next step`() {
+        assertEquals(
+            "Aucune photo à terminer. Envoyez une photo du bien, ou /cancel pour annuler la sélection.",
+            OnboardingCopy.photoUploadNothingToFinish().messages.single().text,
+        )
+        assertTrue(OnboardingCopy.photoUploadNothingToFinish().messages.single().buttons.isEmpty())
+        assertEquals(
+            "Aucune photo à terminer. Envoyez la position du bien : pièce jointe › Position, " +
+                "ou /cancel pour annuler la sélection.",
+            OnboardingCopy.positionNothingToFinish().messages.single().text,
+        )
+        assertTrue(OnboardingCopy.positionNothingToFinish().messages.single().buttons.isEmpty())
+        assertEquals(
+            "Aucune photo à terminer. Terminez l'étape en cours, ou envoyez /cancel pour abandonner le brouillon.",
+            OnboardingCopy.draftNothingToFinish().messages.single().text,
+        )
+        assertTrue(OnboardingCopy.draftNothingToFinish().messages.single().buttons.isEmpty())
+        val idle = OnboardingCopy.nothingToFinish().messages.single()
+        assertEquals(
+            "Aucune photo à terminer. Envoyez /add pour ajouter un bien, ou /photos pour ajouter des photos.",
+            idle.text,
+        )
+        assertEquals(
+            listOf(
+                ChatButton("Ajouter un bien", action = OnboardingActions.START),
+                ChatButton("Ajouter des photos", action = OnboardingActions.PHOTO_UPLOAD),
+            ),
+            idle.buttons,
         )
     }
 
@@ -2167,6 +2224,10 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.photoUploadExpired().messages)
             addAll(OnboardingCopy.photoUploadLeftDraft("Bien").messages)
             addAll(OnboardingCopy.photoUploadUnsolicited().messages)
+            addAll(OnboardingCopy.photoUploadNothingToFinish().messages)
+            addAll(OnboardingCopy.positionNothingToFinish().messages)
+            addAll(OnboardingCopy.draftNothingToFinish().messages)
+            addAll(OnboardingCopy.nothingToFinish().messages)
         }
         val lifecycleCopy = listOf(
             OnboardingCopy.draftExists("Location · Appartement · Yaoundé — Bastos", 4),

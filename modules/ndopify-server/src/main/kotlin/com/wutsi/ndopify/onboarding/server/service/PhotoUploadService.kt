@@ -38,7 +38,7 @@ import java.util.Date
  * its refusal showing *Terminer* once a photo was saved since the choice; a listing that left DRAFT (or vanished / is
  * foreign) stores nothing and clears the selection; a selection expired under the shared [OnboardingDraftPolicy]
  * system-wide window is discarded lazily on every interaction (start, action, photo, cancel). Ending the selection
- * (`/annuler` or the cancel-slot button) replies with the finish summary once at least one photo was saved in it
+ * (`/cancel` or its unlisted `/annuler` alias, or the cancel-slot button) replies with the finish summary once at least one photo was saved in it
  * (or the expired copy when its listing is missing or another agent's), and the cancelled copy otherwise.
  *
  * All operations run in the caller's [TenantContext]: selections and listings are scoped by tenant and agent, and
@@ -267,10 +267,10 @@ class PhotoUploadService(
     }
 
     /**
-     * Ends the agent's pending photo selection for `/annuler`: null when none exists, the expired copy when it
-     * expired (discarding it), and otherwise discards it — replying with the finish summary when at least one photo
-     * was saved in the selection (or the expired copy when its listing is missing or another agent's), the cancelled
-     * copy otherwise. Never touches a listing or its images.
+     * Ends the agent's pending photo selection for `/cancel` (or its unlisted `/annuler` alias): null when none
+     * exists, the expired copy when it expired (discarding it), and otherwise discards it — replying with the finish
+     * summary when at least one photo was saved in the selection (or the expired copy when its listing is missing or
+     * another agent's), the cancelled copy otherwise. Never touches a listing or its images.
      */
     fun cancelCommand(agentId: Long): ChatReply? {
         val selection = selectionDao.findByAgentId(agentId) ?: return null
@@ -279,6 +279,18 @@ class PhotoUploadService(
         }
         val (_, tenant) = load(agentId)
         return finishOrCancel(agentId, selection, tenant)
+    }
+
+    /**
+     * Answers `/done` for the agent's pending photo selection: null when none exists; a selection with at least one
+     * saved photo finishes exactly as the *Terminer* button (the finish reply, selection deleted, listing untouched);
+     * a selection with no saved photo is kept and answered with the *Aucune photo à terminer* guidance. Never touches
+     * a listing, its images or a stored file.
+     */
+    fun doneCommand(agentId: Long): ChatReply? {
+        val selection = selectionDao.findByAgentId(agentId) ?: return null
+        if (selection.photoAckCount > 0) return cancelCommand(agentId)
+        return OnboardingCopy.photoUploadNothingToFinish()
     }
 
     /**

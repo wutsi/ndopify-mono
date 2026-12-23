@@ -35,7 +35,8 @@ import java.util.Date
  * [ListingService.updatePositionForAgent], clears the selection and confirms, adding the outside-neighbourhood notice
  * from [ListingVerifierGeoLocalization.isOutsideNeighborhood]. An unsolicited pin attaches to nothing; a save failure
  * keeps the selection retryable; a selection that expired under the shared [OnboardingDraftPolicy] system-wide window
- * (on `/position`, an action, a pin or `/annuler`) is discarded lazily with the expired copy; cancel, `/annuler`,
+ * (on `/position`, an action, a pin or `/cancel`) is discarded lazily with the expired copy; cancel, `/cancel`
+ * (or its unlisted `/annuler` alias),
  * unsupported channels and unverified agents follow the approved copy. No listing is offered or written outside the
  * agent's still-DRAFT own listings in the current tenant.
  *
@@ -224,8 +225,9 @@ class PositionCaptureService(
     }
 
     /**
-     * Cancels the agent's pending selection for `/annuler`: null when none exists, the expired copy when it expired
-     * (discarding it), and the cancelled copy otherwise (discarding it). Never touches a listing.
+     * Cancels the agent's pending selection for `/cancel` (or its unlisted `/annuler` alias): null when none exists,
+     * the expired copy when it expired (discarding it), and the cancelled copy otherwise (discarding it). Never
+     * touches a listing.
      */
     fun cancelCommand(agentId: Long): ChatReply? {
         val selection = selectionDao.findByAgentId(agentId) ?: return null
@@ -235,6 +237,13 @@ class PositionCaptureService(
         selectionDao.delete(selection)
         return cancelledReply()
     }
+
+    /**
+     * Answers `/done` while the agent has a pending position capture: null when none exists, otherwise the *Aucune
+     * photo à terminer* guidance inviting to send the location pin or `/cancel`, leaving the selection untouched.
+     */
+    fun doneCommand(agentId: Long): ChatReply? =
+        if (selectionDao.findByAgentId(agentId) == null) null else OnboardingCopy.positionNothingToFinish()
 
     private fun expire(selection: PositionSelectionEntity): Boolean {
         if (!policy.isExpired(selection.modifiedAt, Date(clock.millis()))) return false

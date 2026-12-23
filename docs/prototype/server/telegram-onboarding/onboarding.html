@@ -59,7 +59,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 
   </ol>
-<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/ajouter</span></a></li><li><a class="menu-item" href="photos.html?state=entry"><span class="menu-item__name">Ajouter des photos</span><span class="menu-item__cmd">/photos</span></a></li><li><a class="menu-item" href="position.html?state=entry"><span class="menu-item__name">Capturer la position d'un bien</span><span class="menu-item__cmd">/position</span></a></li><li><a class="menu-item" href="mandates.html?state=list"><span class="menu-item__name">Mes mandats</span><span class="menu-item__cmd">/mandates</span></a></li></ul></div>
+<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/add</span></a></li><li><a class="menu-item" href="photos.html?state=entry"><span class="menu-item__name">Ajouter des photos</span><span class="menu-item__cmd">/photos</span></a></li><li><a class="menu-item" href="position.html?state=entry"><span class="menu-item__name">Capturer la position d'un bien</span><span class="menu-item__cmd">/position</span></a></li><li><a class="menu-item" href="mandates.html?state=list"><span class="menu-item__name">Mes mandats</span><span class="menu-item__cmd">/mandates</span></a></li></ul></div>
   <div class="composer" aria-hidden="true">
     <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span class="composer__field">Message</span>
@@ -67,8 +67,8 @@
   </div>
 </div>
 </section>
-<section class="state" data-screen-state="entry" data-default aria-labelledby="entry-title" data-state-label="Entrée par /ajouter — introduction et étape 1" data-title="Entrée par /ajouter — introduction et étape 1 — Ajouter un bien par messagerie (prototype PRD-004)">
-  <h2 class="state__caption" id="entry-title"><span>Entrée par /ajouter — introduction et étape 1</span> <code>entry</code></h2>
+<section class="state" data-screen-state="entry" data-default aria-labelledby="entry-title" data-state-label="Entrée par /add — introduction et étape 1" data-title="Entrée par /add — introduction et étape 1 — Ajouter un bien par messagerie (prototype PRD-004)">
+  <h2 class="state__caption" id="entry-title"><span>Entrée par /add — introduction et étape 1</span> <code>entry</code></h2>
   <div class="phone">
   <header class="phone__bar">
     <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -82,11 +82,11 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/ajouter</p></div>
+<div class="msg__bubble"><p>/add</p></div>
 </li>
 <li class="msg msg--bot">
 <div class="msg__bubble"><p class="msg__meta">Ajouter un bien</p>
-<p>Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.</p><p>Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.</p></div>
+<p>Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.</p><p>Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p class="msg__meta">Étape 1 sur 8 · Transaction</p>
@@ -120,7 +120,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/ajouter</p></div>
+<div class="msg__bubble"><p>/add</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p>Ajouter un bien est réservé aux comptes agents liés à Ndopify.</p><p>Pour lier ce compte :</p><p>1. Dans votre espace agent, ouvrez la page Telegram et demandez votre lien.</p><p>2. Ouvrez le lien reçu par e-mail depuis l'appareil où Telegram est installé.</p><p>3. Appuyez sur Démarrer.</p></div>
@@ -152,7 +152,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/ajouter</p></div>
+<div class="msg__bubble"><p>/add</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p>Votre compte agent doit être vérifié pour ajouter un bien.</p><p>Complétez votre vérification d'identité dans Partner Central, puis revenez dans cette conversation.</p></div>
@@ -185,7 +185,7 @@
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
 <p class="msg__sender">Aïcha T.</p>
-<div class="msg__bubble"><p>/ajouter</p></div>
+<div class="msg__bubble"><p>/add</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <p class="msg__sender">Ndopify</p>
@@ -218,7 +218,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 <li class="chat__day">Aujourd'hui</li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/ajouter</p></div>
+<div class="msg__bubble"><p>/add</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p class="msg__meta">Brouillon en cours</p>
@@ -4277,8 +4277,8 @@
   </div>
 </div>
 </section>
-<section class="state" data-screen-state="cancelled" aria-labelledby="cancelled-title" data-state-label="/annuler — brouillon supprimé" data-title="/annuler — brouillon supprimé — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
-  <h2 class="state__caption" id="cancelled-title"><span>/annuler — brouillon supprimé</span> <code>cancelled</code></h2>
+<section class="state" data-screen-state="cancelled" aria-labelledby="cancelled-title" data-state-label="/cancel — brouillon supprimé" data-title="/cancel — brouillon supprimé — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="cancelled-title"><span>/cancel — brouillon supprimé</span> <code>cancelled</code></h2>
   <div class="phone">
   <header class="phone__bar">
     <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -4296,12 +4296,90 @@
 <p><strong>Envoyez les photos du bien. Images uniquement, 5 Mo au plus chacune, 20 photos au plus.</strong></p></div>
 </li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/annuler</p></div>
+<div class="msg__bubble"><p>/cancel</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
-<div class="msg__bubble"><p>Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.</p><p>Envoyez /ajouter ou Ajouter un bien pour recommencer.</p></div>
+<div class="msg__bubble"><p>Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.</p><p>Envoyez /add ou Ajouter un bien pour recommencer.</p></div>
 <div class="keys" role="group" aria-label="Réponses possibles">
 <a class="btn btn--secondary" href="?state=entry">Ajouter un bien</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="done-draft" aria-labelledby="done-draft-title" data-state-label="Commande /done — brouillon en cours (étape à finir ou /cancel)" data-title="Commande /done — brouillon en cours (étape à finir ou /cancel) — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="done-draft-title"><span>Commande /done — brouillon en cours (étape à finir ou /cancel)</span> <code>done-draft</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Étape 3 sur 8 · Quartier</p>
+<p><strong>Votre secteur à Yaoundé :</strong></p><p>Réponse : Bastos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Étape 4 sur 8 · Informations clés (optionnel)</p>
+<p><strong>Combien de pièces ?</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<span class="btn btn--secondary">1</span>
+<span class="btn btn--secondary">2</span>
+<a class="btn btn--secondary" href="?state=facts-bathrooms">3</a>
+<span class="btn btn--secondary">4</span>
+<span class="btn btn--secondary">5 et +</span>
+<a class="btn btn--outline" href="?state=facts-bathrooms-skipped">Passer</a>
+</div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/done</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Aucune photo à terminer. Terminez l'étape en cours, ou envoyez /cancel pour abandonner le brouillon.</p></div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="done-nothing" aria-labelledby="done-nothing-title" data-state-label="Commande /done — rien en cours" data-title="Commande /done — rien en cours — Ajouter un bien par messagerie (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="done-nothing-title"><span>Commande /done — rien en cours</span> <code>done-nothing</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/done</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Aucune photo à terminer. Envoyez /add pour ajouter un bien, ou /photos pour ajouter des photos.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=entry">Ajouter un bien</a>
+<a class="btn btn--secondary" href="photos.html?state=entry">Ajouter des photos</a>
 </div>
 </li>
   </ol>
@@ -4484,7 +4562,9 @@
 <li><a href="?state=confirm-failed">Confirmation échouée</a></li>
 <li><a href="?state=handoff">Confirmation et relais — Location</a></li>
 <li><a href="?state=handoff-sale">Confirmation et relais — Vente</a></li>
-<li><a href="?state=cancelled">Annuler — /annuler</a></li>
+<li><a href="?state=cancelled">Annuler — /cancel</a></li>
+<li><a href="?state=done-draft">/done — brouillon en cours (étape à finir ou /cancel)</a></li>
+<li><a href="?state=done-nothing">/done — rien en cours</a></li>
 <li><a href="?state=unavailable">Service indisponible</a></li>
   </ul>
 </div>

@@ -310,12 +310,21 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
 
     @Test
     fun `AC8 - annuler, Annuler and an expired selection clear the selection with the cancelled or expired copy, a selection within the configured window saves, the system-wide window applies to both tenant 1 and tenant 2`() {
-        // /annuler clears the selection without modifying the listing
+        // /cancel clears the selection without modifying the listing
         tap(CHAT_ID, "onb:position-listing:1001")
-        val commandCancelled = sendText(CHAT_ID, "/annuler")
+        val commandCancelled = sendText(CHAT_ID, "/cancel")
         assertEquals(1, commandCancelled.size)
         assertEquals(OnboardingCopy.POSITION_CANCELLED, commandCancelled.single().text)
         assertEquals(listOf(capturerButton()), commandCancelled.single().buttons)
+        assertNull(positionSelection())
+        assertNull(listing(1001)!!.latitude)
+
+        // The unlisted /annuler alias clears it the same way
+        tap(CHAT_ID, "onb:position-listing:1001")
+        val aliasCancelled = sendText(CHAT_ID, "/annuler")
+        assertEquals(1, aliasCancelled.size)
+        assertEquals(OnboardingCopy.POSITION_CANCELLED, aliasCancelled.single().text)
+        assertEquals(listOf(capturerButton()), aliasCancelled.single().buttons)
         assertNull(positionSelection())
         assertNull(listing(1001)!!.latitude)
 
@@ -328,14 +337,18 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertNull(positionSelection())
         assertNull(listing(1002)!!.latitude)
 
-        // /annuler clears both an active selection and an active onboarding draft, selection message first
-        sendText(CHAT_ID, "/ajouter")
+        // /cancel clears both an active selection and an active onboarding draft, selection message first
+        sendText(CHAT_ID, "/add")
         tap(CHAT_ID, "onb:position-listing:1001")
-        val both = sendText(CHAT_ID, "/annuler")
+        val both = sendText(CHAT_ID, "/cancel")
         assertEquals(2, both.size)
         assertEquals(OnboardingCopy.POSITION_CANCELLED, both[0].text)
         assertEquals(listOf(capturerButton()), both[0].buttons)
-        assertTrue(both[1].text.startsWith("Brouillon supprimé. Aucun mandat n'a été créé.\n\nEnvoyez /ajouter"))
+        assertTrue(
+            both[1].text.startsWith(
+                "Brouillon supprimé. Aucun mandat n'a été créé.\n\nEnvoyez /add ou Ajouter un bien pour recommencer.",
+            ),
+        )
         assertNull(positionSelection())
         assertNull(draft(20L))
 
@@ -425,5 +438,32 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
             ),
             saleHandoff.single().buttons,
         )
+    }
+
+    @Test
+    fun `AC10 - done with a pending capture keeps it and returns the position guidance`() {
+        tap(CHAT_ID, "onb:position-listing:1001")
+        val before = assertNotNull(positionSelection())
+
+        val done = sendText(CHAT_ID, "/done")
+
+        assertEquals(1, done.size)
+        assertEquals(
+            "Aucune photo à terminer. Envoyez la position du bien : pièce jointe › Position, " +
+                "ou /cancel pour annuler la sélection.",
+            done.single().text,
+        )
+        assertTrue(done.single().buttons.isEmpty())
+        val kept = assertNotNull(positionSelection())
+        assertEquals(before.id, kept.id)
+        assertEquals(1001L, kept.listingId)
+        assertNull(listing(1001)!!.latitude)
+        assertNull(listing(1001)!!.longitude)
+
+        val cancelled = sendText(CHAT_ID, "/cancel")
+        assertEquals(1, cancelled.size)
+        assertEquals(OnboardingCopy.POSITION_CANCELLED, cancelled.single().text)
+        assertEquals(listOf(capturerButton()), cancelled.single().buttons)
+        assertNull(positionSelection())
     }
 }

@@ -116,7 +116,7 @@ class OnboardingDraftSummaryTest {
         assertEquals("Location · Appartement · Yaoundé — Bastos", summary)
         assertEquals(
             "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             OnboardingCopy.cancelled(summary),
         )
 

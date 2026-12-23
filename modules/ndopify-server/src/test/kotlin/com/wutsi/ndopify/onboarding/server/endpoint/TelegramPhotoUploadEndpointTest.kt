@@ -962,4 +962,78 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertNotNull(photoSelection())
         assertNoEmailSent()
     }
+
+    @Test
+    fun `AC6 - done after a saved photo finishes the selection like Terminer and keeps the photos`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        upload(CHAT_ID, "done-photo", "photos/done-photo.png", png)
+
+        val done = sendText(CHAT_ID, "/done")
+
+        assertEquals(1, done.size)
+        assertEquals("Photo ajoutée à $ETIENNE_IDENTITY.", done.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")),
+            done.single().buttons,
+        )
+        assertNull(photoSelection())
+        assertEquals(3, listingImages(1001L).size)
+        assertEquals(1, storedFiles("listings/1001/images").size)
+        assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC3 and AC6 - cancel after a saved photo finishes like annuler and keeps the photos`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        val png = Images.png(1, 1)
+        upload(CHAT_ID, "cancel-saved-photo", "photos/cancel-saved-photo.png", png)
+
+        val cancelled = sendText(CHAT_ID, "/cancel")
+
+        assertEquals(1, cancelled.size)
+        assertEquals("Photo ajoutée à $ETIENNE_IDENTITY.", cancelled.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")),
+            cancelled.single().buttons,
+        )
+        assertNull(photoSelection())
+        assertEquals(3, listingImages(1001L).size)
+        assertEquals(1, storedFiles("listings/1001/images").size)
+        assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC10 - done with no saved photo keeps the selection and returns the photo guidance`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+
+        val done = sendText(CHAT_ID, "/done")
+
+        assertEquals(1, done.size)
+        assertEquals(
+            "Aucune photo à terminer. Envoyez une photo du bien, ou /cancel pour annuler la sélection.",
+            done.single().text,
+        )
+        assertTrue(done.single().buttons.isEmpty())
+        val selection = assertNotNull(photoSelection())
+        assertEquals(1001L, selection.listingId)
+        assertEquals(0, selection.photoAckCount)
+        assertNull(selection.photoAckMessageId)
+        assertEquals(2, listingImages(1001L).size)
+        assertTrue(storedFiles("listings/1001/images").isEmpty())
+        assertNoEmailSent()
+    }
+
+    @Test
+    fun `AC3 - cancel with no saved photo clears the selection with today's reply`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+
+        val cancelled = sendText(CHAT_ID, "/cancel")
+
+        assertEquals(1, cancelled.size)
+        assertEquals(CANCELLED_TEXT, cancelled.single().text)
+        assertEquals(listOf(addPhotosButton()), cancelled.single().buttons)
+        assertNull(photoSelection())
+        assertEquals(2, listingImages(1001L).size)
+    }
 }

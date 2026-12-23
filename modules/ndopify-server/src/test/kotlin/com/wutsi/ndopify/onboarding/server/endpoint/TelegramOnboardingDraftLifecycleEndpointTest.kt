@@ -329,7 +329,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(1, cancelled.size)
         assertEquals(
             "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             cancelled.single().text,
         )
         assertEquals(
@@ -362,7 +362,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(1, fromRecap.size)
         assertEquals(
             "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             fromRecap.single().text,
         )
         assertEquals(
@@ -446,6 +446,47 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
             unlinked.single().text,
         )
         assertTrue(unlinked.single().buttons.isEmpty())
+        assertSameDraft(before, draft(20L))
+        assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC3 - cancel discards the active draft with the same summary and add guidance`() {
+        startDraft()
+        val before = assertNotNull(draft(20L))
+
+        val cancelled = sendText(CHAT_ID, "/cancel")
+
+        assertEquals(1, cancelled.size)
+        assertEquals(
+            "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
+            cancelled.single().text,
+        )
+        assertEquals(
+            listOf(TelegramButton("Ajouter un bien", callbackData = "onb:start")),
+            cancelled.single().buttons,
+        )
+        assertNull(draft(20L))
+        assertNotNull(before.id)
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC7 - done during a draft keeps it and replies Aucune photo à terminer`() {
+        startDraft()
+        val before = assertNotNull(draft(20L))
+
+        val replied = sendText(CHAT_ID, "/done")
+
+        assertEquals(1, replied.size)
+        assertEquals(
+            "Aucune photo à terminer. Terminez l'étape en cours, ou envoyez /cancel pour abandonner le brouillon.",
+            replied.single().text,
+        )
+        assertTrue(replied.single().buttons.isEmpty())
         assertSameDraft(before, draft(20L))
         assertEquals(1, countTable("T_ONBOARDING_DRAFT"))
         assertNoConversationCreation()
@@ -634,7 +675,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         assertEquals(entryIntro48, tenant2Entry[0].text)
         assertEquals(transactionText, tenant2Entry[1].text)
         assertEquals(transactionButtons, tenant2Entry[1].buttons)
-        assertTrue(tenant2Entry[0].text.contains("Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer."))
+        assertTrue(tenant2Entry[0].text.contains("Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer."))
 
         tap(CHAT_ID, "onb:transaction:RENTAL")
         tap(CHAT_ID, "onb:category:RESIDENTIAL")
@@ -678,7 +719,7 @@ class TelegramOnboardingDraftLifecycleEndpointTest : AbstractTelegramOnboardingE
         val cancelled = sendText(CHAT_ID, "/annuler")
         assertEquals(
             "Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             cancelled.single().text,
         )
         assertEquals(
