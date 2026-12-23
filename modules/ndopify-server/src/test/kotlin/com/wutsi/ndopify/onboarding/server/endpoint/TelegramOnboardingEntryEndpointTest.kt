@@ -19,15 +19,15 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/onboarding/OnboardingFlowEndpoint.sql"])
 class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTest() {
     @Test
-    fun `AC1 - ajouter from a linked verified agent starts with intro and transaction question and keeps a draft`() {
-        val sent = sendText(CHAT_ID, "/ajouter")
+    fun `AC1 - add from a linked verified agent starts with intro and transaction question and keeps a draft`() {
+        val sent = sendText(CHAT_ID, "/add")
 
         assertEquals(2, sent.size)
         assertTrue(sent.all { it.chatId == CHAT_ID })
         assertEquals(
             "Ajouter un bien\n" +
                 "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
-                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
+                "Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.",
             sent[0].text,
         )
         assertTrue(sent[0].buttons.isEmpty())
@@ -84,20 +84,21 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
 
     @Test
     fun `AC1 - unlinked, unverified and group chats get their guidance and create nothing`() {
-        val unlinked = sendText(9999L, "/ajouter")
-        assertEquals(1, unlinked.size)
-        assertEquals(9999L, unlinked.single().chatId)
-        assertEquals(
+        val unlinkedText =
             "Ajouter un bien est réservé aux comptes agents liés à Ndopify.\n" +
                 "Pour lier ce compte :\n" +
                 "1. Dans votre espace agent, ouvrez la page Telegram et demandez votre lien.\n" +
                 "2. Ouvrez le lien reçu par e-mail depuis l'appareil où Telegram est installé.\n" +
-                "3. Appuyez sur Démarrer.",
-            unlinked.single().text,
-        )
-        assertTrue(unlinked.single().buttons.isEmpty())
+                "3. Appuyez sur Démarrer."
+        for (command in listOf("/ajouter", "/add", "/cancel", "/annuler", "/done")) {
+            val unlinked = sendText(9999L, command)
+            assertEquals(1, unlinked.size, command)
+            assertEquals(9999L, unlinked.single().chatId)
+            assertEquals(unlinkedText, unlinked.single().text, command)
+            assertTrue(unlinked.single().buttons.isEmpty())
+        }
 
-        val unverified = sendText(UNVERIFIED_CHAT_ID, "/ajouter")
+        val unverified = sendText(UNVERIFIED_CHAT_ID, "/add")
         assertEquals(1, unverified.size)
         assertEquals(UNVERIFIED_CHAT_ID, unverified.single().chatId)
         assertEquals(
@@ -109,6 +110,11 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
             listOf(TelegramButton("Vérifier mon identité", url = "https://npc.example/kyc")),
             unverified.single().buttons,
         )
+        val unverifiedLegacy = sendText(UNVERIFIED_CHAT_ID, "/ajouter")
+        assertEquals(unverified.single(), unverifiedLegacy.single())
+        assertTrue(sendText(UNVERIFIED_CHAT_ID, "/cancel").isEmpty())
+        assertTrue(sendText(UNVERIFIED_CHAT_ID, "/annuler").isEmpty())
+        assertTrue(sendText(UNVERIFIED_CHAT_ID, "/done").isEmpty())
 
         val unverifiedWithoutUrl = sendText(OTHER_TENANT_UNVERIFIED_CHAT_ID, "/ajouter")
         assertEquals(1, unverifiedWithoutUrl.size)
@@ -120,18 +126,19 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         )
         assertTrue(unverifiedWithoutUrl.single().buttons.isEmpty())
 
-        val group = sendText(CHAT_ID, "/ajouter", type = "group")
-        assertEquals(1, group.size)
-        assertEquals(CHAT_ID, group.single().chatId)
-        assertEquals(
+        val groupText =
             "Ajouter un bien se fait en conversation privée avec le bot. " +
-                "Ouvrez une discussion privée pour continuer.",
-            group.single().text,
-        )
-        assertEquals(
-            listOf(TelegramButton("Ouvrir la discussion privée", url = "https://t.me/qa-bot")),
-            group.single().buttons,
-        )
+                "Ouvrez une discussion privée pour continuer."
+        for (command in listOf("/ajouter", "/add", "/cancel", "/annuler", "/done")) {
+            val group = sendText(CHAT_ID, command, type = "group")
+            assertEquals(1, group.size, command)
+            assertEquals(CHAT_ID, group.single().chatId)
+            assertEquals(groupText, group.single().text, command)
+            assertEquals(
+                listOf(TelegramButton("Ouvrir la discussion privée", url = "https://t.me/qa-bot")),
+                group.single().buttons,
+            )
+        }
 
         val plainUnlinked = sendText(9999L, "Bonjour")
         assertEquals(1, plainUnlinked.size)
@@ -139,6 +146,8 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertTrue(plainUnlinked.single().buttons.isEmpty())
 
         assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+        assertEquals(0, countTable("T_POSITION_SELECTION"))
         assertNull(draft(20L))
         assertNull(draft(21L))
         assertNull(draft(91L, 2L))
@@ -146,10 +155,34 @@ class TelegramOnboardingEntryEndpointTest : AbstractTelegramOnboardingEndpointTe
     }
 
     @Test
-    fun `AC1 - the bot menu registers ajouter, photos, position and mandates in order and position answers on a linked chat`() {
+    fun `AC10 - done with nothing in progress replies Aucune photo à terminer and offers Ajouter un bien and Ajouter des photos`() {
+        val sent = sendText(CHAT_ID, "/done")
+
+        assertEquals(1, sent.size)
+        assertEquals(
+            "Aucune photo à terminer. Envoyez /add pour ajouter un bien, ou /photos pour ajouter des photos.",
+            sent.single().text,
+        )
         assertEquals(
             listOf(
-                TelegramBotCommand("ajouter", "Ajouter un bien"),
+                TelegramButton("Ajouter un bien", callbackData = "onb:start"),
+                TelegramButton("Ajouter des photos", callbackData = "onb:photo-upload"),
+            ),
+            sent.single().buttons,
+        )
+        assertTrue(sent.single().entities.isEmpty())
+        assertEquals(0, countTable("T_ONBOARDING_DRAFT"))
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+        assertEquals(0, countTable("T_POSITION_SELECTION"))
+        assertNull(draft(20L))
+        assertNoConversationCreation()
+    }
+
+    @Test
+    fun `AC1 - the bot menu registers add, photos, position and mandates in order and position answers on a linked chat`() {
+        assertEquals(
+            listOf(
+                TelegramBotCommand("add", "Ajouter un bien"),
                 TelegramBotCommand("photos", "Ajouter des photos"),
                 TelegramBotCommand("position", "Capturer la position d'un bien"),
                 TelegramBotCommand("mandates", "Mes mandats"),

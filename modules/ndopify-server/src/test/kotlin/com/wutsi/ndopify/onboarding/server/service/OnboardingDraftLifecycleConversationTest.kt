@@ -458,7 +458,7 @@ class OnboardingDraftLifecycleConversationTest {
         val partialReply = service.onAction(AGENT_ID, OnboardingActions.CANCEL)!!
         assertEquals(
             "Brouillon supprimé : Vente · Villa, maison. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             partialReply.messages.single().text,
         )
 
@@ -474,7 +474,7 @@ class OnboardingDraftLifecycleConversationTest {
         val blankReply = service.cancel(AGENT_ID)
         assertEquals(
             "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer.",
+                "Envoyez /add ou Ajouter un bien pour recommencer.",
             blankReply.messages.single().text,
         )
         assertNull(drafts[AGENT_ID])
@@ -664,7 +664,7 @@ class OnboardingDraftLifecycleConversationTest {
         val service24 = serviceWithPolicy(24)
         val reply24 = service24.start(AGENT_ID)!!
         assertEquals(OnboardingCopy.entry(24), reply24)
-        assertTrue(reply24.messages[0].text.contains("Vos réponses sont conservées 24 h ; envoyez /annuler pour effacer."))
+        assertTrue(reply24.messages[0].text.contains("Vos réponses sont conservées 24 h ; envoyez /cancel pour effacer."))
         assertFalse(reply24.messages[0].text.contains("48 h"))
 
         store(draftFixture(OnboardingStep.FACTS, ListingType.RENTAL, modifiedAt = Date(now.time - 25L * 3_600_000L)))

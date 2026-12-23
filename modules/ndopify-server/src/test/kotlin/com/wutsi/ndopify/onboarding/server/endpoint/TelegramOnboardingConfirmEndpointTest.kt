@@ -142,7 +142,7 @@ class TelegramOnboardingConfirmEndpointTest : AbstractTelegramOnboardingEndpoint
         assertEquals(
             "Ajouter un bien\n" +
                 "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
-                "Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.",
+                "Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.",
             restarted[0].text,
         )
         assertTrue(restarted[0].buttons.isEmpty())

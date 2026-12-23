@@ -52,15 +52,18 @@ object OnboardingCopy {
     const val POSITION_SAVE_FAILED =
         "La position n'a pas pu être enregistrée. Renvoyez la position du bien pour réessayer."
     const val POSITION_CANCELLED =
-        "Sélection annulée. Aucune position n'a été modifiée. Envoyez /position pour recommencer."
+        "Sélection annulée. Aucune position n'a été modifiée. Envoyez " + OnboardingCommands.POSITION +
+            " pour recommencer."
     const val POSITION_EXPIRED =
-        "La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez /position pour recommencer."
+        "La sélection du bien a expiré. Aucune position n'a été modifiée. Envoyez " + OnboardingCommands.POSITION +
+            " pour recommencer."
     const val POSITION_EMPTY =
         "Vous n'avez aucune annonce en brouillon pour le moment. Relevez la position GPS dans Partner Central."
     const val POSITION_UNSUPPORTED =
         "La capture de position n'est pas disponible sur ce canal. Relevez la position GPS dans Partner Central."
     const val POSITION_REMINDER =
-        "Quand vous serez sur place, envoyez /position pour relever la position GPS du bien, ou complétez-la dans Partner Central."
+        "Quand vous serez sur place, envoyez " + OnboardingCommands.POSITION +
+            " pour relever la position GPS du bien, ou complétez-la dans Partner Central."
 
     const val TRANSACTION_META = "Étape 1 sur 8 · Transaction"
     const val TRANSACTION_PROMPT = "Location ou vente ?"
@@ -324,9 +327,10 @@ object OnboardingCopy {
     const val PHOTO_UPLOAD_SAVE_FAILED =
         "La photo n'a pas pu être enregistrée. Renvoyez la photo pour réessayer."
     const val PHOTO_UPLOAD_CANCELLED =
-        "Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer."
+        "Sélection annulée. Aucune photo n'a été modifiée. Envoyez " + OnboardingCommands.PHOTOS + " pour recommencer."
     const val PHOTO_UPLOAD_EXPIRED =
-        "La sélection du bien a expiré. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer."
+        "La sélection du bien a expiré. Aucune photo n'a été modifiée. Envoyez " + OnboardingCommands.PHOTOS +
+            " pour recommencer."
     const val PHOTO_UPLOAD_EMPTY =
         "Vous n'avez aucune annonce en brouillon pour le moment. Complétez vos annonces dans Partner Central."
     const val PHOTO_UPLOAD_UNSOLICITED =
@@ -477,7 +481,7 @@ object OnboardingCopy {
     fun photoUploadLeftDraft(identity: String): ChatReply = ChatReply.one(
         ChatMessage(
             "L'annonce $identity n'est plus en brouillon. Aucune photo n'a été enregistrée. " +
-                "Envoyez /photos pour choisir un autre bien.",
+                "Envoyez " + OnboardingCommands.PHOTOS + " pour choisir un autre bien.",
             listOf(photoUploadRestartButton()),
         ),
     )
@@ -539,15 +543,53 @@ object OnboardingCopy {
     /** The refusal when the tenant has no Partner Central URL: no mandate, no button. */
     fun mandatesUnavailable(): ChatReply = ChatReply.one(ChatMessage(MANDATES_UNAVAILABLE))
 
+    // --- /done ---
+
+    /** The `/done` reply when a `/photos` selection has no saved photo yet, keeping the selection. */
+    fun photoUploadNothingToFinish(): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Aucune photo à terminer. Envoyez une photo du bien, ou " + OnboardingCommands.CANCEL +
+                " pour annuler la sélection.",
+        ),
+    )
+
+    /** The `/done` reply while a `/position` capture is pending, keeping the capture. */
+    fun positionNothingToFinish(): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Aucune photo à terminer. Envoyez la position du bien : pièce jointe › Position, ou " +
+                OnboardingCommands.CANCEL + " pour annuler la sélection.",
+        ),
+    )
+
+    /** The `/done` reply during an `/add` draft, keeping the draft. */
+    fun draftNothingToFinish(): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Aucune photo à terminer. Terminez l'étape en cours, ou envoyez " + OnboardingCommands.CANCEL +
+                " pour abandonner le brouillon.",
+        ),
+    )
+
+    /** The `/done` reply when nothing is in progress, with *Ajouter un bien* and *Ajouter des photos*. */
+    fun nothingToFinish(): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Aucune photo à terminer. Envoyez " + OnboardingCommands.ADD + " pour ajouter un bien, ou " +
+                OnboardingCommands.PHOTOS + " pour ajouter des photos.",
+            listOf(
+                ChatButton(AJOUTER_UN_BIEN, action = OnboardingActions.START),
+                ChatButton(AJOUTER_DES_PHOTOS, action = OnboardingActions.PHOTO_UPLOAD),
+            ),
+        ),
+    )
+
     // --- Access and entry ---
 
     /**
-     * The intro body after `/ajouter`, showing the configured conservation window in hours and `/annuler`.
+     * The intro body after `/add`, showing the configured conservation window in hours and `/cancel`.
      * The caller prefixes it with the `Ajouter un bien` title, as [entry] does.
      */
     fun intro(ttlHours: Int): String =
         "Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.\n\n" +
-            "Vos réponses sont conservées $ttlHours h ; envoyez /annuler pour effacer."
+            "Vos réponses sont conservées $ttlHours h ; envoyez " + OnboardingCommands.CANCEL + " pour effacer."
 
     /**
      * The draft-exists reply body naming the drafted [summary] and [step] (on 8); a blank summary keeps only the
@@ -581,10 +623,10 @@ object OnboardingCopy {
     fun cancelled(summary: String): String =
         if (summary.isBlank()) {
             "Brouillon supprimé. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer."
+                "Envoyez " + OnboardingCommands.ADD + " ou Ajouter un bien pour recommencer."
         } else {
             "Brouillon supprimé : $summary. Aucun mandat n'a été créé.\n\n" +
-                "Envoyez /ajouter ou Ajouter un bien pour recommencer."
+                "Envoyez " + OnboardingCommands.ADD + " ou Ajouter un bien pour recommencer."
         }
 
     /** The explanation sent when an untouched draft expired and was discarded. */

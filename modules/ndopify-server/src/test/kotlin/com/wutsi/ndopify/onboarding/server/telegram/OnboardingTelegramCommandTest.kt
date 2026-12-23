@@ -185,6 +185,8 @@ class OnboardingTelegramCommandTest {
         assertNull(command.replyTo(message("/start")))
         assertNull(command.replyTo(message("/start abc")))
         assertNull(command.replyTo(message("/autre@$BOT_USERNAME")))
+        assertNull(command.replyTo(message("/addition")))
+        assertNull(command.replyTo(message("/cancelall")))
         assertNull(command.replyTo(message("   ")))
         assertNull(command.replyTo(message(null)))
 
@@ -272,6 +274,181 @@ class OnboardingTelegramCommandTest {
                 assertFalse(event.formattedMessage.contains(secret), event.formattedMessage)
             }
         }
+    }
+
+    @Test
+    fun `AC2 - add in a linked private chat starts the conversation in its tenant context`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.entry(48)).whenever(conversation).start(AGENT_ID)
+
+        val reply = command.replyTo(message("/add"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.entry(48)), reply)
+        verify(tenantSession).reopen()
+        verify(conversation).start(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - add cancel and done are matched case-insensitively with an optional bot suffix`() {
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()),
+            command.replyTo(message("  /ADD@$BOT_USERNAME  ")),
+        )
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()),
+            command.replyTo(message("  /CANCEL@$BOT_USERNAME  ")),
+        )
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()),
+            command.replyTo(message("  /DONE@$BOT_USERNAME  ")),
+        )
+        verify(telegramService, times(3)).findByChatId(CHAT_ID)
+        verifyNoInteractions(conversation)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - add cancel and done in a group or unlinked chat answer as annuler does`() {
+        listOf("/add", "/cancel", "/done").forEach { text ->
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.group(BOT_USERNAME)),
+                command.replyTo(message(text, type = "group")),
+            )
+        }
+        doReturn(null).whenever(telegramService).findByChatId(CHAT_ID)
+        listOf("/add", "/cancel", "/done").forEach { text ->
+            assertEquals(
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked()),
+                command.replyTo(message(text)),
+            )
+        }
+        verify(telegramService, times(3)).findByChatId(CHAT_ID)
+        verifyNoInteractions(photoUploadService, positionService, conversation)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC3 - cancel clears the position selection, then the photo selection, then the onboarding draft`() {
+        val photoCancelled = OnboardingCopy.photoUploadCancelled()
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(photoCancelled).whenever(photoUploadService).cancelCommand(AGENT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+
+        val reply = command.replyTo(message("/cancel"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(photoCancelled), reply)
+        val order = inOrder(positionService, photoUploadService, conversation)
+        order.verify(positionService).cancelCommand(AGENT_ID)
+        order.verify(photoUploadService).cancelCommand(AGENT_ID)
+        order.verify(conversation).cancel(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC6 - done finishes a saved photo selection through the photo service`() {
+        val finished = ChatReply.one(
+            ChatMessage(
+                "Photo ajoutée à Bien.",
+                listOf(ChatButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")),
+            ),
+        )
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(finished).whenever(photoUploadService).doneCommand(AGENT_ID)
+
+        assertEquals(TelegramOnboardingMapping.toReply(finished), command.replyTo(message("/done")))
+        verify(photoUploadService).doneCommand(AGENT_ID)
+        verifyNoInteractions(positionService)
+        verify(conversation, never()).doneCommand(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - done with a pending position capture returns the position guidance`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.positionNothingToFinish()).whenever(positionService).doneCommand(AGENT_ID)
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.positionNothingToFinish()),
+            command.replyTo(message("/done")),
+        )
+        verify(positionService).doneCommand(AGENT_ID)
+        verify(conversation, never()).doneCommand(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC7 - done with an active draft returns the draft guidance`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.draftNothingToFinish()).whenever(conversation).doneCommand(AGENT_ID)
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.draftNothingToFinish()),
+            command.replyTo(message("/done")),
+        )
+        verify(conversation).doneCommand(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - done with nothing in progress returns the idle reply with Ajouter un bien and Ajouter des photos`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.nothingToFinish()).whenever(conversation).doneCommand(AGENT_ID)
+
+        val reply = command.replyTo(message("/done"))
+
+        assertEquals(TelegramOnboardingMapping.toReply(OnboardingCopy.nothingToFinish()), reply)
+        assertEquals(
+            listOf("onb:${OnboardingActions.START}", "onb:${OnboardingActions.PHOTO_UPLOAD}"),
+            reply?.messages?.single()?.buttons?.map { it.callbackData },
+        )
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC4 - done for an unverified agent with no pending state sends no message`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).doneCommand(AGENT_ID)
+
+        assertEquals(
+            TelegramReply(emptyList()),
+            command.replyTo(message("/done")),
+        )
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC9 - ajouter and annuler stay accepted as unlisted aliases`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doReturn(OnboardingCopy.entry(48)).whenever(conversation).start(AGENT_ID)
+        doReturn(OnboardingCopy.photoUploadCancelled()).whenever(photoUploadService).cancelCommand(AGENT_ID)
+        doReturn(ChatReply(emptyList())).whenever(conversation).cancel(AGENT_ID)
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.entry(48)),
+            command.replyTo(message("/ajouter")),
+        )
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.photoUploadCancelled()),
+            command.replyTo(message("/annuler")),
+        )
+        verify(conversation).start(AGENT_ID)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `AC10 - a done failure replies with unavailable and clears the tenant`() {
+        doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
+        doThrow(RuntimeException("boom")).whenever(photoUploadService).doneCommand(AGENT_ID)
+        doReturn(OnboardingCopy.unavailable()).whenever(conversation).unavailable()
+
+        assertEquals(
+            TelegramOnboardingMapping.toReply(OnboardingCopy.unavailable()),
+            command.replyTo(message("/done")),
+        )
+        assertNull(TenantContext.get())
     }
 
     @Test

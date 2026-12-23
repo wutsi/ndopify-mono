@@ -1071,4 +1071,43 @@ class PhotoUploadServiceTest {
         verify(listingImageService, never()).addDraftPhotoForAgent(1002L, AGENT_ID, photo.bytes, 3L)
         verify(listingDao, never()).save(any())
     }
+
+    @Test
+    fun `AC6 - doneCommand finishes a selection with saved photos like Terminer and keeps the photos`() {
+        val active = selection(photoAckCount = 2, photoAckMessageId = 501L)
+        stubSelection(active)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+
+        val reply = service.doneCommand(AGENT_ID)
+
+        assertEquals(
+            OnboardingCopy.photoUploadFinished(RENTER_IDENTITY, 2, 1001L, "https://npc.example"),
+            reply,
+        )
+        verify(selectionDao).delete(active)
+        verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingImageService)
+    }
+
+    @Test
+    fun `AC10 - doneCommand with no saved photo keeps the selection and returns the photo guidance`() {
+        val active = selection(photoAckCount = 0)
+        stubSelection(active)
+
+        val reply = service.doneCommand(AGENT_ID)
+
+        assertEquals(OnboardingCopy.photoUploadNothingToFinish(), reply)
+        verify(selectionDao, never()).delete(any())
+        verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingDao, listingImageService)
+    }
+
+    @Test
+    fun `AC10 - doneCommand without a selection returns null`() {
+        stubSelection(null)
+
+        assertNull(service.doneCommand(AGENT_ID))
+        verify(selectionDao, never()).delete(any())
+        verifyNoInteractions(listingDao, listingImageService)
+    }
 }
