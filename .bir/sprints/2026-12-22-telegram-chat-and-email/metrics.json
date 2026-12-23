@@ -1,0 +1,1100 @@
+{
+  "sprint": "2026-12-22-telegram-chat-and-email",
+  "run": {
+    "start": "2026-12-22T17:55:39Z",
+    "end": "2026-12-23T11:53:03Z",
+    "ended": true,
+    "wall_seconds": 64644,
+    "stopped_seconds": 0,
+    "active_seconds": 64644,
+    "lanes": 4,
+    "lane_utilization": 0.1617,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 10,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 1,
+    "revises": 5,
+    "handoffs": 0,
+    "notes": {
+      "env": 7,
+      "kit": 2,
+      "off-plan": 10,
+      "plan": 16,
+      "repo": 6,
+      "tooling": 7
+    },
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 29481,
+      "reviewer": 8393,
+      "presenter": 1928,
+      "deployer": 3002,
+      "analyst": 3054
+    },
+    "gate_seconds": 24893,
+    "wait_seconds": {
+      "#851": 41540,
+      "#856": 19478,
+      "#857": 1772,
+      "lock:db": 29164
+    },
+    "merge_queue_seconds": 3079
+  },
+  "stories": [
+    {
+      "id": 851,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "859",
+      "lead_seconds": 3531,
+      "agent_seconds": {
+        "developer": 3088,
+        "reviewer": 160,
+        "presenter": 10,
+        "deployer": 223
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 36,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "OtpGeneratorTest.generate collided once in the first full verify and forced a rerun"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 3/4 test names: sole-draft tests named AC5 (story criterion) instead of the plan's inherited AC3 label"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "build check ran 17m17s before the merge"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T17:55:59Z",
+          "seconds": 3088,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 859",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T18:47:48Z",
+          "seconds": 160,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 859",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T18:50:51Z",
+          "seconds": 10,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T18:51:04Z",
+          "seconds": 223,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 852,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "864",
+      "lead_seconds": 3438,
+      "agent_seconds": {
+        "analyst": 230,
+        "developer": 2237,
+        "presenter": 12,
+        "deployer": 206
+      },
+      "gates": [],
+      "wait_seconds": 6934,
+      "merge_queue_seconds": 560,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "kit",
+          "text": "shared PRD prototype already carried #853/#854 deltas so Task 1 had to exclude them explicitly"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 5 old-copy grep also matched the README's quoted #841 line, now scoped to source and prototype pages"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T19:51:36Z",
+          "seconds": 230,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 852",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T19:55:41Z",
+          "seconds": 2237,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 864",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T20:45:06Z",
+          "seconds": 12,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T20:45:22Z",
+          "seconds": 206,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 853,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "870",
+      "lead_seconds": 6343,
+      "agent_seconds": {
+        "analyst": 315,
+        "developer": 3792,
+        "reviewer": 1810,
+        "presenter": 12,
+        "deployer": 346
+      },
+      "gates": [],
+      "wait_seconds": 12468,
+      "merge_queue_seconds": 58,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "-",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "Task 1 copied the PRD prototype from the bir tip, which already carries #854's later delta"
+        },
+        {
+          "agent": "analyst",
+          "kind": "repo",
+          "text": "#851 merged without the \ud83d\udccb prefix its plan required, so #853 must prefix its own mandate labels"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "TelegramMandatesEndpointTest backtick names in the plan contain slashes, illegal in Kotlin, so they were renamed without them"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "SesEmailVerifierHealthCacheTest took 531 s and failed once in the full verify before passing on rerun alone"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "ndopify-server-pr check ran 17m36s"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:23:48Z",
+          "seconds": 315,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 853",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:29:07Z",
+          "seconds": 3792,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 870",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T22:32:33Z",
+          "seconds": 1810,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 870",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T23:03:25Z",
+          "seconds": 12,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T23:03:41Z",
+          "seconds": 346,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 854,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "873",
+      "lead_seconds": 12969,
+      "agent_seconds": {
+        "analyst": 1734,
+        "developer": 6962,
+        "reviewer": 3703,
+        "presenter": 18,
+        "deployer": 514
+      },
+      "gates": [],
+      "wait_seconds": 22138,
+      "merge_queue_seconds": 35,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3, AC6 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the groomed plan missed TelegramOnboardingConfirmEndpointTest and TelegramWebhookRegistrationTest, whose intro/menu expectations the change breaks"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "the File Structure row says assumption 18 while Task 1, Review Focus and the grep check require 19, used 19"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "the full server verify hit repeated 15-minute host stalls before completing green"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "env",
+          "text": "GitHub refuses an approval event on a PR the user authored, so the approval body was posted as a COMMENTED review instead"
+        },
+        {
+          "agent": "deployer",
+          "kind": "tooling",
+          "text": "gh pr merge on #873 hung past the 120 s timeout though the merge succeeded"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "PR build check took 16m18s"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T00:17:29Z",
+          "seconds": 1734,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 854",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T00:46:27Z",
+          "seconds": 6962,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 873",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-23T02:42:44Z",
+          "seconds": 3703,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 873",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T03:44:40Z",
+          "seconds": 18,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T03:45:02Z",
+          "seconds": 514,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 856,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "863",
+      "lead_seconds": 4022,
+      "agent_seconds": {
+        "developer": 3307,
+        "reviewer": 310,
+        "presenter": 172,
+        "deployer": 199
+      },
+      "gates": [],
+      "wait_seconds": 3292,
+      "merge_queue_seconds": 199,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC3 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 4's place-based subject omitted MatchProposedMailet's missing LocationService and the detached async mandate's lazy neighbourhoods"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 4 Step 1: MatchProposedMailet injects LocationService to build the subject place"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 4 Step 1: MatchProposalService.sendProposedEmail reloads the mandate with findWithNeighborhoodsById for the detached mailet's lazy neighbourhoods"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Tests: AssignmentWordingTest and OfferWithdrawnMailetTest updated for the removed conversation tests and Unit send"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "AC1/AC3 manual scripts read TEST mailboxes and schedule visits the mock does not serve"
+        },
+        {
+          "agent": "presenter",
+          "kind": "tooling",
+          "text": "playwright-cli default Chrome missing, ran with cached Chrome for Testing via PLAYWRIGHT_MCP_EXECUTABLE_PATH"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T18:50:51Z",
+          "seconds": 3307,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 863",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T19:46:02Z",
+          "seconds": 310,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 863",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T19:51:36Z",
+          "seconds": 172,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T19:54:31Z",
+          "seconds": 199,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 857,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "866",
+      "lead_seconds": 1733,
+      "agent_seconds": {
+        "developer": 942,
+        "reviewer": 300,
+        "presenter": 308,
+        "deployer": 161
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 315,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC4, AC8 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 5 changes the standing prototype visit page's day control without listing assets/js/visit.js whose fillSlots still built a select"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "the fast Maven test command runs npm page-script tests that expect every template fixture"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 5: also updated docs/prototype/partner-central/v2/assets/js/visit.js fillSlots for the date field"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2: answeredInCard also requires the search section to be readable and adds a test for unreadable matches/listing per Review Focus"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "all three manual entries could not replay at step 1, the local mock has no requested visit or proposal e-mail link"
+        },
+        {
+          "agent": "presenter",
+          "kind": "tooling",
+          "text": "playwright-cli picked system Chrome and lacked its chromium build, fixed with install-browser chromium and PLAYWRIGHT_MCP_BROWSER=chromium"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T20:33:27Z",
+          "seconds": 942,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 866",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T20:49:23Z",
+          "seconds": 300,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 866",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T20:54:27Z",
+          "seconds": 308,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T20:59:38Z",
+          "seconds": 161,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 858,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "867",
+      "lead_seconds": 3687,
+      "agent_seconds": {
+        "developer": 2106,
+        "reviewer": 182,
+        "presenter": 223,
+        "deployer": 209
+      },
+      "gates": [],
+      "wait_seconds": 7115,
+      "merge_queue_seconds": 658,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1, AC2 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "origin/main advanced twice during verification, requiring two re-merges and a second full verify"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 3 AC4 test: asserted absence of the place/landmark context keys instead of substring `place`, which the allowed type_label \"Sur place\" contains"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "QA start path `partner-central: /home` 404s, the home page is `/`"
+        },
+        {
+          "agent": "presenter",
+          "kind": "tooling",
+          "text": "`playwright-cli open` failed on the uninstalled default chrome channel until `PLAYWRIGHT_MCP_BROWSER=chromium` was set"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T20:45:06Z",
+          "seconds": 2106,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 867",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T21:20:24Z",
+          "seconds": 182,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 867",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:30:38Z",
+          "seconds": 223,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:34:24Z",
+          "seconds": 209,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 861,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "872",
+      "lead_seconds": 6124,
+      "agent_seconds": {
+        "analyst": 512,
+        "developer": 2720,
+        "reviewer": 1174,
+        "presenter": 872,
+        "deployer": 799
+      },
+      "gates": [],
+      "wait_seconds": 12363,
+      "merge_queue_seconds": 897,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the AC5 co-brokerage no-show snippet verify(visitCalendar, never()).publish(any(), any(), any()) compiled but failed with InvalidUseOfMatchers on the default includeLocation, fixed to verifyNoInteractions"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Tasks 2-3 omitted the existing endpoint/job tests that read an attached e-mail's content as a String"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2/3 test files: added BaseEndpointIntegrationTest.mailBodyOf and adapted CancelVisitEndpointTest, CreateMatchVisitEndpointTest, ScheduleVisitEndpointTest, CancelMandateVisitsEndpointTest and CancelEndedMandateVisitsJobTest to read the inline HTML part of multipart e-mails"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "AC1 QA start /home 404s (home is /) and its visit booking answers 501 in the mock"
+        },
+        {
+          "agent": "presenter",
+          "kind": "tooling",
+          "text": "playwright-cli open failed on the missing chrome channel and ran with PLAYWRIGHT_MCP_BROWSER=chromium"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T23:03:25Z",
+          "seconds": 512,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 861",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T23:12:02Z",
+          "seconds": 2720,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 872",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T23:57:34Z",
+          "seconds": 1174,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 872",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T00:17:29Z",
+          "seconds": 872,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T00:32:05Z",
+          "seconds": 799,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 862,
+      "outcome": "shipped",
+      "reason": "blocked by #857",
+      "pr": "868",
+      "lead_seconds": 1656,
+      "agent_seconds": {
+        "analyst": 263,
+        "developer": 672,
+        "reviewer": 255,
+        "presenter": 286,
+        "deployer": 151
+      },
+      "gates": [],
+      "wait_seconds": 1772,
+      "merge_queue_seconds": 295,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "AC1, AC2, AC3 (manual)",
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "kit",
+          "text": "revise playbook leaves open whether a merged blocker stays in Builds on and blockedBy"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the 862 story prototype record predates 857 so only its hunks, not its files, could be folded"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "its AC8 QA note promised test coverage but its test list named no AC8 test (TDD-8)"
+        },
+        {
+          "agent": "developer",
+          "kind": "tooling",
+          "text": "-Pfast test in a fresh worktree also runs page-script-tests and fails without the full suite's script fixtures"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 tests: added the AC8-named test the plan's QA note promised but its test list omitted"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "repo",
+          "text": "local main ref was stale behind origin/main, so git diff main...HEAD first returned a misleading superset; re-diffed against PR base sha e36bae54e"
+        },
+        {
+          "agent": "presenter",
+          "kind": "plan",
+          "text": "AC1\u2013AC3 manual scripts expect an accepted own Buyer's Proposal card on a published Listing mandate, absent from the demo world"
+        },
+        {
+          "agent": "presenter",
+          "kind": "tooling",
+          "text": "playwright-cli needed PLAYWRIGHT_MCP_BROWSER=chromium (Chrome channel not installed)"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:03:02Z",
+          "seconds": 263,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 862",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:07:29Z",
+          "seconds": 672,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 868",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-22T21:18:53Z",
+          "seconds": 255,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 868",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:23:14Z",
+          "seconds": 286,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-22T21:28:03Z",
+          "seconds": 151,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 865,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "874",
+      "lead_seconds": 29282,
+      "agent_seconds": {
+        "developer": 3655,
+        "reviewer": 499,
+        "presenter": 15,
+        "deployer": 194
+      },
+      "gates": [
+        {
+          "type": "question",
+          "decision": "answered",
+          "seconds": 24893
+        }
+      ],
+      "wait_seconds": 25872,
+      "merge_queue_seconds": 26,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "AC1 (manual)",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "mvn test's qa profile Flyway-cleans the local ndopify database, so the populated-schema DATA-7 check needed a separate V58 database"
+        },
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "TELEGRAM_BOT_USERNAME is unset locally though the server refuses to boot without it"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 5 (DATA-7): booted once on a dedicated local V58 database populated with a T_AGENT_CONVERSATION row and values in both T_MANDATE columns instead of the shared ndopify database the test suite had already migrated to V59"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T03:44:40Z",
+          "seconds": 3655,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 874",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-23T04:45:48Z",
+          "seconds": 499,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 874",
+          "findings": {}
+        },
+        {
+          "agent": "presenter",
+          "phase": "demo",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T04:54:13Z",
+          "seconds": 15,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-23T04:54:33Z",
+          "seconds": 25,
+          "outcome": "gate",
+          "gate": "question",
+          "next": "answer the question",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": true,
+          "started": "2026-12-23T11:49:51Z",
+          "seconds": 169,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [
+    "#852 reviewer session ses_d608a89ffe2pMx2xIG8gewFo ended without a phase.start",
+    "#852 reviewer session ses_d608aed89ffe2pMx2xIG8gewFo has no phase.end"
+  ],
+  "unparsed_lines": []
+}
