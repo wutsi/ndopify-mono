@@ -54,8 +54,9 @@ import java.util.Date
  *
  * The page has no script: every field posts, and the rules mirror ndopify-server's. It follows a validated
  * same-origin `back` origin (the Espace agent home or a mandate page): its *← Mandat* / *Annuler* and its outcome
- * redirects return there (#862); a missing or invalid origin keeps the Buyer's Search mandate destination. The fields,
- * validation and resulting Visit are unchanged.
+ * redirects return there (#862); a missing or invalid origin keeps the Buyer's Search mandate destination. The day is
+ * a date field bounded to the seven bookable days (#860); the other fields, validation and resulting Visit are
+ * unchanged.
  */
 @Controller
 @RequestMapping("/mandates/{id}/visits")

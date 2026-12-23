@@ -257,7 +257,7 @@ class MandateVisitControllerTest {
 
         assertEquals("mandate/visit", result.modelAndView?.viewName)
         assertTrue(errors(result).containsKey("matchId"))
-        assertTrue(errors(result).containsKey("date"))
+        assertEquals("Choisissez un jour.", errors(result)["date"])
         assertTrue(errors(result).containsKey("time"))
         assertTrue(errors(result).containsKey("type"))
         verify(visitClient, never()).createForMatch(any(), any())

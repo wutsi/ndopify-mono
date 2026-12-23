@@ -5,7 +5,8 @@
     Booking a visit for a property the customer accepted (MandateVisitController), on its own page reached from the
     mandate page's "Planifier une visite", next to the client's contact: the agent called the customer on WhatsApp,
     and confirms the property, the type (on site, or a video call the agent makes from the property), the day and the
-    time. The visit is created CONFIRMED: the customer is e-mailed the date, the address and its code at once.
+    time. The day is a date field bounded to the seven bookable days; the time stays a list. The visit is created
+    CONFIRMED: the customer is e-mailed the date, the address and its code at once.
 
     No page script: partner-central.js only drives the header's account menu, every field posts, and the rules are
     re-checked server-side and by ndopify-server.
@@ -55,12 +56,11 @@
                 <div class="visit-slot">
                     <div class="field">
                         <label class="field__label" for="date">Jour</label>
-                        <select class="input select" id="date" name="date" data-visit-day
-                                th:attr="aria-invalid=${errors['date'] != null ? 'true' : null}">
-                            <option th:each="day : ${days}" th:value="${day.value}" th:text="${day.label}"
-                                    th:selected="${day.value == form.date}">sam. 21 novembre 2026</option>
-                        </select>
-                        <p class="field__error" th:if="${errors['date']}" th:text="${errors['date']}"
+                        <input class="input input--date" id="date" name="date" type="date"
+                               th:value="${form.date != null ? form.date : days[0].value}"
+                               th:attr="min=${days[0].value},max=${days[days.size() - 1].value},aria-invalid=${errors['date'] != null ? 'true' : null},aria-describedby=${errors['date'] != null ? 'date-error' : null}"
+                               data-visit-day>
+                        <p class="field__error" id="date-error" th:if="${errors['date']}" th:text="${errors['date']}"
                            data-date-error></p>
                     </div>
                     <div class="field">
