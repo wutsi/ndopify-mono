@@ -561,21 +561,30 @@
         });
     }
 
-    // Fills a card's day/time selects, preselecting [selectedAt], or the first slot when it isn't allowed.
+    // Fills a card's day and time fields, preselecting [selectedAt]: the date field bounded to the 7 bookable days
+    // (the first day when the requested one is gone), the time list (the first hour when the requested one is not
+    // offered).
     function fillHomeSlots(form, selectedAt) {
-        var daySelect = form.elements.date;
+        var days = homeDays();
+        var times = homeTimes();
+        var dayInput = form.elements.date;
         var timeSelect = form.elements.time;
-        daySelect.textContent = "";
-        homeDays().forEach(function (d) {
-            daySelect.appendChild(new Option(d.label, d.value));
-        });
+        dayInput.min = days[0].value;
+        dayInput.max = days[days.length - 1].value;
+        var day = homeDay(selectedAt);
+        var chosenDay = days.some(function (d) {
+            return d.value === day;
+        }) ? day : days[0].value;
+        dayInput.value = chosenDay;
+        dayInput.defaultValue = chosenDay;
+        var time = homeTime(selectedAt);
         timeSelect.textContent = "";
-        homeTimes().forEach(function (t) {
-            timeSelect.appendChild(new Option(t.value.replace(":", "h"), t.value));
+        times.forEach(function (t) {
+            var option = new Option(t.value.replace(":", "h"), t.value);
+            option.defaultSelected = t.value === time;
+            option.selected = t.value === time;
+            timeSelect.appendChild(option);
         });
-        daySelect.value = homeDay(selectedAt);
-        if (!daySelect.value) daySelect.selectedIndex = 0;
-        timeSelect.value = homeTime(selectedAt);
         if (!timeSelect.value) timeSelect.selectedIndex = 0;
     }
 
@@ -585,18 +594,49 @@
         return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(t[0]), Number(t[1])).getTime();
     }
 
-    function showVisitOutcome(title, text) {
+    var OUTCOME_ICONS = {
+        success: '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        warning: '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>',
+        error: '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+    };
+
+    function showVisitOutcome(title, text, tone, linkHref) {
         var box = document.querySelector("[data-visit-outcome]");
         if (!box) return;
+        var style = tone || "success";
+        box.className = "alert alert--" + style;
+        box.setAttribute("role", style === "error" ? "alert" : "status");
+        var icon = box.querySelector("svg");
+        if (icon) icon.outerHTML = OUTCOME_ICONS[style];
         document.querySelector("[data-visit-outcome-title]").textContent = title;
         document.querySelector("[data-visit-outcome-text]").textContent = text;
+        var link = box.querySelector("[data-visit-outcome-link]");
+        if (link) {
+            link.hidden = !linkHref;
+            if (linkHref) box.querySelector("[data-visit-outcome-anchor]").href = linkHref;
+        }
         box.hidden = false;
+        box.focus();
     }
 
     function initHomeVisits() {
         var section = document.querySelector("[data-visits-section]");
         if (!section) return;
         renderHomeVisits(section);
+        // PROTOTYPE (#860): the failure outcomes the home page renders from VisitController's flash.
+        var outcome = new URLSearchParams(window.location.search).get("visits");
+        if (outcome === "outcome-slot") {
+            showVisitOutcome("Créneau indisponible", "Ce créneau n'est plus disponible. Choisissez-en un autre.",
+                "warning");
+        } else if (outcome === "outcome-changed") {
+            showVisitOutcome("Cette visite a changé", "Vérifiez son état avant de recommencer.", "warning");
+        } else if (outcome === "outcome-whatsapp") {
+            showVisitOutcome("Visite vidéo impossible",
+                "Le client n'a pas de numéro WhatsApp : choisissez une visite sur place.", "warning",
+                npc().withBack("visit.html?id=7019", "index.html#visits-title"));
+        } else if (outcome === "outcome-unavailable") {
+            showVisitOutcome("Action impossible pour le moment", "Réessayez dans quelques instants.", "error");
+        }
         renderCoBrokerageVisits();
     }
 
@@ -702,25 +742,86 @@
                 var left = expiresAt(v) - now;
                 $("[data-visit-left]", item).textContent = formatLeft(left);
                 if (left < 12 * HOUR) item.setAttribute("data-urgent", "");
-                // The inline confirmation: the client's slot when it is offered, the chooser otherwise.
+                // #860: one action button ("Confirmer la visite", or "Déplacer la visite" when the requested slot is
+                // gone) opens the form in place; ?visit=<id> opens it without JavaScript. Retour resets and closes it.
                 var actions = $("[data-visit-actions]", item);
+                var scheduleForm = $("[data-visit-schedule-form]", item);
+                var scheduleButton = $("[data-visit-schedule]", item);
+                var customerName = customer ? customer.name : "Client";
+                var whenText = formatAt(v.requestedAt);
                 var valid = homeSlotValid(v.requestedAt);
-                var change = $("[data-visit-change]", item);
-                var changeForm = $("[data-home-change]", item);
+                var openUrl = "index.html?visit=" + encodeURIComponent(v.id) + "#" + titleId;
                 actions.hidden = false;
-                $("[data-home-confirm]", item).hidden = !valid;
-                change.open = !valid;
-                $("[data-visit-change-label]", item).textContent = valid ? "Changer le créneau" : "Choisir un créneau";
-                fillHomeSlots(changeForm, valid ? v.requestedAt : at(1, "08:00"));
-                $("[data-home-confirm]", item).addEventListener("submit", function (event) {
-                    event.preventDefault();
-                    confirmVisit(v, v.requestedAt);
+                scheduleButton.textContent = valid ? "Confirmer la visite" : "Déplacer la visite";
+                var suffix = document.createElement("span");
+                suffix.className = "visually-hidden";
+                suffix.textContent = " — " + customerName + " — " + whenText;
+                scheduleButton.appendChild(suffix);
+                scheduleButton.setAttribute("data-open-url", openUrl);
+                scheduleButton.setAttribute("href", openUrl);
+
+                var dateInput = $('input[name="date"]', scheduleForm);
+                var timeSelect = $('select[name="time"]', scheduleForm);
+                var typeInput = $('input[name="type"]', scheduleForm);
+                var backLink = $("[data-visit-schedule-back]", scheduleForm);
+                var confirmButton = $('button[type="submit"]', scheduleForm);
+                dateInput.id = "visit-date-" + v.id;
+                timeSelect.id = "visit-time-" + v.id;
+                dateInput.setAttribute("aria-label", "Jour — " + customerName);
+                timeSelect.setAttribute("aria-label", "Heure — " + customerName);
+                typeInput.value = v.video ? "VIDEO" : "ON_SITE";
+                typeInput.defaultValue = typeInput.value;
+                fillHomeSlots(scheduleForm, v.requestedAt);
+                backLink.textContent = "Retour";
+                confirmButton.textContent = "Confirmer";
+                [backLink, confirmButton].forEach(function (el) {
+                    var hidden = document.createElement("span");
+                    hidden.className = "visually-hidden";
+                    hidden.textContent = " — " + customerName;
+                    el.appendChild(hidden);
                 });
-                changeForm.addEventListener("submit", function (event) {
+                backLink.setAttribute("href", "index.html#" + titleId);
+
+                scheduleButton.addEventListener("click", function (event) {
                     event.preventDefault();
-                    var slot = homeSlotOf(changeForm);
-                    if (!isNaN(slot)) confirmVisit(v, slot);
+                    if (scheduleButton.getAttribute("aria-disabled") === "true") return;
+                    scheduleButton.removeAttribute("href");
+                    scheduleButton.setAttribute("role", "link");
+                    scheduleButton.setAttribute("aria-disabled", "true");
+                    scheduleForm.hidden = false;
+                    dateInput.focus();
                 });
+                backLink.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    scheduleForm.reset();
+                    scheduleForm.hidden = true;
+                    scheduleButton.setAttribute("href", scheduleButton.getAttribute("data-open-url"));
+                    scheduleButton.removeAttribute("role");
+                    scheduleButton.removeAttribute("aria-disabled");
+                    scheduleButton.focus();
+                });
+                scheduleForm.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    if (confirmButton.getAttribute("aria-disabled") === "true") return;
+                    var slot = homeSlotOf(scheduleForm);
+                    if (isNaN(slot) || !homeSlotValid(slot)) {
+                        showVisitOutcome(
+                            "Créneau indisponible",
+                            "Ce créneau n'est plus disponible. Choisissez-en un autre.",
+                            "warning"
+                        );
+                        return;
+                    }
+                    confirmButton.setAttribute("aria-disabled", "true");
+                    confirmButton.textContent = "Envoi…";
+                    confirmVisit(v, slot);
+                });
+                if (new URLSearchParams(window.location.search).get("visit") === String(v.id)) {
+                    scheduleButton.removeAttribute("href");
+                    scheduleButton.setAttribute("role", "link");
+                    scheduleButton.setAttribute("aria-disabled", "true");
+                    scheduleForm.hidden = false;
+                }
             } else if (v.status === "EXPIRED") {
                 setTag(tag, "EXPIRED");
                 timer.hidden = true;

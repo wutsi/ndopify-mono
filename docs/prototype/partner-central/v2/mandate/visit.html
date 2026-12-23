@@ -22,7 +22,8 @@
     Book a visit for the client (story #196, reached from the match card since #509): the client accepted one or more
     of the matched listings; the agent has called it on WhatsApp, and books the slot here. The property, the type (on
     site, or a video call the agent makes from the property), the day and the time — the same 7 days starting
-    tomorrow, 08:00-20:00 every 30 min, as visit.html. On confirm the visit is CONFIRMED in one step: the client is
+    tomorrow, 08:00-20:00 every 30 min, as visit.html; #860: the day is a date field bounded to those 7 days, the
+    first one preselected, the time stays a list. On confirm the visit is CONFIRMED in one step: the client is
     e-mailed the date, the address and its 4-digit code, and the property's card on the mandate page carries it
     (Visites à venir). Reached from "Planifier une visite" in an accepted match's card
     (mandate.html?id=&amp;match=), which preselects that property; a missing or unknown match falls back to the first
@@ -98,7 +99,7 @@
                     <div class="visit-slot">
                         <div class="field">
                             <label class="field__label" for="date">Jour</label>
-                            <select class="input select" id="date" name="date" data-visit-day></select>
+                            <input class="input input--date" id="date" name="date" type="date" data-visit-day>
                         </div>
                         <div class="field">
                             <label class="field__label" for="time">Heure</label>

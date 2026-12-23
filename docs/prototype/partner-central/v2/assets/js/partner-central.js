@@ -9113,11 +9113,13 @@
         })) {
             property.value = wantedMatch;
         }
+        // #860: the day is a date field bounded to the seven bookable days, the first one preselected.
         var day = $("[data-visit-day]");
         var time = $("[data-visit-time]");
-        window.NpcVisits.days().forEach(function (d) {
-            day.appendChild(new Option(d.label, d.value));
-        });
+        var days = window.NpcVisits.days();
+        day.min = days[0].value;
+        day.max = days[days.length - 1].value;
+        day.value = days[0].value;
         window.NpcVisits.times().forEach(function (t) {
             time.appendChild(new Option(t.value.replace(":", "h"), t.value));
         });
