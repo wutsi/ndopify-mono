@@ -4,7 +4,7 @@ Static prototype for **PRD-004, Property onboarding via messaging (Telegram firs
 (`docs/prd/004-telegram-property-onboarding/README.md`, §6, §7 and §11; §4–§5 for the constraints). It is a **phone
 chat prototype of the Ndopify bot** — not a Partner Central page — with four surfaces:
 
-- **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/ajouter`, one
+- **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/add`, one
   question at a time (transaction, type, city and neighbourhood from tenant reference data, optional key facts as
   three structured prompts — rooms and bathrooms from buttons, area typed in m² —, price and terms, owner contact,
   optional photos), recap and attestation, correction (sale price refusals, sale recap picker and price edit,
@@ -19,7 +19,7 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with four
   its keyboard, while typed answers stay the agent's own message; navigation and utility buttons append nothing
   (story #817, with the representative edit state `recap-edit-answer-kept`). Step 4 then asks *Meublé ?* and the
   amenities *Eau*, *Électricité* (several choices, ticked in place) and *Accès*, each with *Passer* (story #834).
-  **113 pre-rendered states; default `entry`.**
+  **115 pre-rendered states; default `entry`.**
 - **`position.html`** — the separate, later position capture (story #851 short chooser labels): menu *Capturer la
   position d'un bien* / `/position`, choosing among **all** the agent's draft listings — positioned ones included,
   replaceable — each choice button labelled with the same four short details `n° <mandat> · <prix compact> ·
@@ -31,8 +31,8 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with four
   *mandat n°*, owner's full name, compact price with currency and `/ mois` for a rental — and its position status
   (*position enregistrée* / *position non enregistrée*); sole draft offered directly with the same short label and
   full-identity body; no draft listing at all pointing to Partner Central; pin request, saved / replaced /
-  outside-the-neighbourhood, unsolicited pin, save failure, cancel and expiry, channel without pin support. **18
-  pre-rendered states; default `entry`.**
+  outside-the-neighbourhood, unsolicited pin, save failure, cancel (`/cancel`) and expiry, `/done` with no photo to
+  finish (the pending capture is kept), channel without pin support. **19 pre-rendered states; default `entry`.**
 - **`photos.html`** — the separate, later photo upload (story #841 delta, PRD-004 §6 *Photo upload entry* / *Photo
   upload*; stories #848 refused-at-the-cap delta, #851 short chooser labels and #852 *Terminer*): menu *Ajouter des
   photos* / `/photos`, choosing among **all** the agent's draft listings — with or without photos, including those
@@ -52,10 +52,12 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with four
   atteinte.* (`limit-refused`, `limit-refused-album`, `limit-selected-refused`); a refusal after at least one saved
   photo shows *Terminer* (`invalid-after-saved`, `save-failed-after-saved`); unsolicited photo explained; listing left
   draft refused; save failure retryable; cancel and expiry. Once at least one photo has been saved, tapping *Terminer*,
-  sending `/annuler`, or tapping an earlier *Annuler* ends the selection and the bot replies *Photo ajoutée à
-  [bien].* / *N photos ajoutées à [bien].* (the photos accepted since the choice) with *Ouvrir Partner Central* to
-  the listing's photos page (omitted when the tenant has no URL), no total line, refused paragraph or *Annuler*.
-  **28 pre-rendered states; default `entry`.**
+  sending `/done` or `/cancel`, or tapping an earlier *Annuler* ends the selection and the bot replies *Photo ajoutée
+  à [bien].* / *N photos ajoutées à [bien].* (the photos accepted since the choice) with *Ouvrir Partner Central* to
+  the listing's photos page (omitted when the tenant has no URL), no total line, refused paragraph or *Annuler*;
+  `/done` without a saved photo (or with nothing to finish) answers *Aucune photo à terminer.* and keeps the
+  selection, and without a saved photo *Annuler* and `/cancel` keep today's reply. **30 pre-rendered states; default
+  `entry`.**
 - **`mandates.html`** — the open-mandates list (story #853 delta): the bot menu *Mes mandats* / `/mandates`, the
   linked agent's open mandates (Search and Listing, for rent and for sale, newest first) five per page, each choice
   button labelled with the #851 short chooser label prefixed with `📋`:
@@ -67,7 +69,7 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with four
   others (*Bastos +2*); tapping a mandate opens its Partner Central page (`{partnerCentralUrl}/mandates/{id}`; the
   static sample links to the standing prototype's `mandate.html?id=…`); no open mandate says so and offers
   *Ajouter un bien*; a tenant without `partnerCentralUrl` gets the dedicated refusal copy and no mandate, while the
-  global bot menu still lists *Mes mandats*; mandates asked during `/ajouter`, `/photos` or `/position` show the
+  global bot menu still lists *Mes mandats*; mandates asked during `/add`, `/photos` or `/position` show the
   list and keep the action in progress. **10 pre-rendered states; default `list`.**
 - **`index.html`** — hub: links every state of the four screens with its `?state=` id, the design note and the
   Partner Central pages the bot hands off to.
@@ -75,6 +77,12 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with four
   `docs/prototype/partner-central/v2/assets/css/`), `css/chat.css` (prototype stylesheet, tier-2 tokens only),
   `js/prototype.js` (state switcher), `images/` (logo and icon copied from the standing prototype, placeholder
   photos and demo maps).
+
+Since story #854 the typed bot commands are English (`/add`, `/cancel`, `/done`, `/photos`, `/position`, and
+`/mandates` from story #853); the bot menu descriptions, the buttons and the bot replies stay in French. `/add`,
+`/photos`, `/position` and `/mandates` are the four bot menu entries; `/cancel` and `/done` are typed only (no menu
+entry); the previous French command names stay accepted, unlisted, as aliases of `/add` and `/cancel`
+(assumption 19).
 
 Open `index.html` in a browser. Everything is local under this folder; the only external reference is the Google
 Fonts stylesheet for Lora and Montserrat (DESIGN.md's brand faces). No serving and no build step.
@@ -102,8 +110,10 @@ and its kept-answer sample `recap-change-transaction` → `recap-to-location` / 
 `recap-edit-answer-kept`; position capture; photo upload: `entry` → `prompt` / `prompt-similar` /
 `limit-selected`, `entry-partial` (static partial-listing choices), `one-listing` → `prompt`, `added` → `finished`,
 `count` → `finished-many`, `limit-reached` / `limit-refused` → `finished-cap`, `limit-refused-album` →
-`finished-cap-similar`, `invalid-after-saved` / `save-failed-after-saved` → `finished`, the typed `/annuler` →
-`finished-annuler`, and the `?state=cancelled` / `?state=entry` restarts); choices without a
+`finished-cap-similar`, `invalid-after-saved` / `save-failed-after-saved` → `finished`, the typed commands `/done` →
+`finished-done`, `/cancel` → `finished-annuler`, and the `?state=cancelled` / `?state=entry` restarts); `/done` with
+nothing to finish keeps the pending selection or draft on `photos.html`, `position.html` and `onboarding.html`
+(`done-nothing`, `done-draft`); choices without a
 next state in the sample are rendered as static `.btn` pills of the snapshot, never as dead links. Since story #817, a choice tap is rendered on the bot's question
 message itself — question still bold, `Réponse : <label>` appended as a regular line, keyboard removed, no agent
 bubble; a typed answer stays the agent's `msg--me` bubble under its question, and a navigation/utility tap shows the
@@ -114,8 +124,8 @@ On **`mandates.html`** the default is `list` (page 1 of 3); `page-2` and `page-3
 *Suivant* / *Précédent* (the original `/mandates` bubble above, no new agent bubble), `page-clamped` is that message
 showing the current last page of a shortened list, and `partial`, `page-clamped` and the partial snapshot choices
 are static `.btn` pills where the sample does not continue. The bot menu sheet (`menu` on every screen, and the
-pin-less `unsupported-menu` of `position.html`) lists *Ajouter un bien*, *Ajouter des photos*, *Capturer la position
-d'un bien* (where pins exist) and *Mes mandats* (`/mandates`, last).
+pin-less `unsupported-menu` of `position.html`) lists *Ajouter un bien* (`/add`), *Ajouter des photos* (`/photos`),
+*Capturer la position d'un bien* (`/position`, where pins exist) and *Mes mandats* (`/mandates`, last).
 
 ## UX-1 — Journey, audience, emotional risk points
 
@@ -125,7 +135,7 @@ messaging or later position capture. The flow is taken from **PRD-004 §4–§6*
 edited (as PRD-001 and PRD-003 recorded for their flows).
 
 - **Flow 1 — onboarding conversation.** A linked, KYC-verified agent opens the bot menu *Ajouter un bien* or sends
-  `/ajouter` in a private chat → introduction (nothing for the client to sign, draft kept 48 h, `/annuler`) and
+  `/add` in a private chat → introduction (nothing for the client to sign, draft kept 48 h, `/cancel`) and
   step 1 → one question at a time: transaction (*Location* / *Vente*), property type, city (registered city
   preselected) and neighbourhood (covered neighbourhoods first, explicit *Autre quartier* path to any other
   neighbourhood of the city, search by name, never free-form), optional key facts as three consecutive optional
@@ -145,8 +155,13 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   the updated recap) → *Confirmer* creates the active mandate, the customer record and the draft listing together, or
   fails keeping the draft for retry →
   confirmation with *Voir le mandat*, the later-capture reminder, and *Ajouter un autre bien*. Unlinked chats get
-  linking instructions, unverified agents a KYC link, group chats are sent to a private chat; a second `/ajouter`
-  with a draft offers *Reprendre* or *Recommencer*; `/annuler` and the 48 h expiry discard the draft and say so.
+  linking instructions, unverified agents a KYC link, group chats are sent to a private chat; a second `/add`
+  with a draft offers *Reprendre* or *Recommencer*; `/cancel` and the 48 h expiry discard the draft and say so;
+  `/done` while a draft is in progress deletes and submits nothing and replies *Aucune photo à terminer.* with the
+  reminder to finish the current step or send `/cancel` to abandon the draft (`done-draft`), and with nothing in
+  progress it points to `/add` or `/photos` (`done-nothing`). The bot menu lists *Ajouter un bien* (`/add`),
+  *Ajouter des photos* (`/photos`), *Capturer la position d'un bien* (`/position`) and *Mes mandats* (`/mandates`);
+  `/cancel` and `/done` are typed only.
 - **Flow 2 — later position capture (story #851 short chooser labels).** On site, the agent opens *Capturer la
   position d'un bien* / `/position` → *Choisissez le bien parmi tous vos biens en brouillon :*: **all** the agent's
   draft listings are listed — whatever created them, positioned ones included and replaceable — each choice button
@@ -163,7 +178,8 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   *Envoyer la position du bien* (or warns that the new position replaces the recorded one) → the pin is saved and
   confirmed for that listing in full (or replaces the earlier position if the agent chose a positioned listing). A
   pin sent without a chosen listing attaches to nothing and the bot explains; a failed save keeps the selection and
-  asks to resend; `/annuler` and the 48 h expiry clear the selection without change; a channel without pin support
+  asks to resend; `/cancel` and the 48 h expiry clear the selection without change, and `/done` with no photo saved
+  replies *Aucune photo à terminer.* and keeps the pending capture (`done-nothing`); a channel without pin support
   omits the menu action or answers `/position` with the explanation and the Partner Central fallback.
 - **Flow 3 — later photo upload (story #841 delta; stories #848 refused-at-the-cap delta, #851 short chooser
   labels and #852 *Terminer*).** When the agent has more photos of the property on the phone, they open *Ajouter des
@@ -196,14 +212,16 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   *Terminer* after one), reaching 20 explains the cap and points to Partner Central, a later photo refused at the cap
   (invalid file, failed save or limit reached) also shows *Terminer* (AC5), a photo with no chosen listing attaches
   to nothing and explains how to add with *Ajouter des photos*, a listing that left draft is refused, a failed save
-  is retryable (*Annuler* before any saved photo, *Terminer* after one) → tapping *Terminer*, sending `/annuler`, or
+  is retryable (*Annuler* before any saved photo, *Terminer* after one) → tapping *Terminer*, sending `/done` or `/cancel`, or
   tapping an earlier *Annuler* after at least one saved photo ends the selection, keeps every saved photo on the
   listing and replies *Photo ajoutée à [bien].* (one photo) or *N photos ajoutées à [bien].* (N = the photos accepted
   since the choice, not the listing's total) with *Ouvrir Partner Central* opening the listing's photos page
   (omitted when the tenant has no Partner Central URL), no total line, no cap paragraph and no *Annuler* button; the
   tapped message's keyboard is removed, and a photo sent after finishing with no chosen listing gives today's
-  guidance to choose a listing with *Ajouter des photos* (AC6) → without any saved photo, *Annuler* and `/annuler`
-  keep today's reply (*Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*), the
+  guidance to choose a listing with *Ajouter des photos* (AC6) → `/done` without a saved photo replies *Aucune photo
+  à terminer.* and keeps the selection, inviting to send a photo or `/cancel` (`done-nothing`) → without any saved
+  photo, *Annuler* and `/cancel` keep today's reply (*Sélection annulée. Aucune photo n'a été modifiée. Envoyez
+  /photos pour recommencer.*), the
   48 h expiry clears the selection without touching any listing, and `/photos` with nothing pending lists the drafts
   and changes nothing. Only adding is offered from the chat.
 
@@ -225,7 +243,7 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   chats get the `/photos` refusals (the onboarding `unlinked`, `unverified` and `group` states and copy) and show no
   mandate. A tenant without `partnerCentralUrl` gets the dedicated refusal copy (*La liste de vos mandats n'est pas
   disponible dans cette conversation. Consultez vos mandats dans Partner Central.*) and no mandate, while the global
-  bot menu still lists *Mes mandats*. Sending `/mandates` during `/ajouter`, `/photos` or `/position` shows the list
+  bot menu still lists *Mes mandats*. Sending `/mandates` during `/add`, `/photos` or `/position` shows the list
   and keeps the action in progress.
 - **Audience.** Field agents and agency-attached agents on a phone, in French, often on mobile data: Aïcha
   (agency-attached, registered in Yaoundé, covers Bastos, Biyem-Assi and Nlongkak) onboarding a rental at the
@@ -250,10 +268,10 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | A sale price is unreadable, typed in another currency or below the Partner Central floor | `sale-price-invalid`, `sale-price-foreign-currency`, `sale-price-below-minimum`, `recap-edit-sale-price`, `recap-edited-sale` | Each refusal is a French sentence naming what to send and re-asks without storing (*Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*, *Indiquez le montant en FCFA, ou sans devise.*, *Indiquez un prix d'au moins 1M FCFA.*); the edit re-asks with the current price and shows the updated recap before *Confirmer*. |
 | The wrong transaction was chosen, or the transaction changes before confirmation | `recap-change-transaction`, `recap-to-location`, `recap-to-location-recap`, `recap-to-sale`, `recap-to-sale-recap` | *Modifier* → *Transaction* re-asks *Location ou vente ?*; the shared answers (type, city, neighbourhood, key facts, owner, photos) stay and the updated recap shows them; the non-applicable terms are cleared and the chosen branch's questions are asked again (sale price for Vente; rent, deposit, advance, lease term and availability for Location); nothing is created before *Confirmer*. |
 | A failed confirmation leaves a partial record | `confirm-failed` | *L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées.* with *Réessayer* keeping the draft and *Annuler*. |
-| The draft disappears silently or cannot be restarted | `draft-exists`, `draft-discarded`, `cancelled`, `expired` | *Reprendre* / *Recommencer* (consequence stated), `/annuler` names what was discarded and how to restart, expiry uses the PRD sentence and offers *Ajouter un bien*. |
+| The draft disappears silently or cannot be restarted | `draft-exists`, `draft-discarded`, `cancelled`, `done-draft`, `done-nothing`, `expired` | *Reprendre* / *Recommencer* (consequence stated), `/cancel` names what was discarded and how to restart, `/done` deletes nothing and keeps the draft (reminding to finish the current step or send `/cancel`), expiry uses the PRD sentence and offers *Ajouter un bien*. |
 | Client data reaches a group, or an unlinked/unverified chat creates a draft | `group`, `unlinked`, `unverified` | Group refused and pointed to a private chat with the bot; unlinked gets the linking steps; unverified gets the Partner Central KYC link; none starts a draft or names an owner. |
 | The city or neighbourhood is wrong or outside tenant reference data | `city`, `city-list`, `neighbourhood`, `neighbourhood-other`, `neighbourhood-search`, `neighbourhood-other-city`, `neighbourhood-invalid`, `city-no-match`, `neighbourhood-no-match` | Buttons and search from the tenant's reference data only; registered city preselected; covered neighbourhoods first with an explicit *Autre quartier* path to the rest of the city; a free-form answer is re-explained and re-asked; no match says so and asks for another name. |
-| A stray pin lands on the wrong listing | `position.html`: `entry`, `entry-partial`, `one-listing`, `pin-request`, `pin-request-similar`, `pin-request-replace`, `unsolicited-pin`, `cancelled`, `expired` | A pin attaches only to a listing explicitly chosen in the same chat; the short choice label names the mandate number, compact price, owner's first name and neighbourhood, the tapped echo repeats it, and the pin request or replacement notice names the chosen property in full with its position status; an unsolicited pin attaches to nothing and explains how to capture; cancel/expiry says no position was changed. |
+| A stray pin lands on the wrong listing | `position.html`: `entry`, `entry-partial`, `one-listing`, `pin-request`, `pin-request-similar`, `pin-request-replace`, `unsolicited-pin`, `cancelled`, `done-nothing`, `expired` | A pin attaches only to a listing explicitly chosen in the same chat; the short choice label names the mandate number, compact price, owner's first name and neighbourhood, the tapped echo repeats it, and the pin request or replacement notice names the chosen property in full with its position status; an unsolicited pin attaches to nothing and explains how to capture; `/done` with no photo saved keeps the pending capture and replies *Aucune photo à terminer.*; cancel/expiry says no position was changed. |
 | Similar properties in the same neighbourhood are confused | `entry`, `entry-partial`, `pin-request-similar`, `saved-similar`, `pin-request`, `saved` | Every choice button shows the four short differentiators — mandate number, compact price, owner's first name and neighbourhood — so the two similar Bastos apartments (mandats 203 and 208) are distinct choices; the pin request and confirmation keep the full identity (type, neighbourhood, *mandat n°*, owner's full name, compact price) and the position status, and name the exact mandate, owner and price chosen. |
 | Positioned draft listings are missing from the selection or cannot be corrected | Stale or uncorrectable position | All draft listings are listed, positioned ones shown *position enregistrée* and selectable to replace the position; the empty message appears only when the agent has no draft listing at all. |
 | An old position stays after moving the pin | `pin-request-replace`, `replaced` | A positioned listing stays offered; choosing it warns that the new position replaces the recorded one; the confirmation names the listing. |
@@ -264,9 +282,10 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
 | A photo attaches to the wrong or an unselected listing | `photos.html`: `entry`, `entry-partial`, `one-listing`, `prompt`, `prompt-similar`, `added`, `count` | Every choice button carries the four short differentiators — *n° du mandat · prix compact · prénom du propriétaire · quartier* — so two Bastos apartments (203 at 2 photos / 20, 208 at 0 photo / 20) fit a phone width without being cut; a missing detail is omitted with its separator (`entry-partial`), the mandate number always shown; the tapped echo repeats that short label; the bot's request, acknowledgements and cap notice repeat the chosen listing in full with its count; a photo without a chosen listing attaches to nothing (`unsolicited-photo`). |
 | A photo slips onto a listing that has left draft or is already at 20 photos | `photos.html`: `limit-selected`, `limit-reached`, `limit-refused`, `limit-refused-album`, `limit-selected-refused`, `left-draft` | Choosing a listing at 20 photos with no photo saved yet explains the cap at once with *Ouvrir Partner Central* and *Annuler* (AC4); the 20th photo is counted, then the cap notice points to Partner Central with no further photo request and shows *Terminer*; a photo sent at the cap updates the batch acknowledgement in place (or the cap notice as the first acknowledgement when the batch accepted none) with *1 photo non enregistrée : limite de 20 photos atteinte.* / *N photos non enregistrées : limite de 20 photos atteinte.*, one message per batch, keeping *Ouvrir Partner Central* and *Terminer*; a later photo refused at the cap keeps *Terminer* (AC5); a photo sent after the listing left draft is refused, the selection cleared and `/photos` offered. |
 | An invalid file or a failed save loses the choice or the photos already there | `photos.html`: `invalid`, `invalid-after-saved`, `save-failed`, `save-failed-after-saved`, `added`, `count` | The refusal names what to send (*Photo refusée : envoyez une image de 5 Mo au plus.*), the selection stays bound and the cancel-slot button follows the selection: *Annuler* before any saved photo, *Terminer* after one (AC4, AC5); a failed save says the photo was not recorded and asks to resend, with the same button rule; each accepted photo names the listing and the updated total (*3 photos sur 20 enregistrées*), one message per album updated in place. |
-| The agent does not know which action adds photos, or sends a photo at another step | `photos.html`: `unsolicited-photo`, `menu`, `finished` | A photo with no chosen listing and no onboarding photo step attaches to nothing and replies with *Ajouter des photos*, which opens the chooser — including a photo sent after finishing (AC6); the bot menu lists *Ajouter un bien* (`/ajouter`), *Ajouter des photos* (`/photos`) and (where pins exist) *Capturer la position d'un bien* (`/position`) in that order. |
+| The agent does not know which action adds photos, or sends a photo at another step | `photos.html`: `unsolicited-photo`, `menu`, `finished` | A photo with no chosen listing and no onboarding photo step attaches to nothing and replies with *Ajouter des photos*, which opens the chooser — including a photo sent after finishing (AC6); the bot menu lists *Ajouter un bien* (`/add`), *Ajouter des photos* (`/photos`) and (where pins exist) *Capturer la position d'un bien* (`/position`) in that order, with French descriptions. |
 | The agent expects to delete, reorder or pick a cover photo from the chat | All photos states | Only adding photos and ending the selection (*Annuler* or *Terminer*) are offered; no remove, reorder or cover action appears; the cap notice points to Partner Central for anything more (AC10). |
-| After a photo is saved, *Annuler* reads as "undo the photos", the old reply says nothing changed, and the line contradicts the button (story #852) | `photos.html`: `added`, `count`, `limit-reached`, `limit-refused`, `limit-refused-album`, `finished`, `finished-many`, `finished-annuler`, `finished-earlier-annuler`, `finished-cap`, `finished-cap-similar` | Once at least one photo is saved the button reads *Terminer*, the line says *Envoyez d'autres photos, ou touchez Terminer.* below 20 photos, and ending the selection (*Terminer*, `/annuler` or an earlier *Annuler*) replies *Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* with *Ouvrir Partner Central* — the photos accepted since the choice (18 for 203 at the cap, 20 for 208), kept on the listing; without a saved photo the button stays *Annuler* and `cancelled` keeps today's reply (AC2, AC3, AC4). |
+| After a photo is saved, *Annuler* reads as "undo the photos", the old reply says nothing changed, and the line contradicts the button (story #852) | `photos.html`: `added`, `count`, `limit-reached`, `limit-refused`, `limit-refused-album`, `finished`, `finished-many`, `finished-annuler`, `finished-done`, `finished-earlier-annuler`, `finished-cap`, `finished-cap-similar` | Once at least one photo is saved the button reads *Terminer*, the line says *Envoyez d'autres photos, ou touchez Terminer.* below 20 photos, and ending the selection (*Terminer*, `/done`, `/cancel` or an earlier *Annuler*) replies *Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* with *Ouvrir Partner Central* — the photos accepted since the choice (18 for 203 at the cap, 20 for 208), kept on the listing; without a saved photo the button stays *Annuler*, `/done` replies *Aucune photo à terminer.* keeping the selection (`done-nothing`), and `cancelled` keeps today's reply (AC2, AC3, AC4). |
+| Command names mix French and English, an old French command is typed, or `/done` is sent with nothing to finish (story #854) | All four screens: `menu`, `entry`, `cancelled`, `finished-annuler`, `finished-done`, `done-nothing`, `done-draft`, `mid-action`, `unlinked`, `unverified`, `group` | The bot menu lists *Ajouter un bien* `/add`, *Ajouter des photos* `/photos`, *Capturer la position d'un bien* `/position` and *Mes mandats* `/mandates` in that order with French descriptions; `/cancel` and `/done` are typed only, with no menu entry; every bot message names the English command (*Envoyez /add ou Ajouter un bien pour recommencer.*, *Envoyez /cancel pour effacer.*); `/done` after a saved photo finishes like *Terminer* and keeps the photos (`finished-done`); `/done` with nothing to finish deletes nothing and replies *Aucune photo à terminer.* with the contextual next step (`done-nothing`, `done-draft`); the previous French commands stay accepted, unlisted, as aliases of `/add` and `/cancel` (assumption 19); `<command>@<bot>` and any letter case are recognized by the server (AC4). |
 | The agent cannot find a mandate from the chat or scrolls back to an old message (story #853) | `mandates.html`: `menu`, `list`, `page-2`, `page-3`, `few` | *Mes mandats* in the global bot menu and `/mandates` list the agent's own open mandates — Search and Listing, rent and sale — newest first, five per page; each choice button carries the mandate number, compact price, customer first name and neighbourhood (the #851 short label prefixed with `📋`; no status or type); *Suivant* / *Précédent* update the same message in place; tapping a mandate opens its Partner Central page `{partnerCentralUrl}/mandates/{id}`; five or fewer show the total only, with no page number or page buttons. |
 | A displayed page is stale because mandates changed since the list was shown | `mandates.html`: `page-clamped` | Every page tap re-reads the current open mandates; a page that no longer exists shows the current last page with the updated total (*6 mandats · page 2 sur 2*). |
 | The list is empty, partial or unavailable, or looks like a dead end | `mandates.html`: `empty`, `no-partner-central`, `partial` | No open mandate replies *Vous n'avez aucun mandat en cours.* with *Ajouter un bien*; a tenant without `partnerCentralUrl` gets the dedicated refusal copy and no mandate, while the global bot menu still lists *Mes mandats*; a missing customer first name, price or neighbourhood is omitted with its separator and the mandate number always stays; several neighbourhoods read *Bastos +2*. |
@@ -278,18 +297,18 @@ Every state below is a `data-screen-state` block on the named page; the hub and 
 
 | Screen | Default / success | Empty | Error / denied | Partial / interrupted | Narrow (390 px) |
 | --- | --- | --- | --- | --- | --- |
-| **Onboarding entry and access** (`onboarding.html`) | `menu`, `entry` (default: menu command `/ajouter`, intro, step 1 *Location / Vente*), `draft-discarded` (restart after discarding) | — | `unlinked` (link instructions), `unverified` (KYC link), `group` (private chat requested), `expired` (draft expired copy + restart) | `draft-exists` (resume or discard), `resumed` (interrupted step 4), `unavailable` (service unavailable, answer kept) | One column, phone full width, flow switch hidden from the header, state index below the phone |
+| **Onboarding entry and access** (`onboarding.html`) | `menu`, `entry` (default: menu command `/add`, intro, step 1 *Location / Vente*), `draft-discarded` (restart after discarding) | — | `unlinked` (link instructions), `unverified` (KYC link), `group` (private chat requested), `expired` (draft expired copy + restart) | `draft-exists` (resume or discard), `resumed` (interrupted step 4), `unavailable` (service unavailable, answer kept) | One column, phone full width, flow switch hidden from the header, state index below the phone |
 | **Bien et localisation** | `type`, `type-more`, `city` (Yaoundé preselected), `city-list`, `neighbourhood` (Bastos, Biyem-Assi, Nlongkak first), `neighbourhood-other` (81 Yaoundé neighbourhoods), `neighbourhood-search` (« ek »), `neighbourhood-other-city` (Douala, 117 neighbourhoods) | `city-no-match`, `neighbourhood-no-match`, `neighbourhood-invalid` (free-form answer re-asked) | — | — | Pills stack full width; long lists and search instructions wrap |
 | **Key facts, price and terms** | `facts` (rooms prompt: *1*, *2*, *3*, *4*, *5 et +*, *Passer*), `facts-bathrooms` (after *3*), `facts-bathrooms-skipped` (after *Passer* on rooms), `facts-area` (after *3*, *2*), `facts-area-bathrooms-skipped` (after *3*, *Passer*), `facts-area-skipped` (after *Passer*, *Passer*), `rent` (typed *120* shown), `rent-no-currency` (amount *150 000* accepted without currency), `deposit`, `advance` (months, no currency), `lease-term`, `availability` (choices *Maintenant*, *1 mois*, *3 mois*, *Autre date*), `availability-now`, `availability-one-month`, `availability-three-months` (resolved dates shown), `availability-other`, `availability-other-date` (*15/01/2027* → *15 janv. 2027*), `sale-price`, `sale-price-no-currency` (*45 000 000* accepted without currency) | — | `facts-area-invalid` (*100 mètres* → *Indiquez une surface en m², par exemple 120.*), `rent-invalid`, `rent-foreign-currency` (*150 000 EUR* refused, *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-invalid` (*45 millions* → *Indiquez un prix de vente en chiffres, par exemple 45M FCFA.*), `sale-price-foreign-currency` (*45 000 000 EUR* → *Indiquez le montant en FCFA, ou sans devise.*), `sale-price-below-minimum` (*900 000* → *Indiquez un prix d'au moins 1M FCFA.*), `availability-bad-format` (*15 janvier* → *Indiquez une date au format JJ/MM/AAAA, par exemple 15/01/2027.*), `availability-out-of-range` (*15/01/2028* → *Choisissez une date entre aujourd'hui et dans 12 mois.*), `invalid-required` (*Ce champ est obligatoire.*), `unavailable` | `facts-skipped` (last *Passer* on area → rent prompt; the *Passer* chain `facts` → `facts-bathrooms-skipped` → `facts-area-skipped` → `facts-skipped` walks all three questions, then *Meublé ?* and the *Eau* prompt; `amenities-skipped` passes the three amenity questions → rent prompt). Story #834: `facts-furniture` (*Meublé*, *Non meublé*, *Passer*), `amenities-water` (nothing ticked, *Passer*), `amenities-water-ticked` (two ticked, *Valider*, same message), `amenities-water-unticked` (second tap on *Forage*), `amenities-electricity`, `amenities-electricity-ticked`, `amenities-access` (single choice → rent), `amenities-water-commercial` (Bureau: area → *Eau*, no *Meublé ?*), `sale-building-no-amenities` (*Immeuble entier* sale: area → sale price), `amenities-water-typed` (typed text → refusal and the same question re-asked, ticks kept, nothing stored), `resumed-amenities` (draft resumed at *Eau* with its ticks) | Full-width pills and text answers, no overflow; toggle keyboards keep one pill per row, the longest labels (*Piste accessible à pied seulement*, *Compteur électrique individuel*) wrap to two lines inside the pill at 390 px |
 | **Owner and photos** | `owner-firstname`, `owner-lastname`, `owner-email`, `owner-whatsapp` (CM tenant national example `6 71 23 45 67`, plain text, no country code), `owner-whatsapp-other-country` (SN tenant, national example `70 123 45 67`), `owner-whatsapp-no-example` (question without example), `owner-whatsapp-no-prefix` (`6 90 00 00 42` typed without prefix, photo prompt next), `photos` (`+237 6 90 00 00 42` typed with its prefix, accepted as given → photo prompt, AC4), `photos-skipped`, `photos-attached` (2 placeholder photos), `photos-limit` (20 reached) | — | `owner-email-invalid`, `owner-whatsapp-required` (blank answer, required message), `owner-whatsapp-invalid` (`abc` → refusal naming the CM national example, draft stays on the question), `owner-whatsapp-other-country-invalid` (`70 12` → refusal naming the SN national example), `owner-whatsapp-no-example-invalid` (refusal without example), `photos-invalid` (PDF refused, retry or *Passer*) | `photos-skipped`, `photos-attached`, `photos-limit` | Two-photo grid and single photo fit the bubble; file name never wraps mid-word; long WhatsApp questions and refusals wrap inside the bubble; the national example stays on one line inside a bubble (`&nbsp;` between groups) |
 | **Recap, confirmation, handoff** | `recap` (all answers + owner details + attestation), `recap-five-plus` (same rental with *Pièces : 5 et +*, *Salles de bain : 2*, *Surface : 120 m²*), `recap-whatsapp-no-prefix` (rental with `6 90 00 00 42` typed without prefix, photos skipped, recap *Numéro WhatsApp : +237 6 90 00 00 42*), `recap-edited` (*Modifier* → *Loyer*, `Réponse : Loyer`, typed 165K FCFA, *Loyer mis à jour.*, recap), `recap-edited-owner` (*Modifier* → *Propriétaire*, typed `6 90 00 00 43`, *Réponse mise à jour.*, recap *Numéro WhatsApp : +237 6 90 00 00 43*), `recap-sale` (Vente, key facts skipped, no photos, outside registered city), `recap-edited-sale` (sale price changed to 50M FCFA, same sale recap + attestation), `recap-to-location-recap` (Vente → Location: shared answers kept, rental terms shown), `recap-to-sale-recap` (Location → Vente: shared answers kept, *Prix de vente : 45M FCFA*), `handoff` (Location), `handoff-sale` (Vente) | `recap-sale` / `recap-edited-sale` with *Non renseignées* / *Aucune* for skipped optional answers; `recap-whatsapp-no-prefix` with *Photos : Aucune* | `confirm-failed` (nothing created, retry kept) | `recap-modify` (Location: every answer reachable; *Informations clés* opens `recap-edit-facts-rooms`, *Propriétaire* opens `recap-edit-owner-firstname`), `recap-edit-facts-rooms` (*Informations clés* → *Combien de pièces ?*, *Passer*), `recap-edit-facts-bathrooms` (*Passer* keeps 3 pièces, *Passer* to surface), `recap-edit-facts-area` (*Passer* keeps 2 salles de bain, typed *130*), `recap-edited-facts` (*Informations clés mises à jour.*, recap *Pièces : 3*, *Salles de bain : 2*, *Surface : 130 m²* + attestation and *Confirmer* / *Modifier* / *Annuler*), `recap-edit-owner-firstname` (*Propriétaire* → *Prénom du propriétaire :*), `recap-edit-owner-lastname` (typed *Étienne* → *Nom du propriétaire :*), `recap-edit-owner-email` (typed *Nkoulou* → *E-mail du propriétaire :*), `recap-edit-owner-whatsapp` (typed e-mail → the same tenant-aware WhatsApp question), `recap-modify-sale` (Vente picker: *Transaction*, *Type de bien*, *Ville*, *Quartier*, *Informations clés*, *Prix de vente*, *Propriétaire*, *Photos*, *Retour au récapitulatif* — no rental entries), `recap-edit-sale-price` (*Nouveau prix de vente ? Actuel : 45M FCFA*), `recap-change-transaction` (*Location ou vente ?*), `recap-to-location` (Vente → Location: rent prompt, then the existing `deposit`, `advance`, `lease-term`, `availability` questions), `recap-to-sale` (Location → Vente: sale price prompt), `recap-edit-answer-kept` (*Modifier* → *Transaction*: the earlier `Location ou vente ?` keeps `Réponse : Location`, the picker records `Réponse : Transaction`, the new `Location ou vente ?` records `Réponse : Vente`, then the sale price prompt — AC4). Story #834: every recap shows `Meublé : …`, `Eau : …`, `Électricité : …`, `Accès : …` after the key facts, or `Équipements : Non renseignés` (`recap-amenities-none`, `recap-sale` and its Maison siblings); `recap-modify` / `recap-modify-sale` add *Équipements* after *Informations clés*; `recap-edit-facts-furniture` (area typed `130` → *Meublé ?*, *Passer* keeps *Non meublé* in `recap-edited-facts`), `recap-edit-amenities-water` (current ticks + *Valider*), `recap-edit-amenities-electricity`, `recap-edit-amenities-access`, `recap-edited-amenities` (*Équipements mis à jour.* + recap with *Accès : Piste accessible en voiture*) | Keypad 2 columns at 390 px; recap values wrap inside the bubble; bold questions and `Réponse : <label>` lines wrap inside the bubble |
-| **Cancel, expiry** | `cancelled` (`/annuler` mid-flow: discarded summary + restart) | — | `expired` (48 h) | — | — |
-| **Position — entry and selection** (`position.html`) | `menu` (both commands), `entry` (default: all draft listings — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos*, *n° 197 · 45M · Mireille · Bonapriso* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and *position non enregistrée*), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208: tapped echo *n° 208 · 175K · Chantal · Bastos*) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the pill, one or two lines, never cut or clipped; the full identity and position status stay readable in the bot's message at 390 px (words, no colour-only cue) |
-| **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace` (tap echoes use the short label; the bot's request/replacement notice keeps the full identity and status), `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled`, `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
-| **Photo upload entry** (`photos.html`) | `menu` (three commands: *Ajouter un bien*, *Ajouter des photos*, *Capturer la position d'un bien*), `entry` (default: all draft listings in ascending id order — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 197 · 45M · Mireille · Bonapriso*, *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and `(2 photos / 20)`), `prompt` (203 chosen: tapped echo *n° 203 · 150K · Étienne · Bastos*, request naming 203 in full with `(2 photos / 20)` and *Annuler*), `prompt-similar` (208 chosen: tapped echo *n° 208 · 175K · Chantal · Bastos*, request naming 208 in full with `(0 photo / 20)` and *Annuler*) — the chooser and the request keep *Annuler* until a photo is saved (AC4) | `no-eligible` (no draft listing at all: copy + *Ouvrir Partner Central*) | — (access denied reuses the onboarding `unlinked`, `unverified`, `group` states and copy, as `position.html` does) | `prompt`, `prompt-similar` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the shipped pill, one or two lines, never cut or clipped; the full identity and photo count stay readable in the bot's message at 390 px (words, no colour-only cue) |
-| **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à [full identity]* + *3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.* + *Terminer*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.* + *Terminer*), `limit-selected` (listing 197 already at 20 photos, no photo saved: tapped echo *n° 197 · 45M · Mireille · Bonapriso*, cap notice naming 197 in full + *Ouvrir Partner Central* + *Annuler*, AC4), `limit-reached` (20th photo on 203 counted, cap notice naming 203 in full + *Ouvrir Partner Central* + *Terminer*), `limit-refused` (one more photo on 203 at 20 updates the acknowledgement in place with *1 photo non enregistrée : limite de 20 photos atteinte.* + *Terminer*), `limit-refused-album` (25 photos on 208: one message ending *5 photos non enregistrées : limite de 20 photos atteinte.* + *Terminer*), `limit-selected-refused` (listing 197 already at 20, no accepted photo: one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.* + *Annuler*) | — | `invalid` (PDF refused before any saved photo, selection kept, retry, *Annuler*), `invalid-after-saved` (one photo saved then PDF refused: *Terminer* on both messages), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button; also today's guidance after finishing, AC6), `left-draft` (listing 203 no longer draft: refused naming it in full, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry before any saved photo, *Annuler*), `save-failed-after-saved` (one photo saved then the next save fails: *Terminer*), `cancelled` (`/annuler`, no photo saved: *Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*), `expired` | `added`, `count`, `invalid-after-saved`, `save-failed-after-saved`, `limit-reached` (selection still bound for the next image); `limit-refused`, `limit-refused-album`, `limit-selected-refused` (tap echoes use the short label, bot replies stay full); `finished` (tapped *Terminer* after 1 photo: acknowledgement message without keyboard, reply *Photo ajoutée à [bien].* + *Ouvrir Partner Central*), `finished-many` (after 2 photos: *2 photos ajoutées à [bien].*), `finished-annuler` (`/annuler` after 1 saved photo), `finished-earlier-annuler` (tapped an earlier *Annuler*), `finished-cap` (18 photos accepted since 203's 2 existing photos: *18 photos ajoutées à [bien].*), `finished-cap-similar` (208 from 0 to 20: *20 photos ajoutées à [bien].*) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words; the finish reply and its *Ouvrir Partner Central* pill fit the 390 px column |
+| **Cancel, expiry, `/done` without photos** | `cancelled` (`/cancel` mid-flow: discarded summary + restart, `/add` guidance), `done-draft` (`/done` during a draft: *Aucune photo à terminer.* + finish the current step or `/cancel`, draft kept) | — | `expired` (48 h), `done-nothing` (`/done` with nothing in progress: *Aucune photo à terminer.* + `/add` or `/photos`) | — | — |
+| **Position — entry and selection** (`position.html`) | `menu` (four commands; three on the pin-less channel), `entry` (default: all draft listings — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos*, *n° 197 · 45M · Mireille · Bonapriso* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and *position non enregistrée*), `pin-request-similar` (the second Bastos apartment chosen, mandat n° 208: tapped echo *n° 208 · 175K · Chantal · Bastos*) | `no-eligible` (no draft listing at all: PRD copy + Partner Central link) | `unsupported`, `unsupported-menu` (channel without pins: command explains, action omitted) | `pin-request` / `pin-request-similar` / `pin-request-replace` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the pill, one or two lines, never cut or clipped; the full identity and position status stay readable in the bot's message at 390 px (words, no colour-only cue) |
+| **Position — capture and outcomes** | `pin-request`, `pin-request-similar`, `pin-request-replace` (tap echoes use the short label; the bot's request/replacement notice keeps the full identity and status), `saved` (exact PRD confirmation for mandat n° 203), `saved-similar` (mandat n° 208), `saved-outside` (kept as sent, flagged at verification), `replaced` | — | `unsolicited-pin` (attaches to nothing), `save-failed` (resend to retry), `cancelled` (`/cancel`), `done-nothing` (`/done` with no photo saved: *Aucune photo à terminer.* + send the pin or `/cancel`, capture kept), `expired` | `cancelled` / `expired` state that no position changed | Pin bubble 14.5 rem capped at 100%; coordinates readable |
+| **Photo upload entry** (`photos.html`) | `menu` (four commands: *Ajouter un bien* `/add`, *Ajouter des photos* `/photos`, *Capturer la position d'un bien* `/position`, *Mes mandats* `/mandates`), `entry` (default: all draft listings in ascending id order — three samples like two similar Bastos apartments plus the Bonapriso house, each choice button with the short label *n° 197 · 45M · Mireille · Bonapriso*, *n° 203 · 150K · Étienne · Bastos*, *n° 208 · 175K · Chantal · Bastos* — story #851), `one-listing` (sole draft 203 offered directly with the same short label; its message body keeps the full identity and `(2 photos / 20)`), `prompt` (203 chosen: tapped echo *n° 203 · 150K · Étienne · Bastos*, request naming 203 in full with `(2 photos / 20)` and *Annuler*), `prompt-similar` (208 chosen: tapped echo *n° 208 · 175K · Chantal · Bastos*, request naming 208 in full with `(0 photo / 20)` and *Annuler*) — the chooser and the request keep *Annuler* until a photo is saved (AC4) | `no-eligible` (no draft listing at all: copy + *Ouvrir Partner Central*) | — (access denied reuses the onboarding `unlinked`, `unverified`, `group` states and copy, as `position.html` does) | `prompt`, `prompt-similar` (selection pending); `entry-partial` (representative partial listings: owner's first name, price or neighbourhood missing, each omitted with its separator — *n° 203 · 150K · Bastos*, *n° 204 · Étienne · Bastos*, *n° 205 · 150K · Étienne*; mandate number always shown) | Every short label is fully visible at 390 px inside the shipped pill, one or two lines, never cut or clipped; the full identity and photo count stay readable in the bot's message at 390 px (words, no colour-only cue) |
+| **Photo upload** (`photos.html`) | `added` (1 photo → *Photo ajoutée à [full identity]* + *3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.* + *Terminer*), `count` (album of 2 photos, one acknowledgement updated in place → *4 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.* + *Terminer*), `limit-selected` (listing 197 already at 20 photos, no photo saved: tapped echo *n° 197 · 45M · Mireille · Bonapriso*, cap notice naming 197 in full + *Ouvrir Partner Central* + *Annuler*, AC4), `limit-reached` (20th photo on 203 counted, cap notice naming 203 in full + *Ouvrir Partner Central* + *Terminer*), `limit-refused` (one more photo on 203 at 20 updates the acknowledgement in place with *1 photo non enregistrée : limite de 20 photos atteinte.* + *Terminer*), `limit-refused-album` (25 photos on 208: one message ending *5 photos non enregistrées : limite de 20 photos atteinte.* + *Terminer*), `limit-selected-refused` (listing 197 already at 20, no accepted photo: one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.* + *Annuler*) | — | `invalid` (PDF refused before any saved photo, selection kept, retry, *Annuler*), `invalid-after-saved` (one photo saved then PDF refused: *Terminer* on both messages), `unsolicited-photo` (attaches to nothing, *Ajouter des photos* button; also today's guidance after finishing, AC6), `left-draft` (listing 203 no longer draft: refused naming it in full, selection cleared, *Ajouter des photos*), `save-failed` (resend to retry before any saved photo, *Annuler*), `save-failed-after-saved` (one photo saved then the next save fails: *Terminer*), `cancelled` (`/cancel`, no photo saved: *Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*), `done-nothing` (`/done` with no saved photo: *Aucune photo à terminer. Envoyez une photo du bien, ou /cancel pour annuler la sélection.*, selection kept), `expired` | `added`, `count`, `invalid-after-saved`, `save-failed-after-saved`, `limit-reached` (selection still bound for the next image); `limit-refused`, `limit-refused-album`, `limit-selected-refused` (tap echoes use the short label, bot replies stay full); `finished` (tapped *Terminer* after 1 photo: acknowledgement message without keyboard, reply *Photo ajoutée à [bien].* + *Ouvrir Partner Central*), `finished-many` (after 2 photos: *2 photos ajoutées à [bien].*), `finished-done` (`/done` after 1 saved photo: same finish reply as *Terminer*), `finished-annuler` (`/cancel` after 1 saved photo), `finished-earlier-annuler` (tapped an earlier *Annuler*), `finished-cap` (18 photos accepted since 203's 2 existing photos: *18 photos ajoutées à [bien].*), `finished-cap-similar` (208 from 0 to 20: *20 photos ajoutées à [bien].*) | Photo album (single 11 rem, pair in the 14.5 rem bubble) fits the column; the long listing identity and count sentences wrap inside the bubble; errors and status in words; the finish reply and its *Ouvrir Partner Central* pill fit the 390 px column |
 
-| **Open mandates** (`mandates.html`, story #853) | `menu` (bot menu sheet listing *Mes mandats* / `/mandates` last), `list` (default: `/mandates`, *12 mandats · page 1 sur 3*, five `📋` short-label buttons, *Suivant*), `page-2` (*12 mandats · page 2 sur 3*, *Précédent* and *Suivant*, same message updated in place), `page-3` (*12 mandats · page 3 sur 3*, two rows, *Précédent* only), `page-clamped` (*6 mandats · page 2 sur 2* after a stale page request, one row, static *Précédent*), `few` (*5 mandats*, total only, no page number or page buttons) | `empty` (no open mandate: *Vous n'avez aucun mandat en cours.* + *Ajouter un bien*) | `no-partner-central` (tenant without `partnerCentralUrl`: dedicated refusal copy, no mandate, the global bot menu still lists *Mes mandats*); access denied reuses the onboarding `unlinked`, `unverified`, `group` states and `/photos` copy | `partial` (representative partial rows: missing customer first name, price or neighbourhood omitted with its separator; several neighbourhoods *Bastos +2*; mandate number always shown), `mid-action` (list displayed during `/ajouter`, the pending question kept above) | Every `📋` label stays fully visible at 390 px inside the pill on one or two lines; *Précédent* and *Suivant* share one row; the aside note names the Partner Central target `{partnerCentralUrl}/mandates/{id}` |
+| **Open mandates** (`mandates.html`, story #853) | `menu` (bot menu sheet listing *Mes mandats* / `/mandates` last), `list` (default: `/mandates`, *12 mandats · page 1 sur 3*, five `📋` short-label buttons, *Suivant*), `page-2` (*12 mandats · page 2 sur 3*, *Précédent* and *Suivant*, same message updated in place), `page-3` (*12 mandats · page 3 sur 3*, two rows, *Précédent* only), `page-clamped` (*6 mandats · page 2 sur 2* after a stale page request, one row, static *Précédent*), `few` (*5 mandats*, total only, no page number or page buttons) | `empty` (no open mandate: *Vous n'avez aucun mandat en cours.* + *Ajouter un bien*) | `no-partner-central` (tenant without `partnerCentralUrl`: dedicated refusal copy, no mandate, the global bot menu still lists *Mes mandats*); access denied reuses the onboarding `unlinked`, `unverified`, `group` states and `/photos` copy | `partial` (representative partial rows: missing customer first name, price or neighbourhood omitted with its separator; several neighbourhoods *Bastos +2*; mandate number always shown), `mid-action` (list displayed during `/add`, the pending question kept above) | Every `📋` label stays fully visible at 390 px inside the pill on one or two lines; *Précédent* and *Suivant* share one row; the aside note names the Partner Central target `{partnerCentralUrl}/mandates/{id}` |
 
 **Not shown, with reason.** *Loading*: the bot is a text channel — Telegram renders the sending/delivery marks and the
 typing indicator, and Ndopify renders no async section or skeleton; there is no loading view to design (the service
@@ -330,7 +349,16 @@ the text plain and relies on the shorter label for the gain. *Empty, loading and
 acknowledgement and of every refusal after at least one saved photo from *Annuler* to *Terminer*, the acknowledgement
 line below 20 photos, and adds the finish replies; the empty state stays `no-eligible`, access denial (`unlinked`,
 `unverified`, `group`) is unchanged, and a photo sent after finishing reuses `unsolicited-photo`; `cancelled` remains
-the no-photo `/annuler` reply.
+the no-photo `/cancel` reply.
+ *Empty, loading and denied for the English-command / `/done` delta (story #854):* no new empty, loading or denied
+state — access denial (`unlinked`, `unverified`, `group`) is unchanged and reused for `/add`, `/cancel` and `/done`
+(AC4), the `<command>@<bot>` form and any letter case are server parsing with no UI state, and the menu shows no
+entry for `/cancel` or `/done` (it lists `/add`, `/photos`, `/position` and `/mandates`, last); the delta renames the
+typed commands in copy and the menu, renames the `/cancel` bubbles and captions of `cancelled` and
+`finished-annuler`, and adds the representative `/done` states: `finished-done` (`/done` after a saved photo: the
+finish reply), `done-nothing` on `photos.html` (selection kept) and `position.html` (capture kept), `done-draft` and
+`done-nothing` on `onboarding.html`; the previous French commands stay accepted as unlisted aliases and are not
+drawn (assumption 19).
  *Empty,
 loading and denied for the mandates-list delta (story #853):* the empty state is `empty` (no open mandate); the
 dedicated refusal of a tenant without `partnerCentralUrl` is `no-partner-central`; *loading* is not drawn — the bot
@@ -470,10 +498,19 @@ from the spacing scale, not new tokens.
   *Annuler* to *Terminer* on the acknowledgement and on every refusal after a saved photo; the states with no saved
   photo keep *Annuler*. The finish reply reuses the approved bot bubble (`msg msg--bot msg--has-keys`) with its
   single *Ouvrir Partner Central* `btn btn--primary` link; the tapped message is the existing `msg msg--bot` bubble
-  without `msg--has-keys` / `.keys` (story #817's utility-tap rendering); the `/annuler` route reuses `cancelled`'s
+  without `msg--has-keys` / `.keys` (story #817's utility-tap rendering); the `/cancel` route reuses `cancelled`'s
   `msg--me` command bubble; `invalid-after-saved` and `save-failed-after-saved` reuse `added`'s photo and
   acknowledgement bubbles followed by `invalid`'s `msg__file` / refusal and `save-failed`'s photo / failure. No new
   component or variant is proposed.
+- **English-command and `/done` delta (story #854):** no stylesheet rule, token or component was added or changed;
+  `chat.css`, `partner-central.css` and `prototype.js` are unchanged. The menu sheets keep the approved `.menu-sheet`
+  rows with the French descriptions and the `/add`, `/photos`, `/position` and `/mandates` (last) commands; the typed commands keep the
+  existing `msg--me` agent bubble (`/cancel`, `/done`); the finish reply of `finished-done` and `/cancel` reuse
+  `finished`'s `msg--bot msg--has-keys` bubble with the single *Ouvrir Partner Central* pill; the `/done`
+  nothing-to-finish replies reuse the approved plain `msg--bot` bubble (`owner-whatsapp-required` / refusal
+  rendering) under the still-pending prompt or step, whose keyboard stays on its message; `onboarding.html`
+  `done-nothing` reuses the restart pills (`btn--secondary`) of `cancelled`. No new component or variant is
+  proposed.
 - **Mandates-list delta (story #853):** no colour, type size, radius or spacing token and no DESIGN.md change;
   `chat.css`, `partner-central.css` and `prototype.js` are unchanged. The list reuses the approved bot message
   (`msg msg--bot msg--has-keys`, `.msg__meta` *Mes mandats en cours* + count line), the shipped pill choices in the
@@ -512,7 +549,7 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
 **Additional French lines authored for the prototype (to approve with it):**
 
 - Opening: *Enregistrez le mandat d'un bien que vous gérez déjà pour un client. Votre client n'a rien à signer.* /
-  *Vos réponses sont conservées 48 h ; envoyez /annuler pour effacer.* / *Location ou vente ?*
+  *Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.* / *Location ou vente ?*
 - Access: unlinked steps (mirroring the existing `/start` bot copy) + *Ouvrir Partner Central*; *Votre compte agent
   doit être vérifié pour ajouter un bien.* + *Vérifier mon identité*; group refusal + *Ouvrir la discussion privée*.
 - Draft: *Vous avez un brouillon en cours : … Reprendre ou recommencer ? Recommencer efface ce brouillon.* /
@@ -621,10 +658,11 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   *Le mandat est actif, le propriétaire est enregistré et l'annonce est en brouillon jusqu'à sa soumission pour
   vérification.*; *L'enregistrement a échoué. Rien n'a été créé ; vos réponses sont conservées. Réessayez dans un
   instant.* / *Réessayer*; *Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat n'a été
-  créé. Envoyez /ajouter ou Ajouter un bien pour recommencer.*; *Le service est indisponible pour le moment. Votre
+  créé. Envoyez /add ou Ajouter un bien pour recommencer.*; *Le service est indisponible pour le moment. Votre
   réponse n'a pas été enregistrée ; renvoyez-la dans un instant.*
-- Photo upload (story #841): the bot menu lists *Ajouter un bien* (`/ajouter`), *Ajouter des photos* (`/photos`)
-  and *Capturer la position d'un bien* (`/position`) in that order (the pin-less channel omits only `/position`).
+- Photo upload (story #841): the bot menu lists *Ajouter un bien* (`/add`), *Ajouter des photos* (`/photos`)
+  and *Capturer la position d'un bien* (`/position`) in that order (the pin-less channel omits only `/position`);
+  the command names are `/add`, `/photos` and `/position` since story #854.
   The chooser and sole-listing prompts reuse the position wording (*Choisissez le bien parmi tous vos biens en
   brouillon :*, *Choisissez le bien :* + *Un seul bien en brouillon — [bien] (N photos / 20).*). Chooser button
   label (story #851; replaces the #841 long label *[type], [quartier] · mandat n° N · [propriétaire] · [prix] —
@@ -643,7 +681,7 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   photos au plus.* with *Annuler*. Acknowledgement: *Photo ajoutée à [bien].* (one photo) / *N photos ajoutées à
   [bien].* (an album), followed by *N photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.*
   (*1 photo sur 20 enregistrée. Envoyez d'autres photos, ou touchez Terminer.* for one; the count is the listing's
-  updated total, existing photos included; story #852 replaces the #841 line *Envoyez d'autres photos, ou /annuler
+  updated total, existing photos included; story #852 replaces the #841 line *Envoyez d'autres photos, ou /cancel
   pour terminer.*) with *Terminer* — one acknowledgement message per batch, updated in place. Refusal: *Photo
   refusée : envoyez une image de 5 Mo au plus.* (the onboarding sentence without *, ou passez*) with *Annuler*
   before any saved photo and *Terminer* after one (AC4, AC5). Cap: *Vous avez atteint la limite de 20 photos. Pour
@@ -669,7 +707,7 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   brouillon*, *Demande de photos*, *Demande de photos — bien similaire sans photo*, *Photo ajoutée — 3 photos sur
   20*, *Album de 2 photos — un seul accusé, 4 photos sur 20*, *Bien déjà à 20 photos — limite atteinte*, *Limite de
   20 photos atteinte après ajout*, *Photo refusée*, *Photo envoyée sans bien choisi*, *Annonce sortie du brouillon —
-  photo refusée*, *Échec d'enregistrement de la photo*, *Sélection annulée (/annuler)*, *Sélection expirée (48 h)*.
+  photo refusée*, *Échec d'enregistrement de la photo*, *Sélection annulée (/cancel)*, *Sélection expirée (48 h)*.
 - Photo upload refused-at-the-cap delta (story #848): a photo refused because the chosen listing already has 20 photos
   appends a final paragraph to the batch acknowledgement — *1 photo non enregistrée : limite de 20 photos atteinte.*
   (one) / *N photos non enregistrées : limite de 20 photos atteinte.* (two and more) — updating it in place with
@@ -679,7 +717,7 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   *Album de 25 photos sur un bien sans photo — un seul message*, *Bien déjà à 20 photos — 2 photos envoyées, un seul
   message*; index labels: *Photo de plus à la limite (accusé mis à jour)*, *Album de 25 photos (un seul message, 5 non
   enregistrées)*, *Bien déjà à 20 photos — 2 photos envoyées*.
-- Terminer delta (story #852): the acknowledgement line *Envoyez d'autres photos, ou /annuler pour terminer.* becomes
+- Terminer delta (story #852): the acknowledgement line *Envoyez d'autres photos, ou /cancel pour terminer.* becomes
   *Envoyez d'autres photos, ou touchez Terminer.* and the cancel-slot button becomes *Terminer* once at least one
   photo has been saved since the choice (AC1); at the 20-photo cap the approved total/cap copy stays and only the
   button becomes *Terminer*; a refusal after a saved photo (*invalid-after-saved*, *save-failed-after-saved*,
@@ -689,14 +727,14 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   (`{partnerCentralUrl}/listings/{id}/photos`, omitted when blank) as its only button — no total line, no
   refused-at-cap paragraph, no *Annuler* button — and the tapped message's keyboard is removed; N is the photos
   accepted since the choice (the selection's batch count), not the listing's total. Tapping *Terminer*, sending
-  `/annuler` (`finished-annuler`) or tapping an earlier *Annuler* (`finished-earlier-annuler`) after at least one
+  `/cancel` (`finished-annuler`) or tapping an earlier *Annuler* (`finished-earlier-annuler`) after at least one
   saved photo gives the same reply. Samples: `finished` and `finished-annuler` and `finished-earlier-annuler` →
   *Photo ajoutée à Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois.*; `finished-many` → *2
   photos ajoutées à …*; `finished-cap` → *18 photos ajoutées à Appartement, Bastos · mandat n° 203 · Étienne Nkoulou
   · 150K FCFA / mois.* (203 started at 2 existing photos, so 18 accepted since the choice); `finished-cap-similar`
   → *20 photos ajoutées à Appartement, Bastos · mandat n° 208 · Chantal Mbarga · 175K FCFA / mois.* (208 started at
   0). New state captions and index labels: *Sélection terminée — une photo ajoutée* (`finished`), *Sélection terminée
-  — deux photos ajoutées* (`finished-many`), *Sélection terminée — /annuler après un ajout* (`finished-annuler`),
+  — deux photos ajoutées* (`finished-many`), *Sélection terminée — /cancel après un ajout* (`finished-annuler`),
   *Sélection terminée — bouton Annuler antérieur* (`finished-earlier-annuler`), *Sélection terminée — 18 photos
   ajoutées à la limite* (`finished-cap`), *Sélection terminée — 20 photos ajoutées à la limite*
   (`finished-cap-similar`), *Photo refusée après un ajout* (`invalid-after-saved`), *Échec d'enregistrement après un
@@ -747,10 +785,37 @@ compact K/M/G format (*150K FCFA / mois*, *45M FCFA*), never in full digits.
   Sandrine · Bastos +2* (several neighbourhoods). State captions and index labels: *Menu du bot — Mes mandats*,
   *Liste — page 1 sur 3*, *Page 2 sur 3 — même message mis à jour*, *Page 3 sur 3 — dernière page, deux mandats*,
   *Page demandée disparue — dernière page à jour*, *Cinq mandats ou moins — total seul, sans pagination*, *Détails
-  manquants et plusieurs quartiers — n° toujours affiché*, *Mandats demandés pendant /ajouter — action conservée*,
+  manquants et plusieurs quartiers — n° toujours affiché*, *Mandats demandés pendant /add — action conservée*,
   *Aucun mandat en cours — proposer Ajouter un bien*, *Tenant sans URL Partner Central — refus dédié*. The `📋 `
   prefix joins the shared chooser label; the `/photos` and `/position` chooser buttons are not changed in this
   delta (a separate `revise 851` updates them), only their bot-menu sheet gains *Mes mandats*.
+- English-command and `/done` delta (story #854): the typed bot commands are `/add`, `/cancel`, `/done`, `/photos`,
+  `/position` and `/mandates`; the bot menu keeps its French descriptions and lists *Ajouter un bien* (`/add`), *Ajouter des
+  photos* (`/photos`), *Capturer la position d'un bien* (`/position`) and *Mes mandats* (`/mandates`, story #853)
+  in that order — no menu entry for `/cancel` or `/done` — and `/cancel`, `/done` are typed only; the buttons *Annuler*,
+  *Terminer*, *Ajouter un bien*, *Ajouter des photos* keep their French labels, and the previous French command names
+  stay accepted, unlisted, as aliases of `/add` and `/cancel` (assumption 19). Exact new replies: `/done` after at
+  least one saved photo gives the #852 finish reply (*Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* +
+  *Ouvrir Partner Central*, no *Annuler*, keyboard removed); `/done` with nothing to finish starts with *Aucune photo
+  à terminer.* — *Aucune photo à terminer. Envoyez une photo du bien, ou /cancel pour annuler la sélection.* (pending
+  `/photos` selection, no saved photo, selection kept); *Aucune photo à terminer. Envoyez la position du bien : pièce
+  jointe › Position, ou /cancel pour annuler la sélection.* (pending `/position` capture, capture kept); *Aucune
+  photo à terminer. Terminez l'étape en cours, ou envoyez /cancel pour abandonner le brouillon.* (`/add` draft in
+  progress, draft kept); *Aucune photo à terminer. Envoyez /add pour ajouter un bien, ou /photos pour ajouter des
+  photos.* (nothing in progress, with *Ajouter un bien* and *Ajouter des photos* buttons). The `/cancel` replies are
+  unchanged apart from the command name: onboarding *Brouillon supprimé : Location · Appartement · Yaoundé — Bastos.
+  Aucun mandat n'a été créé. Envoyez /add ou Ajouter un bien pour recommencer.*; photos without a saved photo
+  *Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*; position *Sélection
+  annulée. Aucune position n'a été modifiée. Envoyez /position pour recommencer.* The intro keeps *Vos réponses sont
+  conservées 48 h ; envoyez /cancel pour effacer.* State captions and index labels: *Entrée par /add — introduction
+  et étape 1* (`entry`), *Annuler — /cancel* (`cancelled` on onboarding), *Sélection annulée (/cancel)*
+  (`cancelled` on photos and position), *Sélection terminée — /cancel après un ajout* (`finished-annuler`, id kept
+  from #852), *Sélection terminée — /done après un ajout* (`finished-done`), *Commande /done — aucune photo à
+  terminer (sélection conservée)* (`done-nothing` on photos and position), *Commande /done — brouillon en cours
+  (étape à finir ou /cancel)* (`done-draft`), *Commande /done — rien en cours* (`done-nothing` on onboarding);
+  index and hub labels: *Terminer — /cancel après un ajout*, *Terminer — /done après un ajout*, */done — aucune
+  photo à terminer (sélection conservée)*, */done — brouillon en cours (étape à finir ou /cancel)*, */done — rien
+  en cours*.
 
 
 ## Sample data (synthetic — PRIV-19)
@@ -771,7 +836,7 @@ libphonenumber's mobile example for the tenant's country in its national format 
 | Transaction change (samples) | **Vente → Location** keeps the sale's shared answers (Maison, Douala, Bonapriso, key facts skipped, Mireille Ebongue, no photos), clears the sale price, asks the rental terms (*175K FCFA / mois* — entered *175 000* —, dépôt 2 mois, avance 1 mois, bail 12 mois, disponibilité *15 janv. 2027* via *Autre date* `15/01/2027`), and shows the updated Location recap. **Location → Vente** keeps the rental's shared answers (Appartement, Yaoundé, Bastos, 3 pièces, 2 salles de bain, 120 m², Étienne Nkoulou, 2 photos), clears the rental terms, asks the sale price (*45M FCFA*) and shows the updated sale recap (*Prix de vente : 45M FCFA*, no rental line). Both samples use amounts, dates and owners already in this table. |
 | Draft listings (position — all draft listings) | **Appartement, Bastos** · mandat n° **203** · Location · draft · owner **Étienne Nkoulou** · 150K FCFA / mois · **position non enregistrée** (*n° 203 · 150K · Étienne · Bastos*). **Appartement, Bastos** · mandat n° **208** · Location · draft · owner **Chantal Mbarga** · 175K FCFA / mois · **position non enregistrée** (similar property in the same neighbourhood; *n° 208 · 175K · Chantal · Bastos*). **Maison, Bonapriso** · mandat n° **197** · Vente · draft · owner **Mireille Ebongue** · 45M FCFA · **position enregistrée** (listed and selectable to replace its position; *n° 197 · 45M · Mireille · Bonapriso*). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*), mandat n° 204 without price (*n° 204 · Étienne · Bastos*), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*) — the same synthetic representative drafts as the photo chooser, mandate number always shown. The selection lists **all** the agent's draft listings, whatever their origin; the chosen label is echoed short, while the sole-listing body, pin request, replacement notice and confirmation keep the full identity and position status; `one-listing` shows the sole draft *Appartement, Bastos* (mandat 203); `no-eligible` assumes the agent has no draft listing at all. |
 | Positions (synthetic, approximate) | Bastos pin **3.8925, 11.5114** (`map-bastos.svg`); outside-neighbourhood pin toward Biyem-Assi **3.8480, 11.4990** (`map-biyem.svg`); Bonapriso replacement pin **4.0471, 9.7032** (`map-bonapriso.svg`). Maps are abstract demo grids, not real maps. |
-| Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order, each with its short chooser label (story #851): **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (*n° 197 · 45M · Mireille · Bonapriso*; at the limit → `limit-selected`; `limit-selected-refused`: two refused photos → one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (*n° 203 · 150K · Étienne · Bastos*; `prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection, and `limit-refused`: one more photo refused at 20 → the acknowledgement updated in place with *1 photo non enregistrée : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (*n° 208 · 175K · Chantal · Bastos*; `prompt-similar`; `limit-refused-album`: 25 photos → one message ending *5 photos non enregistrées : limite de 20 photos atteinte.*). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*; 150K rental in Bastos, owner first name missing), mandat n° 204 without price (*n° 204 · Étienne · Bastos*; owner Étienne, Bastos), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*; 150K rental, owner Étienne) — synthetic representative drafts, mandate number always shown. Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. Finish samples (story #852): `finished`, `finished-annuler` and `finished-earlier-annuler` show one photo accepted since the choice (*Photo ajoutée à …*), `finished-many` two (*2 photos ajoutées à …*), `finished-cap` 18 on 203 (2 existing photos → 20; the accepted count since the choice, not the 20 total), `finished-cap-similar` 20 on 208 (0 → 20); `invalid-after-saved` and `save-failed-after-saved` reuse the one-photo selection (photo 1 accepted, then `dossier.pdf` / photo 2 failing). |
+| Draft listings (photo upload — photo counts) | The same three drafts with photo counts, in ascending listing id order, each with its short chooser label (story #851): **Maison, Bonapriso** · mandat n° **197** · Mireille Ebongue · 45M FCFA · **20 photos / 20** (*n° 197 · 45M · Mireille · Bonapriso*; at the limit → `limit-selected`; `limit-selected-refused`: two refused photos → one new message, cap notice + *2 photos non enregistrées : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **203** · Étienne Nkoulou · 150K FCFA / mois · **2 photos / 20** (*n° 203 · 150K · Étienne · Bastos*; `prompt` → `added`: one placeholder photo → *3 photos sur 20 enregistrées*; `count`: an album of two → one acknowledgement, *4 photos sur 20 enregistrées*; both start from the `prompt` excerpt at 2 photos / 20; `limit-reached` shows the 20th photo arriving on 203 in the same bound selection, and `limit-refused`: one more photo refused at 20 → the acknowledgement updated in place with *1 photo non enregistrée : limite de 20 photos atteinte.*); **Appartement, Bastos** · mandat n° **208** · Chantal Mbarga · 175K FCFA / mois · **0 photo / 20** (*n° 208 · 175K · Chantal · Bastos*; `prompt-similar`; `limit-refused-album`: 25 photos → one message ending *5 photos non enregistrées : limite de 20 photos atteinte.*). Partial-listing samples for `entry-partial` (AC4): mandat n° 203 without owner's first name (*n° 203 · 150K · Bastos*; 150K rental in Bastos, owner first name missing), mandat n° 204 without price (*n° 204 · Étienne · Bastos*; owner Étienne, Bastos), mandat n° 205 without neighbourhood (*n° 205 · 150K · Étienne*; 150K rental, owner Étienne) — synthetic representative drafts, mandate number always shown. Placeholder photos `photo-1.svg` (séjour) and `photo-2.svg` (cuisine); invalid sample `dossier.pdf` (6,2 Mo); `one-listing` assumes 203 is the sole draft; `no-eligible` assumes no draft listing at all. Finish samples (story #852): `finished`, `finished-annuler`, `finished-done` (story #854) and `finished-earlier-annuler` show one photo accepted since the choice (*Photo ajoutée à …*), `finished-many` two (*2 photos ajoutées à …*), `finished-cap` 18 on 203 (2 existing photos → 20; the accepted count since the choice, not the 20 total), `finished-cap-similar` 20 on 208 (0 → 20); `invalid-after-saved` and `save-failed-after-saved` reuse the one-photo selection (photo 1 accepted, then `dossier.pdf` / photo 2 failing). |
 
 | Open mandates (story #853) | Twelve synthetic open mandates of agent **Aïcha Tchoumi**, newest first across all open mandates, across the four open statuses (`ASSIGNED`, `PENDING_APPROVAL`, `APPROVED`, `UNDER_OFFER`), Search and Listing, rent and sale, five per page. Page 1: **n° 216** Search Location, buyer **Sandrine**, Yaoundé [Bastos, Biyem-Assi, Nlongkak], 350K FCFA / mois (*📋 n° 216 · 350K · Sandrine · Bastos +2*); **n° 214** Search Vente, buyer **Boris**, Douala [Bonamoussadi, Akwa], 60M FCFA (*📋 n° 214 · 60M · Boris · Bonamoussadi +1*); **n° 208** Listing Location, owner **Chantal Mbarga**, Yaoundé Bastos, 175K FCFA / mois (*📋 n° 208 · 175K · Chantal · Bastos*); **n° 203** Listing Location, owner **Étienne Nkoulou**, Yaoundé Bastos, 150K FCFA / mois (*📋 n° 203 · 150K · Étienne · Bastos*); **n° 197** Listing Vente, owner **Mireille Ebongue**, Douala Bonapriso, 45M FCFA (*📋 n° 197 · 45M · Mireille · Bonapriso*). Page 2: **n° 195** Listing Location, owner **Josiane**, Yaoundé Biyem-Assi, 225K FCFA / mois (*📋 n° 195 · 225K · Josiane · Biyem-Assi*); **n° 193** Search Vente, buyer **Landry**, Yaoundé [Ekounou, Anguissa], 80M FCFA (*📋 n° 193 · 80M · Landry · Ekounou +1*); **n° 191** Listing Location, owner **Carine**, Yaoundé Nlongkak, 120K FCFA / mois (*📋 n° 191 · 120K · Carine · Nlongkak*); **n° 190** Search Location, buyer **Hervé**, Douala Akwa, 180K FCFA / mois (*📋 n° 190 · 180K · Hervé · Akwa*); **n° 188** Listing Vente, owner **Inès**, Douala Bonapriso, 28M FCFA (*📋 n° 188 · 28M · Inès · Bonapriso*). Page 3: **n° 186** Search Vente, buyer **Yannick**, Douala Bonamoussadi, 52M FCFA (*📋 n° 186 · 52M · Yannick · Bonamoussadi*); **n° 185** Listing Location, owner **Nadia**, Yaoundé Bastos, 100K FCFA / mois (*📋 n° 185 · 100K · Nadia · Bastos*). `few` keeps the five newest (216, 214, 208, 203, 197) with *5 mandats*; `page-clamped` assumes mandates 193 to 185 closed since the display and shows the current page 2 sur 2 of 6 mandates (row 195); `partial` uses representative rows **n° 204** (no customer first name, *📋 n° 204 · 150K · Bastos*), **n° 205** (no price), **n° 206** (no neighbourhood) and **n° 207** (three neighbourhoods, *Bastos +2*); `mid-action` shows 3 mandates (208, 203, 197); `empty` assumes no open mandate; `no-partner-central` assumes a tenant without `partnerCentralUrl`. Closed, cancelled and not-yet-accepted mandates are never listed; the buyer/owner first names beyond the established owners, the new mandate numbers and all details are synthetic. |
 | Seeds | Cities and neighbourhoods are from the tenant seed (`refdata/neighbourhood/CM.csv`): Yaoundé (81), Douala (117), Bamenda, Bafoussam, Kribi; Yaoundé names include Bastos, Biyem-Assi, Nlongkak, Ekounou, Ekié, Ekoudou, Ekoumdoum, Anguissa, Awae, Biteng, Briqueterie, Carrière; Douala names include Akwa, Bonanjo, Bonapriso, Bonamoussadi, Deïdo. |
@@ -800,7 +865,8 @@ production uses `{partnerCentralUrl}/mandates/{id}`); the bot menu's *Mes mandat
 story #783 key-facts delta, again after the story #793 WhatsApp country-code delta, again after the story #818
 WhatsApp national-example delta, again after the story #817 bold-question / chosen-answer delta (95 onboarding
 states), and again after the story #834 furnishing and amenities delta (113 onboarding states), the story #841,
-#851 and #852 passes). On the story #793, #818 and #817 passes the detector also scanned the locally served pages
+#851 and #852 passes, and the story #854 English-command / `/done` pass (115 onboarding, 30 photo, 19 position and 10
+mandates states)). On the story #793, #818 and #817 passes the detector also scanned the locally served pages
 (`http://127.0.0.1:8766/…`), so the element-level rules (tiny-text, low-contrast, line length, etc.) ran on the
 changed states and the hub. The detector was re-run in file mode and on the locally served pages
 (`http://127.0.0.1:8767/…`) for the photo-upload delta (story #841), the short-label delta (story #851), the
@@ -1181,6 +1247,35 @@ or doubled separator and always keeps the mandate number; `page-clamped` shows t
 instead of an error. No prototype defect was found in the delta, so `chat.css`, `partner-central.css` and
 `prototype.js` are unchanged.
 
+**Story #854 English-command / `/done` pass.** `impeccable context` ran on the PRD folder; `impeccable detect`
+scanned `index.html`, `onboarding.html`, `photos.html`, `position.html`, `mandates.html` and `assets/css/chat.css`
+in file mode and repeats only the standing findings: `overused-font` (Montserrat is DESIGN.md's body face — stands)
+on all five pages
+and the advisory `em-dash-overuse` (state captions keep the house `—` convention — stands); the delta adds no
+finding and no CSS rule. Real Chromium renders (`impeccable shot`, cached Chrome for Testing, JavaScript on) were
+captured at **390, 768 and 1440 px** for the new and changed states — `menu`, `entry`, `unlinked`, `unverified`,
+`group`, `draft-exists`, `cancelled`, `done-draft`, `done-nothing` on `onboarding.html`; `menu`, `cancelled`,
+`finished-annuler`, `finished-done`, `done-nothing` on `photos.html`; `menu`, `unsupported-menu`, `cancelled`,
+`done-nothing` on `position.html`; `menu` and `mid-action` on `mandates.html`; and the hub. Each render shows one
+visible state with the matching state-index link marked `aria-current="page"`; the four menu sheets list *Ajouter un bien* `/add`, *Ajouter des photos*
+`/photos`, *Capturer la position d'un bien* `/position` and *Mes mandats* `/mandates` (last; the pin-less
+`unsupported-menu` omits `/position`) with the French descriptions, `/add` fits on one line beside its description
+at 390 px, and no menu entry exists for `/cancel` or `/done`; `mid-action` on `mandates.html` names `/add` in its
+caption and keeps the pending question above; the
+`finished-done` and `/cancel` finish bubbles repeat the listing in full with the single *Ouvrir Partner Central*
+pill; the `done-nothing` photos and position states keep the pending prompt or pin request with its *Annuler* pill
+and put the plain *Aucune photo à terminer.* reply under the `/done` bubble; `done-draft` keeps the step 4 rooms
+keyboard; `done-nothing` on onboarding fits its two restart pills; the longer captions (*Commande /done — aucune
+photo à terminer (sélection conservée)*, *Commande /done — brouillon en cours (étape à finir ou /cancel)*) wrap
+inside the phone column at 390 px with no horizontal overflow, no cut label and no clipped bubble, and at 768 and
+1440 px the page keeps the single centred column and the phone-left / sticky state-index-right layout. No prototype
+defect was found in the delta, so `chat.css`, `partner-central.css` and `prototype.js` are unchanged. Critique
+rubric: the menu names one command per entry and every bot message names the English command while the menu
+descriptions, buttons and replies stay French (AC1, AC5); `/done` with nothing to finish says nothing was lost and
+names one next step in French while the pending selection or draft keeps its own keyboard and nothing is deleted
+(AC7, AC10); `/done` after a saved photo names the photos kept with *Ouvrir Partner Central* and no *Annuler*
+(AC6); the `/cancel` states keep what they did before with the English command name (AC3, AC9).
+
 ## UX-5 — Walkthrough personas
 
 - **Jordan (confused first-timer).** Sees one short question per message, a progress line (`Étape 3 sur 8 ·
@@ -1200,7 +1295,7 @@ instead of an error. No prototype defect was found in the delta, so `chat.css`, 
   *Photo refusée*, *Ce champ est obligatoire.*). The header menu and state-index links are ordinary links.
 - **Casey (distracted mobile user).** One 390 px column, one primary pill per message at most, actions full width
   within thumb reach, no hover-only affordance. Leaving mid-flow keeps the draft; coming back offers *Reprendre*;
-  `/annuler` or expiry says exactly what was lost and offers the restart. A failed confirmation keeps the answers
+  `/cancel` or expiry says exactly what was lost and offers the restart. A failed confirmation keeps the answers
   and offers *Réessayer*. A choice tap leaves the question and its chosen answer in place, so the thread still reads
   without a separate agent bubble; typed answers stay the agent's own message. On site, choosing the listing is an
   explicit first step, so a stray pin can never land on a property by accident.
@@ -1242,6 +1337,15 @@ instead of an error. No prototype defect was found in the delta, so `chat.css`, 
   under the list, the tap opening the mandate's Partner Central page in one step, and the pending onboarding
   question still above the list when she checks her mandates mid-action.
 
+- **English command names and `/done` (story #854).** *Jordan* types `/done` and the first sentence *Aucune photo à
+  terminer.* tells them nothing was lost, followed by one next step (send a photo, send the location pin, finish the
+  current step, or `/add` / `/photos`); once a photo is saved `/done` ends the selection like *Terminer* and says how
+  many photos were kept. *Sam* reads the English command names in the menu and in every bot message while the menu
+  descriptions and buttons stay French; each command is the agent's `msg--me` bubble followed by a plain bot reply,
+  the pending selection or draft keeps its own keyboard, and `/cancel` is the single way out of a draft or
+  selection. *Casey* on a phone still gets the same French *Annuler* and *Terminer* buttons; the previous French
+  commands stay accepted as unlisted aliases, so nothing breaks for an agent used to them.
+
 ## Assumptions and questions for the approver
 
 1. **DS-2 — chat chrome is channel representation.** The Telegram frame (phone bar, bubbles, inline keyboard layout,
@@ -1276,7 +1380,7 @@ instead of an error. No prototype defect was found in the delta, so `chat.css`, 
    (`recap-to-location-recap`, `recap-to-sale-recap`) *Confirmer* is a static pill because the sample handoff states
    cover only the two canonical samples (*Appartement, Bastos · Location* and *Maison, Bonapriso · Vente*), while
    *Modifier* opens that branch's picker; (d) the prototype remains the full PRD-004 8-step design (`Étape X sur
-   8`, photos and the 48 h//annuler line included), while the #750 implementation slice omits the photos step and
+   8`, photos and the 48 h//cancel line included), while the #750 implementation slice omits the photos step and
    numbers the flow 7 steps per its acceptance criteria.
 5. **`unavailable`** is assumed to be a failed save of an answer (service unavailable, answer not stored, retry);
    adjust the wording or drop it if the intended meaning of the screen table's *unavailable* differs.
@@ -1354,7 +1458,7 @@ instead of an error. No prototype defect was found in the delta, so `chat.css`, 
     photo-count format `N photos / 20` in the listing label and `(N photos / 20)` in the request and cap notice
     (`0 photo / 20` and `1 photo / 20` singular, `2 photos / 20`, `20 photos / 20`), the acknowledgement *Photo
     ajoutée à [bien].* / *N photos ajoutées à [bien].* followed by *N photos sur 20 enregistrées. Envoyez d'autres
-    photos, ou /annuler pour terminer.* (the count is the listing's updated total including existing photos; one
+    photos, ou /cancel pour terminer.* (the count is the listing's updated total including existing photos; one
     acknowledgement message per batch, updated in place; the line, the *Annuler* button and the finish reply are
     changed by story #852 — assumption 17), the refusal *Photo refusée : envoyez une image de 5 Mo au plus.* (the
     onboarding sentence without *, ou passez*), the cap *Vous avez atteint la limite de 20 photos. Pour
@@ -1419,7 +1523,7 @@ instead of an error. No prototype defect was found in the delta, so `chat.css`, 
     acknowledgement and every later refusal (invalid file, save failure, limit reached) show *Terminer* in the
     cancel-slot position (same `btn--outline` pill, label only); below 20 photos the acknowledgement line reads
     *Envoyez d'autres photos, ou touchez Terminer.*; at the 20-photo cap the approved total/cap copy stays and only
-    the button becomes *Terminer*. (b) Tapping *Terminer*, sending `/annuler` or tapping an earlier *Annuler* after
+    the button becomes *Terminer*. (b) Tapping *Terminer*, sending `/cancel` or tapping an earlier *Annuler* after
     at least one saved photo ends the selection and replies *Photo ajoutée à [bien].* (one) / *N photos ajoutées à
     [bien].* (plural), where N is the photos accepted since the choice (the selection's batch count), not the
     listing's total — `finished-cap` shows 18 for 203 (2 existing → 20) and `finished-cap-similar` 20 for 208 (0 →
@@ -1454,8 +1558,38 @@ instead of an error. No prototype defect was found in the delta, so `chat.css`, 
     buttons; page 1 keeps *n° 203* and *n° 197* from the story's proposed display among the five; 12 mandates fill
     3 pages (5/5/2); `few` uses the five newest; `page-clamped` assumes mandates 193–185 closed since the display
     and shows *6 mandats · page 2 sur 2*; `mid-action` shows 3 mandates (208, 203, 197) under the pending
-    `/ajouter` question; `partial` uses representative mandates 204–207 (no first name, no price, no
+    `/add` question; `partial` uses representative mandates 204–207 (no first name, no price, no
     neighbourhood, three neighbourhoods); `no-partner-central` names no link and shows no mandate. (e) Access denial
     reuses the onboarding `unlinked`, `unverified`, `group` states and copy (as `/photos` and `/position` do) and is
     not redrawn; a list read failure is not specified and has no state. `mandates.html` has 10 states; label to
     confirm: *Mes mandats en cours* and the count/page wording.
+19. **English command-name and `/done` delta (story #854).** Confirm: (a) The typed bot commands are `/add`,
+    `/cancel`, `/done`, `/photos`, `/position` and `/mandates`; the bot menu lists *Ajouter un bien* (`/add`),
+    *Ajouter des photos* (`/photos`), *Capturer la position d'un bien* (`/position`) and *Mes mandats* (`/mandates`,
+    story #853) in that order with the French descriptions unchanged; `/cancel` and `/done` are typed only, with no
+    menu entry. (b) The previous French commands `/ajouter` and `/annuler` keep working, unlisted, as aliases
+    of `/add` and `/cancel` (settled with the user); they appear in no menu entry, bot message, caption or index
+    label. (c) `/done` after at least one saved photo in `/photos` behaves like tapping *Terminer* (#852):
+    selection ended, photos kept, reply *Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* with *Ouvrir
+    Partner Central* (omitted when the tenant has no Partner Central URL), no *Annuler*, the tapped message's
+    keyboard removed (`finished-done`). (d) `/done` with nothing to finish deletes and submits nothing and replies
+    *Aucune photo à terminer.* followed by the contextual next step — *Aucune photo à terminer. Envoyez une photo
+    du bien, ou /cancel pour annuler la sélection.* (`photos.html` `done-nothing`, pending selection kept with its
+    *Annuler* keyboard); *Aucune photo à terminer. Envoyez la position du bien : pièce jointe › Position, ou
+    /cancel pour annuler la sélection.* (`position.html` `done-nothing`, pending capture kept); *Aucune photo à
+    terminer. Terminez l'étape en cours, ou envoyez /cancel pour abandonner le brouillon.* (`onboarding.html`
+    `done-draft`, draft and current step kept with its keyboard); *Aucune photo à terminer. Envoyez /add pour
+    ajouter un bien, ou /photos pour ajouter des photos.* (`onboarding.html` `done-nothing`, with *Ajouter un
+    bien* and *Ajouter des photos* pills). (e) `/cancel` keeps today's behaviour with the English name: onboarding
+    `cancelled` discards the draft (*Brouillon supprimé : Location · Appartement · Yaoundé — Bastos. Aucun mandat
+    n'a été créé. Envoyez /add ou Ajouter un bien pour recommencer.*); the pending `/position` and `/photos`
+    selections clear without change (`cancelled` on both screens); a `/photos` selection with saved photos keeps
+    them with the #852 finish reply (`finished-annuler`, state id kept from #852, bubble and caption now `/cancel`).
+    (f) Every bot message naming a command names the English one; the French buttons (*Annuler*, *Terminer*,
+    *Ajouter un bien*, *Ajouter des photos*) and the menu descriptions are unchanged (AC1, AC5). (g) Access denial
+    (`unlinked`, `unverified`, `group`) is unchanged and shared by every command; the `<command>@<bot>` form and
+    any letter case are server parsing with no prototype state (AC4). (h) Counts: `onboarding.html` 115 states
+    (+`done-draft`, `done-nothing`), `photos.html` 30 (+`finished-done`, `done-nothing`), `position.html` 19
+    (+`done-nothing`) and `mandates.html` 10 (no new state: its menu sheet and the `mid-action` caption now name
+    `/add`); captions, state-index links and hub links are added for each new state; `chat.css`,
+    `partner-central.css` and `prototype.js` are untouched.

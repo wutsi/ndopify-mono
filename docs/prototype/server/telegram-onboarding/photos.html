@@ -59,7 +59,7 @@
   <ol class="chat" aria-label="Conversation avec le bot Ndopify">
 
   </ol>
-<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="onboarding.html?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/ajouter</span></a></li><li><a class="menu-item" href="?state=entry"><span class="menu-item__name">Ajouter des photos</span><span class="menu-item__cmd">/photos</span></a></li><li><a class="menu-item" href="position.html?state=entry"><span class="menu-item__name">Capturer la position d'un bien</span><span class="menu-item__cmd">/position</span></a></li><li><a class="menu-item" href="mandates.html?state=list"><span class="menu-item__name">Mes mandats</span><span class="menu-item__cmd">/mandates</span></a></li></ul></div>
+<div class="menu-sheet" role="group" aria-label="Menu du bot"><p class="menu-sheet__title">Menu du bot</p><ul class="menu-sheet__list"><li><a class="menu-item" href="onboarding.html?state=entry"><span class="menu-item__name">Ajouter un bien</span><span class="menu-item__cmd">/add</span></a></li><li><a class="menu-item" href="?state=entry"><span class="menu-item__name">Ajouter des photos</span><span class="menu-item__cmd">/photos</span></a></li><li><a class="menu-item" href="position.html?state=entry"><span class="menu-item__name">Capturer la position d'un bien</span><span class="menu-item__cmd">/position</span></a></li><li><a class="menu-item" href="mandates.html?state=list"><span class="menu-item__name">Mes mandats</span><span class="menu-item__cmd">/mandates</span></a></li></ul></div>
   <div class="composer" aria-hidden="true">
     <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span class="composer__field">Message</span>
@@ -586,8 +586,8 @@
   </div>
 </div>
 </section>
-<section class="state" data-screen-state="finished-annuler" aria-labelledby="finished-annuler-title" data-state-label="Sélection terminée — /annuler après un ajout" data-title="Sélection terminée — /annuler après un ajout — Ajouter des photos (prototype PRD-004)" hidden>
-  <h2 class="state__caption" id="finished-annuler-title"><span>Sélection terminée — /annuler après un ajout</span> <code>finished-annuler</code></h2>
+<section class="state" data-screen-state="finished-annuler" aria-labelledby="finished-annuler-title" data-state-label="Sélection terminée — /cancel après un ajout" data-title="Sélection terminée — /cancel après un ajout — Ajouter des photos (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="finished-annuler-title"><span>Sélection terminée — /cancel après un ajout</span> <code>finished-annuler</code></h2>
   <div class="phone">
   <header class="phone__bar">
     <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -605,7 +605,43 @@
 <div class="msg__bubble"><p>Photo ajoutée à Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois.</p><p>3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.</p></div>
 </li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/annuler</p></div>
+<div class="msg__bubble"><p>/cancel</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Photo ajoutée à Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--primary" href="../../../prototype/partner-central/v2/listing/photos.html?id=203">Ouvrir Partner Central</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="finished-done" aria-labelledby="finished-done-title" data-state-label="Sélection terminée — /done après un ajout" data-title="Sélection terminée — /done après un ajout — Ajouter des photos (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="finished-done-title"><span>Sélection terminée — /done après un ajout</span> <code>finished-done</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--media"><div class="msg__photos msg__photos--single"><img src="assets/images/photo-1.svg" alt="Photo de démonstration : séjour" width="400" height="300" loading="lazy"></div></div></li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Photo ajoutée à Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois.</p><p>3 photos sur 20 enregistrées. Envoyez d'autres photos, ou touchez Terminer.</p></div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/done</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p>Photo ajoutée à Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois.</p></div>
@@ -929,8 +965,8 @@
   </div>
 </div>
 </section>
-<section class="state" data-screen-state="cancelled" aria-labelledby="cancelled-title" data-state-label="Sélection annulée (/annuler)" data-title="Sélection annulée (/annuler) — Ajouter des photos (prototype PRD-004)" hidden>
-  <h2 class="state__caption" id="cancelled-title"><span>Sélection annulée (/annuler)</span> <code>cancelled</code></h2>
+<section class="state" data-screen-state="cancelled" aria-labelledby="cancelled-title" data-state-label="Sélection annulée (/cancel)" data-title="Sélection annulée (/cancel) — Ajouter des photos (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="cancelled-title"><span>Sélection annulée (/cancel)</span> <code>cancelled</code></h2>
   <div class="phone">
   <header class="phone__bar">
     <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -948,13 +984,52 @@
 <p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois (2 photos / 20).</p><p><strong>Envoyez les photos du bien. Images uniquement, 5&nbsp;Mo au plus chacune, 20 photos au plus.</strong></p></div>
 </li>
 <li class="msg msg--me">
-<div class="msg__bubble"><p>/annuler</p></div>
+<div class="msg__bubble"><p>/cancel</p></div>
 </li>
 <li class="msg msg--bot msg--has-keys">
 <div class="msg__bubble"><p>Sélection annulée. Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.</p></div>
 <div class="keys" role="group" aria-label="Réponses possibles">
 <a class="btn btn--secondary" href="?state=entry">Ajouter des photos</a>
 </div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
+<section class="state" data-screen-state="done-nothing" aria-labelledby="done-nothing-title" data-state-label="Commande /done — aucune photo à terminer (sélection conservée)" data-title="Commande /done — aucune photo à terminer (sélection conservée) — Ajouter des photos (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="done-nothing-title"><span>Commande /done — aucune photo à terminer (sélection conservée)</span> <code>done-nothing</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>n° 203 · 150K · Étienne · Bastos</p></div>
+</li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p class="msg__meta">Ajouter des photos</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois (2 photos / 20).</p><p><strong>Envoyez les photos du bien. Images uniquement, 5&nbsp;Mo au plus chacune, 20 photos au plus.</strong></p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--outline" href="?state=cancelled">Annuler</a>
+</div>
+</li>
+<li class="msg msg--me">
+<div class="msg__bubble"><p>/done</p></div>
+</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p>Aucune photo à terminer. Envoyez une photo du bien, ou /cancel pour annuler la sélection.</p></div>
 </li>
   </ol>
 
@@ -1034,7 +1109,8 @@
   <ul class="state-index__list">
 <li><a href="?state=finished">Terminer — une photo ajoutée</a></li>
 <li><a href="?state=finished-many">Terminer — deux photos ajoutées</a></li>
-<li><a href="?state=finished-annuler">Terminer — /annuler après un ajout</a></li>
+<li><a href="?state=finished-annuler">Terminer — /cancel après un ajout</a></li>
+<li><a href="?state=finished-done">Terminer — /done après un ajout</a></li>
 <li><a href="?state=finished-earlier-annuler">Terminer — bouton Annuler antérieur</a></li>
 <li><a href="?state=finished-cap">Terminer — 18 photos ajoutées à la limite</a></li>
 <li><a href="?state=finished-cap-similar">Terminer — 20 photos ajoutées à la limite</a></li>
@@ -1050,6 +1126,7 @@
 <li><a href="?state=save-failed">Échec d'enregistrement (aucune photo enregistrée)</a></li>
 <li><a href="?state=save-failed-after-saved">Échec d'enregistrement — après un ajout</a></li>
 <li><a href="?state=cancelled">Sélection annulée (sans photo enregistrée)</a></li>
+<li><a href="?state=done-nothing">/done — aucune photo à terminer (sélection conservée)</a></li>
 <li><a href="?state=expired">Sélection expirée</a></li>
   </ul>
 </div>
