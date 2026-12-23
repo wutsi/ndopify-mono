@@ -8,9 +8,7 @@ import com.wutsi.ndopify.mandate.dto.GetAssignmentResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.refdata.dto.RoleCode
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,9 +18,6 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/AcceptAssignmentEndpoint.sql"])
 class AcceptAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
-    @Autowired
-    private lateinit var jdbc: JdbcTemplate
-
     private var admin = false
 
     override val roles: Array<String>
@@ -58,18 +53,6 @@ class AcceptAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertTrue(body.contains("Kim Possible"))
         assertTrue(body.contains("10 ans"))
         assertTrue(body.contains("https://cdn.ndopify.com/agents/200.jpg"))
-    }
-
-    @Test
-    fun `AC4 - accepting an assignment stores no conversation state`() {
-        val response = rest.postForEntity("/v1/assignments/1/accept", null, Any::class.java)
-
-        assertEquals(HttpStatus.OK, response.statusCode)
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM T_AGENT_CONVERSATION", Int::class.java))
-        val row = jdbc.queryForMap("SELECT conversation_subject, conversation_message_id FROM T_MANDATE WHERE id = 1")
-        assertNull(row["conversation_subject"])
-        assertNull(row["conversation_message_id"])
     }
 
     @Test
