@@ -10,10 +10,11 @@ import org.springframework.stereotype.Service
 
 /**
  * The mandate choice label of the open-mandates list: the shared short label of
- * [DraftListingChoiceLabel.of] prefixed with `📋 ` — `📋 n° {mandateId} · {compact price} · {customer first name} ·
- * {neighbourhood}`. A missing customer first name, price (unset `< 0` or blank currency) or neighbourhood is omitted
- * with its separator; the mandate number always stays; several neighbourhoods show the first resolved name and ` +N`
- * for the other resolved names. Reads the tenant's location and customer data in the caller's tenant context.
+ * [DraftListingChoiceLabel.of] prefixed with the emoji of the mandate's type — `🔑` Listing, `🔍` Search, `📋` UNKNOWN
+ * — for example `🔑 n° {mandateId} · {compact price} · {customer first name} · {neighbourhood}` for a Listing
+ * mandate. A missing customer first name, price (unset `< 0` or blank currency) or neighbourhood is omitted with its
+ * separator; the mandate number always stays; several neighbourhoods show the first resolved name and ` +N` for the
+ * other resolved names. Reads the tenant's location and customer data in the caller's tenant context.
  */
 @Service
 class MandateListLabels(
@@ -28,7 +29,13 @@ class MandateListLabels(
             formatter.compactNumber(mandate.price)
         }
         val firstName = customerService.findByIdOrNull(mandate.customerId)?.party?.firstName
-        return "📋 " + DraftListingChoiceLabel.of(mandate.id!!, price, firstName, neighbourhood(mandate))
+        return DraftListingChoiceLabel.of(
+            mandate.mandateType,
+            mandate.id!!,
+            price,
+            firstName,
+            neighbourhood(mandate),
+        )
     }
 
     private fun neighbourhood(mandate: MandateEntity): String? {

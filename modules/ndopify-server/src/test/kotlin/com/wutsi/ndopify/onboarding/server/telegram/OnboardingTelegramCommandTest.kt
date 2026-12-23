@@ -1529,7 +1529,7 @@ class OnboardingTelegramCommandTest {
             3,
             1,
             1,
-            listOf(ChatButton("📋 n° 203 · 150K · Étienne · Bastos", url = "https://npc.example/mandates/203")),
+            listOf(ChatButton("🔑 n° 203 · 150K · Étienne · Bastos", url = "https://npc.example/mandates/203")),
         )
         doReturn(link).whenever(telegramService).findByChatId(CHAT_ID)
         doAnswer {
