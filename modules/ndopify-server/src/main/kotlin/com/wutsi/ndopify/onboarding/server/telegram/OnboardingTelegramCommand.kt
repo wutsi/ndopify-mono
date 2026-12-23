@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.onboarding.server.conversation.ChatReply
 import com.wutsi.ndopify.onboarding.server.conversation.IncomingPhoto
+import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCommands
 import com.wutsi.ndopify.onboarding.server.conversation.OnboardingCopy
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoAcknowledgement
 import com.wutsi.ndopify.onboarding.server.conversation.PhotoReply
@@ -26,18 +27,22 @@ import org.springframework.stereotype.Component
 
 /**
  * The Telegram entry point of the property-onboarding conversation, the later position capture and photo upload and
- * the open-mandates list: `/ajouter`, `/photos`, `/position`, `/mandates` and `/annuler` (also `<command>@<bot>`,
- * case-insensitive), the plain-text answers of a linked chat, location pins and inbound photo/document messages.
+ * the open-mandates list: `/add` and its unlisted `/ajouter` alias, `/cancel` and its unlisted `/annuler` alias,
+ * `/done`, `/photos`, `/position` and `/mandates` (also `<command>@<bot>`, case-insensitive), the plain-text answers
+ * of a linked chat, location pins and inbound photo/document messages.
  *
- * The webhook carries no tenant: `/ajouter`, `/photos`, `/position`, `/mandates` and `/annuler` refuse a group chat
- * with the private-chat link before any lookup, tell an unlinked chat how to link without naming a tenant, and
- * otherwise run in the chat link's tenant (set in [TenantContext], session reopened). `/ajouter` calls
- * [OnboardingConversationService.start], `/photos` calls [PhotoUploadService.start], `/position` calls
- * [PositionCaptureService.start] with [TELEGRAM_CAPABILITIES], `/mandates` calls [MandateListService.start], and
- * `/annuler` clears the pending position selection
+ * The webhook carries no tenant: every command refuses a group chat with the private-chat link before any lookup,
+ * tells an unlinked chat how to link without naming a tenant, and otherwise runs in the chat link's tenant (set in
+ * [TenantContext], session reopened). `/add` calls [OnboardingConversationService.start], `/photos` calls
+ * [PhotoUploadService.start], `/position` calls [PositionCaptureService.start] with [TELEGRAM_CAPABILITIES],
+ * `/mandates` calls [MandateListService.start], and `/cancel` clears the pending position selection
  * ([PositionCaptureService.cancelCommand]), then the pending photo selection ([PhotoUploadService.cancelCommand]),
  * then the onboarding draft ([OnboardingConversationService.cancel]), concatenating their non-empty messages in that
- * order; an empty combined reply maps to no outgoing message (not even a default `OK`). A plain-text answer is never
+ * order. `/done` asks [PhotoUploadService.doneCommand] first (a selection with a saved photo finishes like *Terminer*,
+ * a zero-photo selection is kept and guided), then [PositionCaptureService.doneCommand] (a pending capture is kept and
+ * guided), then [OnboardingConversationService.doneCommand] (an `/add` draft is kept and guided; with nothing in
+ * progress a verified agent gets the idle reply and an unverified agent no message); an empty combined reply maps to
+ * no outgoing message (not even a default `OK`). A plain-text answer is never
  * consumed in a group chat or for an unlinked chat (it returns null, so the update handler answers `OK`); a linked
  * chat runs [OnboardingConversationService.onText] in the link's tenant and leaves a null reply unconsumed.
  *
@@ -78,17 +83,13 @@ class OnboardingTelegramCommand(
 ) : TelegramCommand {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(OnboardingTelegramCommand::class.java)
-        private const val ADD_COMMAND = "/ajouter"
-        private const val PHOTOS_COMMAND = "/photos"
-        private const val POSITION_COMMAND = "/position"
-        private const val MANDATES_COMMAND = "/mandates"
-        private const val CANCEL_COMMAND = "/annuler"
         private const val PRIVATE_CHAT = "private"
-        private const val ACTION_ADD = "AJOUTER"
+        private const val ACTION_ADD = "ADD"
         private const val ACTION_PHOTOS = "PHOTOS"
         private const val ACTION_POSITION = "POSITION"
         private const val ACTION_MANDATES = "MANDATES"
-        private const val ACTION_CANCEL = "ANNULER"
+        private const val ACTION_CANCEL = "CANCEL"
+        private const val ACTION_DONE = "DONE"
         private const val ACTION_TEXT = "TEXT"
         private const val ACTION_LOCATION = "LOCATION"
         private const val ACTION_MEDIA = "MEDIA"
@@ -104,11 +105,12 @@ class OnboardingTelegramCommand(
             val head = text.split(WHITESPACE, limit = 2)[0].lowercase()
             if (head.startsWith("/")) {
                 return when {
-                    head == ADD_COMMAND || head.startsWith("$ADD_COMMAND@") -> start(message)
-                    head == PHOTOS_COMMAND || head.startsWith("$PHOTOS_COMMAND@") -> photos(message)
-                    head == POSITION_COMMAND || head.startsWith("$POSITION_COMMAND@") -> position(message)
-                    head == MANDATES_COMMAND || head.startsWith("$MANDATES_COMMAND@") -> mandates(message)
-                    head == CANCEL_COMMAND || head.startsWith("$CANCEL_COMMAND@") -> cancel(message)
+                    matches(head, OnboardingCommands.ADD, OnboardingCommands.LEGACY_ADD) -> start(message)
+                    matches(head, OnboardingCommands.PHOTOS) -> photos(message)
+                    matches(head, OnboardingCommands.POSITION) -> position(message)
+                    matches(head, OnboardingCommands.CANCEL, OnboardingCommands.LEGACY_CANCEL) -> cancel(message)
+                    matches(head, OnboardingCommands.DONE) -> done(message)
+                    matches(head, OnboardingCommands.MANDATES) -> mandates(message)
                     else -> null
                 }
             }
@@ -210,6 +212,32 @@ class OnboardingTelegramCommand(
             TelegramOnboardingMapping.toReply(conversation.unavailable())
         }
     }
+
+    private fun done(message: TelegramMessage): TelegramReply {
+        if (message.chat.type != PRIVATE_CHAT) {
+            return TelegramOnboardingMapping.toReply(OnboardingCopy.group(botUsername))
+        }
+        return try {
+            val link = telegramService.findByChatId(message.chat.id)
+            if (link == null) {
+                TelegramOnboardingMapping.toReply(OnboardingCopy.unlinked())
+            } else {
+                TelegramOnboardingMapping.toReply(
+                    inTenant(link) {
+                        photoUploadService.doneCommand(link.agentId)
+                            ?: positionService.doneCommand(link.agentId)
+                            ?: conversation.doneCommand(link.agentId)
+                    },
+                )
+            }
+        } catch (ex: Exception) {
+            logOutcome(ACTION_DONE, "UNAVAILABLE")
+            TelegramOnboardingMapping.toReply(conversation.unavailable())
+        }
+    }
+
+    private fun matches(head: String, vararg commands: String): Boolean =
+        commands.any { head == it || head.startsWith("$it@") }
 
     private fun location(message: TelegramMessage): TelegramReply? {
         if (message.chat.type != PRIVATE_CHAT) {
