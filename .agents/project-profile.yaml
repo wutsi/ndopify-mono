@@ -6,7 +6,7 @@
 platform: github
 
 kit:
-    min_version: "0.4.0"         # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
+    min_version: "0.4.11"        # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
 
 repository:
     default_branch: main
@@ -170,3 +170,9 @@ conflicts:
     # Files CI regenerates on the default branch: the deployer takes the default branch's copy in a merge conflict.
     generated:
         - ".github/badges/*.svg"
+    # Files whose version two branches must not both take: git sees no conflict, so the deployer checks them before the
+    # merge and the developer renumbers its own file. Each folder is its own sequence.
+    ordered:
+        -   paths: [ "modules/ndopify-server/src/main/resources/db/migration/**/V*__*.sql" ]
+            version: '^V([0-9._]+)__'
+            increasing: true
