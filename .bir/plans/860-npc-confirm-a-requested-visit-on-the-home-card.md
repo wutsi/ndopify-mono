@@ -3,10 +3,13 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#860](https://github.com/wutsi/ndopify-mono/issues/860) (`UI: yes`)
-**Base:** c54e6afb209781187b1ebb88d4666ce77962d4d5
-**Builds on:** #857 ([`857-npc-confirm-a-requested-visit-inside-the-match-card-on-the-m.md`](857-npc-confirm-a-requested-visit-inside-the-match-card-on-the-m.md))
-**Builds on:** #862 ([`862-npc-schedule-a-visit-from-an-interested-buyer-s-proposal-car.md`](862-npc-schedule-a-visit-from-an-interested-buyer-s-proposal-car.md))
+**Base:** 8ce655f659283ba2485311dc154e9ff660c383b6
+**Builds on:** none
 **Prototype (approved):** [`.bir/stories/860/prototype/`](../stories/860/prototype/index.html)
+
+**Stands on:** #857 and #862, both merged, at their merged code — #857's seven-argument `visit-detail` fragment, its
+outcome fragment and `docs/prototype/partner-central/v2/assets/js/visit.js`'s date-field `fillSlots`; #862's validated
+schedule-page origin, Proposal-card scheduling state and no-JavaScript booking test.
 
 **Goal:** On the Espace agent home, a requested Visit card takes #857's controls: one right-hand button opens a
 prefilled day-and-time form in the card, *Confirmer* confirms without leaving the home page, and *Retour* closes it.
@@ -22,8 +25,9 @@ link works. `mandate/visit.html` gets a date field while preserving #862's origi
 **Tech Stack:** Kotlin, Spring Boot, Thymeleaf, plain JavaScript and CSS, jsoup; `kotlin.test`, `mockito-kotlin`,
 standalone `MockMvc`; `node:test` with jsdom for the page scripts.
 
-**Spec:** the story body of #860 (AC1–AC9, *Assumptions*) and the approved prototype. It builds on #857's seven-argument
-`visit-detail` fragment and outcome fragment, and on #862's validated schedule-page origin.
+**Spec:** the story body of #860 (AC1–AC9, *Assumptions*) and the approved prototype. It builds on #857's merged
+seven-argument `visit-detail` fragment and outcome fragment, and on #862's merged validated schedule-page origin and
+Proposal-card scheduling.
 
 Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui/` is
 `src/main/kotlin/com/wutsi/ndopify/npc/ui/`, `templates/` is `src/main/resources/templates/`, and tests mirror `ui/`.
@@ -36,6 +40,7 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 | `templates/fragments/visit-detail.html` | Uses the shared button and form; keeps #857's signature and #862's comment |
 | `templates/fragments/visit-card.html` | Requested home card: `.visit-card__body`, action, form; old picker removed |
 | `templates/index.html` | Passes `openVisit` to the requested card; outcome fragment gets `visitOutcomeUrl` |
+| `templates/fragments/visit-outcome.html` | Header comment: `visitUrl` is also set on the home page |
 | `src/main/assets/css/home.css` | Two-column/two-row home card, form and column-span rules; old picker rules removed |
 | `src/main/assets/js/visit-schedule.js` (new) | Shared in-place open/close, outcome focus and submit guard |
 | `src/main/assets/js/util.js` | `NdUtil.guardSubmit`, moved from `mandate.js` |
@@ -46,8 +51,8 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 | `ui/visit/VisitController.kt` | Flashes `visitOutcomeUrl` for `from=home` too |
 | `templates/mandate/visit.html` | Day is a date field; #862's back links and form action stay |
 | `ui/mandate/MandateVisitRules.kt` | Missing-day error reads *Choisissez un jour.* |
-| `docs/prototype/partner-central/v2/` (repository root) | Standing prototype: home card, schedule-page date field |
-| Tests | `HomeTemplateTest`, `VisitControllerTest`, `MandateVisitTemplateTest`, `src/test/js/page-scripts.test.mjs` |
+| `docs/prototype/partner-central/v2/` (repository root) | Standing prototype: home card, schedule-page date field; keeps #857's and #862's deltas |
+| Tests | `HomeTemplateTest`, `VisitControllerTest`, `MandateVisitTemplateTest` (two existing date assertions updated), `MandateVisitControllerTest`, `src/test/js/page-scripts.test.mjs` |
 
 ## Global Constraints
 
@@ -79,16 +84,29 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 
 ## Review Focus
 
-- **Building on #857.** Keep the seven-argument `visit-detail` fragment, #857's `openVisit` model attribute, its
-  outcome fragment and its focus; do not remove #857's inline form from the mandate card, only move its markup to the
-  shared fragment with the same hooks and output. The home card uses #857's `VisitCardView.scheduleUrl`.
-- **Building on #862.** `mandate/visit.html` keeps `${back}`, `${backLabel}`, `${pageQuery}`, the top back link,
-  *Annuler* and the `th:action="@{|/mandates/${mandate.id}/visits${pageQuery}|}"`; only the `Jour` field changes. The
-  date field keeps the first bookable day preselected on GET and the posted value on an error (`form.date`), with
-  `min`/`max` from the seven `days`.
+- **Building on #857 (merged).** Keep the seven-argument `visit-detail` fragment, #857's `openVisit` model attribute,
+  its outcome fragment and its focus; do not remove #857's inline form from the mandate card, only move its markup to
+  the shared fragment with the same hooks and output. The home card uses #857's `VisitCardView.scheduleUrl`; the
+  section's outcome still follows #857's `answeredInCard` rule (with the cards only when the search section is
+  readable or the listing clients are, otherwise at the top) — this story does not touch it.
+- **Building on #862 (merged).** `mandate/visit.html` keeps `${back}`, `${backLabel}`, `${pageQuery}`, the top back
+  link, *Annuler* and the `th:action="@{|/mandates/${mandate.id}/visits${pageQuery}|}"`; only the `Jour` field changes.
+  The date field keeps the first bookable day preselected on GET and the posted value on an error (`form.date`), with
+  `min`/`max` from the seven `days`. #862's origin tests and its `AC8 - the schedule page from a Proposal card works
+  without JavaScript and books as before` test do not touch the day control and stay green.
+- **Standing prototype.** The story prototype predates the merged #857 and #862: fold only #860's delta into
+  `docs/prototype/partner-central/v2/`, keeping #857's (`visit.html`'s date field, `assets/js/visit.js`'s `fillSlots`
+  for the visit page, `assets/js/partner-central.js`'s `fillVisit`, `mandate.html`'s inline requested-visit form and
+  `visit.css`'s two rules) and #862's (`mandate.html`'s proposal scheduling state, `partner-central.js`'s
+  `backOrigin`/`withQuery` and Match 9308 fixtures, its README row and review section). Never copy a story-prototype
+  file wholesale over v2.
 - **Button/form pairing.** The home form sits outside `.visit-card__actions` (a sibling under `article`), while the
   mandate form sits beside its button in `.match-fragment`. The script finds the button in the form's parent
-  (`form.parentElement.querySelector("[data-visit-schedule]")`), never only a direct sibling.
+  (`form.parentElement.querySelector("[data-visit-schedule]")`), never only a direct sibling. The card's title link
+  covers the whole card (`.mandate-card__link::after`), so the home form needs `position: relative; z-index: 1` (as
+  `.visit-card__actions` has): without it the overlay covers the fields and *Confirmer* opens the visit page.
+- **Outcome comment.** `templates/fragments/visit-outcome.html`'s header comment says `visitUrl` is null on the home
+  page; this story passes `visitOutcomeUrl` there, so update the comment.
 - **Opening, Retour and double post.** Opening removes `href` and sets `role="link"` + `aria-disabled="true"`; a click
   on a disabled button does nothing. *Retour* calls `form.reset()`, hides the form, restores `href` from
   `data-open-url`, removes the disabled state and focuses the button. A submitted form's submit button goes busy.
@@ -357,7 +375,11 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
       justify-self: end;
   }
 
+  /* The card's title link covers the whole card (.mandate-card__link::after); the form sits above it, as the CTA
+     does, so its fields and Confirmer receive the clicks. */
   .visit-card__form {
+      position: relative;
+      z-index: 1;
       grid-column: 1 / -1;
       margin: 0;
   }
@@ -381,7 +403,9 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
   }
   ```
 
-  Keep `.visit-more` and the outcome-spacing rules. Do not add a token or variant.
+  Keep `.visit-more` and the outcome-spacing rules. The form's `position`/`z-index` is the one addition to the
+  approved prototype's rules, keeping the fields and *Confirmer* above the card's title-link overlay. Do not add a
+  token or variant.
 
 - [ ] **Step 8: Run** the Step 2 command, then
   `mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='HomeTemplateTest,MandateTemplateTest,VisitTemplateTest' -Dsurefire.failIfNoSpecifiedTests=false`.
@@ -392,7 +416,7 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 
 **Files:** Create `src/main/assets/js/visit-schedule.js`. Modify `src/main/assets/js/util.js`,
 `src/main/assets/js/mandate.js`, `src/main/assets/js/home.js`, `build-assets.mjs`, `templates/index.html`,
-`ui/visit/VisitController.kt`. Test: `VisitControllerTest`, `HomeTemplateTest`,
+`templates/fragments/visit-outcome.html`, `ui/visit/VisitController.kt`. Test: `VisitControllerTest`, `HomeTemplateTest`,
 `src/test/js/page-scripts.test.mjs`.
 
 - [ ] **Step 1: Failing tests.** In `VisitControllerTest`, extend the existing
@@ -511,8 +535,10 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
   }
   ```
 
-  Update the controller KDoc/comment to say the home queue also gets the visit page URL. In `index.html`, pass
-  `${visitOutcomeUrl}` as the third argument of `fragments/visit-outcome :: outcome(...)` instead of `null`.
+  Update the controller KDoc/comment to say the home queue also gets the visit page URL. In
+  `templates/fragments/visit-outcome.html`, update the header comment: `visitUrl` is also set on the home page (only an
+  outcome without a link leaves it null), not "null on the home page". In `index.html`, pass `${visitOutcomeUrl}` as
+  the third argument of `fragments/visit-outcome :: outcome(...)` instead of `null`.
 
 - [ ] **Step 6: Run** both commands from Step 2 and `mvn -pl modules/ndopify-partner-central -am verify`.
   Expected: PASS (ktlint, tests, page scripts, coverage gate). Commit
@@ -523,8 +549,12 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 **Files:** Modify `templates/mandate/visit.html`, `ui/mandate/MandateVisitRules.kt`. Test:
 `MandateVisitTemplateTest`, `MandateVisitControllerTest`.
 
-- [ ] **Step 1: Failing tests.** In `MandateVisitTemplateTest`, update the existing `the page, its pickers and its two
-  buttons` test's date assertions to the date input, and add:
+- [ ] **Step 1: Failing tests.** In `MandateVisitTemplateTest`, update two existing tests: in
+  `the page, its pickers and its two buttons`, drop the two `select#date option` assertions (the 7 options and the
+  first value `2026-10-19`; the new `AC7 AC8` test pins the date field) and keep the times assertions; in
+  `the errors are shown under their field, with the agent's answers kept`, replace
+  `assertEquals("2026-10-19", page.selectFirst("select#date option[selected]")?.attr("value"))` with
+  `assertEquals("2026-10-19", page.selectFirst("input#date")?.attr("value"))`. Then add:
 
   ```kotlin
   @Test
@@ -557,7 +587,9 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
   ```
 
   In `MandateVisitControllerTest`, assert `assertEquals("Choisissez un jour.", errors(result)["date"])` in
-  `create - an invalid form shows the page again, nothing is sent`. Keep #862's origin tests unchanged.
+  `create - an invalid form shows the page again, nothing is sent`. Keep #862's origin tests and its
+  `AC8 - the schedule page from a Proposal card works without JavaScript and books as before` test unchanged (they do
+  not touch the day control).
 
 - [ ] **Step 2: Run** `mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='MandateVisitTemplateTest,MandateVisitControllerTest' -Dsurefire.failIfNoSpecifiedTests=false`.
   Expected: FAIL on the select and the old message.
@@ -582,29 +614,42 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
   ("a day from the seven bookable days and a time from the list") and the rules' comment about the hand-edited date.
 
 - [ ] **Step 4: Run** the Step 2 command and `mvn -pl modules/ndopify-partner-central -am test`. Expected: PASS,
-  including #862's origin tests. Commit `feat(npc): choose the planifier day in a date field`.
+  including #862's origin tests and its `AC8 - the schedule page from a Proposal card works without JavaScript and
+  books as before` test. Commit `feat(npc): choose the planifier day in a date field`.
 
 ### Task 4: The standing prototype and the full check
 
 **Files:** Modify, in `docs/prototype/partner-central/v2/`: `index.html`, `mandate/visit.html`,
 `assets/js/visit.js`, `assets/js/partner-central.js`, `assets/css/home.css`, `README.md`.
 
-- [ ] **Step 1: Fold the approved #860 changes into the standing prototype**, touching nothing else there:
+- [ ] **Step 1: Fold the approved #860 changes into the standing prototype**, touching nothing else there. The story
+  prototype in `.bir/stories/860/prototype/` predates the merged #857 and #862, so fold only #860's delta into v2 and
+  keep their deltas in place — #857's `visit.html` date field, `assets/js/visit.js`'s date-field `fillSlots` and
+  `assets/js/partner-central.js`'s `fillVisit`, `mandate.html`'s requested-visit form and `visit.css`'s two rules;
+  #862's `mandate.html` proposal scheduling state, `partner-central.js`'s `backOrigin`/`withQuery` and Match 9308
+  fixtures, its README row and `## To review #862` section. Never copy a story-prototype file wholesale over v2.
   - `index.html`: update the requested visit card template and its rendered cards to `visit-card__body` +
     `visit-card__actions` (`[data-visit-schedule]`) + `[data-visit-schedule-form]` sibling with the date input,
     time select, *Retour* / *Confirmer* and no hint; add the WhatsApp outcome link if the standing prototype renders
     that state.
-  - `assets/js/visit.js`: update `renderHomeVisits`/`card`/`fillHomeSlots` to build the new card, compute
+  - `assets/js/visit.js`: update `renderHomeVisits`/`card`/`fillHomeSlots` only to build the new card, compute
     *Confirmer la visite* or *Déplacer la visite* (and the first-day/requested-hour/first-hour prefill), open and
-    close in place, reset on *Retour*, show the outcome and post the simulated confirmation; keep the existing
-    fixture data.
+    close in place, reset on *Retour*, show the outcome and post the simulated confirmation; `fillHomeSlots` bounds the
+    date input to `homeDays()` with the first day preselected; keep the existing fixture data and #857's `fillSlots`.
   - `mandate/visit.html` and `assets/js/partner-central.js` (`initMandateVisit`): the day becomes the date input of
-    `docs/prototype/partner-central/v2/mandate/visit.html`, with `min`/`max` over the seven bookable days.
-  - `assets/css/home.css`: add the approved home-card grid rules and remove the old picker rules.
-  - `README.md`: one row naming #860 and these files.
+    `docs/prototype/partner-central/v2/mandate/visit.html`, bounded to the seven days from `NpcVisits.days()` (min
+    the first day, max the last, the first day preselected); keep #862's `backOrigin`/`withQuery`, the match
+    preselection and the booking simulation.
+  - `assets/css/home.css`: add the approved home-card grid rules, including the form's `position`/`z-index` stacking
+    guard, and remove the old picker rules.
+  - `README.md`: one row naming #860 and these files after #862's row, and a `## To review #860` section listing the
+    home requested card's states (closed, form open, slot gone, first-hour fallback, video, the failure outcomes) and
+    the *Planifier une visite* date field.
 - [ ] **Step 2: Check in a browser** at 390 and 1440 px that a requested card on `index.html` is two columns on desktop
-  (CTA on the right), two rows on a phone (CTA below, right-aligned), opens and closes its form, and looks like the
-  approved prototype; check `mandate/visit.html` at the same widths.
+  (CTA on the right), two rows on a phone (CTA below, right-aligned), opens, submits and closes its form, and looks
+  like the approved prototype; check `mandate/visit.html` at the same widths, and that #857's `mandate.html` match
+  card form and `visit.html` date field and #862's `mandate.html?id=301&listing=published` proposal scheduling still
+  work.
 - [ ] **Step 3: Run** `mvn -pl modules/ndopify-partner-central -am verify`. Expected: `BUILD SUCCESS` (ktlint, all
   tests, page scripts, coverage gate). Commit `docs(prototype): show the home visit form and planifier date field`.
 
