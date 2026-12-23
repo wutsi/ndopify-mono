@@ -29,11 +29,11 @@ import java.util.Date
 
 /**
  * The channel-neutral later photo-upload flow of one linked agent: `/photos` (or the bot-menu action) lists all the
- * agent's DRAFT listings in ascending id order, each choice button labelled through [DraftListingIdentity] with the
- * short choice label (a sole listing's full identity and photo count stay in its body); choosing one binds the
- * agent's single pending selection and asks for the photos (or explains the 20-photo cap);
- * each accepted image is attached through [ListingImageService.addDraftPhotoForAgent] and acknowledged as one batch
- * message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo
+ * agent's DRAFT listings whose mandate has not ended in ascending id order, each choice button labelled through
+ * [DraftListingIdentity] with the short choice label (a sole listing's full identity and photo count stay in its
+ * body); choosing one binds the agent's single pending selection and asks for the photos (or explains the 20-photo
+ * cap); each accepted image is attached through [ListingImageService.addDraftPhotoForAgent] and acknowledged as one
+ * batch message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo
  * without a pending selection attaches to nothing; an invalid file or a failed save keeps the selection retryable,
  * its refusal showing *Terminer* once a photo was saved since the choice; a listing that left DRAFT (or vanished / is
  * foreign) stores nothing and clears the selection; a selection expired under the shared [OnboardingDraftPolicy]
@@ -42,9 +42,9 @@ import java.util.Date
  * (or the expired copy when its listing is missing or another agent's), and the cancelled copy otherwise.
  *
  * All operations run in the caller's [TenantContext]: selections and listings are scoped by tenant and agent, and
- * only the agent's own DRAFT listings are offered or written. The service imports no Telegram type; photo bytes,
- * storage paths, public URLs, listing labels, owner data, message text and chat ids are never logged: failures log
- * ids and outcome only.
+ * only the agent's own DRAFT listings whose mandate has not ended are offered or written. The service imports no
+ * Telegram type; photo bytes, storage paths, public URLs, listing labels, owner data, message text and chat ids are
+ * never logged: failures log ids and outcome only.
  */
 @Service
 class PhotoUploadService(
@@ -64,10 +64,10 @@ class PhotoUploadService(
     /**
      * Starts the photo-upload chooser for [agentId]: refuses an unverified party with the identity-check copy; an
      * expired pending selection is discarded and answered with the expired copy; an active pending selection is
-     * touched; otherwise lists all the agent's DRAFT listings in ascending id order (a sole one offered directly
-     * with its full identity and photo count in the body, none answered with the Partner Central fallback when the
-     * tenant has a URL), each choice button labelled with the short choice label; only a sole listing reads its
-     * photo count. Creates no selection and modifies no listing.
+     * touched; otherwise lists all the agent's DRAFT listings whose mandate has not ended in ascending id order (a
+     * sole one offered directly with its full identity and photo count in the body, none answered with the Partner
+     * Central fallback when the tenant has a URL), each choice button labelled with the short choice label; only a
+     * sole listing reads its photo count. Creates no selection and modifies no listing.
      */
     fun start(agentId: Long): ChatReply {
         val (agent, tenant) = load(agentId)
@@ -79,6 +79,7 @@ class PhotoUploadService(
             touch(selection)
         }
         val listings = listingDao.findByAgentIdAndStatus(agentId, ListingStatus.DRAFT)
+            .filter { it.isOpenDraftOf(agentId) }
             .sortedBy { it.id ?: Long.MAX_VALUE }
         if (listings.isEmpty()) {
             return OnboardingCopy.photoUploadEmpty(tenant.partnerCentralUrl)
@@ -102,13 +103,13 @@ class PhotoUploadService(
 
     /**
      * Handles a photo-upload button action for [agentId]: returns null for any other action, an unverified agent or
-     * an unparseable, forged, foreign or non-draft listing choice. An expired selection is discarded and answered with
-     * the expired copy for any photo action; `PHOTO_UPLOAD` restarts the chooser, `PHOTO_UPLOAD_CANCEL` ends the
-     * selection — replying with the finish summary when at least one photo was saved in it (or the expired copy when
-     * its listing is missing or another agent's), the cancelled copy otherwise — and `photo-upload-listing:<id>`
-     * binds the selection to the agent's own still-DRAFT listing (replacing any previous one and resetting its
-     * acknowledgement batch) and sends the photo request or, at the cap, the cap notice with the Partner Central
-     * link.
+     * an unparseable, forged, foreign, non-draft or ended-mandate listing choice. An expired selection is discarded
+     * and answered with the expired copy for any photo action; `PHOTO_UPLOAD` restarts the chooser,
+     * `PHOTO_UPLOAD_CANCEL` ends the selection — replying with the finish summary when at least one photo was saved in
+     * it (or the expired copy when its listing is missing or another agent's), the cancelled copy otherwise — and
+     * `photo-upload-listing:<id>` binds the selection to the agent's own still-DRAFT listing whose mandate has not
+     * ended (replacing any previous one and resetting its acknowledgement batch) and sends the photo request or, at
+     * the cap, the cap notice with the Partner Central link.
      */
     fun onAction(agentId: Long, action: String): ChatReply? {
         if (!OnboardingActions.isPhotoUpload(action)) return null
@@ -126,7 +127,7 @@ class PhotoUploadService(
             else -> {
                 val listingId = OnboardingActions.parsePhotoUploadListing(action) ?: return null
                 val listing = listingDao.findById(listingId).orElse(null)
-                    ?.takeIf { it.agent.id == agentId && it.status == ListingStatus.DRAFT }
+                    ?.takeIf { it.isOpenDraftOf(agentId) }
                     ?: return null
                 val timestamp = now()
                 if (selection == null) {

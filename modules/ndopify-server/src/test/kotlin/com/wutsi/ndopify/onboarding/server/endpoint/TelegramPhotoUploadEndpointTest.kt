@@ -1036,4 +1036,49 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertNull(photoSelection())
         assertEquals(2, listingImages(1001L).size)
     }
+
+    @Test
+    fun `AC1 - drafts whose mandate was cancelled or closed are left out of the photo chooser`() {
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 208L)
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CLOSED", 197L)
+
+        val sent = sendText(CHAT_ID, "/photos")
+
+        assertEquals(1, sent.size)
+        assertEquals(
+            listOf("onb:photo-upload-listing:1001", "onb:photo-upload-cancel"),
+            sent.single().buttons.map { it.callbackData },
+        )
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+        assertEquals(26, countTable("T_LISTING_IMAGE"))
+    }
+
+    @Test
+    fun `AC2 - all drafts whose mandate ended leave the photo chooser with the no-draft fallback`() {
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 203L)
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CLOSED", 208L)
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 197L)
+
+        val sent = sendText(CHAT_ID, "/photos")
+
+        assertEquals(1, sent.size)
+        assertEquals(NO_DRAFT_TEXT, sent.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example")),
+            sent.single().buttons,
+        )
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+    }
+
+    @Test
+    fun `AC3 - tapping a listing whose mandate ended sends nothing and creates no selection`() {
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 203L)
+
+        val reply = tap(CHAT_ID, "onb:photo-upload-listing:1001")
+
+        assertTrue(reply.isEmpty())
+        assertNull(photoSelection())
+        assertEquals(0, countTable("T_PHOTO_SELECTION"))
+        assertEquals(26, countTable("T_LISTING_IMAGE"))
+    }
 }

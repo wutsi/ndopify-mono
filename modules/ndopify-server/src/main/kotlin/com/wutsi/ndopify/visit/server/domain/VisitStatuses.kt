@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.visit.server.domain
 
-import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.visit.dto.VisitStatus
 
 /**
@@ -15,5 +15,5 @@ object VisitStatuses {
     val OPEN_TO_CANCEL = setOf(VisitStatus.REQUESTED, VisitStatus.CONFIRMED)
 
     /** The mandate statuses that end an agreement: its open visits can't outlive it. */
-    val ENDED_MANDATE_STATUSES = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+    val ENDED_MANDATE_STATUSES = MandateEntity.ENDED
 }

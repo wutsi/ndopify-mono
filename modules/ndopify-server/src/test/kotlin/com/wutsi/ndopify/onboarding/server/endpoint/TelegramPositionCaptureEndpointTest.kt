@@ -466,4 +466,49 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(listOf(capturerButton()), cancelled.single().buttons)
         assertNull(positionSelection())
     }
+
+    @Test
+    fun `AC1 - drafts whose mandate was cancelled or closed are left out of the position chooser`() {
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 208L)
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CLOSED", 197L)
+
+        val sent = sendText(CHAT_ID, "/position")
+
+        assertEquals(1, sent.size)
+        assertEquals(
+            listOf("onb:position-listing:1001", "onb:position-cancel"),
+            sent.single().buttons.map { it.callbackData },
+        )
+        assertEquals(0, countTable("T_POSITION_SELECTION"))
+        assertNoListingPositionChanged()
+    }
+
+    @Test
+    fun `AC2 - all drafts whose mandate ended leave the position chooser with the empty fallback`() {
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 203L)
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CLOSED", 208L)
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 197L)
+
+        val sent = sendText(CHAT_ID, "/position")
+
+        assertEquals(1, sent.size)
+        assertEquals(OnboardingCopy.POSITION_EMPTY, sent.single().text)
+        assertEquals(
+            listOf(TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listing/position")),
+            sent.single().buttons,
+        )
+        assertEquals(0, countTable("T_POSITION_SELECTION"))
+    }
+
+    @Test
+    fun `AC3 - tapping a listing whose mandate ended sends nothing and creates no selection`() {
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 203L)
+
+        val reply = tap(CHAT_ID, "onb:position-listing:1001")
+
+        assertTrue(reply.isEmpty())
+        assertNull(positionSelection())
+        assertEquals(0, countTable("T_POSITION_SELECTION"))
+        assertNoListingPositionChanged()
+    }
 }
