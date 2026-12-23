@@ -3238,6 +3238,39 @@ class OnboardingConversationServiceTest {
         )
     }
 
+    @Test
+    fun `AC7 - doneCommand with an active draft replies the draft reminder and keeps the draft`() {
+        service.start(AGENT_ID)
+        val before = assertNotNull(drafts[AGENT_ID])
+        val saved = saveCount
+
+        val reply = service.doneCommand(AGENT_ID)
+
+        assertEquals(OnboardingCopy.draftNothingToFinish(), reply)
+        assertEquals(before, drafts[AGENT_ID])
+        assertEquals(saved, saveCount)
+        verify(draftDao, never()).deleteById(any())
+    }
+
+    @Test
+    fun `AC10 - doneCommand with nothing in progress returns the idle reply with Ajouter un bien and Ajouter des photos`() {
+        val reply = service.doneCommand(AGENT_ID)
+
+        assertEquals(OnboardingCopy.nothingToFinish(), reply)
+        assertEquals(draftDao.findByAgentId(AGENT_ID), null)
+        verify(draftDao, never()).save(any())
+        verify(draftDao, never()).deleteById(any())
+    }
+
+    @Test
+    fun `AC4 - doneCommand for an unverified agent with no draft sends no message`() {
+        val reply = service.doneCommand(UNVERIFIED_AGENT_ID)
+
+        assertEquals(ChatReply(emptyList()), reply)
+        verify(draftDao, never()).save(any())
+        verify(draftDao, never()).deleteById(any())
+    }
+
     private fun assertRejected(message: String, reply: ChatReply?) {
         assertEquals(ChatReply.one(ChatMessage(message)), reply)
     }

@@ -371,15 +371,29 @@ class OnboardingConversationService(
     }
 
     /**
-     * Cancels the agent's active draft (the `/annuler` command and *Annuler* button): an expired draft is discarded
-     * with the expired reply; an active one is discarded and explained with its summary; no draft sends no message
-     * (an empty [ChatReply]) and changes nothing. Never creates a customer, mandate or listing.
+     * Cancels the agent's active draft (the `/cancel` command, its unlisted `/annuler` alias, and the *Annuler*
+     * button): an expired draft is discarded with the expired reply; an active one is discarded and explained with its
+     * summary; no draft sends no message (an empty [ChatReply]) and changes nothing. Never creates a customer, mandate
+     * or listing.
      */
     fun cancel(agentId: Long): ChatReply {
         val draft = draftDao.findByAgentId(agentId) ?: return ChatReply(emptyList())
         val tenant = tenant()
         expireIfStale(draft)?.let { return it }
         return cancelDraft(draft)
+    }
+
+    /**
+     * Answers `/done` once the photo-upload and position-capture flows have no pending state for the agent: an active
+     * `/add` draft keeps it and returns the reminder to finish the current step or send `/cancel`; with no draft a
+     * verified agent gets the idle reply offering `/add` and `/photos`; an unverified agent gets no message, as
+     * `/cancel` does today. Never deletes or submits anything.
+     */
+    fun doneCommand(agentId: Long): ChatReply {
+        if (draftDao.findByAgentId(agentId) != null) return OnboardingCopy.draftNothingToFinish()
+        val agent = agentService.findWithNeighborhoodsById(agentId)
+        if (agent.party.kycStatus != KycStatus.VERIFIED) return ChatReply(emptyList())
+        return OnboardingCopy.nothingToFinish()
     }
 
     // --- Photos ---

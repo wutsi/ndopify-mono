@@ -864,4 +864,26 @@ class PositionCaptureServiceTest {
         assertTrue(selected.messages.single().emphasis.isEmpty())
         assertNull(selected.answerLine)
     }
+
+    @Test
+    fun `AC10 - doneCommand with a pending capture keeps it and returns the position guidance`() {
+        val active = selection()
+        stubSelection(active)
+
+        val reply = service.doneCommand(AGENT_ID)
+
+        assertEquals(OnboardingCopy.positionNothingToFinish(), reply)
+        verify(selectionDao, never()).delete(any())
+        verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingDao, listingService)
+    }
+
+    @Test
+    fun `AC10 - doneCommand without a pending capture returns null`() {
+        stubSelection(null)
+
+        assertNull(service.doneCommand(AGENT_ID))
+        verify(selectionDao, never()).delete(any())
+        verifyNoInteractions(listingDao, listingService)
+    }
 }
