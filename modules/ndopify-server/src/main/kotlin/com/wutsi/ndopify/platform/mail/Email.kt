@@ -8,4 +8,5 @@ data class Email(
     val language: String? = null,
     val mimeType: String = "text/html",
     val attachments: List<EmailAttachment> = emptyList(),
+    val calendar: EmailCalendar? = null,
 )

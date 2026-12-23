@@ -137,13 +137,16 @@ class VisitFeedbackMailetTest {
     }
 
     @Test
-    fun `AC5 - a feedback visit e-mail carries no calendar attachment`() {
+    fun `AC5 - a feedback visit e-mail carries no calendar part`() {
         mailet.send(visit, customer, agent, listing)
 
         val captor = argumentCaptor<Email>()
         verify(mailService, atLeastOnce()).send(captor.capture())
         assertTrue(captor.allValues.isNotEmpty())
-        assertTrue(captor.allValues.all { it.attachments.isEmpty() }, "no calendar file on an out-of-scope e-mail")
+        assertTrue(
+            captor.allValues.all { it.calendar == null && it.attachments.isEmpty() },
+            "no calendar part on an out-of-scope e-mail",
+        )
     }
 
     private fun context(): Map<String, Any?> {

@@ -17,7 +17,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
-import com.wutsi.ndopify.platform.mail.EmailAttachment
+import com.wutsi.ndopify.platform.mail.EmailCalendar
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -104,10 +104,13 @@ class CoBrokerageVisitMailetTest {
         code = "1234",
         note = "Client pressé",
     )
-    private val attachment = EmailAttachment(
-        name = "visite-1.ics",
+    private val requestCalendar = EmailCalendar(
         content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
-        contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
+        method = "REQUEST",
+    )
+    private val cancelCalendar = EmailCalendar(
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        method = "CANCEL",
     )
 
     @BeforeTest
@@ -255,41 +258,50 @@ class CoBrokerageVisitMailetTest {
     }
 
     @Test
-    fun `AC1 - the co-brokerage confirmation carries the published visit calendar`() {
-        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+    fun `AC1 - the co-brokerage confirmation carries the request calendar for B and A`() {
+        val attendees = listOf("john.doe@gmail.com", "kim.possible@gmail.com")
+        doReturn(requestCalendar).whenever(visitCalendar).request(visit, listing, tenant, attendees)
 
         mailet.sendConfirmed(visit, listing, searchAgent)
 
-        assertEquals(listOf(attachment), email("john.doe@gmail.com").attachments)
-        verify(visitCalendar).publish(visit, listing, tenant)
+        val email = email("john.doe@gmail.com")
+        assertEquals(requestCalendar, email.calendar)
+        assertEquals(emptyList(), email.attachments)
+        verify(visitCalendar).request(visit, listing, tenant, attendees)
     }
 
     @Test
-    fun `AC1 - the co-brokerage reminder carries the published visit calendar`() {
-        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+    fun `AC1 - the co-brokerage reminder carries the request calendar for B and A`() {
+        val attendees = listOf("john.doe@gmail.com", "kim.possible@gmail.com")
+        doReturn(requestCalendar).whenever(visitCalendar).request(visit, listing, tenant, attendees)
 
         mailet.sendReminder(visit, listing, searchAgent)
 
-        assertEquals(listOf(attachment), email("john.doe@gmail.com").attachments)
-        verify(visitCalendar).publish(visit, listing, tenant)
+        val email = email("john.doe@gmail.com")
+        assertEquals(requestCalendar, email.calendar)
+        verify(visitCalendar).request(visit, listing, tenant, attendees)
     }
 
     @Test
-    fun `AC2 - the co-brokerage cancellation carries the cancelled visit calendar`() {
+    fun `AC2 - the co-brokerage cancellation carries the cancel calendar for B and A`() {
         val cancelled = visit.copy(cancelledBy = VisitParty.AGENT)
-        doReturn(attachment).whenever(visitCalendar).cancel(cancelled, listing, tenant)
+        val attendees = listOf("john.doe@gmail.com", "kim.possible@gmail.com")
+        doReturn(cancelCalendar).whenever(visitCalendar).cancel(cancelled, listing, tenant, attendees)
 
         mailet.sendCancelled(cancelled, listing, searchAgent)
 
-        assertEquals(listOf(attachment), email("john.doe@gmail.com").attachments)
-        verify(visitCalendar).cancel(cancelled, listing, tenant)
+        val email = email("john.doe@gmail.com")
+        assertEquals(cancelCalendar, email.calendar)
+        verify(visitCalendar).cancel(cancelled, listing, tenant, attendees)
     }
 
     @Test
-    fun `AC5 - the co-brokerage no-show carries no calendar attachment`() {
+    fun `AC5 - the co-brokerage no-show carries no calendar and no attachment`() {
         mailet.sendNoShow(visit.copy(noShowReason = VisitNoShowReason.CUSTOMER_ABSENT), listing, searchAgent)
 
-        assertEquals(emptyList(), email("john.doe@gmail.com").attachments)
+        val email = email("john.doe@gmail.com")
+        assertEquals(null, email.calendar)
+        assertEquals(emptyList(), email.attachments)
         verifyNoInteractions(visitCalendar)
     }
 

@@ -104,8 +104,8 @@ abstract class BaseEndpointIntegrationTest : ClientHttpRequestInterceptor {
     }
 
     /**
-     * The readable HTML body of a received e-mail: its inline part when the message is multipart (it carries an
-     * attachment, such as a visit's calendar file), the content itself otherwise.
+     * The readable HTML body of a received e-mail: its inline part when the message is multipart (such as a visit
+     * e-mail's HTML body beside its calendar part), the content itself otherwise.
      */
     protected fun mailBodyOf(message: MimeMessage): String {
         val content = message.content

@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service
  *
  * A cancellation the platform caused (`SYSTEM`, ex: the mandate ended) e-mails nobody: the platform's own decision is
  * not the other side's appointment problem.
- * The sent copy carries the matching cancellation calendar file ([VisitCalendar]).
+ * The sent copy carries the matching cancellation calendar invitation ([VisitCalendar]) with its own attendees.
  * The photo is resized through [MailImages] for the e-mail (never the original URL).
  */
 @Service
@@ -69,6 +69,7 @@ class VisitCancelledMailet(
             formatter = formatter,
             visit = visit,
             listing = listing,
+            attendees = VisitCalendarAttendees.customer(customer, agent),
             recipient = customer.party,
             otherParty = agent.party.fullName(),
             sender = AgentMailContext.from(agent),
@@ -106,6 +107,7 @@ class VisitCancelledMailet(
             formatter = formatter,
             visit = visit,
             listing = listing,
+            attendees = VisitCalendarAttendees.agent(visit, customer, agent, listing),
             recipient = agent.party,
             otherParty = customer.party.fullName(),
             sender = null,
@@ -122,6 +124,7 @@ class VisitCancelledMailet(
         formatter: TenantFormatter,
         visit: VisitEntity,
         listing: ListingEntity,
+        attendees: List<String>,
         recipient: PartyEntity,
         otherParty: String,
         sender: Receipient?,
@@ -150,7 +153,7 @@ class VisitCancelledMailet(
                         reason = reason,
                     ) + footer,
                 ),
-                attachments = listOfNotNull(visitCalendar.cancel(visit, listing, tenant)),
+                calendar = visitCalendar.cancel(visit, listing, tenant, attendees),
             ),
         )
     }

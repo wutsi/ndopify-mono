@@ -16,7 +16,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
-import com.wutsi.ndopify.platform.mail.EmailAttachment
+import com.wutsi.ndopify.platform.mail.EmailCalendar
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -89,10 +89,9 @@ class VisitCancelledMailetTest {
         cancelledBy = VisitParty.CUSTOMER,
         cancellationReason = "Empêchement",
     )
-    private val attachment = EmailAttachment(
-        name = "visite-1.ics",
+    private val attachment = EmailCalendar(
         content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
-        contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
+        method = "CANCEL",
     )
 
     @BeforeTest
@@ -187,28 +186,32 @@ class VisitCancelledMailetTest {
     }
 
     @Test
-    fun `AC2 - the customer cancellation e-mail carries the cancelled visit`() {
+    fun `AC3 - the customer cancellation e-mail carries the cancel invitation`() {
         val cancelled = visit.copy(cancelledBy = VisitParty.AGENT)
-        doReturn(attachment).whenever(visitCalendar).cancel(cancelled, listing, tenant)
+        val attendees = listOf("ray.sponsible@gmail.com", "kim.possible@gmail.com")
+        doReturn(attachment).whenever(visitCalendar).cancel(cancelled, listing, tenant, attendees)
 
         mailet.sendToCustomer(cancelled, customer, agent, listing)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
-        assertEquals(listOf(attachment), email.firstValue.attachments)
-        verify(visitCalendar).cancel(cancelled, listing, tenant)
+        assertEquals(attachment, email.firstValue.calendar)
+        assertEquals(emptyList(), email.firstValue.attachments)
+        verify(visitCalendar).cancel(cancelled, listing, tenant, attendees)
     }
 
     @Test
-    fun `AC2 - the agent cancellation e-mail carries the cancelled visit`() {
-        doReturn(attachment).whenever(visitCalendar).cancel(visit, listing, tenant)
+    fun `AC3 - the agent cancellation e-mail carries the cancel invitation`() {
+        val attendees = listOf("kim.possible@gmail.com", "ray.sponsible@gmail.com")
+        doReturn(attachment).whenever(visitCalendar).cancel(visit, listing, tenant, attendees)
 
         mailet.sendToAgent(visit, customer, agent, listing)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
-        assertEquals(listOf(attachment), email.firstValue.attachments)
-        verify(visitCalendar).cancel(visit, listing, tenant)
+        assertEquals(attachment, email.firstValue.calendar)
+        assertEquals(emptyList(), email.firstValue.attachments)
+        verify(visitCalendar).cancel(visit, listing, tenant, attendees)
     }
 
     private fun context(): Map<String, Any?> {

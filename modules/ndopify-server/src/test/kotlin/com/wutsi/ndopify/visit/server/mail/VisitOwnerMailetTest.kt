@@ -18,6 +18,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
+import com.wutsi.ndopify.platform.mail.EmailCalendar
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -43,8 +44,9 @@ class VisitOwnerMailetTest {
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
+    private val visitCalendar = mock<VisitCalendar>()
     private val mailet =
-        VisitOwnerMailet(tenantService, mailService, mailBodyResolver, listingImageService, imageService)
+        VisitOwnerMailet(tenantService, mailService, mailBodyResolver, listingImageService, imageService, visitCalendar)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -101,6 +103,14 @@ class VisitOwnerMailetTest {
         scheduledAt = date(2026, 12, 2, 10, 0),
         code = "1234",
         note = "Client pressé",
+    )
+    private val contactCalendar = EmailCalendar(
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        method = "REQUEST",
+    )
+    private val cancelCalendar = EmailCalendar(
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        method = "CANCEL",
     )
 
     @BeforeTest
@@ -218,6 +228,40 @@ class VisitOwnerMailetTest {
         mailet.sendConfirmed(visit, listing.copy(agent = listingAgent.copy(whatsappNumber = null)), owner)
 
         assertNull(context(VisitOwnerMailet.TEMPLATE_CONFIRMED)["agent_whatsapp_reply_url"])
+    }
+
+    @Test
+    fun `AC4 - the owner confirmation carries the request calendar without location for the owner and the listing agent`() {
+        val onSiteListing = listing.copy(neighborhoodId = 1001L, cityId = 2370201L, landmark = "Rue 1.234, Bonapriso")
+        val attendees = listOf("alice@gmail.com", "john.doe@gmail.com")
+        doReturn(contactCalendar).whenever(visitCalendar)
+            .request(visit, onSiteListing, tenant, attendees, includeLocation = false)
+
+        mailet.sendConfirmed(visit, onSiteListing, owner)
+
+        verify(visitCalendar).request(visit, onSiteListing, tenant, attendees, includeLocation = false)
+        val email = email("alice@gmail.com")
+        assertEquals(contactCalendar, email.calendar)
+        assertEquals(emptyList(), email.attachments)
+    }
+
+    @Test
+    fun `AC4 - the owner cancellation carries the cancel calendar without location`() {
+        val cancelled = visit.copy(
+            status = VisitStatus.CANCELLED,
+            cancelledBy = VisitParty.CUSTOMER,
+            cancellationReason = "Empêchement",
+        )
+        val attendees = listOf("alice@gmail.com", "john.doe@gmail.com")
+        doReturn(cancelCalendar).whenever(visitCalendar)
+            .cancel(cancelled, listing, tenant, attendees, includeLocation = false)
+
+        mailet.sendCancelled(cancelled, listing, owner)
+
+        verify(visitCalendar).cancel(cancelled, listing, tenant, attendees, includeLocation = false)
+        val email = email("alice@gmail.com")
+        assertEquals(cancelCalendar, email.calendar)
+        assertEquals(emptyList(), email.attachments)
     }
 
     private fun email(recipient: String): Email {

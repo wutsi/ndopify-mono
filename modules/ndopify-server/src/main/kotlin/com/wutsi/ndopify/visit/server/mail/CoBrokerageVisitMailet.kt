@@ -7,7 +7,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
-import com.wutsi.ndopify.platform.mail.EmailAttachment
+import com.wutsi.ndopify.platform.mail.EmailCalendar
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailImages
 import com.wutsi.ndopify.platform.mail.MailService
@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service
  * carry a `Voir la visite` button and link their photo to the visit's card on B's Partner Central home page
  * (`/#co-visit-{id}`): B can't read `/visits/{id}`. The cancellation and the no-show carry no button and leave the
  * photo unlinked — the visit is no longer on the home page.
- * The confirmation, the reminder and the cancellation carry the visit's calendar file ([VisitCalendar]); the no-show
+ * The confirmation, the reminder and the cancellation carry the visit's calendar invitation ([VisitCalendar]); the no-show
  * does not.
  */
 @Service
@@ -59,7 +59,9 @@ class CoBrokerageVisitMailet(
             TEMPLATE_CONFIRMED,
             SUBJECT_CONFIRMED,
             withVisitLink = true,
-            calendar = { visitCalendar.publish(visit, listing, it) },
+            calendar = { tenant ->
+                visitCalendar.request(visit, listing, tenant, VisitCalendarAttendees.listingAgent(listing, agent))
+            },
         )
 
     fun sendReminder(visit: VisitEntity, listing: ListingEntity, agent: AgentEntity) =
@@ -70,7 +72,9 @@ class CoBrokerageVisitMailet(
             TEMPLATE_REMINDER,
             SUBJECT_REMINDER,
             withVisitLink = true,
-            calendar = { visitCalendar.publish(visit, listing, it) },
+            calendar = { tenant ->
+                visitCalendar.request(visit, listing, tenant, VisitCalendarAttendees.listingAgent(listing, agent))
+            },
         )
 
     fun sendCancelled(visit: VisitEntity, listing: ListingEntity, agent: AgentEntity) =
@@ -84,7 +88,9 @@ class CoBrokerageVisitMailet(
                 "cancelled_by_label" to CoBrokerageVisitLabels.cancelledBy(visit.cancelledBy),
                 "cancellation_reason" to null,
             ),
-            calendar = { visitCalendar.cancel(visit, listing, it) },
+            calendar = { tenant ->
+                visitCalendar.cancel(visit, listing, tenant, VisitCalendarAttendees.listingAgent(listing, agent))
+            },
         )
 
     fun sendNoShow(visit: VisitEntity, listing: ListingEntity, agent: AgentEntity) =
@@ -107,7 +113,7 @@ class CoBrokerageVisitMailet(
         subject: String,
         extra: Map<String, Any?> = emptyMap(),
         withVisitLink: Boolean = false,
-        calendar: (TenantEntity) -> EmailAttachment? = { null },
+        calendar: (TenantEntity) -> EmailCalendar? = { null },
     ) {
         val tenant = tenantService.findById(visit.tenantId!!)
         val formatter = TenantFormatter(tenant)
@@ -140,7 +146,7 @@ class CoBrokerageVisitMailet(
                         "visit_url" to visitUrl(visit, tenant).takeIf { withVisitLink },
                     ) + extra + AgentMailContext.of(agent, formatter),
                 ),
-                attachments = listOfNotNull(calendar(tenant)),
+                calendar = calendar(tenant),
             ),
         )
     }
