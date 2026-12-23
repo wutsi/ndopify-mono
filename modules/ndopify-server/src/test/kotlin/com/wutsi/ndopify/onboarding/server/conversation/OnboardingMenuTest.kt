@@ -5,10 +5,10 @@ import kotlin.test.assertEquals
 
 class OnboardingMenuTest {
     @Test
-    fun `AC1 and AC9 - the menu lists ajouter, photos, position and mandates in order, while a pin-less channel omits only position`() {
+    fun `AC1 and AC9 - the menu lists add, photos, position and mandates in order, while a pin-less channel omits only position`() {
         assertEquals(
             listOf(
-                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("add", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("position", "Capturer la position d'un bien"),
                 ChatMenuCommand("mandates", "Mes mandats"),
@@ -17,7 +17,7 @@ class OnboardingMenuTest {
         )
         assertEquals(
             listOf(
-                ChatMenuCommand("ajouter", "Ajouter un bien"),
+                ChatMenuCommand("add", "Ajouter un bien"),
                 ChatMenuCommand("photos", "Ajouter des photos"),
                 ChatMenuCommand("mandates", "Mes mandats"),
             ),
