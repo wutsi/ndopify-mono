@@ -44,7 +44,7 @@ class CancelMandateVisitsEndpointTest : AuthorizationAwareEndpointIntegrationTes
             smtp.waitForIncomingEmail(5000, 2),
             "the co-brokerage cancellation to B and the owner cancellation",
         )
-        val bodies = smtp.receivedMessages.toList().joinToString("\n") { it.content.toString() }
+        val bodies = smtp.receivedMessages.toList().joinToString("\n") { mailBodyOf(it) }
         assertFalse(bodies.contains("J'ai trouvé un appartement par un ami"))
         assertTrue(
             smtp.receivedMessages.any {
@@ -55,7 +55,7 @@ class CancelMandateVisitsEndpointTest : AuthorizationAwareEndpointIntegrationTes
             it.allRecipients.single().toString() == "Secret Owner <owner@gmail.com>"
         }
         assertEquals("La visite de votre bien du 02/12/2026 est annulée · mandat 11", owner.subject)
-        val ownerBody = owner.content.toString()
+        val ownerBody = mailBodyOf(owner)
         assertFalse(ownerBody.contains("J'ai trouvé un appartement par un ami"))
         assertFalse(ownerBody.contains("Ray Sponsible"))
         assertFalse(ownerBody.contains("1234"))

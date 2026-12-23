@@ -15,6 +15,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
+import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -43,6 +44,7 @@ class VisitReminderMailetTest {
     private val linkTokenService = mock<MatchLinkTokenService>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
+    private val visitCalendar = mock<VisitCalendar>()
     private val mailet =
         VisitReminderMailet(
             tenantService,
@@ -52,6 +54,7 @@ class VisitReminderMailetTest {
             linkTokenService,
             listingImageService,
             imageService,
+            visitCalendar,
         )
 
     private val tenant = TenantEntity(
@@ -94,6 +97,11 @@ class VisitReminderMailetTest {
             LocalDateTime.of(2026, 12, 2, 10, 0).atZone(ZoneId.of("Africa/Douala")).toInstant(),
         ),
         code = "1234",
+    )
+    private val attachment = EmailAttachment(
+        name = "visite-1.ics",
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
     )
 
     @BeforeTest
@@ -171,6 +179,26 @@ class VisitReminderMailetTest {
         mailet.sendCustomer(visit, customer, agent, listing.copy(title = " "))
 
         assertEquals("Bien n° 101", context(VisitReminderMailet.TEMPLATE_CUSTOMER)["listing_title"])
+    }
+
+    @Test
+    fun `AC1 - the customer reminder carries the published visit calendar`() {
+        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+
+        mailet.sendCustomer(visit, customer, agent, listing)
+
+        assertEquals(listOf(attachment), email().attachments)
+        verify(visitCalendar).publish(visit, listing, tenant)
+    }
+
+    @Test
+    fun `AC1 - the agent reminder carries the published visit calendar`() {
+        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+
+        mailet.sendAgent(visit, customer, agent, listing)
+
+        assertEquals(listOf(attachment), email().attachments)
+        verify(visitCalendar).publish(visit, listing, tenant)
     }
 
     private fun email(): Email {

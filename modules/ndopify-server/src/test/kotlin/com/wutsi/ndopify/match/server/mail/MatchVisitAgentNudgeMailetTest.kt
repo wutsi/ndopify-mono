@@ -2,6 +2,7 @@ package com.wutsi.ndopify.match.server.mail
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.atLeastOnce
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
@@ -29,6 +30,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MatchVisitAgentNudgeMailetTest {
     private val tenantService = mock<TenantService>()
@@ -159,6 +161,16 @@ class MatchVisitAgentNudgeMailetTest {
         mailet.send(match.copy(listing = listing.copy(title = "")), customer, agent)
 
         assertEquals("Bien n° 501", context()["listing_title"])
+    }
+
+    @Test
+    fun `AC5 - a match visit nudge e-mail carries no calendar attachment`() {
+        mailet.send(match, customer, agent)
+
+        val captor = argumentCaptor<Email>()
+        verify(mailService, atLeastOnce()).send(captor.capture())
+        assertTrue(captor.allValues.isNotEmpty())
+        assertTrue(captor.allValues.all { it.attachments.isEmpty() }, "no calendar file on an out-of-scope e-mail")
     }
 
     private fun context(): Map<String, Any?> {

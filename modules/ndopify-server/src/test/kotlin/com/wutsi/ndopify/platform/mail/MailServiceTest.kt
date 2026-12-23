@@ -172,6 +172,28 @@ class MailServiceTest {
     }
 
     @Test
+    fun `AC1 - a text-calendar attachment is sent as a text-calendar part with its bytes intact`() {
+        val content = "BEGIN:VCALENDAR\r\nSUMMARY:Visite à Bastos\r\nEND:VCALENDAR\r\n".toByteArray(Charsets.UTF_8)
+        val attachment = EmailAttachment(
+            name = "visite-1.ics",
+            content = content,
+            contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
+        )
+
+        service.send(message.copy(attachments = listOf(attachment)))
+
+        val multipart = smtp.receivedMessages[0].content as Multipart
+        val part = (0 until multipart.count)
+            .map { i -> multipart.getBodyPart(i) }
+            .single { p -> p.disposition == Part.ATTACHMENT }
+        assertEquals("visite-1.ics", part.fileName)
+        assertEquals("text/calendar", part.contentType.substringBefore(";").trim())
+        assertTrue(part.contentType.contains("method=PUBLISH"), "method parameter survives: ${part.contentType}")
+        assertTrue(part.contentType.contains("charset=UTF-8"), "charset parameter survives: ${part.contentType}")
+        assertContentEquals(content, part.inputStream.readBytes())
+    }
+
+    @Test
     fun error() {
         // Stop
         smtp.stop()

@@ -17,6 +17,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
+import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -27,6 +28,7 @@ import com.wutsi.ndopify.visit.dto.VisitParty
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitType
 import com.wutsi.ndopify.visit.server.domain.VisitEntity
+import org.mockito.Mockito.verifyNoInteractions
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Date
@@ -42,8 +44,16 @@ class CoBrokerageVisitMailetTest {
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
+    private val visitCalendar = mock<VisitCalendar>()
     private val mailet =
-        CoBrokerageVisitMailet(tenantService, mailService, mailBodyResolver, listingImageService, imageService)
+        CoBrokerageVisitMailet(
+            tenantService,
+            mailService,
+            mailBodyResolver,
+            listingImageService,
+            imageService,
+            visitCalendar,
+        )
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -93,6 +103,11 @@ class CoBrokerageVisitMailetTest {
         scheduledAt = date(2026, 12, 2, 10, 0),
         code = "1234",
         note = "Client pressé",
+    )
+    private val attachment = EmailAttachment(
+        name = "visite-1.ics",
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
     )
 
     @BeforeTest
@@ -237,6 +252,45 @@ class CoBrokerageVisitMailetTest {
         val context = context(CoBrokerageVisitMailet.TEMPLATE_CONFIRMED)
         assertNull(context["agent_whatsapp_url"])
         assertEquals("Kim Possible", context["agent_full_name"])
+    }
+
+    @Test
+    fun `AC1 - the co-brokerage confirmation carries the published visit calendar`() {
+        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+
+        mailet.sendConfirmed(visit, listing, searchAgent)
+
+        assertEquals(listOf(attachment), email("john.doe@gmail.com").attachments)
+        verify(visitCalendar).publish(visit, listing, tenant)
+    }
+
+    @Test
+    fun `AC1 - the co-brokerage reminder carries the published visit calendar`() {
+        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+
+        mailet.sendReminder(visit, listing, searchAgent)
+
+        assertEquals(listOf(attachment), email("john.doe@gmail.com").attachments)
+        verify(visitCalendar).publish(visit, listing, tenant)
+    }
+
+    @Test
+    fun `AC2 - the co-brokerage cancellation carries the cancelled visit calendar`() {
+        val cancelled = visit.copy(cancelledBy = VisitParty.AGENT)
+        doReturn(attachment).whenever(visitCalendar).cancel(cancelled, listing, tenant)
+
+        mailet.sendCancelled(cancelled, listing, searchAgent)
+
+        assertEquals(listOf(attachment), email("john.doe@gmail.com").attachments)
+        verify(visitCalendar).cancel(cancelled, listing, tenant)
+    }
+
+    @Test
+    fun `AC5 - the co-brokerage no-show carries no calendar attachment`() {
+        mailet.sendNoShow(visit.copy(noShowReason = VisitNoShowReason.CUSTOMER_ABSENT), listing, searchAgent)
+
+        assertEquals(emptyList(), email("john.doe@gmail.com").attachments)
+        verifyNoInteractions(visitCalendar)
     }
 
     private fun email(recipient: String): Email {

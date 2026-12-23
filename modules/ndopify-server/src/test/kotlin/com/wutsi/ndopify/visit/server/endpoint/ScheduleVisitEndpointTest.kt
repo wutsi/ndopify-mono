@@ -48,7 +48,7 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertNull(customerMessage.getHeader("References")?.first())
         assertNull(customerMessage.getHeader("Thread-Topic")?.first())
         assertTrue(customerMessage.getHeader("Message-ID")?.first().orEmpty().startsWith("<"))
-        val customerBody = customerMessage.content.toString()
+        val customerBody = mailBodyOf(customerMessage)
         assertTrue(customerBody.contains(visit.code!!))
         assertTrue(customerBody.contains("Bastos, Yaounde"), customerBody)
         assertTrue(customerBody.contains("Rue 1.234, Bonapriso"), customerBody)
@@ -66,7 +66,7 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertNull(agentMessage.getHeader("References")?.first())
         assertNull(agentMessage.getHeader("Thread-Topic")?.first())
         assertTrue(agentMessage.getHeader("Message-ID")?.first().orEmpty().startsWith("<"))
-        val agentBody = agentMessage.content.toString()
+        val agentBody = mailBodyOf(agentMessage)
         assertTrue(agentBody.contains("+237 6 00 00 00 01"))
         assertTrue(agentBody.contains("Demandez le code de visite"))
         assertTrue(agentBody.contains("https://partner.ndopify.com/visits/1"))
@@ -75,7 +75,7 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val ownerMessage = messages.single { it.allRecipients.single().toString() == "Alice Martin <alice@gmail.com>" }
         assertTrue(ownerMessage.subject.startsWith("Une visite de votre bien est confirmée le "), ownerMessage.subject)
         assertTrue(ownerMessage.subject.endsWith(" · mandat 11"), ownerMessage.subject)
-        val ownerBody = ownerMessage.content.toString()
+        val ownerBody = mailBodyOf(ownerMessage)
         assertTrue(ownerBody.contains("Nice apartment"), ownerBody)
         assertTrue(ownerBody.contains("Sur place"), ownerBody)
         assertFalse(ownerBody.contains(visit.code!!), "the owner must not receive the check-in code")
@@ -106,9 +106,11 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(VisitType.VIDEO, dao.findById(1L).get().type)
         assertTrue(smtp.waitForIncomingEmail(5000, 3), "three emails expected")
-        val customerBody = smtp.receivedMessages.single {
-            it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>"
-        }.content.toString()
+        val customerBody = mailBodyOf(
+            smtp.receivedMessages.single {
+                it.allRecipients.single().toString() == "Ray Sponsible <ray.sponsible@gmail.com>"
+            },
+        )
         assertTrue(customerBody.contains("Je vous appellerai en vid"), customerBody)
         assertTrue(customerBody.contains("sur WhatsApp"), customerBody)
         assertTrue(customerBody.contains("Bastos, Yaounde"), customerBody)
