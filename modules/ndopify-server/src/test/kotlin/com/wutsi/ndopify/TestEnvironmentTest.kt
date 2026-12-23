@@ -2,6 +2,7 @@ package com.wutsi.ndopify
 
 import org.springframework.boot.SpringApplication
 import org.springframework.mock.env.MockEnvironment
+import org.yaml.snakeyaml.Yaml
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -151,6 +152,20 @@ class TestEnvironmentTest {
                     assertFalse(text.contains(marker), "${file.path} contains $marker")
                 }
             }
+    }
+
+    @Test
+    fun `AC5 - the project profile declares no db lock or server lock`() {
+        val profile = Yaml().load<Map<String, Any?>>(
+            File("../..", ".agents/project-profile.yaml").readText(),
+        )
+
+        val locks = profile["locks"] as? Map<*, *>
+        assertNull(locks?.get("db"))
+        @Suppress("UNCHECKED_CAST")
+        val components = profile["components"] as List<Map<String, Any?>>
+        val server = components.single { it["name"] == "server" }
+        assertNull(server["locks"])
     }
 
     private fun qaEnvironment(): MockEnvironment =

@@ -135,7 +135,6 @@ components:
         kind: service
         title_prefix: server
         depends_on: [ dto ]
-        locks: [ db ]
         verify:
             notes: "endpoint tests need a local MySQL (root, no password) and SMTP on localhost:1025"
     -   name: cli
@@ -164,9 +163,8 @@ components:
         title_prefix: web
         depends_on: [ dto, web-core ]
 
-locks:
-    # A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
-    db: "the server's endpoint tests share one MySQL schema and one GreenMail port (3025)"
+# A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
+locks: {}
 
 conflicts:
     # Files CI regenerates on the default branch: the deployer takes the default branch's copy in a merge conflict.
