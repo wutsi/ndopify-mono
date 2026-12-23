@@ -5,13 +5,9 @@
 
 **Story:** #854 · **Epic:** #748 (PRD-004)
 
-**Base:** 08c1dd5d11fd7f59e806cf4f68d30b0f9641b388
+**Base:** ec89e93a27bbe7edff3e8b01c2e874a07aabbe3b
 
-**Builds on:** #852 ([end a /photos upload with Terminer instead of Annuler](852-server-end-a-photos-upload-with-terminer-instead-of-annuler.md))
-
-**Builds on:** #851 ([shorten the draft listing choices in the chat](851-server-shorten-the-draft-listing-choices-in-the-chat.md))
-
-**Builds on:** #853 ([list the agent's open mandates in the chat](853-server-list-the-agent-s-open-mandates-in-the-chat-each-openi.md))
+**Builds on:** none
 
 **Goal:** Rename the Telegram bot's typed mandate commands to English — `/add`, `/cancel`, `/done`, `/photos` and
 `/position` — while keeping the menu descriptions, buttons and every other message in French: the bot menu lists
@@ -48,11 +44,13 @@ note [`prototype/README.md`](../prototype/README.md) (assumption 17; approved 20
 [#752 (cancel and expiry)](752-server-resume-cancel-or-expire-an-onboarding-draft.md),
 [#753 (position capture)](753-server-capture-a-draft-listing-s-position-with-a-location-pi.md),
 [#841 (photos from the chat)](841-server-add-photos-to-a-draft-listing-from-the-chat.md),
-[#848 (photos past the limit)](848-server-report-photos-past-the-limit-in-the-photos-acknowledg.md), and the blockers
+[#848 (photos past the limit)](848-server-report-photos-past-the-limit-in-the-photos-acknowledg.md), and the merged
+baseline stories
 [#851 (short chooser labels)](851-server-shorten-the-draft-listing-choices-in-the-chat.md),
 [#852 (Terminer finish)](852-server-end-a-photos-upload-with-terminer-instead-of-annuler.md) and
 [#853 (open mandates list)](853-server-list-the-agent-s-open-mandates-in-the-chat-each-openi.md), whose code is on the
-base once they merge.
+base (#851, #852 and #853 all merged on the default branch). The PRD prototype also carries the later story #869's
+`mandate-ended` delta: it is not part of this plan.
 
 ## Global Constraints
 
@@ -103,15 +101,20 @@ base once they merge.
   its no-finish paths.
 - **Tests (TDD-1, TDD-2, TDD-7, TDD-8, DEEP-5):** every acceptance criterion has a test named `AC<n> - …` in this
   story's numbering; the ACs about copy pin exact strings; the ACs about behaviour pin the branch/refusal; update
-  every existing assertion the new copy changes (the intro and cancelled copy) and keep the existing `/ajouter` and
-  `/annuler` tests green as the alias coverage. AC8 is a repository prototype baseline, not a runtime path: the
+  every existing assertion the new copy changes (the intro and cancelled copy) and keep the existing `/ajouter`,
+  `/annuler`, #852 and #853 tests green as the alias and baseline coverage. In `PhotoUploadServiceTest` and
+  `PositionCaptureServiceTest`, #851's sole-draft tests are named `AC5` (the story criterion #851 chose), not the
+  inherited AC3 label: keep those names as merged. AC8 is a repository prototype baseline, not a runtime path: the
   prototype port and the Task 1 greps pin it.
 - **Prototype port (DS-1, DS-2, UX-4):** only the story #854 delta goes into the standing mirror. Never copy a whole
   PRD prototype file over the standing one: keep the standing #848, #851, #852 and #853 content, and number this
-  story's assumption **19** there (the PRD note numbers #853 as 17 and this story as 18). Keep #853's `mandates.html`
+  story's assumption **19** there (the PRD note numbers #853 as 17 and this story as 18, and its own assumption 19 is
+  story #869's later delta). Keep #853's `mandates.html`
   (10 states), its *Mes mandats* / `/mandates` menu entry on all screens and its hub cards; apply this story's delta
-  on top (including the `/add` menu command in `mandates.html`). Do not touch `assets/` (CSS/JS), nor any state those
-  stories own apart from the command names and the new `/done` states.
+  on top (including the `/add` menu command in `mandates.html`). The shared PRD prototype also carries #869's
+  `mandate-ended` states (31 photo, 20 position states): port only #854's delta so the standing counts end at
+  115/30/19/10. Do not touch `assets/` (CSS/JS), nor any state those stories own apart from the command names and the
+  new `/done` states.
 
 ## Review Focus
 
@@ -134,10 +137,11 @@ base once they merge.
 5. **`/done` expiry and missing listing.** A saved-photo selection that expired, or whose listing is missing or
    foreign, follows #852's expired copy while the selection is discarded; a zero-photo selection is not expired or
    deleted by `/done`. Pinned by `PhotoUploadServiceTest`.
-6. **Prototype mirror drift.** The standing README carries #848, #851, #852 and #853 sections absent from the PRD
-   note; merge only #854 changes, keep assumption 15 (#848), 16 (#851), 17 (#852) and 18 (#853), add this story's as
-   19, and end at 115 onboarding, 30 photo, 19 position and 10 mandates states. Never copy a whole PRD file over the
-   standing one; no CSS/JS or unrelated state changes.
+6. **Prototype mirror drift.** The standing README carries #848's section absent from the PRD note and numbers
+   #851/#852/#853 as 16/17/18; merge only #854 changes, keep assumption 15 (#848), 16 (#851), 17 (#852) and 18 (#853),
+   add this story's as 19, and end at 115 onboarding, 30 photo, 19 position and 10 mandates states. The shared PRD
+   prototype also carries story #869's later `mandate-ended` delta (its assumption 19): do not port it. Never copy a
+   whole PRD file over the standing one; no CSS/JS or unrelated state changes.
 7. **#853's mandates flow stays intact.** `/mandates` stays a working command with its menu entry last, its copy,
    `MandateListService`, callback routing and `mandates.html` states; only its menu sheet's *Ajouter un bien* command
    changes to `/add` in the prototype and its command name comes from `OnboardingCommands` in code. Pinned by
@@ -158,7 +162,7 @@ base once they merge.
   last carrying the *Ajouter un bien* and *Ajouter des photos* buttons). Rejected alternative: one parameterised
   builder taking the whole next-step sentence — the callers would then hold the copy (DRY-1, SOC-1).
 - **`PhotoUploadService.doneCommand(agentId: Long): ChatReply?`**: null without a selection; `photoAckCount > 0`
-  delegates to `cancelCommand(agentId)` (after #852 this returns the finish summary and deletes the selection); a
+  delegates to `cancelCommand(agentId)` (which returns #852's finish summary and deletes the selection); a
   zero-photo selection returns `OnboardingCopy.photoUploadNothingToFinish()` unchanged. Rejected alternative: a
   new private finish helper duplicating #852's `finishOrCancel`.
 - **`PositionCaptureService.doneCommand(agentId: Long): ChatReply?`**: null without a pending capture, otherwise
@@ -192,7 +196,7 @@ Weighed alternatives for the `/done` dispatch: putting the pending-state checks 
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingCommands.kt` | new slash-command constants and `menuName` (Task 2) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingMenu.kt` | menu command `add` via `OnboardingCommands`; KDoc (Task 2) |
 | `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/conversation/OnboardingCopy.kt` | English command names in copy, four `/done` builders; KDoc (Task 2) |
-| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/config/platform/TelegramConfiguration.kt` | menu KDoc `/add` (Task 2) |
+| `modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/config/platform/TelegramConfiguration.kt` | menu KDoc `/add`, `/mandates` (Task 2) |
 | `modules/ndopify-server/src/test/kotlin/.../conversation/OnboardingMenuTest.kt` | menu `add` (Task 2) |
 | `modules/ndopify-server/src/test/kotlin/.../conversation/OnboardingCopyTest.kt` | copy expectations and AC5/AC10 copy tests (Task 2) |
 | `modules/ndopify-server/src/test/kotlin/.../conversation/OnboardingDraftSummaryTest.kt` | cancelled reply `/add` (Task 2) |
@@ -209,11 +213,13 @@ Weighed alternatives for the `/done` dispatch: putting the pending-state checks 
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramOnboardingEntryEndpointTest.kt` | menu `add`, `/add`, intro copy, AC4 refusals, idle `/done` (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramOnboardingDraftLifecycleEndpointTest.kt` | copy updates, `/cancel`, AC7 `/done`, aliases (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramOnboardingSaleConfirmEndpointTest.kt` | intro copy `/cancel` (Task 5) |
+| `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramOnboardingConfirmEndpointTest.kt` | intro copy `/cancel` (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramOnboardingIsolationEndpointTest.kt` | cancelled copy `/add` (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramPhotoUploadEndpointTest.kt` | AC3/AC6/AC10 `/cancel` and `/done` webhook tests (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramPositionCaptureEndpointTest.kt` | AC3/AC10 `/cancel` and `/done`, copy `/add` (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramPhotoUploadIsolationEndpointTest.kt` | menu `add` (Task 5) |
 | `modules/ndopify-server/src/test/kotlin/.../endpoint/TelegramPositionCaptureIsolationEndpointTest.kt` | menu `add` (Task 5) |
+| `modules/ndopify-server/src/test/kotlin/.../platform/telegram/TelegramWebhookRegistrationTest.kt` | menu `add` (Task 5) |
 
 ## Tasks
 
@@ -225,7 +231,8 @@ Weighed alternatives for the `/done` dispatch: putting the pending-state checks 
   `../prototype/position.html`, `../prototype/mandates.html`, `../prototype/index.html`, `../prototype/README.md`, on
   `bir` after publication or in the grooming worktree). The standing baseline is after #851, #852 and #853 merged
   (it already has `mandates.html` and the *Mes mandats* / `/mandates` menu entry); apply only the story #854 changes
-  on top of it.
+  on top of it. The PRD prototype also carries story #869's later `mandate-ended` states (31 photo, 20 position
+  states): do not copy them.
 - [ ] Apply the #854 delta to the standing
   [`onboarding.html`](https://github.com/wutsi/ndopify-mono/blob/main/docs/prototype/server/telegram-onboarding/onboarding.html):
   - the bot menu sheet lists *Ajouter un bien* `/add`, *Ajouter des photos* `/photos`, *Capturer la position d'un bien*
@@ -261,8 +268,9 @@ Weighed alternatives for the `/done` dispatch: putting the pending-state checks 
   [`README.md`](https://github.com/wutsi/ndopify-mono/blob/main/docs/prototype/server/telegram-onboarding/README.md) on
   top of the existing #848, #851, #852 and #853 sections: screen descriptions and counts (onboarding 115, photos 30,
   position 19, mandates 10), state-switch flow, flows, risk rows, screen table, copy, sample data, UX-4 record, UX-5
-  note and handoff. Keep assumptions 1–18 and add the story #854 assumption as **19** (the PRD note numbers #853 as
-  17 and this story as 18).
+  note and handoff. Rename the old `/ajouter`/`/annuler` mentions in the standing prose to `/add`/`/cancel`, so only
+  the assumption 19 sentence recording the aliases keeps the old names. Keep assumptions 1–18 and add the story #854
+  assumption as **19** (the PRD note numbers #853 as 17 and this story as 18; its 19 is #869's).
 - [ ] Do not copy a whole PRD file over a standing file; do not touch `assets/` (CSS/JS) or any state outside the
   changes above.
 - [ ] Check:
@@ -387,7 +395,7 @@ object OnboardingMenu {
     command mentions) to `/add`, `/cancel`.
 - [ ] In
   [`TelegramConfiguration.kt`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/config/platform/TelegramConfiguration.kt)
-  update the `MENU_COMMANDS` KDoc from `/ajouter` to `/add`.
+  update the `MENU_COMMANDS` KDoc to `/add`, `/photos`, `/mandates` and, on this pin-capable channel, `/position`.
 
 **Tests, first failing then passing:**
 
@@ -489,9 +497,9 @@ object OnboardingMenu {
     }
 ```
 
-  On the base before #852 merges `cancelCommand` returns the cancelled copy; this task lands on #852's
-  `finishOrCancel`/`photoUploadFinished`: with `photoAckCount > 0` `cancelCommand` returns the #852 finish reply (or
-  the expired copy when the selection expired or its listing is missing or foreign) and deletes the selection.
+  On the base #852 is merged: with `photoAckCount > 0` `cancelCommand` returns the #852 finish reply (or the expired
+  copy when the selection expired or its listing is missing or foreign) and deletes the selection; the zero-photo
+  path returns `OnboardingCopy.photoUploadCancelled()`.
 - [ ] In
   [`PositionCaptureService.kt`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/service/PositionCaptureService.kt)
   add `doneCommand` beside `cancelCommand`, and update the class and `cancelCommand` KDocs to name `/cancel` and its
@@ -527,7 +535,8 @@ object OnboardingMenu {
 
 **Tests, first failing then passing:**
 
-- [ ] In `PhotoUploadServiceTest` add (on #852's `selection`/`stubSelection` helpers and `photoUploadFinished`):
+- [ ] In `PhotoUploadServiceTest` add (beside #851's `AC5 - a sole draft is offered directly with its full identity
+  body, photo count and short choice label`, on #852's `selection`/`stubSelection` helpers and `photoUploadFinished`):
 
 ```kotlin
     @Test
@@ -570,7 +579,8 @@ object OnboardingMenu {
     }
 ```
 
-- [ ] In `PositionCaptureServiceTest` add:
+- [ ] In `PositionCaptureServiceTest` add (beside #851's `AC5 - a sole draft is offered directly and no draft listing
+  returns the Partner Central fallback`):
 
 ```kotlin
     @Test
@@ -641,6 +651,7 @@ object OnboardingMenu {
 
 - [ ] In
   [`OnboardingTelegramCommand.kt`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/onboarding/server/telegram/OnboardingTelegramCommand.kt):
+  - import `OnboardingCommands`;
   - keep #853's `mandateListService` dependency, `ACTION_MANDATES` and `mandates(message)` unchanged, and remove its
     private `MANDATES_COMMAND` constant in favour of `OnboardingCommands.MANDATES`;
   - replace the private command constants and the command `when` with a `matches(head, vararg commands)` helper reading
@@ -700,7 +711,7 @@ object OnboardingMenu {
 
 **Tests, first failing then passing:**
 
-- [ ] In `OnboardingTelegramCommandTest` (already extended with `mandateListService` by #853) keep every existing
+- [ ] In `OnboardingTelegramCommandTest` (#853 has already added `mandateListService`) keep every existing
   `/ajouter` and `/annuler` test green as the alias coverage; add:
 
 ```kotlin
@@ -891,9 +902,9 @@ object OnboardingMenu {
 - [ ] `TelegramOnboardingEntryEndpointTest`:
   - update the menu expectation to `TelegramBotCommand("add", "Ajouter un bien")`, `("photos", "Ajouter des photos")`,
     `("position", "Capturer la position d'un bien")`, `("mandates", "Mes mandats")` (the #853 entry last) and the
-    expected menu size;
-  - change the main entry test to send `/add` and expect the intro line `Vos réponses sont conservées 48 h ; envoyez
-    /cancel pour effacer.`;
+    expected menu size (and rename the menu test's `ajouter` to `add`);
+  - change the main entry test to send `/add` (renaming it from `ajouter` to `add`) and expect the intro line
+    `Vos réponses sont conservées 48 h ; envoyez /cancel pour effacer.`;
   - extend the unlinked, unverified and group test with `/add`, `/cancel` and `/done` for an unlinked chat and a group
     chat (same link steps / group prompt as today), `/add` from an unverified chat (KYC prompt), `/cancel` and `/done`
     from an unverified linked chat sending no message and changing nothing; assert `/ajouter` and `/annuler` still give
@@ -911,11 +922,15 @@ object OnboardingMenu {
   - add `AC7 - done during a draft keeps it and replies Aucune photo à terminer`: send `/done` with the step 4 draft
     active; expect `Aucune photo à terminer. Terminez l'étape en cours, ou envoyez /cancel pour abandonner le
     brouillon.` with no buttons; assert the draft is unchanged and nothing is created;
-  - keep the existing `/ajouter`/`/annuler` scenarios as the AC9 alias coverage and add one `/ajouter` with an existing
-    draft offering *Reprendre* and *Recommencer* if not already covered.
-- [ ] `TelegramOnboardingSaleConfirmEndpointTest` and `TelegramOnboardingIsolationEndpointTest`: update the intro and
-  cancelled copy expectations to `/cancel` and `/add`.
-- [ ] `TelegramPhotoUploadEndpointTest` (after #851 and #852, with their short labels and `finishButton()` helper):
+  - keep the existing `/ajouter`/`/annuler` scenarios as the AC9 alias coverage; the existing
+    `AC2 - a second ajouter offers Reprendre and Recommencer without changing the draft` already covers a second
+    `/ajouter` with an existing draft (keep it, no new test needed).
+- [ ] `TelegramOnboardingSaleConfirmEndpointTest`, `TelegramOnboardingConfirmEndpointTest` and
+  `TelegramOnboardingIsolationEndpointTest`: update their intro and cancelled copy expectations to `/cancel` and
+  `/add` (`TelegramOnboardingSaleConfirmEndpointTest` and `TelegramOnboardingConfirmEndpointTest` each pin the intro
+  line in their restart assertion; `TelegramOnboardingIsolationEndpointTest` pins the cancelled line).
+- [ ] `TelegramPhotoUploadEndpointTest` (#851's short labels `ETIENNE_CHOICE` etc. and #852's `finishButton()` helper
+  and `CANCELLED_TEXT` are already on the base):
   - add `AC6 - done after a saved photo finishes the selection like Terminer and keeps the photos`: choose listing
     1001, upload one image, send `/done`; expect `Photo ajoutée à $ETIENNE_IDENTITY.` with
     `TelegramButton("Ouvrir Partner Central", url = "https://npc.example/listings/1001/photos")`, no *Annuler*; assert
@@ -928,19 +943,22 @@ object OnboardingMenu {
   - add `AC3 - cancel with no saved photo clears the selection with today's reply`: choose listing 1001, send `/cancel`;
     expect `CANCELLED_TEXT` and `photoSelection()` null.
 - [ ] `TelegramPositionCaptureEndpointTest`:
-  - update the cancelled-copy expectation after `/annuler` to `Envoyez /add ou Ajouter un bien pour recommencer.` if it
-    asserts the draft cancel copy, and add `/cancel` as the canonical command in the cancel scenario while keeping the
-    `/annuler` alias test;
+  - update the draft-cancel expectation `Envoyez /ajouter…` to `Envoyez /add ou Ajouter un bien pour recommencer.` and
+    drive the cancel scenario with `/cancel`, keeping an `/annuler` alias scenario;
   - add `AC10 - done with a pending capture keeps it and returns the position guidance`: tap a listing in `/position`
     (or send `/position` and choose one), then send `/done`; expect `Aucune photo à terminer. Envoyez la position du
     bien : pièce jointe › Position, ou /cancel pour annuler la sélection.` with no buttons; assert
     `positionSelection()` still exists and the listing's position is unchanged; then send `/cancel` and expect the
     position cancelled copy with the selection cleared.
 - [ ] `TelegramPhotoUploadIsolationEndpointTest` and `TelegramPositionCaptureIsolationEndpointTest`: update the menu
-  expectations to `TelegramBotCommand("add", "Ajouter un bien")` and `ChatMenuCommand("add", "Ajouter un bien")`,
-  keeping #853's `mandates` / *Mes mandats* entry last in the `TelegramConfiguration.MENU_COMMANDS` and both
-  `OnboardingMenu.commands(...)` lists.
-- [ ] `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='TelegramOnboardingEntryEndpointTest,TelegramOnboardingDraftLifecycleEndpointTest,TelegramOnboardingSaleConfirmEndpointTest,TelegramOnboardingIsolationEndpointTest,TelegramPhotoUploadEndpointTest,TelegramPositionCaptureEndpointTest,TelegramPhotoUploadIsolationEndpointTest,TelegramPositionCaptureIsolationEndpointTest' -Dsurefire.failIfNoSpecifiedTests=false`
+  expectations to `TelegramBotCommand("add", "Ajouter un bien")` and `ChatMenuCommand("add", "Ajouter un bien")`
+  (renaming `ajouter` to `add` in the photo isolation test name), keeping #853's `mandates` / *Mes mandats* entry last
+  in the `TelegramConfiguration.MENU_COMMANDS` and both `OnboardingMenu.commands(...)` lists.
+- [ ] `TelegramWebhookRegistrationTest`: update its `setMyCommands` expectation to
+  `TelegramBotCommand("add", "Ajouter un bien")`, `("photos", "Ajouter des photos")`,
+  `("position", "Capturer la position d'un bien")` and `("mandates", "Mes mandats")` (the #853 entry last), and rename
+  the test to mention `add, photos, position and mandates`.
+- [ ] `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='TelegramOnboardingEntryEndpointTest,TelegramOnboardingDraftLifecycleEndpointTest,TelegramOnboardingSaleConfirmEndpointTest,TelegramOnboardingConfirmEndpointTest,TelegramOnboardingIsolationEndpointTest,TelegramPhotoUploadEndpointTest,TelegramPositionCaptureEndpointTest,TelegramPhotoUploadIsolationEndpointTest,TelegramPositionCaptureIsolationEndpointTest,TelegramWebhookRegistrationTest' -Dsurefire.failIfNoSpecifiedTests=false`
 
 ### Task 6: Full verification
 
