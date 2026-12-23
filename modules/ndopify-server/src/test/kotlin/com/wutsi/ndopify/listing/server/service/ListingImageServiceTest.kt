@@ -24,6 +24,8 @@ import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ImageKind
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.upload.DirectUploadService
@@ -407,6 +409,40 @@ class ListingImageServiceTest {
         )
         verify(storage, never()).store(any(), any(), any())
         verify(storage, never()).delete(any())
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC4 - addDraftPhotoForAgent refuses a draft on a CLOSED then a CANCELLED mandate without storing`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        for (status in listOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)) {
+            clearInvocations(storage, dao, listingDao)
+            stubDraftUpload(listing = draftListing.copy(mandate = MandateEntity(status = status)))
+            doReturn("image/png").whenever(directUpload).check(bytes, bytes.size.toLong())
+
+            val outcome = service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong())
+
+            assertEquals(DraftPhotoUpload.MandateEnded, outcome, status.name)
+            verify(storage, never()).store(any(), any(), any())
+            verify(storage, never()).delete(any())
+            verify(dao, never()).save(any())
+        }
+    }
+
+    @Test
+    fun `AC4 - addDraftPhotoForAgent deletes the stored file when the locked re-check sees an ended mandate`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        stubDraftUpload()
+        doReturn(draftListing.copy(mandate = MandateEntity(status = MandateStatus.CANCELLED)))
+            .whenever(listingDao).findByIdForUpdate(101L)
+        doReturn("image/png").whenever(directUpload).check(bytes, bytes.size.toLong())
+
+        val outcome = service.addDraftPhotoForAgent(101L, 20L, bytes, bytes.size.toLong())
+
+        assertEquals(DraftPhotoUpload.MandateEnded, outcome)
+        val pathCaptor = argumentCaptor<String>()
+        verify(storage).store(pathCaptor.capture(), any<InputStream>(), eq("image/png"))
+        verify(storage).delete(pathCaptor.firstValue)
         verify(dao, never()).save(any())
     }
 

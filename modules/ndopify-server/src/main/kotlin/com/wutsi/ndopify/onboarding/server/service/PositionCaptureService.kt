@@ -27,18 +27,19 @@ import java.util.Date
 
 /**
  * The channel-neutral later position-capture flow of one linked agent: `/position` (or the bot-menu action) lists the
- * agent's DRAFT listings in ascending id order, labelled with the short choice label (mandate number, compact price,
- * owner's first name and neighbourhood); choosing one binds the agent's single pending selection and asks for a
- * location pin (or warns it replaces the recorded position). The chooser buttons and sole-listing body use the shared
- * [DraftListingIdentity]: the sole body, pin request, replacement notice and confirmations keep the full identity and
- * written position status. A pin saves or replaces that draft listing's GPS coordinates through
- * [ListingService.updatePositionForAgent], clears the selection and confirms, adding the outside-neighbourhood notice
- * from [ListingVerifierGeoLocalization.isOutsideNeighborhood]. An unsolicited pin attaches to nothing; a save failure
- * keeps the selection retryable; a selection that expired under the shared [OnboardingDraftPolicy] system-wide window
- * (on `/position`, an action, a pin or `/cancel`) is discarded lazily with the expired copy; cancel, `/cancel`
- * (or its unlisted `/annuler` alias),
- * unsupported channels and unverified agents follow the approved copy. No listing is offered or written outside the
- * agent's still-DRAFT own listings in the current tenant.
+ * agent's DRAFT listings whose mandate has not ended in ascending id order, labelled with the short choice label
+ * (mandate number, compact price, owner's first name and neighbourhood); choosing one binds the agent's single
+ * pending selection and asks for a location pin (or warns it replaces the recorded position). The chooser buttons and
+ * sole-listing body use the shared [DraftListingIdentity]: the sole body, pin request, replacement notice and
+ * confirmations keep the full identity and written position status. A pin saves or replaces that draft listing's GPS
+ * coordinates through [ListingService.updatePositionForAgent], clears the selection and confirms, adding the
+ * outside-neighbourhood notice from [ListingVerifierGeoLocalization.isOutsideNeighborhood]; a pin whose selected
+ * listing's mandate has ended stores nothing, clears the selection and answers with the mandate-ended copy. An
+ * unsolicited pin attaches to nothing; a save failure keeps the selection retryable; a selection that expired under
+ * the shared [OnboardingDraftPolicy] system-wide window (on `/position`, an action, a pin or `/cancel`) is discarded lazily with
+ * the expired copy; cancel, `/cancel` (or its unlisted `/annuler` alias), unsupported channels and unverified agents
+ * follow the approved copy. No listing is offered or written outside the agent's still-DRAFT own listings whose
+ * mandate has not ended in the current tenant.
  *
  * The tenant comes from [TenantContext] (the caller sets it). The service imports no Telegram type; the adapter maps
  * the semantic [OnboardingActions] values and [ChatCapabilities]. Exact coordinates, owner data, listing labels,
@@ -64,9 +65,9 @@ class PositionCaptureService(
     /**
      * Starts the position-capture chooser for [agentId]: refuses an unverified party with the identity-check copy and
      * an unsupported channel with the unsupported copy; an expired pending selection is discarded and answered with the
-     * expired copy; an active pending selection is touched; otherwise lists the agent's DRAFT listings (a sole one
-     * offered directly, none answered with the Partner Central fallback when the tenant has a URL). Creates no
-     * selection and modifies no listing.
+     * expired copy; an active pending selection is touched; otherwise lists the agent's DRAFT listings whose mandate
+     * has not ended (a sole one offered directly, none answered with the Partner Central fallback when the tenant
+     * has a URL). Creates no selection and modifies no listing.
      */
     fun start(agentId: Long, capabilities: ChatCapabilities): ChatReply {
         val (agent, tenant) = load(agentId)
@@ -81,6 +82,7 @@ class PositionCaptureService(
             selectionDao.save(selection.copy(modifiedAt = Date(clock.millis())))
         }
         val listings = listingDao.findByAgentIdAndStatus(agentId, ListingStatus.DRAFT)
+            .filter { it.isOpenDraftOf(agentId) }
             .sortedBy { it.id ?: Long.MAX_VALUE }
         if (listings.isEmpty()) {
             return ChatReply.one(ChatMessage(OnboardingCopy.POSITION_EMPTY, partnerCentralButton(tenant)))
@@ -117,10 +119,10 @@ class PositionCaptureService(
     /**
      * Handles a position-capture button action for [agentId]: `POSITION` restarts the chooser, `POSITION_CANCEL`
      * discards an active selection and confirms the cancellation (even without one), and `position-listing:<id>`
-     * binds the selection to the agent's own still-DRAFT listing and asks for the pin (or replacement warning).
-     * Returns null without changing anything for a non-position, unparseable, forged, foreign or non-draft action;
-     * an unverified agent changes nothing. An expired selection is discarded and answered with the expired copy for
-     * any position action.
+     * binds the selection to the agent's own still-DRAFT listing whose mandate has not ended and asks for the pin (or
+     * replacement warning). Returns null without changing anything for a non-position, unparseable, forged, foreign,
+     * non-draft or ended-mandate action; an unverified agent changes nothing. An expired selection is discarded and
+     * answered with the expired copy for any position action.
      */
     fun onAction(agentId: Long, action: String, capabilities: ChatCapabilities): ChatReply? {
         if (!OnboardingActions.isPosition(action)) return null
@@ -139,7 +141,7 @@ class PositionCaptureService(
             else -> {
                 val listingId = OnboardingActions.parsePositionListing(action) ?: return null
                 val listing = listingDao.findById(listingId).orElse(null)
-                    ?.takeIf { it.agent.id == agentId && it.status == ListingStatus.DRAFT }
+                    ?.takeIf { it.isOpenDraftOf(agentId) }
                     ?: return null
                 val timestamp = Date(clock.millis())
                 if (selection == null) {
@@ -169,10 +171,12 @@ class PositionCaptureService(
     /**
      * Handles a Telegram location pin ([latitude], [longitude]) for [agentId]: refuses an unverified agent or a
      * pin-less channel without writing; without a selection returns the unsolicited-pin guidance; an expired selection
-     * or one whose listing is missing, foreign or no longer DRAFT is discarded with the expired copy. Otherwise the
-     * listing's draft position is written through [ListingService.updatePositionForAgent] as sent; a failed write
-     * keeps the selection (touched) and returns the retry copy, while success clears the selection and confirms the
-     * saved or replaced position, plus the outside-neighbourhood notice when the shared rule flags it.
+     * or one whose listing is missing, foreign or no longer DRAFT is discarded with the expired copy; a selection whose
+     * listing's mandate has ended stores nothing, clears the selection and answers with the mandate-ended copy naming
+     * the listing. Otherwise the listing's draft position is written through [ListingService.updatePositionForAgent]
+     * as sent; a failed write keeps the selection (touched) and returns the retry copy, a write whose listing is no
+     * longer an open draft clears the selection with the expired copy, while success clears the selection and
+     * confirms the saved or replaced position, plus the outside-neighbourhood notice when the shared rule flags it.
      */
     fun onPin(agentId: Long, latitude: Double, longitude: Double, capabilities: ChatCapabilities): ChatReply? {
         val (agent, tenant) = load(agentId)
@@ -192,6 +196,10 @@ class PositionCaptureService(
             return expiredReply()
         }
         val identity = identity.of(listing, tenant)
+        if (listing.mandate.hasEnded()) {
+            selectionDao.delete(selection)
+            return OnboardingCopy.positionMandateEnded(identity)
+        }
         val replaced = hasPosition(listing)
         val outside = geoLocalization.isOutsideNeighborhood(
             listing.cityId,

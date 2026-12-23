@@ -194,4 +194,12 @@ data class MandateEntity(
     // Optimistic locking: a write based on a stale read fails (409) instead of silently overwriting the change
     @Version
     val version: Long? = null,
-)
+) {
+    companion object {
+        /** The mandate statuses that end an agreement. */
+        val ENDED = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
+    }
+
+    /** Whether this mandate has ended ([ENDED]): any other status, UNKNOWN included, has not. */
+    fun hasEnded(): Boolean = status in ENDED
+}

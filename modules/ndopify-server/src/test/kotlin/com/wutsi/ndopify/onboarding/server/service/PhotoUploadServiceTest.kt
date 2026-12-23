@@ -910,6 +910,23 @@ class PhotoUploadServiceTest {
     }
 
     @Test
+    fun `AC4 - a listing whose mandate ended clears the selection and replies with the mandate-ended copy`() {
+        val photo = IncomingPhoto(bytes = byteArrayOf(1, 2, 3), declaredSize = 3)
+        val active = selection(photoAckCount = 2, photoAckMessageId = 9000L)
+        stubSelection(active)
+        doReturn(Optional.of(listing1001)).whenever(listingDao).findById(1001L)
+        doReturn(DraftPhotoUpload.MandateEnded)
+            .whenever(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+
+        val reply = service.onPhoto(AGENT_ID, photo)
+
+        assertEquals(PhotoReply(OnboardingCopy.photoUploadMandateEnded(RENTER_IDENTITY)), reply)
+        verify(selectionDao).delete(active)
+        verify(selectionDao, never()).save(any())
+        verify(listingImageService).addDraftPhotoForAgent(1001L, AGENT_ID, photo.bytes, 3L)
+    }
+
+    @Test
     fun `AC8 - a selected listing that left draft is refused with the left-draft copy and clears the selection`() {
         val active = selection()
         stubSelection(active)

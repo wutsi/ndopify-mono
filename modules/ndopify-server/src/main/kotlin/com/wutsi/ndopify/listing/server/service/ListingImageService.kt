@@ -256,16 +256,18 @@ class ListingImageService(
     fun count(listingId: Long): Int = dao.countByListingId(listingId).toInt()
 
     /**
-     * Adds a photo sent from an agent's chat to the agent's own DRAFT listing, PENDING_VERIFICATION, with the same
-     * path, row and public URL as a Partner Central upload — and no access service call, event, notification,
-     * verification, publication or listing field change. Checks run in order on the unlocked read: ownership and
-     * DRAFT, then the [MAX_PHOTOS] cap (counting every existing image row whatever its status), then the bytes
-     * ([DirectUploadService.check] and [DirectUploadService.MAX_BYTES]); a refusal stores nothing.
+     * Adds a photo sent from an agent's chat to the agent's own DRAFT listing whose mandate has not ended,
+     * PENDING_VERIFICATION, with the same path, row and public URL as a Partner Central upload — and no access
+     * service call, event, notification, verification, publication or listing field change. Checks run in order on
+     * the unlocked read: ownership, DRAFT and mandate not ended, then the [MAX_PHOTOS] cap (counting
+     * every existing image row whatever its status), then the bytes ([DirectUploadService.check] and
+     * [DirectUploadService.MAX_BYTES]); a refusal stores nothing.
      *
      * The object is stored outside any lock, then a transaction locks the listing row
-     * ([ListingRepository.findByIdForUpdate]) and re-checks ownership, DRAFT and the cap before inserting the row, so
-     * two concurrent uploads leave at most [MAX_PHOTOS] photos. Any outcome other than [DraftPhotoUpload.Added] and
-     * any exception deletes the stored object best-effort; an exception propagates for the caller's save-failed path.
+     * ([ListingRepository.findByIdForUpdate]) and re-checks ownership, DRAFT, mandate not ended and the cap before
+     * inserting the row, so two concurrent uploads leave at most [MAX_PHOTOS] photos. Any outcome other than
+     * [DraftPhotoUpload.Added] and any exception deletes the stored object best-effort; an exception propagates for
+     * the caller's save-failed path.
      */
     fun addDraftPhotoForAgent(
         listingId: Long,
@@ -274,9 +276,7 @@ class ListingImageService(
         declaredSize: Long,
     ): DraftPhotoUpload {
         val listing = listingDao.findById(listingId).orElse(null)
-        if (listing == null || listing.agent.id != agentId || listing.status != ListingStatus.DRAFT) {
-            return DraftPhotoUpload.NotEligible
-        }
+        refusal(listing, agentId)?.let { return it }
         if (dao.countByListingId(listingId) >= MAX_PHOTOS) {
             return DraftPhotoUpload.Limit
         }
@@ -294,9 +294,7 @@ class ListingImageService(
             storage.store(path, bytes.inputStream(), mimeType)
             val outcome = tx.execute {
                 val locked = listingDao.findByIdForUpdate(listingId)
-                if (locked == null || locked.agent.id != agentId || locked.status != ListingStatus.DRAFT) {
-                    DraftPhotoUpload.NotEligible
-                } else {
+                refusal(locked, agentId) ?: run {
                     val current = dao.countByListingId(listingId)
                     if (current >= MAX_PHOTOS) {
                         DraftPhotoUpload.Limit
@@ -325,6 +323,14 @@ class ListingImageService(
             bestEffortDelete(storage, path)
             throw ex
         }
+    }
+
+    // Null when the agent may add a photo to the listing
+    private fun refusal(listing: ListingEntity?, agentId: Long): DraftPhotoUpload? = when {
+        listing == null || listing.agent.id != agentId || listing.status != ListingStatus.DRAFT ->
+            DraftPhotoUpload.NotEligible
+        listing.mandate.hasEnded() -> DraftPhotoUpload.MandateEnded
+        else -> null
     }
 
     /**

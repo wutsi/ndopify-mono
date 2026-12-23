@@ -894,6 +894,40 @@
   </div>
 </div>
 </section>
+<section class="state" data-screen-state="mandate-ended" aria-labelledby="mandate-ended-title" data-state-label="Mandat terminé — photo refusée" data-title="Mandat terminé — photo refusée — Ajouter des photos (prototype PRD-004)" hidden>
+  <h2 class="state__caption" id="mandate-ended-title"><span>Mandat terminé — photo refusée</span> <code>mandate-ended</code></h2>
+  <div class="phone">
+  <header class="phone__bar">
+    <span class="phone__back" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <img class="phone__avatar" src="assets/images/icon.png" alt="" width="36" height="36">
+    <div class="phone__who">
+      <p class="phone__name">Ndopify</p>
+      <p class="phone__status">bot</p>
+    </div>
+    <a class="phone__menu" href="?state=menu" aria-label="Menu du bot"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></a>
+  </header>
+  <ol class="chat" aria-label="Conversation avec le bot Ndopify">
+<li class="chat__day">Aujourd'hui</li>
+<li class="msg msg--bot">
+<div class="msg__bubble"><p class="msg__meta">Ajouter des photos</p>
+<p>Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois (2 photos / 20).</p><p><strong>Envoyez les photos du bien. Images uniquement, 5&nbsp;Mo au plus chacune, 20 photos au plus.</strong></p></div>
+</li>
+<li class="msg msg--me"><div class="msg__bubble msg__bubble--media"><div class="msg__photos msg__photos--single"><img src="assets/images/photo-1.svg" alt="Photo de démonstration : séjour" width="400" height="300" loading="lazy"></div></div></li>
+<li class="msg msg--bot msg--has-keys">
+<div class="msg__bubble"><p>Le mandat du bien Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K&nbsp;FCFA / mois est terminé. Cette photo n'a pas été enregistrée. Envoyez /photos pour choisir un autre bien.</p></div>
+<div class="keys" role="group" aria-label="Réponses possibles">
+<a class="btn btn--secondary" href="?state=entry">Ajouter des photos</a>
+</div>
+</li>
+  </ol>
+
+  <div class="composer" aria-hidden="true">
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.2 7.4 8.6 14a2.2 2.2 0 0 0 3.1 3.1l6.7-6.7a3.7 3.7 0 0 0-5.2-5.2L6 12.4a5.2 5.2 0 0 0 7.4 7.4l6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="composer__field">Message</span>
+    <span class="composer__icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </div>
+</div>
+</section>
 <section class="state" data-screen-state="save-failed" aria-labelledby="save-failed-title" data-state-label="Échec d'enregistrement de la photo" data-title="Échec d'enregistrement de la photo — Ajouter des photos (prototype PRD-004)" hidden>
   <h2 class="state__caption" id="save-failed-title"><span>Échec d'enregistrement de la photo</span> <code>save-failed</code></h2>
   <div class="phone">
@@ -1123,6 +1157,7 @@
 <li><a href="?state=invalid-after-saved">Photo refusée — après un ajout</a></li>
 <li><a href="?state=unsolicited-photo">Photo sans bien choisi</a></li>
 <li><a href="?state=left-draft">Annonce sortie du brouillon</a></li>
+<li><a href="?state=mandate-ended">Mandat terminé</a></li>
 <li><a href="?state=save-failed">Échec d'enregistrement (aucune photo enregistrée)</a></li>
 <li><a href="?state=save-failed-after-saved">Échec d'enregistrement — après un ajout</a></li>
 <li><a href="?state=cancelled">Sélection annulée (sans photo enregistrée)</a></li>

@@ -126,4 +126,11 @@ data class ListingEntity(
 ) {
     /** The lease term in months the listing offers: its own, else its mandate's (#446). */
     fun effectiveLeaseTerm(): Int? = leaseTerm ?: mandate.leaseTerm
+
+    /**
+     * Whether this listing is the own DRAFT listing of [agentId] whose mandate has not ended. A DRAFT listing stays
+     * DRAFT when its mandate ends, so its status alone doesn't tell.
+     */
+    fun isOpenDraftOf(agentId: Long): Boolean =
+        agent.id == agentId && status == ListingStatus.DRAFT && !mandate.hasEnded()
 }

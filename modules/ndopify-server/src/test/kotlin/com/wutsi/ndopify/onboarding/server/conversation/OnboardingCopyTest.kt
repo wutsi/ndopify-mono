@@ -2154,6 +2154,34 @@ class OnboardingCopyTest {
         assertEquals(emptyList(), message.buttons)
     }
 
+    @Test
+    fun `AC4 - the mandate-ended replies match the approved prototype`() {
+        val identity = "Appartement, Bastos · mandat n° 203 · Étienne Nkoulou · 150K FCFA / mois"
+        val photo = OnboardingCopy.photoUploadMandateEnded(identity).messages.single()
+        assertEquals(
+            "Le mandat du bien $identity est terminé. Cette photo n'a pas été enregistrée. " +
+                "Envoyez /photos pour choisir un autre bien.",
+            photo.text,
+        )
+        assertTrue(photo.emphasis.isEmpty())
+        assertEquals(
+            listOf(ChatButton("Ajouter des photos", action = OnboardingActions.PHOTO_UPLOAD)),
+            photo.buttons,
+        )
+
+        val position = OnboardingCopy.positionMandateEnded(identity).messages.single()
+        assertEquals(
+            "Le mandat du bien $identity est terminé. La position n'a pas été enregistrée. " +
+                "Envoyez /position pour choisir un autre bien.",
+            position.text,
+        )
+        assertTrue(position.emphasis.isEmpty())
+        assertEquals(
+            listOf(ChatButton("Capturer la position d'un bien", action = OnboardingActions.POSITION)),
+            position.buttons,
+        )
+    }
+
     private fun allCopy(): List<String> {
         val messages = buildList {
             addAll(OnboardingCopy.entry(48).messages)
@@ -2223,7 +2251,9 @@ class OnboardingCopyTest {
             addAll(OnboardingCopy.photoUploadCancelled().messages)
             addAll(OnboardingCopy.photoUploadExpired().messages)
             addAll(OnboardingCopy.photoUploadLeftDraft("Bien").messages)
+            addAll(OnboardingCopy.photoUploadMandateEnded("Bien").messages)
             addAll(OnboardingCopy.photoUploadUnsolicited().messages)
+            addAll(OnboardingCopy.positionMandateEnded("Bien").messages)
             addAll(OnboardingCopy.photoUploadNothingToFinish().messages)
             addAll(OnboardingCopy.positionNothingToFinish().messages)
             addAll(OnboardingCopy.draftNothingToFinish().messages)

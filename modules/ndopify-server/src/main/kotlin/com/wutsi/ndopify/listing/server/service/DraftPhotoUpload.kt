@@ -16,4 +16,7 @@ sealed interface DraftPhotoUpload {
 
     /** The listing is missing, another agent's, or not DRAFT; nothing was stored. */
     data object NotEligible : DraftPhotoUpload
+
+    /** The listing's mandate has ended (CLOSED or CANCELLED); nothing was stored. */
+    data object MandateEnded : DraftPhotoUpload
 }

@@ -16,8 +16,9 @@ import java.time.LocalDate
  * key-facts prompts — rooms and bathrooms from buttons, area typed in m² —, the furnishing question, the
  * water/electricity toggle prompts and their refusal, the single-choice access prompt, recap variants with their
  * furnishing and amenity lines and *Annuler*, the edit picker, failed confirmation with *Annuler*, the position
- * chooser/pin/confirmation/cancel/expiry/unsupported states, the photo-upload chooser/request/acknowledgement/cap/
- * refusal/finish/cancel/expiry states — the chooser buttons carrying the short choice label of [DraftListingChoiceLabel],
+ * chooser/pin/confirmation/cancel/expiry/unsupported/mandate-ended states, the photo-upload chooser/request/
+ * acknowledgement/cap/refusal/finish/cancel/expiry/mandate-ended states — the chooser buttons carrying the short
+ * choice label of [DraftListingChoiceLabel],
  * the cancel-slot button *Terminer* once a photo was saved and the finish reply naming the batch count —
  * the handoff reminder; no proactive-reminder copy) plus the authored validation and
  * unavailable messages. Dates, amounts, currency, phone display and the tenant's mobile example go through
@@ -317,6 +318,18 @@ object OnboardingCopy {
         (if (replaced) "Position du bien remplacée pour $identity." else "Position du bien enregistrée pour $identity.") +
             if (outside) "\n\n$POSITION_OUTSIDE" else ""
 
+    /**
+     * The reply when the chosen listing's mandate has ended, naming its [identity], with *Capturer la position d'un
+     * bien* to restart the chooser.
+     */
+    fun positionMandateEnded(identity: String): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Le mandat du bien $identity est terminé. La position n'a pas été enregistrée. " +
+                "Envoyez " + OnboardingCommands.POSITION + " pour choisir un autre bien.",
+            listOf(ChatButton(CAPTURER_POSITION, action = OnboardingActions.POSITION)),
+        ),
+    )
+
     // --- Photo upload ---
 
     val PHOTO_UPLOAD_CAP =
@@ -481,6 +494,15 @@ object OnboardingCopy {
     fun photoUploadLeftDraft(identity: String): ChatReply = ChatReply.one(
         ChatMessage(
             "L'annonce $identity n'est plus en brouillon. Aucune photo n'a été enregistrée. " +
+                "Envoyez " + OnboardingCommands.PHOTOS + " pour choisir un autre bien.",
+            listOf(photoUploadRestartButton()),
+        ),
+    )
+
+    /** The reply when the chosen listing's mandate has ended, naming its [identity], with *Ajouter des photos*. */
+    fun photoUploadMandateEnded(identity: String): ChatReply = ChatReply.one(
+        ChatMessage(
+            "Le mandat du bien $identity est terminé. Cette photo n'a pas été enregistrée. " +
                 "Envoyez " + OnboardingCommands.PHOTOS + " pour choisir un autre bien.",
             listOf(photoUploadRestartButton()),
         ),
