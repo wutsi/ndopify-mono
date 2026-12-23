@@ -14,7 +14,6 @@ spring:
                 debug: true
                 smtp:
                     from: no-reply@wutsi.com
-                    port: 3025
                     auth: false
                     starttls:
                         enable: false
