@@ -52,13 +52,13 @@ chat prototype of the Ndopify bot** — not a Partner Central page — with four
   *1 photo non enregistrée : limite de 20 photos atteinte.* / *N photos non enregistrées : limite de 20 photos
   atteinte.* (`limit-refused`, `limit-refused-album`, `limit-selected-refused`); a refusal after at least one saved
   photo shows *Terminer* (`invalid-after-saved`, `save-failed-after-saved`); unsolicited photo explained; listing left
-  draft or mandate ended (story #869) refused; save failure retryable; cancel and expiry. Once at least one photo has been saved, tapping *Terminer*,
-  sending `/done` or `/cancel`, or tapping an earlier *Annuler* ends the selection and the bot replies *Photo ajoutée
-  à [bien].* / *N photos ajoutées à [bien].* (the photos accepted since the choice) with *Ouvrir Partner Central* to
-  the listing's photos page (omitted when the tenant has no URL), no total line, refused paragraph or *Annuler*;
-  `/done` without a saved photo (or with nothing to finish) answers *Aucune photo à terminer.* and keeps the
-  selection, and without a saved photo *Annuler* and `/cancel` keep today's reply. **31 pre-rendered states; default
-  `entry`.**
+  draft or mandate ended (story #869) refused; save failure retryable; cancel and expiry. Once at least one
+  photo has been saved, tapping *Terminer*, sending `/done` or `/cancel`, or tapping an earlier *Annuler* ends
+  the selection and the bot replies *Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* (the photos
+  accepted since the choice) with *Ouvrir Partner Central* to the listing's photos page (omitted when the
+  tenant has no URL), no total line, refused paragraph or *Annuler*; `/done` without a saved photo (or with
+  nothing to finish) answers *Aucune photo à terminer.* and keeps the selection, and without a saved photo
+  *Annuler* and `/cancel` keep today's reply. **31 pre-rendered states; default `entry`.**
 - **`mandates.html`** — the open-mandates list (story #853 delta): the bot menu *Mes mandats* / `/mandates`, the
   linked agent's open mandates (Search and Listing, for rent and for sale, newest first) five per page, each choice
   button labelled with the #851 short chooser label prefixed with `📋`:
@@ -213,18 +213,19 @@ edited (as PRD-001 and PRD-003 recorded for their flows).
   *Terminer* after one), reaching 20 explains the cap and points to Partner Central, a later photo refused at the cap
   (invalid file, failed save or limit reached) also shows *Terminer* (AC5), a photo with no chosen listing attaches
   to nothing and explains how to add with *Ajouter des photos*, a listing that left draft or whose mandate has ended
-  (story #869) is refused and the selection cleared, a failed save is retryable (*Annuler* before any saved photo, *Terminer* after one) → tapping *Terminer*, sending `/done` or `/cancel`, or
-  tapping an earlier *Annuler* after at least one saved photo ends the selection, keeps every saved photo on the
-  listing and replies *Photo ajoutée à [bien].* (one photo) or *N photos ajoutées à [bien].* (N = the photos accepted
+  (story #869) is refused and the selection cleared, a failed save is retryable (*Annuler* before any saved
+  photo, *Terminer* after one) → tapping *Terminer*, sending `/done` or `/cancel`, or tapping an earlier
+  *Annuler* after at least one saved photo ends the selection, keeps every saved photo on the listing and
+  replies *Photo ajoutée à [bien].* (one photo) or *N photos ajoutées à [bien].* (N = the photos accepted
   since the choice, not the listing's total) with *Ouvrir Partner Central* opening the listing's photos page
-  (omitted when the tenant has no Partner Central URL), no total line, no cap paragraph and no *Annuler* button; the
-  tapped message's keyboard is removed, and a photo sent after finishing with no chosen listing gives today's
-  guidance to choose a listing with *Ajouter des photos* (AC6) → `/done` without a saved photo replies *Aucune photo
-  à terminer.* and keeps the selection, inviting to send a photo or `/cancel` (`done-nothing`) → without any saved
-  photo, *Annuler* and `/cancel` keep today's reply (*Sélection annulée. Aucune photo n'a été modifiée. Envoyez
-  /photos pour recommencer.*), the
-  48 h expiry clears the selection without touching any listing, and `/photos` with nothing pending lists the drafts
-  and changes nothing. Only adding is offered from the chat.
+  (omitted when the tenant has no Partner Central URL), no total line, no cap paragraph and no *Annuler*
+  button; the tapped message's keyboard is removed, and a photo sent after finishing with no chosen listing
+  gives today's guidance to choose a listing with *Ajouter des photos* (AC6) → `/done` without a saved photo
+  replies *Aucune photo à terminer.* and keeps the selection, inviting to send a photo or `/cancel`
+  (`done-nothing`) → without any saved photo, *Annuler* and `/cancel` keep today's reply (*Sélection annulée.
+  Aucune photo n'a été modifiée. Envoyez /photos pour recommencer.*), the 48 h expiry clears the selection
+  without touching any listing, and `/photos` with nothing pending lists the drafts and changes nothing. Only
+  adding is offered from the chat.
 
 - **Flow 4 — open mandates (story #853).** In the private chat with the bot, the linked, KYC-verified agent opens
   *Mes mandats* in the bot menu or sends `/mandates` (`/mandates@<bot>`, case-insensitive) → the bot lists **the

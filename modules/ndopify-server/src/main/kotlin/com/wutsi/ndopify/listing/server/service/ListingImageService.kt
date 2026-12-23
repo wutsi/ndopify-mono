@@ -259,7 +259,7 @@ class ListingImageService(
      * Adds a photo sent from an agent's chat to the agent's own DRAFT listing whose mandate has not ended,
      * PENDING_VERIFICATION, with the same path, row and public URL as a Partner Central upload — and no access
      * service call, event, notification, verification, publication or listing field change. Checks run in order on
-     * the unlocked read: ownership, DRAFT and mandate not ended ([refusal]), then the [MAX_PHOTOS] cap (counting
+     * the unlocked read: ownership, DRAFT and mandate not ended, then the [MAX_PHOTOS] cap (counting
      * every existing image row whatever its status), then the bytes ([DirectUploadService.check] and
      * [DirectUploadService.MAX_BYTES]); a refusal stores nothing.
      *
