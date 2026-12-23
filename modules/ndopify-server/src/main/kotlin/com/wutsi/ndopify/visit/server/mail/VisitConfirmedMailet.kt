@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service
  * address, which can be forwarded), the WhatsApp call (VIDEO), its agent's name and number, and **the code**: the agent
  * asks for it at check-in, so its e-mail never carries it. The customer's link signs it in to the public portal
  * ([MatchLinkTokenService]).
- * Both copies carry the visit's calendar file ([VisitCalendar]).
+ * Both copies carry the visit's native calendar invitation ([VisitCalendar]) with their own attendees.
  * The photo is resized through [MailImages] for the e-mail (never the original URL).
  */
 @Service
@@ -50,7 +50,18 @@ class VisitConfirmedMailet(
 
     fun send(visit: VisitEntity, customer: CustomerEntity, agent: AgentEntity, listing: ListingEntity) {
         val tenant = tenantService.findById(visit.tenantId!!)
-        val calendar = visitCalendar.publish(visit, listing, tenant)
+        val customerCalendar = visitCalendar.request(
+            visit,
+            listing,
+            tenant,
+            VisitCalendarAttendees.customer(customer, agent),
+        )
+        val agentCalendar = visitCalendar.request(
+            visit,
+            listing,
+            tenant,
+            VisitCalendarAttendees.agent(visit, customer, agent, listing),
+        )
         val formatter = TenantFormatter(tenant)
         val imageUrl = MailImages.imageUrl(listingImageService.cover(listing)?.url, imageService, MailImages.COVER)
         val customerName = customer.party.fullName()
@@ -97,7 +108,7 @@ class VisitConfirmedMailet(
                         "agent_whatsapp_reply_url" to AgentMailContext.replyUrl(agent, event),
                     ) + AgentMailContext.customer(agent, formatter),
                 ),
-                attachments = listOfNotNull(calendar),
+                calendar = customerCalendar,
             ),
         )
         val agentSubject = MandateMailLabels.mandateSubject(
@@ -127,7 +138,7 @@ class VisitConfirmedMailet(
                         "visit_url" to agentUrl,
                     ),
                 ),
-                attachments = listOfNotNull(calendar),
+                calendar = agentCalendar,
             ),
         )
     }

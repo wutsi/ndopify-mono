@@ -179,7 +179,7 @@ class MailServiceTest {
     }
 
     @Test
-    fun `AC1 - a text-calendar attachment is sent as a text-calendar part with its bytes intact`() {
+    fun `a text-calendar attachment keeps its type and bytes`() {
         val content = "BEGIN:VCALENDAR\r\nSUMMARY:Visite à Bastos\r\nEND:VCALENDAR\r\n".toByteArray(Charsets.UTF_8)
         val attachment = EmailAttachment(
             name = "visite-1.ics",
@@ -198,6 +198,53 @@ class MailServiceTest {
         assertTrue(part.contentType.contains("method=PUBLISH"), "method parameter survives: ${part.contentType}")
         assertTrue(part.contentType.contains("charset=UTF-8"), "charset parameter survives: ${part.contentType}")
         assertContentEquals(content, part.inputStream.readBytes())
+    }
+
+    @Test
+    fun `AC1 - a calendar part sits beside the HTML body, never as an attachment`() {
+        val content = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nSUMMARY:Visite à Bastos\r\nEND:VCALENDAR\r\n"
+            .toByteArray(Charsets.UTF_8)
+        val calendar = EmailCalendar(content = content, method = "REQUEST")
+
+        service.send(message.copy(calendar = calendar))
+
+        val multipart = smtp.receivedMessages[0].content as Multipart
+        assertEquals(
+            "alternative",
+            multipart.contentType.substringBefore(";").trim().substringAfter("multipart/"),
+        )
+        val parts = (0 until multipart.count).map { multipart.getBodyPart(it) }
+        assertEquals(message.body, parts.single { it.isMimeType("text/html") }.content.toString())
+        val part = parts.single { it.isMimeType("text/calendar") }
+        assertTrue(part.contentType.contains("method=REQUEST"), "method parameter survives: ${part.contentType}")
+        assertTrue(part.contentType.contains("charset=UTF-8"), "charset parameter survives: ${part.contentType}")
+        assertEquals(Part.INLINE, part.disposition)
+        assertFalse(parts.any { it.disposition == Part.ATTACHMENT }, "the calendar is never an attachment")
+        assertContentEquals(content, part.inputStream.readBytes())
+    }
+
+    @Test
+    fun `a calendar part and an attachment share one message`() {
+        val calendar = EmailCalendar(
+            content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+            method = "CANCEL",
+        )
+        val attachment = EmailAttachment(
+            name = "contrat-1.pdf",
+            content = "Hello".toByteArray(),
+            contentType = "application/pdf",
+        )
+
+        service.send(message.copy(calendar = calendar, attachments = listOf(attachment)))
+
+        val mixed = smtp.receivedMessages[0].content as Multipart
+        assertTrue(mixed.contentType.startsWith("multipart/mixed"))
+        val parts = (0 until mixed.count).map { mixed.getBodyPart(it) }
+        assertTrue(parts.any { it.disposition == Part.ATTACHMENT && it.fileName == "contrat-1.pdf" })
+        val alternative = parts.single { it.isMimeType("multipart/alternative") }.content as Multipart
+        val alternativeParts = (0 until alternative.count).map { alternative.getBodyPart(it) }
+        assertTrue(alternativeParts.any { it.isMimeType("text/html") })
+        assertTrue(alternativeParts.any { it.isMimeType("text/calendar") && it.contentType.contains("method=CANCEL") })
     }
 
     @Test

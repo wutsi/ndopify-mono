@@ -3,6 +3,7 @@ package com.wutsi.ndopify.platform.mail
 import jakarta.activation.DataHandler
 import jakarta.mail.Message
 import jakarta.mail.MessagingException
+import jakarta.mail.Multipart
 import jakarta.mail.Part
 import jakarta.mail.internet.MimeBodyPart
 import jakarta.mail.internet.MimeMessage
@@ -78,25 +79,52 @@ class MailService(
         msg.subject = message.subject
 
         // Body
-        if (message.attachments.isEmpty()) {
+        if (message.calendar == null && message.attachments.isEmpty()) {
             msg.setContent(message.body, message.mimeType)
         } else {
-            val parts = MimeMultipart()
-            val body = MimeBodyPart()
-            body.setContent(message.body, message.mimeType)
-            body.setDisposition(Part.INLINE)
-            parts.addBodyPart(body)
-
-            // Attachment
-            message.attachments.forEach { attachment ->
-                val part = MimeBodyPart()
-                part.dataHandler = DataHandler(ByteArrayDataSource(attachment.content, attachment.contentType))
-                part.fileName = attachment.name
-                part.disposition = Part.ATTACHMENT
-                parts.addBodyPart(part)
-            }
-            msg.setContent(parts)
+            msg.setContent(createContent(message))
         }
         return msg
     }
+
+    /**
+     * The message body: the HTML body alone, a `multipart/alternative` of the HTML body and the iTIP calendar part
+     * when there is one (beside the HTML, never an attachment), and any attachments in a `multipart/mixed` around it.
+     */
+    private fun createContent(message: Email): Multipart {
+        val body = MimeBodyPart()
+        body.setContent(message.body, message.mimeType)
+        body.setDisposition(Part.INLINE)
+
+        val calendar = message.calendar
+        val bodyPart = if (calendar != null) {
+            val alternative = MimeMultipart("alternative")
+            alternative.addBodyPart(body)
+            alternative.addBodyPart(calendarPart(calendar))
+            if (message.attachments.isEmpty()) {
+                return alternative
+            }
+            MimeBodyPart().apply { setContent(alternative) }
+        } else {
+            body
+        }
+
+        val mixed = MimeMultipart()
+        mixed.addBodyPart(bodyPart)
+        message.attachments.forEach { mixed.addBodyPart(attachmentPart(it)) }
+        return mixed
+    }
+
+    private fun calendarPart(calendar: EmailCalendar): MimeBodyPart =
+        MimeBodyPart().apply {
+            dataHandler = DataHandler(ByteArrayDataSource(calendar.content, calendar.contentType))
+            disposition = Part.INLINE
+        }
+
+    private fun attachmentPart(attachment: EmailAttachment): MimeBodyPart =
+        MimeBodyPart().apply {
+            dataHandler = DataHandler(ByteArrayDataSource(attachment.content, attachment.contentType))
+            fileName = attachment.name
+            disposition = Part.ATTACHMENT
+        }
 }

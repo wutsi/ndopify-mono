@@ -17,7 +17,7 @@ import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
-import com.wutsi.ndopify.platform.mail.EmailAttachment
+import com.wutsi.ndopify.platform.mail.EmailCalendar
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.mockMailImageService
@@ -80,6 +80,10 @@ class VisitConfirmedMailetTest {
         party = PartyEntity(id = 200L, firstName = "Kim", lastName = "Possible", email = "kim.possible@gmail.com"),
         whatsappNumber = "+237699000001",
     )
+    private val listingAgent = AgentEntity(
+        id = 30L,
+        party = PartyEntity(id = 300L, firstName = "John", lastName = "Doe", email = "john.doe@gmail.com"),
+    )
     private val listing = ListingEntity(
         id = 101L,
         title = "Nice apartment",
@@ -101,10 +105,13 @@ class VisitConfirmedMailetTest {
         scheduledAt = date(2026, 12, 2, 10, 0),
         code = "1234",
     )
-    private val attachment = EmailAttachment(
-        name = "visite-1.ics",
+    private val customerCalendar = EmailCalendar(
         content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
-        contentType = "text/calendar; charset=UTF-8; method=PUBLISH",
+        method = "REQUEST",
+    )
+    private val agentCalendar = EmailCalendar(
+        content = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".toByteArray(),
+        method = "REQUEST",
     )
 
     @BeforeTest
@@ -246,17 +253,45 @@ class VisitConfirmedMailetTest {
     }
 
     @Test
-    fun `AC1 - both confirmation e-mails carry the published visit calendar`() {
-        doReturn(attachment).whenever(visitCalendar).publish(visit, listing, tenant)
+    fun `AC1 - both confirmation e-mails carry the visit's calendar invitation`() {
+        val ownInventory = listing.copy(agent = agent)
+        doReturn(customerCalendar).whenever(visitCalendar)
+            .request(visit, ownInventory, tenant, listOf("ray.sponsible@gmail.com", "kim.possible@gmail.com"))
+        doReturn(agentCalendar).whenever(visitCalendar)
+            .request(visit, ownInventory, tenant, listOf("kim.possible@gmail.com", "ray.sponsible@gmail.com"))
 
-        mailet.send(visit, customer, agent, listing)
+        mailet.send(visit, customer, agent, ownInventory)
 
-        verify(visitCalendar).publish(visit, listing, tenant)
+        verify(visitCalendar).request(
+            visit,
+            ownInventory,
+            tenant,
+            listOf("ray.sponsible@gmail.com", "kim.possible@gmail.com"),
+        )
+        verify(visitCalendar).request(
+            visit,
+            ownInventory,
+            tenant,
+            listOf("kim.possible@gmail.com", "ray.sponsible@gmail.com"),
+        )
         val customerEmail = email("ray.sponsible@gmail.com")
         val agentEmail = email("kim.possible@gmail.com")
-        assertEquals(listOf(attachment), customerEmail.attachments)
-        assertEquals(listOf(attachment), agentEmail.attachments)
-        assertEquals(customerEmail.attachments, agentEmail.attachments)
+        assertEquals(customerCalendar, customerEmail.calendar)
+        assertEquals(agentCalendar, agentEmail.calendar)
+        assertEquals(emptyList(), customerEmail.attachments)
+        assertEquals(emptyList(), agentEmail.attachments)
+    }
+
+    @Test
+    fun `AC2 - in co-brokerage Agent A's copy lists Agent A, the Customer and the listing agent`() {
+        val coBrokerage = listing.copy(agent = listingAgent)
+        val expected = listOf("kim.possible@gmail.com", "ray.sponsible@gmail.com", "john.doe@gmail.com")
+        doReturn(agentCalendar).whenever(visitCalendar).request(visit, coBrokerage, tenant, expected)
+
+        mailet.send(visit, customer, agent, coBrokerage)
+
+        verify(visitCalendar).request(visit, coBrokerage, tenant, expected)
+        assertEquals(agentCalendar, email("kim.possible@gmail.com").calendar)
     }
 
     private fun email(address: String): Email {
