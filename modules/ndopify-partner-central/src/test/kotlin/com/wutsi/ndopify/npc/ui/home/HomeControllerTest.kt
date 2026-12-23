@@ -1072,7 +1072,7 @@ class HomeControllerTest {
     fun `model is written on the request thread`() {
         val model = RequestThreadModel(Thread.currentThread())
 
-        controller.show(null, model)
+        controller.show(null, null, model)
 
         assertEquals("SN", model["initials"])
     }

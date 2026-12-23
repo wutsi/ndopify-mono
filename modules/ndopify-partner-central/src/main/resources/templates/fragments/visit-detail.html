@@ -53,31 +53,8 @@
     </div>
     <th:block th:if="${v != null and v.status.name() == 'REQUESTED' and !readOnly}"
               th:with="open=${openVisit == v.id}, openUrl=|${pageUrl}?visit=${v.id}#${anchor}|">
-        <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-schedule
-           th:attr="href=${open ? null : openUrl},data-open-url=${openUrl},role=${open ? 'link' : null},aria-disabled=${open ? 'true' : null}"><th:block
-                th:text="${v.requestedSlotValid ? 'Confirmer la visite' : 'Déplacer la visite'}">Confirmer la visite</th:block><span
-                class="visually-hidden" th:text="| — ${label} — ${v.whenLabel}|"></span></a>
-        <form method="post" class="match-fragment__form" th:action="${v.scheduleUrl}" novalidate
-              data-visit-schedule-form th:attr="hidden=${open ? null : 'hidden'}">
-            <input type="hidden" name="from" value="mandate">
-            <input type="hidden" name="type" th:value="${v.video ? 'VIDEO' : 'ON_SITE'}">
-            <div class="visit-slot">
-                <input class="input input--date" th:id="|visit-date-${v.id}|" name="date" type="date"
-                       th:value="${v.selectedDay}"
-                       th:attr="min=${v.days[0].value},max=${v.days[v.days.size() - 1].value}"
-                       th:aria-label="|Jour — ${label}|">
-                <select class="input select" th:id="|visit-time-${v.id}|" name="time" th:aria-label="|Heure — ${label}|">
-                    <option th:each="t : ${v.times}" th:value="${t.first}" th:text="${t.second}"
-                            th:selected="${t.first == v.selectedTime}">10h30</option>
-                </select>
-            </div>
-            <div class="form__actions">
-                <a class="btn btn--outline" th:href="|${pageUrl}#${anchor}|" data-visit-schedule-back>Retour<span
-                        class="visually-hidden" th:text="| — ${label}|"></span></a>
-                <button type="submit" class="btn btn--primary">Confirmer<span
-                        class="visually-hidden" th:text="| — ${label}|"></span></button>
-            </div>
-        </form>
+        <th:block th:replace="~{fragments/visit-schedule :: button(${v}, ${label}, ${openUrl}, ${open}, 'match-fragment__cta')}"></th:block>
+        <th:block th:replace="~{fragments/visit-schedule :: form(${v}, ${label}, 'mandate', ${pageUrl}, ${anchor}, ${open}, 'match-fragment__form')}"></th:block>
     </th:block>
     <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v == null and !readOnly}"
        th:href="${scheduleUrl}" data-match-schedule-link

@@ -31,6 +31,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.assignment.AssignmentController
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.ASSIGNMENT
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.MANDATE
@@ -943,6 +944,7 @@ class HomeTemplateTest {
         val upcoming = page.selectFirst("[data-visit-group=upcoming]")!!
         assertEquals(1, upcoming.select("[data-visit-card]").size)
         assertNull(upcoming.selectFirst("[data-visit-timer]"))
+        assertNull(upcoming.selectFirst(".visit-card__body"))
     }
 
     @Test
@@ -1127,36 +1129,70 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `requested visit can be confirmed from the queue`() {
+    fun `AC1 AC6 AC7 - the requested card opens its prefilled form without JavaScript`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
+        doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(listOf(3012L))
+        doReturn(listOf(VisitFixtures.customerSummary())).whenever(customerClient).search(listOf(300L))
+
+        val page = render(get("/?visit=7001"))
+        val card = page.selectFirst("[data-visit-group=requested] [data-visit-card]")!!
+
+        val body = card.selectFirst(".visit-card__body")!!
+        assertNotNull(body.selectFirst("[data-visit-link]"))
+        assertNotNull(body.selectFirst("[data-visit-when]"))
+        assertNotNull(body.selectFirst("[data-visit-listing]"))
+        assertNotNull(body.selectFirst("[data-visit-timer]"))
+        assertNull(card.selectFirst("details.visit-card__change"))
+        assertNull(card.selectFirst(".visit-card__confirm-hint"))
+        assertFalse(card.text().contains("Le client reçoit la date"))
+
+        val button = card.selectFirst("[data-visit-schedule]")!!
+        assertEquals("Confirmer la visite", button.ownText().trim())
+        assertTrue(button.hasClass("btn--secondary"))
+        assertFalse(button.hasAttr("href"))
+        assertEquals("link", button.attr("role"))
+        assertEquals("true", button.attr("aria-disabled"))
+
+        val form = card.selectFirst("[data-visit-schedule-form]")!!
+        assertFalse(form.hasAttr("hidden"))
+        assertEquals("/visits/7001/schedule?back=/%23visits-title", form.attr("action"))
+        val date = form.selectFirst("input[name=date]")!!
+        assertEquals("date", date.attr("type"))
+        assertEquals("2026-11-07", date.attr("value"))
+        assertEquals("2026-11-06", date.attr("min"))
+        assertEquals("2026-11-12", date.attr("max"))
+        assertEquals("Jour — Sandrine Eboa", date.attr("aria-label"))
+        val time = form.selectFirst("select[name=time]")!!
+        assertEquals(25, time.select("option").size)
+        assertEquals("10:30", time.selectFirst("option[selected]")?.attr("value"))
+        assertEquals("ON_SITE", form.selectFirst("input[name=type]")?.attr("value"))
+        assertEquals("home", form.selectFirst("input[name=from]")?.attr("value"))
+        assertEquals("/#visit-7001-title", form.selectFirst("[data-visit-schedule-back]")?.attr("href"))
+        assertEquals("Confirmer", form.selectFirst("button[type=submit]")?.ownText()?.trim())
+    }
+
+    @Test
+    fun `AC6 - a closed requested card has one button and no old picker`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
 
         val page = render(get("/"))
         val card = page.selectFirst("[data-visit-group=requested] [data-visit-card]")!!
 
-        val form = card.selectFirst("[data-home-confirm]")!!
-        assertEquals("/visits/7001/schedule", form.attr("action"))
-        assertEquals("2026-11-07", form.selectFirst("input[name=date]")?.attr("value"))
-        assertEquals("10:30", form.selectFirst("input[name=time]")?.attr("value"))
-        assertEquals("ON_SITE", form.selectFirst("input[name=type]")?.attr("value"))
-        assertEquals("home", form.selectFirst("input[name=from]")?.attr("value"))
-        assertEquals("Confirmer le créneau demandé", form.selectFirst("button")?.text()?.trim())
+        val button = card.selectFirst("[data-visit-schedule]")!!
+        assertEquals("Confirmer la visite", button.ownText().trim())
+        assertEquals("/?visit=7001#visit-7001-title", button.attr("href"))
+        assertEquals(1, card.select("[data-visit-schedule]").size)
+        assertNull(card.selectFirst("details"))
+        assertTrue(card.selectFirst("[data-visit-schedule-form]")!!.hasAttr("hidden"))
+        assertNull(card.selectFirst("select[name=date]"))
 
-        val details = card.selectFirst("details.visit-card__change")!!
-        assertFalse(details.hasAttr("open"))
-        assertEquals("Changer le créneau", details.selectFirst("summary")?.text()?.trim())
-        assertNull(card.selectFirst("label.field__label"))
-        val date = details.selectFirst("select[name=date]")!!
-        val time = details.selectFirst("select[name=time]")!!
-        assertEquals("Jour", date.attr("aria-label"))
-        assertEquals("Heure", time.attr("aria-label"))
-        assertEquals("input select", date.className())
-        assertEquals("input select", time.className())
-        assertTrue(page.selectFirst(".home-intro__counts")!!.text().contains("1 visite à confirmer"))
+        ScriptFixtures.write("home-visit", page)
     }
 
     @Test
-    fun `requested slot outside the window opens the picker`() {
+    fun `AC3 - a slot that can no longer be booked reads Deplacer la visite and keeps the requested hour`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         stubVisits(
             listOf(
@@ -1166,12 +1202,43 @@ class HomeTemplateTest {
             ),
         )
 
-        val card = render(get("/")).selectFirst("[data-visit-group=requested] [data-visit-card]")!!
+        val page = render(get("/?visit=7001"))
+        val card = page.selectFirst("[data-visit-group=requested] [data-visit-card]")!!
+        val button = card.selectFirst("[data-visit-schedule]")!!
 
-        assertNull(card.selectFirst("[data-home-confirm]"))
-        val details = card.selectFirst("details.visit-card__change")!!
-        assertTrue(details.hasAttr("open"))
-        assertEquals("Choisir un créneau", details.selectFirst("summary")?.text()?.trim())
+        assertTrue(button.text().startsWith("Déplacer la visite"))
+        val form = card.selectFirst("[data-visit-schedule-form]")!!
+        assertEquals("2026-11-06", form.selectFirst("input[name=date]")?.attr("value"))
+        assertEquals("10:30", form.selectFirst("select[name=time] option[selected]")?.attr("value"))
+    }
+
+    @Test
+    fun `AC3 - a requested hour outside the list falls back to the first bookable hour`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(requestedAt = VisitFixtures.date("2026-11-20T22:15:00Z")),
+                ),
+            ),
+        )
+
+        val form = render(get("/?visit=7001")).selectFirst("[data-visit-schedule-form]")!!
+
+        assertEquals("2026-11-06", form.selectFirst("input[name=date]")?.attr("value"))
+        assertEquals("08:00", form.selectFirst("select[name=time] option[selected]")?.attr("value"))
+    }
+
+    @Test
+    fun `an unknown or malformed visit parameter opens no form`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
+
+        for (query in listOf("visit=7999", "visit=abc", "visit=")) {
+            val page = render(get("/?$query"))
+            assertTrue(page.selectFirst("[data-visit-schedule-form]")!!.hasAttr("hidden"))
+            assertEquals("/?visit=7001#visit-7001-title", page.selectFirst("[data-visit-schedule]")?.attr("href"))
+        }
     }
 
     @Test
