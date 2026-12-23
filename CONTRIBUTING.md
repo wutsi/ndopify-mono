@@ -97,7 +97,15 @@ mvn spring-boot:run
 - SMTP: `localhost:1025`
 - Inbox: http://localhost:8025 — every email the server sends shows up here
 
-Tests don't need Mailpit: they use an embedded GreenMail server on port 3025 (`src/test/resources/application-qa.yml`).
+Tests don't need Mailpit: each test JVM starts an embedded GreenMail server on a free localhost port it allocates
+(`spring.mail.properties.mail.smtp.port`) and creates its own MySQL schema, `ndopify_t_<worktree-hash>_<pid>`,
+dropping it when the JVM exits. Set `NDOPIFY_TEST_DB_KEEP=1` to keep the schema after the run for inspection. A hard
+kill can leave stale schemas behind; with no server test JVM running, list and drop them with:
+
+```bash
+mysql -u root -Nse "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'ndopify\\_t\\_%'" |
+  while read -r db; do mysql -u root -e "DROP DATABASE \`$db\`"; done
+```
 
 ### MTN Mobile Money API
 

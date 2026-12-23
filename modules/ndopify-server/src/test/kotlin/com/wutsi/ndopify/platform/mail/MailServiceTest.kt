@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.platform.mail
 
 import com.icegreen.greenmail.util.GreenMail
-import com.icegreen.greenmail.util.ServerSetupTest
+import com.icegreen.greenmail.util.ServerSetup
 import jakarta.mail.Message.RecipientType
 import jakarta.mail.Multipart
 import jakarta.mail.Part
@@ -29,6 +29,9 @@ class MailServiceTest {
     @Value("\${spring.mail.password}")
     private lateinit var password: String
 
+    @Value("\${spring.mail.properties.mail.smtp.port}")
+    private var smtpPort: Int = 0
+
     private lateinit var smtp: GreenMail
 
     @Autowired
@@ -45,9 +48,13 @@ class MailServiceTest {
 
     @BeforeTest
     fun setUp() {
-        smtp = GreenMail(ServerSetupTest.SMTP)
+        smtp = GreenMail(ServerSetup(smtpPort, "127.0.0.1", ServerSetup.PROTOCOL_SMTP))
         smtp.setUser(username, password)
-        smtp.start()
+        try {
+            smtp.start()
+        } catch (e: IllegalStateException) {
+            throw IllegalStateException("Could not bind GreenMail SMTP on 127.0.0.1:$smtpPort", e)
+        }
     }
 
     @AfterTest
@@ -199,5 +206,10 @@ class MailServiceTest {
         smtp.stop()
 
         assertThrows<MailSendException> { service.send(message) }
+    }
+
+    @Test
+    fun `AC4 - GreenMail binds the configured SMTP port`() {
+        assertEquals(smtpPort, smtp.smtp.port)
     }
 }

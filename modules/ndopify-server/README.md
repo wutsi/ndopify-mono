@@ -119,6 +119,10 @@ mvn test -Dtest=ClassName
 mvn test -Dtest=ClassName#methodName
 ```
 
+Each test JVM creates its own `ndopify_t_<worktree-hash>_<pid>` MySQL schema and localhost SMTP port and drops the
+schema on exit unless `NDOPIFY_TEST_DB_KEEP=1`. See
+[CONTRIBUTING.md](../../CONTRIBUTING.md#build-test-and-code-quality) for the stale-schema sweep.
+
 ## Code Quality
 
 ```bash

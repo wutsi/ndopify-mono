@@ -1,7 +1,7 @@
 package com.wutsi.ndopify
 
 import com.icegreen.greenmail.util.GreenMail
-import com.icegreen.greenmail.util.ServerSetupTest
+import com.icegreen.greenmail.util.ServerSetup
 import com.wutsi.ndopify.common.dto.HttpHeader
 import jakarta.mail.Multipart
 import jakarta.mail.internet.MimeMessage
@@ -45,6 +45,9 @@ abstract class BaseEndpointIntegrationTest : ClientHttpRequestInterceptor {
     @Value("\${spring.mail.password}")
     private lateinit var password: String
 
+    @Value("\${spring.mail.properties.mail.smtp.port}")
+    private var smtpPort: Int = 0
+
     protected lateinit var smtp: GreenMail
 
     @Autowired
@@ -72,9 +75,13 @@ abstract class BaseEndpointIntegrationTest : ClientHttpRequestInterceptor {
     fun setUp() {
         rest.restTemplate.interceptors.add(this)
 
-        smtp = GreenMail(ServerSetupTest.SMTP)
+        smtp = GreenMail(ServerSetup(smtpPort, "127.0.0.1", ServerSetup.PROTOCOL_SMTP))
         smtp.setUser(username, password)
-        smtp.start()
+        try {
+            smtp.start()
+        } catch (e: IllegalStateException) {
+            throw IllegalStateException("Could not bind GreenMail SMTP on 127.0.0.1:$smtpPort", e)
+        }
     }
 
     @AfterTest
