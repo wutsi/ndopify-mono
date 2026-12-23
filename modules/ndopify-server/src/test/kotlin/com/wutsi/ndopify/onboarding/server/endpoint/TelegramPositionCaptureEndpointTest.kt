@@ -511,4 +511,22 @@ class TelegramPositionCaptureEndpointTest : AbstractTelegramOnboardingEndpointTe
         assertEquals(0, countTable("T_POSITION_SELECTION"))
         assertNoListingPositionChanged()
     }
+
+    @Test
+    fun `AC4 - a location sent after the mandate ended is refused with the reason and saves nothing`() {
+        tap(CHAT_ID, "onb:position-listing:1001")
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 203L)
+
+        val sent = sendLocation(CHAT_ID, LAT, LONG)
+
+        assertEquals(1, sent.size)
+        assertEquals(
+            "Le mandat du bien $ETIENNE_IDENTITY est terminé. La position n'a pas été enregistrée. " +
+                "Envoyez /position pour choisir un autre bien.",
+            sent.single().text,
+        )
+        assertEquals(listOf(capturerButton()), sent.single().buttons)
+        assertNull(positionSelection())
+        assertNoListingPositionChanged()
+    }
 }

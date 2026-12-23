@@ -33,9 +33,10 @@ import java.util.Date
  * sole-listing body use the shared [DraftListingIdentity]: the sole body, pin request, replacement notice and
  * confirmations keep the full identity and written position status. A pin saves or replaces that draft listing's GPS
  * coordinates through [ListingService.updatePositionForAgent], clears the selection and confirms, adding the
- * outside-neighbourhood notice from [ListingVerifierGeoLocalization.isOutsideNeighborhood]. An unsolicited pin attaches
- * to nothing; a save failure keeps the selection retryable; a selection that expired under the shared
- * [OnboardingDraftPolicy] system-wide window (on `/position`, an action, a pin or `/cancel`) is discarded lazily with
+ * outside-neighbourhood notice from [ListingVerifierGeoLocalization.isOutsideNeighborhood]; a pin whose selected
+ * listing's mandate has ended stores nothing, clears the selection and answers with the mandate-ended copy. An
+ * unsolicited pin attaches to nothing; a save failure keeps the selection retryable; a selection that expired under
+ * the shared [OnboardingDraftPolicy] system-wide window (on `/position`, an action, a pin or `/cancel`) is discarded lazily with
  * the expired copy; cancel, `/cancel` (or its unlisted `/annuler` alias), unsupported channels and unverified agents
  * follow the approved copy. No listing is offered or written outside the agent's still-DRAFT own listings whose
  * mandate has not ended in the current tenant.
@@ -170,10 +171,12 @@ class PositionCaptureService(
     /**
      * Handles a Telegram location pin ([latitude], [longitude]) for [agentId]: refuses an unverified agent or a
      * pin-less channel without writing; without a selection returns the unsolicited-pin guidance; an expired selection
-     * or one whose listing is missing, foreign or no longer DRAFT is discarded with the expired copy. Otherwise the
-     * listing's draft position is written through [ListingService.updatePositionForAgent] as sent; a failed write
-     * keeps the selection (touched) and returns the retry copy, while success clears the selection and confirms the
-     * saved or replaced position, plus the outside-neighbourhood notice when the shared rule flags it.
+     * or one whose listing is missing, foreign or no longer DRAFT is discarded with the expired copy; a selection whose
+     * listing's mandate has ended stores nothing, clears the selection and answers with the mandate-ended copy naming
+     * the listing. Otherwise the listing's draft position is written through [ListingService.updatePositionForAgent]
+     * as sent; a failed write keeps the selection (touched) and returns the retry copy, a write whose listing is no
+     * longer an open draft clears the selection with the expired copy, while success clears the selection and
+     * confirms the saved or replaced position, plus the outside-neighbourhood notice when the shared rule flags it.
      */
     fun onPin(agentId: Long, latitude: Double, longitude: Double, capabilities: ChatCapabilities): ChatReply? {
         val (agent, tenant) = load(agentId)
@@ -193,6 +196,10 @@ class PositionCaptureService(
             return expiredReply()
         }
         val identity = identity.of(listing, tenant)
+        if (listing.mandate.hasEnded()) {
+            selectionDao.delete(selection)
+            return OnboardingCopy.positionMandateEnded(identity)
+        }
         val replaced = hasPosition(listing)
         val outside = geoLocalization.isOutsideNeighborhood(
             listing.cityId,

@@ -26,6 +26,7 @@ import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierGeoLocalization
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.onboarding.server.conversation.ChatButton
 import com.wutsi.ndopify.onboarding.server.conversation.ChatCapabilities
@@ -799,6 +800,33 @@ class PositionCaptureServiceTest {
             ChatReply.one(ChatMessage(OnboardingCopy.POSITION_UNSUPPORTED)),
             service.start(AGENT_ID, PIN_LESS),
         )
+    }
+
+    @Test
+    fun `AC4 - a pin on a draft whose mandate ended clears the selection and replies with the mandate-ended copy`() {
+        val active = selection(listingId = 10L)
+        stubSelection(active)
+        stubListingFind(
+            listing203.copy(
+                mandate = MandateEntity(id = 203L, customerId = 503L, status = MandateStatus.CANCELLED),
+            ),
+        )
+
+        val reply = service.onPin(AGENT_ID, LAT, LONG, CAPS)
+
+        assertEquals(
+            ChatReply.one(
+                ChatMessage(
+                    "Le mandat du bien $PHONE_IDENTITY est terminé. La position n'a pas été enregistrée. " +
+                        "Envoyez /position pour choisir un autre bien.",
+                    listOf(ChatButton(OnboardingCopy.CAPTURER_POSITION, action = OnboardingActions.POSITION)),
+                ),
+            ),
+            reply,
+        )
+        verify(selectionDao).delete(active)
+        verify(selectionDao, never()).save(any())
+        verifyNoInteractions(listingService, geoLocalization)
     }
 
     @Test

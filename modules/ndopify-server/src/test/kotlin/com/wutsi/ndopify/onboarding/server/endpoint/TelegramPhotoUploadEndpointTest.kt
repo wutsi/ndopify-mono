@@ -1081,4 +1081,24 @@ class TelegramPhotoUploadEndpointTest : AbstractTelegramOnboardingEndpointTest()
         assertEquals(0, countTable("T_PHOTO_SELECTION"))
         assertEquals(26, countTable("T_LISTING_IMAGE"))
     }
+
+    @Test
+    fun `AC4 - a photo sent after the mandate ended is refused with the reason and stores nothing`() {
+        tap(CHAT_ID, "onb:photo-upload-listing:1001")
+        jdbc.update("UPDATE T_MANDATE SET status = ? WHERE id = ?", "CANCELLED", 203L)
+        val png = Images.png(1, 1)
+
+        val sent = upload(CHAT_ID, "ended-photo", "photos/ended.png", png)
+
+        assertEquals(1, sent.size)
+        assertEquals(
+            "Le mandat du bien $ETIENNE_IDENTITY est terminé. Cette photo n'a pas été enregistrée. " +
+                "Envoyez /photos pour choisir un autre bien.",
+            sent.single().text,
+        )
+        assertEquals(listOf(addPhotosButton()), sent.single().buttons)
+        assertNull(photoSelection())
+        assertEquals(26, countTable("T_LISTING_IMAGE"))
+        assertTrue(storedFiles("listings/1001/images").isEmpty())
+    }
 }

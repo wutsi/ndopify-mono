@@ -36,7 +36,8 @@ import java.util.Date
  * batch message updated in place ([PhotoAcknowledgement]), which also counts the photos refused at the cap. A photo
  * without a pending selection attaches to nothing; an invalid file or a failed save keeps the selection retryable,
  * its refusal showing *Terminer* once a photo was saved since the choice; a listing that left DRAFT (or vanished / is
- * foreign) stores nothing and clears the selection; a selection expired under the shared [OnboardingDraftPolicy]
+ * foreign) or whose mandate has ended stores nothing and clears the selection; a selection expired under the shared
+ * [OnboardingDraftPolicy]
  * system-wide window is discarded lazily on every interaction (start, action, photo, cancel). Ending the selection
  * (`/cancel` or its unlisted `/annuler` alias, or the cancel-slot button) replies with the finish summary once at least one photo was saved in it
  * (or the expired copy when its listing is missing or another agent's), and the cancelled copy otherwise.
@@ -165,15 +166,16 @@ class PhotoUploadService(
      * Handles an incoming channel-neutral [photo] for [agentId]'s pending photo selection: an unverified agent gets
      * the KYC reply; without a selection the unsolicited-photo guidance is returned and nothing is created; an
      * expired selection, or a selected listing that is missing or another agent's, is discarded and answered with the
-     * expired copy; a listing that left DRAFT is discarded and answered with the left-draft copy naming it. Otherwise
+     * expired copy; a listing that left DRAFT is discarded and answered with the left-draft copy naming it; a listing
+     * whose mandate has ended stores nothing and is discarded with the mandate-ended copy naming it. Otherwise
      * the image is attached through [ListingImageService.addDraftPhotoForAgent]: an accepted photo increments the
      * batch count and returns the batch acknowledgement carrying the stored message reference; an invalid file keeps
      * the selection and returns the refusal (*Terminer* once a photo was saved in the selection, *Annuler*
      * otherwise); a photo at the cap keeps the selection, counts the refusal and returns the batch acknowledgement,
      * or the cap notice when the batch accepted none, with the refused count; a failure keeping the selection returns
      * the save-failed reply (*Terminer* once a photo was saved, *Annuler* otherwise); a locked write that finds the
-     * listing no longer eligible clears the selection and returns the left-draft copy. Only ids and outcome are
-     * logged, never identity, path, URL or bytes.
+     * listing no longer eligible clears the selection and returns the left-draft copy, or the mandate-ended copy when
+     * its mandate has ended. Only ids and outcome are logged, never identity, path, URL or bytes.
      */
     fun onPhoto(agentId: Long, photo: IncomingPhoto): PhotoReply {
         val (agent, tenant) = load(agentId)
@@ -253,6 +255,10 @@ class PhotoUploadService(
             DraftPhotoUpload.NotEligible -> {
                 selectionDao.delete(selection)
                 PhotoReply(OnboardingCopy.photoUploadLeftDraft(label))
+            }
+            DraftPhotoUpload.MandateEnded -> {
+                selectionDao.delete(selection)
+                PhotoReply(OnboardingCopy.photoUploadMandateEnded(label))
             }
         }
     }

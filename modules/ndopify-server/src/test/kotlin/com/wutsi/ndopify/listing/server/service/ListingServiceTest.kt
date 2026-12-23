@@ -30,6 +30,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
@@ -621,6 +622,17 @@ class ListingServiceTest {
         doReturn(Optional.of(positionListing.copy(status = ListingStatus.PUBLISHED))).whenever(dao).findById(101L)
         assertNull(service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114))
 
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC4 - updatePositionForAgent refuses a draft whose mandate ended without saving`() {
+        for (status in listOf(MandateStatus.CANCELLED, MandateStatus.CLOSED)) {
+            val ended = positionListing.copy(mandate = MandateEntity(status = status))
+            doReturn(Optional.of(ended)).whenever(dao).findById(101L)
+
+            assertNull(service.updatePositionForAgent(101L, 20L, 3.8925, 11.5114), status.name)
+        }
         verify(dao, never()).save(any())
     }
 
