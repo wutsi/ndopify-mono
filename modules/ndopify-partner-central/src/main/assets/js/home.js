@@ -4,6 +4,8 @@
  * - the time left of each assignment counts down; under 15 min the card is marked urgent; at 0 its actions are replaced
  *   by "Délai expiré", so a stale assignment can't be posted;
  * - "Refuser" / "Annuler" toggle the confirmation in place instead of reloading the page;
+ * - a requested visit's button opens its confirmation form in place (?visit= without JS) and "Retour" closes it
+ *   (the shared visit-schedule.js);
  * - a button that posted is disabled, so a double click doesn't post twice.
  * Ported from the prototype (46133897c^:docs/prototype/partner-central/assets/js/partner-central.js: initAssignments).
  */
@@ -116,6 +118,9 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-        if (document.body.getAttribute("data-page") === "agent-home") initAssignments();
+        if (document.body.getAttribute("data-page") === "agent-home") {
+            initAssignments();
+            window.NdVisitSchedule.init();
+        }
     });
 })();

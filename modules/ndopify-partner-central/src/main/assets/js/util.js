@@ -615,6 +615,24 @@
     }
 
     /*
+     * A form's submit button, once pressed: disabled and relabelled, so the form can't be posted twice.
+     */
+    function guardSubmit(form, label) {
+        if (!form) return;
+        var button = form.querySelector('[type="submit"]');
+        if (!button) return;
+        form.addEventListener("submit", function (event) {
+            if (event.defaultPrevented) return;
+            if (button.getAttribute("aria-disabled") === "true") {
+                event.preventDefault();
+                return;
+            }
+            button.setAttribute("aria-disabled", "true");
+            button.textContent = label;
+        });
+    }
+
+    /*
      * The field's one handle, whatever path it takes. A library that throws while enhancing it is the native path,
      * the same code a deployment with the switch off runs.
      */
@@ -631,6 +649,7 @@
     }
 
     window.NdUtil = {
+        guardSubmit: guardSubmit,
         phoneReady: phoneReady,
         bindPhone: bindPhone,
         toE164: toE164,

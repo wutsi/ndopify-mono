@@ -1175,6 +1175,7 @@ class HomeTemplateTest {
     @Test
     fun `AC6 - a closed requested card has one button and no old picker`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
         stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
 
         val page = render(get("/"))
@@ -1441,6 +1442,24 @@ class HomeTemplateTest {
 
         assertEquals("Visite confirmée", page.selectFirst("[data-visit-outcome] .alert__title")?.text())
         assertEquals(text, page.selectFirst("[data-visit-outcome] p:not(.alert__title)")?.text())
+    }
+
+    @Test
+    fun `AC5 AC8 - the WhatsApp failure outcome links to the visit page`() {
+        val text = "Le client n'a pas de numéro WhatsApp : choisissez une visite sur place."
+        val page = render(
+            get("/")
+                .flashAttr(VisitController.OUTCOME, VisitController.WHATSAPP_MISSING)
+                .flashAttr(VisitController.OUTCOME_VISIT_URL, "/visits/7001?back=/%23visits-title"),
+        )
+
+        val alert = page.selectFirst("[data-visit-outcome]")!!
+        assertEquals("Visite vidéo impossible", alert.selectFirst(".alert__title")?.text())
+        assertEquals(text, alert.selectFirst("p:not(.alert__title)")?.text())
+        val link = alert.selectFirst("[data-visit-outcome-link]")!!
+        assertEquals("Changer le type de visite", link.text())
+        assertEquals("/visits/7001?back=/%23visits-title", link.attr("href"))
+        assertEquals("-1", alert.attr("tabindex"))
     }
 
     @Test

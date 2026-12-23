@@ -181,7 +181,9 @@ const ALL_FIXTURES = [
     /* #845: the sale offer form and the listing terms section, editable and sent. */
     "offer-form-sale", "listing-terms", "listing-terms-sent",
     /* #857: the mandate page's match card with a requested visit's confirmation form. */
-    "mandate-visit"
+    "mandate-visit",
+    /* #860: the Espace agent home's requested visit card with its inline form. */
+    "home-visit"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -1161,6 +1163,36 @@ test("AC1 AC7 - mandate page: the visit's button opens its form, Retour restores
     form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
     assert.equal(submit.getAttribute("aria-disabled"), "true");
     assert.deepEqual(page.errors, []);
+});
+
+test("AC1 AC6 - home visit: the button opens its form, Retour resets it and Confirmer goes busy", async () => {
+    const page = await load("home-visit");
+    assert.deepEqual(page.errors, []);
+    const card = page.document.querySelector("[data-visit-card]");
+    const button = card.querySelector("[data-visit-schedule]");
+    const form = card.querySelector("[data-visit-schedule-form]");
+    const date = form.querySelector("input[name=date]");
+    assert.equal(form.hidden, true);
+
+    button.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+    assert.equal(form.hidden, false);
+    assert.equal(button.getAttribute("aria-disabled"), "true");
+    assert.equal(button.hasAttribute("href"), false);
+    assert.equal(page.document.activeElement, date);
+
+    date.value = "2026-11-09";
+    card.querySelector("[data-visit-schedule-back]").dispatchEvent(
+        new page.window.MouseEvent("click", { bubbles: true, cancelable: true })
+    );
+    assert.equal(form.hidden, true);
+    assert.equal(date.value, "2026-11-07");
+    assert.equal(button.getAttribute("href"), "/?visit=7001#visit-7001-title");
+    assert.equal(button.hasAttribute("aria-disabled"), false);
+    assert.equal(page.document.activeElement, button);
+
+    button.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+    form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(form.querySelector('[type="submit"]').getAttribute("aria-disabled"), "true");
 });
 
 test("mandate-edit: a rental's budget summary follows the chosen lease term", async () => {

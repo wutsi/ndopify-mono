@@ -282,7 +282,7 @@
                     <p>Vos visites ne peuvent pas être affichées pour le moment. Réessayez dans quelques instants.</p>
                 </div>
 
-                <th:block th:insert="~{fragments/visit-outcome :: outcome(${visitOutcome}, ${visitOutcomeText}, ${null})}"></th:block>
+                <th:block th:insert="~{fragments/visit-outcome :: outcome(${visitOutcome}, ${visitOutcomeText}, ${visitOutcomeUrl})}"></th:block>
 
                 <div class="visit-group" th:if="${!#lists.isEmpty(visits.requested)}" data-visit-group="requested">
                     <h3 class="visit-group__title">À confirmer</h3>
