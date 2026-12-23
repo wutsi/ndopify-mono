@@ -1,0 +1,118 @@
+{
+  "story": 860,
+  "title": "npc: confirm a requested visit on the home card",
+  "target": "local",
+  "run": "20261223T191404Z",
+  "url": "http://localhost:8081",
+  "commit": "995b02054d527b4709917830e76d876638537f1c",
+  "pr": 881,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "Confirm the requested slot from the home card",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "As a Customer of one of your mandates, open the link of a proposal e-mail, accept the property and request an on-site visit for the day after tomorrow at 10h30",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "As the Agent, open the Espace agent home and find the requested visit card under \"Visites\" > \"À confirmer\"",
+          "shots": {}
+        },
+        {
+          "text": "On desktop, check the card is two columns with \"Confirmer la visite\" on the right; on a phone, check it is two rows with the button below on the right",
+          "shots": {}
+        },
+        {
+          "text": "Click \"Confirmer la visite\"",
+          "shots": {}
+        },
+        {
+          "text": "Without changing the day or the time, click \"Confirmer\"",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "A form opens in the card with the requested day in a date field and 10h30 chosen, while the button is disabled",
+        "The page stays on the Espace agent home at \"Visites\"",
+        "The message \"Visite confirmée\" names the Customer, the date with its year, and 10:30",
+        "The card shows \"Confirmée\" and has no button"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"As a Customer of one of your mandates, open the link of a proposal e-mail, accept the property and request an on-site visit for the day after tomorrow at 10h30\"): no proposal e-mail link or Customer visit request in the demo",
+        "desktop": "step 1 (\"As a Customer of one of your mandates, open the link of a proposal e-mail, accept the property and request an on-site visit for the day after tomorrow at 10h30\"): no proposal e-mail link or Customer visit request in the demo"
+      }
+    },
+    {
+      "ac": "AC7",
+      "title": "The date fields offer only the bookable days on a real phone",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "On a phone, tap \"Confirmer la visite\" on a requested visit card, then tap the day field",
+          "shots": {
+            "mobile": "AC7-1-mobile.webp"
+          }
+        },
+        {
+          "text": "Try to choose today, then a day more than 7 days ahead",
+          "shots": {}
+        },
+        {
+          "text": "Tap \"Retour\"",
+          "shots": {}
+        },
+        {
+          "text": "Open \"Planifier une visite\" for an accepted property from a mandate page and try the same days in \"Jour\"",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The phone's own calendar opens in both places",
+        "Today and the days after the 7th cannot be chosen; if the phone lets you, confirming answers \"Créneau indisponible\"",
+        "Nothing is confirmed"
+      ],
+      "final": {
+        "mobile": "AC7-end-mobile.webp"
+      },
+      "prototype": {
+        "mobile": "AC7-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"On a phone, tap \\\"Confirmer la visite\\\" on a requested visit card, then tap the day field\"): no requested visit card in the demo"
+      }
+    }
+  ],
+  "skipped": [
+    "AC2 is covered by tests",
+    "AC3 is covered by tests",
+    "AC4 is covered by tests",
+    "AC5 is covered by tests",
+    "AC6 is covered by tests",
+    "AC8 is covered by tests",
+    "AC9 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
