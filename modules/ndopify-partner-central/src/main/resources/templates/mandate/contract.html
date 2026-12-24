@@ -5,7 +5,8 @@
     Sending a mandate's contract (MandateContractController), on its own page reached from the mandate page's
     "Envoyer au client" (ASSIGNED) or "Renvoyer" (PENDING_APPROVAL). The agent confirms the terms the customer accepts
     by signing: the duration and the commission in % of the base the mandate names (the sale price, or the signed
-    lease's total rent). The visit fee left this page in #835: it lives on the mandate, edited on mandate/visit-fee.
+    lease's total rent). The visit fee left this page in #835 and is hidden from the agent app until the payment
+    module (#886).
     The form posts without any script: the rules are re-checked server-side.
 
     "mandate" is the mandate, "form" (MandateContractForm) the answers, "errors" its errors per field, "resend"

@@ -885,17 +885,11 @@
 }
 
 /* The fields of a mandate's terms forms: one per line at every width (the contract's duration and commission,
-   the co-brokerage share, the visit fee), so the page reads the same on a phone as on a desktop. */
+   the co-brokerage share), so the page reads the same on a phone as on a desktop. */
 .mandate-terms__fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
-}
-
-/* On the visit-fee page, the label already says "Frais de visite": the suffix is the currency alone, leaving the
-   amount its room. */
-.mandate-terms__fields .input-unit .input {
-    padding-right: 4.5rem;
 }
 
 /* The commission is written "% du prix" on a sale and "% du loyer total" on a rental (#424): the longer suffix, so

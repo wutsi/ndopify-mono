@@ -328,49 +328,29 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `AC1 - the visit-fee section shows the amount and Modifier with its aria-label`() {
-        val section = visitFeeSection(APPROVED.copy(visitFee = Money(5000, "XAF")))
-
-        assertEquals("Frais de visite", section.selectFirst("h2")?.text())
-        assertEquals("Par visite", section.selectFirst(".review__term")?.text())
-        assertEquals("5K FCFA", section.selectFirst("[data-visit-fee-value]")?.text()?.replace('\u00a0', ' '))
-        val edit = section.selectFirst("a[data-visit-fee-edit]")!!
-        assertEquals("/mandates/201/visit-fee", edit.attr("href"))
-        assertEquals("Modifier", edit.text())
-        assertEquals("Modifier les frais de visite du mandat n° 201", edit.attr("aria-label"))
-        assertEquals("btn btn--secondary btn--compact", edit.className())
-        assertNull(section.selectFirst(".section-note"))
+    fun `AC1 - no mandate page shows a visit-fee section or wording`() {
+        listOf(
+            APPROVED.copy(visitFee = Money(5000, "XAF")),
+            APPROVED.copy(visitFee = Money(0, "XAF")),
+            MANDATE.copy(status = MandateStatus.CLOSED, visitFee = Money(5000, "XAF")),
+        ).forEach { mandate ->
+            val page = render(mandate)
+            assertNull(page.selectFirst("[data-visit-fee]"), mandate.status.name)
+            assertTrue(page.select("a[href\$='/visit-fee']").isEmpty(), mandate.status.name)
+            assertFalse(page.text().lowercase().contains("frais de visite"), mandate.status.name)
+        }
     }
 
     @Test
-    fun `AC5 - no fee reads Aucun frais de visite`() {
-        val section = visitFeeSection(APPROVED.copy(visitFee = Money(0, "XAF")))
+    fun `AC7 - the rest of the mandate page is unchanged without JavaScript`() {
+        val page = render(APPROVED.copy(visitFee = Money(5000, "XAF")))
 
-        assertEquals("Aucun frais de visite", section.selectFirst("[data-visit-fee-value]")?.text())
+        val terms = page.selectFirst("[data-terms-section]")!!
+        assertTrue(terms.text().contains("Termes du contrat"))
+        assertNotNull(page.selectFirst("#search-title"))
+        assertNotNull(page.selectFirst("nav.user-menu"))
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
     }
-
-    @Test
-    fun `AC3 - a locked fee shows no Modifier and no note`() {
-        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE, visitFee = Money(5000, "XAF")))
-            .whenever(mandateClient).get(201)
-        publishedListing()
-
-        val section = render(get("/mandates/201")).selectFirst("[data-visit-fee]")!!
-
-        assertEquals("5K FCFA", section.selectFirst("[data-visit-fee-value]")?.text()?.replace('\u00a0', ' '))
-        assertNull(section.selectFirst("a[data-visit-fee-edit]"))
-        assertNull(section.selectFirst(".section-note"))
-    }
-
-    @Test
-    fun `AC4 - a closed mandate's fee has no Modifier`() {
-        val section = visitFeeSection(MANDATE.copy(status = MandateStatus.CLOSED, visitFee = Money(5000, "XAF")))
-
-        assertNull(section.selectFirst("a[data-visit-fee-edit]"))
-    }
-
-    private fun visitFeeSection(mandate: Mandate): Element =
-        render(mandate).selectFirst("[data-visit-fee]") ?: error("no visit-fee section")
 
     @Test
     fun `assigned - the terms preview the send page's defaults`() {

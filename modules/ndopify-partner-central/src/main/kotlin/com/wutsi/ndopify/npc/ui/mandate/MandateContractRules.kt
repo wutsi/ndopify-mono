@@ -11,7 +11,8 @@ import java.math.RoundingMode
  * The rules of the mandate contract page: pre-fill it from the current contract, check its fields and turn the
  * answers into the request's terms. Pure functions, re-checked by the server. A contract set through the API may have a
  * duration outside the page's 1–12: the page offers it and accepts it unchanged, never silently replacing it. The visit
- * fee left this form in #835: it is a mandate condition, edited on the visit-fee page, and the request sends none.
+ * fee left this form in #835: it is hidden from the agent app until the payment module (#886), and the request sends
+ * none.
  *
  * Every mandate (the page's [sale]) states its commission in % of the base the mandate names — the sale price or the
  * signed lease's total rent: 1..20 with two decimals at most, a comma or a dot, defaulting to [DEFAULT_SALE_COMMISSION]
@@ -59,7 +60,7 @@ object MandateContractRules {
         return errors
     }
 
-    /** The terms to send: the duration and the commission rate; no visit fee (it lives on the mandate since #835). */
+    /** The terms to send: the duration and the commission rate; no visit fee (hidden since #886, left out in #835). */
     fun request(form: MandateContractForm): RequestMandateApprovalRequest =
         RequestMandateApprovalRequest(
             durationMonths = form.durationMonths.trim().toIntOrNull() ?: DEFAULT_MONTHS,

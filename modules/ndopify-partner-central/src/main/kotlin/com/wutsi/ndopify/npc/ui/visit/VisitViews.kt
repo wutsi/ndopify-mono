@@ -86,13 +86,6 @@ object VisitViews {
         val agentNumber = agent?.whatsappNumber?.trim()?.ifEmpty { null }
         val agentPhone = agentNumber?.let { displayPhone(it) }
         val noShowFrom = VisitRules.noShowFrom(visit)?.let { VisitSlots.dateTimeLabel(Date(it), tenant, formatter) }
-        val visitFee = if (visit.status in VisitRules.OPEN) {
-            visit.visitFee.takeIf { it.amount > 0 }?.let {
-                "Frais de visite : ${formatter.compactMoney(it.amount, it.currency)}, à encaisser auprès du client à la visite."
-            } ?: "Aucun frais de visite."
-        } else {
-            null
-        }
         val listingUrl = "/listings/${visit.listingId}?match=${visit.matchId}"
         val listingCard = if (listing != null) {
             ListingCards.of(listing, listingUrl, place(listing, locations), images, formatter)
@@ -183,7 +176,6 @@ object VisitViews {
             selectedTime = selectedTime,
             videoPossible = videoPossible,
             agent = agent?.let { AgentCardViews.of(it, visitUrl) }?.takeIf { it.name.isNotBlank() },
-            visitFee = visitFee,
         )
     }
 

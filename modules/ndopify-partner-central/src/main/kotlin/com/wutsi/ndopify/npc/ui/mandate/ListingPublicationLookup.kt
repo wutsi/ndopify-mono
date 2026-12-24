@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClientException
 
 /**
- * Whether a mandate's listing is published, for the edit pages whose mandate condition freezes once it is (the
- * co-brokerage share, the visit fee): false without a listing (a SEARCH mandate, or a LISTING one with none yet),
+ * Whether a mandate's listing is published, for the edit page whose mandate condition freezes once it is (the
+ * co-brokerage share): false without a listing (a SEARCH mandate, or a LISTING one with none yet),
  * true once the listing has a publishedAt, null when a read failed — the caller then goes back rather than render a
  * form the server would refuse.
  */
