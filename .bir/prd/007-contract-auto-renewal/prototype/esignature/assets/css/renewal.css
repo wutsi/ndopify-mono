@@ -1,0 +1,17 @@
+.status-tag--success {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-fg);
+}
+
+.review__item:last-child {
+    border-bottom: 0;
+}
+
+.alert[tabindex="-1"]:focus {
+    outline: none;
+}
+
+[data-stop-form] > div > p {
+    text-wrap: pretty;
+}

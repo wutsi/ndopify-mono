@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Modifier le mandat — Ndopify Partner Central</title>
+    <meta name="description" content="Modifier la recherche d'un mandat avant son approbation.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.css">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+    <script src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js" defer></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
+    <script src="../assets/js/util.js" defer></script>
+    <script src="../assets/js/location-native.js" defer></script>
+    <script src="../assets/js/partner-central.js" defer></script>
+</head>
+<!--
+    Edit a mandate (source doc: "Editer: pour éditer le mandat, non disponible une fois approuvé"), reached from
+    mandate.html's "Modifier le mandat" link while the mandate is Assigné or En approbation. One form, in five groups
+    folded by default so a quick fix stays short on a phone: each group's summary shows its current value. Saved with
+    POST /v1/mandates/{id} (UpdateMandateRequest: the whole search, every field sent). The city can't change: the
+    mandate would leave the agent's area. The client's contact details aren't editable either: the contract is
+    e-mailed to them. Edited while En approbation, the mandate must be sent again (request-approval regenerates the
+    contract). Wording follows the party: a client's search (Budget, Emménagement, "Indifférent" choices) or a
+    landlord's property (Loyer, Disponibilité, no "Indifférent").
+    v2: a SALE mandate (?id=104 once accepted) reads data-label-sale-tenant / data-label-sale-owner when set (Budget,
+    Prix, Achat prévu), its price has no "/ mois" (data-sale-text) and furniture is asked, as for a rental.
+    #275: a plot of land is sold, never let. A rental no longer offers Terrain, but a stored one keeps its saved
+    answer: the type stays checked and readable in its saved category, and a save keeps it. #293: a sale offers
+    Terrain under Résidentiel and Commercial alike (one choice), and the stored usage is whatever was picked.
+    #304: the rules of the two wizards come from NdUtil.propertyRules (util.js): a residential non-land property asks
+    no surface (sale included), furniture is asked on a sale too, parkings for every residential type (Chambre
+    included) and not for a commercial one, a sold building keeps its Étages / Unités and no rooms, parkings nor
+    amenities, and Immeuble is sold only (a stored rental building keeps its type, like a stored rental Terrain, with
+    the surface and the furniture it had as a rental). A question the page doesn't ask keeps the mandate's stored
+    answer (the surface of a residential non-land mandate, the furniture of a stored rental building, the count of
+    another type, the documents of a rental): a hidden field is never cleared. A sale shows its *Document de
+    propriété* (LISTING) / *Documents exigés* (SEARCH), optional and pre-filled, and its price per m² (LAND) or per
+    unit (BUILDING) under the price; the price and the surface are grouped as typed.
+    208 (a renter's search) and 209 (a landlord's property) are those stored rental plots, 210 a stored rental
+    building, 310 a land seller with three documents; 201 the ordinary rental.
+    #445: a rental's budget group asks "Durée du bail" (leaseTerm: a required select of 1 to 12 months, preselected
+    from the mandate) and its folded summary adds "12 mois"; a sale never shows it and saves its stored value (null).
+    A rental mandate created before #445 has no term: saving it without one shows "Indiquez la durée du bail." and
+    unfolds the budget group, nothing saved. ?id=202 is a rental with 12 months, ?id=201 one without a term;
+    ?id=201&errors=1 opens that page as the server re-renders the refused POST (the group open, the error shown).
+    PROTOTYPE: ?id=101 to 103 once accepted, 201, 202, 208, 209, 210, 305 or 310; any other mandate, or one approved
+    since, shows the locked view.
+    #448: a "Nationalité" group, last: the mandate's nationality, preselected (same list and order as the wizards), or
+    "Non renseignée" for a mandate created before #448, which keeping saves as none. ?id=202 (France), ?id=201 / 208
+    (none).
+    The changes are kept in the session (KEYS.mandates, the mandate's "fields").
+-->
+<body data-page="mandate-edit">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link"><a href="../mandate.html" data-back-link>← Mandat</a></p>
+
+            <!-- Locked: not the agent's mandate, or approved since (no edit once approved). -->
+            <div class="alert alert--warning" hidden data-edit-locked>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <h1 class="alert__title" data-edit-locked-title>Mandat indisponible</h1>
+                    <p data-edit-locked-text>Vous ne modifiez que vos mandats non approuvés.</p>
+                </div>
+            </div>
+
+            <div hidden data-edit>
+                <div class="page-intro">
+                    <h1>Modifier le mandat</h1>
+                    <p class="mandate__meta"><span data-edit-title></span> · mandat n° <span data-edit-number></span></p>
+                </div>
+
+                <div class="hint" hidden data-edit-resend>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <p>Ce mandat attend la signature <span data-party-of>du client</span>&nbsp;: après vos modifications,
+                        renvoyez-le-lui pour qu'il signe la nouvelle version.</p>
+                </div>
+
+                <form class="form mandate-edit" data-locations-url="locations.json" novalidate data-edit-form>
+                    <details class="edit-group" data-edit-group="sector">
+                        <summary>
+                            <span class="edit-group__title">Secteur</span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <div class="field">
+                                    <p class="field__label" id="city-label">Ville</p>
+                                    <p class="edit-readonly" aria-labelledby="city-label" data-city>Douala</p>
+                                </div>
+                                <div class="field" data-group="neighborhoodIds">
+                                    <label class="field__label" for="neighborhoodIds">Quartiers <span class="field__optional">(facultatif, 3&nbsp;au&nbsp;plus)</span></label>
+                                    <!-- #406: the production template's native multiple select. slim-select turns it into
+                                         the combobox while it is on; with the setting off (or the library missing) it stays
+                                         an ordinary list box, five rows tall, its chosen values kept. -->
+                                    <select class="input select" data-city-id="2232593" id="neighborhoodIds" multiple
+                                            name="neighborhoodIds" size="5"
+                                            aria-describedby="neighborhood-counter neighborhoods-hint neighborhoodIds-error"></select>
+                                    <p class="field__counter" data-neighborhood-counter id="neighborhood-counter">0 sur 3 sélectionné</p>
+                                    <p class="field__error" hidden id="neighborhoodIds-error">
+                                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                        <span data-error-text></span></p>
+                                    <p class="visually-hidden" data-neighborhood-status role="status"></p>
+                                </div>
+                                <div class="hint" id="neighborhoods-hint">
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p>Sans quartier, toute la ville est couverte. La ville ne peut pas changer&nbsp;: le mandat serait
+                                        confié à un agent d'une autre ville.</p>
+                                </div>
+                        </div>
+                    </details>
+
+                    <details class="edit-group" data-edit-group="property">
+                        <summary>
+                            <span class="edit-group__title">Le bien</span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Usage</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="propertyCategory" type="radio" value="RESIDENTIAL" required> Résidentiel</label>
+                                        <label class="choice"><input name="propertyCategory" type="radio" value="COMMERCIAL" required> Commercial</label>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Type de bien <span class="field__optional" data-tenant-only>(facultatif)</span></legend>
+                                    <!-- One type per row at every width (a plain .choices__grid, as the wizards' type step): the
+                                         full-width row is an easier target than a two-column grid, and a type's name can wrap.
+                                         Which types the project and usage offer is NdUtil.propertyRules' call (#304); a stored
+                                         type the rules no longer offer (a rental plot, a rental building) stays visible and
+                                         checked in its saved category until another type is picked. -->
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="propertyType" type="radio" value="ROOM"> Chambre</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="STUDIO"> Studio</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="APARTMENT"> Appartement</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="HOUSE"> Maison</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="VILLA"> Villa</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="DUPLEX"> Duplex</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="RETAIL"> Boutique, local commercial</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="OFFICE"> Bureau</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="INDUSTRIAL"> Entrepôt, local industriel</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="BUILDING"> Immeuble</label>
+                                        <label class="choice"><input name="propertyType" type="radio" value="LAND"> Terrain</label>
+                                        <label class="choice" data-tenant-only><input name="propertyType" type="radio" value="ANY"> Indifférent</label>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="choices" aria-describedby="rooms-error" data-group="rooms">
+                                    <legend class="choices__legend">Nombre de chambres</legend>
+                                    <div class="choices__grid choices__grid--2">
+                                        <label class="choice"><input name="rooms" type="radio" value="1" required> 1</label>
+                                        <label class="choice"><input name="rooms" type="radio" value="2" required> 2</label>
+                                        <label class="choice"><input name="rooms" type="radio" value="3" required> 3</label>
+                                        <label class="choice"><input name="rooms" type="radio" value="4" required> 4</label>
+                                        <label class="choice"><input name="rooms" type="radio" value="5+" required> 5&nbsp;et&nbsp;+</label>
+                                    </div>
+                                    <p class="field__error" id="rooms-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </fieldset>
+                                <fieldset class="choices" aria-describedby="furnitureType-error" data-group="furnitureType">
+                                    <legend class="choices__legend">Meublé&nbsp;?</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="furnitureType" type="radio" value="FULLY_FURNISHED" required> Meublé</label>
+                                        <label class="choice"><input name="furnitureType" type="radio" value="UNFURNISHED" required> Non meublé</label>
+                                        <label class="choice" data-tenant-only><input name="furnitureType" type="radio" value="ANY" required> Indifférent</label>
+                                    </div>
+                                    <p class="field__error" id="furnitureType-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </fieldset>
+                                <fieldset class="choices" data-group="parkings">
+                                    <legend class="choices__legend">Places de parking <span class="field__optional">(facultatif)</span></legend>
+                                    <div class="choices__grid choices__grid--2">
+                                        <label class="choice"><input name="parkings" type="radio" value="0"> Aucune</label>
+                                        <label class="choice"><input name="parkings" type="radio" value="1"> 1</label>
+                                        <label class="choice"><input name="parkings" type="radio" value="2"> 2</label>
+                                        <label class="choice"><input name="parkings" type="radio" value="3+"> 3&nbsp;et&nbsp;+</label>
+                                        <label class="choice" data-tenant-only><input name="parkings" type="radio" value="ANY"> Indifférent</label>
+                                    </div>
+                                </fieldset>
+                                <!-- v2 (#274): a building sold is captured by its levels and its units (whole numbers),
+                                     instead of its rooms and its parking; no other type asks a count of units. -->
+                                <div class="field" data-group="levels" hidden>
+                                    <label class="field__label" for="levels">Étages <span class="field__optional">(1 à 30)</span></label>
+                                    <input class="input" id="levels" name="levels" type="text" inputmode="numeric" autocomplete="off" aria-describedby="levels-error">
+                                    <p class="field__error" id="levels-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </div>
+                                <div class="field" data-group="units" hidden>
+                                    <label class="field__label" for="units">Unités <span class="field__optional">(1 à 500)</span></label>
+                                    <input class="input" id="units" name="units" type="text" inputmode="numeric" autocomplete="off" aria-describedby="units-error">
+                                    <p class="field__error" id="units-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </div>
+                                <div class="field" data-group="area">
+                                    <label class="field__label" for="area"><span data-label-tenant="Surface minimale" data-label-owner="Surface" data-label-sale-tenant="Surface minimale">Surface minimale</span>
+                                        <span class="field__optional">(facultatif)</span></label>
+                                    <div class="input-unit">
+                                        <input class="input" id="area" name="area" type="text" inputmode="numeric" aria-describedby="area-error">
+                                        <span aria-hidden="true" class="input-unit__suffix">m²</span>
+                                    </div>
+                                    <p class="field__error" id="area-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </div>
+                                <!-- #304: the documents of a sale, whatever its type — *Document de propriété* for a
+                                     landlord's property (ownershipDocuments), *Documents exigés* for a client's search
+                                     (titleDocuments). Optional, several or none, pre-filled from the mandate; a
+                                     rental never shows them nor saves any. The checkboxes carry one name, the script
+                                     writes the mandate's own key. -->
+                                <fieldset class="choices" data-group="documents" hidden>
+                                    <legend class="choices__legend"><span data-label-tenant="Documents exigés" data-label-owner="Document de propriété">Document de propriété</span>
+                                        <span class="field__optional">(facultatif)</span></legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="documents" type="checkbox" value="LAND_TITLE"> Titre foncier</label>
+                                        <label class="choice"><input name="documents" type="checkbox" value="SURVEY_PLAN"> Plan de bornage</label>
+                                        <label class="choice"><input name="documents" type="checkbox" value="CERTIFICATE_OF_OWNERSHIP"> Certificat de propriété</label>
+                                    </div>
+                                    <div class="hint">
+                                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                        <p>Facultatif&nbsp;: plusieurs documents, ou aucun.</p>
+                                    </div>
+                                </fieldset>
+                        </div>
+                    </details>
+
+                    <details class="edit-group" data-edit-group="amenities">
+                        <summary>
+                            <span class="edit-group__title">Équipements</span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <p data-label-tenant="Seulement ce dont le client ne peut pas se passer : chaque critère réduit le nombre de biens proposés." data-label-owner="Ce dont le bien dispose.">Seulement ce dont le client ne peut pas se passer&nbsp;: chaque critère réduit le nombre de biens proposés.</p>
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Eau</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="waterMeter" type="checkbox"> Compteur d'eau</label>
+                                        <label class="choice"><input name="dedicatedWaterMeter" type="checkbox"> Compteur d'eau individuel</label>
+                                        <label class="choice"><input name="waterTank" type="checkbox"> Citerne</label>
+                                        <label class="choice"><input name="waterWell" type="checkbox"> Forage</label>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Électricité</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="electricityMeter" type="checkbox"> Compteur électrique</label>
+                                        <label class="choice"><input name="dedicatedElectricityMeter" type="checkbox"> Compteur électrique individuel</label>
+                                        <label class="choice"><input name="generatorSet" type="checkbox"> Groupe électrogène</label>
+                                        <label class="choice"><input name="solarPanel" type="checkbox"> Panneaux solaires</label>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Accès</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="roadPaved" type="checkbox"> Route bitumée</label>
+                                        <label class="choice"><input name="trackAccessibleByCar" type="checkbox"> Piste accessible en voiture</label>
+                                        <label class="choice"><input name="trackInaccessibleByCar" type="checkbox"> Piste accessible à pied seulement</label>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Sécurité</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="securedFenced" type="checkbox"> Clôturé et sécurisé</label>
+                                        <label class="choice"><input name="securityGuard" type="checkbox"> Gardien</label>
+                                        <label class="choice"><input name="videoSurveillance" type="checkbox"> Vidéosurveillance</label>
+                                    </div>
+                                </fieldset>
+                        </div>
+                    </details>
+
+                    <details class="edit-group" data-edit-group="budget">
+                        <summary>
+                            <span class="edit-group__title"><span data-label-tenant="Budget et emménagement" data-label-owner="Loyer et disponibilité" data-label-sale-tenant="Budget et achat" data-label-sale-owner="Prix et disponibilité">Budget et emménagement</span></span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <div class="field">
+                                    <label class="field__label" for="price" data-label-tenant="Budget mensuel" data-label-owner="Loyer mensuel" data-label-sale-tenant="Budget" data-label-sale-owner="Prix">Budget mensuel</label>
+                                    <div class="input-unit">
+                                        <input class="input" id="price" name="price" type="text" inputmode="numeric" required data-kind="amount" aria-describedby="price-error">
+                                        <span aria-hidden="true" class="input-unit__suffix" data-sale-text="FCFA">FCFA / mois</span>
+                                    </div>
+                                    <p class="field__error" id="price-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                    <!-- #304: a sale's read-only rate, price per m² (LAND, with the surface) or per unit
+                                         (BUILDING, with the unités). Display only, never posted; computed by
+                                         partner-central.js as the price, the surface or the units change. -->
+                                    <p class="field__counter" data-rate hidden></p>
+                                </div>
+                                <fieldset class="choices" aria-describedby="movingPeriod-error">
+                                    <legend class="choices__legend" data-label-tenant="Date d'emménagement souhaitée" data-label-owner="Disponibilité du bien" data-label-sale-tenant="Quand souhaitez-vous acheter ?">Date d'emménagement souhaitée</legend>
+                                    <div class="choices__grid">
+                                        <label class="choice"><input name="movingPeriod" type="radio" value="WITHIN_1_MONTH" required> Dans moins d'1&nbsp;mois</label>
+                                        <label class="choice"><input name="movingPeriod" type="radio" value="WITHIN_3_MONTHS" required> Dans 1 à 3&nbsp;mois</label>
+                                        <label class="choice"><input name="movingPeriod" type="radio" value="AFTER_3_MONTHS" required> Dans plus de 3&nbsp;mois</label>
+                                    </div>
+                                    <p class="field__error" id="movingPeriod-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </fieldset>
+                                <!-- #445: a rental's lease term, required, 1 to 12 months (RentalTerms), preselected from
+                                     the mandate. Production renders it for a rental only; a sale never shows it and its
+                                     update sends the stored value (null). An old rental mandate without a term opens on
+                                     "Choisissez une durée" and can't be saved until one is chosen. -->
+                                <div class="field" data-group="leaseTerm">
+                                    <label class="field__label" for="leaseTerm">Durée du bail</label>
+                                    <select class="input select" id="leaseTerm" name="leaseTerm" required aria-describedby="leaseTerm-error">
+                                        <option value="">Choisissez une durée</option>
+                                        <option value="1">1 mois</option>
+                                        <option value="2">2 mois</option>
+                                        <option value="3">3 mois</option>
+                                        <option value="4">4 mois</option>
+                                        <option value="5">5 mois</option>
+                                        <option value="6">6 mois</option>
+                                        <option value="7">7 mois</option>
+                                        <option value="8">8 mois</option>
+                                        <option value="9">9 mois</option>
+                                        <option value="10">10 mois</option>
+                                        <option value="11">11 mois</option>
+                                        <option value="12">12 mois</option>
+                                    </select>
+                                    <p class="field__error" id="leaseTerm-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </div>
+                        </div>
+                    </details>
+
+                    <details class="edit-group" data-edit-group="comments">
+                        <summary>
+                            <span class="edit-group__title">Autres précisions</span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <div class="field">
+                                    <label class="field__label" for="comments">Autres précisions <span class="field__optional">(facultatif)</span></label>
+                                    <textarea class="input input--textarea" id="comments" name="comments" rows="4" maxlength="500"></textarea>
+                                </div>
+                        </div>
+                    </details>
+
+                    <!-- #448: the nationality given with this mandate (UpdateMandateRequest.nationality), corrected
+                         for this mandate only — never the customer's other mandates. Same list and order as the two
+                         wizards (the tenant's country first, then the French alphabetical order), preselected. A
+                         mandate created before #448 has none: the select opens on "Non renseignée", and keeping it
+                         saves nothing (the server keeps a missing value). Production renders that option only for
+                         such a mandate: once set, a nationality can be corrected, not cleared. ?id=202 is preselected
+                         on France, ?id=201 and ?id=208 open on "Non renseignée". The contact card's Modifier
+                         (mandate.html) links here with #nationality-group, which opens the group. -->
+                    <details class="edit-group" data-edit-group="nationality" id="nationality-group">
+                        <summary>
+                            <span class="edit-group__title">Nationalité</span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <div class="field">
+                                    <label class="field__label" for="nationality">Nationalité</label>
+                                    <select class="input select" id="nationality" name="nationality" aria-describedby="nationality-hint">
+                                        <option value="" data-nationality-unset>Non renseignée</option>
+                                        <option value="CM">Cameroun</option>
+                                        <option value="ZA">Afrique du Sud</option>
+                                        <option value="DZ">Algérie</option>
+                                        <option value="DE">Allemagne</option>
+                                        <option value="BE">Belgique</option>
+                                        <option value="BJ">Bénin</option>
+                                        <option value="BF">Burkina Faso</option>
+                                        <option value="CA">Canada</option>
+                                        <option value="CN">Chine</option>
+                                        <option value="CG">Congo-Brazzaville</option>
+                                        <option value="CD">Congo-Kinshasa</option>
+                                        <option value="CI">Côte d’Ivoire</option>
+                                        <option value="ES">Espagne</option>
+                                        <option value="US">États-Unis</option>
+                                        <option value="FR">France</option>
+                                        <option value="GA">Gabon</option>
+                                        <option value="GH">Ghana</option>
+                                        <option value="GQ">Guinée équatoriale</option>
+                                        <option value="IN">Inde</option>
+                                        <option value="IT">Italie</option>
+                                        <option value="LB">Liban</option>
+                                        <option value="ML">Mali</option>
+                                        <option value="MA">Maroc</option>
+                                        <option value="NE">Niger</option>
+                                        <option value="NG">Nigeria</option>
+                                        <option value="CF">République centrafricaine</option>
+                                        <option value="GB">Royaume-Uni</option>
+                                        <option value="RU">Russie</option>
+                                        <option value="SN">Sénégal</option>
+                                        <option value="CH">Suisse</option>
+                                        <option value="TD">Tchad</option>
+                                        <option value="TG">Togo</option>
+                                        <option value="TN">Tunisie</option>
+                                        <option value="ZW">Zimbabwe</option>
+                                    </select>
+                                </div>
+                                <div class="hint" id="nationality-hint">
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p>La correction ne vaut que pour ce mandat.</p>
+                                </div>
+                        </div>
+                    </details>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="../mandate.html" data-back-link>Annuler</a>
+                        <button type="submit" class="btn btn--primary" data-edit-submit>Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

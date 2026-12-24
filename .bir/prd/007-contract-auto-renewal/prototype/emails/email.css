@@ -1,0 +1,128 @@
+:root {
+    --primary: #1d7edf;
+    --primary-hover: #111184;
+    --text-default: #040404;
+    --background-default: #ffffff;
+    --background-secondary: #e4edf7;
+    --border-default: #dfdfdf;
+    --rounded-full: 30px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px 12px;
+    background: var(--background-secondary);
+    color: var(--text-default);
+    font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+a {
+    color: var(--text-default);
+}
+
+.email-preview {
+    max-width: 600px;
+    margin: 0 auto 12px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.email-preview p {
+    margin: 0;
+}
+
+.email {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 24px;
+    background: var(--background-default);
+    border-radius: var(--rounded-full);
+}
+
+.email__logo {
+    display: block;
+    width: 128px;
+    height: auto;
+    margin: 0 auto 16px;
+}
+
+.email__divider {
+    margin: 0 0 24px;
+    border: 0;
+    border-top: 1px solid var(--border-default);
+}
+
+.email p {
+    margin: 0 0 16px;
+}
+
+.email__summary {
+    font-weight: 600;
+}
+
+.email__button {
+    display: inline-block;
+    margin: 8px 0 24px;
+    padding: 12px 24px;
+    border-radius: var(--rounded-full);
+    background: var(--primary);
+    color: var(--background-default);
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+}
+
+.email__button:hover {
+    background: var(--primary-hover);
+}
+
+.email__signature {
+    margin-bottom: 0;
+}
+
+.email-index {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 24px;
+    background: var(--background-default);
+    border-radius: var(--rounded-full);
+}
+
+.email-index h1 {
+    margin: 0 0 16px;
+    font-family: "Lora", Georgia, "Times New Roman", serif;
+    font-size: 1.6rem;
+    line-height: 1.15;
+}
+
+.email-index h2 {
+    margin: 24px 0 8px;
+    font-size: 1.2rem;
+}
+
+.email-index ul {
+    margin: 0 0 16px;
+    padding-left: 20px;
+}
+
+.email-index li {
+    margin-bottom: 6px;
+}
+
+@media (max-width: 480px) {
+    .email,
+    .email-index {
+        border-radius: 0;
+        padding: 20px;
+    }
+
+    .email__button {
+        display: block;
+    }
+}

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Envoyer le mandat — Ndopify Partner Central</title>
+    <meta name="description" content="Envoyer un mandat au client pour signature : ce que le client signera, durée et commission.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261202a">
+    <script src="../assets/js/renewal.js?v=20261224b" defer></script>
+    <script src="../assets/js/partner-central.js?v=20261202a" defer></script>
+</head><body data-page="mandate-contract">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a href="../mandate.html?id=201" data-back-link>← Mandat</a>
+            </p>
+
+            <div class="alert alert--warning" hidden data-contract-unavailable>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <h1 class="alert__title">Ce mandat n'est pas disponible</h1>
+                    <p>Le contrat ne peut pas être envoyé pour le moment.</p>
+                </div>
+            </div>
+
+            <div class="page-intro">
+                <h1 data-contract-title>Envoyer le mandat au client</h1>
+                <p data-contract-intro>Confirmez les conditions que le client acceptera en signant.</p>
+            </div><section class="contract-preview" aria-labelledby="contract-preview-title" data-contract-preview>
+                <h2 class="contract-preview__title" id="contract-preview-title">Ce que le client signera</h2>
+                <p class="contract-preview__identity" data-preview-identity>Maison · Douala — Kotto, Logpom ·
+                    Jean-Pierre&nbsp;Fotso</p>
+                <dl class="review review--reference" data-preview-terms>
+                    <div class="review__item">
+                        <dt class="review__term">Loyer maximum</dt>
+                        <dd class="review__value">250&nbsp;000&nbsp;FCFA / mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Durée du bail</dt>
+                        <dd class="review__value">non précisée
+                            <p class="contract-preview__hint">Sans durée du bail, la commission ne peut pas être
+                                estimée&nbsp;: modifiez le mandat pour&nbsp;l'indiquer.</p>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Emménagement souhaité</dt>
+                        <dd class="review__value">Dans 1 à 3 mois</dd>
+                    </div>
+                </dl>
+                <dl class="review review--reference" data-preview-duration>
+                    <div class="review__item">
+                        <dt class="review__term">Durée du mandat</dt>
+                        <dd class="review__value" data-preview-clause>Le présent mandat est conclu pour une durée de
+                            6 mois, à compter de la date de sa signature.</dd>
+                    </div>
+                </dl>
+                <p class="contract-preview__edit">
+                    <a class="review__edit" href="edit.html?id=201" data-preview-edit>Modifier le mandat</a>
+                </p>
+                <p class="contract-preview__warning" id="contract-preview-warning" hidden data-preview-warning>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <span>Modifier le mandat annule le contrat envoyé&nbsp;: vous devrez le&nbsp;renvoyer.</span>
+                </p>
+            </section>
+
+            <form class="form" method="post" novalidate data-contract-form><div class="mandate-terms__fields">
+                    <div class="field">
+                        <label class="field__label" for="contractDuration">Durée du mandat</label>
+                        <select class="input select" id="contractDuration" name="durationMonths"
+                                aria-describedby="contractDuration-hint">
+                            <option value="1">1 mois</option>
+                            <option value="2">2 mois</option>
+                            <option value="3">3 mois</option>
+                            <option value="4">4 mois</option>
+                            <option value="5">5 mois</option>
+                            <option value="6" selected>6 mois</option>
+                            <option value="7">7 mois</option>
+                            <option value="8">8 mois</option>
+                            <option value="9">9 mois</option>
+                            <option value="10">10 mois</option>
+                            <option value="11">11 mois</option>
+                            <option value="12">12 mois</option>
+                        </select>
+                        <p class="field__hint" id="contractDuration-hint">À compter de la signature du contrat.</p>
+                        <p class="field__error" id="contractDuration-error" data-duration-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </div>
+                    <div class="field">
+                        <label class="choice">
+                            <input type="checkbox" id="autoRenewal" name="autoRenewal" value="yes"
+                                   aria-describedby="autoRenewal-hint" data-auto-renewal>
+                            <span>Renouvellement automatique</span>
+                        </label>
+                        <p class="field__hint" id="autoRenewal-hint">Le mandat sera renouvelé automatiquement pour la
+                            même durée à chaque échéance. Vous ou le client pourrez arrêter le renouvellement avant
+                            l'échéance.</p>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="commissionRate">Commission <span class="visually-hidden">en pourcentage</span></label>
+                        <div class="input-unit input-unit--percent">
+                            <input class="input" id="commissionRate" name="commissionRate" type="text"
+                                   inputmode="decimal" autocomplete="off" required
+                                   aria-describedby="commissionRate-hint commissionRate-error" value="8,33">
+                            <span aria-hidden="true" class="input-unit__suffix"
+                                  data-sale-text="% du prix">% du loyer total</span>
+                        </div>
+                        <p class="field__hint" id="commissionRate-hint"
+                           data-sale-text="Du prix de vente final, due seulement si la vente se conclut.">Du
+                            loyer total sur la durée du bail signé.</p><p class="field__hint commission-estimate" data-commission-estimate hidden>Soit
+                            environ <strong data-commission-estimate-amount>20K&nbsp;FCFA</strong><span
+                                data-commission-estimate-base> (sur&nbsp;250K&nbsp;FCFA)</span>.</p>
+                        <p class="field__error" id="commissionRate-error" data-commission-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </div>
+
+                </div>
+
+                <div class="hint">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <p>
+                        Le contrat est envoyé par e-mail à <strong data-contract-email>jp.fotso@example.com</strong>, qui
+                        le signe en ligne.
+                        <span>Passé le délai de <span>7</span>&nbsp;jours, renvoyez-le&nbsp;: le client a de
+                            nouveau ce délai pour le signer.</span>
+                        Ndopify ne perçoit aucun paiement.
+                    </p>
+                </div>
+
+                <div class="form__actions form__actions--end">
+                    <button type="submit" class="btn btn--primary" data-contract-submit>Envoyer au client</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gérer mon contrat — Ndopify</title>
+    <meta name="description" content="Consultez votre contrat signé et arrêtez le renouvellement automatique, après vérification par un code envoyé à votre adresse e-mail.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/images/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/esignature.css">
+    <link rel="stylesheet" href="assets/css/renewal.css?v=20261224b">
+    <script src="assets/js/renewal.js?v=20261224b" defer></script>
+</head>
+<body data-page="contract">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <span class="site-header__brand">
+                <img src="assets/images/logo.png" alt="Ndopify" width="84" height="40">
+            </span>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <p class="visually-hidden" aria-live="polite" data-live></p>
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Gérer mon contrat</h1>
+            </div>
+
+            <div class="progress" data-progress-block hidden>
+                <p class="progress__label" id="progress-label" data-progress-label>Étape 1 sur 2</p>
+                <div class="progress__track" role="progressbar" aria-labelledby="progress-label"
+                     aria-valuemin="1" aria-valuemax="2" aria-valuenow="1" aria-valuetext="Étape 1 sur 2"
+                     data-progress>
+                    <div class="progress__bar" style="transform: scaleX(0.5)" data-progress-bar></div>
+                </div>
+            </div>
+
+            <section class="section-list" data-step="intro" hidden aria-labelledby="intro-title">
+                <div class="section">
+                    <h2 id="intro-title" class="visually-hidden">Retrouver mon contrat</h2>
+                    <form class="form" method="get" action="contract.html" data-intro-form>
+                        <input type="hidden" name="step" value="code">
+                        <input type="hidden" name="state" value="on" data-state-input>
+                        <fieldset class="step">
+                            <legend class="visually-hidden">Étape 1 sur 2 : Votre adresse e-mail</legend>
+                            <h3 aria-hidden="true">Retrouver mon contrat</h3>
+                            <p>Pour accéder à votre contrat, saisissez l'adresse e-mail à laquelle vous avez reçu ce
+                                lien&nbsp;: nous allons vous y envoyer un code de vérification à 6&nbsp;chiffres.</p>
+                            <div class="field">
+                                <label class="field__label" for="email">Adresse e-mail</label>
+                                <input class="input" id="email" name="email" type="email" autocomplete="email"
+                                       required>
+                            </div>
+                            <div class="cta-row">
+                                <button class="btn btn--primary" type="submit">Recevoir mon code</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                </div>
+            </section>
+
+            <section class="section-list" data-step="code" hidden aria-labelledby="code-title">
+                <div class="section">
+                    <h2 id="code-title" class="visually-hidden">Saisir mon code</h2>
+                    <form class="form" method="get" action="contract.html" data-code-form>
+                        <input type="hidden" name="step" value="contract">
+                        <input type="hidden" name="state" value="on" data-state-input>
+                        <fieldset class="step">
+                            <legend class="visually-hidden">Étape 2 sur 2 : Saisissez votre code</legend>
+                            <h3 aria-hidden="true">Saisissez votre code</h3>
+                            <p>Nous avons envoyé un code à 6&nbsp;chiffres à <strong
+                                    data-masked-email>s•••@example.com</strong>.</p>
+                            <div class="field">
+                                <label class="field__label" for="code">Code de vérification</label>
+                                <input class="input input--code" id="code" name="code" type="text"
+                                       inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" required
+                                       aria-describedby="code-hint">
+                                <p class="field__hint" id="code-hint">Valable 5 minutes</p>
+                            </div>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="contract.html?step=intro&amp;state=on"
+                                   data-back-intro>Précédent</a>
+                                <button class="btn btn--primary" type="submit">Suivant</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                </div>
+            </section>
+
+            <div data-step="contract">
+                <div class="alert alert--warning" hidden data-contract-unavailable>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Contrat non disponible</h2>
+                        <p>Utilisez le lien reçu par e-mail pour ouvrir votre contrat.</p>
+                    </div>
+                </div>
+
+                <div class="section-list" data-contract-content>
+                    <div class="alert alert--success" role="status" tabindex="-1" hidden data-stop-flash>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <p>Le renouvellement automatique est arrêté.</p>
+                    </div>
+
+                    <section class="section" aria-labelledby="contract-info-title">
+                        <h2 id="contract-info-title">Le contrat</h2>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Contrat</dt>
+                                <dd class="review__value" data-contract-type>Mandat de recherche immobilière (location)</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Référence</dt>
+                                <dd class="review__value nowrap" data-contract-number>MNDT-2026-000204</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Signé le</dt>
+                                <dd class="review__value" data-signed-at>24 septembre 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Renouvellement automatique</dt>
+                                <dd class="review__value"><span class="status-tag status-tag--success"
+                                    data-renewal-badge>Activé</span></dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Valable jusqu'au</dt>
+                                <dd class="review__value" data-valid-until>24 mars 2027</dd>
+                            </div>
+                            <div class="review__item" hidden data-history-row>
+                                <dt class="review__term">Historique des renouvellements</dt>
+                                <dd class="review__value review__multiline" data-history-lines></dd>
+                            </div>
+                        </dl>
+                        <p class="field__hint" data-ended-note hidden>Le mandat est terminé : le contrat ne sera pas
+                            renouvelé.</p>
+                    </section>
+
+                    <section class="section" aria-labelledby="stop-title" data-stop-section hidden>
+                        <h2 id="stop-title">Arrêter le renouvellement</h2>
+                        <p data-stop-link-row>
+                            <a class="btn btn--danger" href="contract.html?state=on&amp;stop=1#stop-title"
+                               data-stop-link>Arrêter le renouvellement</a>
+                        </p>
+                        <form class="alert alert--warning" method="get" action="contract.html" data-stop-form hidden>
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <div class="alert alert--error" role="alert" hidden data-stop-error>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                    <p>Le renouvellement n'a pas pu être modifié. Réessayez.</p>
+                                </div>
+                                <p>Le renouvellement automatique sera arrêté. Le contrat prendra fin le
+                                    <strong data-stop-date></strong> et ne sera pas renouvelé. Cette décision ne peut
+                                    pas être annulée.</p>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" href="contract.html?state=on#stop-title"
+                                       data-stop-cancel>Annuler</a>
+                                    <button type="submit" class="btn btn--danger"
+                                            data-stop-submit>Arrêter le renouvellement</button>
+                                </div>
+                                <input type="hidden" name="state" value="on" data-stop-state>
+                                <input type="hidden" name="step" value="contract">
+                                <input type="hidden" name="stop" value="done">
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
