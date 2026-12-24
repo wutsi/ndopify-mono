@@ -181,7 +181,9 @@ const ALL_FIXTURES = [
     /* #857: the mandate page's match card with a requested visit's confirmation form. */
     "mandate-visit",
     /* #860: the Espace agent home's requested visit card with its inline form. */
-    "home-visit"
+    "home-visit",
+    /* #887: the confirmed visit page whose danger zone opens its cancel confirmation in place. */
+    "visit-confirm"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -1164,6 +1166,28 @@ test("AC1 AC6 - home visit: the button opens its form, Retour resets it and Conf
     button.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
     assert.equal(form.querySelector('[type="submit"]').getAttribute("aria-disabled"), "true");
+});
+
+test("AC3 - the visit danger zone opens its confirmation in place and Retour restores the link", async () => {
+    const page = await load("visit-confirm");
+    assert.deepEqual(page.errors, []);
+    const { document } = page;
+    const zone = document.querySelector("[data-visit-cancel]");
+    const link = zone.querySelector("[data-close-open=cancel]");
+    const form = zone.querySelector("#visit-cancel-form");
+
+    link.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+    assert.equal(zone.querySelector("[data-close-buttons]").hidden, true);
+    assert.equal(zone.querySelector("[data-close-lead]").hidden, true);
+    assert.equal(form.hidden, false);
+    assert.equal(document.activeElement, form.querySelector("textarea[name=reason]"));
+
+    form.querySelector("[data-close-back]")
+        .dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+    assert.equal(form.hidden, true);
+    assert.equal(zone.querySelector("[data-close-buttons]").hidden, false);
+    assert.equal(zone.querySelector("[data-close-lead]").hidden, false);
+    assert.equal(document.activeElement, link);
 });
 
 test("mandate-edit: a rental's budget summary follows the chosen lease term", async () => {

@@ -517,9 +517,9 @@ a.match-fragment__title {
     color: var(--color-warning-fg);
 }
 
-/* The closure actions (refuse, cancel, no-show): the last, rare and final actions. Same as the mandate's
-   `.mandate-close`: grouped in a light blue box, the buttons in the danger style; a form opens below on a white
-   card, the box hidden until Retour brings the buttons back. */
+/* The closure actions that stay in the panel (refuse a request, declare a no-show): the last, rare actions there. A
+   form opens below on a white card, the box hidden until Retour brings the buttons back. Cancelling a confirmed
+   visit ends the visit and lives in the page's danger zone, `.section.mandate-close`. */
 .visit-close {
     display: flex;
     flex-direction: column;

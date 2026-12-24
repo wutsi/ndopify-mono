@@ -116,6 +116,7 @@
     /* ---------- The closure actions: the trigger opens its form in place, as ?close= does without JS ---------- */
     $all("[data-visit-close]").forEach(function (box) {
         var buttons = $("[data-close-buttons]", box);
+        var lead = $("[data-close-lead]", box);
         var openers = $all("[data-close-open]", box);
         var opener = null;
         var problemToggle = $("[data-problem-toggle]", box);
@@ -141,6 +142,7 @@
                 form.hidden = form.getAttribute("data-close-form") !== mode;
             });
             buttons.hidden = true;
+            if (lead) lead.hidden = true;
             link.setAttribute("aria-expanded", "true");
             var first = $("input, textarea", formOf(mode));
             if (first) first.focus();
@@ -155,6 +157,7 @@
                 problemOptions.hidden = true;
             }
             buttons.hidden = false;
+            if (lead) lead.hidden = false;
             openers.forEach(function (link) {
                 link.setAttribute("aria-expanded", "false");
             });

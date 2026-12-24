@@ -12,6 +12,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
@@ -126,6 +127,8 @@ class VisitTemplateTest {
 
     private fun panel(page: Document, name: String) = page.selectFirst("[data-panel=$name]")
 
+    private fun danger(page: Document) = page.selectFirst("[data-visit-cancel]")
+
     @Test
     fun `AC1 - the visit page's top back link reads Accueil`() {
         val page = render(requested())
@@ -167,25 +170,35 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `confirmed panel`() {
+    fun `AC1 - a confirmed visit shows the danger zone as the page's last section`() {
         val page = render(confirmed())
         val panel = panel(page, "CONFIRMED")!!
 
         assertEquals("Confirmée", page.selectFirst(".visit-intro .status-tag")?.text())
         assertTrue(panel.text().contains("Rue Njo-Njo, portail bleu, Derrière la pharmacie"))
         assertNotNull(panel.selectFirst("[data-map-link]"))
-        assertNotNull(panel.selectFirst("form[data-cancel-form]"))
+        assertNull(panel.selectFirst("form[data-cancel-form]"))
+        assertNull(panel.selectFirst("[data-visit-close]"))
         assertNull(panel.selectFirst("form[data-checkin-form]"))
         assertEquals("sam. 7 novembre 2026 à 10:30", page.selectFirst(".visit-when--lead")?.text())
 
-        val close = panel.selectFirst("[data-visit-close]")!!
-        assertEquals("/visits/7001?close=cancel#close-title-cancel",
-            close.selectFirst("[data-close-open=cancel]")?.attr("href"))
-        assertTrue(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
+        val zone = danger(page)!!
+        assertEquals(panel, zone.previousElementSibling())
+        assertNull(zone.nextElementSibling())
+        assertEquals("Annuler la visite", zone.selectFirst("h2#cancel-title")?.text())
+        assertEquals(
+            "La visite sera annulée ; le client est prévenu par e-mail.",
+            zone.selectFirst("[data-close-lead]")!!.text().replace('\u00a0', ' '),
+        )
+        val link = zone.selectFirst("[data-close-open=cancel]")!!
+        assertEquals("/visits/7001?close=cancel#cancel-title", link.attr("href"))
+        assertEquals("Annuler la visite", link.text())
+        assertEquals("btn btn--danger", link.className())
+        assertTrue(zone.selectFirst("form[data-cancel-form]")!!.hasAttr("hidden"))
     }
 
     @Test
-    fun `window panel`() {
+    fun `AC2 - a window visit keeps the danger zone and only the no-show choice`() {
         val page = render(window())
         val panel = panel(page, "WINDOW")!!
 
@@ -195,15 +208,47 @@ class VisitTemplateTest {
         assertNotNull(checkIn.selectFirst("input[name=code]"))
         assertEquals(3, checkIn.select("input[data-position-input]").size)
         assertEquals("/visits/7001/no-show", panel.selectFirst("form[data-noshow-form]")?.attr("action"))
-        assertEquals("/visits/7001/cancel", panel.selectFirst("form[data-cancel-form]")?.attr("action"))
+        assertNull(panel.selectFirst("form[data-cancel-form]"))
+        assertNull(panel.selectFirst("[data-close-open=cancel]"))
+        assertEquals(1, panel.select(".visit-problem__choice").size)
+        assertFalse(panel.text().contains("assurer cette visite"))
 
         val close = panel.selectFirst("[data-visit-close]")!!
-        assertEquals("/visits/7001?close=no-show#close-title-noshow",
-            close.selectFirst("[data-close-open=no-show]")?.attr("href"))
-        assertEquals("/visits/7001?close=cancel#close-title-cancel",
-            close.selectFirst("[data-close-open=cancel]")?.attr("href"))
+        assertEquals(
+            "/visits/7001?close=no-show#close-title-noshow",
+            close.selectFirst("[data-close-open=no-show]")?.attr("href"),
+        )
+        assertNull(close.selectFirst("[data-close-form=cancel]"))
         assertTrue(close.selectFirst("[data-close-form=no-show]")!!.hasAttr("hidden"))
-        assertTrue(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
+
+        val zone = danger(page)!!
+        assertEquals(panel, zone.previousElementSibling())
+        assertNull(zone.nextElementSibling())
+        assertEquals("Annuler la visite", zone.selectFirst("h2#cancel-title")?.text())
+        assertEquals(
+            "/visits/7001?close=cancel#cancel-title",
+            zone.selectFirst("[data-close-open=cancel]")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC4 - only a visit that can be cancelled shows the danger zone`() {
+        listOf(confirmed(), window()).forEach { visit ->
+            assertNotNull(danger(render(visit)), visit.status.name)
+        }
+        listOf(
+            requested(),
+            checkedIn(),
+            completed(),
+            confirmed().copy(status = VisitStatus.CANCELLED),
+            requested().copy(status = VisitStatus.EXPIRED),
+            confirmed().copy(status = VisitStatus.NO_SHOW),
+        ).forEach { visit ->
+            val page = render(visit)
+            assertNull(danger(page), visit.status.name)
+            assertNull(page.selectFirst("[data-close-open=cancel]"), visit.status.name)
+            assertFalse(page.text().contains("Annuler la visite"), visit.status.name)
+        }
     }
 
     @Test
@@ -212,8 +257,10 @@ class VisitTemplateTest {
         val panel = panel(page, "WINDOW")!!
 
         assertNull(panel.selectFirst("[data-noshow-form]"))
+        assertNull(panel.selectFirst("[data-visit-close]"))
+        assertNull(panel.selectFirst("[data-problem-toggle]"))
         assertNull(panel.selectFirst("[data-close-open=no-show]"))
-        assertNull(panel.selectFirst("[data-close-form=no-show]"))
+        assertNotNull(danger(page)?.selectFirst("[data-close-open=cancel]"))
     }
 
     @Test
@@ -389,6 +436,10 @@ class VisitTemplateTest {
         assertEquals("post", window.selectFirst("form[data-checkin-form]")?.attr("method"))
         assertEquals("post", window.selectFirst("form[data-noshow-form]")?.attr("method"))
 
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+        val zone = danger(render(get("/visits/7001?close=cancel")))!!
+        assertEquals("post", zone.selectFirst("form[data-cancel-form]")?.attr("method"))
+
         val checkedIn = panel(render(checkedIn()), "CHECKED_IN")!!
         assertEquals("post", checkedIn.selectFirst("form[data-checkout-form]")?.attr("method"))
     }
@@ -419,25 +470,104 @@ class VisitTemplateTest {
 
         assertFalse(close.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
         assertTrue(close.selectFirst("[data-close-form=refuse]")!!.hasAttr("hidden"))
+        assertNull(danger(page))
     }
 
     @Test
-    fun `confirmed close cancel`() {
+    fun `AC3 - the danger zone opens its confirmation without JavaScript`() {
         doReturn(confirmed()).whenever(visitClient).get(7001)
 
         val page = render(get("/visits/7001?close=cancel"))
-        val close = panel(page, "CONFIRMED")!!.selectFirst("[data-visit-close]")!!
+        val panel = panel(page, "CONFIRMED")!!
+        assertNull(panel.selectFirst("[data-visit-close]"))
+        assertNull(panel.selectFirst("form[data-cancel-form]"))
 
-        assertTrue(close.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
-        assertFalse(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
-        assertEquals("close-title-cancel", close.selectFirst("[data-close-form=cancel] h2")?.id())
-        val form = close.selectFirst("[data-close-form=cancel]")!!
+        val zone = danger(page)!!
+        assertEquals("Annuler la visite", zone.selectFirst("h2#cancel-title")?.text())
+        assertTrue(zone.selectFirst("[data-close-lead]")!!.hasAttr("hidden"))
+        assertTrue(zone.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
+        val form = zone.selectFirst("form[data-cancel-form]")!!
+        assertFalse(form.hasAttr("hidden"))
+        assertEquals("post", form.attr("method"))
+        assertEquals("/visits/7001/cancel", form.attr("action"))
+        assertEquals("cancel-title", form.attr("aria-labelledby"))
+        assertNull(form.selectFirst("h2, .alert__title"))
         assertTrue(form.hasClass("alert"))
         assertTrue(form.hasClass("alert--warning"))
         assertEquals("svg", form.children().first()?.tagName())
         assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals(
+            "La visite sera annulée ; le client est prévenu par e-mail.",
+            form.selectFirst("p")!!.text().replace('\u00a0', ' '),
+        )
+        assertNotNull(form.selectFirst("textarea#visit-cancel-reason[name=reason]"))
         assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("Retour", form.selectFirst(".form__actions a")?.text())
+        assertEquals("/visits/7001", form.selectFirst(".form__actions a")?.attr("href"))
         assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("Annuler la visite", form.selectFirst(".form__actions button[type=submit]")?.text())
+    }
+
+    @Test
+    fun `AC3 - the window's danger zone opens its confirmation without JavaScript`() {
+        doReturn(window()).whenever(visitClient).get(7001)
+
+        val page = render(get("/visits/7001?close=cancel"))
+        val panel = panel(page, "WINDOW")!!
+        assertNull(panel.selectFirst("form[data-cancel-form]"))
+        val noShow = panel.selectFirst("[data-visit-close]")!!
+        assertTrue(noShow.selectFirst("[data-close-form=no-show]")!!.hasAttr("hidden"))
+        assertFalse(noShow.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
+
+        val zone = danger(page)!!
+        assertEquals("Annuler la visite", zone.selectFirst("h2#cancel-title")?.text())
+        assertTrue(zone.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
+        val form = zone.selectFirst("form[data-cancel-form]")!!
+        assertFalse(form.hasAttr("hidden"))
+        assertEquals("/visits/7001/cancel", form.attr("action"))
+        assertEquals("cancel-title", form.attr("aria-labelledby"))
+        assertNull(form.selectFirst("h2, .alert__title"))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+    }
+
+    @Test
+    fun `AC3 - the danger zone opens in place with JavaScript`() {
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+        val page = render(get("/visits/7001"))
+        ScriptFixtures.write("visit-confirm", page)
+
+        val zone = danger(page)!!
+        val link = zone.selectFirst("[data-close-open=cancel]")!!
+        assertEquals("visit-cancel-form", link.attr("aria-controls"))
+        assertEquals("visit-cancel-form", zone.selectFirst("form[data-cancel-form]")?.id())
+        assertTrue(zone.selectFirst("form[data-cancel-form]")!!.hasAttr("hidden"))
+        assertNotNull(zone.selectFirst("[data-close-back]"))
+    }
+
+    @Test
+    fun `AC5 - the danger zone keeps the origin on its link, form and way back`() {
+        val back = "/mandates/204#matches-title"
+        val query = "?back=/mandates/204%23matches-title"
+        val backQuery = "&back=/mandates/204%23matches-title"
+
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+        val confirmed = danger(render(get("/visits/7001").param("back", back)))!!
+        assertEquals(
+            "/visits/7001?close=cancel$backQuery#cancel-title",
+            confirmed.selectFirst("[data-close-open=cancel]")?.attr("href"),
+        )
+        assertEquals("/visits/7001/cancel$query", confirmed.selectFirst("form[data-cancel-form]")?.attr("action"))
+        assertEquals("/visits/7001$query", confirmed.selectFirst("[data-close-back]")?.attr("href"))
+
+        doReturn(window()).whenever(visitClient).get(7001)
+        val window = danger(render(get("/visits/7001").param("back", back)))!!
+        assertEquals(
+            "/visits/7001?close=cancel$backQuery#cancel-title",
+            window.selectFirst("[data-close-open=cancel]")?.attr("href"),
+        )
+        assertEquals("/visits/7001/cancel$query", window.selectFirst("form[data-cancel-form]")?.attr("action"))
+        assertEquals("/visits/7001$query", window.selectFirst("[data-close-back]")?.attr("href"))
     }
 
     @Test
@@ -449,7 +579,7 @@ class VisitTemplateTest {
 
         assertTrue(close.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
         assertFalse(close.selectFirst("[data-close-form=no-show]")!!.hasAttr("hidden"))
-        assertTrue(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
+        assertNull(close.selectFirst("[data-close-form=cancel]"))
         val form = close.selectFirst("[data-close-form=no-show]")!!
         assertTrue(form.hasClass("alert"))
         assertTrue(form.hasClass("alert--warning"))
@@ -461,24 +591,10 @@ class VisitTemplateTest {
         )
         assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
         assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
-    }
-
-    @Test
-    fun `window close cancel`() {
-        doReturn(window()).whenever(visitClient).get(7001)
-
-        val page = render(get("/visits/7001?close=cancel"))
-        val close = panel(page, "WINDOW")!!.selectFirst("[data-visit-close]")!!
-
-        assertFalse(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
-        assertTrue(close.selectFirst("[data-close-form=no-show]")!!.hasAttr("hidden"))
-        val form = close.selectFirst("[data-close-form=cancel]")!!
-        assertTrue(form.hasClass("alert"))
-        assertTrue(form.hasClass("alert--warning"))
-        assertEquals("svg", form.children().first()?.tagName())
-        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
-        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
-        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
+        val zone = danger(page)!!
+        assertFalse(zone.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
+        assertNotNull(zone.selectFirst("[data-close-open=cancel]"))
+        assertTrue(zone.selectFirst("form[data-cancel-form]")!!.hasAttr("hidden"))
     }
 
     @Test
@@ -487,10 +603,13 @@ class VisitTemplateTest {
             .whenever(visitClient).get(7001)
 
         val page = render(get("/visits/7001?close=no-show"))
-        val close = panel(page, "WINDOW")!!.selectFirst("[data-visit-close]")!!
-
-        assertFalse(close.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
-        assertNull(close.selectFirst("[data-close-form=no-show]"))
+        val panel = panel(page, "WINDOW")!!
+        assertNull(panel.selectFirst("[data-visit-close]"))
+        assertNull(panel.selectFirst("[data-close-form=no-show]"))
+        val zone = danger(page)!!
+        assertFalse(zone.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
+        assertNotNull(zone.selectFirst("[data-close-open=cancel]"))
+        assertTrue(zone.selectFirst("form[data-cancel-form]")!!.hasAttr("hidden"))
     }
 
     @Test
@@ -551,7 +670,7 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `window problem chooser opens with close=problem`() {
+    fun `AC6 - the problem chooser opens with close=problem and offers only the no-show choice`() {
         doReturn(window()).whenever(visitClient).get(7001)
         val page = render(get("/visits/7001?close=problem"))
         val close = panel(page, "WINDOW")!!.selectFirst("[data-visit-close]")!!
@@ -563,21 +682,25 @@ class VisitTemplateTest {
             "/visits/7001?close=no-show#close-title-noshow",
             close.selectFirst("[data-close-open=no-show]")?.attr("href"),
         )
+        assertNull(close.selectFirst("[data-close-open=cancel]"))
+        assertNull(close.selectFirst("[data-close-form=cancel]"))
         assertEquals(
-            "/visits/7001?close=cancel#close-title-cancel",
-            close.selectFirst("[data-close-open=cancel]")?.attr("href"),
+            "/visits/7001?close=cancel#cancel-title",
+            danger(page)?.selectFirst("[data-close-open=cancel]")?.attr("href"),
         )
     }
 
     @Test
-    fun `the problem chooser has no absent choice before the no-show time`() {
+    fun `AC6 - the problem chooser is absent before the no-show time`() {
         doReturn(window().copy(scheduledAt = date("2026-11-05T09:50:00Z"))).whenever(visitClient).get(7001)
-        val panel = panel(render(get("/visits/7001?close=problem")), "WINDOW")!!
-        val close = panel.selectFirst("[data-visit-close]")!!
+        val page = render(get("/visits/7001?close=problem"))
+        val panel = panel(page, "WINDOW")!!
 
-        assertNull(close.selectFirst("[data-close-open=no-show]"))
-        assertNotNull(close.selectFirst("[data-close-open=cancel]"))
+        assertNull(panel.selectFirst("[data-visit-close]"))
+        assertNull(panel.selectFirst("[data-problem-toggle]"))
+        assertNull(panel.selectFirst("[data-close-open=no-show]"))
         assertTrue(panel.text().contains("15 min après l'heure prévue"))
+        assertNotNull(danger(page)?.selectFirst("[data-close-open=cancel]"))
     }
 
     @Test
@@ -744,18 +867,15 @@ class VisitTemplateTest {
         assertEquals("/visits/7001/schedule$query", requested.selectFirst("form[data-schedule-form]")?.attr("action"))
 
         doReturn(window()).whenever(visitClient).get(7001)
-        val window = panel(render(get("/visits/7001").param("back", back)), "WINDOW")!!
+        val windowPage = render(get("/visits/7001").param("back", back))
+        val window = panel(windowPage, "WINDOW")!!
         val windowClose = window.selectFirst("[data-visit-close]")!!
         assertEquals("/visits/7001/check-in$query", window.selectFirst("form[data-checkin-form]")?.attr("action"))
         assertEquals("/visits/7001/no-show$query", window.selectFirst("form[data-noshow-form]")?.attr("action"))
-        assertEquals("/visits/7001/cancel$query", windowClose.selectFirst("[data-close-form=cancel]")?.attr("action"))
+        assertNull(windowClose.selectFirst("[data-close-form=cancel]"))
         assertEquals(
             "/visits/7001?close=no-show$backQuery#close-title-noshow",
             windowClose.selectFirst("[data-close-open=no-show]")?.attr("href"),
-        )
-        assertEquals(
-            "/visits/7001?close=cancel$backQuery#close-title-cancel",
-            windowClose.selectFirst("[data-close-open=cancel]")?.attr("href"),
         )
         assertEquals(
             "/visits/7001?close=problem$backQuery#visit-problem-options",
@@ -765,6 +885,13 @@ class VisitTemplateTest {
             "/visits/7001$query",
             windowClose.selectFirst("[data-close-form=no-show] [data-close-back]")?.attr("href"),
         )
+        val windowDanger = danger(windowPage)!!
+        assertEquals("/visits/7001/cancel$query", windowDanger.selectFirst("form[data-cancel-form]")?.attr("action"))
+        assertEquals(
+            "/visits/7001?close=cancel$backQuery#cancel-title",
+            windowDanger.selectFirst("[data-close-open=cancel]")?.attr("href"),
+        )
+        assertEquals("/visits/7001$query", windowDanger.selectFirst("[data-close-back]")?.attr("href"))
         doReturn(checkedIn().copy(checkedInAt = Date(VisitFixtures.NOW - 20 * 60_000))).whenever(visitClient).get(7001)
         val checkedIn = panel(render(get("/visits/7001").param("back", back)), "CHECKED_IN")!!
         assertEquals("/visits/7001/check-out$query", checkedIn.selectFirst("form[data-checkout-form]")?.attr("action"))

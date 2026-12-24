@@ -968,6 +968,7 @@
         // the visit page's own links keep it; an absent or invalid origin keeps the page's fixed default (Accueil).
         var origin = N.backOrigin(params.get("back"));
         var backQuery = origin ? "&back=" + encodeURIComponent(origin.value) : "";
+        var pageQuery = origin ? "?back=" + encodeURIComponent(origin.value) : "";
         if (origin) {
             var backLink = $(".back-link [data-back-link]");
             backLink.href = origin.value;
@@ -981,11 +982,16 @@
             $("[data-visit-locked]").hidden = false;
             return;
         }
+        $("[data-visit-cancel-open]").href = "visit.html?id=" + encodeURIComponent(v.id) +
+            "&close=cancel" + backQuery + "#cancel-title";
+        $("[data-visit-cancel-form]").action = "/visits/" + encodeURIComponent(v.id) + "/cancel" + pageQuery;
+        $("[data-visit-cancel-back]").href = "visit.html?id=" + encodeURIComponent(v.id) + backQuery;
 
         /* The closure actions (refuse, cancel, no-show): the buttons box opens one form below; Retour brings it
            back, like the mandate's Fermer / Annuler section. */
         $all("[data-visit-close]").forEach(function (box) {
             var buttons = $("[data-close-buttons]", box);
+            var lead = $("[data-close-lead]", box);
             var opener = null;
             var problemToggle = $("[data-problem-toggle]", box);
             var problemOptions = $("[data-problem-options]", box);
@@ -997,10 +1003,12 @@
                 });
             }
             $all("[data-close-open]", buttons).forEach(function (button) {
-                button.addEventListener("click", function () {
+                button.addEventListener("click", function (event) {
+                    event.preventDefault();
                     var form = $('[data-close-form="' + button.getAttribute("data-close-open") + '"]', box);
                     opener = button;
                     buttons.hidden = true;
+                    if (lead) lead.hidden = true;
                     button.setAttribute("aria-expanded", "true");
                     form.hidden = false;
                     var first = $("input, textarea, select, button", form);
@@ -1008,11 +1016,13 @@
                 });
             });
             $all("[data-close-back]", box).forEach(function (back) {
-                back.addEventListener("click", function () {
+                back.addEventListener("click", function (event) {
+                    event.preventDefault();
                     var form = back.closest("form");
                     form.hidden = true;
                     form.reset();
                     buttons.hidden = false;
+                    if (lead) lead.hidden = false;
                     if (opener) {
                         opener.setAttribute("aria-expanded", "false");
                         opener.focus();
@@ -1444,7 +1454,9 @@
             if (panel === "WINDOW") {
                 var noShowAt = v.scheduledAt + NO_SHOW_FROM;
                 $("[data-noshow-later]").hidden = now >= noShowAt;
-                $("[data-problem-noshow]").hidden = now < noShowAt;
+                var problemChooser = $("[data-problem-chooser]");
+                var noshowForm = $('[data-close-form="noshow"]');
+                problemChooser.hidden = now < noShowAt || !noshowForm.hidden;
                 $("#no-show").hidden = now < noShowAt;
                 text("noShowFrom", formatTime(noShowAt));
                 var locked = (v.codeAttempts || 0) >= MAX_ATTEMPTS;
@@ -1470,6 +1482,7 @@
             $all("[data-panel]").forEach(function (el) {
                 el.hidden = el.getAttribute("data-panel") !== panel;
             });
+            $("[data-visit-cancel]").hidden = panel !== "CONFIRMED" && panel !== "WINDOW";
 
             if (panel === "REQUESTED") {
                 text("expiresAt", formatAt(expiresAt(v)));
@@ -1563,6 +1576,27 @@
             text("plannedAt", formatAt(timeOf(v)));
         }
 
+        function openCloseFromQuery() {
+            var close = params.get("close");
+            var now = Date.now();
+            var panel = panelOf(v, now);
+            var noShowOpen = panel === "WINDOW" && now >= v.scheduledAt + NO_SHOW_FROM;
+            if (close === "refuse" && panel === "REQUESTED") {
+                var refuse = $('[data-close-open="refuse"]');
+                if (refuse) refuse.click();
+            }
+            if (close === "cancel" && (panel === "CONFIRMED" || panel === "WINDOW")) {
+                $("[data-visit-cancel-open]").click();
+            }
+            if (close === "no-show" && noShowOpen) {
+                $("#no-show").click();
+            }
+            if (close === "problem" && noShowOpen) {
+                $("[data-problem-toggle]").setAttribute("aria-expanded", "true");
+                $("[data-problem-options]").hidden = false;
+            }
+        }
+
         // PROTOTYPE: back to the fixtures' states.
         $("[data-visit-reset]").addEventListener("click", function () {
             npc().store.remove(KEY);
@@ -1571,6 +1605,7 @@
 
         content.hidden = false;
         render();
+        openCloseFromQuery();
         window.setInterval(tick, 15000);
     }
 
