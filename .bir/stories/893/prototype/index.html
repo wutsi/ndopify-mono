@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Story 893 — Prototype index</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="partner-central/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/assets/css/home.css">
+</head>
+<body data-page="prototype-index">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="partner-central/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Story 893 — Prototype</h1>
+                <p>One CTA at a time on the Espace agent home's requested visit card: the card's button is hidden
+                    while its form is open, and the form's only submit reads « Confirmer la visite ».</p>
+                <p>This folder is the story's prototype record. The repository baseline
+                    <code>docs/prototype/partner-central/v2/</code> stays as it is: this record is the story's
+                    reference for the changed home card. Built from a copy of that baseline: the Espace agent home
+                    (<code>partner-central/index.html</code>), the mandate page and the visit page for comparison,
+                    and the assets they load. The design note is in <code>README.md</code>.</p>
+            </div>
+
+            <div class="section-list">
+                <section class="section" aria-labelledby="home-title">
+                    <h2 id="home-title">Espace agent home — requested visit card</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC1, AC2 · Closed requested cards</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html">partner-central/index.html</a>
+                                — 7001 Sandrine Eboa reads « Confirmer la visite » (requested slot still bookable),
+                                7002 Carine Ndongo reads « Déplacer la visite » (requested slot gone), 7019 Sandrine
+                                Eboa is the video visit, one button each.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC1, AC2 · Form open on a valid-slot card (7001)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html?visit=7001">index.html?visit=7001</a>
+                                — the card's button is hidden; the form opens with the requested day and 10h30 chosen,
+                                « Retour » and the only submit « Confirmer la visite ». Also open it from the closed
+                                card: click « Confirmer la visite », change the day or the time, press « Retour » — the
+                                form resets and closes, the button shows again and gets focus; press the submit and
+                                the visit is confirmed in place.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Form open on a gone-slot card (7002)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html?visit=7002">index.html?visit=7002</a>
+                                — the « Déplacer la visite » button is hidden; the form opens on the first bookable
+                                day (25 Dec 2026) and the first hour (08h00), its only submit « Confirmer la visite »;
+                                « Retour » restores « Déplacer la visite ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Form open on the video visit (7019)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html?visit=7019">index.html?visit=7019</a>
+                                — the button is hidden, the hidden type is <code>VIDEO</code>, the requested day and
+                                18h00 are chosen, submit « Confirmer la visite ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Open form without JavaScript (server render)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/home-visit-7001-open.html">home-visit-7001-open.html</a> ·
+                                <a href="partner-central/home-visit-7002-open.html">home-visit-7002-open.html</a>
+                                — static renders of the home with the card rendered open server-side (no script): the
+                                button is hidden, the form is open with its submit « Confirmer la visite », and
+                                « Retour » is a link back to the closed card. The <code>?visit=&lt;id&gt;</code> URLs
+                                above mirror the same server-rendered open state through the prototype's script, as in
+                                the baseline.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC1, AC5 · Success and failure outcomes</dt>
+                            <dd class="review__value">
+                                Submit the open form on
+                                <a href="partner-central/index.html?visit=7001">7001</a> — the success alert names the
+                                Customer, the date and the time, and the card shows « Confirmée » with no button.
+                                Failures:
+                                <a href="partner-central/index.html?visits=outcome-slot">outcome-slot</a> ·
+                                <a href="partner-central/index.html?visits=outcome-changed">outcome-changed</a> ·
+                                <a href="partner-central/index.html?visits=outcome-whatsapp">outcome-whatsapp</a> ·
+                                <a href="partner-central/index.html?visits=outcome-unavailable">outcome-unavailable</a>
+                                — the requested card stays answerable.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="mandate-title">
+                    <h2 id="mandate-title">Mandate page and visit page — unchanged (AC5)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Mandate match card, form open (7001)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=204&amp;visit=7001">mandate.html?id=204&amp;visit=7001</a>
+                                — the override button stays visible and disabled (<code>aria-disabled="true"</code>)
+                                while the form is open, and the form's submit still reads « Confirmer ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Visit page unchanged (7001)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7001">visit.html?id=7001</a>
+                                — the requested visit's page keeps its own controls.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
