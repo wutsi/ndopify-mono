@@ -17,8 +17,9 @@ import java.time.format.DateTimeFormatter
 /**
  * Builds the iTIP calendar part a scheduled visit's e-mails carry: `METHOD:REQUEST` on the confirmation and the 24 h
  * reminder, `METHOD:CANCEL` on the cancellation. Every e-mail of one visit uses the same UID, so a calendar updates the
- * same event and the cancellation targets it. Each copy passes its own attendees ([VisitCalendarAttendees]); they carry
- * no `CN` and `RSVP=FALSE`, so no name is published and no reply is requested.
+ * same event and the cancellation targets it. Each copy passes its own attendees ([VisitCalendarAttendees]), each written
+ * as a required participant who has not answered (`ROLE=REQ-PARTICIPANT`, `PARTSTAT=NEEDS-ACTION`), with no `CN` and
+ * `RSVP=FALSE`, so no name is published and no reply is requested.
  *
  * The event keeps the e-mail's privacy line: the listing's title (never a Customer's or Agent's name), the visit's
  * instant and 1 h length, and — on-site only — the same neighbourhood, city and landmark text as the e-mail; never the
@@ -85,7 +86,7 @@ class VisitCalendar(
         val attendeeLines = attendees
             .map { it.trim().replace("\r", "").replace("\n", "") }
             .filter { it.isNotBlank() }
-            .map { "ATTENDEE;RSVP=FALSE:mailto:$it" }
+            .map { "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:$it" }
         val lines = listOf(
             "BEGIN:VCALENDAR",
             "VERSION:2.0",

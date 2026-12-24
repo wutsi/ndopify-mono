@@ -100,7 +100,7 @@ class VisitCalendarTest {
         assertTrue(reminder.contains("UID:visite-1-1@ndopify.com"))
         assertTrue(reminder.contains("SEQUENCE:0"))
         assertTrue(reminder.contains("STATUS:CONFIRMED"))
-        assertTrue(reminder.contains("ATTENDEE;RSVP=FALSE:mailto:ray.sponsible@gmail.com"))
+        assertTrue(reminder.contains(attendeeLine("ray.sponsible@gmail.com")))
     }
 
     @Test
@@ -195,9 +195,9 @@ class VisitCalendarTest {
 
         assertEquals(
             listOf(
-                "ATTENDEE;RSVP=FALSE:mailto:ray.sponsible@gmail.com",
-                "ATTENDEE;RSVP=FALSE:mailto:kim.possible@gmail.com",
-                "ATTENDEE;RSVP=FALSE:mailto:john.doe@gmail.com",
+                attendeeLine("ray.sponsible@gmail.com"),
+                attendeeLine("kim.possible@gmail.com"),
+                attendeeLine("john.doe@gmail.com"),
             ),
             lines.filter { it.startsWith("ATTENDEE") },
         )
@@ -209,7 +209,7 @@ class VisitCalendarTest {
     fun `AC2 - a blank attendee address is dropped`() {
         val lines = lines(assertNotNull(calendar.request(visit, listing, tenant, listOf("", "ray.sponsible@gmail.com", " "))))
 
-        assertEquals(listOf("ATTENDEE;RSVP=FALSE:mailto:ray.sponsible@gmail.com"), lines.filter { it.startsWith("ATTENDEE") })
+        assertEquals(listOf(attendeeLine("ray.sponsible@gmail.com")), lines.filter { it.startsWith("ATTENDEE") })
     }
 
     @Test
@@ -232,8 +232,8 @@ class VisitCalendarTest {
             "LOCATION:Bastos\\, Yaounde — près de Rue 1.234\\, Bonapriso",
             "DESCRIPTION:Visite sur place du bien Nice apartment.",
             "ORGANIZER;CN=\"Ndopify\":mailto:no-reply@wutsi.com",
-            "ATTENDEE;RSVP=FALSE:mailto:ray.sponsible@gmail.com",
-            "ATTENDEE;RSVP=FALSE:mailto:kim.possible@gmail.com",
+            attendeeLine("ray.sponsible@gmail.com"),
+            attendeeLine("kim.possible@gmail.com"),
         ).forEach { line ->
             assertTrue(cancelledLines.contains(line), "cancel carries $line")
             assertTrue(requestLines.contains(line), "request carries $line")
@@ -260,6 +260,55 @@ class VisitCalendarTest {
         assertTrue(lines(hiddenRequest).none { it.startsWith("LOCATION:") })
         assertTrue(lines(hiddenCancel).none { it.startsWith("LOCATION:") })
     }
+
+    @Test
+    fun `AC1 - request and cancel write each attendee's role and participation status, folded at 75 octets`() {
+        listOf(
+            assertNotNull(calendar.request(visit, listing, tenant, attendees)),
+            assertNotNull(calendar.cancel(visit, listing, tenant, attendees)),
+        ).forEach { invitation ->
+            assertEquals(attendees.map { attendeeLine(it) }, lines(invitation).filter { it.startsWith("ATTENDEE") })
+            val physical = text(invitation).split("\r\n")
+            assertTrue(physical.all { it.toByteArray(StandardCharsets.UTF_8).size <= 75 })
+        }
+    }
+
+    @Test
+    fun `AC3 - request and cancel carry exactly the expected lines around the attendees`() {
+        fun expected(method: String, sequence: Int, status: String) = listOf(
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//Ndopify//Visite//FR",
+            "CALSCALE:GREGORIAN",
+            "METHOD:$method",
+            "BEGIN:VEVENT",
+            "UID:visite-1-1@ndopify.com",
+            "DTSTAMP:20261201T083000Z",
+            "DTSTART:20261202T090000Z",
+            "DTEND:20261202T100000Z",
+            "SEQUENCE:$sequence",
+            "STATUS:$status",
+            "SUMMARY:Visite : Nice apartment",
+            "LOCATION:Bastos\\, Yaounde — près de Rue 1.234\\, Bonapriso",
+            "DESCRIPTION:Visite sur place du bien Nice apartment.",
+            "ORGANIZER;CN=\"Ndopify\":mailto:${mailService.from}",
+        ) + attendees.map { attendeeLine(it) } + listOf(
+            "END:VEVENT",
+            "END:VCALENDAR",
+        )
+
+        assertEquals(
+            expected("REQUEST", 0, "CONFIRMED"),
+            lines(assertNotNull(calendar.request(visit, listing, tenant, attendees))),
+        )
+        assertEquals(
+            expected("CANCEL", 1, "CANCELLED"),
+            lines(assertNotNull(calendar.cancel(visit, listing, tenant, attendees))),
+        )
+    }
+
+    private fun attendeeLine(email: String): String =
+        "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:$email"
 
     private fun text(calendar: EmailCalendar): String = String(calendar.content, StandardCharsets.UTF_8)
 
