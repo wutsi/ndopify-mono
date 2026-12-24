@@ -216,7 +216,7 @@ No glossary exists in the repository yet; the terms below are proposals for the 
 
 ## 11. Handoff to design
 
-- **Story:** — (no issue filed) · PRD-007
+- **Story:** #888 · PRD-007
 - **Module(s):** `ndopify-partner-central` (contract send page checkbox and preview clause, mandate page terms section, stop confirmation); `ndopify-esignature` (signed contract page, stop confirmation); `ndopify-server` (option, templates, renewal job, e-mails, access rules); `ndopify-dto` (shared contract fields).
 - **Prototype directory:** `prototype/` in this PRD's folder
 - **Plans:** `plans/` in this PRD's folder
