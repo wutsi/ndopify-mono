@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
+import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.visit.dto.CancelVisitRequest
 import com.wutsi.ndopify.visit.dto.CheckInVisitRequest
 import com.wutsi.ndopify.visit.dto.CheckOutVisitRequest
@@ -15,6 +16,7 @@ import com.wutsi.ndopify.visit.dto.VisitNoShowReason
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.visit.dto.VisitType
+import jakarta.validation.constraints.Size
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpMethod
@@ -200,6 +202,25 @@ class NdVisitClientTest {
 
         client.cancel(7001, CancelVisitRequest("Empêchement"))
         server.verify()
+    }
+
+    @Test
+    fun `AC8 - the visit cancel endpoint, request DTO and error code are unchanged`() {
+        server.expect(requestTo("http://localhost:8080/v1/visits/7001/cancel"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json(json(CancelVisitRequest("Empêchement"))))
+            .andExpect(jsonPath("$.reason").value("Empêchement"))
+            .andRespond(withSuccess())
+
+        client.cancel(7001, CancelVisitRequest("Empêchement"))
+        server.verify()
+
+        assertNull(CancelVisitRequest().reason)
+        val fields = CancelVisitRequest::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertEquals(listOf("reason"), fields)
+        val size = CancelVisitRequest::class.java.getMethod("getReason").getAnnotation(Size::class.java)
+        assertEquals(500, size.max)
+        assertEquals("urn:wutsi:ndopify:error:visit:cannot-be-cancelled", ErrorCode.VISIT_CANNOT_BE_CANCELLED)
     }
 
     @Test
