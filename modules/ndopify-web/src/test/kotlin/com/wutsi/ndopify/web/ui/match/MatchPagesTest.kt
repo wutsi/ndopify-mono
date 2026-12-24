@@ -276,7 +276,7 @@ class MatchPagesTest {
     fun `confirmation - approved mandate plans a visit`() {
         val page = page(match = accepted, mandate = approved, answer = "accepted")
 
-        assertEquals(AcceptedConfirmation(visitFee = "5K\u00A0FCFA", canPlanVisit = true), page.confirmation)
+        assertEquals(AcceptedConfirmation(canPlanVisit = true), page.confirmation)
         assertNull(page.flash)
     }
 
@@ -287,14 +287,6 @@ class MatchPagesTest {
         assertEquals(false, page.confirmation?.canPlanVisit)
         assertEquals("https://wa.me/237677000111", page.agentWhatsappUrl)
         assertNull(page.flash)
-    }
-
-    @Test
-    fun `confirmation - no fee`() {
-        val page = page(match = accepted, mandate = approved.copy(visitFee = Money(0, "XAF")), answer = "accepted")
-
-        assertNull(page.confirmation?.visitFee)
-        assertNotNull(page.confirmation)
     }
 
     @Test
@@ -335,26 +327,17 @@ class MatchPagesTest {
     }
 
     @Test
-    fun `the visit fee is stated before the request`() {
+    fun `AC4 - a fee-carrying mandate states no fee on the match page`() {
         val page = page(mandate = mandate.copy(visitFee = Money(5000, "XAF")))
 
-        assertEquals("5K FCFA", page.visitFee!!.replace('\u00a0', ' '))
-        assertEquals(
-            "Les visites sont organisées par votre agent. Frais de visite : 5K FCFA par visite, réglés directement à lui."
-                .replace('\u00a0', ' '),
-            page.listing!!.termsNote.replace('\u00a0', ' '),
-        )
+        assertEquals("Les visites sont organisées par votre agent.", page.listing!!.termsNote)
     }
 
     @Test
-    fun `no fee reads aucun frais de visite`() {
-        val page = page()
+    fun `AC4 - a zero fee states the same note`() {
+        val page = page(mandate = mandate.copy(visitFee = Money(0, "XAF")))
 
-        assertNull(page.visitFee)
-        assertEquals(
-            "Les visites sont organisées par votre agent. Aucun frais de visite.",
-            page.listing!!.termsNote,
-        )
+        assertEquals("Les visites sont organisées par votre agent.", page.listing!!.termsNote)
     }
 
     @Test

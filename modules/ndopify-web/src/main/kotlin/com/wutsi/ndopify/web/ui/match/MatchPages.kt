@@ -89,15 +89,8 @@ object MatchPages {
     ): MatchPage {
         val state = state(match, listing)
         val sale = mandate.listingType == ListingType.SALE
-        val visitFee = mandate.visitFee.takeIf { it.amount > 0 }
-            ?.let { formatter.compactMoney(it.amount, it.currency) }
-        val termsNote = "Les visites sont organisées par votre agent. " +
-            (
-                visitFee?.let { "Frais de visite : $it par visite, réglés directement à lui." }
-                    ?: "Aucun frais de visite."
-                )
         val listingPage = listing?.takeIf { state != AnswerState.UNAVAILABLE }
-            ?.let { ListingPages.of(it, images, locations, tenant, formatter, today).copy(termsNote = termsNote) }
+            ?.let { ListingPages.of(it, images, locations, tenant, formatter, today) }
         val firstName = agent.party.firstName.trim().ifEmpty { NO_AGENT_NAME }
         val fullName = "${agent.party.firstName} ${agent.party.lastName}".trim().ifEmpty { NO_AGENT_NAME }
         val open = openVisit?.let { OpenVisit(it.id, typeLabel(it.type), slot(it, tenant, formatter), it.status) }
@@ -121,7 +114,7 @@ object MatchPages {
         }
 
         val confirmation = if (answer == "accepted" && state == AnswerState.ACCEPTED && open == null) {
-            AcceptedConfirmation(visitFee, canPlanVisit = panel?.form != null)
+            AcceptedConfirmation(canPlanVisit = panel?.form != null)
         } else {
             null
         }
@@ -146,7 +139,6 @@ object MatchPages {
             },
             criteria = if (listingPage != null) criteria(mandate, match) else emptyList(),
             listing = listingPage,
-            visitFee = visitFee,
             flash = when {
                 confirmation != null -> null
                 answer == "accepted" && state == AnswerState.ACCEPTED ->

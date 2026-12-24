@@ -33,8 +33,6 @@ data class MatchPage(
     /** "Vos critères": the amenities the customer searched for, each matched or missing. */
     val criteria: List<AmenityMatch>,
     val listing: ListingPage?,
-    /** "5K FCFA": the mandate's per-visit fee, null when there is none. */
-    val visitFee: String?,
     /** The outcome of the answer just posted, null otherwise. */
     val flash: String?,
     /** The confirmation popup, only right after accepting (it replaces the accepted [flash]); null otherwise. */
@@ -46,10 +44,10 @@ data class MatchPage(
 )
 
 /**
- * What the popup right after "Ça m'intéresse" says: the [visitFee] ("5K FCFA", null: no fee), and its call to action,
- * "Planifier une visite" when [canPlanVisit] (the visit form exists), else the agent's WhatsApp.
+ * What the popup right after "Ça m'intéresse" says: its call to action, "Planifier une visite" when [canPlanVisit]
+ * (the visit form exists), else the agent's WhatsApp.
  */
-data class AcceptedConfirmation(val visitFee: String?, val canPlanVisit: Boolean)
+data class AcceptedConfirmation(val canPlanVisit: Boolean)
 
 /** A line of "Pourquoi ce bien ?". */
 data class FitReason(val text: String)

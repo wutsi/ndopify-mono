@@ -162,7 +162,6 @@ class MatchTemplateTest {
         answer: String? = null,
         visitPanel: VisitPanel? = null,
         visitFlash: String? = null,
-        visitFee: String? = null,
         fresh: Boolean = false,
     ): MatchPage {
         // `fresh`: right after accepting (the confirmation popup, no flash); otherwise an open visit stands in, so the
@@ -181,16 +180,7 @@ class MatchTemplateTest {
             answer,
             openVisit = standIn,
         )
-        val termsNote = "Les visites sont organisées par votre agent. " + (
-            visitFee?.let { "Frais de visite : $it par visite, réglés directement à lui." }
-                ?: "Aucun frais de visite."
-            )
-        return built.copy(
-            visit = visitPanel,
-            visitFlash = visitFlash,
-            visitFee = visitFee,
-            listing = built.listing?.copy(termsNote = termsNote),
-        )
+        return built.copy(visit = visitPanel, visitFlash = visitFlash)
     }
 
     private fun html(page: MatchPage = page()): String {
@@ -263,27 +253,46 @@ class MatchTemplateTest {
     }
 
     @Test
-    fun `the visit fee is stated before the request`() {
-        val doc = render(
-            page(
-                MatchStatus.ACCEPTED,
-                visitFee = "5K FCFA",
-                visitPanel = VisitPanel(
-                    open = null,
-                    form = VisitForm(
-                        days = VisitSlots.days(LocalDate.of(2026, 10, 31), FORMATTER),
-                        times = VisitSlots.times(),
-                        contact = "Sandrine",
-                        video = false,
-                    ),
-                ),
+    fun `AC4 AC5 - a fee-carrying mandate states no fee on the match page, the visit form or the popup`() {
+        val form = VisitPanel(
+            open = null,
+            form = VisitForm(
+                days = VisitSlots.days(LocalDate.of(2026, 10, 31), FORMATTER),
+                times = VisitSlots.times(),
+                contact = "Sandrine",
+                video = false,
             ),
         )
+        val noFee = mandate.copy(status = MandateStatus.APPROVED, visitFee = Money(5000, "XAF"))
+        val accepted = render(page(MatchStatus.ACCEPTED, mandate = noFee, visitPanel = form))
 
-        assertTrue(doc.selectFirst(".terms-note")!!.text().contains("Frais de visite : 5K FCFA"))
-        assertTrue(doc.selectFirst(".answer[data-answer=ACCEPTED] .price-card__hint")!!.text().contains("5K FCFA"))
-        assertTrue(doc.selectFirst("#visit .visit-request__fee")!!.text().contains("Ndopify ne perçoit aucun paiement"))
-        assertFalse(doc.text().contains("Pass Visite"))
+        assertEquals("Les visites sont organisées par votre agent.", accepted.selectFirst(".terms-note")!!.text())
+        assertEquals(
+            "Serge vous confirme la date par e-mail.",
+            accepted.selectFirst(".answer[data-answer=ACCEPTED] .price-card__hint")!!.text(),
+        )
+        assertNull(accepted.selectFirst("#visit .visit-request__fee"))
+        assertFalse(accepted.text().lowercase().contains("frais de visite"))
+        assertFalse(accepted.text().contains("Pass Visite"))
+
+        val fresh = render(page(MatchStatus.ACCEPTED, answer = "accepted", fresh = true, mandate = noFee))
+        val popup = fresh.selectFirst("#accepted")!!
+        assertNull(popup.selectFirst(".visit-request__fee"))
+        assertFalse(popup.text().lowercase().contains("frais de visite"))
+        assertEquals("C'est noté, Serge est prévenu", popup.selectFirst("#accepted-title")?.text())
+        assertEquals("Planifier une visite", popup.selectFirst("a[data-modal-open]")?.text())
+        assertEquals("Fermer", popup.select("a[data-modal-close]").last()?.text())
+    }
+
+    @Test
+    fun `AC7 - the rest of the match page is unchanged without JavaScript`() {
+        val form = VisitForm(VisitSlots.days(LocalDate.of(2026, 10, 31), FORMATTER), VisitSlots.times(), "Sandrine", false)
+        val doc = render(page(MatchStatus.ACCEPTED, visitPanel = VisitPanel(null, form)))
+
+        assertEquals("Serge vous propose ce bien", doc.selectFirst("#proposal-title")?.text())
+        assertNotNull(doc.selectFirst("#visit form[action='/match/12/visit']"))
+        assertEquals("Envoyer la demande", doc.selectFirst("#visit button[type=submit]")?.text())
+        assertEquals("Demander une visite", doc.selectFirst(".answer[data-answer=ACCEPTED] a[data-modal-open]")?.text())
     }
 
     @Test
@@ -508,20 +517,14 @@ class MatchTemplateTest {
 
         val popup = doc.selectFirst("#accepted")!!
         assertEquals("C'est noté, Serge est prévenu", popup.selectFirst("#accepted-title")?.text())
-        assertEquals("5K FCFA", popup.selectFirst(".visit-request__fee strong")?.text())
+        assertNull(popup.selectFirst(".visit-request__fee"))
+        assertFalse(popup.text().lowercase().contains("frais de visite"))
         val plan = popup.selectFirst("a[data-modal-open]")!!
         assertEquals("#visit", plan.attr("href"))
         assertEquals("Planifier une visite", plan.text())
         assertNull(popup.selectFirst("a[href^=https://wa.me]"))
         assertEquals("Fermer", popup.select("a[data-modal-close]").last()?.text())
         assertNull(doc.selectFirst(".proposal-flash"))
-    }
-
-    @Test
-    fun `confirmation popup - no fee`() {
-        val doc = render(page(MatchStatus.ACCEPTED, answer = "accepted", fresh = true, mandate = mandate.copy(status = MandateStatus.APPROVED)))
-
-        assertTrue(doc.selectFirst("#accepted")!!.text().contains("Aucun frais de visite."))
     }
 
     @Test
