@@ -1,6 +1,6 @@
 # Sprint 2026-12-24
 
-Resume: ship-sprint --resume 2026-12-24-visit-fee-renewal; gated: #886 (reviewer, session ses_d55e7e816ffedY4jTQejQpl063, plan); waiting: #887, #889, #890, #891; dropped: none
+Resume: none — sprint complete (0 shipped, 0 skipped, 5 dropped: #886 plan gate refused; #887, #889, #890, #891 blocked by #886; merge queue empty)
 Ids: none
 Lanes: 0 of 4 — merges: 1 at a time
 
@@ -21,10 +21,13 @@ Lanes: 0 of 4 — merges: 1 at a time
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 886 | In review | 892 | review | gate plan (reviewer, ses_d55e7e816ffedY4jTQejQpl063) | - | lane A gated; plan.drift none; developer done 2026-12-24T22:07Z |
+| 886 | In review | 892 | review | gate plan → dropped (reviewer, ses_d55e7e816ffedY4jTQejQpl063) | - | plan.drift none; developer done 2026-12-24T22:07Z; user refused plan revision (stale visit-fee clause in modules/ndopify-web/AGENTS.md left unchanged); leftover: PR #892 open, branch feat/886-npc-web-hide-visit-fee, worktree /Users/herve/Projects/ndopify-mono/.worktrees/886-npc-web-hide-visit-fee; unblock: revise 886, then ship 886 |
+| 887 | Ready | - | - | dropped | - | blocked by #886 (dropped); unblock: ship 886 |
+| 889 | Ready | - | - | dropped | - | blocked by #886 (dropped); unblock: ship 886 |
+| 890 | Ready | - | - | dropped | - | blocked by #886 (dropped), #889 (dropped); unblock: ship 886, ship 889 |
+| 891 | Ready | - | - | dropped | - | blocked by #886 (dropped), #889 (dropped), #890 (dropped); unblock: ship 886, ship 889, ship 890 |
 
 ## Open gates
 
 | # | Agent | Session | Gate | Questions | Answers so far |
 |---|---|---|---|---|---|
-| 886 | reviewer | ses_d55e7e816ffedY4jTQejQpl063 | plan | Plan line 83 (Global Constraints, DOC-2/DOC-3) forbids any AGENTS.md edit, leaving modules/ndopify-web/AGENTS.md:53 stating a visit page shows "the visit fee only while the visit is open (never once ended)"; DOC-3 (MUST) requires dropping that stale clause in this PR → recommended: revise the plan to allow removing the visit-fee clause from that "What a page may show" rule. | - |
