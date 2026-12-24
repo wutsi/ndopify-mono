@@ -162,6 +162,23 @@ class MandateEndpointsTest : DemoTest() {
     }
 
     @Test
+    fun `AC8 - the demo still serves the stored visit fee and accepts its write`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val before = get("/v1/mandates/3003", token, GetMandateResponse::class.java).body!!.mandate.visitFee
+        assertEquals(Money(5_000, "XAF"), before)
+
+        val response = post(
+            "/v1/mandates/3003/visit-fee",
+            token,
+            UpdateMandateVisitFeeRequest(Money(2_000, "XAF"), version = 0),
+            String::class.java,
+        )
+
+        assertEquals(200, response.statusCode.value())
+        assertEquals(before, get("/v1/mandates/3003", token, GetMandateResponse::class.java).body!!.mandate.visitFee)
+    }
+
+    @Test
     fun `AC4 - another persona's mandate is refused a visit fee`() {
         val token = signIn(Personas.NEW_AGENT)
 

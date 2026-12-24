@@ -85,8 +85,8 @@ import java.time.ZoneOffset
  *
  * The actions (cancel) are post-redirect-get, back to the page with their outcome (flash attribute [OUTCOME]). Sending
  * the contract has its own page (`MandateContractController`), reached from the *Envoyer au client* / *Renvoyer* link: the
- * agent confirms the duration and the commission there. The visit fee is a mandate condition, edited on its own page
- * (`MandateVisitFeeController`). A mandate that changed since the page was loaded (approved,
+ * agent confirms the duration and the commission there. The visit fee is hidden until the payment module (#886).
+ * A mandate that changed since the page was loaded (approved,
  * closed or cancelled meanwhile: ndopify-server's 409, gone: 404, or no longer the agent's: 403) is [CHANGED], not an
  * error: the page it was on was just stale. The cancel form opens without JS through `GET /mandates/{id}?end=cancel`,
  * and comes back with its errors.
@@ -199,10 +199,6 @@ class MandateController(
         // The co-brokerage page's outcome (MandateCoBrokerageController): its share was saved, or the page was stale
         const val CO_BROKERAGE_OUTCOME = "coBrokerage"
         const val CO_BROKERAGE_SAVED = "co-brokerage-saved"
-
-        // The visit-fee page's outcome (MandateVisitFeeController): its fee was saved, or the page was stale
-        const val VISIT_FEE_OUTCOME = "visitFee"
-        const val VISIT_FEE_SAVED = "visit-fee-saved"
 
         // OfferController redirects to the mandate with this flash after a draft is deleted
         const val OFFER_DELETED = "offerDeleted"
@@ -649,7 +645,6 @@ class MandateController(
             documentOutcome(outcome, model.getAttribute(MandateDocumentController.TITLE) as? String, model)
         }
         (model.getAttribute(CO_BROKERAGE_OUTCOME) as? String)?.let { outcome -> coBrokerageOutcome(outcome, model) }
-        (model.getAttribute(VISIT_FEE_OUTCOME) as? String)?.let { outcome -> visitFeeOutcome(outcome, model) }
         (model.getAttribute(OUTCOME) as? String)?.let { outcome -> outcome(outcome, view, model) }
         // Answered from a match card, the outcome shows with the cards; without them, at the top of the page.
         val searchCards = (model.getAttribute("matchSection") as? MatchSectionView)?.let { !it.unavailable } == true
@@ -857,25 +852,6 @@ class MandateController(
             "outcomeStyle",
             when (outcome) {
                 CO_BROKERAGE_SAVED -> "success"
-                FAILED -> "error"
-                else -> "warning"
-            },
-        )
-    }
-
-    /** The flash outcome of the visit-fee page ([MandateVisitFeeController]). */
-    private fun visitFeeOutcome(outcome: String, model: Model) {
-        val text = when (outcome) {
-            VISIT_FEE_SAVED -> "Frais de visite enregistrés."
-            CHANGED -> "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer."
-            FAILED -> "Les frais de visite n'ont pas pu être modifiés."
-            else -> return
-        }
-        model.addAttribute("outcomeText", text)
-        model.addAttribute(
-            "outcomeStyle",
-            when (outcome) {
-                VISIT_FEE_SAVED -> "success"
                 FAILED -> "error"
                 else -> "warning"
             },

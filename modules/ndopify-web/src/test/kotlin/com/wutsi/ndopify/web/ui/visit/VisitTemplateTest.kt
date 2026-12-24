@@ -343,18 +343,31 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `an open visit states the fee`() {
-        val doc = render(of(visit(VisitStatus.CONFIRMED, VisitType.ON_SITE).copy(visitFee = Money(5000, "XAF"))))
-
-        assertTrue(doc.selectFirst("[data-visit-fee]")!!.text().contains("5K FCFA"))
+    fun `AC6 - no visit page states a fee`() {
+        listOf(
+            VisitStatus.REQUESTED,
+            VisitStatus.CONFIRMED,
+            VisitStatus.CHECKED_IN,
+            VisitStatus.COMPLETED,
+            VisitStatus.CANCELLED,
+            VisitStatus.EXPIRED,
+            VisitStatus.NO_SHOW,
+        ).forEach { status ->
+            val doc = render(of(visit(status, VisitType.ON_SITE).copy(visitFee = Money(5000, "XAF"))))
+            assertNull(doc.selectFirst("[data-visit-fee]"), status.name)
+            assertFalse(doc.text().lowercase().contains("frais de visite"), status.name)
+        }
+        val zero = render(of(visit(VisitStatus.CONFIRMED, VisitType.ON_SITE).copy(visitFee = Money())))
+        assertFalse(zero.text().lowercase().contains("frais de visite"))
     }
 
     @Test
-    fun `an ended visit states no fee`() {
-        assertNull(
-            render(of(visit(VisitStatus.COMPLETED, VisitType.ON_SITE).copy(visitFee = Money(5000, "XAF"))))
-                .selectFirst("[data-visit-fee]"),
-        )
+    fun `AC7 - the rest of the visit page is unchanged`() {
+        val doc = render(of(visit(VisitStatus.CONFIRMED, VisitType.ON_SITE)))
+
+        assertEquals("Votre visite", doc.selectFirst("h1")?.text())
+        assertNotNull(doc.selectFirst("[data-visit-state=CONFIRMED]"))
+        assertNotNull(doc.selectFirst("form[action='/visits/9/cancel']"))
     }
 
     @Test
