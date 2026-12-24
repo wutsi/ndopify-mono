@@ -10,9 +10,9 @@ import java.math.RoundingMode
 /**
  * The rules of the mandate contract page: pre-fill it from the current contract, check its fields and turn the
  * answers into the request's terms. Pure functions, re-checked by the server. A contract set through the API may have a
- * duration outside the page's 1–12: the page offers it and accepts it unchanged, never silently replacing it. The visit
- * fee left this form in #835: it is hidden from the agent app until the payment module (#886), and the request sends
- * none.
+ * duration outside the page's 1–12: the page offers it and accepts it unchanged, never silently replacing it. The
+ * auto-renewal option is off by default and reopens on the contract's saved value. The visit fee left this form in
+ * #835: it is hidden from the agent app until the payment module (#886), and the request sends none.
  *
  * Every mandate (the page's [sale]) states its commission in % of the base the mandate names — the sale price or the
  * signed lease's total rent: 1..20 with two decimals at most, a comma or a dot, defaulting to [DEFAULT_SALE_COMMISSION]
@@ -34,6 +34,7 @@ object MandateContractRules {
                 ?: if (sale) DEFAULT_SALE_COMMISSION else DEFAULT_RENTAL_COMMISSION,
             separator,
         ),
+        autoRenewal = contract?.autoRenewal ?: false,
     )
 
     /** The duration options: 1–12, plus the contract's own one when the API set it outside that range. */
@@ -60,12 +61,16 @@ object MandateContractRules {
         return errors
     }
 
-    /** The terms to send: the duration and the commission rate; no visit fee (hidden since #886, left out in #835). */
+    /**
+     * The terms to send: the duration, the commission rate and the auto-renewal option; no visit fee (hidden since
+     * #886, left out in #835).
+     */
     fun request(form: MandateContractForm): RequestMandateApprovalRequest =
         RequestMandateApprovalRequest(
             durationMonths = form.durationMonths.trim().toIntOrNull() ?: DEFAULT_MONTHS,
             visitFee = null,
             commissionRate = MandateRates.parse(form.commissionRate),
+            autoRenewal = form.autoRenewal,
         )
 
     /**

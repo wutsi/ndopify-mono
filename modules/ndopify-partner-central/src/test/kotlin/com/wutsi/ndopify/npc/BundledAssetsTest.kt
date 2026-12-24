@@ -356,6 +356,20 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun `AC2 - the contract preview duration clause and auto-renewal follow the form in CSS`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(css.contains(".preview-clause__months{display:inline-grid"), "the month values stack in one cell")
+        assertTrue(
+            css.contains("body:has(#autoRenewal:checked) [data-preview-clause] [data-renewal=on]{visibility:visible}"),
+            "ticking auto-renewal reveals the renewal sentence without script",
+        )
+        assertTrue(
+            css.contains("body:has(#contractDuration option[value=\"12\"]:checked) [data-preview-clause] [data-duration=\"12\"]"),
+            "the selected duration shows its month value",
+        )
+    }
+
+    @Test
     fun `AC4 - the listings list keeps the section heading gap`() {
         val css = resource("public/assets/dist/app.min.css")
         val listings = Regex("(?<![\\w.-])\\.agent-listings\\{([^}]*)\\}").find(css)?.groupValues?.get(1)

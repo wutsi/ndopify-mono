@@ -686,6 +686,48 @@
     text-wrap: pretty;
 }
 
+/* #889: the duration clause of "Ce que le client signera" follows the form's duration and auto-renewal
+   controls without script. Every month value shares one grid cell, so the row always holds the on-state
+   clause's height. */
+#autoRenewal-hint,
+[data-preview-clause] {
+    text-wrap: pretty;
+}
+
+.preview-clause__months {
+    display: inline-grid;
+    vertical-align: baseline;
+}
+
+.preview-clause__months > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+}
+
+[data-preview-clause] [data-renewal="on"] {
+    visibility: hidden;
+}
+
+body:has(#autoRenewal:checked) [data-preview-clause] [data-renewal="on"] {
+    visibility: visible;
+}
+
+body:has(#contractDuration option[value="1"]:checked) [data-preview-clause] [data-duration="1"],
+body:has(#contractDuration option[value="2"]:checked) [data-preview-clause] [data-duration="2"],
+body:has(#contractDuration option[value="3"]:checked) [data-preview-clause] [data-duration="3"],
+body:has(#contractDuration option[value="4"]:checked) [data-preview-clause] [data-duration="4"],
+body:has(#contractDuration option[value="5"]:checked) [data-preview-clause] [data-duration="5"],
+body:has(#contractDuration option[value="6"]:checked) [data-preview-clause] [data-duration="6"],
+body:has(#contractDuration option[value="7"]:checked) [data-preview-clause] [data-duration="7"],
+body:has(#contractDuration option[value="8"]:checked) [data-preview-clause] [data-duration="8"],
+body:has(#contractDuration option[value="9"]:checked) [data-preview-clause] [data-duration="9"],
+body:has(#contractDuration option[value="10"]:checked) [data-preview-clause] [data-duration="10"],
+body:has(#contractDuration option[value="11"]:checked) [data-preview-clause] [data-duration="11"],
+body:has(#contractDuration option[value="12"]:checked) [data-preview-clause] [data-duration="12"],
+body:has(#contractDuration option:last-child:checked) [data-preview-clause] .preview-clause__months > span:last-child {
+    visibility: visible;
+}
+
 .contract-preview__edit {
     margin-top: var(--space-1);
 }

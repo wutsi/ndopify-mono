@@ -153,7 +153,7 @@ class MandateContractControllerTest {
             .andReturn()
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, null, 7.0))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, null, 7.0, false))
     }
 
     @Test
@@ -164,7 +164,7 @@ class MandateContractControllerTest {
             .andReturn()
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, null, 7.0))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, null, 7.0, false))
     }
 
     @Test
@@ -268,7 +268,26 @@ class MandateContractControllerTest {
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
         assertEquals("sent", outcome(result))
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(3, null, 8.33))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(3, null, 8.33, false))
+    }
+
+    @Test
+    fun `AC3 - send posts auto-renewal when the box is ticked`() {
+        val result = mvc.perform(form("durationMonths" to "3", "commissionRate" to "8,33", "autoRenewal" to "true"))
+            .andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(3, null, 8.33, true))
+    }
+
+    @Test
+    fun `AC3 - a reopened send page pre-fills the contract's auto-renewal`() {
+        doReturn(PENDING).whenever(mandateClient).get(201)
+        doReturn(CONTRACT.copy(durationMonths = 3, autoRenewal = true)).whenever(contractClient).get("c-201")
+
+        val result = mvc.perform(get("/mandates/201/contract")).andReturn()
+
+        assertEquals(MandateContractForm("3", "8,33", autoRenewal = true), model(result)["form"])
     }
 
     @Test
@@ -289,7 +308,7 @@ class MandateContractControllerTest {
         val result = mvc.perform(form("durationMonths" to "24", "commissionRate" to "8,33")).andReturn()
 
         assertEquals("resent", outcome(result))
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(24, null, 8.33))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(24, null, 8.33, false))
     }
 
     @Test
