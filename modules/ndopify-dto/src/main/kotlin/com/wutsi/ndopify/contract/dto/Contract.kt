@@ -13,6 +13,9 @@ data class Contract(
     val createdAt: Date = Date(),
     val durationMonths: Int = 0,
 
+    // The auto-renewal option chosen at send, off by default (PRD-007)
+    val autoRenewal: Boolean = false,
+
     // The success commission, in % of the base the contract states: the final sale price, or the lease's total rent
     // over its signed duration (1..20, two decimals at most). Null on a legacy rental row
     val commissionRate: Double? = null,

@@ -39,6 +39,9 @@ data class ContractEntity(
     val signedContentHash: String? = null, // SHA-256 of the signed PDF's bytes (ContractHasher), set with signedContentUrl
     val durationMonths: Int = 0,
 
+    // Chosen at contract send; off by default (PRD-007)
+    val autoRenewal: Boolean = false,
+
     // The legacy whole-percent column (V17_0): read only, V29_0 moves it to commissionRatePercent
     val commissionRate: Int? = null,
 

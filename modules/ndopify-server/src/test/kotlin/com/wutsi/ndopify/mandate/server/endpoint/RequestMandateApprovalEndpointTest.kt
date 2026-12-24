@@ -164,6 +164,54 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
     }
 
     @Test
+    fun `AC3 - request approval stores auto-renewal on a new contract and its content`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/1/request-approval",
+            RequestMandateApprovalRequest(autoRenewal = true),
+            Any::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val created = argumentCaptor<CreateContractRequest>()
+        verify(contractService).create(created.capture())
+        assertTrue(created.firstValue.autoRenewal)
+        val generated = argumentCaptor<ContractEntity>()
+        verify(contractGenerator).generate(any(), generated.capture())
+        assertTrue(generated.firstValue.autoRenewal)
+        verify(contractService).setTerms("c-1", null, 8.33, true)
+    }
+
+    @Test
+    fun `AC3 - request approval changes auto-renewal on a reused contract`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/4/request-approval",
+            RequestMandateApprovalRequest(autoRenewal = true),
+            Any::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val generated = argumentCaptor<ContractEntity>()
+        verify(contractGenerator).generate(any(), generated.capture())
+        assertTrue(generated.firstValue.autoRenewal)
+        verify(contractService).setTerms("c-4", null, 8.33, true)
+    }
+
+    @Test
+    fun `AC3 - request approval omitting auto-renewal keeps the contract's current option`() {
+        val on = ContractEntity(id = "c-4", autoRenewal = true)
+        doReturn(on).whenever(contractService).findById("c-4")
+        doReturn(on).whenever(contractService).findByIdForUpdate("c-4")
+
+        val response = rest.postForEntity("/v1/mandates/4/request-approval", null, Any::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val generated = argumentCaptor<ContractEntity>()
+        verify(contractGenerator).generate(any(), generated.capture())
+        assertTrue(generated.firstValue.autoRenewal)
+        verify(contractService).setTerms("c-4", null, 8.33, null)
+    }
+
+    @Test
     fun `AC7 - sending the contract without a fee leaves the mandate's fee as it was`() {
         val response = rest.postForEntity("/v1/mandates/1/request-approval", null, Any::class.java)
 
@@ -220,7 +268,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
 
         val order = inOrder(contractGenerator, contractService)
         order.verify(contractGenerator).generate(any(), any())
-        order.verify(contractService).setTerms("c-4", 3, 8.33)
+        order.verify(contractService).setTerms("c-4", 3, 8.33, null)
         order.verify(contractService).setContent(eq("c-4"), any(), any())
         order.verify(contractService).requestSignature("c-4")
 
@@ -266,7 +314,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val generated = argumentCaptor<ContractEntity>()
         verify(contractGenerator).generate(any(), generated.capture())
         assertEquals(7.0, generated.firstValue.commissionRatePercent?.toDouble())
-        verify(contractService).setTerms("c-7", 12, 7.0)
+        verify(contractService).setTerms("c-7", 12, 7.0, null)
         verify(contractService).requestSignature("c-7")
     }
 
@@ -283,7 +331,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         verify(contractService).create(captured.capture())
         assertEquals(ContractType.SEARCH, captured.firstValue.type)
         assertEquals(7.5, captured.firstValue.commissionRate)
-        verify(contractService).setTerms("c-1", null, 7.5)
+        verify(contractService).setTerms("c-1", null, 7.5, null)
     }
 
     @Test
@@ -305,7 +353,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val generated = argumentCaptor<ContractEntity>()
         verify(contractGenerator).generate(any(), generated.capture())
         assertEquals(java.math.BigDecimal("8.33"), generated.firstValue.commissionRatePercent)
-        verify(contractService).setTerms("c-1", null, 8.33)
+        verify(contractService).setTerms("c-1", null, 8.33, null)
     }
 
     @Test

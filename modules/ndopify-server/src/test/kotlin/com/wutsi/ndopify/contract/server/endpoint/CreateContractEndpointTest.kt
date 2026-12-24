@@ -72,6 +72,7 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(ContractStatus.DRAFT, contract.status)
         assertNull(contract.contentUrl) // Set by POST /v1/contracts/{id}/content
         assertEquals(6, contract.durationMonths)
+        assertFalse(contract.autoRenewal)
         assertNull(contract.signatureDeadline) // Set when its signature is requested
         assertNull(contract.validFrom) // Set by the last signature
         assertNull(contract.validUntil)
@@ -98,6 +99,18 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals("john.smith@gmail.com", parties[1].legalEmail)
         assertFalse(parties[1].signatureRequired)
         assertFalse(parties[1].signed)
+    }
+
+    @Test
+    fun `AC3 - create stores auto-renewal`() {
+        val response = rest.postForEntity(
+            "/v1/contracts",
+            request.copy(autoRenewal = true),
+            CreateContractResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertTrue(dao.findById(response.body!!.contractId).get().autoRenewal)
     }
 
     @Test

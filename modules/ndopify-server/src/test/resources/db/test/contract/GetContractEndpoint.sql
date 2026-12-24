@@ -11,9 +11,9 @@ INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, content_url, content
     ('c-1', 1, 'MNDT-2024-000001', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/contracts/c-1.pdf', '1111111111111111111111111111111111111111111111111111111111111111', 'https://cdn.ndopify.com/contracts/MNDT-2024-000001.pdf', '4444444444444444444444444444444444444444444444444444444444444444', 6, '2099-05-25 00:00:00', '2099-06-01 00:00:00', null, null, '2024-05-20 00:00:00', null, null, null),
     ('c-9', 2, 'MNDT-2024-000001', 'SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/contracts/c-9.pdf', null, null, null, 6, null, '2099-06-01 00:00:00', null, null, '2024-05-20 00:00:00', null, null, null);
 
--- A sale contract: its commission is stored in % of the sale price
-INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, created_at, commission_rate, commission_rate_percent) VALUES
-    ('c-2', 1, 'MNDT-2024-000002', 'SALE_SEARCH', 'PENDING_SIGNATURE', 6, '2024-05-20 00:00:00', 7, null);
+-- A sale contract: its commission is stored in % of the sale price, with auto-renewal on
+INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, auto_renewal, created_at, commission_rate, commission_rate_percent) VALUES
+    ('c-2', 1, 'MNDT-2024-000002', 'SALE_SEARCH', 'PENDING_SIGNATURE', 6, true, '2024-05-20 00:00:00', 7, null);
 
 -- c-5: written by the previous release, legacy commission_rate only; c-6: a rental with the new column; c-3: a rental with neither
 INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, created_at, commission_rate, commission_rate_percent) VALUES
