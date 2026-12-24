@@ -123,6 +123,10 @@ built from source, so a library change ships with its consumers. Shared web code
   party is the contract party's) — no admin bypass, nobody signs on another's behalf; never add one.
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
+- **Visit fee: off for now** (#886): no page of Partner Central or the public site shows, edits or mentions a visit
+  fee, not even "Aucun frais de visite", until the payment module brings it back. There is no flag: the UI is removed,
+  while the API, DTOs, stored fees and the demo keep `visitFee` on purpose, so neither render it nor delete it as unused.
+  The prototype baseline still shows it: leave it out when porting. Contract commissions are unaffected.
 - **Domain language**: `GLOSSARY.md` (root) is the vocabulary: use its terms, English in code and docs, French in
   UI copy, never a word it lists under *Avoid*; a new domain noun is added there in the same PR.
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens

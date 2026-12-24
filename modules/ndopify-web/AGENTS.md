@@ -49,8 +49,8 @@ Each page's states, redirects and flashes are in its controller's and `*Pages`' 
 they must keep.
 
 - **What a page may show**: the listing, match and visit pages build the listing from `ListingPages` only, so never its
-  `agentRemarks`. A visit page never shows the exact address or map (city, neighbourhood and landmark only), the
-  customer's check-in code only on a CONFIRMED visit, and the visit fee only while the visit is open (never once ended).
+  `agentRemarks`. A visit page never shows the exact address or map (city, neighbourhood and landmark only), and
+  the customer's check-in code only on a CONFIRMED visit. No page states a visit fee (root *Visit fee*).
   A SOLD or RENTED listing keeps its page, marked *Vendu* / *Loué*, at its last published price — never a closing price,
   never *Sous offre* — with no call to action. No page promises the Pass Visite: visits are organised by the agent.
 - **The interest form never tells a visitor more than its outcome**: a filled `website` honeypot and a 409
