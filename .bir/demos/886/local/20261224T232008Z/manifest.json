@@ -1,0 +1,250 @@
+{
+  "story": 886,
+  "title": "npc, web: hide the visit fee from the agent and public pages",
+  "target": "local",
+  "run": "20261224T232008Z",
+  "url": "http://localhost:8081",
+  "commit": "18cbab3ae07e55027f9f3268885e9135ba169978",
+  "pr": 895,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "The Partner Central mandate page has no visit fee",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the mandate page of a mandate that carries a stored visit fee",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the page between \"Termes du contrat\", \"Co-courtage\" and \"L'annonce\", then the whole page",
+          "shots": {
+            "mobile": "AC1-2-mobile.webp",
+            "desktop": "AC1-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Repeat on a mandate with no stored fee",
+          "shots": {
+            "mobile": "AC1-3-mobile.webp",
+            "desktop": "AC1-3-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "No \"Frais de visite\" section, no \"Modifier\" link for a fee and no visit-fee wording anywhere, not even \"Aucun frais de visite\"",
+        "\"Termes du contrat\", \"Co-courtage\", \"L'annonce\", the matches and every other section and action are unchanged",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC2",
+      "title": "The Partner Central visit page states no fee",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the visit page",
+          "shots": {
+            "mobile": "AC2-1-mobile.webp",
+            "desktop": "AC2-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the block under the visit type",
+          "shots": {}
+        },
+        {
+          "text": "Open an ended visit of the same mandate and read the same block",
+          "shots": {
+            "mobile": "AC2-3-mobile.webp",
+            "desktop": "AC2-3-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "No fee line, neither an amount nor \"Aucun frais de visite\"",
+        "The listing card, the visit type, the status panels and every action are unchanged",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {
+        "mobile": "AC2-end-mobile.webp",
+        "desktop": "AC2-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC2-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 3 (\"Open an ended visit of the same mandate and read the same block\"): the demo has no ended visit — its only visit is confirmed",
+        "desktop": "step 3 (\"Open an ended visit of the same mandate and read the same block\"): the demo has no ended visit — its only visit is confirmed"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "The direct visit-fee page is no longer reachable",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Type the address in the browser's address bar",
+          "shots": {
+            "mobile": "AC3-1-mobile.webp",
+            "desktop": "AC3-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the page",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The app's \"Page introuvable\" page shows, with \"Retour à l'espace agent\"",
+        "No \"Frais de visite\" form, no field and no visit-fee wording",
+        "No redirect to the mandate page"
+      ],
+      "final": {
+        "mobile": "AC3-end-mobile.webp",
+        "desktop": "AC3-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC3-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC4",
+      "title": "The public match page states no fee",
+      "as": "contract-party",
+      "steps": [
+        {
+          "text": "Open the match link",
+          "shots": {
+            "mobile": "AC4-1-mobile.webp",
+            "desktop": "AC4-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the conditions note under the listing",
+          "shots": {}
+        },
+        {
+          "text": "On an accepted match whose mandate is approved, read the hint under \"Demander une visite\"",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The conditions note reads \"Les visites sont organisées par votre agent.\" with no fee sentence and no \"Aucun frais de visite\"",
+        "The price-card hint reads \"<Agent> vous confirme la date par e-mail.\" with no fee sentence",
+        "The answers, \"Demander une visite\" and the visit flow are unchanged",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {
+        "mobile": "AC4-end-mobile.webp",
+        "desktop": "AC4-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC4-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Open the match link\"): the local demo has no TEST match link — the demo does not serve the match link page",
+        "desktop": "step 1 (\"Open the match link\"): the local demo has no TEST match link — the demo does not serve the match link page"
+      }
+    },
+    {
+      "ac": "AC5",
+      "title": "The public visit-request form and confirmation popups state no fee",
+      "as": "contract-party",
+      "steps": [
+        {
+          "text": "On a proposed match, click \"Ça m'intéresse\" and read the confirmation popup",
+          "shots": {
+            "mobile": "AC5-1-mobile.webp",
+            "desktop": "AC5-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Close it, open the same page with the accepted state, click \"Demander une visite\" and read the form",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "Neither the popup nor the form carries fee wording, not even \"Aucun frais de visite\"",
+        "The popup keeps its title, listing, price, \"Planifier une visite\" or \"Contacter <Agent> sur WhatsApp\", and \"Fermer\"",
+        "The form keeps its visit type, day, hour, note, contact line and \"Envoyer la demande\"",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {
+        "mobile": "AC5-end-mobile.webp",
+        "desktop": "AC5-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC5-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"On a proposed match, click \\\"Ça m'intéresse\\\" and read the confirmation popup\"): the local demo has no TEST match link — the demo does not serve the match link page",
+        "desktop": "step 1 (\"On a proposed match, click \\\"Ça m'intéresse\\\" and read the confirmation popup\"): the local demo has no TEST match link — the demo does not serve the match link page"
+      }
+    },
+    {
+      "ac": "AC6",
+      "title": "The public visit page states no fee",
+      "as": "contract-party",
+      "steps": [
+        {
+          "text": "Open the visit link",
+          "shots": {
+            "mobile": "AC6-1-mobile.webp",
+            "desktop": "AC6-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the summary under the listing and the agent",
+          "shots": {}
+        },
+        {
+          "text": "Open an ended visit link and read the same place",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "No fee notice, neither an amount nor \"Aucun frais de visite\"",
+        "The listing, the agent, the status block and every action are unchanged",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {
+        "mobile": "AC6-end-mobile.webp",
+        "desktop": "AC6-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC6-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Open the visit link\"): the local demo has no TEST visit link — the demo does not serve the visit link page",
+        "desktop": "step 1 (\"Open the visit link\"): the local demo has no TEST visit link — the demo does not serve the visit link page"
+      }
+    }
+  ],
+  "skipped": [
+    "AC7 is covered by tests",
+    "AC8 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
