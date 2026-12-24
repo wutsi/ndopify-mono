@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Story 886 — Prototype index</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="partner-central/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/assets/css/home.css">
+</head>
+<body data-page="prototype-index">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="partner-central/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Story 886 — Prototype</h1>
+                <p>Hide the visit fee from the agent and public pages.</p>
+                <p>This folder is the story's prototype record. The repository prototypes under
+                    <code>docs/prototype/</code> stay as they are: this record is the story's reference for the
+                    fee-free pages. The API, DTOs, stored fees and the demo stay unchanged (AC8).</p>
+                <p>Built from the standing baselines: <code>docs/prototype/partner-central/v2/</code> and
+                    <code>docs/prototype/web/v2/</code>. Each page is the baseline minus the visit-fee elements; the
+                    other content, actions and design tokens are unchanged.</p>
+            </div>
+
+            <div class="section-list">
+                <section class="section" aria-labelledby="npc-title">
+                    <h2 id="npc-title">Partner Central</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Mandate, active search, stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=204">mandate.html?id=204</a> ·
+                                <a href="partner-central/mandate-204.html">static no-JS render</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Mandate, active listing with co-brokerage, stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=301">mandate.html?id=301</a> ·
+                                <a href="partner-central/mandate-301.html">static no-JS render</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Mandate, closed listing with co-brokerage</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=314">mandate.html?id=314</a> ·
+                                <a href="partner-central/mandate-314.html">static no-JS render</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · Visit, open (CONFIRMED), stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7004">visit.html?id=7004</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · Visit, ended (COMPLETED), stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7010">visit.html?id=7010</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Direct visit-fee URL no longer reachable</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/404.html">404.html</a>
+                                — the existing <em>Page introuvable</em> page. A GET or POST to
+                                <code>/mandates/{id}/visit-fee</code> answers it; there is no fee form and no redirect.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="web-title">
+                    <h2 id="web-title">Public site</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Match, proposed (PENDING), stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="web/proposition.html">proposition.html</a>
+                                — conditions note keeps <em>Les visites sont organisées par votre agent.</em>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Match, accepted, price-card hint and visit request</dt>
+                            <dd class="review__value">
+                                <a href="web/proposition.html?state=accepted">proposition.html?state=accepted</a>
+                                — hint reads <em>Serge vous confirme la date par e-mail.</em>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Visit-request form (#visit)</dt>
+                            <dd class="review__value">
+                                <a href="web/proposition.html?state=accepted#visit">proposition.html?state=accepted#visit</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Accepted confirmation popup (#accepted), approved mandate</dt>
+                            <dd class="review__value">
+                                <a href="web/proposition.html?state=accepted&amp;answer=accepted#accepted">proposition.html?state=accepted&amp;answer=accepted#accepted</a>
+                                — <em>Planifier une visite</em> and <em>Fermer</em>.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Accepted confirmation popup (#accepted), unsigned mandate</dt>
+                            <dd class="review__value">
+                                <a href="web/proposition.html?state=accepted-no-visit&amp;answer=accepted#accepted">proposition.html?state=accepted-no-visit&amp;answer=accepted#accepted</a>
+                                — <em>Contacter Serge sur WhatsApp</em> and <em>Fermer</em>.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC6 · Visit, open (CONFIRMED), stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="web/visite.html">visite.html</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC6 · Visit, requested (open), stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="web/visite.html?state=requested">visite.html?state=requested</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC6 · Visit, ended (COMPLETED), stored fee 5 000 FCFA</dt>
+                            <dd class="review__value">
+                                <a href="web/visite.html?state=completed">visite.html?state=completed</a>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

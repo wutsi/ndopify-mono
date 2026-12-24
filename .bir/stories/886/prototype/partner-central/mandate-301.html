@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="fr"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vendeur · Villa — Ndopify Partner Central</title>
+    <meta name="description" content="Détail d'un mandat de l'agent : suivi, coordonnées du client et recherche.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/rejoindre.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/listing.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/visit.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/documents.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261218a">
+    
+    
+    
+    
+    
+</head>
+
+<body data-page="mandate">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu" data-user-menu-toggle="">
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials="">NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden="" data-user-menu-list="">
+                    <li>
+                        <a class="user-menu__account" href="agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials="">NP</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email="" hidden="">serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="login.html" data-logout="">Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-toolbar">
+                <p class="back-link"><a href="index.html#mandates-title">← Accueil</a></p>
+                <a class="btn btn--secondary btn--compact" data-edit-link="" data-page-edit="" hidden="" href="mandate/edit.html?id=301">Modifier le mandat</a>
+            </div>
+
+            <div class="alert alert--warning" hidden="" data-mandate-locked="">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                <div>
+                    <h1 class="alert__title">Mandat non accepté</h1>
+                    <p><a href="index.html#mandates-title">Acceptez-le depuis votre espace agent</a> pour voir le
+                        détail et le client.</p>
+                </div>
+            </div>
+
+            <div class="stack" data-mandate="">
+                
+                <div class="page-intro mandate-intro">
+                    <div class="mandate-intro__head">
+                        <h1 class="mandate-title"><span class="mandate-title__icon" data-mandate-kind=""><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"></circle><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"></path></svg></span><span data-mandate-title="">Vendeur · Villa</span></h1>
+                        
+                        <div class="mandate-intro__tags">
+                            <span class="status-tag status-tag--type" data-deal-tag="">Vente</span>
+                            <span class="status-tag status-tag--success" data-status-tag="">Actif</span>
+                        </div>
+                    </div>
+                    <p class="mandate__meta">Mandat n° <span data-mandate-number="">301</span> · accepté le
+                        <span data-mandate-accepted="">9 décembre 2026</span></p>
+                </div>
+
+                <div class="alert alert--success" hidden="" data-under-offer="">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    <div>
+                        <h2 class="alert__title">Sous offre</h2>
+                        <p data-under-offer-text="">Le propriétaire a accepté une offre : l'annonce reste visible et
+                            visitable sans accepter d'autres offres.</p>
+                        <p><a data-under-offer-link="">Suivre l'offre acceptée</a></p>
+                    </div>
+                </div>
+
+                <div class="alert alert--success" role="status" tabindex="-1" hidden="" data-mandate-flash="">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="warning" hidden=""><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="error" hidden=""><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+                    <p data-mandate-flash-text=""></p>
+                </div>
+
+                <div class="section-list">
+                
+                <section class="section mandate-contact" aria-labelledby="contact-title">
+                    <h2 id="contact-title" class="visually-hidden" data-contact-title="">Le vendeur</h2>
+                    
+                    <div class="contact-card">
+                        <p class="contact-card__headline">
+                            <span class="contact-card__role" data-contact-role="">Vendeur</span>
+                            <strong data-contact="name">Rodrigue Essomba</strong><span class="contact-card__period" data-contact-period="">à appeler <span data-contact="period">le matin</span></span>
+                        </p>
+                        <div class="contact-card__line contact-card__phone">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path></svg>
+                            <a data-contact="phone" href="tel:+237699445566" aria-label="Appeler Rodrigue Essomba au +237 6 99 44 55 66"><span class="visually-hidden">Appeler le </span><span data-contact-number="">+237 6 99 44 55 66</span></a>
+                            <a class="btn btn--secondary btn--compact" target="_blank" rel="noopener" data-contact="whatsapp" href="https://wa.me/237699445566" aria-label="Écrire à Rodrigue Essomba sur WhatsApp"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path></svg>WhatsApp</a>
+                        </div>
+                        <p class="contact-card__line contact-card__email" data-contact-email-line="">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 6-10 7L2 6"></path></svg>
+                            <span><span class="visually-hidden">Adresse e-mail&nbsp;: </span><a data-contact="email" href="mailto:r.essomba@example.com" aria-label="Adresse e-mail : r.essomba@example.com">r.essomba@example.com</a></span>
+                        </p>
+                        
+                        <p class="contact-card__line contact-card__nationality" data-contact-nationality-line="">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                            <span>Nationalité&nbsp;: <span data-contact="nationality">Cameroun</span></span>
+                            <span class="status-tag status-tag--profile" data-contact-expat="" hidden="">Expat</span>
+                        </p>
+                    </div>
+                </section>
+
+                <section class="section mandate-progress" aria-labelledby="progress-title">
+                    <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
+
+                    <ol class="tracker mandate-steps" data-mandate-steps="">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"><span class="visually-hidden">Terminé</span></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date" data-step-date="">9 décembre 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"><span class="visually-hidden">Terminé</span></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date" data-step-date="">12 décembre 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date" data-step-date="">14 décembre 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date" data-step-date=""></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true" data-step-summary="">Étape 3 sur 4 · Actif, le 14&nbsp;décembre&nbsp;2026</p>
+
+                    <p class="activity-stats" hidden="" data-mandate-search-stats="">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"></path><path d="M6 20v-6M12 20V8M18 20V4"></path></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span data-mandate-search-stats-text=""></span></span>
+                    </p>
+                    <p class="activity-stats" hidden="" data-listing-stats="">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"></path><path d="M6 20v-6M12 20V8M18 20V4"></path></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span data-listing-stats-text=""></span></span>
+                    </p>
+
+                    <div class="alert alert--success" hidden="" data-panel="CLOSED">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        <div>
+                            <p class="alert__title" data-sale-text="Vente conclue" data-rental-text="Location conclue">Vente conclue</p>
+                            <p>Mandat fermé le <span data-closed-at=""></span>, <span data-sale-text="au prix de" data-rental-text="au loyer de">au prix de</span>
+                                <strong data-final-price=""></strong>, <span data-age=""></span> après son approbation.</p>
+                            
+                            <p hidden="" data-closed-deal=""></p>
+                            
+                            <p class="mandate-offer-line" hidden="" data-closed-offer="">Clôturé sur l'offre n°
+                                <a data-closed-offer-link=""></a> · <strong data-closed-offer-price=""></strong>.
+                                <span class="mandate-offer-line__dates" data-closed-offer-dates=""></span></p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--info" hidden="" data-panel="CANCELLED">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="6.25" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Mandat annulé</p>
+                            <p>Le <span data-closed-at=""></span>&nbsp;: <span data-cancellation-label=""></span>.</p>
+                            <p class="review__multiline" hidden="" data-cancellation-reason=""></p>
+                        </div>
+                    </div>
+
+                </section>
+
+                <section class="section" aria-labelledby="closed-offer-unavailable-title" hidden="" data-closed-offer-unavailable="">
+                    <h2 id="closed-offer-unavailable-title">Offre</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Offre indisponible</p>
+                            <p>Les conditions de l'offre qui a clôturé ce mandat ne peuvent pas être lues pour le
+                                moment.</p>
+                            <p><a href="mandate.html?id=313&amp;state=closed-offer-unavailable" data-offer-unavailable-reload="">Recharger</a></p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section" aria-labelledby="matches-title" hidden="" data-matches-section="">
+                    <div class="matches__head">
+                        <h2 id="matches-title">Suivi des correspondances</h2>
+                    </div>
+                    <div class="alert alert--warning" hidden="" data-offers-unavailable="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate.html">Recharger</a></p>
+                        </div>
+                    </div>
+                    <div class="alert alert--success" role="status" hidden="" data-match-flash="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        <p data-match-flash-text=""></p>
+                    </div>
+
+                    <ul class="assignments" data-match-list=""></ul>
+                    <p class="match__outcomes" hidden="" data-match-outcomes=""></p>
+
+                    <p class="section-empty" hidden="" data-match-empty="">
+                        Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous
+                        recevrez un e-mail.
+                    </p>
+                    <p class="matches__dismissed" hidden="" data-match-dismissed=""></p>
+
+                    <template data-match-template="">
+                        <li class="assignment match" data-match="">
+                            <article>
+                                <div class="assignment__head">
+                                    <h3 class="assignment__type match__title"><a target="_blank" rel="noopener" data-match-link=""><span data-match-title=""></span><span class="visually-hidden">,
+                                        annonce n°&nbsp;<span data-match-ref=""></span> (s'ouvre dans un nouvel
+                                        onglet)</span></a></h3>
+                                    <p class="status-tag" data-match-tag=""></p>
+                                </div>
+                                
+                                <div class="match__status" hidden="" data-match-status="">
+                                    <span class="match__answer" data-match-answer=""></span>
+                                    <div class="match__resend" data-match-resend-actions="" hidden="">
+                                        <button type="button" class="link-button link-button--inline" data-match-resend="">Renvoyer le lien<span class="visually-hidden"> au client</span></button>
+                                    </div>
+                                </div>
+                                
+                                <div class="co-brokerage-highlight" data-match-co-brokerage="" hidden="">
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label=""></span>
+                                    <strong class="co-brokerage-highlight__value"><span data-co-brokerage-share=""></span><span data-co-brokerage-amount="" hidden=""></span></strong>
+                                </div>
+                                <dl class="match__facts" data-match-facts=""></dl>
+                                
+                                <div class="visit-detail visit-detail--match match-fragment" data-match-visit="" hidden="">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+                                            </span>
+                                            <a class="match-fragment__title" data-visit-title="" href="visit.html"><span data-visit-when=""></span><span class="visually-hidden" data-visit-context=""></span></a>
+                                            <span class="status-tag" data-visit-tag="" hidden=""></span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon=""></span></span> <span data-visit-kind=""></span><span data-visit-timer="" hidden=""> · Il reste <strong data-visit-left=""></strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-schedule="" hidden=""></a>
+                                    <form method="post" class="match-fragment__form" novalidate="" data-visit-schedule-form="" hidden="">
+                                        <input type="hidden" name="from" value="mandate">
+                                        <input type="hidden" name="type" value="ON_SITE">
+                                        <div class="visit-slot">
+                                            <input class="input input--date" name="date" type="date" aria-label="Jour">
+                                            <select class="input select" name="time" aria-label="Heure"></select>
+                                        </div>
+                                        <div class="form__actions">
+                                            <a class="btn btn--outline" href="#" data-visit-schedule-back="">Retour</a>
+                                            <button type="submit" class="btn btn--primary">Confirmer</button>
+                                        </div>
+                                    </form>
+                                    
+                                    <div class="agent-card" data-visit-agent-card="" hidden="">
+                                        <span class="agent-card__avatar" aria-hidden="true">
+                                            <img data-agent-photo="" hidden="" alt="">
+                                            <span data-agent-initials=""></span>
+                                            <svg class="icon" data-agent-generic="" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden=""><circle cx="10" cy="6.5" r="3.25"></circle><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"></path></svg>
+                                        </span>
+                                        <a class="agent-card__name" data-agent-link="" hidden="">
+                                            <span data-agent-name=""></span>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
+                                        </a>
+                                        <span class="agent-card__name" data-agent-fallback="" hidden="">un autre agent</span>
+                                        <a class="agent-card__whatsapp" data-agent-whatsapp="" target="_blank" rel="noopener" hidden="">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path></svg>
+                                            WhatsApp
+                                        </a>
+                                    </div>
+                                </div>
+                                
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule="" hidden="">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link="">Planifier une visite</a>
+                                </div>
+
+                                <div class="match__offer match-fragment" data-match-offer="" hidden="">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head="" hidden="">
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><circle cx="7" cy="7" r="1.5"></circle></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link=""></a>
+                                            <span class="status-tag" data-match-offer-tag="" hidden=""></span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts="" hidden=""><strong data-match-offer-price=""></strong> <span data-match-offer-date="" hidden=""></span></p>
+                                        <p class="match-fragment__head" data-match-offer-none="" hidden="">
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><circle cx="7" cy="7" r="1.5"></circle></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-offer-new="" hidden="">Faire une offre</a>
+                                </div>
+                                <details class="assignment__details">
+                                    <summary>Pourquoi ce bien&nbsp;?</summary>
+                                    <div class="assignment__details-body">
+                                        <ul class="match__fit" data-match-fit=""></ul>
+                                    </div>
+                                </details>
+                                <div class="assignment__actions match__actions" data-match-actions="">
+                                    <button type="button" class="btn btn--primary" data-match-send="">Envoyer<span class="visually-hidden"> au client</span></button>
+                                    <button type="button" class="btn btn--outline" data-match-dismiss="">Écarter</button>
+                                </div>
+                                <form class="alert alert--warning assignment__confirm" hidden="" data-match-confirm="">
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                                    <div>
+                                        <p class="alert__title">Écarter ce bien&nbsp;?</p>
+                                        <p>Il ne vous sera plus proposé pour ce mandat.</p>
+                                        <div class="form__actions">
+                                            <button type="button" class="btn btn--outline" data-match-dismiss-cancel="">Annuler</button>
+                                            <button type="button" class="btn btn--primary" data-match-dismiss-confirmed="">Confirmer</button>
+                                        </div>
+                                    </div>
+                                </form>
+                                
+                                <div class="agent-card" data-agent-card="" hidden="">
+                                    <span class="agent-card__avatar" aria-hidden="true">
+                                        <img data-agent-photo="" hidden="" alt="">
+                                        <span data-agent-initials=""></span>
+                                        <svg class="icon" data-agent-generic="" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden=""><circle cx="10" cy="6.5" r="3.25"></circle><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"></path></svg>
+                                    </span>
+                                    <a class="agent-card__name" data-agent-link="" hidden="">
+                                        <span data-agent-name=""></span>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
+                                    </a>
+                                    <span class="agent-card__name" data-agent-fallback="" hidden="">un autre agent</span>
+                                    <a class="agent-card__whatsapp" data-agent-whatsapp="" target="_blank" rel="noopener" hidden="">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </article>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section" aria-labelledby="proposals-title" hidden="" data-listing-proposals="">
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
+                    
+                    <div class="alert alert--warning" hidden="" data-proposals-offers-unavailable="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
+                            <p><a data-proposals-offers-reload="">Recharger</a></p>
+                        </div>
+                    </div>
+                    <div class="alert alert--warning" role="status" hidden="" data-proposals-visits-unavailable="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
+                    </div>
+                    <ul class="assignments" data-proposals-list=""></ul>
+                    <p class="section-empty" hidden="" data-proposals-empty="">
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
+                        recherche correspond.
+                    </p>
+                    <template data-proposals-template="">
+                        <li class="assignment proposal-card" data-proposal="">
+                            <article>
+                                <div class="assignment__head">
+                                    <h3 class="assignment__type"><a data-proposal-link=""><span data-proposal-client=""></span></a></h3>
+                                    <p class="status-tag" data-proposal-tag=""></p>
+                                </div>
+                                
+                                <p class="proposal-card__meta" data-proposal-summary=""></p>
+                                
+                                <div class="co-brokerage-highlight" data-proposal-co-brokerage="" hidden="">
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label=""></span>
+                                    <strong class="co-brokerage-highlight__value"><span data-co-brokerage-share=""></span><span data-co-brokerage-amount="" hidden=""></span></strong>
+                                </div>
+                                
+                                <div class="visit-detail visit-detail--match match-fragment" data-proposal-visit="" hidden="">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+                                            </span>
+                                            <a class="match-fragment__title" data-visit-title="" href="visit.html"><span data-visit-when=""></span><span class="visually-hidden" data-visit-context=""></span></a>
+                                            <span class="status-tag" data-visit-tag="" hidden=""></span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon=""></span></span> <span data-visit-kind=""></span><span data-visit-timer="" hidden=""> · Il reste <strong data-visit-left=""></strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-schedule="" hidden=""></a>
+                                    <form method="post" class="match-fragment__form" novalidate="" data-visit-schedule-form="" hidden="">
+                                        <input type="hidden" name="from" value="mandate">
+                                        <input type="hidden" name="type" value="ON_SITE">
+                                        <div class="visit-slot">
+                                            <input class="input input--date" name="date" type="date" aria-label="Jour">
+                                            <select class="input select" name="time" aria-label="Heure"></select>
+                                        </div>
+                                        <div class="form__actions">
+                                            <a class="btn btn--outline" href="#" data-visit-schedule-back="">Retour</a>
+                                            <button type="submit" class="btn btn--primary">Confirmer</button>
+                                        </div>
+                                    </form>
+                                    
+                                    <div class="agent-card" data-visit-agent-card="" hidden="">
+                                        <span class="agent-card__avatar" aria-hidden="true">
+                                            <img data-agent-photo="" hidden="" alt="">
+                                            <span data-agent-initials=""></span>
+                                            <svg class="icon" data-agent-generic="" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden=""><circle cx="10" cy="6.5" r="3.25"></circle><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"></path></svg>
+                                        </span>
+                                        <a class="agent-card__name" data-agent-link="" hidden="">
+                                            <span data-agent-name=""></span>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
+                                        </a>
+                                        <span class="agent-card__name" data-agent-fallback="" hidden="">un autre agent</span>
+                                        <a class="agent-card__whatsapp" data-agent-whatsapp="" target="_blank" rel="noopener" hidden="">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path></svg>
+                                            WhatsApp
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-proposal-schedule="" hidden="">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-proposal-schedule-link="">Planifier une visite</a>
+                                </div>
+                                
+                                <div class="visit-detail visit-detail--hosted" data-proposal-hosted-visit="" hidden="">
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+                                        </span>
+                                        <span data-hosted-visit-when=""></span>
+                                    </p>
+                                    <p class="co-visit-detail__type">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-hosted-visit-type-icon="ON_SITE"><path d="M3 10.5 12 3l9 7.5V21H3z"></path><path d="M9 21v-6h6v6"></path></svg>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden="" data-hosted-visit-type-icon="VIDEO"><rect x="2" y="6" width="14" height="12" rx="2"></rect><path d="m16 10 6-3v10l-6-3z"></path></svg>
+                                        <span data-hosted-visit-type=""></span>
+                                        <span class="status-tag status-tag--info" data-hosted-visit-progress="" hidden="">En cours</span>
+                                    </p>
+                                </div>
+                                
+                                <div class="match__offer match-fragment" data-proposal-offer="" hidden="">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head="">
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><circle cx="7" cy="7" r="1.5"></circle></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link=""></a>
+                                            <span class="status-tag" data-match-offer-tag="" hidden=""></span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts=""><strong data-match-offer-price=""></strong> <span data-match-offer-date=""></span></p>
+                                        <p class="match-fragment__head" data-match-offer-none="" hidden="">
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><circle cx="7" cy="7" r="1.5"></circle></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-proposal-offer-send="" hidden="">Ouvrir et transmettre</a>
+                                </div>
+                                
+                                <div class="agent-card" data-agent-card="" hidden="">
+                                    <span class="agent-card__avatar" aria-hidden="true">
+                                        <img data-agent-photo="" hidden="" alt="">
+                                        <span data-agent-initials=""></span>
+                                        <svg class="icon" data-agent-generic="" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden=""><circle cx="10" cy="6.5" r="3.25"></circle><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"></path></svg>
+                                    </span>
+                                    <a class="agent-card__name" data-agent-link="" hidden="">
+                                        <span data-agent-name=""></span>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
+                                    </a>
+                                    <span class="agent-card__name" data-agent-fallback="" hidden="">un autre agent</span>
+                                    <a class="agent-card__whatsapp" data-agent-whatsapp="" target="_blank" rel="noopener" hidden="">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </article>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section" aria-labelledby="terms-title" data-terms-section="">
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval="" data-terms-actions="ASSIGNED" hidden="">Envoyer au client</button>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval="" data-terms-actions="PENDING_APPROVAL" hidden="">Renvoyer</button>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" data-terms-duration="">6 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span data-terms-commission="">5 %&nbsp;—&nbsp;12,5M&nbsp;FCFA</span>
+                                
+                                <div class="hint terms__hint" data-terms-commission-hint="">
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="6.25" r="1" fill="currentColor"></circle></svg>
+                                    <p data-terms-commission-hint-text="">Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item" hidden="" data-terms-requested=""><dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value"><span data-requested-at="">12 décembre 2026</span></dd></div>
+                        <div class="review__item" hidden="" data-terms-deadline=""><dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong data-signature-deadline="">19 décembre 2026 (dépassé)</strong></dd></div>
+                        <div class="review__item" data-terms-signed="">
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" data-terms-signed-at="">14 décembre 2026</dd>
+                        </div>
+                        <div class="review__item" data-terms-valid="">
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" data-terms-valid-until="">14 juin 2027</dd>
+                        </div>
+                    </dl>
+                    <p class="section-note" data-terms-default-hint="" hidden="">Valeurs par défaut : vous pourrez les
+                        ajuster juste avant l'envoi.</p>
+                    <p class="section-note" data-terms-empty="" hidden="">Le contrat n'a pas été envoyé.</p>
+                </section>
+
+                <section class="section" aria-labelledby="listing-title" data-listing-section="">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" hidden="" data-listing-action="">Modifier l'annonce</a>
+                        <form method="post" action="listing.html" data-listing-create-form="">
+                            <button type="submit" class="btn btn--secondary btn--compact" data-listing-create="">Créer l'annonce</button>
+                        </form>
+                    </div>
+                    <p class="section-empty" data-listing-empty="">Aucune annonce : créez-la pour proposer le bien aux clients.</p>
+                    <article class="listing-card" hidden="" data-listing-card="">
+                        <div class="listing-card__media">
+                            <img data-listing-hero="" src="assets/images/listing-photo-1.svg" alt="" width="360" height="240" hidden="">
+                            <div class="listing-card__placeholder" hidden="" data-listing-hero-placeholder="">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+                                <span data-listing-hero-placeholder-text="">Aucune photo</span>
+                            </div>
+                        </div>
+                        <div class="listing-card__body">
+                            <h3 class="listing-card__title"><a class="listing-card__link" href="listing.html?id=501" data-listing-link=""><span data-listing-title="">Appartement, Bonapriso</span><span class="visually-hidden" data-listing-number="">, annonce n°&nbsp;501</span></a></h3>
+                            
+                            <ul class="listing-facts" data-listing-facts="">
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"></path><path d="M3 18h18"></path><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"></path></svg>
+                                    <strong>3 chambres</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"></path><path d="M6 12V6a2 2 0 0 1 4 0"></path><path d="m7 20-1 2m11-2 1 2"></path></svg>
+                                    <strong>2 salles de bains</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"></rect><path d="M9 4v5H4m11 11v-5h5"></path></svg>
+                                    <strong>120&nbsp;m²</strong>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="listing-card__aside" data-listing-aside="">
+                            <p class="listing-card__price" data-listing-price=""><strong data-listing-amount="">300K&nbsp;FCFA</strong><span data-listing-period=""> / mois</span></p>
+                            <p class="listing-card__furnished" hidden="" data-listing-furnished="">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"></path><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"></path><path d="M5 16v2m14-2v2"></path></svg>
+                                <span>Meublé</span>
+                            </p>
+                            <span class="status-tag status-tag--info" hidden="" data-listing-status-tag="">Brouillon</span>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="section" aria-labelledby="offers-title" hidden="" data-offers="">
+                    <h2 id="offers-title" data-offers-title="">Offres reçues</h2>
+                    <ul class="offer-list" data-offer-list=""></ul>
+                    <p class="section-empty" hidden="" data-offers-empty="">Aucune offre reçue : ce mandat a été clôturé
+                        sans offre.</p>
+                    <p class="section-empty" hidden="" data-offers-error="">Les offres de cette annonce ne peuvent pas
+                        être lues pour le moment.</p>
+                    <template data-offers-template="">
+                        <li class="offer-row" data-offer-row="">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a data-offer-link=""></a></h3>
+                                <p class="status-tag" data-offer-tag=""></p>
+                            </div>
+                            <p class="offer-row__facts" data-offer-date=""></p>
+                            <p class="offer-row__context" data-offer-context=""></p>
+                            <p class="offer-row__answer" data-offer-answer="" hidden=""></p>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage="">
+                    <div class="co-brokerage__head">
+                        <h2 id="co-brokerage-title">Co-courtage</h2>
+                        <a class="btn btn--secondary btn--compact" href="mandate/co-brokerage.html?id=301" aria-label="Modifier le co-courtage" data-co-brokerage-edit="">Modifier</a>
+                    </div>
+                    <p class="co-brokerage__intro" data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous." data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Votre co-courtage</dt>
+                            <dd class="review__value co-brokerage__value">
+                                <span class="co-brokerage__share" data-co-brokerage-share="">50&nbsp;%</span><span data-co-brokerage-amount="">&nbsp;—&nbsp;<strong data-co-brokerage-amount-value="">6,25M&nbsp;FCFA</strong></span><span data-co-brokerage-base=""> (sur&nbsp;<span data-co-brokerage-base-value="">250M&nbsp;FCFA</span>)</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section ownership" aria-labelledby="ownership-title" data-ownership="" hidden="">
+                    <div class="ownership__head">
+                        <h2 id="ownership-title">Vérification du propriétaire</h2>
+                        <p class="status-tag status-tag--warning" data-ownership-tag="">Non vérifié</p>
+                    </div>
+                    
+                    <p class="ownership__intro">
+                        <span data-ownership-intro-documents="">À partir des pièces de la
+                            <a href="#documents-title">section Documents</a>.</span>
+                        <span data-ownership-intro-overridden="" hidden="">Ndopify vérifie que
+                            <span data-ownership-party="">le vendeur</span> est bien le propriétaire du bien.</span>
+                    </p>
+
+                    <div class="alert alert--warning" hidden="" data-ownership-unavailable="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Vérification indisponible</p>
+                            <p>Rechargez la page dans quelques instants.</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--warning" hidden="" data-ownership-pending="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-ownership-pending-icon="missing"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-ownership-pending-icon="reading" hidden=""><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="6.25" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title" data-ownership-pending-title="">Pièces manquantes</p>
+                            <ul class="ownership__pieces" data-ownership-pending-reasons="">
+                                <li>Pièce d'identité&nbsp;: carte nationale d'identité (recto et verso) ou passeport,
+                                    au nom du propriétaire.</li>
+                                <li>Document de propriété&nbsp;: titre foncier ou certificat de propriété, à son nom.</li>
+                            </ul>
+                            <p data-ownership-pending-text="" hidden="">La lecture des pièces est en cours. La vérification
+                                suivra automatiquement.</p>
+                            <p class="ownership__actions" hidden="" data-ownership-pending-actions="">
+                                <a class="btn btn--outline btn--compact" href="#documents-title" data-ownership-pending-link="">Voir les documents</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--warning" data-ownership-failed="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire non vérifié</p>
+                            <ul class="ownership__reasons" data-ownership-reasons="">
+                                <li class="ownership__reason">
+                                    <p><strong class="ownership__check">La pièce d'identité</strong> est expirée.</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--success" hidden="" data-ownership-verified="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire vérifié</p>
+                            <p>Un propriétaire vérifié est ce qui permet de publier l'annonce.</p>
+                            <p class="ownership__actions" hidden="" data-ownership-listing-actions="">
+                                <a class="btn btn--primary btn--compact" data-ownership-listing="">Voir l'annonce</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--success" hidden="" data-ownership-overridden="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire vérifié</p>
+                            <p>Par Ndopify, après examen&nbsp;: l'annonce peut être publiée.</p>
+                            <p class="ownership__actions" hidden="" data-ownership-listing-actions="">
+                                <a class="btn btn--primary btn--compact" data-ownership-listing="">Voir l'annonce</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="hint ownership__location" hidden="" data-ownership-location="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="6.25" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <dl class="ownership__places">
+                                <div class="ownership__place">
+                                    <dt>Ville du mandat</dt>
+                                    <dd data-location-mandate-city="">Douala</dd>
+                                </div>
+                                <div class="ownership__place">
+                                    <dt>Localité du titre</dt>
+                                    <dd data-location-document-locality="">Bonabéri</dd>
+                                </div>
+                            </dl>
+                            <p>Localité du titre inconnue&nbsp;: vérifiez que le titre et le mandat désignent le même
+                                bien.</p>
+                            <p><a href="#documents-title">Vérifier le titre dans Documents</a></p>
+                        </div>
+                    </div>
+
+                    <template data-ownership-reason-template="">
+                        <li class="ownership__reason">
+                            <p><strong class="ownership__check" data-reason-check=""></strong> <span data-reason-text=""></span></p>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section documents" aria-labelledby="documents-title" data-documents="">
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="documents-title">Documents</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" href="mandate/document-new.html?id=301" data-documents-add="" hidden="">Ajouter un document</a>
+                        <p class="documents__limit" data-documents-limit="">Un mandat peut avoir 5 documents au plus.</p>
+                    </div>
+                    <p class="documents__intro" data-documents-intro="">Identité et propriété du vendeur, jamais publiés.</p>
+
+                    <div class="alert alert--success" role="status" tabindex="-1" hidden="" data-documents-flash="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                        <p data-documents-flash-text=""></p>
+                    </div>
+
+                    <div class="alert alert--warning" hidden="" data-documents-unavailable="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <p class="alert__title">Documents indisponibles</p>
+                            <p>Rechargez la page dans quelques instants.</p>
+                        </div>
+                    </div>
+
+                    <div class="hint" hidden="" data-documents-readonly="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="6.25" r="1" fill="currentColor"></circle></svg>
+                        <p data-documents-readonly-text="">Mandat annulé : les documents restent consultables, sans modification.</p>
+                    </div>
+
+                    <ul class="doc-list" data-documents-list=""><li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3103">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+                                <span class="doc-row__type" data-doc-type="">Titre foncier</span>
+                                <span class="doc-row__tags" data-doc-tags="">
+                                    <span class="status-tag status-tag--success" data-doc-status=""><span class="visually-hidden">Statut : </span>Analysé</span>
+                                    <span class="status-tag status-tag--error" data-doc-expired="" hidden="">Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title="">Titre foncier n° 4521 — Bonapriso</span>
+                                <span class="doc-row__meta" data-doc-meta="">Ajouté le 25/11/2026 · 2 pages</span>
+                            </a>
+                        </li><li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3105">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+                                <span class="doc-row__type" data-doc-type="">Facture d'eau ou d'électricité</span>
+                                <span class="doc-row__tags" data-doc-tags="">
+                                    <span class="status-tag status-tag--info" data-doc-status=""><span class="visually-hidden">Statut : </span>En cours d'analyse</span>
+                                    <span class="status-tag status-tag--error" data-doc-expired="" hidden="">Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title="">Facture d'eau — octobre 2026</span>
+                                <span class="doc-row__meta" data-doc-meta="">Ajouté le 24/11/2026 · 1 page</span>
+                            </a>
+                        </li><li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3102">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+                                <span class="doc-row__type" data-doc-type="">Carte nationale d'identité</span>
+                                <span class="doc-row__tags" data-doc-tags="">
+                                    <span class="status-tag status-tag--success" data-doc-status=""><span class="visually-hidden">Statut : </span>Analysé</span>
+                                    <span class="status-tag status-tag--error" data-doc-expired="">Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title="" hidden="">Carte nationale d'identité</span>
+                                <span class="doc-row__meta" data-doc-meta="">Ajouté le 23/11/2026 · 2 pages</span>
+                            </a>
+                        </li><li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3104">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+                                <span class="doc-row__type" data-doc-type="">Procuration</span>
+                                <span class="doc-row__tags" data-doc-tags="">
+                                    <span class="status-tag" data-doc-status=""><span class="visually-hidden">Statut : </span>Reçu</span>
+                                    <span class="status-tag status-tag--error" data-doc-expired="" hidden="">Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title="">Procuration — vente du lot 12</span>
+                                <span class="doc-row__meta" data-doc-meta="">Ajouté le 21/11/2026 · 1 page</span>
+                            </a>
+                        </li><li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3101">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+                                <span class="doc-row__type" data-doc-type="">Plan de bornage</span>
+                                <span class="doc-row__tags" data-doc-tags="">
+                                    <span class="status-tag status-tag--warning" data-doc-status=""><span class="visually-hidden">Statut : </span>À corriger</span>
+                                    <span class="status-tag status-tag--error" data-doc-expired="" hidden="">Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title="" hidden="">Plan de bornage</span>
+                                <span class="doc-row__meta" data-doc-meta="">Ajouté le 20/11/2026 · 1 page</span>
+                            </a>
+                        </li></ul>
+
+                    <div class="section-empty" hidden="" data-documents-empty="">
+                        <p data-documents-empty-state="" hidden="">Aucun document pour ce mandat.</p>
+                        <p data-documents-empty-hint="">Ajoutez la pièce d'identité du vendeur et ses documents de propriété : titre foncier, certificat de propriété ou plan de bornage (et sa procuration s'il vend pour un autre).</p>
+                    </div>
+
+                    <template data-documents-template="">
+                        <li>
+                            <a class="doc-row">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
+                                <span class="doc-row__type" data-doc-type=""></span>
+                                <span class="doc-row__tags" data-doc-tags="">
+                                    <span class="status-tag" data-doc-status=""></span>
+                                    <span class="status-tag status-tag--error" data-doc-expired="" hidden="">Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title=""></span>
+                                <span class="doc-row__meta" data-doc-meta=""></span>
+                            </a>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section" aria-labelledby="search-title">
+                    <h2 id="search-title" data-search-title="">Son bien</h2>
+                    
+                    <dl class="review review--reference" data-mandate-key-criteria=""><div class="review__item"><dt class="review__term">Secteur</dt><dd class="review__value review__multiline">Bonapriso — Douala</dd></div><div class="review__item"><dt class="review__term">Prix</dt><dd class="review__value review__multiline">250M&nbsp;FCFA</dd></div><div class="review__item"><dt class="review__term">Disponibilité</dt><dd class="review__value review__multiline">Dans moins de 1 mois</dd></div><div class="review__item"><dt class="review__term">Type de bien</dt><dd class="review__value review__multiline">Villa, 5 chambres</dd></div><div class="review__item"><dt class="review__term">Autres précisions</dt><dd class="review__value review__multiline">Titre foncier disponible.</dd></div></dl>
+                    
+                    <div class="hint" hidden="" data-mandate-documents-note="">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="6.25" r="1" fill="currentColor"></circle></svg>
+                        <p>Les terrains à vendre dont le vendeur n'a déclaré aucun de ces documents ne vous sont pas
+                            proposés. Un seul de ces documents déclaré suffit.</p>
+                    </div>
+                    <details class="assignment__details mandate-more" data-mandate-more="">
+                        <summary data-mandate-more-label="">Voir tous les critères (7)</summary>
+                        <dl class="review review--reference" data-mandate-criteria=""><div class="review__item"><dt class="review__term">Catégorie</dt><dd class="review__value review__multiline">Résidentiel</dd></div><div class="review__item"><dt class="review__term">Parking</dt><dd class="review__value review__multiline">3+</dd></div><div class="review__item"><dt class="review__term">Surface</dt><dd class="review__value review__multiline">450 m²</dd></div><div class="review__item"><dt class="review__term">Accès à l'eau</dt><dd class="review__value review__multiline">Compteur d'eau individuel, Forage</dd></div><div class="review__item"><dt class="review__term">Accès à l'électricité</dt><dd class="review__value review__multiline">Compteur électrique individuel, Groupe électrogène</dd></div><div class="review__item"><dt class="review__term">Accès routier</dt><dd class="review__value review__multiline">Route bitumée</dd></div><div class="review__item"><dt class="review__term">Sécurité</dt><dd class="review__value review__multiline">Clôturé et sécurisé, Gardien</dd></div></dl>
+                    </details>
+                </section>
+
+                <section class="section mandate-close" aria-label="Fin du mandat" data-close="">
+                    <div class="mandate-panel__actions mandate-close__buttons" data-close-buttons="">
+                        <button type="button" class="btn btn--danger" aria-expanded="false" aria-controls="cancel-form" data-close-open="cancel">Annuler le mandat</button>
+                    </div>
+
+                    <form id="cancel-form" class="form mandate-close__form alert alert--warning" method="post" novalidate="" hidden="" data-close-form="cancel">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="10" cy="14.5" r="1" fill="currentColor"></circle></svg>
+                        <div>
+                            <h2 class="mandate-panel__title">Annuler le mandat</h2>
+                            <p data-sale-text="Le mandat s'arrêtera sans vente. Définitif." data-rental-text="Le mandat s'arrêtera sans bail. Définitif.">Le mandat s'arrêtera sans vente. Définitif.</p>
+
+                            <fieldset class="choices" aria-describedby="cancellationCode-error">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_INDEPENDENTLY">
+                                        Trouvé sans mon aide</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_VIA_OTHER_AGENT">
+                                        Trouvé par un autre agent</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="CHANGE_OF_PLANS">
+                                        Changement de projet</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNREALISTIC_CRITERIA">
+                                        Critères irréalistes (budget, secteur…)</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNSATISFACTORY_SERVICE">
+                                        Insatisfait du service</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="OTHER">
+                                        Autre raison</label>
+                                </div>
+                                <p class="field__error" id="cancellationCode-error" hidden=""><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span data-error-text=""></span></p>
+                            </fieldset>
+
+                            <div class="field">
+                                <label class="field__label" for="cancellationReason">Précisions <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="cancellationReason" name="cancellationReason" rows="3" maxlength="500"></textarea>
+                            </div>
+
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline" data-cancel-back="">Retour</button>
+                                <button type="submit" class="btn btn--danger" data-cancel-submit="">Confirmer l'annulation</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+
+</body></html>
