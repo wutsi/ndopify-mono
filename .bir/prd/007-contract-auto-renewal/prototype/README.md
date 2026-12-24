@@ -92,12 +92,28 @@ Sample contract dates are fixed to match the pages: 204 signed 24 Sept. 2026, en
   (`patterns.md` *Alerts and outcome flashes*), `text-wrap: pretty` on the new long sentences, and
   no hairline after the last review row on the contract page. No new component, variant or token.
 
+## Owner review fixes
+
+1. **Layout shift on *Renouvellement automatique* (send page) — fixed.** Cause: the live preview
+   rewrote the `.review__value` clause on every checkbox change; the on-state clause is longer, so
+   the row grew, pushing the form and the rest of the page down. Fix: no script updates
+   `.review__value` on click or change. The month count (1–12) is pre-rendered as stacked
+   `.preview-clause__months` inline-grid spans; the renewal sentence is an inline span kept in the
+   layout box with `visibility: hidden` when off. CSS `:has()` on `#autoRenewal` and
+   `#contractDuration` toggles their visibility, so the row always holds the full on-state clause's
+   height. Verified at 390, 768 and 1440 px: the preview height and the position of the duration
+   select, the checkbox and the submit do not move on toggle or duration change. The preview shows
+   the existing sentence when off and the full clause (with the chosen duration) when on, with or
+   without JavaScript. The reserved height leaves blank space below the shorter off sentence; that
+   is the intentional trade for zero shift.
+
 ## Assumptions
 
 - The visit fee is not on the send page: baseline/production #835 moved it to the mandate page's
   *Frais de visite* section; the send page keeps duration and commission as the baseline does.
-- The send page preview updates live with JavaScript; without JavaScript the form still posts and a
-  validation error re-renders the answers, keeping the checkbox and the clause.
+- The send page preview is CSS-driven (`:has()`), so it stays truthful without JavaScript and with
+  it; without JavaScript the form still posts and a validation error re-renders the answers,
+  keeping the checkbox and the clause.
 - The e-signature contract page defaults to the signed contract view; `?step=intro` and `?step=code`
   show the e-mail-code sign-in (forms are GET, state carried in the query). The prototype stores
   renewal sample data in the baseline's session storage; a fresh tab resets it.
@@ -112,7 +128,8 @@ Sample contract dates are fixed to match the pages: 204 signed 24 Sept. 2026, en
 Rendered and reviewed at 390, 768 and 1440 px with Playwright Chromium; `impeccable detect` run on
 the source and on the live URLs. No horizontal scroll at any width. Fixed during critique:
 skipped heading in `contract-document.html`, off-ramp font size and em-dashes in `emails/`, orphan
-last lines, flash focus outline, last-row hairline on the contract page, and unbreakable dates.
+last lines, flash focus outline, last-row hairline on the contract page, unbreakable dates, and the
+send-page checkbox layout shift (owner review item 1 above).
 
 Findings that stand, with the reason: primary button contrast 4.1:1 (`#ffffff` on `#1d7edf`) is the
 design system's documented brand constraint (`foundations.md` *Colors*: don't silently darken);

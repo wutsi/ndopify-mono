@@ -112,16 +112,6 @@
         };
     }
 
-    function durationSentence(months, on) {
-        var text = "Le présent mandat est conclu pour une durée de " + months +
-            " mois, à compter de la date de sa signature.";
-        if (on) {
-            text += " Il est renouvelé tacitement pour cette même durée à chaque échéance, sauf opposition de " +
-                "l'une des parties notifiée avant\u00A0l'échéance.";
-        }
-        return text;
-    }
-
     function $(selector, root) {
         return (root || document).querySelector(selector);
     }
@@ -152,10 +142,9 @@
         }
         var checkbox = $("[data-auto-renewal]");
         var select = $("#contractDuration");
-        var clause = $("[data-preview-clause]");
         var input = $("#commissionRate");
         var error = $("[data-commission-error]");
-        if (!checkbox || !select || !clause) return;
+        if (!checkbox || !select) return;
 
         var states = readStates();
         var st = states[id] || {};
@@ -166,14 +155,6 @@
         if (forced === "0" || forced === "off") checked = false;
         checkbox.checked = checked;
         if (st.durationMonths) select.value = String(st.durationMonths);
-
-        function renderClause() {
-            clause.textContent = durationSentence(Number(select.value) || 6, checkbox.checked);
-        }
-
-        checkbox.addEventListener("change", renderClause);
-        select.addEventListener("change", renderClause);
-        renderClause();
 
         if (params.get("error") === "commission" || params.get("errors") === "commission") {
             if (input) {
