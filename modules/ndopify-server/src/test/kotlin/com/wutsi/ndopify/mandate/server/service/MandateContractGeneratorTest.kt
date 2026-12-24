@@ -288,6 +288,36 @@ class MandateContractGeneratorTest {
     }
 
     @Test
+    fun `AC4 - every mandate contract states the renewal clause only with auto-renewal on`() {
+        val listing = mandate.copy(mandateType = MandateType.LISTING)
+        val saleSearch = mandate.copy(
+            listingType = ListingType.SALE,
+            pricePeriodicityType = PeriodicityType.UNKNOWN,
+        )
+        val saleListing = listing.copy(
+            listingType = ListingType.SALE,
+            pricePeriodicityType = PeriodicityType.UNKNOWN,
+        )
+        val fixed = "Le présent mandat est conclu pour une durée de 6 mois, à compter de la date de sa signature."
+        val clause = "Il est renouvelé tacitement pour cette même durée à chaque échéance, " +
+            "sauf opposition de l'une des parties notifiée avant l'échéance."
+        for (mandate_ in listOf(mandate, listing, saleSearch, saleListing)) {
+            val on = generator.generate(
+                mandate_,
+                contract.copy(autoRenewal = true, commissionRatePercent = BigDecimal("7")),
+            )
+            assertTrue(on.contains("$fixed $clause"), on)
+
+            val off = generator.generate(
+                mandate_,
+                contract.copy(autoRenewal = false, commissionRatePercent = BigDecimal("7")),
+            )
+            assertTrue(off.contains(fixed), off)
+            assertFalse(off.contains(clause), off)
+        }
+    }
+
+    @Test
     fun `a sale search uses the sale template and its commission`() {
         val html = generator.generate(
             mandate.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.UNKNOWN),
