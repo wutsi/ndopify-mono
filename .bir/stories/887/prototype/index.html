@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Story 887 — Prototype index</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="partner-central/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/assets/css/home.css">
+</head>
+<body data-page="prototype-index">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="partner-central/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Story 887 — Prototype</h1>
+                <p>Move cancelling a visit to the danger zone on the visit page.</p>
+                <p>This folder is the story's prototype record. The repository baseline
+                    <code>docs/prototype/partner-central/v2/</code> and the design rule
+                    <code>docs/references/design/patterns.md</code> stay as they are: this record is the story's
+                    reference for the changed Visit page. The API, DTOs, error codes and the demo stay unchanged
+                    (AC8).</p>
+                <p>Built from the standing baseline: <code>docs/prototype/partner-central/v2/visit.html</code>,
+                    <code>index.html</code> and the assets needed to run the Visit page. The design-system danger
+                    zone (the mandate page's <code>.section.mandate-close</code>) is reused; no new component, variant
+                    or token is introduced.</p>
+            </div>
+
+            <div class="section-list">
+                <section class="section" aria-labelledby="visit-title">
+                    <h2 id="visit-title">Partner Central — Visit page</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · CONFIRMED before the check-in window (7004)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7004">visit.html?id=7004</a>
+                                — the page's last section is the danger zone « Annuler la visite »; the CONFIRMED panel
+                                has no cancel link or form. Desktop and mobile.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · WINDOW before the no-show threshold (7006)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7006">visit.html?id=7006</a>
+                                — no problem chooser; the danger zone is present and the no-show is announced as later.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2, AC6 · WINDOW after the no-show threshold (7007)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7007">visit.html?id=7007</a> ·
+                                <a href="partner-central/visit.html?id=7007&amp;close=problem">chooser open</a> ·
+                                <a href="partner-central/visit.html?id=7007&amp;close=no-show">Déclarer l'absence</a> ·
+                                <a href="partner-central/visit.html?id=7007&amp;close=cancel">danger-zone confirmation</a>
+                                — « Un problème avec cette visite ? » offers only the no-show choice; the WINDOW panel
+                                has no cancel option or form.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · Video WINDOW after the no-show threshold (7021)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7021">visit.html?id=7021</a> ·
+                                <a href="partner-central/visit.html?id=7021&amp;close=problem">chooser open</a> ·
+                                <a href="partner-central/visit.html?id=7021&amp;close=no-show">Déclarer l'absence</a>
+                                — the choice reads « Le client ne répond pas ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Confirmation in the danger zone (JavaScript on)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7007&amp;close=cancel">visit.html?id=7007&amp;close=cancel</a>
+                                — also open the link in place from
+                                <a href="partner-central/visit.html?id=7004">7004</a>: focus moves to the reason, Retour
+                                restores the link, the POST cancels the Visit.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Confirmation without JavaScript (server render)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit-cancel.html">visit-cancel.html</a>
+                                — static render of 7004 with <code>?close=cancel</code>: the form replaces the link
+                                under the kept « Annuler la visite » heading, no duplicate title; also
+                                <a href="partner-central/visit.html?id=7004&amp;close=cancel">7004 with ?close=cancel</a>
+                                and <a href="partner-central/visit.html?id=7007&amp;close=cancel">7007 with ?close=cancel</a>.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · No danger zone and no cancel action</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7001">7001 REQUESTED</a> ·
+                                <a href="partner-central/visit.html?id=7008">7008 CHECKED_IN</a> ·
+                                <a href="partner-central/visit.html?id=7010">7010 COMPLETED</a> ·
+                                <a href="partner-central/visit.html?id=7013">7013 CANCELLED</a> ·
+                                <a href="partner-central/visit.html?id=7015">7015 EXPIRED</a> ·
+                                <a href="partner-central/visit.html?id=7017">7017 NO_SHOW</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Origin preserved — from the Espace agent home</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7004&amp;back=index.html%23visits-title">7004 from home</a> ·
+                                <a href="partner-central/visit.html?id=7004&amp;back=index.html%23visits-title&amp;close=cancel">confirmation</a>
+                                — the danger-zone link, the cancel form's action and Retour keep <code>back</code>.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Origin preserved — from a Mandate</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7004&amp;back=mandate.html%3Fid%3D204%23matches-title">7004 from mandate</a> ·
+                                <a href="partner-central/visit.html?id=7004&amp;back=mandate.html%3Fid%3D204%23matches-title&amp;close=cancel">confirmation</a>
+                                — same <code>back</code> on the link, the form action and Retour.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC6 · « Refuser la demande » stays in the REQUESTED panel (7001)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7001&amp;close=refuse">visit.html?id=7001&amp;close=refuse</a>
+                                — the refusal form keeps its place and behaviour; no danger zone.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locked page unchanged (9999)</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=9999">visit.html?id=9999</a>
+                                — « Visite indisponible », no danger zone, no cancel action.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Navigation — Espace agent baseline copy</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html">partner-central/index.html</a>
+                                — copied from the baseline for working navigation (back link and origin).
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
