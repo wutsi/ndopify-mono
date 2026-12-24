@@ -237,47 +237,6 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `AC1 - the fee is the mandate's, compact`() {
-        val view = view(APPROVED.copy(visitFee = Money(5000, "XAF")), contract = CONTRACT)
-
-        assertEquals("5K FCFA", view.visitFee.amount!!.replace('\u00a0', ' '))
-        assertTrue(view.visitFee.editable)
-    }
-
-    @Test
-    fun `AC5 - a zero fee has no amount`() {
-        val view = view(APPROVED.copy(visitFee = Money(0, "XAF")))
-
-        assertNull(view.visitFee.amount)
-        assertTrue(view.visitFee.editable)
-    }
-
-    @Test
-    fun `AC3 - a published listing's mandate is not editable`() {
-        val view = view(
-            APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE, visitFee = Money(5000, "XAF")),
-            listingPublished = true,
-        )
-
-        assertEquals("5K FCFA", view.visitFee.amount!!.replace('\u00a0', ' '))
-        assertFalse(view.visitFee.editable)
-    }
-
-    @Test
-    fun `AC4 - a closed mandate is not editable`() {
-        val view = view(MANDATE.copy(status = MandateStatus.CLOSED, visitFee = Money(5000, "XAF")))
-
-        assertFalse(view.visitFee.editable)
-    }
-
-    @Test
-    fun `AC1 - an active search mandate is editable`() {
-        val view = view(APPROVED.copy(visitFee = Money(5000, "XAF")))
-
-        assertTrue(view.visitFee.editable)
-    }
-
-    @Test
     fun `contract terms - preview before the contract`() {
         val view = view(MANDATE, contract = null)
 
@@ -285,7 +244,6 @@ class MandateViewsTest {
         assertFalse(view.contractExpected)
         assertTrue(view.termsPreview)
         assertEquals("6 mois", view.contractDuration)
-        assertNull(view.visitFee.amount)
         assertEquals("8,33 % du loyer total sur la durée du bail signé", view.commission)
     }
 

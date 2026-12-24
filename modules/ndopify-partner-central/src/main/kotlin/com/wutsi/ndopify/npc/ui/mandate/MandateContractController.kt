@@ -35,8 +35,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * Sending a mandate's contract to the customer (`mandate/contract.html`), on its own page rather than a form inline
  * on the mandate page: the agent confirms the terms the customer accepts by signing, the mandate's duration and its
  * commission in % of the base the mandate names (the sale price, or the signed lease's total rent). Reached from the
- * mandate page's *Envoyer au client* (ASSIGNED) or *Renvoyer* (PENDING_APPROVAL). The visit fee left this page in #835:
- * it lives on the mandate and is edited on the visit-fee page.
+ * mandate page's *Envoyer au client* (ASSIGNED) or *Renvoyer* (PENDING_APPROVAL). The visit fee left this page in #835
+ * and is hidden from the agent app until the payment module (#886).
  *
  * `GET /mandates/{id}/contract` pre-fills the form from the mandate's current contract (a cancelled one included),
  * else 6 months and the default commission; a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its

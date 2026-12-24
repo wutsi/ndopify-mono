@@ -1926,6 +1926,14 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `AC3 - the direct visit-fee page is gone`() {
+        mvc.perform(get("/mandates/201/visit-fee"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound)
+        mvc.perform(post("/mandates/201/visit-fee"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound)
+    }
+
+    @Test
     fun `outcome - email conflict`() {
         val result = mvc.perform(get("/mandates/201").flashAttr("outcome", "email-conflict")).andReturn()
 
@@ -1950,48 +1958,6 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201").flashAttr("outcome", "changed")).andReturn()
 
         assertEquals(true, model(result)["locked"])
-        assertNull(model(result)["outcomeText"])
-    }
-
-    @Test
-    fun `AC1 - the saved visit fee flash reads Frais de visite enregistrés`() {
-        val result = mvc.perform(
-            get("/mandates/201").flashAttr(MandateController.VISIT_FEE_OUTCOME, MandateController.VISIT_FEE_SAVED),
-        ).andReturn()
-
-        assertEquals("Frais de visite enregistrés.", model(result)["outcomeText"])
-        assertEquals("success", model(result)["outcomeStyle"])
-    }
-
-    @Test
-    fun `visit fee outcome - changed`() {
-        val result = mvc.perform(
-            get("/mandates/201").flashAttr(MandateController.VISIT_FEE_OUTCOME, MandateController.CHANGED),
-        ).andReturn()
-
-        assertEquals(
-            "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer.",
-            model(result)["outcomeText"],
-        )
-        assertEquals("warning", model(result)["outcomeStyle"])
-    }
-
-    @Test
-    fun `visit fee outcome - failed`() {
-        val result = mvc.perform(
-            get("/mandates/201").flashAttr(MandateController.VISIT_FEE_OUTCOME, MandateController.FAILED),
-        ).andReturn()
-
-        assertEquals("Les frais de visite n'ont pas pu être modifiés.", model(result)["outcomeText"])
-        assertEquals("error", model(result)["outcomeStyle"])
-    }
-
-    @Test
-    fun `visit fee outcome - unknown ignored`() {
-        val result = mvc.perform(
-            get("/mandates/201").flashAttr(MandateController.VISIT_FEE_OUTCOME, "xyz"),
-        ).andReturn()
-
         assertNull(model(result)["outcomeText"])
     }
 

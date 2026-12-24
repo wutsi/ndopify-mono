@@ -313,36 +313,31 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `open visits state the fee to collect`() {
-        listOf(requested(), confirmed(), checkedIn()).forEach { visit ->
-            val fee = render(visit).selectFirst("[data-visit-fee]")
-
-            assertNotNull(fee, visit.status.name)
-            assertTrue(
-                fee.text().replace('\u00a0', ' ').replace('\u202f', ' ')
-                    .contains("Frais de visite : 5K FCFA, à encaisser auprès du client à la visite."),
-                visit.status.name,
-            )
-        }
-    }
-
-    @Test
-    fun `an ended visit states no fee`() {
+    fun `AC2 - no visit page states a fee`() {
         listOf(
+            requested(),
+            confirmed(),
+            checkedIn(),
             completed(),
             confirmed().copy(status = VisitStatus.CANCELLED),
             requested().copy(status = VisitStatus.EXPIRED),
             confirmed().copy(status = VisitStatus.NO_SHOW),
+            requested().copy(visitFee = Money()),
         ).forEach { visit ->
-            assertNull(render(visit).selectFirst("[data-visit-fee]"), visit.status.name)
+            val page = render(visit)
+            assertNull(page.selectFirst("[data-visit-fee]"), visit.status.name)
+            assertFalse(page.text().lowercase().contains("frais de visite"), visit.status.name)
         }
     }
 
     @Test
-    fun `no fee reads aucun frais de visite`() {
-        val fee = render(requested().copy(visitFee = Money())).selectFirst("[data-visit-fee]")!!
+    fun `AC7 - the rest of the visit page is unchanged`() {
+        val page = render(requested())
 
-        assertEquals("Aucun frais de visite.", fee.text())
+        assertEquals("Visite de Sandrine Eboa", page.selectFirst(".visit-intro h1")?.text())
+        assertNotNull(panel(page, "REQUESTED")?.selectFirst("form[data-schedule-form]"))
+        assertNotNull(panel(page, "REQUESTED")?.selectFirst("form[data-cancel-form]"))
+        assertEquals("← Accueil", page.selectFirst(".back-link a")?.text())
     }
 
     @Test
