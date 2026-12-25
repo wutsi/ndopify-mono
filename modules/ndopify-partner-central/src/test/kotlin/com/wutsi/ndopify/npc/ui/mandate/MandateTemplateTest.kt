@@ -4872,4 +4872,49 @@ class MandateTemplateTest {
         assertFalse(section.text().contains("FCFA"))
         assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(section.text()))
     }
+
+    @Test
+    fun `AC1 - a signed auto-renewal contract before its end date shows the stop action`() {
+        doReturn(CONTRACT.copy(autoRenewal = true)).whenever(contractClient).get("c-201")
+
+        val page = render(APPROVED, "/mandates/201")
+
+        val link = page.selectFirst("[data-renewal-stop-link]")!!
+        assertEquals("/mandates/201?stop=1#stop-title", link.attr("href"))
+        assertEquals("Arrêter le renouvellement", link.text())
+        assertNull(page.selectFirst("[data-renewal-stop-form]"))
+    }
+
+    @Test
+    fun `AC1 - stop=1 shows the confirmation naming the end date and the finality`() {
+        doReturn(CONTRACT.copy(autoRenewal = true)).whenever(contractClient).get("c-201")
+
+        val page = render(APPROVED, "/mandates/201?stop=1")
+
+        assertNull(page.selectFirst("[data-renewal-stop-link]"))
+        val form = page.selectFirst("[data-renewal-stop-form]")!!
+        assertEquals("/mandates/201/stop-renewal", form.attr("action"))
+        assertEquals("post", form.attr("method"))
+        val text = plain(form)
+        val end = FORMATTER.date(date("2027-03-28T10:00:00Z"))
+        assertTrue(
+            text!!.contains(
+                "Le renouvellement automatique sera arrêté. Le contrat prendra fin le $end et ne sera pas renouvelé. " +
+                    "Cette décision ne peut pas être annulée.",
+            ),
+            text,
+        )
+        assertEquals("Annuler", form.selectFirst("[data-renewal-stop-cancel]")?.text())
+        assertEquals("Arrêter le renouvellement", form.selectFirst("[data-renewal-stop-submit]")?.text())
+    }
+
+    @Test
+    fun `AC3 - an off, closed or past contract shows no stop action`() {
+        doReturn(CONTRACT.copy(autoRenewal = false)).whenever(contractClient).get("c-201")
+        assertNull(render(APPROVED, "/mandates/201").selectFirst("[data-renewal-stop]"))
+        assertNull(render(APPROVED, "/mandates/201?stop=1").selectFirst("[data-renewal-stop-form]"))
+
+        doReturn(CONTRACT.copy(autoRenewal = true, renewalEnded = true)).whenever(contractClient).get("c-201")
+        assertNull(render(APPROVED.copy(status = MandateStatus.CLOSED), "/mandates/201").selectFirst("[data-renewal-stop]"))
+    }
 }

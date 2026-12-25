@@ -766,4 +766,33 @@ class MandateViewsTest {
         createdAt = date("2026-12-10T09:14:00Z"),
         modifiedAt = date("2026-12-10T09:14:00Z"),
     )
+
+    @Test
+    fun `AC1 - a signed auto-renewal contract before its end date is stoppable`() {
+        val view = view(APPROVED, CONTRACT.copy(autoRenewal = true, validUntil = date("2027-03-28T10:00:00Z")))
+        assertTrue(view.renewalStoppable)
+    }
+
+    @Test
+    fun `AC3 - an off, ended or past contract is not stoppable`() {
+        assertFalse(
+            view(APPROVED, CONTRACT.copy(autoRenewal = false, validUntil = date("2027-03-28T10:00:00Z"))).renewalStoppable,
+        )
+        assertFalse(
+            view(
+                APPROVED,
+                CONTRACT.copy(autoRenewal = true, renewalEnded = true, validUntil = date("2027-03-28T10:00:00Z")),
+            ).renewalStoppable,
+        )
+        assertFalse(
+            view(APPROVED, CONTRACT.copy(autoRenewal = true, validUntil = date("2026-10-01T10:00:00Z"))).renewalStoppable,
+        )
+        assertFalse(
+            view(
+                APPROVED.copy(status = MandateStatus.CLOSED),
+                CONTRACT.copy(autoRenewal = true, renewalEnded = true, validUntil = date("2027-03-28T10:00:00Z")),
+            ).renewalStoppable,
+        )
+        assertFalse(view(MANDATE, contract = null).renewalStoppable)
+    }
 }

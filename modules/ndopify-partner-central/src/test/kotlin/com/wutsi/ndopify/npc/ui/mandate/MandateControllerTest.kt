@@ -2562,4 +2562,52 @@ class MandateControllerTest {
         // #557: the section is shown, but no card offers a new offer.
         assertEquals(MatchGroup.TO_DO, section(result).matches.single().group)
     }
+
+    @Test
+    fun `AC1 - the agent's stop posts the contract and redirects with the result`() {
+        doReturn(CONTRACT.copy(autoRenewal = true)).whenever(contractClient).get("c-201")
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(post("/mandates/201/stop-renewal")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.RENEWAL_STOPPED, outcome(result))
+        verify(contractClient).stopRenewal("c-201")
+    }
+
+    @Test
+    fun `AC3 - a refused stop redirects with the failure copy`() {
+        doReturn(CONTRACT.copy(autoRenewal = true)).whenever(contractClient).get("c-201")
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doThrow(HttpClientErrorException(HttpStatus.CONFLICT)).whenever(contractClient).stopRenewal("c-201")
+
+        val result = mvc.perform(post("/mandates/201/stop-renewal")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.RENEWAL_STOP_FAILED, outcome(result))
+    }
+
+    @Test
+    fun `AC3 - a mandate without a contract or no longer active calls nothing`() {
+        doReturn(APPROVED.copy(contractId = null)).whenever(mandateClient).get(201)
+        assertEquals(
+            MandateController.RENEWAL_STOP_FAILED,
+            outcome(mvc.perform(post("/mandates/201/stop-renewal")).andReturn()),
+        )
+
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        val closed = mvc.perform(post("/mandates/201/stop-renewal")).andReturn()
+        assertEquals(MandateController.CHANGED, outcome(closed))
+        verify(contractClient, never()).stopRenewal(any())
+    }
+
+    @Test
+    fun `AC1 - stop=1 opens the confirmation only when the renewal can be stopped`() {
+        doReturn(CONTRACT.copy(autoRenewal = true)).whenever(contractClient).get("c-201")
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        assertEquals(true, model(mvc.perform(get("/mandates/201?stop=1")).andReturn())["stopOpen"])
+
+        doReturn(CONTRACT.copy(autoRenewal = false)).whenever(contractClient).get("c-201")
+        assertEquals(false, model(mvc.perform(get("/mandates/201?stop=1")).andReturn())["stopOpen"])
+    }
 }

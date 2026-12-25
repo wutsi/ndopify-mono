@@ -203,6 +203,10 @@ class MandateController(
         // OfferController redirects to the mandate with this flash after a draft is deleted
         const val OFFER_DELETED = "offerDeleted"
 
+        // The contract's next renewal was stopped (#891), or a stop that couldn't apply was refused.
+        const val RENEWAL_STOPPED = "renewal-stopped"
+        const val RENEWAL_STOP_FAILED = "renewal-stop-failed"
+
         private const val OFFER_DELETED_TEXT =
             "Brouillon supprimé. Le bien peut de nouveau recevoir une offre."
 
@@ -238,13 +242,48 @@ class MandateController(
         @RequestParam(required = false) end: String?,
         @RequestParam(required = false) dismiss: String?,
         @RequestParam(required = false) visit: String?,
+        @RequestParam(required = false) stop: String?,
         model: Model,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return locked(model)
-        return render(agent, mandate, end, MandateEndForm(), emptyMap(), model, dismiss, openVisit = visit?.toLongOrNull())
+        return render(
+            agent,
+            mandate,
+            end,
+            MandateEndForm(),
+            emptyMap(),
+            model,
+            dismiss,
+            openVisit = visit?.toLongOrNull(),
+            stop = stop,
+        )
+    }
+
+    /** Stops the mandate's contract's next renewal; a refusal lands back on the page with the failure copy. */
+    @PostMapping("/{id}/stop-renewal")
+    fun stopRenewal(@PathVariable id: Long, redirect: RedirectAttributes): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val mandate = current(id, redirect) { it.status in MandateRules.ACTIVE } ?: return back(id)
+        val contractId = mandate.contractId
+        val result = if (contractId == null) {
+            RENEWAL_STOP_FAILED
+        } else {
+            try {
+                contractClient.stopRenewal(contractId)
+                RENEWAL_STOPPED
+            } catch (ex: HttpClientErrorException) {
+                LOGGER.warn("Renewal of mandate $id not stopped: ${ex.statusCode}")
+                RENEWAL_STOP_FAILED
+            } catch (ex: RestClientException) {
+                LOGGER.error("Renewal of mandate $id not stopped", ex)
+                RENEWAL_STOP_FAILED
+            }
+        }
+        redirect.addFlashAttribute(OUTCOME, result)
+        return back(id)
     }
 
     /** An unknown code (hand-edited form) fails the binding: it reads as no code, [binding] keeps it from a 400. */
@@ -415,6 +454,7 @@ class MandateController(
         model: Model,
         dismiss: String? = null,
         openVisit: Long? = null,
+        stop: String? = null,
     ): String {
         val now = clock.millis()
         // The documents of the mandate start here, with the page's other reads, and are joined at the end: failing,
@@ -525,6 +565,7 @@ class MandateController(
         )
         val view = view(mandate, locations, coBrokerage, listing?.publishedAt != null, acceptedOffer)
         model.addAttribute("mandate", view)
+        model.addAttribute("stopOpen", stop == "1" && view.renewalStoppable)
         model.addAttribute(
             "receivedOfferSection",
             if (mandate.mandateType == MandateType.LISTING && mandate.status == MandateStatus.CLOSED) {

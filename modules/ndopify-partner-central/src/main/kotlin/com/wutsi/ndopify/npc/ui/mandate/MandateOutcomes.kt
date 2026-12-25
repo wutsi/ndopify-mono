@@ -32,6 +32,8 @@ object MandateOutcomes {
             MandateController.EMAIL_CONFLICT ->
                 "L'adresse e-mail ${words.of} est déjà utilisée par un autre compte : " +
                     "corrigez-la avant de demander sa signature."
+            MandateController.RENEWAL_STOPPED -> "Le renouvellement automatique est arrêté."
+            MandateController.RENEWAL_STOP_FAILED -> "Le renouvellement n'a pas pu être modifié. Réessayez."
             MandateController.FAILED -> "Action impossible pour le moment. Réessayez dans quelques instants."
             else -> null
         }
@@ -40,7 +42,7 @@ object MandateOutcomes {
     fun style(outcome: String): String =
         when (outcome) {
             MandateController.CHANGED -> "warning"
-            MandateController.FAILED, MandateController.EMAIL_CONFLICT -> "error"
+            MandateController.FAILED, MandateController.EMAIL_CONFLICT, MandateController.RENEWAL_STOP_FAILED -> "error"
             else -> "success"
         }
 }

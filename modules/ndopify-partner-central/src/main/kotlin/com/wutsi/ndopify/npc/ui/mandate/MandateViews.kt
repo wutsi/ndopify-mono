@@ -124,6 +124,7 @@ object MandateViews {
             ?.joinToString("\n") { renewal ->
                 "Renouvelé le ${formatter.date(renewal.renewedAt)} jusqu'au ${formatter.date(renewal.validUntil)}"
             }
+        val renewalStoppable = renewalActive && contract?.validUntil?.after(Date(now)) == true
 
         return MandateView(
             id = mandate.id,
@@ -174,6 +175,7 @@ object MandateViews {
             renewalActive = renewalActive,
             renewalEnded = renewalEnded,
             renewalHistory = renewalHistory,
+            renewalStoppable = renewalStoppable,
             coBrokerage = coBrokerage?.let { offer ->
                 CoBrokerageView(
                     parts = CoBrokerageLabels.parts(offer, formatter),

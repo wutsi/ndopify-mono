@@ -15,7 +15,8 @@
       "Location conclue" / "Vente conclue", the close date, the offer it closed on (linked), the full price and both
       approval dates; a legacy close keeps its price and date and shows no offer line.
   The page leads with the day's work (#632): the steps and their activity lines, then *Suivi des correspondances*,
-  then *Termes du contrat* (its renewal state, history and ended note included, #890), then *L'annonce* on a listing
+  then *Termes du contrat* (its renewal state, history, ended note included, #890, and the stop action whose
+  confirmation opens on GET ?stop=1 and posts to /mandates/{id}/stop-renewal, #891), then *L'annonce* on a listing
   mandate. There is no per-status panel: what the panels carried moved here (the two activity lines under the steps,
   the contract's send date and signature deadline into the terms while pending approval) or was dropped on purpose
   (the pending-visit shortcut, *Et ensuite ?*).
@@ -712,6 +713,29 @@
                                 th:text="${m.renewalHistory}">Renouvelé le 29 mai 2026 jusqu'au 29 novembre 2026</dd>
                         </div>
                     </dl>
+                    <!--/* #891: the mandate's agent stops the next renewal, after a confirmation naming the end date (PRD-007). */-->
+                    <div class="stack" th:if="${m.renewalStoppable}" data-renewal-stop>
+                        <h3 id="stop-title">Arrêter le renouvellement</h3>
+                        <p th:if="${!stopOpen}">
+                            <a class="btn btn--danger" th:href="@{|/mandates/${m.id}?stop=1#stop-title|}"
+                               data-renewal-stop-link>Arrêter le renouvellement</a>
+                        </p>
+                        <form class="alert alert--warning" method="post" th:if="${stopOpen}"
+                              th:action="@{/mandates/{id}/stop-renewal(id=${m.id})}" data-renewal-stop-form>
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p>Le renouvellement automatique sera arrêté. Le contrat prendra fin le
+                                    <strong th:text="${m.validUntil}">28 mars 2027</strong> et ne sera pas renouvelé. Cette décision
+                                    ne peut pas être annulée.</p>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" th:href="@{|/mandates/${m.id}#stop-title|}"
+                                       data-renewal-stop-cancel>Annuler</a>
+                                    <button type="submit" class="btn btn--danger"
+                                            data-renewal-stop-submit>Arrêter le renouvellement</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
                     <p class="section-note" th:if="${m.termsPreview}">Valeurs par défaut : vous pourrez les ajuster juste
                         avant l'envoi.</p>
                     <p class="section-note" th:if="${m.contractExpected and !m.hasContract}">Les termes du contrat ne

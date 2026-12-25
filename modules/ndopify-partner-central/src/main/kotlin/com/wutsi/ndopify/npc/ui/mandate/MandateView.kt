@@ -78,6 +78,9 @@ data class MandateView(
     /** The renewal history lines ("Renouvelé le 1 mai 2026 jusqu'au 1 novembre 2026"), oldest first; null when none. */
     val renewalHistory: String?,
 
+    /** The contract's auto-renewal can still be stopped now: active and its end date is in the future (PRD-007). */
+    val renewalStoppable: Boolean,
+
     /**
      * The contract's commission: the rate then its amount on the mandate's base, "7 % — 17,5M FCFA", or the rate and
      * what it applies to without a base; null without a contract or a preview, or without a rate.
