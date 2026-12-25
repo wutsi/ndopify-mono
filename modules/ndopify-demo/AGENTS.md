@@ -61,6 +61,8 @@ A PR that changes what the server returns for a state, or which states exist (a 
 decides what a page shows), updates the world in the same PR. The reviewer checks that the world shows no state the
 server no longer produces.
 
+A PR that changes how a page shows a state adds that state to the world if it is missing.
+
 ## Tests
 
 `@SpringBootTest(RANDOM_PORT)` through `DemoTest` (sign-in, bearer calls); no MySQL, no SMTP. Each acceptance test

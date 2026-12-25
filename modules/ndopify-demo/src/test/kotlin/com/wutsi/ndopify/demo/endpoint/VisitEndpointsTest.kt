@@ -6,6 +6,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.visit.dto.CancelVisitRequest
 import com.wutsi.ndopify.visit.dto.GetVisitResponse
+import com.wutsi.ndopify.visit.dto.ScheduleVisitRequest
 import com.wutsi.ndopify.visit.dto.SearchCoBrokerageVisitResponse
 import com.wutsi.ndopify.visit.dto.SearchVisitResponse
 import com.wutsi.ndopify.visit.dto.VisitStatus
@@ -13,6 +14,7 @@ import com.wutsi.ndopify.visit.dto.VisitType
 import org.springframework.http.ResponseEntity
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -91,6 +93,36 @@ class VisitEndpointsTest : DemoTest() {
     }
 
     @Test
+    fun `AC2 AC3 - confirming or refusing a requested visit answers success and changes nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf(8002L, 8003L).forEach { id ->
+            val before = get("/v1/visits/$id", token, GetVisitResponse::class.java).body!!
+            assertEquals(VisitStatus.REQUESTED, before.visit.status)
+
+            // NdVisitClient.schedule (VisitController.schedule)
+            val slot = Date.from(Instant.now().plus(2, ChronoUnit.DAYS))
+            val scheduled = post("/v1/visits/$id/schedule", token, ScheduleVisitRequest(slot, VisitType.ON_SITE), String::class.java)
+            assertEquals(200, scheduled.statusCode.value(), "$id")
+            // NdVisitClient.cancel, the visit page's refusal
+            val refused = post("/v1/visits/$id/cancel", token, CancelVisitRequest(), String::class.java)
+            assertEquals(200, refused.statusCode.value(), "$id")
+
+            assertEquals(before, get("/v1/visits/$id", token, GetVisitResponse::class.java).body)
+        }
+    }
+
+    @Test
+    fun `AC5 - only the mandate's agent confirms a visit`() {
+        val token = signIn(Personas.NEW_AGENT)
+        val request = ScheduleVisitRequest(Date(), VisitType.ON_SITE)
+
+        assertError(post("/v1/visits/8002/schedule", token, request, ErrorResponse::class.java), 403, ErrorCode.MANDATE_ACCESS_DENIED)
+        assertError(post("/v1/visits/9/schedule", token, request, ErrorResponse::class.java), 404, ErrorCode.VISIT_NOT_FOUND)
+        assertEquals(401, post("/v1/visits/8002/schedule", null, request, String::class.java).statusCode.value())
+    }
+
+    @Test
     fun `AC7 - only its agent reads or cancels the visit`() {
         val token = signIn(Personas.NEW_AGENT)
 
@@ -137,7 +169,6 @@ class VisitEndpointsTest : DemoTest() {
 
         listOf(
             "/v1/visits",
-            "/v1/visits/8001/schedule",
             "/v1/visits/8001/check-in",
             "/v1/visits/8001/no-show",
             "/v1/visits/8001/check-out",
