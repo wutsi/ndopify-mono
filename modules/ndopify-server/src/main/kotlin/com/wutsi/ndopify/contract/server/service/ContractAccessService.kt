@@ -11,10 +11,11 @@ import org.springframework.stereotype.Service
 
 /**
  * Who may see or change a contract, which holds its parties' legal data: an admin (see [CallerService.isAdmin]) or
- * one of its parties may see it, only an admin may change it, and only the party itself may sign, from the
- * e-signature portal, never an admin on its behalf. 401 without a token, 403 CONTRACT_ACCESS_DENIED otherwise. Only for the API's callers: the server's own
- * calls (MandateService, jobs) aren't checked. Checked by the endpoints, without the contract's lock: its parties
- * never change.
+ * one of its parties may see it, an admin changes it, only the mandate's agent (Partner Central) or a signing party
+ * (e-signature) may stop its next renewal ([ensureCanStopRenewal]), and only the party itself may sign, from the
+ * e-signature portal, never an admin on its behalf. 401 without a token, 403 CONTRACT_ACCESS_DENIED otherwise. Only
+ * for the API's callers: the server's own calls (MandateService, jobs) aren't checked. Checked by the endpoints,
+ * without the contract's lock: its parties never change.
  */
 @Service
 class ContractAccessService(
