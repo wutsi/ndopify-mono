@@ -63,8 +63,8 @@ import java.util.HexFormat
  *   auto-renewal on, so its send page reopens ticked.
  * - [RENEWABLE_SEARCH]: Marc's search for his parents, signed with auto-renewal on ([RENEWABLE_CONTRACT]): the renewal
  *   that can be stopped.
- * - [CANCELLED_SEARCH]: Marc's search for a colleague, cancelled after its signature: its contract
- *   [CANCELLED_CONTRACT] stays signed, but can no longer renew.
+ * - [CANCELLED_SEARCH]: Marc's search for a colleague: its contract [CANCELLED_CONTRACT] was signed, then cancelled
+ *   with the mandate, so it will not renew.
  * - [RENEWED_SEARCH]: Alain's search for his brother, whose one-month contract [RENEWED_CONTRACT] has renewed once.
  * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
  *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
@@ -598,7 +598,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             commissionRate = SEARCH_COMMISSION_RATE,
             signedDaysAgo = RENEWABLE_APPROVED_DAYS_AGO,
             autoRenewal = true,
-        ).copy(renewalEnded = true),
+        ).copy(status = ContractStatus.CANCELLED, renewalEnded = true),
         contract(
             id = RENEWED_CONTRACT,
             sequence = RENEWED_SEARCH,

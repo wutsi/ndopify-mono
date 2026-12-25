@@ -20,6 +20,7 @@ import java.util.HexFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -296,9 +297,17 @@ class DemoMandatesTest {
 
     @Test
     fun `AC2 - the contracts show every renewal state`() {
-        fun assertRenewal(id: String, durationMonths: Int, autoRenewal: Boolean, renewals: Int, ended: Boolean) {
+        fun assertRenewal(
+            id: String,
+            durationMonths: Int,
+            autoRenewal: Boolean,
+            renewals: Int,
+            ended: Boolean,
+            status: ContractStatus = ContractStatus.SIGNED,
+        ) {
             val contract = mandates.contracts.single { it.id == id }
-            assertEquals(ContractStatus.SIGNED, contract.status, id)
+            assertEquals(status, contract.status, id)
+            assertNotNull(contract.signedAt, id)
             assertEquals(durationMonths, contract.durationMonths, id)
             assertEquals(autoRenewal, contract.autoRenewal, id)
             assertEquals(renewals, contract.renewalHistory.size, id)
@@ -306,13 +315,26 @@ class DemoMandatesTest {
         }
 
         assertRenewal(DemoMandates.RENEWABLE_CONTRACT, durationMonths = 6, autoRenewal = true, renewals = 0, ended = false)
-        assertRenewal(DemoMandates.CANCELLED_CONTRACT, durationMonths = 6, autoRenewal = true, renewals = 0, ended = true)
+        assertRenewal(
+            DemoMandates.CANCELLED_CONTRACT,
+            durationMonths = 6,
+            autoRenewal = true,
+            renewals = 0,
+            ended = true,
+            status = ContractStatus.CANCELLED,
+        )
         assertRenewal(DemoMandates.RENEWED_CONTRACT, durationMonths = 1, autoRenewal = true, renewals = 1, ended = false)
         assertRenewal(DemoMandates.RENTAL_CONTRACT, durationMonths = 6, autoRenewal = false, renewals = 0, ended = false)
     }
 
     @Test
     fun `AC7 - the new mandates are states the server produces at any start`() {
+        // None for ASSIGNED: no contract yet
+        val contractStatuses = mapOf(
+            MandateStatus.PENDING_APPROVAL to ContractStatus.PENDING_SIGNATURE,
+            MandateStatus.APPROVED to ContractStatus.SIGNED,
+            MandateStatus.CANCELLED to ContractStatus.CANCELLED,
+        )
         listOf(
             "2026-03-10T09:00:00Z",
             "2026-03-31T23:30:00Z",
@@ -327,7 +349,7 @@ class DemoMandatesTest {
                 val customer = mandates.customers.single { it.id == mandate.customerId }
                 assertFalse(mandate.createdAt.before(customer.createdAt), "$start ${mandate.id}")
                 val contract = mandates.contracts.singleOrNull { it.id == mandate.contractId }
-                assertEquals(mandate.status == MandateStatus.ASSIGNED, contract == null, "$start ${mandate.id}")
+                assertEquals(contractStatuses[mandate.status], contract?.status, "$start ${mandate.id}")
                 contract?.let {
                     assertEquals(mandate.status == MandateStatus.CANCELLED, it.renewalEnded, "$start ${it.id}")
                 }

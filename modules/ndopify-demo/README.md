@@ -38,14 +38,14 @@ Sophie's visit is confirmed, three days after the start at 15:00. Alain's is to 
 
 **Contract auto-renewal.** Each state is on its own mandate (`http://localhost:8081/mandates/<id>`):
 
-| Mandate | What it shows                                                                                        |
-|---------|------------------------------------------------------------------------------------------------------|
-| `3008`  | A contract to send for the first time (`/mandates/3008/contract`): auto-renewal unticked             |
-| `3009`  | A contract awaiting its signature: its send page reopens with auto-renewal ticked                    |
-| `3010`  | Auto-renewal on, with *Arrêter le renouvellement*                                                    |
-| `3003`  | Auto-renewal off, which is also what a stopped contract looks like                                   |
-| `3011`  | A cancelled mandate: its contract will not renew                                                     |
-| `3012`  | A contract renewed once, with its history                                                            |
+| Mandate | What it shows                                                                            |
+|---------|------------------------------------------------------------------------------------------|
+| `3008`  | A contract to send for the first time (`/mandates/3008/contract`): auto-renewal unticked |
+| `3009`  | A contract awaiting its signature: its send page reopens with auto-renewal ticked        |
+| `3010`  | Auto-renewal on, with *Arrêter le renouvellement*                                        |
+| `3003`  | Auto-renewal off, which is also what a stopped contract looks like                       |
+| `3011`  | A cancelled mandate: its contract was cancelled with it, so it will not renew            |
+| `3012`  | A contract renewed once, with its history                                                |
 
 Sending a contract or stopping a renewal shows its success message and changes nothing.
 
@@ -66,9 +66,9 @@ modules/ndopify-demo/demo.sh esignature
 The script builds the mock and the e-signature portal, starts both, and prints the persona's sign-in link and the
 offer link:
 
-| Persona          | Account                                                                                                                                                  |
-|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `contract-party` | The busy agent's tenant customer, Marc Locataire (démo), in the e-signature portal: a mandate contract to sign, three signed ones and an offer to answer |
+| Persona          | Account                                                                                                                                                                                                     |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `contract-party` | The busy agent's tenant customer, Marc Locataire (démo), in the e-signature portal: a mandate contract to sign, two signed ones, one cancelled with its mandate after its signature, and an offer to answer |
 
 The sign-in link sets the portal's own cookie and lands on `/sign/ctr-3005-mandator`, the purchase search's contract
 to sign (its text is the synthetic `src/main/resources/static/demo/contracts/ctr-3005.html`); `/sign/ctr-3003-mandator`
@@ -79,7 +79,7 @@ effect (the signed PDF, the e-mails, the owner's side) is checked on TEST. The s
 Central as `busy-agent`.
 
 The contract page shows the auto-renewal states too: `/contracts/ctr-3010-mandator` (on),
-`/contracts/ctr-3003-mandator` (off) and `/contracts/ctr-3011-mandator` (its mandate was cancelled). Signed out, the
+`/contracts/ctr-3003-mandator` (off) and `/contracts/ctr-3011-mandator` (cancelled with its mandate). Signed out, the
 portal asks for an e-mail address, then a code: enter `marc.locataire@demo.invalid`, then `123456`. No e-mail is sent,
 and no other address or portal accepts the code.
 

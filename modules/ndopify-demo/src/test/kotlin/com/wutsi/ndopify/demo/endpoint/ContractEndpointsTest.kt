@@ -179,15 +179,15 @@ class ContractEndpointsTest : DemoTest() {
         val token = signIn(Personas.CONTRACT_PARTY)
 
         mapOf(
-            "ctr-3010" to (true to false),
-            "ctr-3003" to (false to false),
-            "ctr-3011" to (true to true),
+            "ctr-3010" to Triple(ContractStatus.SIGNED, true, false),
+            "ctr-3003" to Triple(ContractStatus.SIGNED, false, false),
+            "ctr-3011" to Triple(ContractStatus.CANCELLED, true, true),
         ).forEach { (id, state) ->
             val found = get(search("$id-mandator"), token, SearchContractResponse::class.java).body!!.contracts
             assertEquals(listOf(id), found.map { it.id })
             val contract = get("/v1/contracts/$id", token, GetContractResponse::class.java).body!!.contract
-            assertEquals(ContractStatus.SIGNED, contract.status, id)
-            assertEquals(state, contract.autoRenewal to contract.renewalEnded, id)
+            assertEquals(state, Triple(contract.status, contract.autoRenewal, contract.renewalEnded), id)
+            assertNotNull(contract.signedAt, id)
             assertNotNull(contract.validUntil, id)
         }
 
@@ -222,7 +222,7 @@ class ContractEndpointsTest : DemoTest() {
         assertError(stopRenewal("ctr-3010", signIn(Personas.NEW_AGENT)), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
         assertError(stopRenewal("ctr-3012", customer), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
 
-        // Off, not signed, then of an ended mandate
+        // Off, not signed, then cancelled with its mandate
         listOf("ctr-3003", "ctr-3005", "ctr-3011").forEach { id ->
             listOf(agent, customer).forEach { token ->
                 assertError(stopRenewal(id, token), 409, ErrorCode.CONTRACT_NOT_RENEWABLE)

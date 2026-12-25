@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.demo.endpoint
 
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.contract.dto.SignContractRequest
 import com.wutsi.ndopify.demo.security.DemoAuthenticationFilter
 import com.wutsi.ndopify.demo.security.DemoPrincipal
@@ -69,6 +72,20 @@ class ContractAccessTest {
         )
 
         val ex = assertFailsWith<ConflictException> { atEnd.stopRenewal(renewable.id) }
+        assertEquals(ErrorCode.CONTRACT_NOT_RENEWABLE, ex.code)
+    }
+
+    @Test
+    fun `AC6 - a stop of a signed contract whose mandate ended is refused`() {
+        request.setAttribute(DemoAuthenticationFilter.PRINCIPAL, DemoPrincipal(1003, 1003, ApplicationCode.PARTNER_CENTRAL))
+        // On the server, a closed mandate's contract; the world has none, and its cancelled one is refused on its status
+        val ended = mandates.contracts.single { it.id == DemoMandates.RENEWABLE_CONTRACT }.copy(renewalEnded = true)
+        val closedWorld = mock<DemoMandates>()
+        doReturn(listOf(ended)).whenever(closedWorld).contracts
+        doReturn(mandates.mandates).whenever(closedWorld).mandates
+        val closed = ContractAccess(CurrentPersona(personas, request), closedWorld, clock)
+
+        val ex = assertFailsWith<ConflictException> { closed.stopRenewal(ended.id) }
         assertEquals(ErrorCode.CONTRACT_NOT_RENEWABLE, ex.code)
     }
 
