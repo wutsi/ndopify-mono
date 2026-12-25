@@ -1,0 +1,195 @@
+{
+  "story": 891,
+  "title": "dto, esignature, npc, server: the agent or the customer stops the next renewal before the end date",
+  "target": "local",
+  "run": "20261225T060256Z",
+  "url": "http://localhost:8081",
+  "commit": "477c193b3e23fba7932cf463d5f6701899001d",
+  "pr": 900,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "The mandate's agent stops the next renewal from the mandate page",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the mandate page of a signed mandate contract sent with \"Renouvellement automatique\" ticked, before its end date, and read the \"Termes du contrat\" section.",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Click \"Arrêter le renouvellement\".",
+          "shots": {}
+        },
+        {
+          "text": "Click \"Annuler\".",
+          "shots": {}
+        },
+        {
+          "text": "Click \"Arrêter le renouvellement\" again, then confirm \"Arrêter le renouvellement\".",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "\"Termes du contrat\" shows \"Renouvellement automatique\" as \"Activé\", \"Valable jusqu'au\" with the end date, and the \"Arrêter le renouvellement\" button.",
+        "Clicking it shows the confirmation \"Le renouvellement automatique sera arrêté. Le contrat prendra fin le <end date> et ne sera pas renouvelé. Cette décision ne peut pas être annulée.\" with \"Annuler\" and \"Arrêter le renouvellement\".",
+        "\"Annuler\" returns to the terms unchanged, still \"Activé\".",
+        "After confirming, the page shows \"Le renouvellement automatique est arrêté.\", \"Renouvellement automatique\" reads \"Désactivé\" without the green tag, \"Valable jusqu'au\" and the current term (Durée, Commission, Signé le, history) are unchanged, and no \"Arrêter le renouvellement\" remains.",
+        "The same at 390 px and 1440 px, without JavaScript."
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Open the mandate page of a signed mandate contract sent with \"Renouvellement automatique\" ticked, before its end date, and read the \"Termes du contrat\" section.\"): no signed mandate in the demo has auto-renewal on — the mock's contracts all answer auto-renewal off",
+        "desktop": "step 1 (\"Open the mandate page of a signed mandate contract sent with \"Renouvellement automatique\" ticked, before its end date, and read the \"Termes du contrat\" section.\"): no signed mandate in the demo has auto-renewal on — the mock's contracts all answer auto-renewal off"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC2",
+      "title": "The customer stops the next renewal from the e-signature contract page",
+      "as": "contract-party",
+      "steps": [
+        {
+          "text": "Open the \"Gérer mon contrat\" link of the reminder e-mail (or the contract link), enter the customer's e-mail address and receive the code.",
+          "shots": {
+            "mobile": "AC2-1-mobile.webp",
+            "desktop": "AC2-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Enter the 6-digit code and read the contract page.",
+          "shots": {}
+        },
+        {
+          "text": "Click \"Arrêter le renouvellement\", then \"Annuler\".",
+          "shots": {}
+        },
+        {
+          "text": "Click \"Arrêter le renouvellement\" again and confirm \"Arrêter le renouvellement\".",
+          "shots": {}
+        },
+        {
+          "text": "Open the link of another party's contract, signed in as this customer.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "Signed in, the page shows \"Renouvellement automatique\" as \"Activé\", \"Valable jusqu'au\" with the end date, and an \"Arrêter le renouvellement\" section.",
+        "Clicking it shows the confirmation \"Le renouvellement automatique sera arrêté. Le contrat prendra fin le <end date> et ne sera pas renouvelé. Cette décision ne peut pas être annulée.\" with \"Annuler\" and \"Arrêter le renouvellement\".",
+        "\"Annuler\" returns to the contract unchanged, still \"Activé\".",
+        "After confirming, the page shows \"Le renouvellement automatique est arrêté.\", \"Renouvellement automatique\" reads \"Désactivé\" without the green tag, \"Valable jusqu'au\" and the renewal history are unchanged, and the stop section is gone.",
+        "Another party's link shows \"Contrat non disponible\" and no contract data.",
+        "The same at 390 px and 1440 px, without JavaScript."
+      ],
+      "final": {
+        "mobile": "AC2-end-mobile.webp",
+        "desktop": "AC2-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Open the \"Gérer mon contrat\" link of the reminder e-mail (or the contract link), enter the customer's e-mail address and receive the code.\"): the demo's sign-in link signs the contract party in and serves no e-mail code (POST /v1/otp) — no signed contract has auto-renewal on either",
+        "desktop": "step 1 (\"Open the \"Gérer mon contrat\" link of the reminder e-mail (or the contract link), enter the customer's e-mail address and receive the code.\"): the demo's sign-in link signs the contract party in and serves no e-mail code (POST /v1/otp) — no signed contract has auto-renewal on either"
+      },
+      "prototype": {
+        "mobile": "AC2-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "A stop that cannot apply is refused and a non-renewing contract offers no stop",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the mandate page and its stop confirmation in two tabs.",
+          "shots": {
+            "mobile": "AC3-1-mobile.webp",
+            "desktop": "AC3-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Confirm \"Arrêter le renouvellement\" in the first tab, then submit \"Arrêter le renouvellement\" in the second tab.",
+          "shots": {}
+        },
+        {
+          "text": "Open the mandate page of a signed mandate contract sent without \"Renouvellement automatique\" and read \"Termes du contrat\".",
+          "shots": {}
+        },
+        {
+          "text": "As the customer, open the contract page of the stopped contract and of the off contract.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The second tab's stop shows \"Le renouvellement n'a pas pu être modifié. Réessayez.\" and the contract stays \"Désactivé\" with the same end date.",
+        "The off contract shows \"Renouvellement automatique\" as \"Désactivé\" and no \"Arrêter le renouvellement\" button on either page.",
+        "The stopped contract shows no \"Arrêter le renouvellement\" on either page."
+      ],
+      "final": {
+        "mobile": "AC3-end-mobile.webp",
+        "desktop": "AC3-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Open the mandate page and its stop confirmation in two tabs.\"): no signed mandate in the demo has auto-renewal on — the mandate page shows no stop action to open in a second tab",
+        "desktop": "step 1 (\"Open the mandate page and its stop confirmation in two tabs.\"): no signed mandate in the demo has auto-renewal on — the mandate page shows no stop action to open in a second tab"
+      },
+      "prototype": {
+        "mobile": "AC3-prototype-mobile.webp"
+      }
+    },
+    {
+      "ac": "AC4",
+      "title": "A stop e-mails the other side",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Confirm \"Arrêter le renouvellement\" on a signed contract with auto-renewal on, then read the customer's mailbox.",
+          "shots": {
+            "mobile": "AC4-1-mobile.webp",
+            "desktop": "AC4-1-desktop.webp"
+          }
+        },
+        {
+          "text": "As the customer (the contract-party account), stop the next renewal of another signed contract with auto-renewal on from its contract page, then read the agent's mailbox.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The customer receives an e-mail whose subject names \"Renouvellement automatique arrêté pour votre contrat\", naming the agent, the contract type and number, \"Le contrat prendra fin le <end date> et ne sera pas renouvelé.\" and a \"Gérer mon contrat\" button opening the contract page.",
+        "The agent receives an e-mail whose subject names \"Renouvellement automatique arrêté par votre client\", naming the customer, the contract type and number, the same end-date sentence and a \"Voir le mandat\" button opening the mandate page's \"Termes du contrat\"."
+      ],
+      "final": {
+        "mobile": "AC4-end-mobile.webp",
+        "desktop": "AC4-end-desktop.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Confirm \"Arrêter le renouvellement\" on a signed contract with auto-renewal on, then read the customer's mailbox.\"): no signed mandate in the demo has auto-renewal on — the mandate page shows no stop action, and the mock sends no e-mail",
+        "desktop": "step 1 (\"Confirm \"Arrêter le renouvellement\" on a signed contract with auto-renewal on, then read the customer's mailbox.\"): no signed mandate in the demo has auto-renewal on — the mandate page shows no stop action, and the mock sends no e-mail"
+      },
+      "prototype": {
+        "mobile": "AC4-prototype-mobile.webp"
+      }
+    }
+  ],
+  "skipped": [
+    "AC5 is covered by tests",
+    "AC6 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
