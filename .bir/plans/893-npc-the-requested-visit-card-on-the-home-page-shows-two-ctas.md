@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#893](https://github.com/wutsi/ndopify-mono/issues/893) (`UI: yes`)
-**Base:** 6f74afce9286c7bb2e4759012b65a2c02c89e97f
-**Builds on:** #886 ([its plan](886-npc-web-hide-the-visit-fee-from-the-agent-and-public-pages.md)), #887 ([its plan](887-npc-move-cancelling-a-visit-to-the-danger-zone-on-the-visit.md)), #889 ([its plan](../prd/007-contract-auto-renewal/plans/889-dto-npc-server-auto-renewal-is-chosen-at-contract-send-and-w.md)), #891 ([its plan](../prd/007-contract-auto-renewal/plans/891-dto-esignature-npc-server-the-agent-or-the-customer-stops-th.md))
+**Base:** 9841fb42a1400d908d04d19bbbd451b02795184f
+**Builds on:** none
 **Prototype (approved):** [`.bir/stories/893/prototype/`](../stories/893/prototype/index.html)
 
 **Goal:** On the Espace agent home, a requested Visit card shows one CTA at a time: while its form is open the card's own button is hidden, and the form's only submit reads *Confirmer la visite*. *Retour* closes the form and brings the card's button back. The mandate page's match card keeps #857's controls.
@@ -13,7 +13,7 @@
 
 **Tech Stack:** Kotlin, Spring Boot, Thymeleaf, plain JavaScript and CSS, jsoup; `kotlin.test`, `mockito-kotlin`, standalone `MockMvc`; `node:test` with jsdom for the page scripts.
 
-**Spec:** the story body of #893 (AC1–AC5, *Assumptions*) and the approved prototype `.bir/stories/893/prototype/`. It builds on #886's visit-fee-free `home.css` and page scripts, and on #887's visit-page security zone and page-script fixture: neither touches the home requested card.
+**Spec:** the story body of #893 (AC1–AC5, *Assumptions*) and the approved prototype `.bir/stories/893/prototype/`. It stands on the default branch after #886 and #887 merged: #886's visit-fee-free `home.css` and page scripts, and #887's visit-page danger zone, its `assets/css/visit.css` comment and its `visit-confirm` page-script fixture. None of them touches the home requested card; keep every one of them as the default branch has them.
 
 Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui/` is `src/main/kotlin/com/wutsi/ndopify/npc/ui/`, `templates/` is `src/main/resources/templates/`, and tests mirror `ui/`.
 
@@ -30,7 +30,7 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 | `src/test/kotlin/.../ui/home/HomeTemplateTest.kt` | AC1, AC2, AC3, AC4 tests: open card hides its button and submit reads *Confirmer la visite*; closed card; *Déplacer la visite* card; *Retour* link |
 | `src/test/kotlin/.../ui/mandate/MandateTemplateTest.kt` | AC5 test: the mandate card keeps its visible disabled button and *Confirmer* submit |
 | `src/test/js/page-scripts.test.mjs` | Home visit test: open hides the button, *Retour* shows it and focuses it, the submit goes busy; mandate test unchanged |
-| `docs/prototype/partner-central/v2/index.html`, `assets/js/visit.js`, `assets/css/home.css`, `README.md` | Standing prototype: fold only #893's delta |
+| `docs/prototype/partner-central/v2/index.html`, `assets/js/visit.js`, `assets/css/home.css`, `README.md` | Standing prototype: fold only #893's delta, keeping #887's danger-zone visit page, `assets/css/visit.css` comment and `README.md` row |
 
 ## Global Constraints
 
@@ -53,7 +53,7 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 - **The script's two modes.** Home: open sets `button.hidden = true`; *Retour* sets `button.hidden = false`, restores `href` from `data-open-url` and focuses the button. Mandate: unchanged `aria-disabled` flow. The mode comes from the button's `data-visit-schedule-hide` attribute, never from a page or card class.
 - **CSS collapse.** `.visit-card__actions:has(> [hidden]) { display: none; }` collapses the empty action row on a phone; without it the gap between the card body and the open form is 16 px instead of 8 px. It matches the approved prototype exactly.
 - **Comments.** `visit-schedule.html`'s header says the open button keeps its link role and `aria-disabled` — now true only on the mandate card; `index.html`'s and `visit-schedule.js`'s headers likewise.
-- **Standing prototype.** Fold only #893's delta into `docs/prototype/partner-central/v2/`; keep #857's, #862's and #860's deltas and the baseline's own fixtures (the story prototype's 24 Dec 2026 snapshots are review snapshots, not a change to the standing prototype). Never copy a story-prototype file wholesale over v2.
+- **Standing prototype.** Fold only #893's delta into `docs/prototype/partner-central/v2/`; keep #857's, #862's, #860's and #887's deltas and the baseline's own fixtures (the story prototype's 24 Dec 2026 snapshots are review snapshots, not a change to the standing prototype). Never copy a story-prototype file wholesale over v2: the story prototype predates #887, so its `visit.html`, `assets/css/visit.css` and `initVisit` script would revert #887's danger zone; keep v2's copies.
 - **Hand-edited input.** An unknown, malformed or missing `?visit=` still opens no form and shows the card's button.
 
 ---
@@ -239,7 +239,7 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
   });
   ```
 
-  Leave the `AC1 AC7 - mandate page: …` test and every fixture unchanged: it stays green.
+  Leave the `AC1 AC7 - mandate page: …` test and every fixture unchanged: it stays green. Leave #887's `visit-confirm` fixture and its `AC3 - the visit danger zone opens its confirmation in place and Retour restores the link` test unchanged too: they stay green.
 
 - [ ] **Step 2: Run** `mvn -Pfast -pl modules/ndopify-partner-central -am test -Dtest='HomeTemplateTest' -Dsurefire.failIfNoSpecifiedTests=false`,
   then `mvn -pl modules/ndopify-partner-central -am test` (which runs the page-script tests). Expected: the new home test FAILS (`button.hidden` stays false after the click).
@@ -295,12 +295,12 @@ Paths below are relative to `modules/ndopify-partner-central/` unless noted; `ui
 
 **Files:** Modify, in `docs/prototype/partner-central/v2/`: `index.html`, `assets/js/visit.js`, `assets/css/home.css`, `README.md`.
 
-- [ ] **Step 1: Fold only #893's delta into the standing prototype**, touching nothing else there. The approved story prototype in `.bir/stories/893/prototype/` is a copy of v2 with this delta and refreshed 24 Dec 2026 review fixtures; fold only the delta and keep v2's own fixtures and #857's, #862's and #860's deltas.
+- [ ] **Step 1: Fold only #893's delta into the standing prototype**, touching nothing else there. The approved story prototype in `.bir/stories/893/prototype/` is a copy of v2 as it was before #887, with this delta and refreshed 24 Dec 2026 review fixtures; fold only the delta and keep v2's own fixtures and #857's, #862's, #860's and #887's deltas. Never copy `visit.html`, `assets/css/visit.css` or any `initVisit` code from the story prototype: #887's danger zone, its `assets/css/visit.css` comment and its `README.md` row are already in v2 and stay as they are.
   - `index.html`: the two static requested cards' and the card template's submit text becomes *Confirmer la visite*; the section comment's "*Retour* and *Confirmer*" becomes "*Retour* and *Confirmer la visite*". Keep the fixture dates and every other line.
-  - `assets/js/visit.js`: in `renderHomeVisits`'s `card()`: `confirmButton.textContent = "Confirmer la visite"`; the button's click sets `scheduleButton.hidden = true` instead of the `aria-disabled`/`role` lines; the *Retour* click sets `scheduleButton.hidden = false`, restores its `href` from `data-open-url` and focuses it; the `?visit=<id>` open path sets `scheduleButton.hidden = true`. Leave `partner-central.js`'s `fillVisit` (the mandate match card) untouched, and remove the stale comment about the disabled button.
+  - `assets/js/visit.js`: in `renderHomeVisits`'s `card()`: `confirmButton.textContent = "Confirmer la visite"`; the button's click sets `scheduleButton.hidden = true` instead of the `aria-disabled`/`role` lines; the *Retour* click sets `scheduleButton.hidden = false`, restores its `href` from `data-open-url` and focuses it; the `?visit=<id>` open path sets `scheduleButton.hidden = true`. Drop the `#860` comment above `var actions` (`// #860: one action button …`), as the story prototype does; keep every other comment. Leave `initVisit` (including #887's `[data-visit-cancel-*]` lines and `openCloseFromQuery`) and `partner-central.js`'s `fillVisit` (the mandate match card) untouched.
   - `assets/css/home.css`: add `.visit-card__actions:has(> [hidden]) { display: none; }` after the `.visit-card__actions` rule, exactly as in the story prototype.
-  - `README.md`: add one row after the #860 row — `| index.html, assets/js/visit.js, assets/css/home.css, README.md (#893) | … |` — describing the one-CTA home card (button hidden while the form is open, submit *Confirmer la visite*, *Retour* restores the button; mandate card and visit page unchanged), and a short `## To review #893` section naming `index.html?visit=7001`, `index.html?visit=7002`, `index.html?visit=7019` and the unchanged `mandate.html?id=204&visit=7001`. Keep the #860 row and section as they are.
-- [ ] **Step 2: Check in a browser** at 390 and 1440 px that a requested card on `index.html` opens, hides its button, shows *Retour* and the submit *Confirmer la visite*, closes on *Retour* and restores the button and its focus; `index.html?visit=7001` and `?visit=7002` show the open form without a card button; `mandate.html?id=204&visit=7001` still shows the visible disabled button and *Confirmer*; the render matches `.bir/stories/893/prototype/`.
+  - `README.md`: add one row at the end of the change table, after the #887 row — `| index.html, assets/js/visit.js, assets/css/home.css, README.md (#893) | … |` — describing the one-CTA home card (button hidden while the form is open, submit *Confirmer la visite*, *Retour* restores the button; mandate card and visit page unchanged), and a short `## To review #893` section after the #860 section, before `## Out of scope, never promised here`, naming `index.html?visit=7001`, `index.html?visit=7002`, `index.html?visit=7019` and the unchanged `mandate.html?id=204&visit=7001`. Keep the #860 and #887 rows, the #860 section and the updated 7004 origin row as they are.
+- [ ] **Step 2: Check in a browser** at 390 and 1440 px that a requested card on `index.html` opens, hides its button, shows *Retour* and the submit *Confirmer la visite*, closes on *Retour* and restores the button and its focus; `index.html?visit=7001` and `?visit=7002` show the open form without a card button; `mandate.html?id=204&visit=7001` still shows the visible disabled button and *Confirmer*; `visit.html?id=7004` still shows #887's danger-zone « Annuler la visite » link and `visit.html?id=7004&close=cancel` its confirmation; the render matches `.bir/stories/893/prototype/`.
 - [ ] **Step 3: Run** `mvn -pl modules/ndopify-partner-central -am verify`. Expected: `BUILD SUCCESS`. Commit `docs(prototype): show the home visit card's single CTA`.
 
 ## QA
