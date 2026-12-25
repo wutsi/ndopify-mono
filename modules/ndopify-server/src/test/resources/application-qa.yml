@@ -47,6 +47,8 @@ ndopify:
     contract:
         renew:
             cron: "-" # Never on its own: tests call ContractJobs
+        reminder:
+            cron: "-" # Never on its own: tests call ContractJobs
         expire:
             cron: "-" # Never on its own: tests call ContractJobs
         signed-content:

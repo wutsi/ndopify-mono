@@ -103,6 +103,34 @@ class ContractEventListener(
     }
 
     /**
+     * E-mails the customer and the agent the reminder that just committed: same thread handling as
+     * [onSignatureRequested]. A failure is only logged — the reminder is already recorded.
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    fun onRenewalReminder(event: ContractRenewalReminderEvent) {
+        val logger = DefaultKVLogger()
+        KVLoggerThreadLocal.set(logger)
+        TenantContext.set(event.tenantId)
+        try {
+            logger.add("event", ContractRenewalReminderEvent::class.java.simpleName)
+            logger.add("tenant_id", event.tenantId)
+            logger.add("contract_id", event.contractId)
+
+            val sent = service.sendRenewalReminderEmails(event.contractId, event.validUntil)
+            logger.add("email_count", sent)
+            logger.add("success", true)
+        } catch (ex: Exception) {
+            logger.add("success", false)
+            logger.setException(ex)
+        } finally {
+            logger.log()
+            TenantContext.remove()
+            KVLoggerThreadLocal.remove()
+        }
+    }
+
+    /**
      * Generates the signed PDF of the contract, once its last signature is committed, so that the signer doesn't wait
      * for it. Same thread handling as [onSignatureRequested]. A failure is only logged — the contract stays SIGNED,
      * without signed PDF, until `ContractJobs.generateSignedContent` (or `POST /v1/contracts/{id}/signed-content`)

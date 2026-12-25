@@ -22,8 +22,10 @@ import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
+import com.wutsi.ndopify.contract.server.event.ContractRenewalReminderEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewalStoppedEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewedEvent
+import com.wutsi.ndopify.contract.server.mail.ContractReminderMailet
 import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
 import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
@@ -67,6 +69,7 @@ class ContractServiceTest {
     private val mandateStatus = mock<MandateStatusProvider>()
     private val renewalMailet = mock<ContractRenewalMailet>()
     private val stopMailet = mock<ContractStopMailet>()
+    private val reminderMailet = mock<ContractReminderMailet>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = mock<Clock>()
     private val tx = mock<TransactionTemplate>()
@@ -83,6 +86,7 @@ class ContractServiceTest {
         mandateStatus = mandateStatus,
         renewalMailet = renewalMailet,
         stopMailet = stopMailet,
+        reminderMailet = reminderMailet,
         eventPublisher = eventPublisher,
         clock = clock,
         tx = tx,
@@ -690,5 +694,169 @@ class ContractServiceTest {
         assertEquals(0, service.sendRenewalStoppedEmails("c-1", "cp-1"))
 
         verify(stopMailet, never()).sendToAgent(any(), any(), any(), any())
+    }
+
+    private fun signedFrom(validFrom: String, validUntil: String) = ContractEntity(
+        id = "c-1",
+        status = ContractStatus.SIGNED,
+        durationMonths = 6,
+        autoRenewal = true,
+        validFrom = Date.from(Instant.parse(validFrom)),
+        validUntil = Date.from(Instant.parse(validUntil)),
+    )
+
+    @Test
+    fun `AC5 - a reminder is due 30 days before the end date, once per term`() {
+        runsCallbacks()
+        val contract = signedFrom("2026-06-24T00:00:00Z", "2027-01-15T00:00:00Z")
+        doReturn(listOf("c-1")).whenever(dao).findIdsToRemind(eq(ContractStatus.SIGNED), any(), any(), any())
+        doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(false).whenever(mandateStatus).isEnded("c-1")
+        doReturn(emptyList<ContractRenewalEntity>()).whenever(renewalDao).findByContractIdOrderByRenewedAtAsc("c-1")
+        doReturn(contract).whenever(dao).save(any())
+
+        assertEquals(1, service.remindDue())
+
+        verify(dao).save(contract.copy(renewalReminderFor = contract.validUntil))
+        val event = argumentCaptor<Any>()
+        verify(eventPublisher).publishEvent(event.capture())
+        val reminder = event.firstValue as ContractRenewalReminderEvent
+        assertEquals("c-1", reminder.contractId)
+        assertEquals(1L, reminder.tenantId)
+        assertEquals(contract.validUntil, reminder.validUntil)
+
+        doReturn(contract.copy(renewalReminderFor = contract.validUntil)).whenever(dao).findByIdForUpdate("c-1")
+        assertEquals(0, service.remindDue())
+    }
+
+    @Test
+    fun `AC5 - no reminder before the threshold`() {
+        runsCallbacks()
+        val contract = signedFrom("2026-08-15T00:00:00Z", "2027-02-15T00:00:00Z")
+        doReturn(listOf("c-1")).whenever(dao).findIdsToRemind(eq(ContractStatus.SIGNED), any(), any(), any())
+        doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+
+        assertEquals(0, service.remindDue())
+
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `AC5 - a term shorter than 30 days reminds at the term start`() {
+        runsCallbacks()
+        val contract = signedFrom("2026-06-20T00:00:00Z", "2027-01-17T00:00:00Z")
+        doReturn(listOf("c-1")).whenever(dao).findIdsToRemind(eq(ContractStatus.SIGNED), any(), any(), any())
+        doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(false).whenever(mandateStatus).isEnded("c-1")
+        doReturn(
+            listOf(
+                ContractRenewalEntity(
+                    contractId = "c-1",
+                    renewedAt = Date.from(Instant.parse("2026-12-20T00:00:00Z")),
+                    validUntil = Date.from(Instant.parse("2027-01-17T00:00:00Z")),
+                ),
+            ),
+        ).whenever(renewalDao).findByContractIdOrderByRenewedAtAsc("c-1")
+        doReturn(contract).whenever(dao).save(any())
+
+        assertEquals(1, service.remindDue()) // Term started 2026-12-20, 28 days: due at the term start
+
+        // A 28-day term that only starts later today: not due until its term start
+        val later = signedFrom("2026-06-20T00:00:00Z", "2027-01-21T00:00:00Z")
+        doReturn(later).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(
+            listOf(
+                ContractRenewalEntity(
+                    contractId = "c-1",
+                    renewedAt = Date.from(Instant.parse("2026-12-24T12:00:00Z")),
+                    validUntil = Date.from(Instant.parse("2027-01-21T00:00:00Z")),
+                ),
+            ),
+        ).whenever(renewalDao).findByContractIdOrderByRenewedAtAsc("c-1")
+        assertEquals(0, service.remindDue())
+    }
+
+    @Test
+    fun `AC5 - a stopped, ended, cancelled or past contract gets no reminder`() {
+        runsCallbacks()
+        doReturn(listOf("c-1")).whenever(dao).findIdsToRemind(eq(ContractStatus.SIGNED), any(), any(), any())
+        val future = "2027-01-15T00:00:00Z"
+        val skipped = listOf(
+            signedFrom("2026-06-24T00:00:00Z", future).copy(autoRenewal = false),
+            signedFrom("2026-06-24T00:00:00Z", future).copy(status = ContractStatus.CANCELLED),
+            signedFrom("2026-06-24T00:00:00Z", "2026-12-20T00:00:00Z"),
+        )
+        for (contract in skipped) {
+            doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+            assertEquals(0, service.remindDue())
+        }
+        val ended = signedFrom("2026-06-24T00:00:00Z", future)
+        doReturn(ended).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(true).whenever(mandateStatus).isEnded("c-1")
+        assertEquals(0, service.remindDue())
+
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `AC5 - the reminder e-mails the customer and the agent once per party`() {
+        val contract = signedFrom("2026-06-24T00:00:00Z", "2027-01-15T00:00:00Z")
+        val first = ContractPartyEntity(
+            id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "a@example.com",
+        )
+        val same = ContractPartyEntity(
+            id = "cp-2", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "A@example.com",
+        )
+        val agent = ContractPartyEntity(
+            id = "cp-3", contract = contract, role = ContractPartyRole.AGENT,
+            signatureRequired = false, legalEmail = "kim@example.com",
+        )
+        doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+        doReturn(listOf(first, same, agent)).whenever(partyDao).findByContract(contract)
+        doReturn(7L).whenever(mandateStatus).mandateId("c-1")
+
+        assertEquals(2, service.sendRenewalReminderEmails("c-1", contract.validUntil!!))
+
+        verify(reminderMailet).sendToCustomer(contract, first)
+        verify(reminderMailet, never()).sendToCustomer(contract, same)
+        verify(reminderMailet).sendToAgent(contract, agent, first, 7L)
+    }
+
+    @Test
+    fun `AC5 - a contract stopped, renewed or cancelled since the reminder sends nothing`() {
+        val contract = signedFrom("2026-06-24T00:00:00Z", "2027-01-15T00:00:00Z")
+        doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+        // The end date moved since the reminder committed (a renewal ran meanwhile)
+        assertEquals(0, service.sendRenewalReminderEmails("c-1", Date.from(Instant.parse("2027-02-15T00:00:00Z"))))
+        // The contract was stopped since the reminder committed
+        doReturn(Optional.of(contract.copy(autoRenewal = false))).whenever(dao).findById("c-1")
+        assertEquals(0, service.sendRenewalReminderEmails("c-1", contract.validUntil!!))
+        verify(reminderMailet, never()).sendToCustomer(any(), any())
+        verify(reminderMailet, never()).sendToAgent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `AC5 - a lease agreement without a mandate sends no agent copy`() {
+        val contract = signedFrom("2026-06-24T00:00:00Z", "2027-01-15T00:00:00Z")
+        val customer = ContractPartyEntity(
+            id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "a@example.com",
+        )
+        val agent = ContractPartyEntity(
+            id = "cp-2", contract = contract, role = ContractPartyRole.AGENT,
+            signatureRequired = false, legalEmail = "kim@example.com",
+        )
+        doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+        doReturn(listOf(customer, agent)).whenever(partyDao).findByContract(contract)
+        doReturn(null).whenever(mandateStatus).mandateId("c-1")
+
+        assertEquals(1, service.sendRenewalReminderEmails("c-1", contract.validUntil!!))
+
+        verify(reminderMailet).sendToCustomer(contract, customer)
+        verify(reminderMailet, never()).sendToAgent(any(), any(), any(), any())
     }
 }

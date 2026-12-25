@@ -123,4 +123,31 @@ class ContractJobsTest {
 
         assertEquals(emptyList<Long?>(), tenants)
     }
+
+    @Test
+    fun `remind - each active tenant, with its tenant set`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            1
+        }.whenever(service).remindDue()
+
+        jobs.remind()
+
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `remind - a failing tenant doesn't stop the others`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            if (TenantContext.get() == 1L) throw IllegalStateException("boom")
+            0
+        }.whenever(service).remindDue()
+
+        jobs.remind()
+
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        assertNull(TenantContext.get())
+    }
 }

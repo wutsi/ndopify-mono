@@ -121,4 +121,27 @@ class ContractEventListenerTest {
 
         assertThreadCleaned()
     }
+
+    @Test
+    fun `AC5 - renewal reminder - the parties are e-mailed, in its tenant`() {
+        doAnswer {
+            tenantId = TenantContext.get()
+            2
+        }.whenever(service).sendRenewalReminderEmails("c-1", validUntil)
+
+        listener.onRenewalReminder(ContractRenewalReminderEvent("c-1", 7L, validUntil))
+
+        verify(service).sendRenewalReminderEmails("c-1", validUntil)
+        assertEquals(7L, tenantId)
+        assertThreadCleaned()
+    }
+
+    @Test
+    fun `AC5 - renewal reminder - a failure is only logged`() {
+        doThrow(IllegalStateException("boom")).whenever(service).sendRenewalReminderEmails("c-1", validUntil)
+
+        listener.onRenewalReminder(ContractRenewalReminderEvent("c-1", 7L, validUntil))
+
+        assertThreadCleaned()
+    }
 }
