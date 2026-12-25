@@ -1,0 +1,7 @@
+2026-12-25T21:07:29Z event="run.start" lanes="2" cap="4" queued="2"
+2026-12-25T21:07:29Z event="story.queued" story="904" position="1" reason="no blocker, priority unset" components="partner-central"
+2026-12-25T21:07:29Z event="story.queued" story="907" position="2" reason="no blocker, priority unset" components="demo"
+2026-12-25T21:07:30Z event="lane.assign" story="904" lane="A" locks="none"
+2026-12-25T21:07:30Z event="phase.start" story="904" agent="developer" session="a353ae3d2001a7399" phase="implement" lane="A"
+2026-12-25T21:07:30Z event="lane.assign" story="907" lane="B" locks="none"
+2026-12-25T21:07:30Z event="phase.start" story="907" agent="developer" session="a43671a2c25d25a5f" phase="implement" lane="B"

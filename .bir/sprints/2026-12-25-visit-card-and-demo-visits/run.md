@@ -1,6 +1,6 @@
 # Sprint 2026-12-25
 
-Resume: ship-sprint --resume 2026-12-25-visit-card-and-demo-visits; lane A #904 (developer, session dev-904); lane B #907 (developer, session dev-907); gated: none; merges: none; waiting: none; dropped: none
+Resume: ship-sprint --resume 2026-12-25-visit-card-and-demo-visits; lane A #904 (developer, session a353ae3d2001a7399); lane B #907 (developer, session a43671a2c25d25a5f); gated: none; merges: none; waiting: none; dropped: none
 Ids: none
 Lanes: 2 of 4 — merges: 1 at a time
 
