@@ -72,7 +72,7 @@ data class MandateView(
     /** The contract's auto-renewal is on and can still renew: on the contract and its mandate not ended (PRD-007). */
     val renewalActive: Boolean,
 
-    /** A signed mandate that closed or was cancelled: its contract will not renew (PRD-007). */
+    /** A closed or cancelled mandate whose contract was signed: its contract will not renew (PRD-007). */
     val renewalEnded: Boolean,
 
     /** The renewal history lines ("Renouvelé le 1 mai 2026 jusqu'au 1 novembre 2026"), oldest first; null when none. */

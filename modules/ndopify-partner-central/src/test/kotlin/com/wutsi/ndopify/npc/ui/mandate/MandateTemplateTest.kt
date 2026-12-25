@@ -416,7 +416,13 @@ class MandateTemplateTest {
     fun `AC5 - a closed mandate shows Disabled and the ended note`() {
         doReturn(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z")))
             .whenever(mandateClient).get(201)
-        doReturn(CONTRACT.copy(autoRenewal = true, renewalEnded = true)).whenever(contractClient).get("c-201")
+        doReturn(
+            CONTRACT.copy(
+                signedAt = date("2026-10-20T10:00:00Z"),
+                autoRenewal = true,
+                renewalEnded = true,
+            ),
+        ).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
         val section = page.selectFirst("[data-terms-section]")!!
@@ -428,6 +434,21 @@ class MandateTemplateTest {
             "Le mandat est terminé : le contrat ne sera pas renouvelé.",
             section.selectFirst("[data-renewal-ended-note]")?.text(),
         )
+    }
+
+    @Test
+    fun `AC5 - a closed attested mandate without a signed contract shows no ended note`() {
+        val page = render(
+            MANDATE.copy(
+                status = MandateStatus.CLOSED,
+                approvedAt = date("2026-10-20T10:00:00Z"),
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+        )
+        val section = page.selectFirst("[data-terms-section]")!!
+
+        assertTrue(section.text().contains("Le contrat n'a pas été envoyé."))
+        assertNull(section.selectFirst("[data-renewal-ended-note]"))
     }
 
     @Test

@@ -714,15 +714,36 @@ class MandateViewsTest {
 
     @Test
     fun `AC5 - a closed or cancelled mandate shows renewal off and ended`() {
+        val signedContract = CONTRACT.copy(
+            signedAt = date("2026-10-20T10:00:00Z"),
+            autoRenewal = true,
+            renewalEnded = true,
+        )
         val closed = APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z"))
-        val view = view(closed, CONTRACT.copy(autoRenewal = true, renewalEnded = true))
+        val view = view(closed, signedContract)
         assertFalse(view.renewalActive)
         assertTrue(view.renewalEnded)
 
         val cancelled = APPROVED.copy(status = MandateStatus.CANCELLED, closedAt = date("2026-12-22T10:00:00Z"))
-        val cancelledView = view(cancelled, CONTRACT.copy(renewalEnded = true))
+        val cancelledView = view(cancelled, signedContract.copy(renewalEnded = true))
         assertFalse(cancelledView.renewalActive)
         assertTrue(cancelledView.renewalEnded)
+    }
+
+    @Test
+    fun `AC5 - a closed or cancelled mandate without a signed contract shows no ended note`() {
+        val attested = MANDATE.copy(
+            status = MandateStatus.CANCELLED,
+            approvedAt = date("2026-10-20T10:00:00Z"),
+            closedAt = date("2026-12-22T10:00:00Z"),
+        )
+        val attestedView = view(attested, contract = null)
+        assertFalse(attestedView.renewalActive)
+        assertFalse(attestedView.renewalEnded)
+
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z"))
+        val unsignedView = view(closed, CONTRACT.copy(autoRenewal = true))
+        assertFalse(unsignedView.renewalEnded)
     }
 
     @Test

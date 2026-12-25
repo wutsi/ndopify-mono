@@ -116,8 +116,8 @@ object MandateViews {
         val commissionRate = contract?.commissionRate?.takeIf { it > 0 }
             ?: previewTerms?.let { MandateRates.parse(it.commissionRate) }
 
-        // #890: a signed mandate that ended never renews; its contract's renewal state comes from the server
-        val renewalEnded = mandate.approvedAt != null && ended
+        // #890: a closed or cancelled mandate whose contract was signed never renews; its renewal state comes from the server
+        val renewalEnded = ended && contract?.signedAt != null
         val renewalActive = contract != null && contract.autoRenewal && !contract.renewalEnded && !ended
         val renewalHistory = contract?.renewalHistory
             ?.takeIf { renewals -> mandate.approvedAt != null && renewals.isNotEmpty() }
