@@ -49,12 +49,12 @@ interface ContractRepository : CrudRepository<ContractEntity, String>, JpaSpecif
     )
     fun findIdsToRenew(signed: ContractStatus, now: Date, page: Pageable): List<String>
 
-    // The signed contracts with auto-renewal on whose current end date is within the reminder horizon and not
-    // reminded yet, nearest end date first (PRD-007)
+    // The signed contracts with auto-renewal on and a positive duration whose current end date is within the reminder
+    // horizon and not reminded yet, nearest end date first (PRD-007)
     @Query(
         """
         SELECT c.id FROM ContractEntity c
-        WHERE c.status = :signed AND c.autoRenewal = true
+        WHERE c.status = :signed AND c.autoRenewal = true AND c.durationMonths >= 1
           AND c.validUntil IS NOT NULL AND c.validUntil > :now AND c.validUntil <= :horizon
           AND (c.renewalReminderFor IS NULL OR c.renewalReminderFor <> c.validUntil)
         ORDER BY c.validUntil, c.id
