@@ -5,22 +5,18 @@
   The visit inside a card of Suivi des correspondances on either mandate (the prototype's `fillVisit`): one
   `.match-fragment` shared by the search and the listing card. Line 1: the calendar icon, the visit's date and
   hour as a linked title (a visually hidden suffix names the card and the medium), and the state badge
-  ([stateTag], every status). Line 2: the medium with its icon, then the countdown while requested. A requested
-  visit's one CTA is "Confirmer la visite" (or "Déplacer la visite" when its slot can no longer be booked) and
-  opens its form in place, posted to `v.scheduleUrl` with `from=mandate`; the form is prefilled from `v` and
-  works without JavaScript through `?visit={id}`; a confirmed, started or completed visit has no CTA — its title
-  opens it. Without a visit but with a schedule URL, the same box is the scheduling state ("Aucune visite",
-  unlinked, no badge) with "Planifier une visite"; with neither it renders nothing. Another agent's listing
-  agent card follows, in the fragment's footer. #738: readOnly (an ended listing mandate's history) keeps the
-  title link, the tag and the medium but omits the countdown, the CTA, its form and "Planifier une visite".
-  v: VisitCardView or null (its `v.visitUrl` carries the origin back link and its `v.scheduleUrl` the form's
-  action); label: the card's name, for the controls' screen-reader wording; scheduleUrl: the booking link of the
-  scheduling state, or null when the visit is shown — then a null v renders nothing; a Listing Proposal card
-  passes its own eligible Buyer's scheduleUrl (#862); readOnly: omit every CTA, the form and the countdown;
-  pageUrl and anchor: this mandate page and this card's title anchor, for `?visit={id}` and "Retour"; openVisit:
-  the visit whose form is open without JS.
+  ([stateTag], every status). Line 2: the medium with its icon, then the countdown while requested. The linked
+  title opens the visit page, where the visit is confirmed. Without a visit but with a schedule URL, the same box
+  is the scheduling state ("Aucune visite", unlinked, no badge) with "Planifier une visite"; with neither it
+  renders nothing. Another agent's listing agent card follows, in the fragment's footer. #738: readOnly (an ended
+  listing mandate's history) keeps the title link, the tag and the medium but omits the countdown and "Planifier
+  une visite".
+  v: VisitCardView or null (its `v.visitUrl` carries the origin back link); label: the card's name, for the
+  card's screen-reader wording; scheduleUrl: the booking link of the scheduling state, or null when the visit is
+  shown — then a null v renders nothing; a Listing Proposal card passes its own eligible Buyer's scheduleUrl
+  (#862); readOnly: omit the CTA and the countdown.
 */-->
-<div th:fragment="detail(v, label, scheduleUrl, readOnly, pageUrl, anchor, openVisit)" class="visit-detail visit-detail--match match-fragment"
+<div th:fragment="detail(v, label, scheduleUrl, readOnly)" class="visit-detail visit-detail--match match-fragment"
      th:classappend="${v == null} ? 'match-fragment--empty' : null"
      th:if="${v != null or scheduleUrl != null}"
      th:attr="data-match-schedule=${v == null} ? 'true' : null,
@@ -51,11 +47,6 @@
                 data-visit-timer>Il reste <strong th:text="${v.expiresIn}">47 h</strong> pour confirmer</span></th:block>
         </p>
     </div>
-    <th:block th:if="${v != null and v.status.name() == 'REQUESTED' and !readOnly}"
-              th:with="open=${openVisit == v.id}, openUrl=|${pageUrl}?visit=${v.id}#${anchor}|">
-        <th:block th:replace="~{fragments/visit-schedule :: button(${v}, ${label}, ${openUrl}, ${open}, 'match-fragment__cta', false)}"></th:block>
-        <th:block th:replace="~{fragments/visit-schedule :: form(${v}, ${label}, 'mandate', ${pageUrl}, ${anchor}, ${open}, 'match-fragment__form', 'Confirmer')}"></th:block>
-    </th:block>
     <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v == null and !readOnly}"
        th:href="${scheduleUrl}" data-match-schedule-link
        th:attr="aria-label=|Planifier une visite pour ${label}|">Planifier une visite</a>

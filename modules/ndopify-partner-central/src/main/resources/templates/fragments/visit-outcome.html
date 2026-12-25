@@ -2,10 +2,10 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/*
-  The outcome of confirming a requested visit from a card's inline form, shared by the Espace agent's Visites section
-  and the mandate page's Suivi des correspondances. `outcome` is VisitController's flash outcome, `text` its
-  confirmation text (null on a failure), `visitUrl` where the "Changer le type de visite" link goes (the visit page
-  with its origin, set from the home page and a mandate card alike; only an outcome without a link leaves it null).
+  The outcome of confirming a requested visit from the Espace agent home card's inline form. `outcome` is
+  VisitController's flash outcome, `text` its confirmation text (null on a failure), `visitUrl` where the "Changer
+  le type de visite" link goes (the visit page with the home origin, set by the home card; only an outcome without
+  a link leaves it null).
 */-->
 <th:block th:fragment="outcome(outcome, text, visitUrl)" th:switch="${outcome}">
     <div class="alert alert--success" role="status" tabindex="-1" th:case="'confirmed'" data-visit-outcome>

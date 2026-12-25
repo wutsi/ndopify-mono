@@ -948,6 +948,21 @@ class HomeTemplateTest {
     }
 
     @Test
+    fun `AC6 - the home requested visit card keeps its button and inline form`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
+
+        val card = render(get("/")).selectFirst("[data-visit-group=requested] [data-visit-card]")!!
+        val button = card.selectFirst("[data-visit-schedule]")!!
+        assertEquals("Confirmer la visite", button.ownText().trim())
+        assertTrue(button.attr("href").isNotEmpty())
+        val form = card.selectFirst("[data-visit-schedule-form]")!!
+        assertTrue(form.hasAttr("hidden"))
+        assertEquals("/visits/7001/schedule?back=/%23visits-title", form.attr("action"))
+    }
+
+    @Test
     fun `a co-brokerage visit names the listing agent`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         stubVisits(listOf(VisitFixtures.summary(VisitFixtures.confirmed())))

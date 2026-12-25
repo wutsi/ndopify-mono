@@ -7,8 +7,7 @@
  *   with the server's messages; a button that posted is disabled ("Envoi…", "Annulation…"), so a double click doesn't
  *   post twice; the outcome of the last action gets the focus;
  * - mandate page, *Suivi des correspondances*: "Écarter" / "Annuler" toggle the confirmation in place (?dismiss= without
- *   JS), "Envoyer au client" and "Confirmer" can't post twice; a requested visit's button opens its confirmation form
- *   in place (?visit= without JS) and "Retour" closes it (the shared visit-schedule.js);
+ *   JS), "Envoyer au client" and "Confirmer" can't post twice;
  * - edit page: the types of the chosen category only, the follow-up questions the shared rule table says the type
  *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the Nationalité group
  *   opened on #nationality-group (#448, the contact card's Modifier), the neighbourhoods a
@@ -114,7 +113,6 @@
 
         initEnd();
         initMatches();
-        window.NdVisitSchedule.init();
     }
 
     /* Suivi des correspondances: "Écarter" opens its confirmation in place, as ?dismiss= does without JS. */

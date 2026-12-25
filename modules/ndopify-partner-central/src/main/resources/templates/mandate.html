@@ -62,10 +62,7 @@
   visits are unavailable. Past visits are never shown.
   The visit, offer and received-offer links carry this page as their `back` origin so their pages return here (#765);
   the closed deal's offer link carries `?back=/mandates/{id}`.
-  #857: a requested visit's card opens its confirmation form in place, posted with `from=mandate` and this page as
-  `back`; `?visit={id}` opens that card's form without JS ("openVisit", set only for a visit shown on the page).
-  "visitAnsweredInCard" puts the confirmation's outcome ("visitOutcome", "visitOutcomeText", "visitOutcomeUrl") with
-  the cards rather than at the top of the page; without the cards it still shows in the page's flash.
+  A requested visit's card shows the visit and links its date and hour to the visit page, where it is confirmed.
 */-->
 <body data-page="mandate" th:attr="data-currency=${currency}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -313,9 +310,6 @@
                          th:with="p=${listingProposals}" data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
 
-                    <th:block th:if="${visitAnsweredInCard}"
-                              th:insert="~{fragments/visit-outcome :: outcome(${visitOutcome}, ${visitOutcomeText}, ${visitOutcomeUrl})}"></th:block>
-
                     <div class="alert alert--warning" th:if="${p.offersUnavailable}" data-proposals-offers-unavailable>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
@@ -362,7 +356,7 @@
                                                     data-co-brokerage-figure>50 % - 6,25M FCFA</strong>
                                         </div>
                                         <div th:if="${row.interested and (row.visit != null or row.scheduleUrl != null)}" data-proposal-visit>
-                                            <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${row.scheduleUrl}, ${p.readOnly}, |/mandates/${m.id}|, |proposal-${row.matchId}-title|, ${openVisit})}"></div>
+                                            <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${row.scheduleUrl}, ${p.readOnly})}"></div>
                                         </div>
                                         <div class="visit-detail visit-detail--hosted" th:if="${row.hostedVisit}" th:with="v=${row.hostedVisit}"
                                              data-proposal-hosted-visit>
@@ -455,9 +449,6 @@
                         <p>Les visites de ce mandat ne peuvent pas être affichées pour le moment.</p>
                     </div>
 
-                    <th:block th:if="${visitAnsweredInCard}"
-                              th:insert="~{fragments/visit-outcome :: outcome(${visitOutcome}, ${visitOutcomeText}, ${visitOutcomeUrl})}"></th:block>
-
                     <div th:if="${matchOutcomeText}" th:class="|alert alert--${matchOutcomeStyle}|" tabindex="-1"
                          th:attr="role=${matchOutcomeStyle == 'error'} ? 'alert' : 'status'" data-match-flash>
                         <th:block th:if="${matchOutcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
@@ -541,7 +532,7 @@
                                             */-->
                                             <th:block th:if="${match.accepted and !match.stayed and !ms.visitsUnavailable}"
                                                       th:with="scheduleUrl=${match.schedulable} ? @{/mandates/{id}/visits(id=${m.id},match=${match.id})} : null">
-                                                <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl}, ${false}, |/mandates/${m.id}|, |match-${match.id}-title|, ${openVisit})}"></div>
+                                                <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl}, ${false})}"></div>
                                             </th:block>
                                             <!--/*
                                                 The offer of an accepted match, as the one shared
