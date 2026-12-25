@@ -1,0 +1,180 @@
+{
+  "story": 905,
+  "title": "demo: the busy agent's visit requests to confirm",
+  "target": "local",
+  "run": "20261225T195626Z",
+  "url": "http://localhost:8081",
+  "commit": "60489e7043c0ef72654bdc3a19bc63cdf1513fad",
+  "pr": 906,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "The Espace agent home shows two Visits to confirm, one bookable and one to move",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Read the summary at the top of the page",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the cards under \"Visites\" > \"À confirmer\"",
+          "shots": {
+            "mobile": "AC1-2-mobile.webp",
+            "desktop": "AC1-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Read the rest of \"Visites\"",
+          "shots": {
+            "mobile": "AC1-3-mobile.webp",
+            "desktop": "AC1-3-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "The summary counts 2 \"visites à confirmer\"",
+        "The first card is for \"Marc Locataire (démo)\", today at 14:30, \"Sur place · Appartement 2 chambres · Akwa\", with the time left to confirm and the button \"Déplacer la visite\"",
+        "The second card is for \"Marc Locataire (démo)\", three days ahead at 10:30, \"Sur place · Appartement 2 chambres · Bonapriso\", with the time left to confirm and the button \"Confirmer la visite\"",
+        "Each card names the listing's agent \"Jean Collègue (démo)\"",
+        "The Visit in Bonanjo is still \"Confirmée\", two days ahead at 10:00"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      }
+    },
+    {
+      "ac": "AC2",
+      "title": "Confirming either Visit from its home card shows the success message and saves nothing",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "On the Bonapriso card, click \"Confirmer la visite\"",
+          "shots": {
+            "mobile": "AC2-1-mobile.webp",
+            "desktop": "AC2-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Without changing the day or the time, click the form's \"Confirmer la visite\"",
+          "shots": {
+            "mobile": "AC2-2-mobile.webp",
+            "desktop": "AC2-2-desktop.webp"
+          }
+        },
+        {
+          "text": "On the Akwa card, click \"Déplacer la visite\"",
+          "shots": {
+            "mobile": "AC2-3-mobile.webp",
+            "desktop": "AC2-3-desktop.webp"
+          }
+        },
+        {
+          "text": "Without changing the day or the time, click the form's \"Confirmer la visite\"",
+          "shots": {
+            "mobile": "AC2-4-mobile.webp",
+            "desktop": "AC2-4-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "The Bonapriso form opens with the requested day and 10h30 chosen",
+        "The message \"Visite confirmée\" names \"Marc Locataire (démo)\", the requested date and 10:30",
+        "The Akwa form opens with tomorrow and 14h30 chosen",
+        "The message \"Visite confirmée\" names \"Marc Locataire (démo)\", tomorrow's date and 14:30",
+        "After each confirmation, both cards are still under \"À confirmer\""
+      ],
+      "final": {
+        "mobile": "AC2-end-mobile.webp",
+        "desktop": "AC2-end-desktop.webp"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "A requested Visit's page can be confirmed or refused, and stays to confirm",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Read the page",
+          "shots": {
+            "mobile": "AC3-1-mobile.webp",
+            "desktop": "AC3-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Click \"Confirmer\"",
+          "shots": {
+            "mobile": "AC3-2-mobile.webp",
+            "desktop": "AC3-2-desktop.webp"
+          }
+        },
+        {
+          "text": "Open /visits/8002 again, click \"Refuser la demande…\", then \"Refuser la demande\"",
+          "shots": {
+            "mobile": "AC3-3-mobile.webp",
+            "desktop": "AC3-3-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "The page reads \"À confirmer\", \"Sur place\", the date three days ahead at 10:30 and the message \"Je viendrai avec ma compagne.\"",
+        "Confirming opens the rental search's page with \"Visite confirmée\"",
+        "Refusing shows \"Demande refusée\"",
+        "The Visit's page still reads \"À confirmer\""
+      ],
+      "final": {
+        "mobile": "AC3-end-mobile.webp",
+        "desktop": "AC3-end-desktop.webp"
+      }
+    },
+    {
+      "ac": "AC4",
+      "title": "The rental search shows both Visits to confirm and its grown counts",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Read the activity line",
+          "shots": {
+            "mobile": "AC4-1-mobile.webp",
+            "desktop": "AC4-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Read \"Suivi des correspondances\"",
+          "shots": {
+            "mobile": "AC4-2-mobile.webp",
+            "desktop": "AC4-2-desktop.webp"
+          }
+        }
+      ],
+      "expect": [
+        "The activity line reads \"7 biens · 4 intéressés · 3 visites · 2 offres\"",
+        "The group \"À confirmer\" counts 2 cards, the one in Akwa then the one in Bonapriso",
+        "The card in Bonanjo with the draft offer still shows its confirmed Visit"
+      ],
+      "final": {
+        "mobile": "AC4-end-mobile.webp",
+        "desktop": "AC4-end-desktop.webp"
+      }
+    }
+  ],
+  "skipped": [
+    "AC5 is covered by tests",
+    "AC6 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · anthropic/claude-opus-5-6 · via Claude Code\n<!-- ai-agent: presenter; ai-model: anthropic/claude-opus-5-6; ai-harness: claude -->"
+}
