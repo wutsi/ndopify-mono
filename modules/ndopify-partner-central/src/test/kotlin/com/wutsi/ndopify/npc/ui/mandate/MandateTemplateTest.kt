@@ -2430,6 +2430,23 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `AC5 - the mandate card keeps its visible disabled button and Confirmer submit`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+
+        val card = render(get("/mandates/201").param("visit", "7001")).selectFirst("[data-match-id=9001]")!!
+        val button = card.selectFirst("[data-visit-schedule]")!!
+        assertFalse(button.hasAttr("hidden"))
+        assertEquals("true", button.attr("aria-disabled"))
+        assertFalse(button.hasAttr("href"))
+        assertEquals(
+            "Confirmer",
+            card.selectFirst("[data-visit-schedule-form] button[type=submit]")?.ownText()?.trim(),
+        )
+    }
+
+    @Test
     fun `AC7 AC11 - the visit parameter opens the form with its button disabled, and Retour closes it`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))

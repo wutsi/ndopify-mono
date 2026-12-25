@@ -33,8 +33,9 @@
   empty), null for an agent who isn't verified (no section); "visits.unavailable" when they couldn't be loaded, and the
   listings/customers failing only leave their line out. Every card opens its visit page (VisitController); the grace
   cards are read-only (no countdown, no confirm/change control). A requested visit's card carries one action ("Confirmer
-  la visite" or "Déplacer la visite") that opens its form in place; "openVisit" is the visit whose form is open without
-  JS (GET /?visit={id}, a hand-edited or unknown id opens none). The triage header's *visites à confirmer* and
+  la visite" or "Déplacer la visite") that opens its form in place; while that form is open the card's button is
+  hidden and the form's submit reads "Confirmer la visite" ("openVisit" is the visit whose form is open without JS,
+  GET /?visit={id}, a hand-edited or unknown id opens none). The triage header's *visites à confirmer* and
   *visites aujourd'hui* counts stay on open visits only, and the empty state shows only when every group is empty.
 */-->
 <body data-page="agent-home">

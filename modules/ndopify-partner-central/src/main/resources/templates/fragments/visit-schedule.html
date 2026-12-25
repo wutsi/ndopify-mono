@@ -4,19 +4,21 @@
 <!--/*
   The requested visit's one action and its form, shared by the mandate card (visit-detail) and the Espace agent
   home card (visit-card). The button is a link to the page with ?visit=<id> without JavaScript, and the script
-  opens the form in place; when open the button keeps its link role but has no href and aria-disabled. Retour
-  closes the form and resets its fields. The fields name the card; the time stays a list, the day is a date field
-  bounded to the 7 bookable days. The form posts v.scheduleUrl with the card's type and from (home or mandate);
-  the formClass is match-fragment__form on a match card and visit-card__form on the home card.
+  opens the form in place. On the mandate card, when open the button keeps its link role but has no href and
+  aria-disabled, and the submit reads Confirmer; on the home card (hide), when open the button is hidden and the
+  submit reads submitLabel (Confirmer la visite). Retour closes the form and resets its fields. The fields name
+  the card; the time stays a list, the day is a date field bounded to the 7 bookable days. The form posts
+  v.scheduleUrl with the card's type and from (home or mandate); the formClass is match-fragment__form on a match
+  card and visit-card__form on the home card.
 */-->
-<a th:fragment="button(v, label, openUrl, open, ctaClass)"
+<a th:fragment="button(v, label, openUrl, open, ctaClass, hide)"
    class="btn btn--secondary btn--compact" th:classappend="${ctaClass}"
-   th:attr="href=${open ? null : openUrl},data-open-url=${openUrl},role=${open ? 'link' : null},aria-disabled=${open ? 'true' : null}"
+   th:attr="href=${open ? null : openUrl},data-open-url=${openUrl},role=${open and !hide ? 'link' : null},aria-disabled=${open and !hide ? 'true' : null},hidden=${open and hide ? 'hidden' : null},data-visit-schedule-hide=${hide ? 'true' : null}"
    data-visit-schedule><th:block
         th:text="${v.requestedSlotValid ? 'Confirmer la visite' : 'Déplacer la visite'}">Confirmer la visite</th:block><span
         class="visually-hidden" th:text="| — ${label} — ${v.whenLabel}|"></span></a>
 
-<form th:fragment="form(v, label, from, pageUrl, anchor, open, formClass)" method="post"
+<form th:fragment="form(v, label, from, pageUrl, anchor, open, formClass, submitLabel)" method="post"
       th:class="${formClass}" th:action="${v.scheduleUrl}" novalidate
       data-visit-schedule-form th:attr="hidden=${open ? null : 'hidden'}">
     <input type="hidden" name="from" th:value="${from}">
@@ -34,7 +36,7 @@
     <div class="form__actions">
         <a class="btn btn--outline" th:href="|${pageUrl}#${anchor}|" data-visit-schedule-back>Retour<span
                 class="visually-hidden" th:text="| — ${label}|"></span></a>
-        <button type="submit" class="btn btn--primary">Confirmer<span
+        <button type="submit" class="btn btn--primary"><th:block th:text="${submitLabel}">Confirmer la visite</th:block><span
                 class="visually-hidden" th:text="| — ${label}|"></span></button>
     </div>
 </form>

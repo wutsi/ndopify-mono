@@ -58,9 +58,9 @@
                 </p>
             </div>
             <div class="visit-card__actions" data-visit-actions>
-                <th:block th:replace="~{fragments/visit-schedule :: button(${v}, ${v.customerName}, ${openUrl}, ${open}, null)}"></th:block>
+                <th:block th:replace="~{fragments/visit-schedule :: button(${v}, ${v.customerName}, ${openUrl}, ${open}, null, true)}"></th:block>
             </div>
-            <th:block th:replace="~{fragments/visit-schedule :: form(${v}, ${v.customerName}, 'home', '/', |visit-${v.id}-title|, ${open}, 'visit-card__form')}"></th:block>
+            <th:block th:replace="~{fragments/visit-schedule :: form(${v}, ${v.customerName}, 'home', '/', |visit-${v.id}-title|, ${open}, 'visit-card__form', 'Confirmer la visite')}"></th:block>
             <th:block th:if="${v.coBrokerage}"><div th:replace="~{fragments/agent-card :: agentCard(${v.agent}, false)}"></div></th:block>
         </article>
     </li>

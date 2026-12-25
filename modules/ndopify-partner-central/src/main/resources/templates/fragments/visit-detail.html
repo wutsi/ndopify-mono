@@ -53,8 +53,8 @@
     </div>
     <th:block th:if="${v != null and v.status.name() == 'REQUESTED' and !readOnly}"
               th:with="open=${openVisit == v.id}, openUrl=|${pageUrl}?visit=${v.id}#${anchor}|">
-        <th:block th:replace="~{fragments/visit-schedule :: button(${v}, ${label}, ${openUrl}, ${open}, 'match-fragment__cta')}"></th:block>
-        <th:block th:replace="~{fragments/visit-schedule :: form(${v}, ${label}, 'mandate', ${pageUrl}, ${anchor}, ${open}, 'match-fragment__form')}"></th:block>
+        <th:block th:replace="~{fragments/visit-schedule :: button(${v}, ${label}, ${openUrl}, ${open}, 'match-fragment__cta', false)}"></th:block>
+        <th:block th:replace="~{fragments/visit-schedule :: form(${v}, ${label}, 'mandate', ${pageUrl}, ${anchor}, ${open}, 'match-fragment__form', 'Confirmer')}"></th:block>
     </th:block>
     <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${v == null and !readOnly}"
        th:href="${scheduleUrl}" data-match-schedule-link
