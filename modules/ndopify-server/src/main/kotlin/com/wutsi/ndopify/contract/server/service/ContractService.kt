@@ -8,9 +8,11 @@ import com.wutsi.ndopify.contract.dto.SearchContractRequest
 import com.wutsi.ndopify.contract.dto.SetContractRequest
 import com.wutsi.ndopify.contract.dto.SignContractRequest
 import com.wutsi.ndopify.contract.server.dao.ContractPartyRepository
+import com.wutsi.ndopify.contract.server.dao.ContractRenewalRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
+import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
 import com.wutsi.ndopify.contract.server.event.ContractExpiredEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignatureRequestedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignedEvent
@@ -55,6 +57,8 @@ class ContractService(
     private val numberGenerator: ContractNumberGenerator,
     private val signatureMailet: ContractSignatureMailet,
     private val signedMailet: ContractSignedMailet,
+    private val renewalDao: ContractRenewalRepository,
+    private val mandateStatus: MandateStatusProvider,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val tx: TransactionTemplate,
@@ -129,6 +133,14 @@ class ContractService(
     fun findParties(contract: ContractEntity): List<ContractPartyEntity> {
         return partyDao.findByContract(contract)
     }
+
+    // The contract's past renewals, oldest first
+    fun findRenewals(contract: ContractEntity): List<ContractRenewalEntity> =
+        renewalDao.findByContractIdOrderByRenewedAtAsc(contract.id)
+
+    // A cancelled contract, or one whose mandate is closed or cancelled, never renews (PRD-007)
+    fun isRenewalEnded(contract: ContractEntity): Boolean =
+        contract.status == ContractStatus.CANCELLED || mandateStatus.isEnded(contract.id)
 
     // The signed party of a contract with that hash: an unknown contract, hash or unsigned party are all the same 404
     fun findSignature(id: String, hash: String): Pair<ContractEntity, ContractPartyEntity> {

@@ -17,6 +17,7 @@ import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.CreateContractParty
 import com.wutsi.ndopify.contract.dto.CreateContractRequest
 import com.wutsi.ndopify.contract.server.dao.ContractPartyRepository
+import com.wutsi.ndopify.contract.server.dao.ContractRenewalRepository
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
@@ -54,6 +55,8 @@ class ContractServiceTest {
     private val partyService = mock<PartyService>()
     private val numberGenerator = mock<ContractNumberGenerator>()
     private val signedMailet = mock<ContractSignedMailet>()
+    private val renewalDao = mock<ContractRenewalRepository>()
+    private val mandateStatus = mock<MandateStatusProvider>()
     private val service = ContractService(
         dao = dao,
         partyDao = partyDao,
@@ -63,6 +66,8 @@ class ContractServiceTest {
         numberGenerator = numberGenerator,
         signatureMailet = mock<ContractSignatureMailet>(),
         signedMailet = signedMailet,
+        renewalDao = renewalDao,
+        mandateStatus = mandateStatus,
         eventPublisher = mock<ApplicationEventPublisher>(),
         clock = mock<Clock>(),
         tx = mock<TransactionTemplate>(),
@@ -82,6 +87,17 @@ class ContractServiceTest {
     @AfterTest
     fun tearDown() {
         TenantContext.remove()
+    }
+
+    @Test
+    fun `AC4 AC6 - renewalEnded is derived from the contract and its mandate`() {
+        doReturn(true).whenever(mandateStatus).isEnded("c-1")
+        assertTrue(service.isRenewalEnded(ContractEntity(id = "c-1", status = ContractStatus.SIGNED)))
+        assertTrue(service.isRenewalEnded(ContractEntity(id = "c-1", status = ContractStatus.CANCELLED)))
+
+        doReturn(false).whenever(mandateStatus).isEnded("c-1")
+        assertFalse(service.isRenewalEnded(ContractEntity(id = "c-1", status = ContractStatus.SIGNED)))
+        assertTrue(service.isRenewalEnded(ContractEntity(id = "c-1", status = ContractStatus.CANCELLED)))
     }
 
     @Test

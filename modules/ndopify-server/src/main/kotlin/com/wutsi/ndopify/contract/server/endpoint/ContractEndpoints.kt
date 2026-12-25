@@ -111,6 +111,8 @@ class ContractEndpoints(
                 contract,
                 service.findParties(contract),
                 redactEvidence = callerService.isReadOnly(caller),
+                renewalHistory = service.findRenewals(contract),
+                renewalEnded = service.isRenewalEnded(contract),
             ),
         )
     }
