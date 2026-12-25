@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gérer mon contrat — Ndopify</title>
+    <meta name="description" content="Consultez votre contrat signé et son renouvellement automatique, après vérification par un code envoyé à votre adresse e-mail.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" th:href="@{/assets/images/icon.png}">
+    <link rel="apple-touch-icon" th:href="@{/assets/images/icon.png}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/assets/css/esignature.css}">
+    <script th:src="@{/assets/js/esignature.js}" defer></script>
+</head>
+<!--/*
+    The signed contract page, /contracts/{contractPartyId}: the "Gérer mon contrat" link of the renewal e-mail
+    (ContractController, view model ContractView in `view`). Signed out it shows only the intro or code step (SignInSteps,
+    keyed contract:{contractPartyId}); signed in, the contract and its renewal state, end date and history. Only the
+    current step is rendered, each action is its own form: every step works without JS, which only enhances
+    (esignature.js). Prototype: .bir/prd/007-contract-auto-renewal/prototype/esignature/contract.html (never served).
+*/-->
+<body data-page="contract" th:with="inWizard=${view.step == 'intro' or view.step == 'code'},
+                                  stepNumber=${view.step == 'intro' ? 1 : 2}">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <!--/* The tenant's logo, falling back to Ndopify's when it has none (or isn't known). */-->
+            <span class="site-header__brand">
+                <img alt="Ndopify" height="40"
+                     th:alt="${#strings.isEmpty(tenant?.name)} ? 'Ndopify' : ${tenant.name}"
+                     th:src="${#strings.isEmpty(tenant?.logoUrl)} ? @{/assets/images/logo.png} : ${tenant.logoUrl}">
+            </span>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <p class="visually-hidden" aria-live="polite" data-live></p>
+        <div class="column">
+            <div class="page-intro">
+                <h1>Gérer mon contrat</h1>
+            </div>
+
+            <div class="progress" th:if="${inWizard}" data-progress-block>
+                <p class="progress__label" id="progress-label" th:text="|Étape ${stepNumber} sur 2|" data-progress-label>Étape 1 sur 2</p>
+                <div class="progress__track" role="progressbar" aria-labelledby="progress-label"
+                     aria-valuemin="1" aria-valuemax="2" th:attr="aria-valuenow=${stepNumber},aria-valuetext=|Étape ${stepNumber} sur 2|"
+                     data-progress>
+                    <div class="progress__bar" th:style="|transform: scaleX(${#numbers.formatDecimal(stepNumber / 2.0, 1, 4, 'POINT')})|" data-progress-bar></div>
+                </div>
+            </div>
+
+            <!--/* Étape 1 : Introduction. Nothing about the contract: the party isn't identified yet. */-->
+            <form th:if="${view.step == 'intro'}" class="form" method="post" novalidate data-step="intro"
+                  th:action="@{/contracts/{id}/otp(id=${contractPartyId})}" data-intro-form>
+                <fieldset class="step" tabindex="-1">
+                    <legend class="visually-hidden">Étape 1 sur 2 : Retrouver mon contrat</legend>
+                    <h3 aria-hidden="true">Retrouver mon contrat</h3>
+                    <p>Pour accéder à votre contrat, saisissez l'adresse e-mail à laquelle vous avez reçu ce
+                        lien&nbsp;: nous allons vous y envoyer un code de vérification à 6&nbsp;chiffres.</p>
+
+                    <div class="field">
+                        <label class="field__label" for="email">Adresse e-mail</label>
+                        <input class="input" id="email" name="email" type="email" autocomplete="email" required
+                               th:value="${email}" th:aria-invalid="${error != null} ? 'true' : null">
+                    </div>
+
+                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+
+                    <div class="cta-row">
+                        <button class="btn btn--primary" type="submit" data-submit>Recevoir mon code</button>
+                    </div>
+                </fieldset>
+            </form>
+
+            <!--/* Étape 2 : Vérification */-->
+            <form th:if="${view.step == 'code'}" class="form" method="post" novalidate data-step="code"
+                  th:action="@{/contracts/{id}/verify(id=${contractPartyId})}" data-code-form>
+                <fieldset class="step" tabindex="-1">
+                    <legend class="visually-hidden">Étape 2 sur 2 : Saisissez votre code</legend>
+                    <h3 aria-hidden="true">Saisissez votre code</h3>
+                    <p>Nous avons envoyé un code à 6 chiffres à <strong th:text="${view.maskedEmail}">r•••@gmail.com</strong>.</p>
+
+                    <div class="field">
+                        <label class="field__label" for="code">Code de vérification</label>
+                        <input class="input input--code" id="code" name="code" type="text" inputmode="numeric"
+                               autocomplete="one-time-code" pattern="[0-9]*" required th:value="${code}"
+                               th:attr="aria-describedby=${error != null} ? 'code-hint code-error' : 'code-hint'"
+                               th:aria-invalid="${error != null} ? 'true' : null">
+                        <div class="hint" id="code-hint">
+                            <th:block th:replace="~{::info-icon}"></th:block>
+                            <div>
+                                <p>Valable 5 minutes, jusqu'à <span th:text="${view.codeExpiresAt}" data-expiry>14 h 35</span>.</p>
+                            </div>
+                        </div>
+                        <p class="field__error" id="code-error" role="alert" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}" data-error-text></span></p>
+                    </div>
+
+                    <div class="stack">
+                        <!--/* The button belongs to the resend form below (a form can't be nested in this one) */-->
+                        <p>Code expiré ou jamais reçu&nbsp;?
+                            <button class="link-button" type="submit" form="resend-form" data-resend>Recevoir un nouveau code</button></p>
+                        <p role="status" data-status th:text="${resent == true} ? 'Un nouveau code a été envoyé. Il remplace le précédent.'"></p>
+                    </div>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/contracts/{id}(id=${contractPartyId})}" data-previous>Précédent</a>
+                        <button class="btn btn--primary" type="submit" aria-describedby="code-hint" data-submit>Suivant</button>
+                    </div>
+                </fieldset>
+            </form>
+            <form th:if="${view.step == 'code'}" id="resend-form" method="post" th:action="@{/contracts/{id}/otp(id=${contractPartyId})}">
+                <input type="hidden" name="resend" value="true">
+            </form>
+
+            <!--/* A link that is not the signed-in party's, an unknown contract or a contract not yet signed: no contract data. */-->
+            <section class="stack" th:if="${view.step == 'unavailable'}" aria-labelledby="unavailable-title" data-contract-unavailable>
+                <h2 id="unavailable-title" class="visually-hidden">Contrat non disponible</h2>
+                <div class="alert alert--warning">
+                    <th:block th:replace="~{::warning-icon}"></th:block>
+                    <div>
+                        <p class="alert__title">Contrat non disponible</p>
+                        <p>Utilisez le lien reçu par e-mail pour ouvrir votre contrat.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!--/* Signed in: the signed contract, its renewal state, end date and history. */-->
+            <section class="section" th:if="${view.step == 'contract'}" aria-labelledby="contract-info-title" data-contract-content>
+                <h2 id="contract-info-title">Le contrat</h2>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Contrat</dt>
+                        <dd class="review__value" data-contract-type th:text="${view.contractType}">Mandat de recherche</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Référence</dt>
+                        <dd class="review__value nowrap" data-contract-number th:text="${view.contractNumber}">MNDT-2026-000204</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Signé le</dt>
+                        <dd class="review__value" data-signed-at th:text="${view.signedAt}">24 septembre 2026</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Renouvellement automatique</dt>
+                        <dd class="review__value"><span class="status-tag" th:classappend="${view.renewalActive} ? 'status-tag--success'"
+                            data-renewal-badge th:text="${view.renewalActive} ? 'Activé' : 'Désactivé'">Désactivé</span></dd>
+                    </div>
+                    <div class="review__item" th:if="${view.validUntil != null}">
+                        <dt class="review__term">Valable jusqu'au</dt>
+                        <dd class="review__value" data-valid-until th:text="${view.validUntil}">24 mars 2027</dd>
+                    </div>
+                    <div class="review__item" th:if="${view.renewalHistory != null}" data-renewal-history>
+                        <dt class="review__term">Historique des renouvellements</dt>
+                        <dd class="review__value review__multiline" data-renewal-history-lines
+                            th:text="${view.renewalHistory}">Renouvelé le 24 septembre 2026 jusqu'au 24 mars 2027</dd>
+                    </div>
+                </dl>
+                <p class="field__hint" th:if="${view.renewalEnded}" data-renewal-ended-note>Le mandat est terminé : le contrat ne sera pas renouvelé.</p>
+            </section>
+        </div>
+    </main>
+
+    <!--/* Fragments: defined here, never rendered in place */-->
+    <th:block th:remove="all">
+    <th:block th:fragment="info-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg></th:block>
+    <th:block th:fragment="warning-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg></th:block>
+    <th:block th:fragment="error-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></th:block>
+    </th:block>
+</body>
+</html>

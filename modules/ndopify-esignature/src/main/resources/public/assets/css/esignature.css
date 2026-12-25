@@ -1068,3 +1068,19 @@ h1.alert__title {
 .signature-qr__lines > * + * {
     margin-top: var(--space-1);
 }
+
+/* ---------- #890: the signed contract page (Gérer mon contrat) ---------- */
+.status-tag--success {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-fg);
+}
+
+[data-page="contract"] .review__item:last-child {
+    border-bottom: 0;
+}
+
+[data-page="contract"] .review__value,
+[data-page="contract"] .field__hint {
+    text-wrap: pretty;
+}
