@@ -33,6 +33,10 @@ interface MandateRepository : CrudRepository<MandateEntity, Long>, JpaSpecificat
     @Query("SELECT m.contractId FROM MandateEntity m WHERE m.id = :id")
     fun findContractIdById(id: Long): String?
 
+    // A contract's renewal reads its mandate's status without depending on the mandate domain (MandateStatusProvider)
+    @Query("SELECT m.status FROM MandateEntity m WHERE m.contractId = :contractId")
+    fun findStatusByContractId(contractId: String): MandateStatus?
+
     // The customer's search still open in the same city and for the same listing type: a listing asked for from its
     // public page attaches to it instead of creating a duplicate search. Newest first, should a customer have two.
     fun findFirstByCustomerIdAndMandateTypeAndCityIdAndListingTypeAndStatusNotInOrderByIdDesc(

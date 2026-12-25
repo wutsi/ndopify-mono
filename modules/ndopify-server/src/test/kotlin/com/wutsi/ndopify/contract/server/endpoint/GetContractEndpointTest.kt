@@ -177,6 +177,36 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `AC5 - a renewed contract carries its renewals oldest first`() {
+        val contract = rest.getForEntity("/v1/contracts/c-7", GetContractResponse::class.java).body!!.contract
+
+        assertTrue(contract.autoRenewal)
+        assertFalse(contract.renewalEnded)
+        assertEquals(2, contract.renewalHistory.size)
+        assertEquals(Date.from(Instant.parse("2026-05-29T00:00:00Z")), contract.renewalHistory[0].renewedAt)
+        assertEquals(Date.from(Instant.parse("2026-11-29T00:00:00Z")), contract.renewalHistory[0].validUntil)
+        assertEquals(Date.from(Instant.parse("2026-11-29T00:00:00Z")), contract.renewalHistory[1].renewedAt)
+        assertEquals(Date.from(Instant.parse("2027-05-29T00:00:00Z")), contract.renewalHistory[1].validUntil)
+    }
+
+    @Test
+    fun `AC4 AC6 - a cancelled contract reports renewalEnded`() {
+        val contract = rest.getForEntity("/v1/contracts/c-8", GetContractResponse::class.java).body!!.contract
+
+        assertTrue(contract.renewalEnded)
+        assertTrue(contract.renewalHistory.isEmpty())
+    }
+
+    @Test
+    fun `AC8 - an existing contract has no renewals and is not ended`() {
+        val contract = rest.getForEntity("/v1/contracts/c-1", GetContractResponse::class.java).body!!.contract
+
+        assertFalse(contract.autoRenewal)
+        assertTrue(contract.renewalHistory.isEmpty())
+        assertFalse(contract.renewalEnded)
+    }
+
+    @Test
     fun `hashes are never returned`() {
         val response = rest.getForEntity("/v1/contracts/c-1", String::class.java)
 

@@ -38,4 +38,14 @@ interface ContractRepository : CrudRepository<ContractEntity, String>, JpaSpecif
         """
     )
     fun findIdsWithoutSignedContent(signed: ContractStatus, from: Date, to: Date, page: Pageable): List<String>
+
+    // The signed contracts to renew: auto-renewal on, end date past, oldest end date first (PRD-007)
+    @Query(
+        """
+        SELECT c.id FROM ContractEntity c
+        WHERE c.status = :signed AND c.autoRenewal = true AND c.validUntil < :now
+        ORDER BY c.validUntil, c.id
+        """
+    )
+    fun findIdsToRenew(signed: ContractStatus, now: Date, page: Pageable): List<String>
 }

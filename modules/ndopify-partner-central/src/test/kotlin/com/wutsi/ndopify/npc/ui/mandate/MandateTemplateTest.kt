@@ -8,6 +8,7 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingStats
@@ -358,7 +359,7 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("[data-terms-section]")!!
         assertEquals(
-            listOf("Durée", "Commission"),
+            listOf("Durée", "Commission", "Renouvellement automatique"),
             section.select(".review__term").map { it.text() },
         )
         assertEquals("6 mois", section.select(".review__value")[0].text())
@@ -366,6 +367,97 @@ class MandateTemplateTest {
         assertFalse(section.text().contains("Envoyé le"))
         assertFalse(section.text().contains("À signer avant le"))
         assertNull(section.selectFirst("[data-terms-commission-hint]"))
+    }
+
+    @Test
+    fun `AC5 - a signed contract shows its renewal state and end date`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(CONTRACT.copy(autoRenewal = true, validUntil = date("2027-03-28T10:00:00Z")))
+            .whenever(contractClient).get("c-201")
+
+        val page = render(get("/mandates/201"))
+        val section = page.selectFirst("[data-terms-section]")!!
+
+        assertEquals("Renouvellement automatique", section.selectFirst("[data-renewal-state] dt")?.text())
+        val badge = section.selectFirst("[data-renewal-badge]")!!
+        assertEquals("Activé", badge.text())
+        assertTrue(badge.hasClass("status-tag--success"))
+        assertTrue(section.text().contains(FORMATTER.date(date("2027-03-28T10:00:00Z"))))
+        assertNull(section.selectFirst("[data-renewal-history]"))
+        assertNull(section.selectFirst("[data-renewal-ended-note]"))
+    }
+
+    @Test
+    fun `AC5 - a renewed contract shows its history oldest first`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(
+            CONTRACT.copy(
+                autoRenewal = true,
+                renewalHistory = listOf(
+                    ContractRenewal(date("2026-05-29T10:00:00Z"), date("2026-11-29T10:00:00Z")),
+                    ContractRenewal(date("2026-11-29T10:00:00Z"), date("2027-05-29T10:00:00Z")),
+                ),
+            ),
+        ).whenever(contractClient).get("c-201")
+
+        val page = render(get("/mandates/201"))
+        val section = page.selectFirst("[data-terms-section]")!!
+
+        val history = section.selectFirst("[data-renewal-history]")!!
+        assertEquals("Historique des renouvellements", history.selectFirst("dt")?.text())
+        val first = "Renouvelé le ${FORMATTER.date(date("2026-05-29T10:00:00Z"))} jusqu'au " +
+            "${FORMATTER.date(date("2026-11-29T10:00:00Z"))}"
+        val second = "Renouvelé le ${FORMATTER.date(date("2026-11-29T10:00:00Z"))} jusqu'au " +
+            "${FORMATTER.date(date("2027-05-29T10:00:00Z"))}"
+        assertEquals("$first $second", history.selectFirst("[data-renewal-history-lines]")?.text())
+    }
+
+    @Test
+    fun `AC5 - a closed mandate shows Disabled and the ended note`() {
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z")))
+            .whenever(mandateClient).get(201)
+        doReturn(
+            CONTRACT.copy(
+                signedAt = date("2026-10-20T10:00:00Z"),
+                autoRenewal = true,
+                renewalEnded = true,
+            ),
+        ).whenever(contractClient).get("c-201")
+
+        val page = render(get("/mandates/201"))
+        val section = page.selectFirst("[data-terms-section]")!!
+
+        val badge = section.selectFirst("[data-renewal-badge]")!!
+        assertEquals("Désactivé", badge.text())
+        assertFalse(badge.hasClass("status-tag--success"))
+        assertEquals(
+            "Le mandat est terminé : le contrat ne sera pas renouvelé.",
+            section.selectFirst("[data-renewal-ended-note]")?.text(),
+        )
+    }
+
+    @Test
+    fun `AC5 - a closed attested mandate without a signed contract shows no ended note`() {
+        val page = render(
+            MANDATE.copy(
+                status = MandateStatus.CLOSED,
+                approvedAt = date("2026-10-20T10:00:00Z"),
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+        )
+        val section = page.selectFirst("[data-terms-section]")!!
+
+        assertTrue(section.text().contains("Le contrat n'a pas été envoyé."))
+        assertNull(section.selectFirst("[data-renewal-ended-note]"))
+    }
+
+    @Test
+    fun `AC5 - the terms preview shows auto-renewal off`() {
+        val page = render(MANDATE)
+        val section = page.selectFirst("[data-terms-section]")!!
+
+        assertEquals("Désactivé", section.selectFirst("[data-renewal-badge]")?.text())
+        assertNull(section.selectFirst("[data-renewal-ended-note]"))
     }
 
     @Test

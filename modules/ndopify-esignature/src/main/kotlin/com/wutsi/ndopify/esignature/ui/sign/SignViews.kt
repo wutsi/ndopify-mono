@@ -4,8 +4,8 @@ import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractParty
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
-import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.esignature.client.ContractContent
+import com.wutsi.ndopify.esignature.ui.ContractTypeLabels
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.BLOCKED_CANCELLED
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.BLOCKED_EXPIRED
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.BLOCKED_NOT_REQUIRED
@@ -32,15 +32,6 @@ class SignViews(
     private val tenantContext: TenantContext,
 ) {
     companion object {
-        // As ContractSignatureMailet's, so that the page names the contract as the e-mail did
-        private val TYPES = mapOf(
-            ContractType.SEARCH to "Mandat de recherche",
-            ContractType.LISTING to "Mandat de mise en location",
-            ContractType.SALE_SEARCH to "Mandat de recherche (achat)",
-            ContractType.SALE_LISTING to "Mandat de vente",
-            ContractType.LEASE_AGREEMENT to "Contrat de bail",
-        )
-
         fun maskEmail(email: String): String {
             val at = email.indexOf('@')
             if (at <= 0) return email
@@ -138,7 +129,7 @@ class SignViews(
         )
     }
 
-    private fun type(contract: Contract): String = TYPES[contract.type] ?: "Contrat"
+    private fun type(contract: Contract): String = ContractTypeLabels.of(contract.type)
 
     // The agent who sent the contract to sign
     private fun sender(contract: Contract): String? =

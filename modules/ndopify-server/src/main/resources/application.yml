@@ -329,6 +329,8 @@ ndopify:
     contract:
         signature:
             ttl-days: 7                    # The parties have 7 days to sign, from the last request for signature
+        renew:
+            cron: "0 */15 * * * ?"         # Every 15 minutes: signed contracts with auto-renewal past their end date
         expire:
             cron: "0 */15 * * * ?"         # Every 15 minutes: contracts not signed in time, or past their end date
         signed-content:

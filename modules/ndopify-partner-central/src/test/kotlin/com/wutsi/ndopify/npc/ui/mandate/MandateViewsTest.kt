@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
+import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.ContactPeriodType
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -674,6 +675,83 @@ class MandateViewsTest {
             "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
             view.underOffer?.href,
         )
+    }
+
+    @Test
+    fun `AC5 - a signed contract with auto-renewal on is active with its end date`() {
+        val view = view(APPROVED, CONTRACT.copy(autoRenewal = true, validUntil = date("2027-03-28T10:00:00Z")))
+        assertTrue(view.renewalActive)
+        assertFalse(view.renewalEnded)
+        assertNull(view.renewalHistory)
+        assertEquals(FORMATTER.date(date("2027-03-28T10:00:00Z")), view.validUntil)
+    }
+
+    @Test
+    fun `AC5 - auto-renewal off reads Disabled`() {
+        val view = view(APPROVED, CONTRACT.copy(autoRenewal = false))
+        assertFalse(view.renewalActive)
+        assertFalse(view.renewalEnded)
+    }
+
+    @Test
+    fun `AC5 - a renewed contract lists its history oldest first`() {
+        val contract = CONTRACT.copy(
+            autoRenewal = true,
+            renewalHistory = listOf(
+                ContractRenewal(date("2026-05-29T10:00:00Z"), date("2026-11-29T10:00:00Z")),
+                ContractRenewal(date("2026-11-29T10:00:00Z"), date("2027-05-29T10:00:00Z")),
+            ),
+        )
+        val view = view(APPROVED, contract)
+        assertEquals(
+            "Renouvelé le ${FORMATTER.date(date("2026-05-29T10:00:00Z"))} jusqu'au " +
+                "${FORMATTER.date(date("2026-11-29T10:00:00Z"))}\n" +
+                "Renouvelé le ${FORMATTER.date(date("2026-11-29T10:00:00Z"))} jusqu'au " +
+                "${FORMATTER.date(date("2027-05-29T10:00:00Z"))}",
+            view.renewalHistory,
+        )
+    }
+
+    @Test
+    fun `AC5 - a closed or cancelled mandate shows renewal off and ended`() {
+        val signedContract = CONTRACT.copy(
+            signedAt = date("2026-10-20T10:00:00Z"),
+            autoRenewal = true,
+            renewalEnded = true,
+        )
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z"))
+        val view = view(closed, signedContract)
+        assertFalse(view.renewalActive)
+        assertTrue(view.renewalEnded)
+
+        val cancelled = APPROVED.copy(status = MandateStatus.CANCELLED, closedAt = date("2026-12-22T10:00:00Z"))
+        val cancelledView = view(cancelled, signedContract.copy(renewalEnded = true))
+        assertFalse(cancelledView.renewalActive)
+        assertTrue(cancelledView.renewalEnded)
+    }
+
+    @Test
+    fun `AC5 - a closed or cancelled mandate without a signed contract shows no ended note`() {
+        val attested = MANDATE.copy(
+            status = MandateStatus.CANCELLED,
+            approvedAt = date("2026-10-20T10:00:00Z"),
+            closedAt = date("2026-12-22T10:00:00Z"),
+        )
+        val attestedView = view(attested, contract = null)
+        assertFalse(attestedView.renewalActive)
+        assertFalse(attestedView.renewalEnded)
+
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-12-22T10:00:00Z"))
+        val unsignedView = view(closed, CONTRACT.copy(autoRenewal = true))
+        assertFalse(unsignedView.renewalEnded)
+    }
+
+    @Test
+    fun `AC5 - a preview before any contract is off`() {
+        val view = view(MANDATE, contract = null)
+        assertFalse(view.renewalActive)
+        assertFalse(view.renewalEnded)
+        assertNull(view.renewalHistory)
     }
 
     private fun acceptedOffer() = OfferSummary(

@@ -9,6 +9,8 @@ import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.contract.server.service.SignedContractService
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
+import java.time.Instant
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -67,6 +69,32 @@ class ContractEventListenerTest {
         doThrow(IllegalStateException("boom")).whenever(signedContractService).generate("c-1")
 
         listener.onSigned(ContractSignedEvent(contractId = "c-1", tenantId = 7L))
+
+        assertThreadCleaned()
+    }
+
+    private val renewedAt = Date.from(Instant.parse("2026-11-29T00:00:00Z"))
+    private val validUntil = Date.from(Instant.parse("2027-05-29T00:00:00Z"))
+
+    @Test
+    fun `AC7 - renewed - the parties are e-mailed, in its tenant`() {
+        doAnswer {
+            tenantId = TenantContext.get()
+            2
+        }.whenever(service).sendRenewalEmails("c-1", renewedAt, validUntil)
+
+        listener.onRenewed(ContractRenewedEvent(contractId = "c-1", tenantId = 7L, renewedAt = renewedAt, validUntil = validUntil))
+
+        verify(service).sendRenewalEmails("c-1", renewedAt, validUntil)
+        assertEquals(7L, tenantId)
+        assertThreadCleaned()
+    }
+
+    @Test
+    fun `AC7 - renewed - a failure is only logged`() {
+        doThrow(IllegalStateException("boom")).whenever(service).sendRenewalEmails("c-1", renewedAt, validUntil)
+
+        listener.onRenewed(ContractRenewedEvent(contractId = "c-1", tenantId = 7L, renewedAt = renewedAt, validUntil = validUntil))
 
         assertThreadCleaned()
     }

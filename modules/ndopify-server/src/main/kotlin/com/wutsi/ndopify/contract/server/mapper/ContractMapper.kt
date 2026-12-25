@@ -2,10 +2,12 @@ package com.wutsi.ndopify.contract.server.mapper
 
 import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.contract.dto.ContractSignature
 import com.wutsi.ndopify.contract.dto.ContractSummary
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
+import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
 import org.springframework.stereotype.Service
 
 @Service
@@ -19,6 +21,8 @@ class ContractMapper {
         entity: ContractEntity,
         parties: List<ContractPartyEntity>,
         redactEvidence: Boolean = false,
+        renewalHistory: List<ContractRenewalEntity> = emptyList(),
+        renewalEnded: Boolean = false,
     ): Contract {
         return Contract(
             id = entity.id,
@@ -31,6 +35,10 @@ class ContractMapper {
             createdAt = entity.createdAt,
             durationMonths = entity.durationMonths,
             autoRenewal = entity.autoRenewal,
+            renewalHistory = renewalHistory.map { renewal ->
+                ContractRenewal(renewedAt = renewal.renewedAt, validUntil = renewal.validUntil)
+            },
+            renewalEnded = renewalEnded,
             commissionRate = entity.successCommissionRate?.toDouble(),
             signatureRequestedAt = entity.signatureRequestedAt,
             signatureDeadline = entity.signatureDeadline,

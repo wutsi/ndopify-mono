@@ -89,6 +89,33 @@ class ContractJobsTest {
     }
 
     @Test
+    fun `renew - each active tenant, with its tenant set`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            1
+        }.whenever(service).renewDue()
+
+        jobs.renew()
+
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
+    fun `renew - a failing tenant doesn't stop the others`() {
+        doAnswer {
+            tenants.add(TenantContext.get())
+            if (TenantContext.get() == 1L) throw IllegalStateException("boom")
+            0
+        }.whenever(service).renewDue()
+
+        jobs.renew()
+
+        assertEquals(listOf<Long?>(1L, 2L), tenants)
+        assertNull(TenantContext.get())
+    }
+
+    @Test
     fun `no active tenant - nothing to do`() {
         doReturn(emptyList<TenantEntity>()).whenever(tenantService).search(true)
 

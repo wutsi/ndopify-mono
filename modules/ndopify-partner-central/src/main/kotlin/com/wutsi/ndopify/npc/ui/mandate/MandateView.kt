@@ -69,6 +69,15 @@ data class MandateView(
 
     val contractDuration: String?, // "6 mois"; null without a contract nor a preview
 
+    /** The contract's auto-renewal is on and can still renew: on the contract and its mandate not ended (PRD-007). */
+    val renewalActive: Boolean,
+
+    /** A closed or cancelled mandate whose contract was signed: its contract will not renew (PRD-007). */
+    val renewalEnded: Boolean,
+
+    /** The renewal history lines ("Renouvelé le 1 mai 2026 jusqu'au 1 novembre 2026"), oldest first; null when none. */
+    val renewalHistory: String?,
+
     /**
      * The contract's commission: the rate then its amount on the mandate's base, "7 % — 17,5M FCFA", or the rate and
      * what it applies to without a base; null without a contract or a preview, or without a rate.
