@@ -221,4 +221,24 @@ class NdContractClientTest {
         assertFailsWith<HttpServerErrorException> { client.getSignature("c-1", "hash-1") }
         server.verify()
     }
+
+    @Test
+    fun stopRenewal() {
+        server.expect(requestTo("http://localhost:8080/v1/contracts/abc/stop-renewal"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withSuccess())
+
+        client.stopRenewal("abc")
+
+        server.verify()
+    }
+
+    @Test
+    fun `stopRenewal - conflict`() {
+        server.expect(requestTo("http://localhost:8080/v1/contracts/abc/stop-renewal"))
+            .andRespond(withStatus(HttpStatus.CONFLICT))
+
+        assertFailsWith<HttpClientErrorException> { client.stopRenewal("abc") }
+        server.verify()
+    }
 }

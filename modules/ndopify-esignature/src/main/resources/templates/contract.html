@@ -19,9 +19,11 @@
 <!--/*
     The signed contract page, /contracts/{contractPartyId}: the "Gérer mon contrat" link of the renewal e-mail
     (ContractController, view model ContractView in `view`). Signed out it shows only the intro or code step (SignInSteps,
-    keyed contract:{contractPartyId}); signed in, the contract and its renewal state, end date and history. Only the
-    current step is rendered, each action is its own form: every step works without JS, which only enhances
-    (esignature.js). Prototype: .bir/prd/007-contract-auto-renewal/prototype/esignature/contract.html (never served).
+    keyed contract:{contractPartyId}); signed in, the contract, its renewal state, end date and history, and the
+    stop action whose confirmation opens on GET ?stop=1 and posts to /contracts/{contractPartyId}/stop-renewal, with
+    its result flash and failure copy. Only the current step is rendered, each action is its own form: every step
+    works without JS, which only enhances (esignature.js).
+    Prototype: .bir/prd/007-contract-auto-renewal/prototype/esignature/contract.html (never served).
 */-->
 <body data-page="contract" th:with="inWizard=${view.step == 'intro' or view.step == 'code'},
                                   stepNumber=${view.step == 'intro' ? 1 : 2}">
@@ -130,6 +132,11 @@
 
             <!--/* Signed in: the signed contract, its renewal state, end date and history. */-->
             <section class="section" th:if="${view.step == 'contract'}" aria-labelledby="contract-info-title" data-contract-content>
+                <!--/* #891: the next renewal was stopped. */-->
+                <div class="alert alert--success" role="status" tabindex="-1" th:if="${view.stop == 'done'}" data-stop-flash>
+                    <th:block th:replace="~{::success-icon}"></th:block>
+                    <p>Le renouvellement automatique est arrêté.</p>
+                </div>
                 <h2 id="contract-info-title">Le contrat</h2>
                 <dl class="review review--reference">
                     <div class="review__item">
@@ -160,6 +167,41 @@
                     </div>
                 </dl>
                 <p class="field__hint" th:if="${view.renewalEnded}" data-renewal-ended-note>Le mandat est terminé : le contrat ne sera pas renouvelé.</p>
+
+                <!--/* #891: the customer stops the next renewal, after a confirmation naming the end date (PRD-007). */-->
+                <section class="section" aria-labelledby="stop-title" th:if="${view.stopAvailable}" data-stop-section>
+                    <h2 id="stop-title">Arrêter le renouvellement</h2>
+                    <p th:if="${view.stop != 'confirm' and view.stop != 'failed'}">
+                        <a class="btn btn--danger" th:href="@{|/contracts/${contractPartyId}?stop=1#stop-title|}"
+                           data-stop-link>Arrêter le renouvellement</a>
+                    </p>
+                    <form class="alert alert--warning" method="post"
+                          th:if="${view.stop == 'confirm' or view.stop == 'failed'}"
+                          th:action="@{/contracts/{id}/stop-renewal(id=${contractPartyId})}" data-stop-form>
+                        <th:block th:replace="~{::warning-icon}"></th:block>
+                        <div>
+                            <div class="alert alert--error" role="alert" th:if="${view.stop == 'failed'}" data-stop-error>
+                                <th:block th:replace="~{::error-icon}"></th:block>
+                                <p>Le renouvellement n'a pas pu être modifié. Réessayez.</p>
+                            </div>
+                            <p>Le renouvellement automatique sera arrêté. Le contrat prendra fin le
+                                <strong th:text="${view.validUntil}">28 mars 2027</strong> et ne sera pas renouvelé. Cette décision
+                                ne peut pas être annulée.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" th:href="@{|/contracts/${contractPartyId}#stop-title|}"
+                                   data-stop-cancel>Annuler</a>
+                                <button type="submit" class="btn btn--danger"
+                                        data-stop-submit>Arrêter le renouvellement</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+                <!--/* #891: a failed stop on a contract that can no longer stop (stopped meanwhile, end date passed). */-->
+                <div class="alert alert--error" role="alert" th:if="${view.stop == 'failed' and !view.stopAvailable}"
+                     data-stop-error>
+                    <th:block th:replace="~{::error-icon}"></th:block>
+                    <p>Le renouvellement n'a pas pu être modifié. Réessayez.</p>
+                </div>
             </section>
         </div>
     </main>
@@ -169,6 +211,7 @@
     <th:block th:fragment="info-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg></th:block>
     <th:block th:fragment="warning-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg></th:block>
     <th:block th:fragment="error-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></th:block>
+    <th:block th:fragment="success-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></th:block>
     </th:block>
 </body>
 </html>

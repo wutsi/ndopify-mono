@@ -90,7 +90,7 @@ class ContractControllerTest {
         val controller = ContractController(
             SignInSteps(otpClient, authClient, accessTokenService, clock),
             contractClient,
-            ContractViews(tenantContext),
+            ContractViews(tenantContext, clock),
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
@@ -267,4 +267,51 @@ class ContractControllerTest {
     private fun view(result: MvcResult): ContractView = model(result)["view"] as ContractView
 
     private fun model(result: MvcResult): Map<String, Any?> = result.modelAndView?.model ?: emptyMap()
+
+    @Test
+    fun `AC2 - stop=1 opens the confirmation on the signed contract`() {
+        signIn()
+        givenContract(signed)
+
+        val result = mvc.perform(get(path).param("stop", "1")).andReturn()
+
+        assertEquals("contract", result.modelAndView?.viewName)
+        assertEquals(ContractView.STOP_CONFIRM, view(result).stop)
+    }
+
+    @Test
+    fun `AC2 - the customer's stop posts the contract and redirects with the result`() {
+        signIn()
+        givenContract(signed)
+
+        val result = mvc.perform(post("$path/stop-renewal")).andReturn()
+
+        assertEquals("redirect:$path?stop=done", result.modelAndView?.viewName)
+        verify(contractClient).stopRenewal("contract-1")
+    }
+
+    @Test
+    fun `AC3 - a refused stop renders the failure copy over the page`() {
+        signIn()
+        givenContract(signed)
+        doThrow(HttpClientErrorException(HttpStatus.CONFLICT)).whenever(contractClient).stopRenewal("contract-1")
+
+        val result = mvc.perform(post("$path/stop-renewal")).andReturn()
+
+        assertEquals("contract", result.modelAndView?.viewName)
+        assertEquals(ContractView.STOP_FAILED, view(result).stop)
+    }
+
+    @Test
+    fun `AC3 - a signed-out stop redirects to the intro and an unavailable contract calls nothing`() {
+        val refused = mvc.perform(post("$path/stop-renewal")).andReturn()
+        assertEquals("redirect:$path", refused.modelAndView?.viewName)
+
+        signIn()
+        doReturn(emptyList<ContractSummary>()).whenever(contractClient).search(any())
+        val unavailable = mvc.perform(post("$path/stop-renewal")).andReturn()
+        assertEquals("contract", unavailable.modelAndView?.viewName)
+        assertEquals(ContractView.STEP_UNAVAILABLE, view(unavailable).step)
+        verify(contractClient, never()).stopRenewal(any())
+    }
 }

@@ -77,6 +77,14 @@ class NdContractClient(
             null
         }
 
+    /** Stops the contract's next renewal; ndopify-server checks the caller is a signing party of the contract. */
+    fun stopRenewal(id: String) {
+        rest.post()
+            .uri("/v1/contracts/{id}/stop-renewal", id)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
     /** [SignContractRequest.partyId] is a *contract party* id; ndopify-server checks it is the caller's. */
     fun sign(id: String, request: SignContractRequest) {
         rest.post()

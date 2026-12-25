@@ -6,11 +6,14 @@ import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.esignature.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.esignature.ui.sign.SignFixtures
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTRACT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.web.core.service.TenantContext
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +25,7 @@ class ContractViewsTest {
     private val tenantContext = mock<TenantContext> {
         on { getTenant() } doReturn TENANT
     }
-    private val views = ContractViews(tenantContext)
+    private val views = ContractViews(tenantContext, Clock.fixed(NOW, ZoneOffset.UTC))
     private val pending = PendingSignIn(
         linkKey = "contract:cp-customer",
         email = "carine@example.com",
@@ -107,5 +110,45 @@ class ContractViewsTest {
             assertNull(view.renewalHistory)
             assertNull(view.maskedEmail)
         }
+    }
+
+    @Test
+    fun `AC2 - a signed auto-renewal contract before its end date can stop`() {
+        val contract = SignFixtures.signed().copy(
+            status = ContractStatus.SIGNED,
+            signedAt = Date.from(Instant.parse("2026-09-24T10:00:00Z")),
+            validUntil = Date.from(Instant.parse("2027-03-24T10:00:00Z")),
+            autoRenewal = true,
+        )
+        val view = views.build(contract)
+
+        assertTrue(view.stopAvailable)
+        assertNull(view.stop)
+    }
+
+    @Test
+    fun `AC3 - an off, ended or past contract cannot stop`() {
+        val signed = SignFixtures.signed().copy(
+            status = ContractStatus.SIGNED,
+            signedAt = Date.from(Instant.parse("2026-09-24T10:00:00Z")),
+            validUntil = Date.from(Instant.parse("2027-03-24T10:00:00Z")),
+            autoRenewal = true,
+        )
+        assertFalse(views.build(signed.copy(autoRenewal = false)).stopAvailable)
+        assertFalse(views.build(signed.copy(renewalEnded = true)).stopAvailable)
+        assertFalse(views.build(signed.copy(validUntil = Date.from(Instant.parse("2026-10-01T10:00:00Z")))).stopAvailable)
+    }
+
+    @Test
+    fun `AC2 - the stop step is normalized and an unknown one ignored`() {
+        val contract = SignFixtures.signed().copy(
+            status = ContractStatus.SIGNED,
+            signedAt = Date.from(Instant.parse("2026-09-24T10:00:00Z")),
+            validUntil = Date.from(Instant.parse("2027-03-24T10:00:00Z")),
+            autoRenewal = false,
+        )
+        assertEquals("done", views.build(contract, ContractView.STOP_DONE).stop)
+        assertEquals("failed", views.build(contract, ContractView.STOP_FAILED).stop)
+        assertNull(views.build(contract, "whatever").stop)
     }
 }

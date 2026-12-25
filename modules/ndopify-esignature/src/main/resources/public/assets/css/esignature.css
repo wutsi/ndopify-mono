@@ -1084,3 +1084,12 @@ h1.alert__title {
 [data-page="contract"] .field__hint {
     text-wrap: pretty;
 }
+
+/* ---------- #891: the stop section and confirmation on the signed contract page ---------- */
+[data-page="contract"] .alert[tabindex="-1"]:focus {
+    outline: none;
+}
+
+[data-stop-form] > div > p {
+    text-wrap: pretty;
+}
