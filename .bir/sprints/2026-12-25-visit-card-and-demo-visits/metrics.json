@@ -1,0 +1,350 @@
+{
+  "sprint": "2026-12-25-visit-card-and-demo-visits",
+  "run": {
+    "start": "2026-12-25T21:07:29Z",
+    "end": "2026-12-25T21:21:04Z",
+    "ended": true,
+    "wall_seconds": 815,
+    "stopped_seconds": 0,
+    "active_seconds": 815,
+    "lanes": 2,
+    "lane_utilization": 0.6184,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 2,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 0,
+    "revises": 0,
+    "handoffs": 0,
+    "notes": {
+      "env": 1,
+      "off-plan": 2,
+      "plan": 1
+    },
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 721,
+      "reviewer": 269,
+      "deployer": 316
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {},
+    "merge_queue_seconds": 88
+  },
+  "stories": [
+    {
+      "id": 904,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "908",
+      "lead_seconds": 612,
+      "agent_seconds": {
+        "developer": 351,
+        "reviewer": 101,
+        "deployer": 142
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 4,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "2",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 1 Step 5 asks for a local full verify, which the developer instructions forbid before the push"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 5: the full suite and coverage gate ran in the PR's CI instead of locally"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T21:07:30Z",
+          "seconds": 351,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 908",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-25T21:13:35Z",
+          "seconds": 101,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 908",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T21:15:20Z",
+          "seconds": 142,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 907,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "909",
+      "lead_seconds": 800,
+      "agent_seconds": {
+        "developer": 370,
+        "reviewer": 168,
+        "deployer": 174
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 84,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "4",
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "env",
+          "text": "the session scratchpad is shared with a concurrent run, which overwrote my saved copy of the plan, so I re-extracted it from git into a story subfolder"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 4: the existing rental contract's literal 10.0 commission now uses the new SEARCH_COMMISSION_RATE constant, same value"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T21:07:30Z",
+          "seconds": 370,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 909",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-25T21:13:44Z",
+          "seconds": 168,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 909",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T21:17:56Z",
+          "seconds": 174,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-25-visit-card-and-demo-visits",
+    "previous": [
+      "2026-12-19-telegram-onboarding",
+      "2026-12-20-glossary-onboarding",
+      "2026-12-21-visit-fee-amenities",
+      "2026-12-22-telegram-chat-and-email",
+      "2026-12-23-visits-chat-calendar",
+      "2026-12-24-visit-fee-and-renewal",
+      "2026-12-24-visit-fee-renewal"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-19-telegram-onboarding",
+        "shipped": 5,
+        "active_seconds_per_shipped": 9640,
+        "lead_seconds_median": 9095,
+        "agent_seconds_per_shipped": 7721,
+        "gate_seconds_per_shipped": 5342,
+        "wait_seconds_per_shipped": 3542,
+        "merge_queue_seconds_per_shipped": 9,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.6,
+        "revises_per_shipped": 0.8,
+        "handoffs_per_shipped": 0.2,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-20-glossary-onboarding",
+        "shipped": 7,
+        "active_seconds_per_shipped": 6716,
+        "lead_seconds_median": 5537,
+        "agent_seconds_per_shipped": 2477,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 21328,
+        "merge_queue_seconds_per_shipped": 34,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.14,
+        "revises_per_shipped": 0.43,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.14
+      },
+      {
+        "sprint": "2026-12-21-visit-fee-amenities",
+        "shipped": 4,
+        "active_seconds_per_shipped": 6013,
+        "lead_seconds_median": 6268,
+        "agent_seconds_per_shipped": 5822,
+        "gate_seconds_per_shipped": 81,
+        "wait_seconds_per_shipped": 2114,
+        "merge_queue_seconds_per_shipped": 146,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 2.25,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0
+      },
+      {
+        "sprint": "2026-12-22-telegram-chat-and-email",
+        "shipped": 10,
+        "active_seconds_per_shipped": 6464,
+        "lead_seconds_median": 3854,
+        "agent_seconds_per_shipped": 4586,
+        "gate_seconds_per_shipped": 2489,
+        "wait_seconds_per_shipped": 9195,
+        "merge_queue_seconds_per_shipped": 308,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-23-visits-chat-calendar",
+        "shipped": 4,
+        "active_seconds_per_shipped": 2667,
+        "lead_seconds_median": 5964,
+        "agent_seconds_per_shipped": 5608,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1956,
+        "merge_queue_seconds_per_shipped": 381,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-and-renewal",
+        "shipped": 7,
+        "active_seconds_per_shipped": 4299,
+        "lead_seconds_median": 2311,
+        "agent_seconds_per_shipped": 4505,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 6062,
+        "merge_queue_seconds_per_shipped": 609,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.43,
+        "revises_per_shipped": 0.29,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 1.57
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-renewal",
+        "shipped": 0,
+        "active_seconds_per_shipped": null,
+        "lead_seconds_median": null,
+        "agent_seconds_per_shipped": null,
+        "gate_seconds_per_shipped": null,
+        "wait_seconds_per_shipped": null,
+        "merge_queue_seconds_per_shipped": null,
+        "stopped_seconds_per_shipped": null,
+        "review_rounds_per_shipped": null,
+        "revises_per_shipped": null,
+        "handoffs_per_shipped": null,
+        "findings_per_shipped": null
+      }
+    ],
+    "current": {
+      "shipped": 2,
+      "active_seconds_per_shipped": 408,
+      "lead_seconds_median": 706,
+      "agent_seconds_per_shipped": 653,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 0,
+      "merge_queue_seconds_per_shipped": 44,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.0,
+      "revises_per_shipped": 0.0,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.0
+    },
+    "median": {
+      "shipped": 5,
+      "active_seconds_per_shipped": 6238,
+      "lead_seconds_median": 5750,
+      "agent_seconds_per_shipped": 5097,
+      "gate_seconds_per_shipped": 40,
+      "wait_seconds_per_shipped": 4802,
+      "merge_queue_seconds_per_shipped": 227,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.28,
+      "revises_per_shipped": 0.5,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.07
+    },
+    "change_pct": {
+      "shipped": -60,
+      "active_seconds_per_shipped": -93,
+      "lead_seconds_median": -88,
+      "agent_seconds_per_shipped": -87,
+      "gate_seconds_per_shipped": -100,
+      "wait_seconds_per_shipped": -100,
+      "merge_queue_seconds_per_shipped": -81,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": -22,
+      "revises_per_shipped": -100,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": -100
+    },
+    "improved": 9,
+    "comparable": 12
+  }
+}
