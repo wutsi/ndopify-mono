@@ -1,6 +1,6 @@
 # Sprint 2026-12-25
 
-Resume: ship-sprint --resume 2026-12-25-demo-renewal-and-sandbox-rename; lane A #911 (developer, starting); waiting: #912 (on #911)
+Resume: ship-sprint --resume 2026-12-25-demo-renewal-and-sandbox-rename; lane A #911 (developer, session a3a3d41c1f472c4bf); waiting: #912 (on #911)
 Ids: none
 Lanes: 1 of 4 — merges: 1 at a time
 

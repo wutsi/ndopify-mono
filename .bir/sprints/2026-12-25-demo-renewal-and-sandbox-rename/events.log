@@ -1,0 +1,6 @@
+2026-12-25T23:03:58Z event="run.start" lanes="1" cap="4" queued="2"
+2026-12-25T23:03:59Z event="story.queued" story="911" position="1" reason="no blocker, priority unset" components="demo"
+2026-12-25T23:03:59Z event="story.queued" story="912" position="2" reason="after its blocker #911, priority unset" components="dto,web-core,server,cli,demo,partner-central,esignature,web"
+2026-12-25T23:03:59Z event="story.wait" story="912" on="#911"
+2026-12-25T23:03:59Z event="lane.assign" story="911" lane="A" locks="none"
+2026-12-25T23:03:59Z event="phase.start" story="911" agent="developer" session="a3a3d41c1f472c4bf" phase="implement" lane="A"
