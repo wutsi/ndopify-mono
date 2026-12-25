@@ -2,6 +2,7 @@ package com.wutsi.ndopify.esignature.ui.contract
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import org.springframework.stereotype.Controller
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -180,5 +181,68 @@ class ContractTemplateTest {
         assertNull(page.selectFirst("[data-contract-number]"))
         assertNull(page.selectFirst("input[type=email]"))
         assertFalse(page.html().contains("MNDT-"))
+    }
+
+    private fun signedView(stopAvailable: Boolean, stop: String?) = ContractView(
+        step = ContractView.STEP_CONTRACT,
+        contractType = "Mandat de recherche",
+        contractNumber = "MNDT-2026-000042",
+        signedAt = "24 septembre 2026",
+        renewalActive = stopAvailable,
+        validUntil = "28 mars 2027",
+        stopAvailable = stopAvailable,
+        stop = stop,
+    )
+
+    private fun plain(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')
+
+    @Test
+    fun `AC2 - the stop action and its confirmation name the end date and finality`() {
+        val page = render(signedView(stopAvailable = true, stop = null))
+        val link = page.selectFirst("[data-stop-link]")!!
+        assertEquals("/contracts/cp-1?stop=1#stop-title", link.attr("href"))
+        assertEquals("Arrêter le renouvellement", link.text())
+        assertNull(page.selectFirst("[data-stop-form]"))
+
+        val confirming = render(signedView(stopAvailable = true, stop = ContractView.STOP_CONFIRM))
+        assertNull(confirming.selectFirst("[data-stop-link]"))
+        val form = confirming.selectFirst("[data-stop-form]")!!
+        assertEquals("/contracts/cp-1/stop-renewal", form.attr("action"))
+        assertEquals("post", form.attr("method"))
+        val text = plain(form)
+        assertTrue(
+            text!!.contains(
+                "Le renouvellement automatique sera arrêté. Le contrat prendra fin le 28 mars 2027 et ne sera pas " +
+                    "renouvelé. Cette décision ne peut pas être annulée.",
+            ),
+            text,
+        )
+        assertEquals("Annuler", form.selectFirst("[data-stop-cancel]")?.text())
+        assertEquals("Arrêter le renouvellement", form.selectFirst("[data-stop-submit]")?.text())
+    }
+
+    @Test
+    fun `AC2 - stop=done shows the result and the state is Disabled`() {
+        val page = render(signedView(stopAvailable = false, stop = ContractView.STOP_DONE).copy(renewalActive = false))
+
+        assertEquals("Le renouvellement automatique est arrêté.", plain(page.selectFirst("[data-stop-flash]")))
+        assertNull(page.selectFirst("[data-stop-section]"))
+        assertEquals("Désactivé", page.selectFirst("[data-renewal-badge]")?.text())
+    }
+
+    @Test
+    fun `AC3 - a failed stop shows the failure copy and an off or ended contract has no stop`() {
+        val failed = render(signedView(stopAvailable = true, stop = ContractView.STOP_FAILED))
+        assertEquals(
+            "Le renouvellement n'a pas pu être modifié. Réessayez.",
+            plain(failed.selectFirst("[data-stop-form] [data-stop-error]")),
+        )
+
+        val stale = render(signedView(stopAvailable = false, stop = ContractView.STOP_FAILED))
+        assertEquals(
+            "Le renouvellement n'a pas pu être modifié. Réessayez.",
+            plain(stale.selectFirst("[data-stop-section] + [data-stop-error]") ?: stale.selectFirst("[data-stop-error]")),
+        )
+        assertNull(render(signedView(stopAvailable = false, stop = null)).selectFirst("[data-stop-section]"))
     }
 }

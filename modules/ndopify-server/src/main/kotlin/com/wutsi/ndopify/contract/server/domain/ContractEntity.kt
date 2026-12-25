@@ -42,6 +42,9 @@ data class ContractEntity(
     // Chosen at contract send; off by default (PRD-007)
     val autoRenewal: Boolean = false,
 
+    // The end date a renewal reminder was last sent for; the reminder job sends one per term (PRD-007)
+    val renewalReminderFor: Date? = null,
+
     // The legacy whole-percent column (V17_0): read only, V29_0 moves it to commissionRatePercent
     val commissionRate: Int? = null,
 

@@ -109,4 +109,15 @@ class NdContractClientTest {
 
         assertFailsWith<HttpServerErrorException> { client.search(SearchContractRequest(ids = listOf("c-1"))) }
     }
+
+    @Test
+    fun stopRenewal() {
+        server.expect(requestTo("http://localhost:8080/v1/contracts/abc/stop-renewal"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withSuccess())
+
+        client.stopRenewal("abc")
+
+        server.verify()
+    }
 }

@@ -1,0 +1,2 @@
+ALTER TABLE T_CONTRACT
+    ADD COLUMN renewal_reminder_for DATETIME NULL;

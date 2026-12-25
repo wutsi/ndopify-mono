@@ -9,6 +9,7 @@ import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
 import com.wutsi.ndopify.esignature.ui.signin.VerifyForm
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 
 /**
@@ -42,12 +45,15 @@ class ContractController(
 
         const val EMAIL_UNKNOWN =
             "Aucun contrat pour cette adresse. Utilisez celle qui a reçu ce lien."
+
+        private val LOGGER = LoggerFactory.getLogger(ContractController::class.java)
     }
 
     @GetMapping
     fun show(
         @PathVariable contractPartyId: String,
         @RequestParam(name = "step", required = false) step: String?,
+        @RequestParam(name = "stop", required = false) stop: String?,
         session: HttpSession,
         model: Model,
     ): String {
@@ -59,7 +65,35 @@ class ContractController(
                 introStep(contractPartyId, null, model)
             }
         }
-        return render(contractPartyId, views.build(findContract(contractPartyId)), model)
+        val stopState = when (stop) {
+            "1", ContractView.STOP_CONFIRM -> ContractView.STOP_CONFIRM
+            ContractView.STOP_DONE -> ContractView.STOP_DONE
+            ContractView.STOP_FAILED -> ContractView.STOP_FAILED
+            else -> null
+        }
+        return render(contractPartyId, views.build(findContract(contractPartyId), stopState), model)
+    }
+
+    /** Stops the next renewal of the signed-in party's contract; a refusal re-renders the page with the failure copy. */
+    @PostMapping("/stop-renewal")
+    fun stopRenewal(@PathVariable contractPartyId: String, model: Model): String {
+        if (!signIn.signedIn()) {
+            return "redirect:/contracts/$contractPartyId"
+        }
+        val contract = findContract(contractPartyId)
+        if (contract == null || contract.signedAt == null) {
+            return render(contractPartyId, views.build(contract, null), model)
+        }
+        return try {
+            contractClient.stopRenewal(contract.id)
+            "redirect:/contracts/$contractPartyId?stop=${ContractView.STOP_DONE}"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Contract $contractPartyId not stopped: ${ex.statusCode}")
+            render(contractPartyId, views.build(contract, ContractView.STOP_FAILED), model)
+        } catch (ex: RestClientException) {
+            LOGGER.error("Contract $contractPartyId not stopped", ex)
+            render(contractPartyId, views.build(contract, ContractView.STOP_FAILED), model)
+        }
     }
 
     @PostMapping("/otp")

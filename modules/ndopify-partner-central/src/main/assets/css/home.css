@@ -1511,3 +1511,12 @@ body:has(#contractDuration option:last-child:checked) [data-preview-clause] .pre
 [data-page="agent-home"] .home-offers .offer-row {
     padding: var(--space-3);
 }
+
+/* #891: the flash and the stop confirmation's long sentence (approved prototype renewal.css) */
+.alert[tabindex="-1"]:focus {
+    outline: none;
+}
+
+[data-renewal-stop-form] > div > p {
+    text-wrap: pretty;
+}

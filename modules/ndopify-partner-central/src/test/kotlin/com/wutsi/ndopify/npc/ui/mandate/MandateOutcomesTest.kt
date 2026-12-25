@@ -41,4 +41,18 @@ class MandateOutcomesTest {
         assertEquals("error", MandateOutcomes.style(MandateController.FAILED))
         assertEquals("success", MandateOutcomes.style(MandateController.SENT))
     }
+
+    @Test
+    fun `renewal stop outcomes have the approved wording and tones`() {
+        assertEquals(
+            "Le renouvellement automatique est arrêté.",
+            MandateOutcomes.text(MandateController.RENEWAL_STOPPED, client, client.to, false),
+        )
+        assertEquals(
+            "Le renouvellement n'a pas pu être modifié. Réessayez.",
+            MandateOutcomes.text(MandateController.RENEWAL_STOP_FAILED, client, client.to, false),
+        )
+        assertEquals("success", MandateOutcomes.style(MandateController.RENEWAL_STOPPED))
+        assertEquals("error", MandateOutcomes.style(MandateController.RENEWAL_STOP_FAILED))
+    }
 }

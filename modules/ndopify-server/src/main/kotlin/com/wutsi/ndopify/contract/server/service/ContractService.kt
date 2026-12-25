@@ -14,12 +14,16 @@ import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
 import com.wutsi.ndopify.contract.server.event.ContractExpiredEvent
+import com.wutsi.ndopify.contract.server.event.ContractRenewalReminderEvent
+import com.wutsi.ndopify.contract.server.event.ContractRenewalStoppedEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignatureRequestedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignedEvent
+import com.wutsi.ndopify.contract.server.mail.ContractReminderMailet
 import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
+import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -62,6 +66,8 @@ class ContractService(
     private val renewalDao: ContractRenewalRepository,
     private val mandateStatus: MandateStatusProvider,
     private val renewalMailet: ContractRenewalMailet,
+    private val stopMailet: ContractStopMailet,
+    private val reminderMailet: ContractReminderMailet,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val tx: TransactionTemplate,
@@ -70,6 +76,8 @@ class ContractService(
     companion object {
         private val LOGGER = LoggerFactory.getLogger(ContractService::class.java)
         const val BATCH_SIZE = 100
+        const val REMINDER_DAYS = 30L
+        private const val REMINDER_HORIZON_MILLIS = 31L * 24 * 60 * 60 * 1000
 
         // A mandate contract (a rental or a sale, search or listing): it states a commission; a LEASE_AGREEMENT has none
         private val MANDATE_TYPES = setOf(
@@ -536,6 +544,171 @@ class ContractService(
                 sent++
             } catch (ex: Exception) {
                 LOGGER.warn("Contract#$contractId - Unable to send the renewal e-mail to party#${agentParty.id}", ex)
+            }
+        }
+        return sent
+    }
+
+    /**
+     * Stops the next renewal of a SIGNED contract with auto-renewal on, at any time before its end date: auto-renewal
+     * is turned off; the current term, its end date and the signed document stay unchanged. Refuses a contract that
+     * cannot stop renewing — not signed, auto-renewal off or already stopped, cancelled, mandate ended, end date reached
+     * — with 409 CONTRACT_NOT_RENEWABLE, changing nothing. Locked like a signature and publishes a
+     * [ContractRenewalStoppedEvent] so the other side is e-mailed after commit. [stoppedByContractPartyId] is the
+     * signing contract party that stopped it; null when the mandate's agent did.
+     */
+    @Transactional
+    fun stopRenewal(id: String, stoppedByContractPartyId: String? = null): ContractEntity {
+        val contract = findByIdForUpdate(id)
+        val now = Date(clock.millis())
+        if (contract.status != ContractStatus.SIGNED || !contract.autoRenewal ||
+            contract.validUntil?.after(now) != true || isRenewalEnded(contract)
+        ) {
+            throw ConflictException(error = Error(code = ErrorCode.CONTRACT_NOT_RENEWABLE))
+        }
+
+        val stopped = dao.save(contract.copy(autoRenewal = false))
+        eventPublisher.publishEvent(
+            ContractRenewalStoppedEvent(
+                contractId = stopped.id,
+                tenantId = TenantContext.get()!!,
+                stoppedByContractPartyId = stoppedByContractPartyId,
+            )
+        )
+        return stopped
+    }
+
+    /**
+     * E-mails the other side the stop that just committed: the customer (one copy per distinct signing-party address)
+     * when the mandate's agent stopped it, or the contract's non-signing Agent party when a signing party did and the
+     * contract has a mandate (`mandateId != null`; a lease agreement has no agent to tell). Returns how many e-mails
+     * were sent; one party's failure is logged and doesn't stop the others. Called by `ContractEventListener` with
+     * `TenantContext` set.
+     */
+    @Transactional
+    fun sendRenewalStoppedEmails(contractId: String, stoppedByContractPartyId: String?): Int {
+        val contract = findById(contractId)
+        val parties = partyDao.findByContract(contract)
+        if (stoppedByContractPartyId == null) {
+            var sent = 0
+            parties.filter { party -> party.signatureRequired && party.signed }
+                .distinctBy { party -> party.legalEmail.lowercase() }
+                .forEach { party ->
+                    try {
+                        stopMailet.sendToCustomer(contract, party)
+                        sent++
+                    } catch (ex: Exception) {
+                        LOGGER.warn("Contract#$contractId - Unable to send the stop e-mail to party#${party.id}", ex)
+                    }
+                }
+            return sent
+        }
+
+        val stoppingParty = parties.find { party -> party.id == stoppedByContractPartyId } ?: return 0
+        val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
+            ?: return 0
+        val mandateId = mandateStatus.mandateId(contractId) ?: return 0 // A lease agreement has no agent to tell
+        return try {
+            stopMailet.sendToAgent(contract, agentParty, stoppingParty, mandateId)
+            1
+        } catch (ex: Exception) {
+            LOGGER.warn("Contract#$contractId - Unable to send the stop e-mail to party#${agentParty.id}", ex)
+            0
+        }
+    }
+
+    /**
+     * Reminds the customer and the agent of the contracts with auto-renewal on whose next end date has a reminder due
+     * — [REMINDER_DAYS] before the end date, or at the term's start when the term is shorter — and none was sent for
+     * that end date yet. Each contract in its own transaction under the lock, publishing a
+     * [ContractRenewalReminderEvent] once the end date is marked reminded. Returns how many contracts were reminded.
+     */
+    fun remindDue(): Int {
+        val now = Date(clock.millis())
+        val ids = dao.findIdsToRemind(
+            signed = ContractStatus.SIGNED,
+            now = now,
+            horizon = Date(now.time + REMINDER_HORIZON_MILLIS),
+            page = PageRequest.of(0, BATCH_SIZE),
+        )
+        return ids.count { id ->
+            try {
+                tx.execute { remind(id) } == true
+            } catch (ex: Exception) {
+                LOGGER.warn("Contract#$id - Unable to remind", ex)
+                false
+            }
+        }
+    }
+
+    /**
+     * Reminds one contract's customer and agent for its current end date, locked like a signature. False when nothing
+     * was sent: not signed, auto-renewal off, no end date or past it, mandate ended, already reminded for that end
+     * date, or not due yet. Marks the end date reminded before publishing the event.
+     */
+    private fun remind(id: String): Boolean {
+        val contract = dao.findByIdForUpdate(id) ?: return false
+        val now = Date(clock.millis())
+        if (contract.status != ContractStatus.SIGNED || !contract.autoRenewal) {
+            return false
+        }
+        val end = contract.validUntil ?: return false
+        if (!end.after(now) || contract.renewalReminderFor == end || mandateStatus.isEnded(id)) {
+            return false
+        }
+
+        val zone = ZoneId.of(tenantService.findById(TenantContext.get()!!).timeZone)
+        val termStart = findRenewals(contract).lastOrNull()?.renewedAt ?: contract.validFrom ?: end
+        val thirtyBefore = Date.from(end.toInstant().atZone(zone).minusDays(REMINDER_DAYS).toInstant())
+        val due = if (termStart.after(thirtyBefore)) termStart else thirtyBefore
+        if (now.before(due)) {
+            return false
+        }
+
+        dao.save(contract.copy(renewalReminderFor = end))
+        eventPublisher.publishEvent(
+            ContractRenewalReminderEvent(
+                contractId = id,
+                tenantId = TenantContext.get()!!,
+                validUntil = end,
+            )
+        )
+        return true
+    }
+
+    /**
+     * E-mails the customer and the agent the reminder due for [validUntil]: one copy per distinct signing-party
+     * address and one to the contract's non-signing Agent party when the contract has a mandate. Returns 0 without
+     * sending when the contract stopped, was cancelled or renewed since the reminder committed. One party's failure
+     * is logged and doesn't stop the others. Called by `ContractEventListener` with `TenantContext` set.
+     */
+    @Transactional
+    fun sendRenewalReminderEmails(contractId: String, validUntil: Date): Int {
+        val contract = findById(contractId)
+        if (contract.status != ContractStatus.SIGNED || !contract.autoRenewal || contract.validUntil != validUntil) {
+            return 0 // Stopped, cancelled or renewed since the reminder committed
+        }
+        val parties = partyDao.findByContract(contract)
+        val mandateId = mandateStatus.mandateId(contractId)
+        val customerParty = parties.find { party -> party.signatureRequired && party.signed }
+        var sent = 0
+        parties.filter { party -> party.signatureRequired && party.signed }
+            .distinctBy { party -> party.legalEmail.lowercase() }
+            .forEach { party ->
+                try {
+                    reminderMailet.sendToCustomer(contract, party)
+                    sent++
+                } catch (ex: Exception) {
+                    LOGGER.warn("Contract#$contractId - Unable to send the reminder e-mail to party#${party.id}", ex)
+                }
+            }
+        val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
+        if (agentParty != null && mandateId != null) {
+            try {
+                reminderMailet.sendToAgent(contract, agentParty, customerParty, mandateId)
+                sent++
+            } catch (ex: Exception) {
+                LOGGER.warn("Contract#$contractId - Unable to send the reminder e-mail to party#${agentParty.id}", ex)
             }
         }
         return sent

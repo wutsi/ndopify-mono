@@ -29,6 +29,12 @@ class ContractJobs(
         forEachTenant("renew") { service.renewDue() }
     }
 
+    /** Reminds the customer and the agent of the contracts with auto-renewal on whose next end date is coming. */
+    @Scheduled(cron = "\${ndopify.contract.reminder.cron}")
+    fun remind() {
+        forEachTenant("remind") { service.remindDue() }
+    }
+
     /** Expires the contracts not signed before their deadline, and the signed ones past their end date. */
     @Scheduled(cron = "\${ndopify.contract.expire.cron}")
     fun expire() {

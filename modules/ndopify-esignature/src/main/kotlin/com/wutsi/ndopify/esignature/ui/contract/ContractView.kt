@@ -13,6 +13,8 @@ data class ContractView(
     val renewalEnded: Boolean = false,
     val validUntil: String? = null,
     val renewalHistory: String? = null,
+    val stopAvailable: Boolean = false,
+    val stop: String? = null,
     val maskedEmail: String? = null,
     val codeExpiresAt: String? = null,
 ) {
@@ -21,5 +23,9 @@ data class ContractView(
         const val STEP_CODE = "code"
         const val STEP_CONTRACT = "contract"
         const val STEP_UNAVAILABLE = "unavailable"
+
+        const val STOP_CONFIRM = "confirm"
+        const val STOP_DONE = "done"
+        const val STOP_FAILED = "failed"
     }
 }

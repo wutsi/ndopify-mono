@@ -27,8 +27,9 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 /**
- * Only an admin or one of its parties may see a contract, only an admin may change it, and only the party itself may
- * sign ([ContractAccessService]), except a signature's verification, which is public.
+ * Only an admin or one of its parties may see a contract; an admin changes it, the mandate's agent (Partner Central) or
+ * a signing party (e-signature) stops its next renewal, and only the party itself may sign ([ContractAccessService]),
+ * except a signature's verification, which is public.
  */
 @RestController
 @RequestMapping("/v1/contracts")
@@ -94,6 +95,14 @@ class ContractEndpoints(
     fun generateSignedContent(@PathVariable id: String) {
         access.ensureCanUpdate()
         signedContractService.generate(id)
+    }
+
+    // The mandate's agent (Partner Central) or a signing party of the contract (e-signature) stops the next renewal
+    @PostMapping("/{id}/stop-renewal")
+    fun stopRenewal(@PathVariable id: String) {
+        val contract = service.findById(id)
+        val stoppedBy = access.ensureCanStopRenewal(contract)
+        service.stopRenewal(id, stoppedBy)
     }
 
     @PostMapping("/{id}/sign")

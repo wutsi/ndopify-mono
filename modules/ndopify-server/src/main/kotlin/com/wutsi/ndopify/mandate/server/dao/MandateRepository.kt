@@ -37,6 +37,9 @@ interface MandateRepository : CrudRepository<MandateEntity, Long>, JpaSpecificat
     @Query("SELECT m.status FROM MandateEntity m WHERE m.contractId = :contractId")
     fun findStatusByContractId(contractId: String): MandateStatus?
 
+    @Query("SELECT m.agentId FROM MandateEntity m WHERE m.contractId = :contractId")
+    fun findAgentIdByContractId(contractId: String): Long?
+
     // The customer's search still open in the same city and for the same listing type: a listing asked for from its
     // public page attaches to it instead of creating a duplicate search. Newest first, should a customer have two.
     fun findFirstByCustomerIdAndMandateTypeAndCityIdAndListingTypeAndStatusNotInOrderByIdDesc(

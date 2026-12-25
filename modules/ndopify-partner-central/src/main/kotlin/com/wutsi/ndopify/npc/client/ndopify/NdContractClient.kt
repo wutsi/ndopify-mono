@@ -32,6 +32,14 @@ class NdContractClient(
             ?.contract
             ?: Contract()
 
+    /** Stops the contract's next renewal; ndopify-server checks the caller is its mandate's agent. */
+    fun stopRenewal(id: String) {
+        rest.post()
+            .uri("/v1/contracts/{id}/stop-renewal", id)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
     /** Newest first. Query parameter names match the `@BindParam` aliases on [SearchContractRequest]. */
     fun search(request: SearchContractRequest): List<ContractSummary> =
         rest.get()

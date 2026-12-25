@@ -72,6 +72,7 @@ POST /v1/contracts/{id}/content
 POST /v1/contracts/{id}/request-signature
 POST /v1/contracts/{id}/sign
 POST /v1/contracts/{id}/signed-content
+POST /v1/contracts/{id}/stop-renewal
 POST /v1/identifications
 POST /v1/kyc/cases
 POST /v1/kyc/cases/{id}/images/attach
