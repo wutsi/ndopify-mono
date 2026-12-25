@@ -39,9 +39,11 @@ import java.util.Date
  *   server's: every one the agent saved is `VERIFIED` (the server never resets one on a send-back), and PHOTOS is
  *   `TO_VERIFY` while a photo is refused.
  * - [LETTING_LISTING]: the busy agent's published rental ([DemoMandates.APPROVED_LETTING]), five verified photos.
- * - [OTHER_LISTINGS]: six published rentals of [otherAgent], on his mandates [DemoMandates.OTHER_MANDATES]; the last,
- *   [SENT_OFFER_LISTING], is the one of the offer sent to Marc ([DemoVisitsAndOffers.SENT_OFFER]), through the
- *   accepted match [SENT_OFFER_MATCH].
+ * - [OTHER_LISTINGS]: eight published rentals of [otherAgent], on his mandates [DemoMandates.OTHER_MANDATES].
+ *   [SENT_OFFER_LISTING] is the one of the offer sent to Marc ([DemoVisitsAndOffers.SENT_OFFER]), through the accepted
+ *   match [SENT_OFFER_MATCH]. [REQUESTED_VISIT_LISTING] and [UNBOOKABLE_VISIT_LISTING] are those of the visits to
+ *   confirm ([DemoVisitsAndOffers.REQUESTED_VISIT], [DemoVisitsAndOffers.UNBOOKABLE_VISIT]), each through an accepted
+ *   match of its own, since a match has at most one open visit.
  * - [PUBLIC_SITE_LISTINGS]: four listings of [otherAgent] for the public site's states, on his mandates
  *   [DemoMandates.PUBLIC_SITE_MANDATES]: [PUBLISHED_SALE_LISTING], [UNDER_OFFER_LISTING] (PUBLISHED, `underOffer` from
  *   its `UNDER_OFFER` mandate, as the server's `ListingMapper` sets it), [SOLD_LISTING] and [RENTED_LISTING] (SOLD and
@@ -65,7 +67,18 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
         const val SALE_LISTING = 5002L
         const val LETTING_LISTING = 5004L
         const val SENT_OFFER_LISTING = 5106L
-        val OTHER_LISTINGS = listOf(5101L, 5102L, 5103L, 5104L, 5105L, SENT_OFFER_LISTING)
+        const val REQUESTED_VISIT_LISTING = 5111L
+        const val UNBOOKABLE_VISIT_LISTING = 5112L
+        val OTHER_LISTINGS = listOf(
+            5101L,
+            5102L,
+            5103L,
+            5104L,
+            5105L,
+            SENT_OFFER_LISTING,
+            REQUESTED_VISIT_LISTING,
+            UNBOOKABLE_VISIT_LISTING,
+        )
 
         const val PUBLISHED_SALE_LISTING = 5107L
         const val UNDER_OFFER_LISTING = 5108L
@@ -80,6 +93,8 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
         const val EXPIRED_MATCH = 6005L
         const val REJECTED_MATCH = 6006L
         const val SENT_OFFER_MATCH = 6007L
+        const val REQUESTED_VISIT_MATCH = 6008L
+        const val UNBOOKABLE_VISIT_MATCH = 6009L
 
         /** The sent offer's listing's monthly rent, in [CURRENCY]. */
         const val SENT_OFFER_RENT = 230_000L
@@ -275,6 +290,33 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
             publishedDaysAgo = 40,
             closedDaysAgo = DemoMandates.RENTED_DAYS_AGO,
         ),
+        // Last: the photos rotate by position in this list, so an entry added earlier would change the others' photos.
+        published(
+            id = REQUESTED_VISIT_LISTING,
+            mandateId = 3111L,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.BONAPRISO,
+            quartier = "bonapriso",
+            rooms = 2,
+            price = 245_000L,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 2 chambres avec jardin à Bonapriso",
+            description = "Appartement meublé en rez-de-jardin, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 25,
+        ),
+        published(
+            id = UNBOOKABLE_VISIT_LISTING,
+            mandateId = 3112L,
+            agentId = OTHER_AGENT_ID,
+            neighborhoodId = DemoLocations.AKWA,
+            quartier = "akwa",
+            rooms = 2,
+            price = 235_000L,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 2 chambres avec terrasse à Akwa",
+            description = "Appartement meublé avec terrasse, compteurs individuels, groupe électrogène et parking.",
+            publishedDaysAgo = 28,
+        ),
     )
 
     private val images: Map<Long, List<ListingImage>> = listings.associate { listing ->
@@ -356,6 +398,28 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
             proposedAt = world.daysAgo(6),
             answeredAt = world.daysAgo(4),
             createdAt = world.daysAgo(6),
+        ),
+        match(
+            id = REQUESTED_VISIT_MATCH,
+            listingId = REQUESTED_VISIT_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.86,
+            neighborhoodScore = 0.5,
+            distanceKm = 2.1,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(3),
+            answeredAt = world.daysAgo(1),
+        ),
+        match(
+            id = UNBOOKABLE_VISIT_MATCH,
+            listingId = UNBOOKABLE_VISIT_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.88,
+            neighborhoodScore = 0.6,
+            distanceKm = 1.4,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(4),
+            answeredAt = world.daysAgo(2),
         ),
     )
 

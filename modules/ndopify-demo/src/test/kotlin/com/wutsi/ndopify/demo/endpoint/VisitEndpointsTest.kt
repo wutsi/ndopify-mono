@@ -29,9 +29,10 @@ class VisitEndpointsTest : DemoTest() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val visits = get(home, token, SearchVisitResponse::class.java).body!!.visits
-        assertEquals(listOf(8001L), visits.map { it.id })
-        assertEquals(VisitStatus.CONFIRMED, visits.single().status)
-        assertEquals(VisitType.ON_SITE, visits.single().type)
+        assertEquals(listOf(8002L, 8003L, 8001L), visits.map { it.id })
+        val confirmed = visits.single { it.status == VisitStatus.CONFIRMED }
+        assertEquals(8001L, confirmed.id)
+        assertEquals(VisitType.ON_SITE, confirmed.type)
     }
 
     @Test
@@ -44,8 +45,8 @@ class VisitEndpointsTest : DemoTest() {
         // NdVisitClient.searchByMatches with VisitRules.OPEN (MandateVisitController.schedulable, MatchViews)
         val open = "/v1/visits?agent-id=1003&match-id=6001&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&limit=20"
 
-        listOf(counted, open).forEach { path ->
-            assertEquals(listOf(8001L), get(path, token, SearchVisitResponse::class.java).body!!.visits.map { it.id }, path)
+        mapOf(counted to listOf(8002L, 8003L, 8001L), open to listOf(8001L)).forEach { (path, ids) ->
+            assertEquals(ids, get(path, token, SearchVisitResponse::class.java).body!!.visits.map { it.id }, path)
         }
         // The search's other filters: another mandate, match or listing, a status or an ended-from it isn't in
         listOf(
@@ -53,7 +54,7 @@ class VisitEndpointsTest : DemoTest() {
             "/v1/visits?agent-id=1003&match-id=6002",
             "/v1/visits?agent-id=1003&listing-id=5004",
             "/v1/visits?agent-id=1003&status=COMPLETED",
-            "/v1/visits?agent-id=1003&offset=1",
+            "/v1/visits?agent-id=1003&offset=3",
         ).forEach { path ->
             assertEquals(SearchVisitResponse(), get(path, token, SearchVisitResponse::class.java).body, path)
         }

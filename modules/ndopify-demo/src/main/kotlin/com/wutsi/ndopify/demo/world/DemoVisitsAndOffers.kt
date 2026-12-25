@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.demo.world
 
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
@@ -19,13 +20,19 @@ import java.util.Date
 import java.util.HexFormat
 
 /**
- * The busy agent's visit and offers, on the interested matches of its rental search (on the other agent's listings),
+ * The busy agent's visits and offers, on the interested matches of its rental search (on the other agent's listings),
  * in states the server produces today:
  * - [UPCOMING_VISIT]: a CONFIRMED, ON_SITE visit asked for three days before the start and set two days after it at
  *   [VISIT_TIME] in the tenant's time zone, so that Partner Central never offers its check-in during a demo (the
  *   window opens an hour before the slot). Its fee is the search mandate's visit fee (kept on the visit at creation).
  *   It holds no visit code and no address: the server gives them to the visit's customer only, and no persona is a
  *   customer.
+ * - [REQUESTED_VISIT]: a REQUESTED, ON_SITE visit whose slot can be booked: [REQUESTED_IN_DAYS] days after the start at
+ *   [REQUESTED_TIME], inside the server's bookable days (`VisitSlots`: the 7 days from tomorrow) even once a running
+ *   demo crosses midnight.
+ * - [UNBOOKABLE_VISIT]: a REQUESTED, ON_SITE visit whose slot no longer can: the start's date at [UNBOOKABLE_TIME],
+ *   while the bookable days start tomorrow. It was asked for exactly a day before the start, the eve of its slot
+ *   whatever the start's hour, so the slot was valid then. It expires 24 hours after the start ([EXPIRE_AFTER]).
  * - [DRAFT_OFFER]: a DRAFT rental offer at the listing's rent, created the day before the start, with terms inside the
  *   server's bounds (`OfferService.validateTerms`) and no announced document. Its seller's name is held on the offer
  *   only ([SELLER_NAME]): the other agent's mandates have no customer in the world, so that no persona may read one.
@@ -34,7 +41,8 @@ import java.util.HexFormat
  *   answers it in the e-signature portal through its random link [SENT_OFFER_LINK]; its [contentHash] is the hash of
  *   its frozen terms, computed at start. Its seller is named on the offer only ([SENT_OFFER_SELLER_NAME]).
  *
- * No request changes them: a cancel, a save, a send or a delete answers success and leaves them as they are.
+ * No request changes them: a confirmation, a cancel, a save, a send or a delete answers success and leaves them as they
+ * are.
  */
 @Component
 class DemoVisitsAndOffers(
@@ -44,6 +52,8 @@ class DemoVisitsAndOffers(
 ) {
     companion object {
         const val UPCOMING_VISIT = 8001L
+        const val REQUESTED_VISIT = 8002L
+        const val UNBOOKABLE_VISIT = 8003L
         const val DRAFT_OFFER = 9001L
         const val SENT_OFFER = 9002L
 
@@ -56,9 +66,16 @@ class DemoVisitsAndOffers(
         /** The server's `ndopify.offer.buyer.ttl-days`: the buyer answers within it of the send. */
         const val BUYER_TTL_DAYS = 7L
 
-        /** The visit's slot, in the tenant's time zone, [VISIT_IN_DAYS] days after the start's date. */
+        /** The upcoming visit's slot, in the tenant's time zone, [VISIT_IN_DAYS] days after the start's date. */
         val VISIT_TIME: LocalTime = LocalTime.of(10, 0)
         const val VISIT_IN_DAYS = 2L
+
+        /** The bookable request's slot, in the tenant's time zone, [REQUESTED_IN_DAYS] days after the start's date. */
+        val REQUESTED_TIME: LocalTime = LocalTime.of(10, 30)
+        const val REQUESTED_IN_DAYS = 3L
+
+        /** The unbookable request's slot, in the tenant's time zone, on the start's date. */
+        val UNBOOKABLE_TIME: LocalTime = LocalTime.of(14, 30)
 
         /** The owner of the other agent's listing, named on the offer only: never a customer of the world. */
         const val SELLER_NAME = "Rose Bailleur (démo)"
@@ -83,7 +100,23 @@ class DemoVisitsAndOffers(
     private val listing = listings.listing(match.listingId)!!
     private val customer = mandates.customers.single { it.id == search.customerId }.party
 
-    val visits: List<Visit> = listOf(upcomingVisit())
+    val visits: List<Visit> = listOf(
+        upcomingVisit(),
+        requestedVisit(
+            id = REQUESTED_VISIT,
+            match = listings.match(DemoListings.REQUESTED_VISIT_MATCH)!!,
+            slot = world.daysFromNowAt(REQUESTED_IN_DAYS, REQUESTED_TIME, zone),
+            note = "Je viendrai avec ma compagne.",
+            createdAt = world.hoursAgo(5),
+        ),
+        requestedVisit(
+            id = UNBOOKABLE_VISIT,
+            match = listings.match(DemoListings.UNBOOKABLE_VISIT_MATCH)!!,
+            slot = world.daysFromNowAt(0, UNBOOKABLE_TIME, zone),
+            note = "Je suis libre en début d'après-midi.",
+            createdAt = world.daysAgo(1),
+        ),
+    )
 
     val offers: List<Offer> = listOf(draftOffer(), sentOffer(listings))
 
@@ -179,6 +212,22 @@ class DemoVisitsAndOffers(
             version = 1,
         )
     }
+
+    private fun requestedVisit(id: Long, match: Match, slot: Date, note: String, createdAt: Date) = Visit(
+        id = id,
+        matchId = match.id,
+        mandateId = search.id,
+        listingId = match.listingId,
+        agentId = search.agentId!!,
+        customerId = search.customerId,
+        status = VisitStatus.REQUESTED,
+        type = VisitType.ON_SITE,
+        visitFee = search.visitFee,
+        requestedAt = slot,
+        note = note,
+        createdAt = createdAt,
+        version = 0,
+    )
 
     /** A rental offer at its listing's rent, sent the day before the start: the buyer's to sign or refuse. */
     private fun sentOffer(listings: DemoListings): Offer {

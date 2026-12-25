@@ -70,9 +70,11 @@ class DemoListingsTest {
 
         val published = listings.listings.filter { it.status == ListingStatus.PUBLISHED }
         assertEquals(
-            listOf(DemoListings.LETTING_LISTING) + DemoListings.OTHER_LISTINGS +
-                listOf(DemoListings.PUBLISHED_SALE_LISTING, DemoListings.UNDER_OFFER_LISTING),
-            published.map { it.id },
+            (
+                listOf(DemoListings.LETTING_LISTING) + DemoListings.OTHER_LISTINGS +
+                    listOf(DemoListings.PUBLISHED_SALE_LISTING, DemoListings.UNDER_OFFER_LISTING)
+            ).sorted(),
+            published.map { it.id }.sorted(),
         )
         published.forEach { listing ->
             val images = listings.images(listing.id)
@@ -103,6 +105,8 @@ class DemoListingsTest {
                 MatchStatus.PROPOSED,
                 MatchStatus.EXPIRED,
                 MatchStatus.REJECTED,
+                MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
                 MatchStatus.ACCEPTED,
             ),
             matches.map { it.status },
@@ -194,7 +198,7 @@ class DemoListingsTest {
 
         assertEquals(
             mapOf(6001L to 5101L, 6002L to 5102L, 6003L to 5103L, 6004L to 5004L, 6005L to 5104L, 6006L to 5105L),
-            listings.matches.filter { it.id != DemoListings.SENT_OFFER_MATCH }.associate { it.id to it.listingId },
+            listings.matches.filter { it.id < DemoListings.SENT_OFFER_MATCH }.associate { it.id to it.listingId },
         )
     }
 

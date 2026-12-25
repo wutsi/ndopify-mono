@@ -1,7 +1,9 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.demo.DemoTest
+import com.wutsi.ndopify.demo.world.DemoLocations.AKWA
 import com.wutsi.ndopify.demo.world.DemoLocations.BONANJO
+import com.wutsi.ndopify.demo.world.DemoLocations.BONAPRISO
 import com.wutsi.ndopify.demo.world.DemoLocations.DOUALA
 import com.wutsi.ndopify.demo.world.Personas
 import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
@@ -40,7 +42,7 @@ class VisitOfferPageReadsTest : DemoTest() {
             "/v1/mandates/stats?mandate-id=3002&mandate-id=3003&mandate-id=3004", // NdMandateClient.stats
         ).forEach { path -> assertAnswered(path, token) }
 
-        assertEquals(1, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
+        assertEquals(3, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
         assertEquals(2, get(offers, token, SearchAgentOffersResponse::class.java).body!!.sent.size)
     }
 
@@ -67,7 +69,7 @@ class VisitOfferPageReadsTest : DemoTest() {
         ).forEach { path -> assertAnswered(path, token) }
 
         assertEquals(2, get(offers, token, SearchOfferResponse::class.java).body!!.offers.size)
-        assertEquals(1, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
+        assertEquals(3, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
     }
 
     @Test
@@ -100,6 +102,29 @@ class VisitOfferPageReadsTest : DemoTest() {
             "/v1/agents/1004", // NdAgentClient.get, the seller's agent row
             "/v1/locations?id=$DOUALA&id=$BONANJO", // NdLocationClient, the property's place
         ).forEach { path -> assertAnswered(path, token) }
+    }
+
+    @Test
+    fun `AC1 AC3 AC4 - every read of the requested visits' cards and pages answers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val listings = listOf("5101", "5111", "5112")
+        val both = listOf(8002L to 5111L, 8003L to 5112L)
+        val shared = listOf(
+            "/v1/listings?" + listings.joinToString("&") { "id=$it" } + "&limit=3", // NdListingClient.searchByIds
+            "/v1/listings/co-brokerage?listing-id=5111&listing-id=5112", // NdListingClient.coBrokerage, the match cards
+            "/v1/customers/2003", // NdCustomerClient.get, VisitController.schedule's confirmation text
+            "/v1/agents/1004", // NdAgentClient.get, the listing's agent card
+            "/v1/locations?id=$DOUALA&id=$BONAPRISO&id=$AKWA", // NdLocationClient, the cards' places
+        )
+        val pages = both.flatMap { (visit, listing) ->
+            listOf(
+                "/v1/visits/$visit", // NdVisitClient.get
+                "/v1/listings/$listing", // NdListingClient.get
+                "/v1/listings/$listing/images", // NdListingClient.images
+            )
+        }
+        (shared + pages).forEach { path -> assertAnswered(path, token) }
     }
 
     private fun assertAnswered(path: String, token: String) {

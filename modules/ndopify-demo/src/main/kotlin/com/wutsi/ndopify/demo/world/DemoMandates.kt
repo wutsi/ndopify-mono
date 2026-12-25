@@ -76,7 +76,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val APPROVED_RENTAL = 3003L
         const val APPROVED_LETTING = 3004L
         const val PURCHASE_SEARCH = 3005L
-        val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L, 3106L)
+        val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L, 3106L, 3111L, 3112L)
 
         /** The neighbourhood of each of [OTHER_MANDATES], that of its listing. */
         private val OTHER_NEIGHBORHOODS = listOf(
@@ -86,6 +86,8 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             DemoLocations.BONAPRISO,
             DemoLocations.AKWA,
             DemoLocations.BONANJO,
+            DemoLocations.BONAPRISO,
+            DemoLocations.AKWA,
         )
 
         const val PUBLISHED_SALE_MANDATE = 3107L

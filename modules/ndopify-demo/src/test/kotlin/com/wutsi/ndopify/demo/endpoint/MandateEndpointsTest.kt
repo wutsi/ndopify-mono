@@ -111,7 +111,7 @@ class MandateEndpointsTest : DemoTest() {
         assertEquals(
             listOf(
                 MandateStats(mandateId = 3002),
-                MandateStats(mandateId = 3003, properties = 5, interested = 2, upcomingVisits = 1, offers = 2),
+                MandateStats(mandateId = 3003, properties = 7, interested = 4, upcomingVisits = 3, offers = 2),
                 MandateStats(mandateId = 3004),
             ),
             stats.body!!.stats,
