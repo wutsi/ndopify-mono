@@ -465,7 +465,10 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
     /** The listing's photos, oldest first (by id), every status. */
     fun images(listingId: Long): List<ListingImage> = images[listingId].orEmpty()
 
-    /** The listing's activity, as the server's `ListingStatsService` counts it: the ACCEPTED matches are interested. */
+    /**
+     * The listing's interested customers only, as the server's `ListingStatsService` counts them: the ACCEPTED matches.
+     * `ListingEndpoints` adds the visits.
+     */
     fun stats(listingId: Long): ListingStats = ListingStats(
         listingId = listingId,
         interested = matches.count { it.listingId == listingId && it.status == MatchStatus.ACCEPTED },

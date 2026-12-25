@@ -21,7 +21,7 @@ The script builds the mock and Partner Central, starts both, and prints one sign
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `new-agent`      | A verified agent who owns nothing: every page's empty state                                                                                                                                                                              |
 | `rejected-agent` | An agent whose identity check was rejected                                                                                                                                                                                               |
-| `busy-agent`     | A verified agent with an offer to answer, three signed mandates, a mandate awaiting its client's signature, a listing to fix, a published listing and a search with matches at every stage, an upcoming visit, two visits to confirm, a draft offer and a sent offer; the sales-demo persona |
+| `busy-agent`     | A verified agent with an offer to answer, five signed mandates, a mandate awaiting its client's signature, a listing to fix, a published listing and a search with matches at every stage, an upcoming visit, two visits to confirm, a draft offer and a sent offer, and two more customers visiting its own listing; the sales-demo persona |
 
 The busy agent's matches also show another agent's listings, "Jean Collègue (démo)": he is data, not a persona you
 can sign in as. The search's interested match, on his listing, carries a confirmed on-site visit two days after the
@@ -30,8 +30,14 @@ visit or saving, sending or deleting the draft answers as if it worked and leave
 interested matches, also on his listings, each carry a visit to confirm: one whose requested slot can still be booked
 (*Confirmer la visite*) and one whose requested slot no longer can (*Déplacer la visite*). Confirming or refusing one
 shows the success message and leaves it to confirm. The second expires 24 hours after the start: restart the demo to
-see it again. The listing photos (`src/main/resources/static/demo/images/`) are generated illustrations and show no
-real property or person.
+see it again.
+
+Two more customers, Sophie and Alain, visit the busy agent's own published listing, so their cards name no other agent.
+Sophie's visit is confirmed, three days after the start at 15:00. Alain's is to confirm, four days after the start at
+11:00, and its slot can still be booked. Alain's search is behind *Voir l'autre mandat* in *Mes mandats*.
+
+The listing photos (`src/main/resources/static/demo/images/`) are generated illustrations and show no real property or
+person.
 
 Open a link (a private window keeps your own session apart), then use Partner Central on `http://localhost:8081`.
 Saves answer as if they worked but change nothing; a restart brings back the same world. `Ctrl-C` stops both.

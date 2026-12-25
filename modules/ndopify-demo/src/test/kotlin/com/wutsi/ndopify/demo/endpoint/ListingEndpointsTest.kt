@@ -7,6 +7,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.GetListingResponse
 import com.wutsi.ndopify.listing.dto.ImageStatus
+import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingImageResponse
@@ -50,6 +51,14 @@ class ListingEndpointsTest : DemoTest() {
 
         val stats = get("/v1/listings/stats?listing-id=5004", token, SearchListingStatsResponse::class.java).body!!.stats
         assertEquals(listOf(5004L), stats.map { it.listingId })
+    }
+
+    @Test
+    fun `AC3 - the own listing's activity counts its interested customers and their visits`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val stats = get("/v1/listings/stats?listing-id=5004", token, SearchListingStatsResponse::class.java).body!!.stats
+        assertEquals(listOf(ListingStats(listingId = 5004, interested = 2, upcomingVisits = 2)), stats)
     }
 
     @Test

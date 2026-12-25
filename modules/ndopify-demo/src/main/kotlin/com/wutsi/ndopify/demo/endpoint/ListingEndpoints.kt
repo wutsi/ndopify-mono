@@ -1,9 +1,11 @@
 package com.wutsi.ndopify.demo.endpoint
 
 import com.wutsi.ndopify.demo.world.DemoListings
+import com.wutsi.ndopify.demo.world.DemoVisitsAndOffers
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.listing.dto.GetListingResponse
 import com.wutsi.ndopify.listing.dto.ListingCoBrokerage
+import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageRequest
 import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingImageRequest
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.Clock
 
 /**
  * The listing reads of Partner Central's home, mandate and listing pages (`NdListingClient`), for the signed-in persona
@@ -27,13 +30,17 @@ import org.springframework.web.bind.annotation.RestController
  * `status`, newest first, then `offset` and `limit`; its `total` is the whole filtered set's. The stats and the
  * co-brokerage shares answer, in their errors' order, `400 HTTP_MISSING_PARAMETER` without an id and
  * `404 LISTING_NOT_FOUND` when one is unknown, then the stats are its agent's only (`403 HTTP_ACCESS_DENIED`) and a
- * share needs each listing readable.
+ * share needs each listing readable. The stats count as the server's `ListingStatsService` does: the interested
+ * customers and the open visits still in their window ([DemoVisitsAndOffers.isUpcoming]); the world has no completed
+ * visit and no received offer.
  */
 @RestController
 @RequestMapping("/v1/listings")
 class ListingEndpoints(
     private val access: ListingAccess,
     private val world: DemoListings,
+    private val visitsAndOffers: DemoVisitsAndOffers,
+    private val clock: Clock,
 ) {
     @GetMapping
     fun search(@ModelAttribute request: SearchListingRequest): SearchListingResponse {
@@ -61,7 +68,7 @@ class ListingEndpoints(
     fun stats(@ModelAttribute request: SearchListingStatsRequest): SearchListingStatsResponse {
         val ids = required(request.listingIds)
         ids.map { access.find(it) }.forEach { access.own(it) }
-        return SearchListingStatsResponse(stats = ids.map { world.stats(it) })
+        return SearchListingStatsResponse(stats = ids.map { stats(it) })
     }
 
     @GetMapping("/co-brokerage")
@@ -70,6 +77,13 @@ class ListingEndpoints(
         ids.forEach { access.find(it) }
         ids.forEach { access.read(it) }
         return SearchListingCoBrokerageResponse(offers = ids.map { ListingCoBrokerage(it, world.coBrokerage(it)) })
+    }
+
+    private fun stats(listingId: Long): ListingStats {
+        val now = clock.instant()
+        return world.stats(listingId).copy(
+            upcomingVisits = visitsAndOffers.visits.count { it.listingId == listingId && visitsAndOffers.isUpcoming(it, now) },
+        )
     }
 
     private fun required(ids: List<Long>): List<Long> {
