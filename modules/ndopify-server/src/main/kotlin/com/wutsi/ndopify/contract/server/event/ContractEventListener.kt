@@ -46,12 +46,6 @@ class ContractEventListener(
     }
 
     /**
-     * Generates the signed PDF of the contract, once its last signature is committed, so that the signer doesn't wait
-     * for it. Same thread handling as [onSignatureRequested]. A failure is only logged — the contract stays SIGNED,
-     * without signed PDF, until `ContractJobs.generateSignedContent` (or `POST /v1/contracts/{id}/signed-content`)
-     * generates it.
-     */
-    /**
      * E-mails the customer and the agent a renewal that just committed: one copy per party, same thread handling as
      * [onSignatureRequested]. A failure is only logged — the renewal is already recorded.
      */
@@ -79,6 +73,12 @@ class ContractEventListener(
         }
     }
 
+    /**
+     * Generates the signed PDF of the contract, once its last signature is committed, so that the signer doesn't wait
+     * for it. Same thread handling as [onSignatureRequested]. A failure is only logged — the contract stays SIGNED,
+     * without signed PDF, until `ContractJobs.generateSignedContent` (or `POST /v1/contracts/{id}/signed-content`)
+     * generates it.
+     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onSigned(event: ContractSignedEvent) {
