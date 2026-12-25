@@ -50,6 +50,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
 import java.time.Clock
 import java.time.Instant
@@ -313,5 +314,32 @@ class ContractControllerTest {
         assertEquals("contract", unavailable.modelAndView?.viewName)
         assertEquals(ContractView.STEP_UNAVAILABLE, view(unavailable).step)
         verify(contractClient, never()).stopRenewal(any())
+    }
+
+    @Test
+    fun `stop=done and stop=failed keep their state on the page`() {
+        signIn()
+        givenContract(signed)
+
+        assertEquals(
+            ContractView.STOP_DONE,
+            view(mvc.perform(get(path).param("stop", "done")).andReturn()).stop,
+        )
+        assertEquals(
+            ContractView.STOP_FAILED,
+            view(mvc.perform(get(path).param("stop", "failed")).andReturn()).stop,
+        )
+    }
+
+    @Test
+    fun `AC3 - an unreachable server renders the failure copy`() {
+        signIn()
+        givenContract(signed)
+        doThrow(ResourceAccessException("down")).whenever(contractClient).stopRenewal("contract-1")
+
+        val result = mvc.perform(post("$path/stop-renewal")).andReturn()
+
+        assertEquals("contract", result.modelAndView?.viewName)
+        assertEquals(ContractView.STOP_FAILED, view(result).stop)
     }
 }

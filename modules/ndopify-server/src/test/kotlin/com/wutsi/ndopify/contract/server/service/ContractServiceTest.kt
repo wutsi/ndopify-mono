@@ -27,9 +27,9 @@ import com.wutsi.ndopify.contract.server.event.ContractRenewalStoppedEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewedEvent
 import com.wutsi.ndopify.contract.server.mail.ContractReminderMailet
 import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
-import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
+import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
