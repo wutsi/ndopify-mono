@@ -4,32 +4,29 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#912](https://github.com/wutsi/ndopify-mono/issues/912) (`UI: no`)
-**Base:** b8981e6c858a6b188c0dee052e9709a9a59a97e5
-**Builds on:** #911 ([its plan](911-demo-the-contract-auto-renewal-stories-can-be-tested-on-the.md))
+**Base:** 52700aacdad0984cee55b9f7370e4c641e8d854c
+**Builds on:** none
 
 **Goal:** The local mock of the server has one name, *sandbox*, in its module, package, script, CI, profile, routes,
 classes and error code. It behaves as before.
 
 **Architecture:** One scripted rename (`git mv`, then ordered substitutions), written as rules over the whole module, so it
-also covers what #911 adds. Three tests and a leftover search prove it.
+covers what #911 added. Three tests and a leftover search prove it.
 
 **Tech Stack:** Git, Perl, Maven, GitHub Actions, Kotlin, Spring Boot web MVC, JUnit 5 + `kotlin.test`.
 
 **Spec:** the story body of #912 (`AC1`–`AC4`, *Decisions*) and the module's
 [`AGENTS.md`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-demo/AGENTS.md).
 
-This change was trialled on the base, without #911: 194 tests passed (191 existing, 3 new) with ktlint and the coverage gate,
-`sandbox.sh all` started the mock and the three web apps, every persona signed in, and `SIGTERM` stopped them all.
+This change was trialled on the base, which holds #911: 207 tests passed (204 existing, 3 new) with ktlint
+and the coverage gate, `sandbox.sh all` started the mock and the three web apps, every persona signed in, and `SIGTERM` stopped
+them all.
 
 ## Before starting
 
-- **Required: #911 is merged into `main`**, and the story's branch is cut from a `main` that holds it. Stop if it is not.
+- **#911 is merged** (PR #913) and is in the base. Cut the story's branch from a `main` that holds it.
 - **Not required: PR #910.** It edits comments of `.agents/project-profile.yaml` this story also touches. If it is still open,
-  go on; whichever merges second resolves a small conflict by keeping both changes.
-
-The paths #911's plan lists are expected to have moved since the base. That is not plan drift: the script reads the module as
-it finds it. What #911 adds under the old name includes `/v1/otp` and `/v1/auth` in
-`DemoAuthenticationFilter.PUBLIC_POST_PATHS`, new constants in `DemoMandates`, and README text on the demo's code.
+  go on; whichever merges second resolves a small conflict by keeping both changes, with the mock named `ndopify-sandbox`.
 
 ## File Structure
 
@@ -63,6 +60,8 @@ it finds it. What #911 adds under the old name includes `/v1/otp` and `/v1/auth`
   pin the marks; their literals must be unchanged in the diff.
 - **`"\"/demo\""` in `DemoIsolationTest`.** The escaped quote follows `/demo`: a pattern that expects only `/` or `"` misses it,
   and the check would silently guard the old route. The script's pattern includes the backslash.
+- **Stale classes in the renamed module.** `git mv` moves the whole folder, the ignored `target/` included, and Maven would then
+  run the old `com.wutsi.ndopify.demo` classes beside the new ones. The script deletes that build output first.
 - **Two modules after the merge.** An untracked `modules/ndopify-demo/target/` can stay in a checkout. It has no `pom.xml` and
   builds nothing. A leftover `modules/ndopify-sandbox/` before the script makes `git mv` nest the folder: the script refuses.
 - **The other "sandbox".** The server's MTN Mobile Money sandbox (`MtnUserProviderSandbox`) is unrelated and unchanged.
@@ -81,7 +80,7 @@ it finds it. What #911 adds under the old name includes `/v1/otp` and `/v1/auth`
   `SANDBOX_NOT_IMPLEMENTED`, and the profile's component `sandbox`.
 
 - [ ] **Step 1: Write two tests, still in `modules/ndopify-demo`.** First run
-  `mvn -Pfast -pl modules/ndopify-demo -am test` and note its number of tests.
+  `mvn -Pfast -pl modules/ndopify-demo -am test` and note its number of tests (204 on the base).
 
   In `DemoIsolationTest`, red until the rename:
 
@@ -129,6 +128,7 @@ Expected: only `AC3` fails, with "The check must see this module".
 ```bash
 set -euo pipefail
 test ! -e modules/ndopify-sandbox
+rm -rf modules/ndopify-demo/target
 git mv modules/ndopify-demo modules/ndopify-sandbox
 M=modules/ndopify-sandbox
 for r in main test; do git mv $M/src/$r/kotlin/com/wutsi/ndopify/demo $M/src/$r/kotlin/com/wutsi/ndopify/sandbox; done
@@ -143,7 +143,7 @@ names='s/ndopify-demo/ndopify-sandbox/g; s/ndopify\.demo\b/ndopify.sandbox/g; s/
   s/\bDemo(?=[A-Z])/Sandbox/g; s/\bdemo(?=[A-Z])/sandbox/g; s{/demo(?=[/"\\])}{/sandbox}g'
 prose='s/`demo\.(before|origins)`/`environment.sandbox.$1`/g; s/, demo\.before\)/, environment.sandbox.before)/;
   s/\(`demo` in$/(`environment.sandbox` in/; s/`demo` block/`environment.sandbox` block/;
-  s/\b([Tt]he) demo\b/$1 sandbox/g; s/(?<!@)\bdemo(?=\x27s| (?:tokens?|persona|account|photo|route|locations|comments|test names)\b|-token)/sandbox/g;
+  s/\b([Tt]he) demo\b/$1 sandbox/g; s/(?<!@)\bdemo(?=\x27s| (?:tokens?|persona|account|photo|route|locations|comments|test names|value)\b|-token)/sandbox/g;
   s/\bDemo(?= tokens|-only)/Sandbox/g'
 echo $FILES | xargs perl -pi -e "$names; $prose"
 perl -pi -e "$names; s/^(  - name|    title_prefix): demo\$/\$1: sandbox/" .agents/project-profile.yaml
@@ -170,13 +170,18 @@ perl -pi -e "$names; s/^(  - name|    title_prefix): demo\$/\$1: sandbox/" .agen
 
 ```bash
 git add -A
-git grep -nE 'ndopify-demo|ndopify[./]demo|demo\.sh|\b[Dd]emo[A-Z]|DEMO_|/demo[/"\\]|: demo$|\b[Tt]he demo\b|\bdemo token' -- . ':!docs'
+git grep -nP 'ndopify-demo|ndopify[./]demo|demo\.sh|\b[Dd]emo[A-Z]|DEMO_|/demo[/"\\]|: demo$|\b[Tt]he demo\b|\bdemo (token|value)\b' -- . ':!docs'
 git ls-files | grep -E 'ndopify-demo|/demo|/Demo'
 ```
 
-  Expected: the first search prints two lines, `PRODUCT.md:180` (Task 2) and the path of `AC2`'s test; the second prints
-  nothing. Then read `git grep -niw demo -- modules/ndopify-sandbox` once and fix by hand any phrase of #911 where "demo" names
-  the module.
+  Keep `-P`: with `-E`, macOS's `git grep` matches no `\b` and the search finds nothing. Expected: the first search prints four
+  lines, and the second nothing:
+  - `PRODUCT.md:180` (Task 2) and the path of `AC2`'s test;
+  - two comments of `.agents/project-profile.yaml`, "The demo reads only `sandbox`" and "ship posts the demo": they mean bir's
+    `story demo` and stay.
+
+  Then read `git grep -niw demo -- modules/ndopify-sandbox` once and fix by hand any phrase where "demo" names the module. On
+  the base there is none: what is left is world data, a showing, or `AC2`'s test.
 
 - [ ] **Step 7: Verify**
 
@@ -222,7 +227,7 @@ After this story, #911's QA scripts start with `modules/ndopify-sandbox/sandbox.
     - The printed sign-in links start with "http://localhost:8090/sandbox/sign-in"
     - Partner Central opens signed in, with the list "Mes mandats"
     - The customers' names still end with "(démo)"
-  note: No test runs the script. A demo starts it from the profile, so step 1 is already done there.
+  note: No test runs the script. The profile's sandbox start command is the one of step 1.
 - ac: AC2
   type: covered
   title: The sandbox's routes answer under /sandbox/, and the old ones are gone
