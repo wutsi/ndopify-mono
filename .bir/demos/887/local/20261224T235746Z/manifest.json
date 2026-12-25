@@ -1,0 +1,106 @@
+{
+  "story": 887,
+  "title": "npc: move cancelling a visit to the danger zone on the visit page",
+  "target": "local",
+  "run": "20261224T235746Z",
+  "url": "http://localhost:8081",
+  "commit": "0bf77357a360e6228dd45e30ec2af6cb52f79ffc",
+  "pr": 896,
+  "mocked": true,
+  "viewports": [
+    {"name": "mobile", "width": 390},
+    {"name": "desktop", "width": 1440}
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "A confirmed visit shows the danger zone as its last section",
+      "as": "busy-agent",
+      "steps": [
+        {"text": "Open the Visit page from the Espace agent home or from a Mandate", "shots": {"mobile": "AC1-1-mobile.webp", "desktop": "AC1-1-desktop.webp"}},
+        {"text": "Scroll to the bottom of the page and read the last section", "shots": {"mobile": "AC1-2-mobile.webp", "desktop": "AC1-2-desktop.webp"}},
+        {"text": "Open the same page on a phone and read it again", "shots": {"mobile": "AC1-3-mobile.webp", "desktop": "AC1-3-desktop.webp"}}
+      ],
+      "expect": [
+        "The last section is headed \"Annuler la visite\" and says the Visit will be cancelled and the Customer told by e-mail",
+        "It has one danger-style link \"Annuler la visite\"",
+        "The CONFIRMED panel has no cancel link or form",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {"mobile": "AC1-end-mobile.webp", "desktop": "AC1-end-desktop.webp"},
+      "prototype": {"mobile": "AC1-prototype-mobile.webp"}
+    },
+    {
+      "ac": "AC2",
+      "title": "A visit in its check-in window keeps the danger zone and only the no-show choice",
+      "as": "busy-agent",
+      "steps": [
+        {"text": "Open the Visit page before 15 minutes after the scheduled time and scroll down", "shots": {"mobile": "AC2-1-mobile.webp", "desktop": "AC2-1-desktop.webp"}},
+        {"text": "Wait until 15 minutes after the scheduled time, reload the page and scroll down", "shots": {"mobile": "AC2-2-mobile.webp", "desktop": "AC2-2-desktop.webp"}},
+        {"text": "Open \"Un problème avec cette visite ?\"", "shots": {}}
+      ],
+      "expect": [
+        "In both moments the last section is the danger zone headed \"Annuler la visite\", with its link",
+        "The action panel has no cancel option or form",
+        "Before the threshold \"Un problème avec cette visite ?\" is not shown",
+        "From the threshold it offers only the no-show choice, which opens \"Déclarer l'absence\"",
+        "For a video Visit the choice reads \"Le client ne répond pas\"; for an on-site Visit \"Le client est absent ou ne répond pas\"",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {"mobile": "AC2-end-mobile.webp", "desktop": "AC2-end-desktop.webp"},
+      "prototype": {"mobile": "AC2-prototype-mobile.webp"},
+      "replay_failures": {
+        "mobile": "step 2 (\"Wait until 15 minutes after the scheduled time, reload the page and scroll down\"): the demo has no visit in its check-in window — its only visit is confirmed 2 days out",
+        "desktop": "step 2 (\"Wait until 15 minutes after the scheduled time, reload the page and scroll down\"): the demo has no visit in its check-in window — its only visit is confirmed 2 days out"
+      }
+    },
+    {
+      "ac": "AC3",
+      "title": "The danger zone opens its confirmation in place",
+      "as": "busy-agent",
+      "steps": [
+        {"text": "Scroll to the last section and click \"Annuler la visite\"", "shots": {"mobile": "AC3-1-mobile.webp", "desktop": "AC3-1-desktop.webp"}},
+        {"text": "Read the confirmation, then click \"Retour\"", "shots": {"mobile": "AC3-2-mobile.webp", "desktop": "AC3-2-desktop.webp"}},
+        {"text": "Turn JavaScript off in the browser, reload the page and click \"Annuler la visite\" again", "shots": {"mobile": "AC3-3-mobile.webp", "desktop": "AC3-3-desktop.webp"}},
+        {"text": "Turn JavaScript back on, reload the page, click \"Annuler la visite\" and submit \"Annuler la visite\"", "shots": {}}
+      ],
+      "expect": [
+        "With JavaScript on, the confirmation replaces the link in the same section without leaving the page and focus is in \"Raison\"",
+        "In both modes the section keeps its single \"Annuler la visite\" heading, with no second title, an optional \"Raison\", \"Retour\" and a danger-style \"Annuler la visite\" submit",
+        "\"Retour\" brings the link back",
+        "Submitting shows \"Visite annulée : le client est prévenu par e-mail.\" and the Visit becomes \"Annulée\"",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {"mobile": "AC3-end-mobile.webp", "desktop": "AC3-end-desktop.webp"},
+      "prototype": {"mobile": "AC3-prototype-mobile.webp"},
+      "replay_failures": {
+        "mobile": "step 3 (\"Turn JavaScript off in the browser, reload the page and click \\\"Annuler la visite\\\" again\"): this browser session cannot turn JavaScript off",
+        "desktop": "step 3 (\"Turn JavaScript off in the browser, reload the page and click \\\"Annuler la visite\\\" again\"): this browser session cannot turn JavaScript off"
+      }
+    },
+    {
+      "ac": "AC5",
+      "title": "The danger zone keeps the origin from the home and a mandate",
+      "as": "busy-agent",
+      "steps": [
+        {"text": "Open a CONFIRMED Visit from the Espace agent home's \"Visites\" section", "shots": {"mobile": "AC5-1-mobile.webp", "desktop": "AC5-1-desktop.webp"}},
+        {"text": "Follow the danger-zone \"Annuler la visite\" link, read the confirmation, then click \"Retour\"", "shots": {"mobile": "AC5-2-mobile.webp", "desktop": "AC5-2-desktop.webp"}},
+        {"text": "Open the same Visit from a Mandate's \"Suivi des correspondances\" and repeat", "shots": {"mobile": "AC5-3-mobile.webp", "desktop": "AC5-3-desktop.webp"}}
+      ],
+      "expect": [
+        "The top \"← Accueil\" or \"← Mandat\" link and the danger-zone confirmation and \"Retour\" keep the same origin",
+        "Following the link, the confirmation and Retour never send the Agent to another origin",
+        "The same on a phone"
+      ],
+      "final": {"mobile": "AC5-end-mobile.webp", "desktop": "AC5-end-desktop.webp"},
+      "prototype": {"mobile": "AC5-prototype-mobile.webp"}
+    }
+  ],
+  "skipped": [
+    "AC4 is covered by tests",
+    "AC6 is covered by tests",
+    "AC7 is covered by tests",
+    "AC8 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
