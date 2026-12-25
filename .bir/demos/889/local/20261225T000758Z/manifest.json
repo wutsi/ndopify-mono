@@ -1,0 +1,102 @@
+{
+  "story": 889,
+  "title": "dto, npc, server: auto-renewal is chosen at contract send and written in the contract",
+  "target": "local",
+  "run": "20261225T000758Z",
+  "url": "http://localhost:8081",
+  "commit": "b813321268df64cf6294521d0c4f51b21ca221df",
+  "pr": 897,
+  "mocked": true,
+  "viewports": [
+    {"name": "mobile", "width": 390},
+    {"name": "desktop", "width": 1440}
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "The send page offers auto-renewal, off by default",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the mandate page of a mandate whose contract can be sent, then click \"Envoyer au client\" (or \"Renvoyer\")",
+          "shots": {"mobile": "AC1-1-mobile.webp", "desktop": "AC1-1-desktop.webp"}
+        },
+        {
+          "text": "Read the duration field, the checkbox below it and the block \"Ce que le client signera\"",
+          "shots": {"mobile": "AC1-2-mobile.webp", "desktop": "AC1-2-desktop.webp"}
+        }
+      ],
+      "expect": [
+        "A \"Renouvellement automatique\" checkbox sits next to the duration, unchecked, with the helper text \"Le mandat sera renouvelé automatiquement pour la même durée à chaque échéance. Vous ou le client pourrez arrêter le renouvellement avant l'échéance.\"",
+        "\"Ce que le client signera\" has a \"Durée du mandat\" row reading \"Le présent mandat est conclu pour une durée de 6 mois, à compter de la date de sa signature.\" with no \"Il est renouvelé tacitement...\" sentence",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {"mobile": "AC1-end-mobile.webp", "desktop": "AC1-end-desktop.webp"},
+      "prototype": {"mobile": "AC1-prototype-mobile.webp"}
+    },
+    {
+      "ac": "AC2",
+      "title": "Ce que le client signera follows the duration and the option",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Disable JavaScript, open the send page and read the \"Durée du mandat\" row in \"Ce que le client signera\"",
+          "shots": {"mobile": "AC2-1-mobile.webp", "desktop": "AC2-1-desktop.webp"}
+        },
+        {
+          "text": "Change \"Durée du mandat\" to \"3 mois\" and read the row again",
+          "shots": {"mobile": "AC2-2-mobile.webp", "desktop": "AC2-2-desktop.webp"}
+        },
+        {
+          "text": "Tick \"Renouvellement automatique\" and read the row again",
+          "shots": {"mobile": "AC2-3-mobile.webp", "desktop": "AC2-3-desktop.webp"}
+        },
+        {
+          "text": "Untick it and read the row again",
+          "shots": {"mobile": "AC2-4-mobile.webp", "desktop": "AC2-4-desktop.webp"}
+        },
+        {
+          "text": "Tick it again, set \"Commission\" to \"25\" and click \"Envoyer au client\"",
+          "shots": {"mobile": "AC2-5-mobile.webp", "desktop": "AC2-5-desktop.webp"}
+        }
+      ],
+      "expect": [
+        "With 6 mois and the box unticked the row reads \"Le présent mandat est conclu pour une durée de 6 mois, à compter de la date de sa signature.\" and carries no \"Il est renouvelé tacitement...\" sentence",
+        "With 3 mois the row reads \"durée de 3 mois, à compter de la date de sa signature.\"",
+        "Ticked, the row adds \"Il est renouvelé tacitement pour cette même durée à chaque échéance, sauf opposition de l'une des parties notifiée avant l'échéance.\"; unticked, the sentence disappears",
+        "After the invalid commission the page shows the commission error under its field, keeps \"3 mois\" and the ticked box, and the row still shows the 3-month renewal clause",
+        "The row does not move the fields below it when the duration changes or the box is ticked or unticked",
+        "The same at 390 px and 1440 px"
+      ],
+      "final": {"mobile": "AC2-end-mobile.webp", "desktop": "AC2-end-desktop.webp"},
+      "prototype": {"mobile": "AC2-prototype-mobile.webp"}
+    },
+    {
+      "ac": "AC3",
+      "title": "The option is saved with the contract and reopens on the send page",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the send page, tick \"Renouvellement automatique\", keep the commission valid and click \"Envoyer au client\"",
+          "shots": {"mobile": "AC3-1-mobile.webp", "desktop": "AC3-1-desktop.webp"}
+        },
+        {
+          "text": "On the mandate page click \"Renvoyer\" and read the checkbox and \"Ce que le client signera\"",
+          "shots": {"mobile": "AC3-2-mobile.webp", "desktop": "AC3-2-desktop.webp"}
+        },
+        {
+          "text": "Untick \"Renouvellement automatique\", click \"Renvoyer\", then click \"Renvoyer\" again and read the checkbox and the clause",
+          "shots": {"mobile": "AC3-3-mobile.webp", "desktop": "AC3-3-desktop.webp"}
+        }
+      ],
+      "expect": [
+        "After the first send, reopening the send page shows \"Renouvellement automatique\" checked and the clause with the renewal sentence",
+        "After unticking and resending, reopening shows the box unchecked and the clause with no renewal sentence"
+      ],
+      "final": {"mobile": "AC3-end-mobile.webp", "desktop": "AC3-end-desktop.webp"},
+      "prototype": {"mobile": "AC3-prototype-mobile.webp"}
+    }
+  ],
+  "skipped": ["AC4 is covered by tests", "AC5 is covered by tests"],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
