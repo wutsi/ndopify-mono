@@ -108,20 +108,25 @@ class DemoListingsTest {
                 MatchStatus.ACCEPTED,
                 MatchStatus.ACCEPTED,
                 MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
+                MatchStatus.ACCEPTED,
             ),
             matches.map { it.status },
         )
         matches.forEach { match ->
             val listing = listings.listing(match.listingId)!!
             assertEquals(ListingStatus.PUBLISHED, listing.status, "${match.id}")
-            assertEquals(DemoMandates.APPROVED_RENTAL, match.mandateId)
+            assertEquals(MandateType.SEARCH, mandates.mandates.single { it.id == match.mandateId }.mandateType, "${match.id}")
             assertEquals(Personas.BUSY_AGENT_ID, match.agentId)
             assertEquals(listing.price, match.listingPrice)
             assertEquals(listing.agentId != Personas.BUSY_AGENT_ID, match.coBrokerage, "${match.id}")
         }
-        val own = matches.single { !it.coBrokerage }
-        assertEquals(DemoListings.PROPOSED_MATCH, own.id)
-        assertEquals(DemoListings.LETTING_LISTING, own.listingId)
+        val own = matches.filter { !it.coBrokerage }
+        assertEquals(
+            listOf(DemoListings.PROPOSED_MATCH, DemoListings.OWN_VISIT_MATCH, DemoListings.OWN_REQUESTED_VISIT_MATCH),
+            own.map { it.id },
+        )
+        assertTrue(own.all { it.listingId == DemoListings.LETTING_LISTING })
         assertEquals("PRICE", matches.single { it.status == MatchStatus.REJECTED }.rejectionReasonCode!!.name)
     }
 
@@ -145,7 +150,7 @@ class DemoListingsTest {
 
     @Test
     fun `AC3 - the stats and co-brokerage shares are the server's`() {
-        assertEquals(0, listings.stats(DemoListings.LETTING_LISTING).interested)
+        assertEquals(2, listings.stats(DemoListings.LETTING_LISTING).interested)
         assertEquals(1, listings.stats(5101L).interested)
 
         val other = listings.coBrokerage(5101L)

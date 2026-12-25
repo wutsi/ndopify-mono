@@ -44,13 +44,20 @@ class MandateEndpointsTest : DemoTest() {
         val mandates = get(active(1003), token, SearchMandateResponse::class.java).body!!.mandates
 
         // #771's purchase search, awaiting Marc's signature, is the newest
-        assertEquals(listOf(3005L, 3003L, 3002L, 3004L), mandates.map { it.id })
+        assertEquals(listOf(3005L, 3003L, 3002L, 3004L, 3006L, 3007L), mandates.map { it.id })
         assertEquals(
-            mapOf(3002L to MandateStatus.APPROVED, 3003L to MandateStatus.APPROVED, 3004L to MandateStatus.APPROVED, 3005L to MandateStatus.PENDING_APPROVAL),
+            mapOf(
+                3002L to MandateStatus.APPROVED,
+                3003L to MandateStatus.APPROVED,
+                3004L to MandateStatus.APPROVED,
+                3005L to MandateStatus.PENDING_APPROVAL,
+                3006L to MandateStatus.APPROVED,
+                3007L to MandateStatus.APPROVED,
+            ),
             mandates.associate { it.id to it.status },
         )
         assertEquals(
-            mapOf(3002L to "ctr-3002", 3003L to "ctr-3003", 3004L to "ctr-3004", 3005L to "ctr-3005"),
+            (3002L..3007L).associateWith { "ctr-$it" },
             mandates.associate { it.id to it.contractId },
         )
         assertEquals(SearchMandateResponse(), get(ended(1003), token, SearchMandateResponse::class.java).body)
@@ -142,7 +149,7 @@ class MandateEndpointsTest : DemoTest() {
         assertEquals(403, response.statusCode.value())
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
         val ids = get(active(1004), token, SearchMandateResponse::class.java).body!!.mandates.map { it.id }
-        assertEquals(setOf(3002L, 3003L, 3004L, 3005L), ids.toSet())
+        assertEquals((3002L..3007L).toSet(), ids.toSet())
     }
 
     @Test
@@ -312,6 +319,17 @@ class MandateEndpointsTest : DemoTest() {
 
         assertEquals(before, get("/v1/mandates?limit=100", token, SearchMandateResponse::class.java).body)
         assertEquals(404, get("/v1/mandates/${MandateEndpoints.CREATED_MANDATE_ID}", token, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC4 - each new search counts its interested match and its visit`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val stats = get("/v1/mandates/stats?mandate-id=3006&mandate-id=3007", token, SearchMandateStatsResponse::class.java)
+        assertEquals(
+            listOf(3006L, 3007L).map { MandateStats(mandateId = it, properties = 1, interested = 1, upcomingVisits = 1) },
+            stats.body!!.stats,
+        )
     }
 
     private fun createRequest(type: MandateType, listingType: ListingType, email: String, originListingId: Long? = null) =

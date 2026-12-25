@@ -19,6 +19,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
@@ -32,13 +33,15 @@ import java.text.Normalizer
 import java.util.Date
 
 /**
- * The listings of the world, their photos, and the matches of the busy agent's rental search
- * ([DemoMandates.APPROVED_RENTAL]), all in states the server produces today:
+ * The listings of the world, their photos, and the matches of the busy agent's rental searches
+ * ([DemoMandates.APPROVED_RENTAL], [DemoMandates.OWN_LISTING_SEARCHES]), all in states the server produces today:
  * - [SALE_LISTING]: the sale's listing ([DemoMandates.APPROVED_SALE]), sent back by the verification as a `DRAFT` with
  *   its two codes: too few accepted photos (2, one refused) and a GPS reading outside Akwa. Its sections are the
  *   server's: every one the agent saved is `VERIFIED` (the server never resets one on a send-back), and PHOTOS is
  *   `TO_VERIFY` while a photo is refused.
  * - [LETTING_LISTING]: the busy agent's published rental ([DemoMandates.APPROVED_LETTING]), five verified photos.
+ *   Two of its own customers visit it, through [OWN_VISIT_MATCH] and [OWN_REQUESTED_VISIT_MATCH]: each has a search and an
+ *   accepted match of its own, since a match has at most one open visit and [PROPOSED_MATCH] stays proposed.
  * - [OTHER_LISTINGS]: eight published rentals of [otherAgent], on his mandates [DemoMandates.OTHER_MANDATES].
  *   [SENT_OFFER_LISTING] is the one of the offer sent to Marc ([DemoVisitsAndOffers.SENT_OFFER]), through the accepted
  *   match [SENT_OFFER_MATCH]. [REQUESTED_VISIT_LISTING] and [UNBOOKABLE_VISIT_LISTING] are those of the visits to
@@ -95,6 +98,14 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
         const val SENT_OFFER_MATCH = 6007L
         const val REQUESTED_VISIT_MATCH = 6008L
         const val UNBOOKABLE_VISIT_MATCH = 6009L
+        const val OWN_VISIT_MATCH = 6010L
+        const val OWN_REQUESTED_VISIT_MATCH = 6011L
+
+        /**
+         * When [LETTING_LISTING] was published, in days before the start, and matched with the two older
+         * [DemoMandates.OWN_LISTING_SEARCHES]: a match is never older than its listing.
+         */
+        const val LETTING_PUBLISHED_DAYS_AGO = 20L
 
         /** The sent offer's listing's monthly rent, in [CURRENCY]. */
         const val SENT_OFFER_RENT = 230_000L
@@ -150,7 +161,7 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
             title = "Appartement meublé de 2 chambres à louer à Bonanjo",
             description = "Appartement meublé au 2e étage d'un immeuble calme, à deux pas du quartier des affaires. " +
                 "Salon lumineux, cuisine équipée, groupe électrogène et gardiennage.",
-            publishedDaysAgo = 20,
+            publishedDaysAgo = LETTING_PUBLISHED_DAYS_AGO,
         ),
         published(
             id = 5101L,
@@ -421,6 +432,28 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
             proposedAt = world.daysAgo(4),
             answeredAt = world.daysAgo(2),
         ),
+        match(
+            id = OWN_VISIT_MATCH,
+            listingId = LETTING_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.96,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(5),
+            answeredAt = world.daysAgo(4),
+            createdAt = world.daysAgo(LETTING_PUBLISHED_DAYS_AGO),
+            search = mandates.mandates.single { it.id == DemoMandates.VISITING_SEARCH },
+        ),
+        match(
+            id = OWN_REQUESTED_VISIT_MATCH,
+            listingId = LETTING_LISTING,
+            status = MatchStatus.ACCEPTED,
+            score = 0.96,
+            amenitiesScore = 1.0,
+            proposedAt = world.daysAgo(3),
+            answeredAt = world.daysAgo(2),
+            createdAt = world.daysAgo(LETTING_PUBLISHED_DAYS_AGO),
+            search = mandates.mandates.single { it.id == DemoMandates.REQUESTING_SEARCH },
+        ),
     )
 
     private val coBrokerages: Map<Long, CoBrokerage> = listings.associate { listing ->
@@ -432,7 +465,10 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
     /** The listing's photos, oldest first (by id), every status. */
     fun images(listingId: Long): List<ListingImage> = images[listingId].orEmpty()
 
-    /** The listing's activity, as the server's `ListingStatsService` counts it: the ACCEPTED matches are interested. */
+    /**
+     * The listing's interested customers only, as the server's `ListingStatsService` counts them: the ACCEPTED matches.
+     * `ListingEndpoints` adds the visits.
+     */
     fun stats(listingId: Long): ListingStats = ListingStats(
         listingId = listingId,
         interested = matches.count { it.listingId == listingId && it.status == MatchStatus.ACCEPTED },
@@ -703,7 +739,7 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
         )
     }
 
-    /** A match of the rental search: its agent is the search's, a full partial score unless given. */
+    /** A match of [search], Marc's rental search unless given: its agent is the search's, a full partial score unless given. */
     private fun match(
         id: Long,
         listingId: Long,
@@ -720,6 +756,7 @@ class DemoListings(private val world: DemoWorld, private val mandates: DemoManda
         rejectionReasonCode: MatchRejectionReason? = null,
         modifiedAt: Date? = null,
         createdAt: Date? = null,
+        search: Mandate = this.search,
     ): Match {
         val listing = listings.single { it.id == listingId }
         val created = createdAt ?: search.approvedAt!!

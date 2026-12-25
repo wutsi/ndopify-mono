@@ -66,7 +66,8 @@ class DemoMandatesTest {
     fun `AC8 - each approved mandate has a signed contract and an accepted assignment`() {
         val approved = mandates.mandates.filter { it.status == MandateStatus.APPROVED && it.agentId == Personas.BUSY_AGENT_ID }
         assertEquals(
-            listOf(DemoMandates.APPROVED_SALE, DemoMandates.APPROVED_RENTAL, DemoMandates.APPROVED_LETTING),
+            listOf(DemoMandates.APPROVED_SALE, DemoMandates.APPROVED_RENTAL, DemoMandates.APPROVED_LETTING) +
+                DemoMandates.OWN_LISTING_SEARCHES,
             approved.map { it.id },
         )
 
@@ -248,5 +249,29 @@ class DemoMandatesTest {
             assertNull(contract.contentUrl, id)
             assertNull(mandates.contentHash(contract), id)
         }
+    }
+
+    @Test
+    fun `AC4 - the two new searches are signed and older than the busy agent's other mandates`() {
+        val searches = mandates.mandates.filter { it.id in DemoMandates.OWN_LISTING_SEARCHES }
+        assertEquals(DemoMandates.OWN_LISTING_SEARCHES, searches.map { it.id })
+        assertEquals(listOf(DemoMandates.VISITING_CUSTOMER, DemoMandates.REQUESTING_CUSTOMER), searches.map { it.customerId })
+        // Mes mandats shows the newest first and folds after five: an older story's mandate must never be the folded one
+        val others = mandates.mandates.filter { it.agentId == Personas.BUSY_AGENT_ID } - searches.toSet()
+        searches.forEach { search ->
+            assertEquals(MandateStatus.APPROVED, search.status)
+            assertEquals(MandateType.SEARCH, search.mandateType)
+            assertEquals(ListingType.RENTAL, search.listingType)
+            assertTrue(others.all { it.createdAt.after(search.createdAt) }, "${search.id}")
+        }
+    }
+
+    @Test
+    fun `AC6 - every person of the world has a phone number of their own`() {
+        val personas = Personas(world)
+        val numbers = mandates.customers.map { it.whatsappNumber } +
+            personas.all().mapNotNull { it.agent?.whatsappNumber } +
+            DemoListings(world, mandates).otherAgent.whatsappNumber
+        assertEquals(numbers.size, numbers.distinct().size, "$numbers")
     }
 }

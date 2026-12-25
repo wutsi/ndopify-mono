@@ -51,6 +51,10 @@ import java.util.HexFormat
  *   signature in the e-signature portal. As `MandateContractService` builds a mandate's contract, the mandator must sign
  *   and the agent party need not: the agent agreed by accepting the assignment. Its content is the committed
  *   [CONTRACT_CONTENT_FILE], whose hash ([contractContentHash]) is computed from the same bytes the mock serves.
+ * - [VISITING_SEARCH] and [REQUESTING_SEARCH]: Sophie's ([VISITING_CUSTOMER]) and Alain's ([REQUESTING_CUSTOMER]) searches
+ *   of an apartment to rent in Bonanjo, the busy agent representing each, signed ([VISITING_CONTRACT],
+ *   [REQUESTING_CONTRACT]). Each customer visits the busy agent's own listing ([DemoListings.LETTING_LISTING]) through an
+ *   accepted match of their own, since a match has at most one open visit and Marc's on that listing stays proposed.
  * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
  *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
  * - [PUBLIC_SITE_MANDATES]: four more listing mandates of the other agent, for the public site's states only (a sale
@@ -70,12 +74,19 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val OWNER_CUSTOMER = 2002L
         const val TENANT_CUSTOMER = 2003L
         const val LANDLORD_CUSTOMER = 2004L
+        const val VISITING_CUSTOMER = 2005L
+        const val REQUESTING_CUSTOMER = 2006L
 
         const val OFFERED = 3001L
         const val APPROVED_SALE = 3002L
         const val APPROVED_RENTAL = 3003L
         const val APPROVED_LETTING = 3004L
         const val PURCHASE_SEARCH = 3005L
+        const val VISITING_SEARCH = 3006L
+        const val REQUESTING_SEARCH = 3007L
+
+        /** The searches of the customers who visit the busy agent's own listing. */
+        val OWN_LISTING_SEARCHES = listOf(VISITING_SEARCH, REQUESTING_SEARCH)
         val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L, 3106L, 3111L, 3112L)
 
         /** The neighbourhood of each of [OTHER_MANDATES], that of its listing. */
@@ -105,11 +116,15 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val RENTAL_ASSIGNMENT = 4003L
         const val LETTING_ASSIGNMENT = 4004L
         const val PURCHASE_ASSIGNMENT = 4005L
+        const val VISITING_ASSIGNMENT = 4006L
+        const val REQUESTING_ASSIGNMENT = 4007L
 
         const val SALE_CONTRACT = "ctr-3002"
         const val RENTAL_CONTRACT = "ctr-3003"
         const val LETTING_CONTRACT = "ctr-3004"
         const val PURCHASE_CONTRACT = "ctr-3005"
+        const val VISITING_CONTRACT = "ctr-3006"
+        const val REQUESTING_CONTRACT = "ctr-3007"
         const val PURCHASE_MANDATOR = "$PURCHASE_CONTRACT-mandator"
         const val PURCHASE_AGENT_PARTY = "$PURCHASE_CONTRACT-agent"
 
@@ -126,6 +141,18 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
 
         /** The purchase contract's deadline, in days after the start. */
         const val PURCHASE_DEADLINE_DAYS = 6L
+
+        /**
+         * When each of [OWN_LISTING_SEARCHES] was approved, in days before the start. Both are older than every other
+         * mandate of the busy agent: Partner Central's *Mes mandats* shows the newest first and folds the rest, so only
+         * one of these two is ever folded, never a mandate another demo relies on.
+         */
+        const val VISITING_APPROVED_DAYS_AGO = 35L
+        const val REQUESTING_APPROVED_DAYS_AGO = 40L
+
+        /** From a search's creation, and its assignment's offer, to its approval, in days. */
+        private const val SEARCH_APPROVAL_DAYS = 2L
+        private const val SEARCH_COMMISSION_RATE = 10.0
 
         /** The assignment's life: it expires within a day of the start, so Partner Central shows it as still open. */
         const val OFFER_EXPIRES_IN_HOURS = 20L
@@ -163,6 +190,22 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         // The contract-party persona's own party, so that the persona is this customer for every server check
         customer(personas.contractParty, "+237699000006", Personas.CONTRACT_PARTY_CREATED_DAYS_AGO),
         customer(LANDLORD_CUSTOMER, "Nadine", "Bailleur (démo)", "nadine.bailleur@demo.invalid", "+237699000007", 30),
+        customer(
+            VISITING_CUSTOMER,
+            "Sophie",
+            "Locataire (démo)",
+            "sophie.locataire@demo.invalid",
+            "+237699000009",
+            VISITING_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS,
+        ),
+        customer(
+            REQUESTING_CUSTOMER,
+            "Alain",
+            "Locataire (démo)",
+            "alain.locataire@demo.invalid",
+            "+237699000000",
+            REQUESTING_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS,
+        ),
     )
 
     val mandates: List<Mandate> = listOf(
@@ -300,6 +343,22 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             createdAt = world.daysAgo(3),
             modifiedAt = world.daysAgo(1),
         ),
+        rentalSearch(
+            id = VISITING_SEARCH,
+            customerId = VISITING_CUSTOMER,
+            contractId = VISITING_CONTRACT,
+            budget = 260_000L,
+            comments = "Pour une personne seule, proche du quartier des affaires.",
+            approvedDaysAgo = VISITING_APPROVED_DAYS_AGO,
+        ),
+        rentalSearch(
+            id = REQUESTING_SEARCH,
+            customerId = REQUESTING_CUSTOMER,
+            contractId = REQUESTING_CONTRACT,
+            budget = 250_000L,
+            comments = "Pour un couple avec un enfant, dans un immeuble calme.",
+            approvedDaysAgo = REQUESTING_APPROVED_DAYS_AGO,
+        ),
     ) + OTHER_MANDATES.zip(OTHER_NEIGHBORHOODS).mapIndexed { index, (id, neighborhoodId) ->
         otherMandate(id, neighborhoodId, approvedDaysAgo = 60L + index * 5)
     } + listOf(
@@ -351,6 +410,8 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         accepted(RENTAL_ASSIGNMENT, APPROVED_RENTAL, offeredDaysAgo = 10),
         accepted(LETTING_ASSIGNMENT, APPROVED_LETTING, offeredDaysAgo = 30),
         accepted(PURCHASE_ASSIGNMENT, PURCHASE_SEARCH, offeredDaysAgo = 3),
+        accepted(VISITING_ASSIGNMENT, VISITING_SEARCH, offeredDaysAgo = VISITING_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
+        accepted(REQUESTING_ASSIGNMENT, REQUESTING_SEARCH, offeredDaysAgo = REQUESTING_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
     )
 
     /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
@@ -372,7 +433,7 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             sequence = APPROVED_RENTAL,
             type = ContractType.SEARCH,
             customerId = TENANT_CUSTOMER,
-            commissionRate = 10.0,
+            commissionRate = SEARCH_COMMISSION_RATE,
             signedDaysAgo = 8,
         ),
         contract(
@@ -384,6 +445,22 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             signedDaysAgo = 28,
         ),
         purchaseContract(),
+        contract(
+            id = VISITING_CONTRACT,
+            sequence = VISITING_SEARCH,
+            type = ContractType.SEARCH,
+            customerId = VISITING_CUSTOMER,
+            commissionRate = SEARCH_COMMISSION_RATE,
+            signedDaysAgo = VISITING_APPROVED_DAYS_AGO,
+        ),
+        contract(
+            id = REQUESTING_CONTRACT,
+            sequence = REQUESTING_SEARCH,
+            type = ContractType.SEARCH,
+            customerId = REQUESTING_CUSTOMER,
+            commissionRate = SEARCH_COMMISSION_RATE,
+            signedDaysAgo = REQUESTING_APPROVED_DAYS_AGO,
+        ),
     )
 
     private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
@@ -510,6 +587,43 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         whatsappNumber = whatsapp,
         createdAt = world.daysAgo(createdDaysAgo),
         modifiedAt = world.daysAgo(createdDaysAgo),
+    )
+
+    /** A customer's signed search of a furnished two-bedroom apartment to rent in Bonanjo, by the busy agent. */
+    private fun rentalSearch(
+        id: Long,
+        customerId: Long,
+        contractId: String,
+        budget: Long,
+        comments: String,
+        approvedDaysAgo: Long,
+    ) = Mandate(
+        id = id,
+        customerId = customerId,
+        agentId = Personas.BUSY_AGENT_ID,
+        contractId = contractId,
+        visitFee = Money(5_000L, CURRENCY),
+        status = MandateStatus.APPROVED,
+        mandateType = MandateType.SEARCH,
+        listingType = ListingType.RENTAL,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        propertyType = PropertyType.APARTMENT,
+        furnitureType = FurnitureType.FULLY_FURNISHED,
+        cityId = DemoLocations.DOUALA,
+        neighborhoodIds = listOf(DemoLocations.BONANJO),
+        rooms = "2",
+        parkings = "1",
+        waterMeter = true,
+        electricityMeter = true,
+        generatorSet = true,
+        price = Money(budget, CURRENCY, PeriodicityType.MONTHLY),
+        leaseTerm = 12,
+        movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
+        nationality = "CM",
+        comments = comments,
+        createdAt = world.daysAgo(approvedDaysAgo + SEARCH_APPROVAL_DAYS),
+        modifiedAt = world.daysAgo(approvedDaysAgo),
+        approvedAt = world.daysAgo(approvedDaysAgo),
     )
 
     /**

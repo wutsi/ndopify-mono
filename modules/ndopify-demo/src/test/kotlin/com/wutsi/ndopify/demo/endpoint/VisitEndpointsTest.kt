@@ -18,6 +18,7 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class VisitEndpointsTest : DemoTest() {
     private val since = Instant.now().minus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS)
@@ -31,10 +32,10 @@ class VisitEndpointsTest : DemoTest() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val visits = get(home, token, SearchVisitResponse::class.java).body!!.visits
-        assertEquals(listOf(8002L, 8003L, 8001L), visits.map { it.id })
-        val confirmed = visits.single { it.status == VisitStatus.CONFIRMED }
-        assertEquals(8001L, confirmed.id)
-        assertEquals(VisitType.ON_SITE, confirmed.type)
+        assertEquals(listOf(8005L, 8002L, 8003L, 8004L, 8001L), visits.map { it.id })
+        val confirmed = visits.filter { it.status == VisitStatus.CONFIRMED }
+        assertEquals(listOf(8004L, 8001L), confirmed.map { it.id })
+        assertTrue(confirmed.all { it.type == VisitType.ON_SITE })
     }
 
     @Test
@@ -54,9 +55,8 @@ class VisitEndpointsTest : DemoTest() {
         listOf(
             "/v1/visits?agent-id=1003&mandate-id=3004",
             "/v1/visits?agent-id=1003&match-id=6002",
-            "/v1/visits?agent-id=1003&listing-id=5004",
             "/v1/visits?agent-id=1003&status=COMPLETED",
-            "/v1/visits?agent-id=1003&offset=3",
+            "/v1/visits?agent-id=1003&offset=5",
         ).forEach { path ->
             assertEquals(SearchVisitResponse(), get(path, token, SearchVisitResponse::class.java).body, path)
         }
@@ -96,7 +96,7 @@ class VisitEndpointsTest : DemoTest() {
     fun `AC2 AC3 - confirming or refusing a requested visit answers success and changes nothing`() {
         val token = signIn(Personas.BUSY_AGENT)
 
-        listOf(8002L, 8003L).forEach { id ->
+        listOf(8002L, 8003L, 8005L).forEach { id ->
             val before = get("/v1/visits/$id", token, GetVisitResponse::class.java).body!!
             assertEquals(VisitStatus.REQUESTED, before.visit.status)
 
@@ -195,6 +195,30 @@ class VisitEndpointsTest : DemoTest() {
         assertError(get("${coBrokerage}9", token, ErrorResponse::class.java), 404, ErrorCode.LISTING_NOT_FOUND)
         listOf("0", "-1", "abc", "%20").forEach { id ->
             assertError(get("$coBrokerage$id", token, ErrorResponse::class.java), 400, ErrorCode.HTTP_INVALID_PARAMETER)
+        }
+    }
+
+    @Test
+    fun `AC3 - the own listing's visits`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        // NdVisitClient's search of a published listing's visits (MandateController, a LISTING mandate)
+        val visits = get("/v1/visits?agent-id=1003&listing-id=5004", token, SearchVisitResponse::class.java).body!!.visits
+        assertEquals(listOf(8005L, 8004L), visits.map { it.id })
+        assertEquals(listOf(2006L, 2005L), visits.map { it.customerId })
+    }
+
+    @Test
+    fun `AC5 - only the busy agent reaches the own listing's visits and searches`() {
+        val token = signIn(Personas.NEW_AGENT)
+
+        listOf(8004L, 8005L).forEach { id ->
+            assertError(get("/v1/visits/$id", token, ErrorResponse::class.java), 403, ErrorCode.VISIT_ACCESS_DENIED)
+        }
+        val request = ScheduleVisitRequest(Date(), VisitType.ON_SITE)
+        assertError(post("/v1/visits/8005/schedule", token, request, ErrorResponse::class.java), 403, ErrorCode.MANDATE_ACCESS_DENIED)
+        listOf(3006L, 3007L).forEach { id ->
+            assertError(get("/v1/mandates/$id", token, ErrorResponse::class.java), 403, ErrorCode.MANDATE_ACCESS_DENIED)
         }
     }
 
