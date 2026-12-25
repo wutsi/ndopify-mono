@@ -1215,6 +1215,47 @@ class HomeTemplateTest {
     }
 
     @Test
+    fun `AC1 - the actions of a requested card whose slot can be booked hold its one button`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
+
+        val actions = render(get("/")).selectFirst("[data-visit-group=requested] [data-visit-actions]")!!
+
+        assertEquals(listOf("a"), actions.children().map { it.tagName() })
+        assertEquals("Confirmer la visite", actions.child(0).ownText().trim())
+    }
+
+    @Test
+    fun `AC2 - the actions of a requested card whose slot can no longer be booked hold its one button`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(requestedAt = VisitFixtures.date("2026-11-20T09:30:00Z")),
+                ),
+            ),
+        )
+
+        val actions = render(get("/")).selectFirst("[data-visit-group=requested] [data-visit-actions]")!!
+
+        assertEquals(listOf("a"), actions.children().map { it.tagName() })
+        assertEquals("Déplacer la visite", actions.child(0).ownText().trim())
+    }
+
+    @Test
+    fun `AC3 - an open requested card has one submit, in its form`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
+
+        val card = render(get("/?visit=7001")).selectFirst("[data-visit-group=requested] [data-visit-card]")!!
+
+        assertTrue(card.selectFirst("[data-visit-schedule]")!!.hasAttr("hidden"))
+        val submit = card.select("button").single()
+        assertNotNull(submit.closest("[data-visit-schedule-form]"))
+        assertEquals("Confirmer la visite", submit.ownText().trim())
+    }
+
+    @Test
     fun `AC3 - a slot that can no longer be booked reads Deplacer la visite and keeps the requested hour`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         stubVisits(
