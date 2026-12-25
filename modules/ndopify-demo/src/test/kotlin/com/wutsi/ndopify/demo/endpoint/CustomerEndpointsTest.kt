@@ -73,7 +73,7 @@ class CustomerEndpointsTest : DemoTest() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val customers = get("/v1/customers?limit=100", token, SearchCustomerResponse::class.java).body!!.customers
-        assertEquals(listOf(2002L, 2003L, 2004L), customers.map { it.id })
+        assertEquals((2002L..2006L).toList(), customers.map { it.id })
         val response = get("/v1/customers/-1", token, ErrorResponse::class.java)
         assertEquals(404, response.statusCode.value())
     }

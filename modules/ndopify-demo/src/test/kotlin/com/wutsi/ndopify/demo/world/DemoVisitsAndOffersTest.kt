@@ -125,7 +125,7 @@ class DemoVisitsAndOffersTest {
         val listings = DemoListings(world, mandates)
         DemoVisitsAndOffers(world, mandates, listings)
 
-        assertEquals(listOf(2001L, 2002L, 2003L, 2004L), mandates.customers.map { it.id })
+        assertEquals(listOf(2001L, 2002L, 2003L, 2004L), mandates.customers.take(4).map { it.id })
         assertEquals(
             listOf(
                 MatchStatus.ACCEPTED,
@@ -268,7 +268,7 @@ class DemoVisitsAndOffersTest {
         val listings = DemoListings(world, mandates)
         val visits = DemoVisitsAndOffers(world, mandates, listings).visits
 
-        assertEquals(listOf(8001L, 8002L, 8003L), visits.map { it.id })
+        assertEquals(listOf(8001L, 8002L, 8003L, 8004L, 8005L), visits.map { it.id })
         assertEquals(visits.size, visits.map { it.matchId }.distinct().size)
         visits.filter { it.status == VisitStatus.REQUESTED }.forEach { visit ->
             val match = listings.match(visit.matchId)!!
@@ -280,5 +280,50 @@ class DemoVisitsAndOffersTest {
         }
         // Last, so that the photos of the listings before them, rotated by position, stay as they were
         assertEquals(listOf(5111L, 5112L), listings.listings.takeLast(2).map { it.id })
+    }
+
+    @Test
+    fun `AC6 - the own listing's visits are open and in the server's states, whatever the start's hour`() {
+        listOf("2026-12-18T22:30:00Z", "2026-12-18T23:30:00Z", "2026-03-10T05:00:00Z", "2026-03-10T15:00:00Z").forEach { start ->
+            val world = DemoWorld(Clock.fixed(Instant.parse(start), ZoneOffset.UTC))
+            val mandates = DemoMandates(world, Personas(world))
+            val listings = DemoListings(world, mandates)
+            val visits = DemoVisitsAndOffers(world, mandates, listings)
+            val today = world.startedAt.atZone(douala).toLocalDate()
+
+            val confirmed = visits.visit(DemoVisitsAndOffers.OWN_VISIT)!!
+            val requested = visits.visit(DemoVisitsAndOffers.OWN_REQUESTED_VISIT)!!
+            assertEquals(VisitStatus.CONFIRMED, confirmed.status, start)
+            assertEquals(confirmed.requestedAt, confirmed.scheduledAt, start)
+            assertEquals(DemoMandates.VISITING_CUSTOMER, confirmed.customerId, start)
+            assertEquals(VisitStatus.REQUESTED, requested.status, start)
+            assertNull(requested.scheduledAt, start)
+            assertEquals(DemoMandates.REQUESTING_CUSTOMER, requested.customerId, start)
+
+            val slots = mapOf(
+                confirmed to today.plusDays(3).atTime(15, 0),
+                requested to today.plusDays(4).atTime(11, 0),
+            )
+            slots.forEach { (visit, slot) ->
+                assertEquals(VisitType.ON_SITE, visit.type, start)
+                assertEquals(slot, visit.requestedAt.toInstant().atZone(douala).toLocalDateTime(), start)
+                // The server's VisitSlots when the visit was asked for: one of the 7 days from the day after
+                val asked = visit.createdAt.toInstant().atZone(douala).toLocalDate()
+                assertTrue(slot.toLocalDate() in asked.plusDays(1)..asked.plusDays(7), "$start: $slot asked on $asked")
+                assertTrue(visits.isUpcoming(visit, world.startedAt.plus(Duration.ofHours(23))), start)
+
+                // The busy agent on both sides: its listing, its customer's search
+                val listing = listings.listing(visit.listingId)!!
+                assertEquals(DemoListings.LETTING_LISTING, listing.id, start)
+                assertEquals(Personas.BUSY_AGENT_ID, listing.agentId, start)
+                assertEquals(Personas.BUSY_AGENT_ID, visit.agentId, start)
+                val match = listings.match(visit.matchId)!!
+                assertEquals(MatchStatus.ACCEPTED, match.status, start)
+                assertEquals(visit.mandateId, match.mandateId, start)
+                assertEquals(false, match.coBrokerage, start)
+                assertTrue(!match.createdAt.before(listing.publishedAt), start)
+                assertTrue(match.answeredAt!!.before(visit.createdAt), start)
+            }
+        }
     }
 }

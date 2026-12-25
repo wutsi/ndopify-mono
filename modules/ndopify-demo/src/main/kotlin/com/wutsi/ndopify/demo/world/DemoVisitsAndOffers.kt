@@ -20,8 +20,7 @@ import java.util.Date
 import java.util.HexFormat
 
 /**
- * The busy agent's visits and offers, on the interested matches of its rental search (on the other agent's listings),
- * in states the server produces today:
+ * The busy agent's visits and offers, on the interested matches of its rental searches, in states the server produces today:
  * - [UPCOMING_VISIT]: a CONFIRMED, ON_SITE visit asked for three days before the start and set two days after it at
  *   [VISIT_TIME] in the tenant's time zone, so that Partner Central never offers its check-in during a demo (the
  *   window opens an hour before the slot). Its fee is the search mandate's visit fee (kept on the visit at creation).
@@ -33,6 +32,10 @@ import java.util.HexFormat
  * - [UNBOOKABLE_VISIT]: a REQUESTED, ON_SITE visit whose slot no longer can: the start's date at [UNBOOKABLE_TIME],
  *   while the bookable days start tomorrow. It was asked for exactly a day before the start, the eve of its slot
  *   whatever the start's hour, so the slot was valid then. It expires 24 hours after the start ([EXPIRE_AFTER]).
+ * - [OWN_VISIT] and [OWN_REQUESTED_VISIT]: two ON_SITE visits of the busy agent's own listing by its own customers, so that
+ *   their cards name no other agent. Each is on its own customer's search and accepted match, since a match has at most
+ *   one open visit. The first is CONFIRMED, [OWN_VISIT_IN_DAYS] days after the start at [OWN_VISIT_TIME]; the second is
+ *   REQUESTED, [OWN_REQUESTED_IN_DAYS] days after it at [OWN_REQUESTED_TIME], a slot that can still be booked.
  * - [DRAFT_OFFER]: a DRAFT rental offer at the listing's rent, created the day before the start, with terms inside the
  *   server's bounds (`OfferService.validateTerms`) and no announced document. Its seller's name is held on the offer
  *   only ([SELLER_NAME]): the other agent's mandates have no customer in the world, so that no persona may read one.
@@ -54,6 +57,8 @@ class DemoVisitsAndOffers(
         const val UPCOMING_VISIT = 8001L
         const val REQUESTED_VISIT = 8002L
         const val UNBOOKABLE_VISIT = 8003L
+        const val OWN_VISIT = 8004L
+        const val OWN_REQUESTED_VISIT = 8005L
         const val DRAFT_OFFER = 9001L
         const val SENT_OFFER = 9002L
 
@@ -77,6 +82,14 @@ class DemoVisitsAndOffers(
         /** The unbookable request's slot, in the tenant's time zone, on the start's date. */
         val UNBOOKABLE_TIME: LocalTime = LocalTime.of(14, 30)
 
+        /** The own listing's confirmed slot, in the tenant's time zone, [OWN_VISIT_IN_DAYS] days after the start's date. */
+        val OWN_VISIT_TIME: LocalTime = LocalTime.of(15, 0)
+        const val OWN_VISIT_IN_DAYS = 3L
+
+        /** The own listing's request's slot, in the tenant's time zone, [OWN_REQUESTED_IN_DAYS] days after the start's date. */
+        val OWN_REQUESTED_TIME: LocalTime = LocalTime.of(11, 0)
+        const val OWN_REQUESTED_IN_DAYS = 4L
+
         /** The owner of the other agent's listing, named on the offer only: never a customer of the world. */
         const val SELLER_NAME = "Rose Bailleur (démo)"
 
@@ -95,13 +108,20 @@ class DemoVisitsAndOffers(
     }
 
     private val zone: ZoneId = ZoneId.of(DemoTenant.tenant().timeZone)
-    private val search = mandates.mandates.single { it.id == DemoMandates.APPROVED_RENTAL }
+    private val mandatesById = mandates.mandates.associateBy { it.id }
+    private val search = mandatesById.getValue(DemoMandates.APPROVED_RENTAL)
     private val match = listings.match(DemoListings.ACCEPTED_MATCH)!!
     private val listing = listings.listing(match.listingId)!!
     private val customer = mandates.customers.single { it.id == search.customerId }.party
 
     val visits: List<Visit> = listOf(
-        upcomingVisit(),
+        confirmedVisit(
+            id = UPCOMING_VISIT,
+            match = match,
+            slot = world.daysFromNowAt(VISIT_IN_DAYS, VISIT_TIME, zone),
+            note = "Je suis disponible en matinée, de préférence avant midi.",
+            createdAt = world.daysAgo(3),
+        ),
         requestedVisit(
             id = REQUESTED_VISIT,
             match = listings.match(DemoListings.REQUESTED_VISIT_MATCH)!!,
@@ -115,6 +135,20 @@ class DemoVisitsAndOffers(
             slot = world.daysFromNowAt(0, UNBOOKABLE_TIME, zone),
             note = "Je suis libre en début d'après-midi.",
             createdAt = world.daysAgo(1),
+        ),
+        confirmedVisit(
+            id = OWN_VISIT,
+            match = listings.match(DemoListings.OWN_VISIT_MATCH)!!,
+            slot = world.daysFromNowAt(OWN_VISIT_IN_DAYS, OWN_VISIT_TIME, zone),
+            note = "Je préfère l'après-midi, après 14 heures.",
+            createdAt = world.daysAgo(2),
+        ),
+        requestedVisit(
+            id = OWN_REQUESTED_VISIT,
+            match = listings.match(DemoListings.OWN_REQUESTED_VISIT_MATCH)!!,
+            slot = world.daysFromNowAt(OWN_REQUESTED_IN_DAYS, OWN_REQUESTED_TIME, zone),
+            note = "J'aimerais aussi voir le parking.",
+            createdAt = world.hoursAgo(3),
         ),
     )
 
@@ -193,41 +227,32 @@ class DemoVisitsAndOffers(
         fallThroughReason = offer.fallThroughReason,
     )
 
-    private fun upcomingVisit(): Visit {
-        val slot = world.daysFromNowAt(VISIT_IN_DAYS, VISIT_TIME, zone)
+    private fun confirmedVisit(id: Long, match: Match, slot: Date, note: String, createdAt: Date): Visit =
+        requestedVisit(id, match, slot, note, createdAt).copy(
+            status = VisitStatus.CONFIRMED,
+            scheduledAt = slot,
+            version = 1,
+        )
+
+    /** A visit asked for on [match]: its fee, its agent and its customer are those of the match's search. */
+    private fun requestedVisit(id: Long, match: Match, slot: Date, note: String, createdAt: Date): Visit {
+        val search = mandatesById.getValue(match.mandateId)
         return Visit(
-            id = UPCOMING_VISIT,
+            id = id,
             matchId = match.id,
             mandateId = search.id,
-            listingId = listing.id,
+            listingId = match.listingId,
             agentId = search.agentId!!,
             customerId = search.customerId,
-            status = VisitStatus.CONFIRMED,
+            status = VisitStatus.REQUESTED,
             type = VisitType.ON_SITE,
             visitFee = search.visitFee,
             requestedAt = slot,
-            note = "Je suis disponible en matinée, de préférence avant midi.",
-            scheduledAt = slot,
-            createdAt = world.daysAgo(3),
-            version = 1,
+            note = note,
+            createdAt = createdAt,
+            version = 0,
         )
     }
-
-    private fun requestedVisit(id: Long, match: Match, slot: Date, note: String, createdAt: Date) = Visit(
-        id = id,
-        matchId = match.id,
-        mandateId = search.id,
-        listingId = match.listingId,
-        agentId = search.agentId!!,
-        customerId = search.customerId,
-        status = VisitStatus.REQUESTED,
-        type = VisitType.ON_SITE,
-        visitFee = search.visitFee,
-        requestedAt = slot,
-        note = note,
-        createdAt = createdAt,
-        version = 0,
-    )
 
     /** A rental offer at its listing's rent, sent the day before the start: the buyer's to sign or refuse. */
     private fun sentOffer(listings: DemoListings): Offer {

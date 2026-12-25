@@ -42,7 +42,7 @@ class VisitOfferPageReadsTest : DemoTest() {
             "/v1/mandates/stats?mandate-id=3002&mandate-id=3003&mandate-id=3004", // NdMandateClient.stats
         ).forEach { path -> assertAnswered(path, token) }
 
-        assertEquals(3, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
+        assertEquals(5, get(visits, token, SearchVisitResponse::class.java).body!!.visits.size)
         assertEquals(2, get(offers, token, SearchAgentOffersResponse::class.java).body!!.sent.size)
     }
 
@@ -125,6 +125,30 @@ class VisitOfferPageReadsTest : DemoTest() {
             )
         }
         (shared + pages).forEach { path -> assertAnswered(path, token) }
+    }
+
+    @Test
+    fun `AC5 - every read of the own listing's visits, searches and customers answers`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val customers = listOf(3006L to 2005L, 3007L to 2006L).flatMap { (mandate, customer) ->
+            listOf(
+                "/v1/mandates/$mandate", // NdMandateClient.get
+                "/v1/mandates/$mandate/documents", // NdMandateDocumentClient.search
+                "/v1/contracts/ctr-$mandate", // NdContractClient.get, the mandate page's contract
+                "/v1/customers/$customer", // NdCustomerClient.get
+                "/v1/matches?mandate-id=$mandate&status=ACCEPTED&limit=100", // NdMatchClient.search
+            )
+        }
+        val pages = listOf(
+            "/v1/visits/8004", // NdVisitClient.get
+            "/v1/visits/8005",
+            "/v1/listings/5004", // NdListingClient.get
+            "/v1/listings/5004/images", // NdListingClient.images
+            "/v1/listings/stats?listing-id=5004", // NdListingClient.stats
+            "/v1/visits/co-brokerage?listing-id=5004", // NdVisitClient.coBrokerageOnListing
+        )
+        (customers + pages).forEach { path -> assertAnswered(path, token) }
     }
 
     private fun assertAnswered(path: String, token: String) {

@@ -37,8 +37,10 @@ class MatchEndpointsTest : DemoTest() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val matches = get(sent, token, SearchMatchResponse::class.java).body!!.matches
-        assertEquals(listOf(6004L), matches.map { it.id })
-        assertEquals(MatchStatus.PROPOSED, matches.single().status)
+        assertEquals(
+            listOf(6004L to MatchStatus.PROPOSED, 6010L to MatchStatus.ACCEPTED, 6011L to MatchStatus.ACCEPTED),
+            matches.map { it.id to it.status },
+        )
     }
 
     @Test
