@@ -1138,7 +1138,7 @@ test("AC1 AC7 - mandate page: the visit's button opens its form, Retour restores
     assert.deepEqual(page.errors, []);
 });
 
-test("AC1 AC6 - home visit: the button opens its form, Retour resets it and Confirmer goes busy", async () => {
+test("AC1 AC2 - home visit: the button hides while its form is open, Retour shows it and the submit goes busy", async () => {
     const page = await load("home-visit");
     assert.deepEqual(page.errors, []);
     const card = page.document.querySelector("[data-visit-card]");
@@ -1146,11 +1146,12 @@ test("AC1 AC6 - home visit: the button opens its form, Retour resets it and Conf
     const form = card.querySelector("[data-visit-schedule-form]");
     const date = form.querySelector("input[name=date]");
     assert.equal(form.hidden, true);
+    assert.equal(button.hidden, false);
 
     button.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     assert.equal(form.hidden, false);
-    assert.equal(button.getAttribute("aria-disabled"), "true");
-    assert.equal(button.hasAttribute("href"), false);
+    assert.equal(button.hidden, true);
+    assert.equal(button.hasAttribute("aria-disabled"), false);
     assert.equal(page.document.activeElement, date);
 
     date.value = "2026-11-09";
@@ -1159,11 +1160,12 @@ test("AC1 AC6 - home visit: the button opens its form, Retour resets it and Conf
     );
     assert.equal(form.hidden, true);
     assert.equal(date.value, "2026-11-07");
+    assert.equal(button.hidden, false);
     assert.equal(button.getAttribute("href"), "/?visit=7001#visit-7001-title");
-    assert.equal(button.hasAttribute("aria-disabled"), false);
     assert.equal(page.document.activeElement, button);
 
     button.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+    assert.equal(button.hidden, true);
     form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
     assert.equal(form.querySelector('[type="submit"]').getAttribute("aria-disabled"), "true");
 });

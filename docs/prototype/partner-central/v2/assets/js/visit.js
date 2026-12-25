@@ -742,8 +742,6 @@
                 var left = expiresAt(v) - now;
                 $("[data-visit-left]", item).textContent = formatLeft(left);
                 if (left < 12 * HOUR) item.setAttribute("data-urgent", "");
-                // #860: one action button ("Confirmer la visite", or "Déplacer la visite" when the requested slot is
-                // gone) opens the form in place; ?visit=<id> opens it without JavaScript. Retour resets and closes it.
                 var actions = $("[data-visit-actions]", item);
                 var scheduleForm = $("[data-visit-schedule-form]", item);
                 var scheduleButton = $("[data-visit-schedule]", item);
@@ -773,7 +771,7 @@
                 typeInput.defaultValue = typeInput.value;
                 fillHomeSlots(scheduleForm, v.requestedAt);
                 backLink.textContent = "Retour";
-                confirmButton.textContent = "Confirmer";
+                confirmButton.textContent = "Confirmer la visite";
                 [backLink, confirmButton].forEach(function (el) {
                     var hidden = document.createElement("span");
                     hidden.className = "visually-hidden";
@@ -784,10 +782,7 @@
 
                 scheduleButton.addEventListener("click", function (event) {
                     event.preventDefault();
-                    if (scheduleButton.getAttribute("aria-disabled") === "true") return;
-                    scheduleButton.removeAttribute("href");
-                    scheduleButton.setAttribute("role", "link");
-                    scheduleButton.setAttribute("aria-disabled", "true");
+                    scheduleButton.hidden = true;
                     scheduleForm.hidden = false;
                     dateInput.focus();
                 });
@@ -795,9 +790,8 @@
                     event.preventDefault();
                     scheduleForm.reset();
                     scheduleForm.hidden = true;
+                    scheduleButton.hidden = false;
                     scheduleButton.setAttribute("href", scheduleButton.getAttribute("data-open-url"));
-                    scheduleButton.removeAttribute("role");
-                    scheduleButton.removeAttribute("aria-disabled");
                     scheduleButton.focus();
                 });
                 scheduleForm.addEventListener("submit", function (event) {
@@ -817,9 +811,7 @@
                     confirmVisit(v, slot);
                 });
                 if (new URLSearchParams(window.location.search).get("visit") === String(v.id)) {
-                    scheduleButton.removeAttribute("href");
-                    scheduleButton.setAttribute("role", "link");
-                    scheduleButton.setAttribute("aria-disabled", "true");
+                    scheduleButton.hidden = true;
                     scheduleForm.hidden = false;
                 }
             } else if (v.status === "EXPIRED") {

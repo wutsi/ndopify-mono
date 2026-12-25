@@ -2,7 +2,8 @@
  * Requested visit's inline schedule form (fragments/visit-schedule.html), shared by the Espace agent home
  * (index.html) and the mandate page (mandate.html): the card's button opens the form in place (?visit= without JS),
  * "Retour" closes it and resets its fields, a submitted form's button goes busy, and the outcome of the last action
- * gets the focus. The form posts without this file.
+ * gets the focus. The home card hides its button while the form is open (data-visit-schedule-hide) and "Retour"
+ * shows it again; the mandate card keeps the button visible and aria-disabled. The form posts without this file.
  */
 (function () {
     "use strict";
@@ -22,13 +23,18 @@
         $all("[data-visit-schedule-form]").forEach(function (form) {
             var button = $("[data-visit-schedule]", form.parentElement);
             if (!button) return;
+            var hide = button.hasAttribute("data-visit-schedule-hide");
 
             button.addEventListener("click", function (event) {
                 event.preventDefault();
-                if (button.getAttribute("aria-disabled") === "true") return;
-                button.removeAttribute("href");
-                button.setAttribute("role", "link");
-                button.setAttribute("aria-disabled", "true");
+                if (!hide && button.getAttribute("aria-disabled") === "true") return;
+                if (hide) {
+                    button.hidden = true;
+                } else {
+                    button.removeAttribute("href");
+                    button.setAttribute("role", "link");
+                    button.setAttribute("aria-disabled", "true");
+                }
                 form.hidden = false;
                 var day = $('input[name="date"]', form);
                 if (day) day.focus();
@@ -40,8 +46,12 @@
                     form.reset();
                     form.hidden = true;
                     button.setAttribute("href", button.getAttribute("data-open-url"));
-                    button.removeAttribute("role");
-                    button.removeAttribute("aria-disabled");
+                    if (hide) {
+                        button.hidden = false;
+                    } else {
+                        button.removeAttribute("role");
+                        button.removeAttribute("aria-disabled");
+                    }
                     button.focus();
                 });
             });

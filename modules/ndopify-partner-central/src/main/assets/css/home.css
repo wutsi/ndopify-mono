@@ -362,6 +362,11 @@
     justify-self: end;
 }
 
+/* A hidden card button collapses its actions row, so the open form keeps the card's 8px gap on a phone. */
+.visit-card__actions:has(> [hidden]) {
+    display: none;
+}
+
 /* The card's title link covers the whole card (.mandate-card__link::after); the form sits above it, as the CTA
    does, so its fields and Confirmer receive the clicks. */
 .visit-card__form {

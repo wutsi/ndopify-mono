@@ -1129,7 +1129,7 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `AC1 AC6 AC7 - the requested card opens its prefilled form without JavaScript`() {
+    fun `AC1 AC2 AC4 AC7 - the requested card opens its prefilled form without JavaScript`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
         doReturn(listOf(VisitFixtures.listingSummary())).whenever(listingClient).searchByIds(listOf(3012L))
@@ -1150,9 +1150,11 @@ class HomeTemplateTest {
         val button = card.selectFirst("[data-visit-schedule]")!!
         assertEquals("Confirmer la visite", button.ownText().trim())
         assertTrue(button.hasClass("btn--secondary"))
+        assertTrue(button.hasAttr("hidden"))
         assertFalse(button.hasAttr("href"))
-        assertEquals("link", button.attr("role"))
-        assertEquals("true", button.attr("aria-disabled"))
+        assertFalse(button.hasAttr("role"))
+        assertFalse(button.hasAttr("aria-disabled"))
+        assertEquals("true", button.attr("data-visit-schedule-hide"))
 
         val form = card.selectFirst("[data-visit-schedule-form]")!!
         assertFalse(form.hasAttr("hidden"))
@@ -1169,11 +1171,11 @@ class HomeTemplateTest {
         assertEquals("ON_SITE", form.selectFirst("input[name=type]")?.attr("value"))
         assertEquals("home", form.selectFirst("input[name=from]")?.attr("value"))
         assertEquals("/#visit-7001-title", form.selectFirst("[data-visit-schedule-back]")?.attr("href"))
-        assertEquals("Confirmer", form.selectFirst("button[type=submit]")?.ownText()?.trim())
+        assertEquals("Confirmer la visite", form.selectFirst("button[type=submit]")?.ownText()?.trim())
     }
 
     @Test
-    fun `AC6 - a closed requested card has one button and no old picker`() {
+    fun `AC1 AC2 - a closed requested card has one button and no old picker`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(AGENT.id)
         stubVisits(listOf(VisitFixtures.summary(VisitFixtures.requested())))
@@ -1183,11 +1185,16 @@ class HomeTemplateTest {
 
         val button = card.selectFirst("[data-visit-schedule]")!!
         assertEquals("Confirmer la visite", button.ownText().trim())
+        assertFalse(button.hasAttr("hidden"))
         assertEquals("/?visit=7001#visit-7001-title", button.attr("href"))
         assertEquals(1, card.select("[data-visit-schedule]").size)
         assertNull(card.selectFirst("details"))
         assertTrue(card.selectFirst("[data-visit-schedule-form]")!!.hasAttr("hidden"))
         assertNull(card.selectFirst("select[name=date]"))
+        assertEquals(
+            "Confirmer la visite",
+            card.selectFirst("[data-visit-schedule-form] button[type=submit]")?.ownText()?.trim(),
+        )
 
         ScriptFixtures.write("home-visit", page)
     }
@@ -1208,9 +1215,11 @@ class HomeTemplateTest {
         val button = card.selectFirst("[data-visit-schedule]")!!
 
         assertTrue(button.text().startsWith("Déplacer la visite"))
+        assertTrue(button.hasAttr("hidden"))
         val form = card.selectFirst("[data-visit-schedule-form]")!!
         assertEquals("2026-11-06", form.selectFirst("input[name=date]")?.attr("value"))
         assertEquals("10:30", form.selectFirst("select[name=time] option[selected]")?.attr("value"))
+        assertEquals("Confirmer la visite", form.selectFirst("button[type=submit]")?.ownText()?.trim())
     }
 
     @Test
@@ -1239,6 +1248,7 @@ class HomeTemplateTest {
             val page = render(get("/?$query"))
             assertTrue(page.selectFirst("[data-visit-schedule-form]")!!.hasAttr("hidden"))
             assertEquals("/?visit=7001#visit-7001-title", page.selectFirst("[data-visit-schedule]")?.attr("href"))
+            assertFalse(page.selectFirst("[data-visit-schedule]")!!.hasAttr("hidden"))
         }
     }
 
