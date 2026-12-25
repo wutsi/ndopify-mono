@@ -3,10 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Story:** [#891](https://github.com/wutsi/ndopify-mono/issues/891) (`UI: yes`)
-**Base:** 6f74afce9286c7bb2e4759012b65a2c02c89e97f
-**Builds on:** #890 ([its plan](890-dto-esignature-npc-server-a-signed-contract-renews-at-its-en.md)) — it adds `Contract.autoRenewal`, `renewalHistory`, `renewalEnded`, the `MandateStatusProvider` port, the renewal job and `ContractRenewalMailet`, the mandate page's renewal state/history and the e-signature signed contract page (`/contracts/{contractPartyId}`); this plan starts from that code and plans none of #890's steps.
-**Builds on:** #889 ([its plan](889-dto-npc-server-auto-renewal-is-chosen-at-contract-send-and-w.md)) — it adds `Contract.autoRenewal`, `ContractEntity.autoRenewal` and the `T_CONTRACT.auto_renewal` column this story stops; this plan starts from that code.
-**Builds on:** #886 ([its plan](../../../plans/886-npc-web-hide-the-visit-fee-from-the-agent-and-public-pages.md)) — it removes the visit fee from the mandate page's files (`MandateController.kt`, `MandateView.kt`, `MandateViews.kt`, `templates/mandate.html`); this plan starts from that code and keeps the mandate page fee-free.
+**Base:** ce125de7b410001f4d91b30741036bc0a252428a
+**Builds on:** none
+**Starts from:** #890, #889 and #886, all merged on `main` (their code is the ground below; this plan plans none of their steps). On `main`: `Contract.autoRenewal`, `ContractEntity.autoRenewal` and `T_CONTRACT.auto_renewal` (V60_0, #889); `Contract.renewalHistory`/`renewalEnded`, `MandateStatusProvider.isEnded`/`mandateId`, `T_CONTRACT_RENEWAL` (V61_0), `ContractService.renewDue`/`sendRenewalEmails`/`findRenewals`/`isRenewalEnded`, `ContractJobs.renew`, `ContractRenewalMailet` and the two renewal templates, the mandate page's renewal state, history and ended note (`MandateViews`, `mandate.html`), and the e-signature signed contract page `/contracts/{contractPartyId}` (`ContractController`, `ContractViews`, `ContractView`, `ContractTypeLabels`, `contract.html`) (#890); the mandate page keeps fee-free (#886). #890 merged off its plan: `ContractRenewalMailet.sendToAgent` takes a non-null `mandateId`, and `ContractService.sendRenewalEmails` sends no agent copy to a contract without a mandate (review F1); this plan's stop and reminder e-mails follow that.
 **Prototype (approved):** [`.bir/prd/007-contract-auto-renewal/prototype/`](../prototype/README.md) — reused, `delta: none`.
 Every criterion maps to a screen, state or e-mail the approved PRD-007 prototype already shows: the mandate page's stop action
 and confirmation (`../prototype/partner-central/mandate.html`: link, confirm, cancel, failed, result), the e-signature
@@ -113,8 +112,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   new endpoint on ndopify-server's mandate side: the agent's stop calls the same contract route through Partner
   Central's BFF (`POST /mandates/{id}/stop-renewal` on the page controller only).
 - **DATA-1, DATA-2, DATA-3, DATA-9.** Add the next free `V<n>_0__contract-renewal-reminder.sql` on `main` when
-  implemented (`V59_0` is the highest at this base; #889 and #890 each take the next one when they land first; never edit an
-  applied migration). The change is expand-only: `ALTER TABLE T_CONTRACT ADD COLUMN renewal_reminder_for DATETIME NULL;`
+  implemented (`V61_0` is the highest on `main`: #889's `V60_0` and #890's `V61_0` landed, so this story takes `V62_0`
+  unless another story takes it first; never edit an applied migration). The change is expand-only: `ALTER TABLE T_CONTRACT ADD COLUMN renewal_reminder_for DATETIME NULL;`
   — existing rows read null and are never touched. No new table, so `clean.sql` is unchanged.
 - **TEN-1, TEN-2, TEN-3.** The stop and the reminder read and write the tenant-scoped `T_CONTRACT` through the filtered
   repository, never a manual predicate. The reminder job runs per active tenant with `TenantContext` set; each contract is
@@ -166,7 +165,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 - **E-mail voices.** Customer copies (reminder to the customer, stop by the agent) are written in the mandate agent's
   voice with the agent's footer and WhatsApp reply, as the other contract customer e-mails (#890); agent copies use the
   platform voice with the tenant logo and `L'équipe <tenant>`. One customer copy per distinct signing-party address;
-  one agent copy to the contract's non-signing `AGENT` party.
+  one agent copy to the contract's non-signing `AGENT` party when the contract has a mandate (`mandateId != null`, as
+  #890's merged renewal e-mail), and none for a lease agreement.
 - **Do not change:** `Contract` and `ContractSummary` DTOs, the renewal rules (#890), the send page and contract clause
   (#889), `ContractSummary`, the sign page's signing flow, the e-signature offer and verify pages, the signed PDF
   renderer, the mandate page's other sections and actions, the visit fee, the demo world and mock, the renewal e-mails,
@@ -193,7 +193,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   `sendRenewalReminderEmails` sends nothing when the contract stopped, was cancelled or renewed since the reminder
   committed (`validUntil` differs). One party's failure is logged and does not stop the others. The customer link is the
   e-signature contract page `/contracts/<contractPartyId>` (*Gérer mon contrat*); the agent link is
-  `/mandates/<id>#terms-title` (*Voir le mandat*); both null (no button) without the tenant's portal URL or mandate id.
+  `/mandates/<id>#terms-title` (*Voir le mandat*); the agent copy is sent only when the contract has a mandate
+  (`mandateId != null`, as #890's merged renewal e-mail) and a link is null (no button) without the tenant's portal URL.
 - **The pages show the stop only when it applies.** `MandateViews.of` computes `renewalStoppable = renewalActive &&
   validUntil.after(now)`; `ContractViews.build` computes `stopAvailable = autoRenewal && !renewalEnded &&
   validUntil.after(clock.millis())`. No stop action on an off, stopped, ended or past contract. A `?stop=1` link on a
@@ -241,7 +242,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   `ContractRenewalStoppedEvent(contractId, tenantId, stoppedByContractPartyId: String? = null)`;
   `ContractAccessService.ensureCanStopRenewal(contract): String?`; `POST /v1/contracts/{id}/stop-renewal`;
   `ContractStopMailet.sendToCustomer(contract, contractParty)` and
-  `sendToAgent(contract, agentParty, customerParty, mandateId)`.
+  `sendToAgent(contract, agentParty, customerParty, mandateId: Long)`.
 
 - [ ] **Step 1: Failing tests first (service unit).** In `ContractServiceTest` add `stopMailet = mock<ContractStopMailet>()`
   next to the constructor mocks #890 added, and pass `stopMailet = stopMailet` to `ContractService`. Using #890's
@@ -344,6 +345,22 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 
       verify(stopMailet).sendToCustomer(contract, second)
   }
+
+  @Test
+  fun `AC4 - a lease agreement without a mandate sends no agent copy`() {
+      val contract = signed(validUntil = "2027-03-28T00:00:00Z")
+      val customer = ContractPartyEntity(id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+          legalEmail = "ray.sponsible@gmail.com")
+      val agent = ContractPartyEntity(id = "cp-2", contract = contract, role = ContractPartyRole.AGENT,
+          signatureRequired = false, legalEmail = "kim.possible@gmail.com")
+      doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+      doReturn(listOf(customer, agent)).whenever(partyDao).findByContract(contract)
+      doReturn(null).whenever(mandateStatus).mandateId("c-1")
+
+      assertEquals(0, service.sendRenewalStoppedEmails("c-1", "cp-1"))
+
+      verify(stopMailet, never()).sendToAgent(any(), any(), any(), any())
+  }
   ```
 
   Compile the unit test with `mvn -Pfast -pl modules/ndopify-server -am test-compile` once Steps 2–4 are in place.
@@ -438,15 +455,15 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 
       /**
        * E-mails the other side the stop that just committed: the customer (one copy per distinct signing-party address)
-       * when the mandate's agent stopped it, or the contract's non-signing Agent party when a signing party did. Returns
-       * how many e-mails were sent; one party's failure is logged and doesn't stop the others. Called by
-       * `ContractEventListener` with `TenantContext` set.
+       * when the mandate's agent stopped it, or the contract's non-signing Agent party when a signing party did and the
+       * contract has a mandate (`mandateId != null`; a lease agreement has no agent to tell). Returns how many e-mails
+       * were sent; one party's failure is logged and doesn't stop the others. Called by `ContractEventListener` with
+       * `TenantContext` set.
        */
       @Transactional
       fun sendRenewalStoppedEmails(contractId: String, stoppedByContractPartyId: String?): Int {
           val contract = findById(contractId)
           val parties = partyDao.findByContract(contract)
-          val mandateId = mandateStatus.mandateId(contractId)
           if (stoppedByContractPartyId == null) {
               var sent = 0
               parties.filter { party -> party.signatureRequired && party.signed }
@@ -465,6 +482,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
           val stoppingParty = parties.find { party -> party.id == stoppedByContractPartyId } ?: return 0
           val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
               ?: return 0
+          val mandateId = mandateStatus.mandateId(contractId) ?: return 0 // A lease agreement has no agent to tell
           return try {
               stopMailet.sendToAgent(contract, agentParty, stoppingParty, mandateId)
               1
@@ -618,15 +636,13 @@ Paths below are relative to the repository root unless a task says otherwise: `d
           contract: ContractEntity,
           agentParty: ContractPartyEntity,
           customerParty: ContractPartyEntity,
-          mandateId: Long?,
+          mandateId: Long,
       ) {
           val tenant = tenantService.findById(contract.tenantId!!)
           val mail = mailProvider.of(contract.id)
           val formatter = TenantFormatter(tenant)
-          val mandateUrl = mandateId?.let { id ->
-              tenant.partnerCentralUrl?.trim()?.removeSuffix("/")?.ifBlank { null }
-                  ?.let { url -> "$url/mandates/$id#terms-title" }
-          }
+          val mandateUrl = tenant.partnerCentralUrl?.trim()?.removeSuffix("/")?.ifBlank { null }
+              ?.let { url -> "$url/mandates/$mandateId#terms-title" }
           val subject = SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name) + (mail?.subjectSuffix ?: "")
           mailService.send(
               Email(
@@ -774,8 +790,9 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   mandate → subject without suffix, null sender, no agent keys; the agent copy's path `/mail/contract/stop_agent.mjml`,
   recipient the agent party, platform sender (null), subject
   `Ndopify: Renouvellement automatique arrêté par votre client · mandat 7`, context (`customer_name`, `contract_type`,
-  `contract_number`, `valid_until`, `mandate_url = "https://app.ndopify.com/mandates/7#terms-title"`); no mandate id →
-  null `mandate_url`. Create `ContractStopTemplateTest.kt` rendering both real templates with `MailBodyResolver` and
+  `contract_number`, `valid_until`, `mandate_url = "https://app.ndopify.com/mandates/7#terms-title"`); a tenant without
+  `partnerCentralUrl` → null `mandate_url` (the no-mandate case is `ContractServiceTest`'s: no agent copy at all).
+  Create `ContractStopTemplateTest.kt` rendering both real templates with `MailBodyResolver` and
   asserting the *Exact approved copy*: the customer agent-voice copy (`Votre agent, Kim Possible, a arrêté le
   renouvellement automatique de votre Mandat de recherche n° MNDT-2026-000001.`, the end-date sentence, the `Gérer mon
   contrat` button with no tenant logo, the WhatsApp reply), the platform branch without agent keys (`Le renouvellement
@@ -824,6 +841,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   -- c-2: signed, auto-renewal on, end date past   c-3: signed, auto-renewal off
   -- c-4: PENDING_SIGNATURE, auto-renewal on       c-5: CANCELLED, auto-renewal on
   -- c-6: signed, auto-renewal on, mandate CLOSED  c-7: signed, auto-renewal on, mandate CANCELLED
+  -- Every contract is the APPROVED mandate of agent 20 (user 11's party 200), so the PARTNER_CENTRAL caller passes the
+  -- access check on c-1..c-5 and the 409 refusals come from the stop rules, not from CONTRACT_ACCESS_DENIED.
   INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, content_url, content_hash, signed_content_url, duration_months, auto_renewal, valid_from, valid_until, created_at, signed_at) VALUES
       ('c-1', 1, 'MNDT-2026-000001', 'SEARCH', 'SIGNED', 'https://cdn.ndopify.com/contracts/c-1.html', '1111111111111111111111111111111111111111111111111111111111111111', 'https://cdn.ndopify.com/contracts/c-1.pdf', 6, true, '2026-09-01 00:00:00', '2099-06-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00'),
       ('c-2', 1, 'MNDT-2026-000002', 'SEARCH', 'SIGNED', null, null, null, 6, true, '2020-01-01 00:00:00', '2020-06-01 00:00:00', '2020-01-01 00:00:00', '2020-01-01 00:00:00'),
@@ -845,6 +864,10 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 
   INSERT INTO T_MANDATE(id, tenant_id, customer_id, agent_id, contract_id, status, mandate_type, listing_type, city_id, property_type, price, price_periodicity_type, currency_code, created_at, modified_at, approved_at, closed_at) VALUES
       (1, 1, 10, 20, 'c-1', 'APPROVED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', null),
+      (2, 1, 10, 20, 'c-2', 'APPROVED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', null),
+      (3, 1, 10, 20, 'c-3', 'APPROVED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', null),
+      (4, 1, 10, 20, 'c-4', 'APPROVED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', null),
+      (5, 1, 10, 20, 'c-5', 'APPROVED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', null),
       (6, 1, 10, 20, 'c-6', 'CLOSED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-12-01 00:00:00'),
       (7, 1, 10, 20, 'c-7', 'CANCELLED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', 150000, 'MONTHLY', 'XAF', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-09-01 00:00:00', '2026-12-01 00:00:00');
   ```
@@ -870,10 +893,10 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   - `AC3 - an unknown contract is not found`: POST `/v1/contracts/c-99/stop-renewal` → 404 `CONTRACT_NOT_FOUND`.
 
   Add to `ContractEventListenerTest` (`onRenewalStopped`):
-  `renewal stopped - the other side is e-mailed, in its tenant` (`doAnswer { tenantId = TenantContext.get(); 1 }
+  `AC4 - renewal stopped - the other side is e-mailed, in its tenant` (`doAnswer { tenantId = TenantContext.get(); 1 }
   .whenever(service).sendRenewalStoppedEmails("c-1", "cp-1")`; `listener.onRenewalStopped(ContractRenewalStoppedEvent("c-1",
-  7L, "cp-1"))` → verify the call, `tenantId == 7L`, `assertThreadCleaned()`) and `renewal stopped - a failure is only
-  logged`.
+  7L, "cp-1"))` → verify the call, `tenantId == 7L`, `assertThreadCleaned()`) and `AC4 - renewal stopped - a failure is
+  only logged`.
 
 - [ ] **Step 7: Verify the server.** Run
   `mvn -Pfast -pl modules/ndopify-server -am test -Dtest='ContractServiceTest,StopContractRenewalEndpointTest,ContractAccessEndpointTest,ContractEventListenerTest,ContractStopMailetTest,ContractStopTemplateTest' -Dsurefire.failIfNoSpecifiedTests=false`
@@ -894,6 +917,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 - Create: `server/main/resources/mail/contract/reminder_customer.mjml`, `reminder_agent.mjml`
 - Modify: `server/main/kotlin/com/wutsi/ndopify/contract/server/job/ContractJobs.kt`
 - Modify: `server/main/resources/application.yml`
+- Modify: `server/test/resources/application-qa.yml`
 - Test: `ContractServiceTest.kt`, `RemindContractsJobTest.kt` + `RemindContractsJob.sql`, `ContractJobsTest.kt`,
   `ContractEventListenerTest.kt`, `ContractReminderMailetTest.kt`, `ContractReminderTemplateTest.kt`
 
@@ -905,7 +929,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   `ContractService.remindDue(): Int`, `sendRenewalReminderEmails(contractId, validUntil): Int`, `REMINDER_DAYS`;
   `ContractRenewalReminderEvent(contractId, tenantId, validUntil)`; `ContractJobs.remind()`;
   `ContractReminderMailet.sendToCustomer(contract, contractParty)` and
-  `sendToAgent(contract, agentParty, customerParty, mandateId)`.
+  `sendToAgent(contract, agentParty, customerParty, mandateId: Long)`.
 
 - [ ] **Step 1: Failing tests first (service unit).** In `ContractServiceTest` add
   `reminderMailet = mock<ContractReminderMailet>()` next to `stopMailet` and pass `reminderMailet = reminderMailet` to
@@ -1052,11 +1076,28 @@ Paths below are relative to the repository root unless a task says otherwise: `d
       verify(reminderMailet, never()).sendToCustomer(any(), any())
       verify(reminderMailet, never()).sendToAgent(any(), any(), any(), any())
   }
+
+  @Test
+  fun `AC5 - a lease agreement without a mandate sends no agent copy`() {
+      val contract = signedFrom("2026-06-24T00:00:00Z", "2027-01-15T00:00:00Z")
+      val customer = ContractPartyEntity(id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+          legalEmail = "a@example.com")
+      val agent = ContractPartyEntity(id = "cp-2", contract = contract, role = ContractPartyRole.AGENT,
+          signatureRequired = false, legalEmail = "kim@example.com")
+      doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+      doReturn(listOf(customer, agent)).whenever(partyDao).findByContract(contract)
+      doReturn(null).whenever(mandateStatus).mandateId("c-1")
+
+      assertEquals(1, service.sendRenewalReminderEmails("c-1", contract.validUntil!!))
+
+      verify(reminderMailet).sendToCustomer(contract, customer)
+      verify(reminderMailet, never()).sendToAgent(any(), any(), any(), any())
+  }
   ```
 
 - [ ] **Step 2: Entity, migration and repository.** Create the migration at the next free
-  `V<n>_0__contract-renewal-reminder.sql` (`V61_0` at this base once #889 and #890 took theirs; never edit an applied
-  one):
+  `V<n>_0__contract-renewal-reminder.sql`: `V62_0` on `main` (`V60_0` is #889's auto-renewal column and `V61_0` is
+  #890's `T_CONTRACT_RENEWAL`); take the next free one if another story lands first, and never edit an applied one:
 
   ```sql
   ALTER TABLE T_CONTRACT
@@ -1171,9 +1212,9 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 
       /**
        * E-mails the customer and the agent the reminder due for [validUntil]: one copy per distinct signing-party
-       * address and one to the contract's non-signing Agent party when it has one. Returns 0 without sending when the
-       * contract stopped, was cancelled or renewed since the reminder committed. One party's failure is logged and
-       * doesn't stop the others. Called by `ContractEventListener` with `TenantContext` set.
+       * address and one to the contract's non-signing Agent party when the contract has a mandate. Returns 0 without
+       * sending when the contract stopped, was cancelled or renewed since the reminder committed. One party's failure
+       * is logged and doesn't stop the others. Called by `ContractEventListener` with `TenantContext` set.
        */
       @Transactional
       fun sendRenewalReminderEmails(contractId: String, validUntil: Date): Int {
@@ -1196,7 +1237,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
                   }
               }
           val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
-          if (agentParty != null) {
+          if (agentParty != null && mandateId != null) {
               try {
                   reminderMailet.sendToAgent(contract, agentParty, customerParty, mandateId)
                   sent++
@@ -1228,6 +1269,14 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   ```yaml
           reminder:
               cron: "0 */15 * * * ?"         # Every 15 minutes: signed contracts with auto-renewal due for a reminder
+  ```
+
+  In `modules/ndopify-server/src/test/resources/application-qa.yml` under `contract:`, next to `renew:` and `expire:`,
+  add so the scheduler never runs the reminder mid-suite (tests call `ContractJobs`):
+
+  ```yaml
+          reminder:
+              cron: "-" # Never on its own: tests call ContractJobs
   ```
 
   Create `ContractReminderMailet.kt`:
@@ -1306,16 +1355,14 @@ Paths below are relative to the repository root unless a task says otherwise: `d
           contract: ContractEntity,
           agentParty: ContractPartyEntity,
           customerParty: ContractPartyEntity?,
-          mandateId: Long?,
+          mandateId: Long,
       ) {
           val tenant = tenantService.findById(contract.tenantId!!)
           val mail = mailProvider.of(contract.id)
           val formatter = TenantFormatter(tenant)
           val validUntil = contract.validUntil?.let { formatter.date(it) }
-          val mandateUrl = mandateId?.let { id ->
-              tenant.partnerCentralUrl?.trim()?.removeSuffix("/")?.ifBlank { null }
-                  ?.let { url -> "$url/mandates/$id#terms-title" }
-          }
+          val mandateUrl = tenant.partnerCentralUrl?.trim()?.removeSuffix("/")?.ifBlank { null }
+              ?.let { url -> "$url/mandates/$mandateId#terms-title" }
           val subject = SUBJECT_AGENT
               .replace("{{tenant_name}}", tenant.name)
               .replace("{{contract_number}}", contract.number)
@@ -1468,7 +1515,9 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   `contract_url = "https://sign.ndopify.com/contracts/cp-1"`; agent subject
   `Ndopify: Renouvellement automatique du contrat MNDT-2026-000302 le 28/03/2027 · mandat 7`, platform sender, path
   `/mail/contract/reminder_agent.mjml`, `customer_name`, `mandate_url = "https://app.ndopify.com/mandates/302#terms-title"`;
-  no mandate → suffix, `contract_url`/`mandate_url` null (no button). The template tests assert the approved copy in
+  the customer copy without a mandate keeps the platform subject, null sender and no agent keys, and a tenant without
+  portal URLs has null `contract_url`/`mandate_url` (no button) — as #890's merged `ContractRenewalMailetTest`; the
+  no-mandate agent copy is `ContractServiceTest`'s. The template tests assert the approved copy in
   *Global Constraints*: `Votre Mandat de recherche n° MNDT-2026-000001 arrive à échéance le 28/03/2027.`, `Il sera
   renouvelé automatiquement pour 6 mois, sauf si vous arrêtez le renouvellement avant cette date.`, the customer stop
   paragraph with *votre contrat*, the *Gérer mon contrat* button and agent voice (no tenant logo, agent footer) or
@@ -1530,8 +1579,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
 
   Add to `ContractJobsTest`: `remind - each active tenant, with its tenant set` and
   `remind - a failing tenant doesn't stop the others` (as the existing `expire` tests). Add to
-  `ContractEventListenerTest`: `renewal reminder - the parties are e-mailed, in its tenant` and
-  `renewal reminder - a failure is only logged` (as `onRenewalStopped`, with
+  `ContractEventListenerTest`: `AC5 - renewal reminder - the parties are e-mailed, in its tenant` and
+  `AC5 - renewal reminder - a failure is only logged` (as `onRenewalStopped`, with
   `service.sendRenewalReminderEmails("c-1", date)`).
 
 - [ ] **Step 6: Verify the server.** Run
@@ -1675,7 +1724,14 @@ Paths below are relative to the repository root unless a task says otherwise: `d
       assertEquals("/mandates/201/stop-renewal", form.attr("action"))
       assertEquals("post", form.attr("method"))
       val text = plain(form)
-      assertTrue(text!!.contains("Le renouvellement automatique sera arrêté. Le contrat prendra fin le 28 mars 2027 et ne sera pas renouvelé. Cette décision ne peut pas être annulée."), text)
+      val end = FORMATTER.date(date("2027-03-28T10:00:00Z"))
+      assertTrue(
+          text!!.contains(
+              "Le renouvellement automatique sera arrêté. Le contrat prendra fin le $end et ne sera pas renouvelé. " +
+                  "Cette décision ne peut pas être annulée.",
+          ),
+          text,
+      )
       assertEquals("Annuler", form.selectFirst("[data-renewal-stop-cancel]")?.text())
       assertEquals("Arrêter le renouvellement", form.selectFirst("[data-renewal-stop-submit]")?.text())
   }
@@ -1755,7 +1811,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
       /** Stops the mandate's contract's next renewal; a refusal lands back on the page with the failure copy. */
       @PostMapping("/{id}/stop-renewal")
       fun stopRenewal(@PathVariable id: Long, redirect: RedirectAttributes): String {
-          val agent = currentAgent.get() ?: throw SignInRequiredException()
+          currentAgent.get() ?: throw SignInRequiredException()
           val mandate = current(id, redirect) { it.status in MandateRules.ACTIVE } ?: return back(id)
           val contractId = mandate.contractId
           val result = if (contractId == null) {
@@ -1863,9 +1919,11 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   `STOP_DONE`, `STOP_FAILED`; `ContractController`'s `?stop=` GET parameter and `POST /contracts/{contractPartyId}/stop-renewal`;
   `NdContractClient.stopRenewal(id)`.
 
-- [ ] **Step 1: Failing tests.** Update every test that builds `ContractViews` — at least `ContractViewsTest`, and
-  `ContractControllerTest` if it constructs the real views — to pass a `Clock` (`Clock.fixed(SignFixtures.NOW, ZoneOffset.UTC)`
-  in `ContractViewsTest`, where the fixture's `validUntil` is in the future). In `ContractViewsTest` add:
+- [ ] **Step 1: Failing tests.** Update every test that builds `ContractViews` — `ContractViewsTest` and
+  `ContractControllerTest` both do — to pass a `Clock`: `ContractViews(tenantContext, Clock.fixed(SignFixtures.NOW,
+  ZoneOffset.UTC))` in `ContractViewsTest` (import `java.time.Clock` and `java.time.ZoneOffset`; `SignFixtures.NOW` is
+  2026-10-18, before the fixture's `2027-03-24` `validUntil`), and `ContractViews(tenantContext, clock)` in
+  `ContractControllerTest`, which already holds `Clock.fixed(NOW, ZoneOffset.UTC)`. In `ContractViewsTest` add:
 
   ```kotlin
   @Test
@@ -1909,80 +1967,68 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   }
   ```
 
-  In `ContractControllerTest` (#890's; it uses `SignFixtures.CONTRACT`, `SignFixtures.signed(...)`, the `NdContractClient`
-  mock, `SignInSteps` and the signed-in `SecurityContextHolder` setup) add, naming the helpers as #890's test has them:
-  `signIn()` (the signed-in party setup), `model(result)` and `mvc`; define a local helper
-
-  ```kotlin
-  private fun signedContract() = SignFixtures.signed().copy(
-      id = "contract-1",
-      status = ContractStatus.SIGNED,
-      signedAt = Date.from(Instant.parse("2026-09-24T10:00:00Z")),
-      validUntil = Date.from(Instant.parse("2027-03-24T10:00:00Z")),
-      autoRenewal = true,
-  )
-  ```
-
-  and stub `doReturn(listOf(ContractSummary(id = "contract-1"))).whenever(contractClient).search(any())` and
-  `doReturn(signedContract()).whenever(contractClient).get("contract-1")` for the signed-in cases:
+  In `ContractControllerTest` (#890's; it has `path = "/contracts/$CONTRACT_PARTY_ID"` with `CONTRACT_PARTY_ID =
+  "cp-customer"`, the `signed` fixture (`CONTRACT` id `contract-1`, `SIGNED`, `validUntil` 2027-03-24, `autoRenewal =
+  true`), the helpers `signIn()` (the signed-in party setup), `givenContract(contract)` (stubs the search → one
+  `ContractSummary` and `get`), `view(result)` and `model(result)`, and `mvc`) add:
 
   ```kotlin
   @Test
   fun `AC2 - stop=1 opens the confirmation on the signed contract`() {
       signIn()
-      stubSignedContract()
+      givenContract(signed)
 
-      val result = mvc.perform(get("/contracts/cp-customer?stop=1")).andReturn()
+      val result = mvc.perform(get(path).param("stop", "1")).andReturn()
 
       assertEquals("contract", result.modelAndView?.viewName)
-      assertEquals("confirm", (model(result)["view"] as ContractView).stop)
+      assertEquals(ContractView.STOP_CONFIRM, view(result).stop)
   }
 
   @Test
   fun `AC2 - the customer's stop posts the contract and redirects with the result`() {
       signIn()
-      stubSignedContract()
+      givenContract(signed)
 
-      val result = mvc.perform(post("/contracts/cp-customer/stop-renewal")).andReturn()
+      val result = mvc.perform(post("$path/stop-renewal")).andReturn()
 
-      assertEquals("redirect:/contracts/cp-customer?stop=done", result.modelAndView?.viewName)
+      assertEquals("redirect:$path?stop=done", result.modelAndView?.viewName)
       verify(contractClient).stopRenewal("contract-1")
   }
 
   @Test
   fun `AC3 - a refused stop renders the failure copy over the page`() {
       signIn()
-      stubSignedContract()
+      givenContract(signed)
       doThrow(HttpClientErrorException(HttpStatus.CONFLICT)).whenever(contractClient).stopRenewal("contract-1")
 
-      val result = mvc.perform(post("/contracts/cp-customer/stop-renewal")).andReturn()
+      val result = mvc.perform(post("$path/stop-renewal")).andReturn()
 
       assertEquals("contract", result.modelAndView?.viewName)
-      assertEquals("failed", (model(result)["view"] as ContractView).stop)
+      assertEquals(ContractView.STOP_FAILED, view(result).stop)
   }
 
   @Test
   fun `AC3 - a signed-out stop redirects to the intro and an unavailable contract calls nothing`() {
-      val refused = mvc.perform(post("/contracts/cp-customer/stop-renewal")).andReturn()
-      assertEquals("redirect:/contracts/cp-customer", refused.modelAndView?.viewName)
+      val refused = mvc.perform(post("$path/stop-renewal")).andReturn()
+      assertEquals("redirect:$path", refused.modelAndView?.viewName)
 
       signIn()
       doReturn(emptyList<ContractSummary>()).whenever(contractClient).search(any())
-      val unavailable = mvc.perform(post("/contracts/cp-customer/stop-renewal")).andReturn()
+      val unavailable = mvc.perform(post("$path/stop-renewal")).andReturn()
       assertEquals("contract", unavailable.modelAndView?.viewName)
-      assertEquals(ContractView.STEP_UNAVAILABLE, (model(unavailable)["view"] as ContractView).step)
+      assertEquals(ContractView.STEP_UNAVAILABLE, view(unavailable).step)
       verify(contractClient, never()).stopRenewal(any())
   }
   ```
 
-  (where `stubSignedContract()` stubs the search and `get` above; adapt the helper names to #890's test as they exist —
-  the assertions are the contract.)
+  (The `signed` fixture and `givenContract`/`view` helpers already exist in #890's test; keep its 401 test passing.)
 
   In `ContractTemplateTest` (#890's: a `FakeController` renders `contract.html` with a `ContractView`, like
   `SignTemplateTest`'s `render(view)`) add a `signedView(stopAvailable, stop)` helper building a
   `ContractView(step = ContractView.STEP_CONTRACT, contractType = "Mandat de recherche", contractNumber =
   "MNDT-2026-000042", signedAt = "24 septembre 2026", renewalActive = stopAvailable, validUntil = "28 mars 2027",
-  stopAvailable = stopAvailable, stop = stop)` and:
+  stopAvailable = stopAvailable, stop = stop)`; it has no text-normalizing helper, so add `private fun plain(element:
+  Element?): String? = element?.text()?.replace('\u00a0', ' ')` with the `org.jsoup.nodes.Element` import. Add:
 
   ```kotlin
   @Test
@@ -2036,8 +2082,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   }
   ```
 
-  (where `plain(element)` is the text normalizer #890's template test uses — its existing helper; a stale failed stop on a
-  contract that is no longer stoppable shows the standalone `[data-stop-error]` alert with the same copy.)
+  (with the `plain` helper above; a stale failed stop on a contract that is no longer stoppable shows the standalone
+  `[data-stop-error]` alert with the same copy.)
 
   In `NdContractClientTest` (e-signature's) add a `stopRenewal` POST test like Partner Central's, plus a 409 test:
   `doThrow`/`withStatus(HttpStatus.CONFLICT)` → `assertFailsWith<HttpClientErrorException> { client.stopRenewal("abc") }`.
@@ -2104,7 +2150,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
     ```
 
   - add the action (with `private val LOGGER = LoggerFactory.getLogger(ContractController::class.java)` in the
-    companion; imports `HttpClientErrorException`, `RestClientException`):
+    companion; imports `HttpClientErrorException`, `RestClientException`, `org.slf4j.LoggerFactory`):
 
     ```kotlin
     /** Stops the next renewal of the signed-in party's contract; a refusal re-renders the page with the failure copy. */
@@ -2143,8 +2189,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
     ```
 
 - [ ] **Step 4: Template and CSS.** In `esignature/main/resources/templates/contract.html` (created by #890), inside
-  `[data-step="contract"]`'s `[data-contract-content]`:
-  - before the `Le contrat` section, add the result flash:
+  the signed-in `<section ... data-contract-content>` (`th:if="${view.step == 'contract'}"`):
+  - as its first child, before the `<h2>Le contrat</h2>`, add the result flash:
 
     ```html
     <!--/* #891: the next renewal was stopped. */-->
@@ -2154,7 +2200,8 @@ Paths below are relative to the repository root unless a task says otherwise: `d
     </div>
     ```
 
-  - after the `Le contrat` section and its ended note, add the stop section and the stale-failure alert:
+  - after the `dl.review` and its ended note, still inside `[data-contract-content]`, add the stop section and the
+    stale-failure alert:
 
     ```html
     <!--/* #891: the customer stops the next renewal, after a confirmation naming the end date (PRD-007). */-->
@@ -2229,7 +2276,7 @@ Paths below are relative to the repository root unless a task says otherwise: `d
   `modules/ndopify-dto`, `modules/ndopify-server`, `modules/ndopify-partner-central` and
   `modules/ndopify-esignature` paths (no `modules/ndopify-demo`, `modules/ndopify-web`, `modules/ndopify-cli`,
   `docs/prototype/`, `docs/prd/`, `GLOSSARY.md`, `PRODUCT.md`, `AGENTS.md`). Confirm the new migration is the next free
-  version on `main` (`V60_0` and `V61_0` once #889/#890 landed; never edit an applied one) and that
+  version on `main` (`V62_0`, after #889's `V60_0` and #890's `V61_0`; never edit an applied one) and that
   `DomainDependencyTest`, `OpenApiRoutesTest` and the template-comment tests pass. Run
   `git diff origin/main -- packages-and-new-files`: confirm no `mandate.js`, `esignature.js` or new CSS file was added.
   Confirm `Contract.kt`, `ContractSummary.kt` and the existing `GET /v1/contracts/{id}` responses are unchanged (the pages
