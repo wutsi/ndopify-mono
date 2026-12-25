@@ -1,6 +1,6 @@
 # Sprint 2026-12-25
 
-Resume: ship-sprint --resume 2026-12-25-visit-card-and-demo-visits; lane A #904 (developer, session a353ae3d2001a7399); lane B #907 (developer, session a43671a2c25d25a5f); gated: none; merges: none; waiting: none; dropped: none
+Resume: none — sprint complete (2 shipped, 0 dropped, 0 skipped; merge queue empty)
 Ids: none
 Lanes: 2 of 4 — merges: 1 at a time
 
@@ -18,8 +18,8 @@ Lanes: 2 of 4 — merges: 1 at a time
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 904 | Ready | - | implement | running | - | - |
-| 907 | Ready | - | implement | running | - | - |
+| 904 | In Testing | 908 | merge | shipped | 2 (AC1 manual; Decided — new prototype) | deployed, run 51849128086 |
+| 907 | In Testing | 909 | merge | shipped | 4 (AC1 to AC4 manual) | build run 51849435553; 1 non-blocking review note (N1: AC5 page-reads test omits some search page reads) |
 
 ## Open gates
 
