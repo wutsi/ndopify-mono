@@ -26,6 +26,7 @@ class HttpClientErrorHandlerTest {
             "/failing/{status}",
             "/sign/{id}/failing/{status}",
             "/offers/{id}/failing/{status}",
+            "/contracts/{id}/failing/{status}",
             "/verify/{id}/{hash}/failing/{status}",
         )
         fun failing(@PathVariable status: Int): String =
@@ -62,6 +63,15 @@ class HttpClientErrorHandlerTest {
 
         assertEquals(302, response.status)
         assertEquals("/offers/link-1", response.redirectedUrl)
+        verify(accessTokenService).remove()
+    }
+
+    @Test
+    fun `unauthorized on the contract page - signs out, back to the contract link`() {
+        val response = mvc.perform(get("/contracts/cp-1/failing/401")).andReturn().response
+
+        assertEquals(302, response.status)
+        assertEquals("/contracts/cp-1", response.redirectedUrl)
         verify(accessTokenService).remove()
     }
 

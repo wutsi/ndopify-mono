@@ -21,6 +21,7 @@ import com.wutsi.ndopify.esignature.client.ndopify.NdContractClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
 import com.wutsi.ndopify.esignature.config.NoStoreFilter
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.esignature.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTRACT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTRACT_PARTY_ID
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.NOW
@@ -37,6 +38,7 @@ import com.wutsi.ndopify.web.core.service.security.JwtAuthentication
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.core.context.SecurityContextHolder
@@ -92,6 +94,7 @@ class ContractControllerTest {
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .setControllerAdvice(HttpClientErrorHandler(accessTokenService))
             .addFilters<StandaloneMockMvcBuilder>(NoStoreFilter())
             .build()
         session = MockHttpSession()
@@ -222,6 +225,25 @@ class ContractControllerTest {
 
         assertEquals(ContractView.STEP_UNAVAILABLE, view(result).step)
         assertNull(view(result).contractNumber)
+    }
+
+    @Test
+    fun `AC6 - a 401 from the server signs out and returns to the contract page`() {
+        signIn()
+        doThrow(
+            HttpClientErrorException.create(
+                HttpStatus.UNAUTHORIZED,
+                "",
+                HttpHeaders.EMPTY,
+                ByteArray(0),
+                null,
+            ),
+        ).whenever(contractClient).search(any())
+
+        val result = mvc.perform(get(path)).andReturn()
+
+        assertEquals("redirect:$path", result.modelAndView?.viewName)
+        verify(accessTokenService).remove()
     }
 
     private fun signIn() {
