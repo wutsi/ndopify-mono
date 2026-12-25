@@ -7,9 +7,10 @@
   the form is open (`hide`), and Retour closes the form, resets its fields and shows the button again. The fields
   name the card; the time stays a list, the day is a date field bounded to the 7 bookable days. The form posts
   v.scheduleUrl with the card's type and from=home; `submitLabel` is the submit's text and the formClass is
-  visit-card__form.
+  visit-card__form. The button's fragment is not named `button`: a selector matches tag names too, so it would also
+  take the form's submit.
 */-->
-<a th:fragment="button(v, label, openUrl, open, ctaClass, hide)"
+<a th:fragment="scheduleButton(v, label, openUrl, open, ctaClass, hide)"
    class="btn btn--secondary btn--compact" th:classappend="${ctaClass}"
    th:attr="href=${open ? null : openUrl},data-open-url=${openUrl},role=${open and !hide ? 'link' : null},aria-disabled=${open and !hide ? 'true' : null},hidden=${open and hide ? 'hidden' : null},data-visit-schedule-hide=${hide ? 'true' : null}"
    data-visit-schedule><th:block
