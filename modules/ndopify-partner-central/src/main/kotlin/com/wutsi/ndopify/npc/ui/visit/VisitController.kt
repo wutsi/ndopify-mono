@@ -73,7 +73,7 @@ class VisitController(
         const val OUTCOME = "visitOutcome"
         const val OUTCOME_TEXT = "visitOutcomeText"
 
-        /** Set when a confirmation was posted from a card: the visit's page, back to that card's page. */
+        /** Set when a confirmation was posted from the Espace agent home card: the visit's page, back to the home. */
         const val OUTCOME_VISIT_URL = "visitOutcomeUrl"
         const val FROM_HOME = "home"
         const val FLASH_TEXT = "flashText"

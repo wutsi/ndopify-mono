@@ -378,6 +378,19 @@ class VisitTemplateTest {
     }
 
     @Test
+    fun `AC4 - the requested panel still offers its confirmation form`() {
+        val form = panel(render(requested()), "REQUESTED")!!.selectFirst("form[data-schedule-form]")!!
+
+        assertEquals("post", form.attr("method"))
+        assertEquals("/visits/7001/schedule", form.attr("action"))
+        assertEquals("2026-11-07", form.selectFirst("input[name=date]")?.attr("value"))
+        assertEquals("10:30", form.selectFirst("select[name=time] option[selected]")?.attr("value"))
+        assertEquals(listOf("ON_SITE", "VIDEO"), form.select("input[name=type]").map { it.attr("value") })
+        assertEquals("Confirmer la visite", form.selectFirst("h3")?.text())
+        assertEquals("Confirmer", form.selectFirst("button[type=submit]")?.text())
+    }
+
+    @Test
     fun `AC7 - the rest of the visit page is unchanged`() {
         val page = render(requested())
 

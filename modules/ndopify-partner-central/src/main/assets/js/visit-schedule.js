@@ -1,9 +1,8 @@
 /*
- * Requested visit's inline schedule form (fragments/visit-schedule.html), shared by the Espace agent home
- * (index.html) and the mandate page (mandate.html): the card's button opens the form in place (?visit= without JS),
- * "Retour" closes it and resets its fields, a submitted form's button goes busy, and the outcome of the last action
- * gets the focus. The home card hides its button while the form is open (data-visit-schedule-hide) and "Retour"
- * shows it again; the mandate card keeps the button visible and aria-disabled. The form posts without this file.
+ * Requested visit's inline schedule form on the Espace agent home (fragments/visit-schedule.html,
+ * fragments/visit-card.html): the card's button opens the form in place (?visit= without JS) and is hidden while
+ * the form is open, "Retour" closes it, resets its fields and shows the button again, a submitted form's button
+ * goes busy, and the outcome of the last action gets the focus. The form posts without this file.
  */
 (function () {
     "use strict";

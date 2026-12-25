@@ -2,14 +2,12 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/*
-  The requested visit's one action and its form, shared by the mandate card (visit-detail) and the Espace agent
-  home card (visit-card). The button is a link to the page with ?visit=<id> without JavaScript, and the script
-  opens the form in place. On the mandate card, when open the button keeps its link role but has no href and
-  aria-disabled, and the submit reads Confirmer; on the home card (hide), when open the button is hidden and the
-  submit reads submitLabel (Confirmer la visite). Retour closes the form and resets its fields. The fields name
-  the card; the time stays a list, the day is a date field bounded to the 7 bookable days. The form posts
-  v.scheduleUrl with the card's type and from (home or mandate); the formClass is match-fragment__form on a match
-  card and visit-card__form on the home card.
+  The requested visit's one action and its form, on the Espace agent home card (visit-card). The button is a link
+  to the page with ?visit=<id> without JavaScript; the script opens the form in place and hides the button while
+  the form is open (`hide`), and Retour closes the form, resets its fields and shows the button again. The fields
+  name the card; the time stays a list, the day is a date field bounded to the 7 bookable days. The form posts
+  v.scheduleUrl with the card's type and from=home; `submitLabel` is the submit's text and the formClass is
+  visit-card__form.
 */-->
 <a th:fragment="button(v, label, openUrl, open, ctaClass, hide)"
    class="btn btn--secondary btn--compact" th:classappend="${ctaClass}"
