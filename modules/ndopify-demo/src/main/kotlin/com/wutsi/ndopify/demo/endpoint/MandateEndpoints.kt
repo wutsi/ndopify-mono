@@ -16,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
+import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.math.BigDecimal
 import java.time.Clock
 
 /**
@@ -53,6 +55,11 @@ import java.time.Clock
  * The visit-fee write (`POST /v1/mandates/{id}/visit-fee`) answers 200 for the persona's own mandate, after
  * [MandateAccess.ownMandate] (403 otherwise), and changes nothing; it has no listing check, so a SEARCH mandate's fee
  * is accepted as on the server.
+ *
+ * The contract send (`POST /v1/mandates/{id}/request-approval`) answers an empty 200 and keeps nothing, after the checks
+ * of the server's `MandateContractService.requestApproval`, in its order: `400 HTTP_INVALID_PARAMETER` for the commission
+ * then the duration, [MandateAccess.ownMandate], then `409 MANDATE_CANNOT_BE_APPROVED` unless the mandate waits for a
+ * first send or for its signature. The visit fee is accepted unchecked: no page sends one (#886).
  *
  * The creation (`POST /v1/mandates`) is the public forms': the listing's "Contacter l'agent" and Partner Central's
  * *Trouver un bien* and *Proposer un bien*, public on the server, so any caller, signed in or not. It always answers
@@ -79,6 +86,12 @@ class MandateEndpoints(
         const val CONFIRMATION_TTL_HOURS = 72
 
         private const val MASK = "•••"
+
+        // CommissionRates and MandateContractService.requestApproval
+        private val COMMISSION_RATES = BigDecimal("1")..BigDecimal("20")
+        private const val COMMISSION_MAX_SCALE = 2
+        private val DURATION_MONTHS = 1..36
+        private val SENDABLE = setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL)
 
         private val ENDED = setOf(MandateStatus.CLOSED, MandateStatus.CANCELLED)
 
@@ -143,10 +156,26 @@ class MandateEndpoints(
         access.ownMandate(id)
     }
 
+    @PostMapping("/{id}/request-approval")
+    fun requestApproval(@PathVariable id: Long, @RequestBody(required = false) request: RequestMandateApprovalRequest?) {
+        request?.commissionRate?.let { checkCommissionRate(BigDecimal.valueOf(it)) }
+        request?.durationMonths?.let {
+            if (it !in DURATION_MONTHS) throw BadRequestException(ErrorCode.HTTP_INVALID_PARAMETER)
+        }
+        val mandate = access.ownMandate(id)
+        if (mandate.status !in SENDABLE) throw ConflictException(ErrorCode.MANDATE_CANNOT_BE_APPROVED)
+    }
+
     @GetMapping("/{id}/documents")
     fun documents(@PathVariable id: Long): SearchMandateDocumentResponse {
         access.ownMandate(id)
         return SearchMandateDocumentResponse()
+    }
+
+    private fun checkCommissionRate(rate: BigDecimal) {
+        if (rate !in COMMISSION_RATES || rate.scale() > COMMISSION_MAX_SCALE) {
+            throw BadRequestException(ErrorCode.HTTP_INVALID_PARAMETER)
+        }
     }
 
     private fun stats(mandateId: Long): MandateStats {
