@@ -19,9 +19,10 @@ import org.springframework.stereotype.Component
  * - [REJECTED_AGENT]: an agent whose identity check was rejected, so it shows the rejected banner and its reason;
  * - [BUSY_AGENT]: a verified agent of several months, whose assignment, mandates and contracts are in [DemoMandates].
  * - [CONTRACT_PARTY]: the busy agent's tenant customer, Marc Locataire (démo) ([DemoMandates.TENANT_CUSTOMER]), signed
- *   in to the e-signature portal: a mandate contract to sign, a signed one and an offer to answer. He has no agent and
- *   no KYC case. His [Party] is built once, here, and is the customer's own ([DemoMandates.customers]): the server's
- *   buyer and contract checks compare the token's party with the customer's, so the two can never differ.
+ *   in to the e-signature portal: a mandate contract to sign, two signed ones, one cancelled with its mandate after its
+ *   signature, and an offer to answer. He has no agent and no KYC case. His [Party] is built once, here, and is the
+ *   customer's own ([DemoMandates.customers]): the server's buyer and contract checks compare the token's party with the
+ *   customer's, so the two can never differ.
  *
  * The agents' tokens are Partner Central's, the contract party's the e-signature portal's ([Persona.application]).
  */

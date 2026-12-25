@@ -3,6 +3,7 @@ package com.wutsi.ndopify.demo.world
 import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractParty
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractSummary
 import com.wutsi.ndopify.contract.dto.ContractType
@@ -17,6 +18,7 @@ import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateSummary
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -31,6 +33,7 @@ import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Component
 import java.security.MessageDigest
+import java.time.Duration
 import java.time.ZoneId
 import java.util.Date
 import java.util.HexFormat
@@ -55,6 +58,14 @@ import java.util.HexFormat
  *   of an apartment to rent in Bonanjo, the busy agent representing each, signed ([VISITING_CONTRACT],
  *   [REQUESTING_CONTRACT]). Each customer visits the busy agent's own listing ([DemoListings.LETTING_LISTING]) through an
  *   accepted match of their own, since a match has at most one open visit and Marc's on that listing stays proposed.
+ * - [UNSENT_SEARCH]: Sophie's search for her sister, assigned and waiting for its contract's first send (`ASSIGNED`).
+ * - [RENEWAL_PENDING_SEARCH]: Claire's search, its contract [RENEWAL_PENDING_CONTRACT] awaiting her signature with
+ *   auto-renewal on, so its send page reopens ticked.
+ * - [RENEWABLE_SEARCH]: Marc's search for his parents, signed with auto-renewal on ([RENEWABLE_CONTRACT]): the renewal
+ *   that can be stopped.
+ * - [CANCELLED_SEARCH]: Marc's search for a colleague: its contract [CANCELLED_CONTRACT] was signed, then cancelled
+ *   with the mandate, so it will not renew.
+ * - [RENEWED_SEARCH]: Alain's search for his brother, whose one-month contract [RENEWED_CONTRACT] has renewed once.
  * - [OTHER_MANDATES]: the approved rental listing mandates of another agent ([DemoListings.OTHER_AGENT_ID]), held as
  *   data for his co-brokerage listings. They have no customer and no contract in the world: no persona may read them.
  * - [PUBLIC_SITE_MANDATES]: four more listing mandates of the other agent, for the public site's states only (a sale
@@ -84,6 +95,11 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val PURCHASE_SEARCH = 3005L
         const val VISITING_SEARCH = 3006L
         const val REQUESTING_SEARCH = 3007L
+        const val UNSENT_SEARCH = 3008L
+        const val RENEWAL_PENDING_SEARCH = 3009L
+        const val RENEWABLE_SEARCH = 3010L
+        const val CANCELLED_SEARCH = 3011L
+        const val RENEWED_SEARCH = 3012L
 
         /** The searches of the customers who visit the busy agent's own listing. */
         val OWN_LISTING_SEARCHES = listOf(VISITING_SEARCH, REQUESTING_SEARCH)
@@ -118,6 +134,11 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val PURCHASE_ASSIGNMENT = 4005L
         const val VISITING_ASSIGNMENT = 4006L
         const val REQUESTING_ASSIGNMENT = 4007L
+        const val UNSENT_ASSIGNMENT = 4008L
+        const val RENEWAL_PENDING_ASSIGNMENT = 4009L
+        const val RENEWABLE_ASSIGNMENT = 4010L
+        const val CANCELLED_ASSIGNMENT = 4011L
+        const val RENEWED_ASSIGNMENT = 4012L
 
         const val SALE_CONTRACT = "ctr-3002"
         const val RENTAL_CONTRACT = "ctr-3003"
@@ -125,6 +146,10 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         const val PURCHASE_CONTRACT = "ctr-3005"
         const val VISITING_CONTRACT = "ctr-3006"
         const val REQUESTING_CONTRACT = "ctr-3007"
+        const val RENEWAL_PENDING_CONTRACT = "ctr-3009"
+        const val RENEWABLE_CONTRACT = "ctr-3010"
+        const val CANCELLED_CONTRACT = "ctr-3011"
+        const val RENEWED_CONTRACT = "ctr-3012"
         const val PURCHASE_MANDATOR = "$PURCHASE_CONTRACT-mandator"
         const val PURCHASE_AGENT_PARTY = "$PURCHASE_CONTRACT-agent"
 
@@ -139,16 +164,40 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         /** The purchase search's budget, in [CURRENCY]. */
         const val PURCHASE_BUDGET = 60_000_000L
 
-        /** The purchase contract's deadline, in days after the start. */
-        const val PURCHASE_DEADLINE_DAYS = 6L
+        /** From a contract's signature request to its deadline, in days. */
+        private const val SIGNATURE_DAYS = 7L
+
+        /** The purchase contract's deadline, in days after the start: it was sent the day before. */
+        const val PURCHASE_DEADLINE_DAYS = SIGNATURE_DAYS - 1
 
         /**
          * When each of [OWN_LISTING_SEARCHES] was approved, in days before the start. Both are older than every other
-         * mandate of the busy agent: Partner Central's *Mes mandats* shows the newest first and folds the rest, so only
-         * one of these two is ever folded, never a mandate another demo relies on.
+         * mandate of the busy agent. Partner Central's *Mes mandats* shows the five newest ([UNSENT_SEARCH],
+         * [RENEWAL_PENDING_SEARCH], [PURCHASE_SEARCH], [RENEWABLE_SEARCH], [APPROVED_RENTAL]) and folds the other five
+         * ([APPROVED_SALE], [APPROVED_LETTING], [RENEWED_SEARCH], then these two).
          */
         const val VISITING_APPROVED_DAYS_AGO = 35L
         const val REQUESTING_APPROVED_DAYS_AGO = 40L
+
+        /** When [UNSENT_SEARCH] and [RENEWAL_PENDING_SEARCH] were created, in days before the start. */
+        private const val UNAPPROVED_CREATED_DAYS_AGO = 2L
+
+        /** When [RENEWAL_PENDING_CONTRACT] was sent for signature, in hours before the start. */
+        private const val RENEWAL_PENDING_SENT_HOURS_AGO = 3L
+
+        /**
+         * When [RENEWABLE_SEARCH] and [CANCELLED_SEARCH] were approved, in days before the start: they were created
+         * [SEARCH_APPROVAL_DAYS] earlier, after Marc became a customer ([Personas.CONTRACT_PARTY_CREATED_DAYS_AGO]).
+         */
+        private const val RENEWABLE_APPROVED_DAYS_AGO = 7L
+        private const val CANCELLED_DAYS_AGO = 1L
+
+        /**
+         * When [RENEWED_SEARCH] was approved, in days before the start: longer than any month and shorter than any two,
+         * so its contract of [RENEWED_DURATION_MONTHS] has renewed exactly once whatever the start.
+         */
+        private const val RENEWED_APPROVED_DAYS_AGO = 34L
+        private const val RENEWED_DURATION_MONTHS = 1
 
         /** From a search's creation, and its assignment's offer, to its approval, in days. */
         private const val SEARCH_APPROVAL_DAYS = 2L
@@ -359,6 +408,55 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             comments = "Pour un couple avec un enfant, dans un immeuble calme.",
             approvedDaysAgo = REQUESTING_APPROVED_DAYS_AGO,
         ),
+        rentalSearch(
+            id = UNSENT_SEARCH,
+            customerId = VISITING_CUSTOMER,
+            contractId = null,
+            budget = 200_000L,
+            comments = "Pour sa sœur, étudiante, dans une résidence sécurisée.",
+            approvedDaysAgo = null,
+            createdDaysAgo = UNAPPROVED_CREATED_DAYS_AGO,
+            status = MandateStatus.ASSIGNED,
+        ),
+        rentalSearch(
+            id = RENEWAL_PENDING_SEARCH,
+            customerId = OWNER_CUSTOMER,
+            contractId = RENEWAL_PENDING_CONTRACT,
+            budget = 300_000L,
+            comments = "Pour se loger après la vente de son appartement.",
+            approvedDaysAgo = null,
+            createdDaysAgo = UNAPPROVED_CREATED_DAYS_AGO,
+            status = MandateStatus.PENDING_APPROVAL,
+        ).copy(modifiedAt = world.hoursAgo(RENEWAL_PENDING_SENT_HOURS_AGO)),
+        rentalSearch(
+            id = RENEWABLE_SEARCH,
+            customerId = TENANT_CUSTOMER,
+            contractId = RENEWABLE_CONTRACT,
+            budget = 220_000L,
+            comments = "Pour ses parents, au rez-de-chaussée ou avec ascenseur.",
+            approvedDaysAgo = RENEWABLE_APPROVED_DAYS_AGO,
+        ),
+        rentalSearch(
+            id = CANCELLED_SEARCH,
+            customerId = TENANT_CUSTOMER,
+            contractId = CANCELLED_CONTRACT,
+            budget = 180_000L,
+            comments = "Pour un collègue en mission à Douala.",
+            approvedDaysAgo = RENEWABLE_APPROVED_DAYS_AGO,
+            status = MandateStatus.CANCELLED,
+        ).copy(
+            cancellationCode = MandateCancellationCode.CHANGE_OF_PLANS,
+            closedAt = world.daysAgo(CANCELLED_DAYS_AGO),
+            modifiedAt = world.daysAgo(CANCELLED_DAYS_AGO),
+        ),
+        rentalSearch(
+            id = RENEWED_SEARCH,
+            customerId = REQUESTING_CUSTOMER,
+            contractId = RENEWED_CONTRACT,
+            budget = 230_000L,
+            comments = "Pour son frère, proche de son futur bureau.",
+            approvedDaysAgo = RENEWED_APPROVED_DAYS_AGO,
+        ),
     ) + OTHER_MANDATES.zip(OTHER_NEIGHBORHOODS).mapIndexed { index, (id, neighborhoodId) ->
         otherMandate(id, neighborhoodId, approvedDaysAgo = 60L + index * 5)
     } + listOf(
@@ -412,6 +510,11 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         accepted(PURCHASE_ASSIGNMENT, PURCHASE_SEARCH, offeredDaysAgo = 3),
         accepted(VISITING_ASSIGNMENT, VISITING_SEARCH, offeredDaysAgo = VISITING_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
         accepted(REQUESTING_ASSIGNMENT, REQUESTING_SEARCH, offeredDaysAgo = REQUESTING_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
+        accepted(UNSENT_ASSIGNMENT, UNSENT_SEARCH, offeredDaysAgo = UNAPPROVED_CREATED_DAYS_AGO),
+        accepted(RENEWAL_PENDING_ASSIGNMENT, RENEWAL_PENDING_SEARCH, offeredDaysAgo = UNAPPROVED_CREATED_DAYS_AGO),
+        accepted(RENEWABLE_ASSIGNMENT, RENEWABLE_SEARCH, offeredDaysAgo = RENEWABLE_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
+        accepted(CANCELLED_ASSIGNMENT, CANCELLED_SEARCH, offeredDaysAgo = RENEWABLE_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
+        accepted(RENEWED_ASSIGNMENT, RENEWED_SEARCH, offeredDaysAgo = RENEWED_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
     )
 
     /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
@@ -444,7 +547,15 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             commissionRate = LETTING_COMMISSION_RATE,
             signedDaysAgo = 28,
         ),
-        purchaseContract(),
+        pendingContract(
+            id = PURCHASE_CONTRACT,
+            sequence = PURCHASE_SEQUENCE,
+            type = ContractType.SALE_SEARCH,
+            customerId = TENANT_CUSTOMER,
+            commissionRate = SALE_COMMISSION_RATE,
+            requestedAt = world.daysAgo(1),
+            contentUrl = CONTRACT_CONTENT_URL,
+        ),
         contract(
             id = VISITING_CONTRACT,
             sequence = VISITING_SEARCH,
@@ -460,6 +571,44 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
             customerId = REQUESTING_CUSTOMER,
             commissionRate = SEARCH_COMMISSION_RATE,
             signedDaysAgo = REQUESTING_APPROVED_DAYS_AGO,
+        ),
+        pendingContract(
+            id = RENEWAL_PENDING_CONTRACT,
+            sequence = RENEWAL_PENDING_SEARCH,
+            type = ContractType.SEARCH,
+            customerId = OWNER_CUSTOMER,
+            commissionRate = SEARCH_COMMISSION_RATE,
+            requestedAt = world.hoursAgo(RENEWAL_PENDING_SENT_HOURS_AGO),
+            autoRenewal = true,
+        ),
+        contract(
+            id = RENEWABLE_CONTRACT,
+            sequence = RENEWABLE_SEARCH,
+            type = ContractType.SEARCH,
+            customerId = TENANT_CUSTOMER,
+            commissionRate = SEARCH_COMMISSION_RATE,
+            signedDaysAgo = RENEWABLE_APPROVED_DAYS_AGO,
+            autoRenewal = true,
+        ),
+        contract(
+            id = CANCELLED_CONTRACT,
+            sequence = CANCELLED_SEARCH,
+            type = ContractType.SEARCH,
+            customerId = TENANT_CUSTOMER,
+            commissionRate = SEARCH_COMMISSION_RATE,
+            signedDaysAgo = RENEWABLE_APPROVED_DAYS_AGO,
+            autoRenewal = true,
+        ).copy(status = ContractStatus.CANCELLED, renewalEnded = true),
+        contract(
+            id = RENEWED_CONTRACT,
+            sequence = RENEWED_SEARCH,
+            type = ContractType.SEARCH,
+            customerId = REQUESTING_CUSTOMER,
+            commissionRate = SEARCH_COMMISSION_RATE,
+            signedDaysAgo = RENEWED_APPROVED_DAYS_AGO,
+            durationMonths = RENEWED_DURATION_MONTHS,
+            autoRenewal = true,
+            renewals = 1,
         ),
     )
 
@@ -589,21 +738,26 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         modifiedAt = world.daysAgo(createdDaysAgo),
     )
 
-    /** A customer's signed search of a furnished two-bedroom apartment to rent in Bonanjo, by the busy agent. */
+    /**
+     * A customer's search of a furnished two-bedroom apartment to rent in Bonanjo, by the busy agent: signed
+     * [approvedDaysAgo], or not approved yet when it is null, its last change then its assignment's acceptance.
+     */
     private fun rentalSearch(
         id: Long,
         customerId: Long,
-        contractId: String,
+        contractId: String?,
         budget: Long,
         comments: String,
-        approvedDaysAgo: Long,
+        approvedDaysAgo: Long?,
+        createdDaysAgo: Long = approvedDaysAgo!! + SEARCH_APPROVAL_DAYS,
+        status: MandateStatus = MandateStatus.APPROVED,
     ) = Mandate(
         id = id,
         customerId = customerId,
         agentId = Personas.BUSY_AGENT_ID,
         contractId = contractId,
         visitFee = Money(5_000L, CURRENCY),
-        status = MandateStatus.APPROVED,
+        status = status,
         mandateType = MandateType.SEARCH,
         listingType = ListingType.RENTAL,
         propertyCategory = PropertyCategory.RESIDENTIAL,
@@ -621,9 +775,9 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         movingPeriod = MovingPeriod.WITHIN_3_MONTHS,
         nationality = "CM",
         comments = comments,
-        createdAt = world.daysAgo(approvedDaysAgo + SEARCH_APPROVAL_DAYS),
-        modifiedAt = world.daysAgo(approvedDaysAgo),
-        approvedAt = world.daysAgo(approvedDaysAgo),
+        createdAt = world.daysAgo(createdDaysAgo),
+        modifiedAt = world.daysAgo(approvedDaysAgo ?: (createdDaysAgo - 1)),
+        approvedAt = approvedDaysAgo?.let { world.daysAgo(it) },
     )
 
     /**
@@ -667,7 +821,10 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         expiresAt = world.daysAgo(offeredDaysAgo - 1),
     )
 
-    /** A mandate's signed contract: the customer (the mandator) and the busy agent signed it [signedDaysAgo]. */
+    /**
+     * A mandate's signed contract: the customer (the mandator) and the busy agent signed it [signedDaysAgo]. It renewed
+     * [renewals] times, each for [durationMonths] from the previous end date, as the server anchors a renewal.
+     */
     private fun contract(
         id: String,
         sequence: Long,
@@ -675,10 +832,16 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
         customerId: Long,
         commissionRate: Double,
         signedDaysAgo: Long,
+        durationMonths: Int = DURATION_MONTHS,
+        autoRenewal: Boolean = false,
+        renewals: Int = 0,
     ): Contract {
         val customer = customers.first { it.id == customerId }.party
         val signedAt = world.daysAgo(signedDaysAgo)
         val year = signedAt.toInstant().atZone(TIME_ZONE).year
+        val endDates = generateSequence(plusMonths(signedAt, durationMonths)) { plusMonths(it, durationMonths) }
+            .take(renewals + 1)
+            .toList()
         return Contract(
             id = id,
             number = "MNDT-%d-%06d".format(year, sequence),
@@ -689,39 +852,53 @@ class DemoMandates(private val world: DemoWorld, personas: Personas) {
                 party("$id-agent", ContractPartyRole.AGENT, agentParty, signedAt),
             ),
             createdAt = world.daysAgo(signedDaysAgo + 1),
-            durationMonths = DURATION_MONTHS,
+            durationMonths = durationMonths,
+            autoRenewal = autoRenewal,
+            renewalHistory = endDates.zipWithNext { previous, next -> ContractRenewal(renewedAt = previous, validUntil = next) },
             commissionRate = commissionRate,
             signatureRequestedAt = world.daysAgo(signedDaysAgo + 1),
             signatureDeadline = world.daysAgo(signedDaysAgo - 6),
             validFrom = signedAt,
-            validUntil = Date.from(signedAt.toInstant().atZone(TIME_ZONE).plusMonths(DURATION_MONTHS.toLong()).toInstant()),
+            validUntil = endDates.last(),
             signedAt = signedAt,
         )
     }
 
+    private fun plusMonths(date: Date, months: Int): Date =
+        Date.from(date.toInstant().atZone(TIME_ZONE).plusMonths(months.toLong()).toInstant())
+
     /**
-     * The purchase search's contract, sent for signature the day before the start: the mandator must sign and has not,
-     * the agent party need not sign (`MandateContractService`), so the contract is `PENDING_SIGNATURE` until Marc signs.
+     * A search's contract, sent for signature at [requestedAt]: the mandator must sign and has not, the agent party need
+     * not sign (`MandateContractService`), so the contract is `PENDING_SIGNATURE` until the customer signs.
      */
-    private fun purchaseContract(): Contract {
-        val requestedAt = world.daysAgo(1)
+    private fun pendingContract(
+        id: String,
+        sequence: Long,
+        type: ContractType,
+        customerId: Long,
+        commissionRate: Double,
+        requestedAt: Date,
+        contentUrl: String? = null,
+        autoRenewal: Boolean = false,
+    ): Contract {
         val year = requestedAt.toInstant().atZone(TIME_ZONE).year
-        val customer = customers.first { it.id == TENANT_CUSTOMER }.party
+        val customer = customers.first { it.id == customerId }.party
         return Contract(
-            id = PURCHASE_CONTRACT,
-            number = "MNDT-%d-%06d".format(year, PURCHASE_SEQUENCE),
-            type = ContractType.SALE_SEARCH,
+            id = id,
+            number = "MNDT-%d-%06d".format(year, sequence),
+            type = type,
             status = ContractStatus.PENDING_SIGNATURE,
-            contentUrl = CONTRACT_CONTENT_URL,
+            contentUrl = contentUrl,
             parties = listOf(
-                party(PURCHASE_MANDATOR, ContractPartyRole.MANDATOR, customer, signedAt = null),
-                party(PURCHASE_AGENT_PARTY, ContractPartyRole.AGENT, agentParty, signedAt = null, signatureRequired = false),
+                party("$id-mandator", ContractPartyRole.MANDATOR, customer, signedAt = null),
+                party("$id-agent", ContractPartyRole.AGENT, agentParty, signedAt = null, signatureRequired = false),
             ),
             createdAt = requestedAt,
             durationMonths = DURATION_MONTHS,
-            commissionRate = SALE_COMMISSION_RATE,
+            autoRenewal = autoRenewal,
+            commissionRate = commissionRate,
             signatureRequestedAt = requestedAt,
-            signatureDeadline = world.daysFromNow(PURCHASE_DEADLINE_DAYS),
+            signatureDeadline = Date.from(requestedAt.toInstant().plus(Duration.ofDays(SIGNATURE_DAYS))),
         )
     }
 

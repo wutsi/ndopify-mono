@@ -21,7 +21,7 @@ The script builds the mock and Partner Central, starts both, and prints one sign
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `new-agent`      | A verified agent who owns nothing: every page's empty state                                                                                                                                                                              |
 | `rejected-agent` | An agent whose identity check was rejected                                                                                                                                                                                               |
-| `busy-agent`     | A verified agent with an offer to answer, five signed mandates, a mandate awaiting its client's signature, a listing to fix, a published listing and a search with matches at every stage, an upcoming visit, two visits to confirm, a draft offer and a sent offer, and two more customers visiting its own listing; the sales-demo persona |
+| `busy-agent`     | A verified agent with an offer to answer, a mandate to send, two mandates awaiting their client's signature, seven signed ones (one with auto-renewal on, one already renewed), a cancelled one, a listing to fix, a published listing and a search with matches at every stage, an upcoming visit, two visits to confirm, a draft offer and a sent offer, and two more customers visiting its own listing; the sales-demo persona |
 
 The busy agent's matches also show another agent's listings, "Jean Collègue (démo)": he is data, not a persona you
 can sign in as. The search's interested match, on his listing, carries a confirmed on-site visit two days after the
@@ -34,7 +34,20 @@ see it again.
 
 Two more customers, Sophie and Alain, visit the busy agent's own published listing, so their cards name no other agent.
 Sophie's visit is confirmed, three days after the start at 15:00. Alain's is to confirm, four days after the start at
-11:00, and its slot can still be booked. Alain's search is behind *Voir l'autre mandat* in *Mes mandats*.
+11:00, and its slot can still be booked. Both searches are behind *Voir les 5 autres mandats* in *Mes mandats*.
+
+**Contract auto-renewal.** Each state is on its own mandate (`http://localhost:8081/mandates/<id>`):
+
+| Mandate | What it shows                                                                            |
+|---------|------------------------------------------------------------------------------------------|
+| `3008`  | A contract to send for the first time (`/mandates/3008/contract`): auto-renewal unticked |
+| `3009`  | A contract awaiting its signature: its send page reopens with auto-renewal ticked        |
+| `3010`  | Auto-renewal on, with *Arrêter le renouvellement*                                        |
+| `3003`  | Auto-renewal off, which is also what a stopped contract looks like                       |
+| `3011`  | A cancelled mandate: its contract was cancelled with it, so it will not renew            |
+| `3012`  | A contract renewed once, with its history                                                |
+
+Sending a contract or stopping a renewal shows its success message and changes nothing.
 
 The listing photos (`src/main/resources/static/demo/images/`) are generated illustrations and show no real property or
 person.
@@ -53,9 +66,9 @@ modules/ndopify-demo/demo.sh esignature
 The script builds the mock and the e-signature portal, starts both, and prints the persona's sign-in link and the
 offer link:
 
-| Persona          | Account                                                                                                                                                  |
-|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `contract-party` | The busy agent's tenant customer, Marc Locataire (démo), in the e-signature portal: a mandate contract to sign, a signed one and an offer to answer |
+| Persona          | Account                                                                                                                                                                                                     |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `contract-party` | The busy agent's tenant customer, Marc Locataire (démo), in the e-signature portal: a mandate contract to sign, two signed ones, one cancelled with its mandate after its signature, and an offer to answer |
 
 The sign-in link sets the portal's own cookie and lands on `/sign/ctr-3005-mandator`, the purchase search's contract
 to sign (its text is the synthetic `src/main/resources/static/demo/contracts/ctr-3005.html`); `/sign/ctr-3003-mandator`
@@ -64,6 +77,11 @@ the other agent's listing in Bonanjo. Signing the contract, or signing or refusi
 confirmation and signs him out, but changes nothing: after signing in again, they are still to answer. Their real
 effect (the signed PDF, the e-mails, the owner's side) is checked on TEST. The same mandate and offer show in Partner
 Central as `busy-agent`.
+
+The contract page shows the auto-renewal states too: `/contracts/ctr-3010-mandator` (on),
+`/contracts/ctr-3003-mandator` (off) and `/contracts/ctr-3011-mandator` (cancelled with its mandate). Signed out, the
+portal asks for an e-mail address, then a code: enter `marc.locataire@demo.invalid`, then `123456`. No e-mail is sent,
+and no other address or portal accepts the code.
 
 ## Run everything at once
 

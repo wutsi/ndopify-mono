@@ -15,10 +15,12 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.Date
 import java.util.HexFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -34,7 +36,7 @@ class DemoMandatesTest {
         assertTrue(offer.expiresAt.toInstant().isAfter(start))
         assertTrue(offer.expiresAt.toInstant().isBefore(start.plus(Duration.ofHours(24))))
 
-        mandates.contracts.filter { it.id != DemoMandates.PURCHASE_CONTRACT }.forEach { contract ->
+        mandates.contracts.filter { it.status == ContractStatus.SIGNED }.forEach { contract ->
             assertTrue(contract.signedAt!!.toInstant().isBefore(start), contract.id)
             assertTrue(contract.validUntil!!.toInstant().isAfter(start), contract.id)
         }
@@ -67,7 +69,7 @@ class DemoMandatesTest {
         val approved = mandates.mandates.filter { it.status == MandateStatus.APPROVED && it.agentId == Personas.BUSY_AGENT_ID }
         assertEquals(
             listOf(DemoMandates.APPROVED_SALE, DemoMandates.APPROVED_RENTAL, DemoMandates.APPROVED_LETTING) +
-                DemoMandates.OWN_LISTING_SEARCHES,
+                DemoMandates.OWN_LISTING_SEARCHES + listOf(DemoMandates.RENEWABLE_SEARCH, DemoMandates.RENEWED_SEARCH),
             approved.map { it.id },
         )
 
@@ -75,7 +77,7 @@ class DemoMandatesTest {
             assertEquals(Personas.BUSY_AGENT_ID, mandate.agentId)
             val contract = mandates.contracts.single { it.id == mandate.contractId }
             assertEquals(ContractStatus.SIGNED, contract.status)
-            assertEquals(6, contract.durationMonths)
+            assertEquals(if (mandate.id == DemoMandates.RENEWED_SEARCH) 1 else 6, contract.durationMonths)
             assertTrue(contract.commissionRate!! in 1.0..20.0)
             assertEquals(
                 setOf(ContractPartyRole.MANDATOR, ContractPartyRole.AGENT),
@@ -256,7 +258,7 @@ class DemoMandatesTest {
         val searches = mandates.mandates.filter { it.id in DemoMandates.OWN_LISTING_SEARCHES }
         assertEquals(DemoMandates.OWN_LISTING_SEARCHES, searches.map { it.id })
         assertEquals(listOf(DemoMandates.VISITING_CUSTOMER, DemoMandates.REQUESTING_CUSTOMER), searches.map { it.customerId })
-        // Mes mandats shows the newest first and folds after five: an older story's mandate must never be the folded one
+        // Mes mandats shows the newest first: these two are the last of the folded ones
         val others = mandates.mandates.filter { it.agentId == Personas.BUSY_AGENT_ID } - searches.toSet()
         searches.forEach { search ->
             assertEquals(MandateStatus.APPROVED, search.status)
@@ -273,5 +275,94 @@ class DemoMandatesTest {
             personas.all().mapNotNull { it.agent?.whatsappNumber } +
             DemoListings(world, mandates).otherAgent.whatsappNumber
         assertEquals(numbers.size, numbers.distinct().size, "$numbers")
+    }
+
+    @Test
+    fun `AC1 - one search waits for its first send and another for its signature with auto-renewal on`() {
+        val unsent = mandates.mandates.single { it.id == DemoMandates.UNSENT_SEARCH }
+        assertEquals(MandateStatus.ASSIGNED, unsent.status)
+        assertNull(unsent.contractId)
+        assertNull(unsent.approvedAt)
+
+        val pending = mandates.mandates.single { it.id == DemoMandates.RENEWAL_PENDING_SEARCH }
+        assertEquals(MandateStatus.PENDING_APPROVAL, pending.status)
+        assertEquals(DemoMandates.RENEWAL_PENDING_CONTRACT, pending.contractId)
+        val contract = mandates.contracts.single { it.id == DemoMandates.RENEWAL_PENDING_CONTRACT }
+        assertEquals(ContractStatus.PENDING_SIGNATURE, contract.status)
+        assertTrue(contract.autoRenewal)
+        assertEquals(pending.modifiedAt, contract.signatureRequestedAt)
+
+        assertFalse(mandates.contracts.single { it.id == DemoMandates.PURCHASE_CONTRACT }.autoRenewal)
+    }
+
+    @Test
+    fun `AC2 - the contracts show every renewal state`() {
+        fun assertRenewal(
+            id: String,
+            durationMonths: Int,
+            autoRenewal: Boolean,
+            renewals: Int,
+            ended: Boolean,
+            status: ContractStatus = ContractStatus.SIGNED,
+        ) {
+            val contract = mandates.contracts.single { it.id == id }
+            assertEquals(status, contract.status, id)
+            assertNotNull(contract.signedAt, id)
+            assertEquals(durationMonths, contract.durationMonths, id)
+            assertEquals(autoRenewal, contract.autoRenewal, id)
+            assertEquals(renewals, contract.renewalHistory.size, id)
+            assertEquals(ended, contract.renewalEnded, id)
+        }
+
+        assertRenewal(DemoMandates.RENEWABLE_CONTRACT, durationMonths = 6, autoRenewal = true, renewals = 0, ended = false)
+        assertRenewal(
+            DemoMandates.CANCELLED_CONTRACT,
+            durationMonths = 6,
+            autoRenewal = true,
+            renewals = 0,
+            ended = true,
+            status = ContractStatus.CANCELLED,
+        )
+        assertRenewal(DemoMandates.RENEWED_CONTRACT, durationMonths = 1, autoRenewal = true, renewals = 1, ended = false)
+        assertRenewal(DemoMandates.RENTAL_CONTRACT, durationMonths = 6, autoRenewal = false, renewals = 0, ended = false)
+    }
+
+    @Test
+    fun `AC7 - the new mandates are states the server produces at any start`() {
+        // None for ASSIGNED: no contract yet
+        val contractStatuses = mapOf(
+            MandateStatus.PENDING_APPROVAL to ContractStatus.PENDING_SIGNATURE,
+            MandateStatus.APPROVED to ContractStatus.SIGNED,
+            MandateStatus.CANCELLED to ContractStatus.CANCELLED,
+        )
+        listOf(
+            "2026-03-10T09:00:00Z",
+            "2026-03-31T23:30:00Z",
+            "2026-01-31T00:10:00Z",
+            "2028-03-01T12:00:00Z",
+            "2026-12-25T22:00:00Z",
+        ).forEach { start ->
+            val world = DemoWorld(Clock.fixed(Instant.parse(start), ZoneOffset.UTC))
+            val mandates = DemoMandates(world, Personas(world))
+
+            mandates.mandates.filter { it.agentId == Personas.BUSY_AGENT_ID }.forEach { mandate ->
+                val customer = mandates.customers.single { it.id == mandate.customerId }
+                assertFalse(mandate.createdAt.before(customer.createdAt), "$start ${mandate.id}")
+                val contract = mandates.contracts.singleOrNull { it.id == mandate.contractId }
+                assertEquals(contractStatuses[mandate.status], contract?.status, "$start ${mandate.id}")
+                contract?.let {
+                    assertEquals(mandate.status == MandateStatus.CANCELLED, it.renewalEnded, "$start ${it.id}")
+                }
+            }
+
+            val renewed = mandates.contracts.single { it.id == DemoMandates.RENEWED_CONTRACT }
+            val renewal = renewed.renewalHistory.single()
+            assertTrue(
+                renewal.renewedAt.after(renewed.signedAt) && renewal.renewedAt.before(Date.from(world.startedAt)),
+                start,
+            )
+            assertEquals(renewed.validUntil, renewal.validUntil, start)
+            assertTrue(renewed.validUntil!!.after(Date.from(world.startedAt)), start)
+        }
     }
 }

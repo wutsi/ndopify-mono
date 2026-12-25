@@ -16,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
+import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateDocumentResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
@@ -43,8 +44,10 @@ class MandateEndpointsTest : DemoTest() {
 
         val mandates = get(active(1003), token, SearchMandateResponse::class.java).body!!.mandates
 
-        // #771's purchase search, awaiting Marc's signature, is the newest
-        assertEquals(listOf(3005L, 3003L, 3002L, 3004L, 3006L, 3007L), mandates.map { it.id })
+        assertEquals(
+            listOf(3008L, 3009L, 3005L, 3010L, 3003L, 3002L, 3004L, 3012L, 3006L, 3007L),
+            mandates.map { it.id },
+        )
         assertEquals(
             mapOf(
                 3002L to MandateStatus.APPROVED,
@@ -53,14 +56,19 @@ class MandateEndpointsTest : DemoTest() {
                 3005L to MandateStatus.PENDING_APPROVAL,
                 3006L to MandateStatus.APPROVED,
                 3007L to MandateStatus.APPROVED,
+                3008L to MandateStatus.ASSIGNED,
+                3009L to MandateStatus.PENDING_APPROVAL,
+                3010L to MandateStatus.APPROVED,
+                3012L to MandateStatus.APPROVED,
             ),
             mandates.associate { it.id to it.status },
         )
         assertEquals(
-            (3002L..3007L).associateWith { "ctr-$it" },
+            mandates.associate { it.id to if (it.id == 3008L) null else "ctr-${it.id}" },
             mandates.associate { it.id to it.contractId },
         )
-        assertEquals(SearchMandateResponse(), get(ended(1003), token, SearchMandateResponse::class.java).body)
+        val ended = get(ended(1003), token, SearchMandateResponse::class.java).body!!.mandates
+        assertEquals(listOf(3011L to MandateStatus.CANCELLED), ended.map { it.id to it.status })
 
         // NdMandateClient.searchByIds
         val byIds = get("/v1/mandates?id=3002&id=3001&agent-id=1003&limit=2", token, SearchMandateResponse::class.java)
@@ -149,7 +157,7 @@ class MandateEndpointsTest : DemoTest() {
         assertEquals(403, response.statusCode.value())
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
         val ids = get(active(1004), token, SearchMandateResponse::class.java).body!!.mandates.map { it.id }
-        assertEquals((3002L..3007L).toSet(), ids.toSet())
+        assertEquals((3002L..3010L).toSet() + 3012L, ids.toSet())
     }
 
     @Test
@@ -330,6 +338,42 @@ class MandateEndpointsTest : DemoTest() {
             listOf(3006L, 3007L).map { MandateStats(mandateId = it, properties = 1, interested = 1, upcomingVisits = 1) },
             stats.body!!.stats,
         )
+    }
+
+    @Test
+    fun `AC1 - sending a contract answers success and changes nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val terms = RequestMandateApprovalRequest(durationMonths = 6, commissionRate = 8.33, autoRenewal = true)
+
+        listOf(3008L to terms, 3009L to terms, 3005L to terms, 3008L to null).forEach { (id, request) ->
+            val before = get("/v1/mandates/$id", token, GetMandateResponse::class.java).body
+
+            val response = post("/v1/mandates/$id/request-approval", token, request, String::class.java)
+
+            assertEquals(200, response.statusCode.value(), "$id")
+            assertEquals(before, get("/v1/mandates/$id", token, GetMandateResponse::class.java).body, "$id")
+        }
+    }
+
+    @Test
+    fun `AC6 - a send the server refuses is refused`() {
+        val agent = signIn(Personas.BUSY_AGENT)
+        fun assertRefused(id: Long, token: String?, request: RequestMandateApprovalRequest?, status: Int, code: String) {
+            val response = post("/v1/mandates/$id/request-approval", token, request, ErrorResponse::class.java)
+            assertEquals(status, response.statusCode.value(), "$id $request")
+            assertEquals(code, response.body!!.error.code, "$id $request")
+        }
+
+        assertRefused(3008, null, null, 401, ErrorCode.AUTH_UNAUTHORIZED)
+        listOf(0.5, 20.5, 8.333).forEach { rate ->
+            assertRefused(3008, agent, RequestMandateApprovalRequest(commissionRate = rate), 400, ErrorCode.HTTP_INVALID_PARAMETER)
+        }
+        listOf(0, 37).forEach { months ->
+            assertRefused(3008, agent, RequestMandateApprovalRequest(durationMonths = months), 400, ErrorCode.HTTP_INVALID_PARAMETER)
+        }
+        assertRefused(9, agent, null, 404, ErrorCode.MANDATE_NOT_FOUND)
+        assertRefused(3008, signIn(Personas.NEW_AGENT), null, 403, ErrorCode.MANDATE_ACCESS_DENIED)
+        assertRefused(3010, agent, null, 409, ErrorCode.MANDATE_CANNOT_BE_APPROVED)
     }
 
     private fun createRequest(type: MandateType, listingType: ListingType, email: String, originListingId: Long? = null) =

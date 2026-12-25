@@ -11,8 +11,9 @@ import org.springframework.stereotype.Component
 import java.time.Clock
 
 /**
- * Who may read, search and sign the world's contracts: the server's `ContractAccessService` and `ContractService.sign`,
- * copied, for the signed-in persona. No persona is an admin, so the server's admin bypass is not copied.
+ * Who may read, search, sign and stop renewing the world's contracts: the server's `ContractAccessService`,
+ * `ContractService.sign` and `ContractService.stopRenewal`, copied, for the signed-in persona. No persona is an admin,
+ * so the server's admin bypass is not copied.
  * - a read: one of its parties only, `404 CONTRACT_NOT_FOUND` then `403 CONTRACT_ACCESS_DENIED` — so the busy agent
  *   through its `AGENT` party, and the contract party through its `MANDATOR` one;
  * - a search: restricted to the contracts the persona's party is a party of (`403 CONTRACT_ACCESS_DENIED` for a
@@ -21,7 +22,9 @@ import java.time.Clock
  * - a signature: from an `e-signature` token whose party is the contract party's (`403 CONTRACT_ACCESS_DENIED`; a
  *   contract party the contract doesn't have is left to the next checks), then the server's refusals in its order, on
  *   the world's fixed states. The agent party of a mandate's contract need not sign: the agent agreed by accepting the
- *   assignment (`MandateContractService`), so its signature is `409 CONTRACT_PARTY_SIGNATURE_NOT_REQUIRED`.
+ *   assignment (`MandateContractService`), so its signature is `409 CONTRACT_PARTY_SIGNATURE_NOT_REQUIRED`;
+ * - a renewal stop: the mandate's agent from Partner Central, or a signing party from the e-signature portal
+ *   (`403 CONTRACT_ACCESS_DENIED`), before the contract's state is checked.
  */
 @Component
 class ContractAccess(
@@ -101,6 +104,36 @@ class ContractAccess(
         val contentHash = world.contentHash(contract)
         if (contentHash == null || !contentHash.equals(request.contentHash.trim(), ignoreCase = true)) {
             throw ConflictException(ErrorCode.CONTRACT_CONTENT_MISMATCH)
+        }
+    }
+
+    /**
+     * The contract [id] whose next renewal the persona may stop, every check passed, in the server's order: `404
+     * CONTRACT_NOT_FOUND`, `403 CONTRACT_ACCESS_DENIED`, then `409 CONTRACT_NOT_RENEWABLE` unless it is signed, with
+     * auto-renewal on, of a mandate that has not ended, and before its end date.
+     */
+    fun stopRenewal(id: String): Contract {
+        val contract = find(id)
+        if (!canStopRenewal(contract)) throw accessDenied()
+        if (contract.status != ContractStatus.SIGNED || !contract.autoRenewal || contract.renewalEnded ||
+            contract.validUntil?.toInstant()?.isAfter(clock.instant()) != true
+        ) {
+            throw ConflictException(ErrorCode.CONTRACT_NOT_RENEWABLE)
+        }
+        return contract
+    }
+
+    // Partner Central checks the mandate's agent, not the contract's AGENT party, as the server does
+    private fun canStopRenewal(contract: Contract): Boolean {
+        val principal = current.principal()
+        return when (principal.application) {
+            ApplicationCode.E_SIGNATURE ->
+                contract.parties.any { it.partyId == principal.partyId && it.signatureRequired }
+            ApplicationCode.PARTNER_CENTRAL -> {
+                val agentId = current.agent().id
+                world.mandates.any { it.contractId == contract.id && it.agentId == agentId }
+            }
+            else -> false
         }
     }
 

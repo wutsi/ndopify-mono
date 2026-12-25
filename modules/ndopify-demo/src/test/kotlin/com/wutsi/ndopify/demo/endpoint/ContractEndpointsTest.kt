@@ -125,7 +125,7 @@ class ContractEndpointsTest : DemoTest() {
 
         assertError(get("/v1/contracts?party-id=1003", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
         assertEquals(
-            listOf("ctr-3005", "ctr-3003"),
+            listOf("ctr-3005", "ctr-3011", "ctr-3010", "ctr-3003"),
             get("/v1/contracts?party-id=2003", token, SearchContractResponse::class.java).body!!.contracts.map { it.id },
         )
         assertEquals(
@@ -172,5 +172,62 @@ class ContractEndpointsTest : DemoTest() {
 
         assertEquals(200, get("/v1/contracts/ctr-3003", token, GetContractResponse::class.java).statusCode.value())
         assertEquals(200, get("/v1/contracts/ctr-3005", token, GetContractResponse::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC3 - the contract party reads each renewal state, and no other party's contract`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        mapOf(
+            "ctr-3010" to Triple(ContractStatus.SIGNED, true, false),
+            "ctr-3003" to Triple(ContractStatus.SIGNED, false, false),
+            "ctr-3011" to Triple(ContractStatus.CANCELLED, true, true),
+        ).forEach { (id, state) ->
+            val found = get(search("$id-mandator"), token, SearchContractResponse::class.java).body!!.contracts
+            assertEquals(listOf(id), found.map { it.id })
+            val contract = get("/v1/contracts/$id", token, GetContractResponse::class.java).body!!.contract
+            assertEquals(state, Triple(contract.status, contract.autoRenewal, contract.renewalEnded), id)
+            assertNotNull(contract.signedAt, id)
+            assertNotNull(contract.validUntil, id)
+        }
+
+        assertEquals(
+            SearchContractResponse(),
+            get(search("ctr-3002-mandator"), token, SearchContractResponse::class.java).body,
+        )
+    }
+
+    private fun stopRenewal(id: String, token: String?): ResponseEntity<String> =
+        post("/v1/contracts/$id/stop-renewal", token, null, String::class.java)
+
+    @Test
+    fun `AC5 - the agent and the customer stop a renewal and nothing changes`() {
+        listOf(Personas.BUSY_AGENT, Personas.CONTRACT_PARTY).forEach { persona ->
+            val token = signIn(persona)
+
+            assertEquals(200, stopRenewal("ctr-3010", token).statusCode.value(), persona)
+
+            val contract = get("/v1/contracts/ctr-3010", token, GetContractResponse::class.java).body!!.contract
+            assertTrue(contract.autoRenewal, persona)
+        }
+    }
+
+    @Test
+    fun `AC6 - a stop the server refuses is refused`() {
+        val agent = signIn(Personas.BUSY_AGENT)
+        val customer = signIn(Personas.CONTRACT_PARTY)
+
+        assertError(stopRenewal("ctr-3010", null), 401, ErrorCode.AUTH_UNAUTHORIZED)
+        assertError(stopRenewal("ctr-9", agent), 404, ErrorCode.CONTRACT_NOT_FOUND)
+        assertError(stopRenewal("ctr-3010", signIn(Personas.NEW_AGENT)), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
+        assertError(stopRenewal("ctr-3012", customer), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
+
+        // Off, not signed, then cancelled with its mandate
+        listOf("ctr-3003", "ctr-3005", "ctr-3011").forEach { id ->
+            listOf(agent, customer).forEach { token ->
+                assertError(stopRenewal(id, token), 409, ErrorCode.CONTRACT_NOT_RENEWABLE)
+            }
+        }
+        assertError(stopRenewal("ctr-3009", agent), 409, ErrorCode.CONTRACT_NOT_RENEWABLE)
     }
 }

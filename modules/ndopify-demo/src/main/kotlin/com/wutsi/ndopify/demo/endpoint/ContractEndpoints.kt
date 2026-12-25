@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController
  * The contracts of Partner Central's mandate page and of the e-signature portal's sign page, as the server's
  * `ContractEndpoints` answers them, for the signed-in persona ([ContractAccess]). A signature that passes every check
  * answers an empty `200` and changes nothing: the contract stays to sign, and a restart brings back the same world.
+ * A renewal stop (`/{id}/stop-renewal`) answers the same way: the contract keeps its auto-renewal.
  * The public signature check (`/{id}/signatures/{hash}`) is not served.
  */
 @RestController
@@ -35,5 +36,10 @@ class ContractEndpoints(
     @PostMapping("/{id}/sign")
     fun sign(@PathVariable id: String, @RequestBody request: SignContractRequest) {
         access.sign(id, request)
+    }
+
+    @PostMapping("/{id}/stop-renewal")
+    fun stopRenewal(@PathVariable id: String) {
+        access.stopRenewal(id)
     }
 }
