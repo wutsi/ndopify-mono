@@ -1,0 +1,113 @@
+{
+  "story": 898,
+  "title": "npc: remove the \"Confirmer\" button from the requested visit on a mandate page",
+  "target": "local",
+  "run": "20261225T072241Z",
+  "url": "http://localhost:8081",
+  "commit": "bd1cc741e56095c7fdc40c4677a34506539d359e",
+  "pr": 902,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC1",
+      "title": "A requested Visit card on a Search mandate has no confirmation",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "As the Customer, open the link of a proposal e-mail for this mandate, accept the property and request an on-site visit for the day after tomorrow at 10h30",
+          "shots": {
+            "mobile": "AC1-1-mobile.webp",
+            "desktop": "AC1-1-desktop.webp"
+          }
+        },
+        {
+          "text": "As the Agent, reload the mandate page and find the card under \"À confirmer\"",
+          "shots": {}
+        },
+        {
+          "text": "Read the card, then add ?visit=<the requested Visit's id> to the page URL and reload",
+          "shots": {}
+        },
+        {
+          "text": "Click the date and hour of the requested Visit",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The card shows the date and hour, \"À confirmer\", \"Sur place\" or \"Visite vidéo\", and the countdown",
+        "The card has no \"Confirmer la visite\" nor \"Déplacer la visite\" button and no form, with or without ?visit= in the URL",
+        "The date and hour open the Visit page"
+      ],
+      "final": {
+        "mobile": "AC1-end-mobile.webp",
+        "desktop": "AC1-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC1-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"As the Customer, open the link of a proposal e-mail for this mandate, accept the property and request an on-site visit for the day after tomorrow at 10h30\"): the demo has no Customer persona or proposal e-mail link — the mock serves no match accept or visit request, and its world has no requested visit",
+        "desktop": "step 1 (\"As the Customer, open the link of a proposal e-mail for this mandate, accept the property and request an on-site visit for the day after tomorrow at 10h30\"): the demo has no Customer persona or proposal e-mail link — the mock serves no match accept or visit request, and its world has no requested visit"
+      }
+    },
+    {
+      "ac": "AC2",
+      "title": "A requested Visit card on a Listing mandate has no confirmation",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "As the Customer of that Proposal's Search mandate, accept this property from the proposal e-mail and request an on-site visit for the day after tomorrow at 10h30",
+          "shots": {
+            "mobile": "AC2-1-mobile.webp",
+            "desktop": "AC2-1-desktop.webp"
+          }
+        },
+        {
+          "text": "As the Agent, reload the Listing mandate's page and find the Customer's card under \"À confirmer\"",
+          "shots": {}
+        },
+        {
+          "text": "Read the card, then add ?visit=<the requested Visit's id> to the page URL and reload",
+          "shots": {}
+        },
+        {
+          "text": "Click the date and hour of the requested Visit",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The card shows the date and hour, \"À confirmer\", the medium and the countdown",
+        "The card has no \"Confirmer la visite\" nor \"Déplacer la visite\" button and no form, with or without ?visit= in the URL",
+        "The date and hour open the Visit page"
+      ],
+      "final": {
+        "mobile": "AC2-end-mobile.webp",
+        "desktop": "AC2-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC2-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"As the Customer of that Proposal's Search mandate, accept this property from the proposal e-mail and request an on-site visit for the day after tomorrow at 10h30\"): the demo has no Customer persona or proposal e-mail link — the mock serves no match accept or visit request, and its world has no requested visit",
+        "desktop": "step 1 (\"As the Customer of that Proposal's Search mandate, accept this property from the proposal e-mail and request an on-site visit for the day after tomorrow at 10h30\"): the demo has no Customer persona or proposal e-mail link — the mock serves no match accept or visit request, and its world has no requested visit"
+      }
+    }
+  ],
+  "skipped": [
+    "AC3 is covered by tests",
+    "AC4 is covered by tests",
+    "AC5 is covered by tests",
+    "AC6 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
