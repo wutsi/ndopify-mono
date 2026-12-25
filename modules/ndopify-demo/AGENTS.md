@@ -42,6 +42,8 @@ and changes nothing; a restart rebuilds the same world.
 - A route skips the demo token only through `DemoAuthenticationFilter`'s public lists, and only when it is public on
   the server. A public route a signed-in page also calls goes in its optional-token lists instead: a valid token
   keeps the persona, none or a foreign one reads as an anonymous visitor.
+- The e-mail code sign-in (`/v1/otp`, `/v1/auth`) takes one fixed code, for the contract party on the e-signature
+  portal only: an exception to PRD-005 §9 #10 approved in #911. Never widen it to another persona or portal.
 
 ## Couplings
 
