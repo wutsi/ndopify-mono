@@ -18,8 +18,8 @@ import java.time.Clock
  * then `403` with the server's code.
  * - a visit: its agent reads it (`403 VISIT_ACCESS_DENIED`), without its code, address or position, which the server
  *   gives to the visit's customer only: no persona is a customer;
- * - a cancel: the visit's mandate's agent ([MandateAccess.ownMandate], `403 MANDATE_ACCESS_DENIED`), as the server
- *   checks an agent's cancel through `MandateAccessService.ensureCanUpdate`;
+ * - a confirmation or a cancel: the visit's mandate's agent ([MandateAccess.ownMandate], `403 MANDATE_ACCESS_DENIED`),
+ *   as the server checks an agent's through `MandateAccessService.ensureCanUpdate`;
  * - a search: the persona's own visits; any `agent-id` but its own is `403 VISIT_ACCESS_DENIED`, so that another
  *   agent's id never reveals its visits;
  * - the co-brokerage visits of a listing: its agent only (`403 VISIT_ACCESS_DENIED`);
@@ -51,7 +51,7 @@ class VisitOfferAccess(
         return visit.copy(code = null, address = null, latitude = null, longitude = null)
     }
 
-    /** The visit [id] its mandate's agent may cancel: `404 VISIT_NOT_FOUND`, then `403 MANDATE_ACCESS_DENIED`. */
+    /** The visit [id] its mandate's agent may confirm or cancel: `404 VISIT_NOT_FOUND`, then `403 MANDATE_ACCESS_DENIED`. */
     fun ownVisit(id: Long): Visit {
         val visit = findVisit(id)
         mandates.ownMandate(visit.mandateId)

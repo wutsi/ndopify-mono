@@ -23,7 +23,7 @@ class MatchEndpointsTest : DemoTest() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val matches = get(searched, token, SearchMatchResponse::class.java).body!!.matches
-        assertEquals(listOf(6004L, 6001L, 6007L, 6003L, 6002L, 6005L, 6006L), matches.map { it.id })
+        assertEquals(listOf(6004L, 6001L, 6007L, 6009L, 6008L, 6003L, 6002L, 6005L, 6006L), matches.map { it.id })
 
         val active = get("/v1/matches?mandate-id=3003", token, SearchMatchResponse::class.java).body!!.matches
         assertEquals(listOf(6002L), active.map { it.id })

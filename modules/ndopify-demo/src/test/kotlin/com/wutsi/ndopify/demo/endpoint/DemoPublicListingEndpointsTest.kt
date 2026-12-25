@@ -32,6 +32,8 @@ class DemoPublicListingEndpointsTest : DemoTest() {
                 5108L to "under-offer",
                 5109L to "sold",
                 5110L to "rented",
+                5111L to "rental",
+                5112L to "rental",
             ),
             states,
         )

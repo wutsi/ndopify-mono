@@ -6,6 +6,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.visit.dto.CancelVisitRequest
 import com.wutsi.ndopify.visit.dto.GetVisitResponse
+import com.wutsi.ndopify.visit.dto.ScheduleVisitRequest
 import com.wutsi.ndopify.visit.dto.SearchCoBrokerageVisitResponse
 import com.wutsi.ndopify.visit.dto.SearchVisitResponse
 import com.wutsi.ndopify.visit.dto.VisitStatus
@@ -13,6 +14,7 @@ import com.wutsi.ndopify.visit.dto.VisitType
 import org.springframework.http.ResponseEntity
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,9 +31,10 @@ class VisitEndpointsTest : DemoTest() {
         val token = signIn(Personas.BUSY_AGENT)
 
         val visits = get(home, token, SearchVisitResponse::class.java).body!!.visits
-        assertEquals(listOf(8001L), visits.map { it.id })
-        assertEquals(VisitStatus.CONFIRMED, visits.single().status)
-        assertEquals(VisitType.ON_SITE, visits.single().type)
+        assertEquals(listOf(8002L, 8003L, 8001L), visits.map { it.id })
+        val confirmed = visits.single { it.status == VisitStatus.CONFIRMED }
+        assertEquals(8001L, confirmed.id)
+        assertEquals(VisitType.ON_SITE, confirmed.type)
     }
 
     @Test
@@ -44,8 +47,8 @@ class VisitEndpointsTest : DemoTest() {
         // NdVisitClient.searchByMatches with VisitRules.OPEN (MandateVisitController.schedulable, MatchViews)
         val open = "/v1/visits?agent-id=1003&match-id=6001&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN&limit=20"
 
-        listOf(counted, open).forEach { path ->
-            assertEquals(listOf(8001L), get(path, token, SearchVisitResponse::class.java).body!!.visits.map { it.id }, path)
+        mapOf(counted to listOf(8002L, 8003L, 8001L), open to listOf(8001L)).forEach { (path, ids) ->
+            assertEquals(ids, get(path, token, SearchVisitResponse::class.java).body!!.visits.map { it.id }, path)
         }
         // The search's other filters: another mandate, match or listing, a status or an ended-from it isn't in
         listOf(
@@ -53,7 +56,7 @@ class VisitEndpointsTest : DemoTest() {
             "/v1/visits?agent-id=1003&match-id=6002",
             "/v1/visits?agent-id=1003&listing-id=5004",
             "/v1/visits?agent-id=1003&status=COMPLETED",
-            "/v1/visits?agent-id=1003&offset=1",
+            "/v1/visits?agent-id=1003&offset=3",
         ).forEach { path ->
             assertEquals(SearchVisitResponse(), get(path, token, SearchVisitResponse::class.java).body, path)
         }
@@ -87,6 +90,36 @@ class VisitEndpointsTest : DemoTest() {
         val after = get("/v1/visits/8001", token, GetVisitResponse::class.java).body
         assertEquals(before, after)
         assertEquals(VisitStatus.CONFIRMED, after!!.visit.status)
+    }
+
+    @Test
+    fun `AC2 AC3 - confirming or refusing a requested visit answers success and changes nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf(8002L, 8003L).forEach { id ->
+            val before = get("/v1/visits/$id", token, GetVisitResponse::class.java).body!!
+            assertEquals(VisitStatus.REQUESTED, before.visit.status)
+
+            // NdVisitClient.schedule (VisitController.schedule)
+            val slot = Date.from(Instant.now().plus(2, ChronoUnit.DAYS))
+            val scheduled = post("/v1/visits/$id/schedule", token, ScheduleVisitRequest(slot, VisitType.ON_SITE), String::class.java)
+            assertEquals(200, scheduled.statusCode.value(), "$id")
+            // NdVisitClient.cancel, the visit page's refusal
+            val refused = post("/v1/visits/$id/cancel", token, CancelVisitRequest(), String::class.java)
+            assertEquals(200, refused.statusCode.value(), "$id")
+
+            assertEquals(before, get("/v1/visits/$id", token, GetVisitResponse::class.java).body)
+        }
+    }
+
+    @Test
+    fun `AC5 - only the mandate's agent confirms a visit`() {
+        val token = signIn(Personas.NEW_AGENT)
+        val request = ScheduleVisitRequest(Date(), VisitType.ON_SITE)
+
+        assertError(post("/v1/visits/8002/schedule", token, request, ErrorResponse::class.java), 403, ErrorCode.MANDATE_ACCESS_DENIED)
+        assertError(post("/v1/visits/9/schedule", token, request, ErrorResponse::class.java), 404, ErrorCode.VISIT_NOT_FOUND)
+        assertEquals(401, post("/v1/visits/8002/schedule", null, request, String::class.java).statusCode.value())
     }
 
     @Test
@@ -136,7 +169,6 @@ class VisitEndpointsTest : DemoTest() {
 
         listOf(
             "/v1/visits",
-            "/v1/visits/8001/schedule",
             "/v1/visits/8001/check-in",
             "/v1/visits/8001/no-show",
             "/v1/visits/8001/check-out",

@@ -4,6 +4,7 @@ import com.wutsi.ndopify.demo.world.DemoVisitsAndOffers
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.visit.dto.CancelVisitRequest
 import com.wutsi.ndopify.visit.dto.GetVisitResponse
+import com.wutsi.ndopify.visit.dto.ScheduleVisitRequest
 import com.wutsi.ndopify.visit.dto.SearchCoBrokerageVisitResponse
 import com.wutsi.ndopify.visit.dto.SearchVisitRequest
 import com.wutsi.ndopify.visit.dto.SearchVisitResponse
@@ -28,8 +29,9 @@ import org.springframework.web.bind.annotation.RestController
  * `listing-id` (`400 HTTP_INVALID_PARAMETER` for a blank or non-positive one, then `404 LISTING_NOT_FOUND`, then
  * `403 VISIT_ACCESS_DENIED`).
  *
- * The cancel Partner Central offers is the mandate's agent's only and answers an empty `200` that changes nothing: the
- * server's `409`s are not copied, since the world never moves. Every other visit action answers `501`.
+ * The confirmation and the cancel Partner Central offers are the mandate's agent's only and answer an empty `200` that
+ * changes nothing: neither the server's `400 VISIT_INVALID_SLOT` nor its `409`s are copied, since the world never moves.
+ * Every other visit action answers `501`.
  */
 @RestController
 @RequestMapping("/v1/visits")
@@ -64,6 +66,11 @@ class VisitEndpoints(
             access.ownListing(id)
         }
         return SearchCoBrokerageVisitResponse()
+    }
+
+    @PostMapping("/{id}/schedule")
+    fun schedule(@PathVariable id: Long, @RequestBody request: ScheduleVisitRequest) {
+        access.ownVisit(id)
     }
 
     @PostMapping("/{id}/cancel")

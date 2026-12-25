@@ -135,14 +135,14 @@ class DemoVisitsAndOffersTest {
                 MatchStatus.EXPIRED,
                 MatchStatus.REJECTED,
             ),
-            listings.matches.filter { it.id != DemoListings.SENT_OFFER_MATCH }.map { it.status },
+            listings.matches.filter { it.id < DemoListings.SENT_OFFER_MATCH }.map { it.status },
         )
     }
 
     @Test
     fun `the summaries carry the same-named fields`() {
         val world = world("2026-12-18T22:30:00Z")
-        val visit = world.visits.single()
+        val visit = world.visit(DemoVisitsAndOffers.UPCOMING_VISIT)!!
         val offer = world.offers.single { it.id == DemoVisitsAndOffers.DRAFT_OFFER }
 
         val visitSummary = world.summary(visit)
@@ -162,7 +162,7 @@ class DemoVisitsAndOffersTest {
     @Test
     fun `a visit is upcoming as the server counts it`() {
         val world = world("2026-12-18T22:30:00Z")
-        val visit = world.visits.single()
+        val visit = world.visit(DemoVisitsAndOffers.UPCOMING_VISIT)!!
         val slot = visit.scheduledAt!!.toInstant()
 
         assertTrue(world.isUpcoming(visit, slot.minus(Duration.ofDays(1))), "confirmed, ahead")
@@ -221,6 +221,64 @@ class DemoVisitsAndOffersTest {
         assertEquals(OfferStatus.DRAFT, draft.status)
         assertNull(draft.sentAt)
         assertEquals(DemoListings.ACCEPTED_MATCH, draft.matchId)
-        assertEquals(DemoVisitsAndOffers.UPCOMING_VISIT, world.visits.single().id)
+        assertEquals(DemoVisitsAndOffers.UPCOMING_VISIT, world.visits.single { it.matchId == draft.matchId }.id)
+    }
+
+    @Test
+    fun `AC6 - one request is bookable and the other no longer is, whatever the start's hour`() {
+        // 22:30Z is 23:30 in Douala and 23:30Z the next day there; 05:00Z is before both slots, 15:00Z after the start day's
+        listOf("2026-12-18T22:30:00Z", "2026-12-18T23:30:00Z", "2026-03-10T05:00:00Z", "2026-03-10T15:00:00Z").forEach { start ->
+            val world = world(start)
+            val startedAt = Instant.parse(start)
+            val today = startedAt.atZone(douala).toLocalDate()
+
+            val bookable = world.visit(DemoVisitsAndOffers.REQUESTED_VISIT)!!
+            val unbookable = world.visit(DemoVisitsAndOffers.UNBOOKABLE_VISIT)!!
+            listOf(bookable, unbookable).forEach { visit ->
+                assertEquals(VisitStatus.REQUESTED, visit.status, start)
+                assertEquals(VisitType.ON_SITE, visit.type, start)
+                assertNull(visit.scheduledAt, start)
+                assertNull(visit.code, start)
+                assertEquals(DemoMandates.TENANT_CUSTOMER, visit.customerId, start)
+                assertEquals(Personas.BUSY_AGENT_ID, visit.agentId, start)
+
+                // The server's VisitSlots when the visit was asked for: one of the 7 days from the day after
+                val asked = visit.createdAt.toInstant().atZone(douala).toLocalDate()
+                val slotDay = visit.requestedAt.toInstant().atZone(douala).toLocalDate()
+                assertTrue(slotDay in asked.plusDays(1)..asked.plusDays(7), "$start: $slotDay asked on $asked")
+                assertTrue(visit.createdAt.toInstant().isBefore(startedAt), start)
+                // Open for the 12 hours a demo token lasts, and more
+                assertTrue(world.isUpcoming(visit, startedAt.plus(Duration.ofHours(23))), start)
+            }
+
+            // Bookable now and after a midnight; the other one never: the bookable days start tomorrow
+            val bookableSlot = bookable.requestedAt.toInstant().atZone(douala)
+            assertEquals(today.plusDays(3), bookableSlot.toLocalDate(), start)
+            assertEquals(LocalTime.of(10, 30), bookableSlot.toLocalTime(), start)
+            val unbookableSlot = unbookable.requestedAt.toInstant().atZone(douala)
+            assertEquals(today, unbookableSlot.toLocalDate(), start)
+            assertEquals(LocalTime.of(14, 30), unbookableSlot.toLocalTime(), start)
+        }
+    }
+
+    @Test
+    fun `AC6 - each requested visit has an accepted match of its own on a published listing`() {
+        val world = DemoWorld(Clock.fixed(Instant.parse("2026-12-18T22:30:00Z"), ZoneOffset.UTC))
+        val mandates = DemoMandates(world, Personas(world))
+        val listings = DemoListings(world, mandates)
+        val visits = DemoVisitsAndOffers(world, mandates, listings).visits
+
+        assertEquals(listOf(8001L, 8002L, 8003L), visits.map { it.id })
+        assertEquals(visits.size, visits.map { it.matchId }.distinct().size)
+        visits.filter { it.status == VisitStatus.REQUESTED }.forEach { visit ->
+            val match = listings.match(visit.matchId)!!
+            assertEquals(MatchStatus.ACCEPTED, match.status)
+            assertEquals(match.listingId, visit.listingId)
+            assertEquals(match.mandateId, visit.mandateId)
+            assertEquals(ListingStatus.PUBLISHED, listings.listing(match.listingId)!!.status)
+            assertTrue(match.answeredAt!!.before(visit.createdAt), "${visit.id}")
+        }
+        // Last, so that the photos of the listings before them, rotated by position, stay as they were
+        assertEquals(listOf(5111L, 5112L), listings.listings.takeLast(2).map { it.id })
     }
 }
