@@ -116,6 +116,15 @@ object MandateViews {
         val commissionRate = contract?.commissionRate?.takeIf { it > 0 }
             ?: previewTerms?.let { MandateRates.parse(it.commissionRate) }
 
+        // #890: a signed mandate that ended never renews; its contract's renewal state comes from the server
+        val renewalEnded = mandate.approvedAt != null && ended
+        val renewalActive = contract != null && contract.autoRenewal && !contract.renewalEnded && !ended
+        val renewalHistory = contract?.renewalHistory
+            ?.takeIf { renewals -> mandate.approvedAt != null && renewals.isNotEmpty() }
+            ?.joinToString("\n") { renewal ->
+                "Renouvelé le ${formatter.date(renewal.renewedAt)} jusqu'au ${formatter.date(renewal.validUntil)}"
+            }
+
         return MandateView(
             id = mandate.id,
             status = status,
@@ -162,6 +171,9 @@ object MandateViews {
             contractExpected = mandate.contractId != null,
             termsPreview = preview,
             contractDuration = durationMonths?.let { "$it mois" },
+            renewalActive = renewalActive,
+            renewalEnded = renewalEnded,
+            renewalHistory = renewalHistory,
             coBrokerage = coBrokerage?.let { offer ->
                 CoBrokerageView(
                     parts = CoBrokerageLabels.parts(offer, formatter),

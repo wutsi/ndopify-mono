@@ -15,9 +15,10 @@
       "Location conclue" / "Vente conclue", the close date, the offer it closed on (linked), the full price and both
       approval dates; a legacy close keeps its price and date and shows no offer line.
   The page leads with the day's work (#632): the steps and their activity lines, then *Suivi des correspondances*,
-  then *Termes du contrat*, then *L'annonce* on a listing mandate. There is no per-status panel: what the panels
-  carried moved here (the two activity lines under the steps, the contract's send date and signature deadline into
-  the terms while pending approval) or was dropped on purpose (the pending-visit shortcut, *Et ensuite ?*).
+  then *Termes du contrat* (its renewal state, history and ended note included, #890), then *L'annonce* on a listing
+  mandate. There is no per-status panel: what the panels carried moved here (the two activity lines under the steps,
+  the contract's send date and signature deadline into the terms while pending approval) or was dropped on purpose
+  (the pending-visit shortcut, *Et ensuite ?*).
   "mandate" is the MandateView, absent when "locked" (mandate not found, or a status the page doesn't show).
   "end" is the cancel form open without JS ("cancel" or null), "form" its values (MandateEndForm)
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
@@ -678,6 +679,12 @@
                                 </div>
                             </dd>
                         </div>
+                        <!--/* #890: the contract's auto-renewal state; off by default before a contract (the preview) and off once the mandate ended. */-->
+                        <div class="review__item" data-renewal-state>
+                            <dt class="review__term">Renouvellement automatique</dt>
+                            <dd class="review__value"><span class="status-tag" th:classappend="${m.renewalActive} ? 'status-tag--success'"
+                                data-renewal-badge th:text="${m.renewalActive} ? 'Activé' : 'Désactivé'">Désactivé</span></dd>
+                        </div>
                         <!--/* While pending approval, the send date and the signature deadline (with its
                              (dépassé) marker once passed) sit here, where the removed status panel carried them. */-->
                         <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.requestedAt != null}">
@@ -698,6 +705,12 @@
                             <dt class="review__term">Valable jusqu'au</dt>
                             <dd class="review__value" th:text="${m.validUntil}">28 mars 2027</dd>
                         </div>
+                        <!--/* #890: one line per past renewal, oldest first ("Renouvelé le … jusqu'au …"). */-->
+                        <div class="review__item" th:if="${m.renewalHistory != null}" data-renewal-history>
+                            <dt class="review__term">Historique des renouvellements</dt>
+                            <dd class="review__value review__multiline" data-renewal-history-lines
+                                th:text="${m.renewalHistory}">Renouvelé le 29 mai 2026 jusqu'au 29 novembre 2026</dd>
+                        </div>
                     </dl>
                     <p class="section-note" th:if="${m.termsPreview}">Valeurs par défaut : vous pourrez les ajuster juste
                         avant l'envoi.</p>
@@ -705,6 +718,8 @@
                         peuvent pas être affichés pour le moment.</p>
                     <p class="section-note" th:if="${!m.contractExpected and !m.hasContract and !m.termsPreview}">Le
                         contrat n'a pas été envoyé.</p>
+                    <p class="section-note" th:if="${m.renewalEnded}" data-renewal-ended-note>Le mandat est terminé : le
+                        contrat ne sera pas renouvelé.</p>
                 </section>
 
                 <!--/*
