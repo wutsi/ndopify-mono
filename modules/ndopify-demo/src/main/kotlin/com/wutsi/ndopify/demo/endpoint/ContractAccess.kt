@@ -12,7 +12,8 @@ import java.time.Clock
 
 /**
  * Who may read, search, sign and stop renewing the world's contracts: the server's `ContractAccessService`,
- * `ContractService.sign` and `ContractService.stopRenewal`, copied, for the signed-in persona. No persona is an admin, so the server's admin bypass is not copied.
+ * `ContractService.sign` and `ContractService.stopRenewal`, copied, for the signed-in persona. No persona is an admin,
+ * so the server's admin bypass is not copied.
  * - a read: one of its parties only, `404 CONTRACT_NOT_FOUND` then `403 CONTRACT_ACCESS_DENIED` — so the busy agent
  *   through its `AGENT` party, and the contract party through its `MANDATOR` one;
  * - a search: restricted to the contracts the persona's party is a party of (`403 CONTRACT_ACCESS_DENIED` for a
