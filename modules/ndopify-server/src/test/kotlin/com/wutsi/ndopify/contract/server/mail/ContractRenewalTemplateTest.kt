@@ -35,7 +35,7 @@ class ContractRenewalTemplateTest {
     )
 
     @Test
-    fun `the customer copy carries the renewal, the stop sentence and the button`() {
+    fun `AC7 - the customer copy carries the renewal, the stop sentence and the button`() {
         val html = resolver.resolve("/mail/contract/renewal_customer.mjml", context)
         val text = Jsoup.parse(html).text()
 
@@ -55,7 +55,7 @@ class ContractRenewalTemplateTest {
     }
 
     @Test
-    fun `the customer copy without an agent keeps the platform voice`() {
+    fun `AC7 - the customer copy without an agent keeps the platform voice`() {
         val html = resolver.resolve(
             "/mail/contract/renewal_customer.mjml",
             context - "agent_full_name" - "agent_whatsapp" - "agent_whatsapp_url" - "agent_whatsapp_reply_url" -
@@ -70,14 +70,14 @@ class ContractRenewalTemplateTest {
     }
 
     @Test
-    fun `the customer copy without a link shows no button`() {
+    fun `AC7 - the customer copy without a link shows no button`() {
         val html = resolver.resolve("/mail/contract/renewal_customer.mjml", context - "contract_url")
 
         assertFalse(html.contains("Gérer mon contrat"))
     }
 
     @Test
-    fun `the agent copy carries the customer, the stop sentence and the mandate button`() {
+    fun `AC7 - the agent copy carries the customer, the stop sentence and the mandate button`() {
         val html = resolver.resolve(
             "/mail/contract/renewal_agent.mjml",
             mapOf(
@@ -114,7 +114,7 @@ class ContractRenewalTemplateTest {
     }
 
     @Test
-    fun `the agent copy without a customer names only the contract`() {
+    fun `AC7 - the agent copy without a customer names only the contract`() {
         val html = resolver.resolve(
             "/mail/contract/renewal_agent.mjml",
             mapOf(
@@ -135,7 +135,7 @@ class ContractRenewalTemplateTest {
     }
 
     @Test
-    fun `the agent copy without a link shows no button`() {
+    fun `AC7 - the agent copy without a link shows no button`() {
         val html = resolver.resolve(
             "/mail/contract/renewal_agent.mjml",
             mapOf(

@@ -75,15 +75,13 @@ class ContractRenewalMailet(
         customerParty: ContractPartyEntity?,
         renewedAt: Date,
         validUntil: Date,
-        mandateId: Long?,
+        mandateId: Long,
     ) {
         val tenant = tenantService.findById(contract.tenantId!!)
         val mail = mailProvider.of(contract.id)
         val formatter = TenantFormatter(tenant)
-        val mandateUrl = mandateId?.let { id ->
-            tenant.partnerCentralUrl?.trim()?.removeSuffix("/")?.ifBlank { null }
-                ?.let { url -> "$url/mandates/$id#terms-title" }
-        }
+        val mandateUrl = tenant.partnerCentralUrl?.trim()?.removeSuffix("/")?.ifBlank { null }
+            ?.let { url -> "$url/mandates/$mandateId#terms-title" }
         val subject = SUBJECT_AGENT
             .replace("{{tenant_name}}", tenant.name)
             .replace("{{contract_number}}", contract.number) + (mail?.subjectSuffix ?: "")

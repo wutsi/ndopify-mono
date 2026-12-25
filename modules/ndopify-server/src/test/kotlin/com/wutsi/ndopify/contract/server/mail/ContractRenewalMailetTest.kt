@@ -80,7 +80,7 @@ class ContractRenewalMailetTest {
     }
 
     @Test
-    fun `customer copy carries the agent voice and the contract link`() {
+    fun `AC7 - the customer copy carries the agent voice and the contract link`() {
         doReturn(MandateMail(agent, " · mandat 302")).whenever(mailProvider).of("c-1")
 
         mailet.sendToCustomer(contract, contractParty, renewedAt, validUntil)
@@ -104,7 +104,7 @@ class ContractRenewalMailetTest {
     }
 
     @Test
-    fun `customer copy without a mandate keeps the platform subject and no sender`() {
+    fun `AC7 - the customer copy without a mandate keeps the platform subject and no sender`() {
         doReturn(null).whenever(mailProvider).of("c-1")
 
         mailet.sendToCustomer(contract, contractParty, renewedAt, validUntil)
@@ -121,7 +121,7 @@ class ContractRenewalMailetTest {
     }
 
     @Test
-    fun `a tenant without portal URLs has no contract link`() {
+    fun `AC7 - a tenant without portal URLs has no contract link`() {
         doReturn(tenant.copy(eSignaturePortalUrl = null)).whenever(tenantService).findById(1L)
         doReturn(MandateMail(agent, " · mandat 302")).whenever(mailProvider).of("c-1")
 
@@ -133,7 +133,7 @@ class ContractRenewalMailetTest {
     }
 
     @Test
-    fun `agent copy carries the mandate link and platform voice`() {
+    fun `AC7 - the agent copy carries the mandate link and platform voice`() {
         doReturn(MandateMail(agent, " · mandat 302")).whenever(mailProvider).of("c-1")
 
         mailet.sendToAgent(contract, agentParty, contractParty, renewedAt, validUntil, 302L)
@@ -157,23 +157,19 @@ class ContractRenewalMailetTest {
     }
 
     @Test
-    fun `agent copy without a mandate has no link and no customer`() {
+    fun `AC7 - the agent copy without a customer names only the contract`() {
         doReturn(null).whenever(mailProvider).of("c-1")
 
-        mailet.sendToAgent(contract, agentParty, null, renewedAt, validUntil, null)
+        mailet.sendToAgent(contract, agentParty, null, renewedAt, validUntil, 302L)
 
         val context = argumentCaptor<Map<String, Any?>>()
         verify(mailBodyResolver).resolve(eq("/mail/contract/renewal_agent.mjml"), context.capture())
-        assertNull(context.firstValue["mandate_url"])
+        assertEquals("https://app.ndopify.com/mandates/302#terms-title", context.firstValue["mandate_url"])
         assertNull(context.firstValue["customer_name"])
-
-        val email = argumentCaptor<Email>()
-        verify(mailService).send(email.capture())
-        assertEquals("Ndopify: Le contrat MNDT-2026-000302 a été renouvelé", email.firstValue.subject)
     }
 
     @Test
-    fun `a lease agreement is named Contrat de bail`() {
+    fun `AC7 - a lease agreement is named Contrat de bail`() {
         doReturn(null).whenever(mailProvider).of("c-1")
 
         mailet.sendToCustomer(contract.copy(type = ContractType.LEASE_AGREEMENT), contractParty, renewedAt, validUntil)

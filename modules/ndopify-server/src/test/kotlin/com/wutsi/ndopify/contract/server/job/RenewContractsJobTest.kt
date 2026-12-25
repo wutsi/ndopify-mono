@@ -36,7 +36,7 @@ class RenewContractsJobTest : BaseEndpointIntegrationTest() {
             events.stream(ContractRenewedEvent::class.java).toList().groupingBy { it.contractId }.eachCount(),
         )
 
-        assertEquals(listOf(1, 2, 0, 1, 0, 0), listOf("c-1", "c-2", "c-3", "c-4", "c-5", "c-6").map(::renewalCount))
+        assertEquals(listOf(1, 2, 0, 1, 0, 0, 0), listOf("c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7").map(::renewalCount))
 
         val renewals = renewals("c-2")
         assertEquals(2, renewals.size)
@@ -44,6 +44,34 @@ class RenewContractsJobTest : BaseEndpointIntegrationTest() {
         val end = contract("c-2").validUntil!!
         assertEquals(renewals[1].validUntil, end)
         assertTrue(end.after(Date()))
+
+        // A renewal never changes the contract's number or its stored content and signed PDF
+        assertEquals(
+            mapOf(
+                "c-1" to Content(
+                    "MNDT-2025-000001",
+                    "https://s.com/c-1.html",
+                    "hash-c-1",
+                    "https://s.com/c-1.pdf",
+                    "signed-hash-c-1",
+                ),
+                "c-2" to Content(
+                    "BAIL-2025-000002",
+                    "https://s.com/c-2.html",
+                    "hash-c-2",
+                    "https://s.com/c-2.pdf",
+                    "signed-hash-c-2",
+                ),
+                "c-4" to Content(
+                    "MNDT-2025-000004",
+                    "https://s.com/c-4.html",
+                    "hash-c-4",
+                    "https://s.com/c-4.pdf",
+                    "signed-hash-c-4",
+                ),
+            ),
+            listOf("c-1", "c-2", "c-4").associateWith(::content),
+        )
 
         assertEquals(
             mapOf(
@@ -53,6 +81,7 @@ class RenewContractsJobTest : BaseEndpointIntegrationTest() {
                 "c-4" to ContractStatus.SIGNED,
                 "c-5" to ContractStatus.SIGNED,
                 "c-6" to ContractStatus.SIGNED,
+                "c-7" to ContractStatus.CANCELLED,
             ),
             statuses(),
         )
@@ -62,6 +91,7 @@ class RenewContractsJobTest : BaseEndpointIntegrationTest() {
 
         assertEquals(0, events.stream(ContractRenewedEvent::class.java).count())
         assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM T_CONTRACT_RENEWAL", Int::class.java))
+        assertEquals(ContractStatus.CANCELLED, statuses()["c-7"])
     }
 
     @Test
@@ -76,6 +106,7 @@ class RenewContractsJobTest : BaseEndpointIntegrationTest() {
                 "c-4" to ContractStatus.SIGNED,
                 "c-5" to ContractStatus.EXPIRED,
                 "c-6" to ContractStatus.SIGNED,
+                "c-7" to ContractStatus.CANCELLED,
             ),
             statuses(),
         )
@@ -96,14 +127,44 @@ class RenewContractsJobTest : BaseEndpointIntegrationTest() {
             contractId,
         )!!
 
-    private data class ContractRow(val validUntil: Date?)
+    private data class ContractRow(
+        val validUntil: Date?,
+        val number: String,
+        val contentUrl: String?,
+        val contentHash: String?,
+        val signedContentUrl: String?,
+        val signedContentHash: String?,
+    )
+
+    private data class Content(
+        val number: String,
+        val contentUrl: String?,
+        val contentHash: String?,
+        val signedContentUrl: String?,
+        val signedContentHash: String?,
+    )
 
     private fun contract(id: String): ContractRow =
         jdbc.queryForObject(
-            "SELECT valid_until FROM T_CONTRACT WHERE id = ?",
-            { rs, _ -> ContractRow(rs.getTimestamp("valid_until")) },
+            "SELECT valid_until, number, content_url, content_hash, signed_content_url, signed_content_hash " +
+                "FROM T_CONTRACT WHERE id = ?",
+            { rs, _ ->
+                ContractRow(
+                    rs.getTimestamp("valid_until"),
+                    rs.getString("number"),
+                    rs.getString("content_url"),
+                    rs.getString("content_hash"),
+                    rs.getString("signed_content_url"),
+                    rs.getString("signed_content_hash"),
+                )
+            },
             id,
         )!!
+
+    private fun content(id: String): Content {
+        val row = contract(id)
+        return Content(row.number, row.contentUrl, row.contentHash, row.signedContentUrl, row.signedContentHash)
+    }
 
     // Read with SQL rather than the repository, whose queries are filtered by the tenant
     private fun statuses(): Map<String, ContractStatus> =

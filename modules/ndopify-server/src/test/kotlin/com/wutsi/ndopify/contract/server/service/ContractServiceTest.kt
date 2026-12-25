@@ -212,6 +212,18 @@ class ContractServiceTest {
     }
 
     @Test
+    fun `AC4 - a cancelled contract never renews`() {
+        runsCallbacks()
+        doReturn(listOf("c-1")).whenever(dao).findIdsToRenew(eq(ContractStatus.SIGNED), any(), any())
+        doReturn(signed().copy(status = ContractStatus.CANCELLED)).whenever(dao).findByIdForUpdate("c-1")
+
+        assertEquals(0, service.renewDue())
+
+        verify(renewalDao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
     fun `expireDue - a renewable contract is left to the renewal job`() {
         runsCallbacks()
         doReturn(listOf("c-1")).whenever(dao).findIdsToExpire(any(), any(), any(), any())
@@ -234,6 +246,19 @@ class ContractServiceTest {
         assertEquals(1, service.expireDue())
 
         verify(dao).save(signed().copy(status = ContractStatus.EXPIRED))
+    }
+
+    @Test
+    fun `AC3 - expireDue - a contract with no positive duration still expires at its end date`() {
+        runsCallbacks()
+        doReturn(listOf("c-1")).whenever(dao).findIdsToExpire(any(), any(), any(), any())
+        val contract = signed(durationMonths = 0)
+        doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(false).whenever(mandateStatus).isEnded("c-1")
+
+        assertEquals(1, service.expireDue())
+
+        verify(dao).save(contract.copy(status = ContractStatus.EXPIRED))
     }
 
     @Test
@@ -474,7 +499,7 @@ class ContractServiceTest {
     private val validUntil = Date.from(Instant.parse("2027-05-29T00:00:00Z"))
 
     @Test
-    fun `sendRenewalEmails - one customer copy per distinct signing address and one agent copy`() {
+    fun `AC7 - one customer copy per distinct signing address and one agent copy`() {
         val first = mandator.copy(signed = true)
         doReturn(Optional.of(signedContract)).whenever(dao).findById("c-1")
         doReturn(listOf(first, agentParty, first.copy(id = "cp-3", legalEmail = "RAY@example.com")))
@@ -490,25 +515,27 @@ class ContractServiceTest {
     }
 
     @Test
-    fun `sendRenewalEmails - a failing party doesn't stop the others`() {
+    fun `AC7 - a failing party doesn't stop the others`() {
         val first = mandator.copy(signed = true)
         val second = mandator.copy(id = "cp-3", legalEmail = "john@example.com", signed = true)
         doReturn(Optional.of(signedContract)).whenever(dao).findById("c-1")
         doReturn(listOf(first, second, agentParty)).whenever(partyDao).findByContract(signedContract)
+        doReturn(302L).whenever(mandateStatus).mandateId("c-1")
         doThrow(IllegalStateException("smtp down")).whenever(renewalMailet)
             .sendToCustomer(any(), eq(first), any(), any())
 
         assertEquals(2, service.sendRenewalEmails("c-1", renewedAt, validUntil))
 
         verify(renewalMailet).sendToCustomer(eq(signedContract), eq(second), eq(renewedAt), eq(validUntil))
-        verify(renewalMailet).sendToAgent(eq(signedContract), eq(agentParty), eq(first), eq(renewedAt), eq(validUntil), any())
+        verify(renewalMailet).sendToAgent(eq(signedContract), eq(agentParty), eq(first), eq(renewedAt), eq(validUntil), eq(302L))
     }
 
     @Test
-    fun `sendRenewalEmails - a contract without an agent party sends no agent copy`() {
+    fun `AC7 - a contract without an agent party sends no agent copy`() {
         val first = mandator.copy(signed = true)
         doReturn(Optional.of(signedContract)).whenever(dao).findById("c-1")
         doReturn(listOf(first)).whenever(partyDao).findByContract(signedContract)
+        doReturn(302L).whenever(mandateStatus).mandateId("c-1")
 
         assertEquals(1, service.sendRenewalEmails("c-1", renewedAt, validUntil))
 
@@ -516,7 +543,20 @@ class ContractServiceTest {
     }
 
     @Test
-    fun `sendRenewalEmails - a contract that is no longer signed sends nothing`() {
+    fun `AC7 - a contract without a mandate sends no agent copy`() {
+        val first = mandator.copy(signed = true)
+        doReturn(Optional.of(signedContract)).whenever(dao).findById("c-1")
+        doReturn(listOf(first, agentParty)).whenever(partyDao).findByContract(signedContract)
+        doReturn(null).whenever(mandateStatus).mandateId("c-1")
+
+        assertEquals(1, service.sendRenewalEmails("c-1", renewedAt, validUntil))
+
+        verify(renewalMailet).sendToCustomer(eq(signedContract), eq(first), eq(renewedAt), eq(validUntil))
+        verify(renewalMailet, never()).sendToAgent(any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `AC7 - a contract that is no longer signed sends nothing`() {
         doReturn(Optional.of(signedContract.copy(status = ContractStatus.CANCELLED))).whenever(dao).findById("c-1")
 
         assertEquals(0, service.sendRenewalEmails("c-1", renewedAt, validUntil))

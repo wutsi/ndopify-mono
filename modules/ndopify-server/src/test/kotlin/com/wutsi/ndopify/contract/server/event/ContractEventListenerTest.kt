@@ -77,7 +77,7 @@ class ContractEventListenerTest {
     private val validUntil = Date.from(Instant.parse("2027-05-29T00:00:00Z"))
 
     @Test
-    fun `renewed - the parties are e-mailed, in its tenant`() {
+    fun `AC7 - renewed - the parties are e-mailed, in its tenant`() {
         doAnswer {
             tenantId = TenantContext.get()
             2
@@ -91,7 +91,7 @@ class ContractEventListenerTest {
     }
 
     @Test
-    fun `renewed - a failure is only logged`() {
+    fun `AC7 - renewed - a failure is only logged`() {
         doThrow(IllegalStateException("boom")).whenever(service).sendRenewalEmails("c-1", renewedAt, validUntil)
 
         listener.onRenewed(ContractRenewedEvent(contractId = "c-1", tenantId = 7L, renewedAt = renewedAt, validUntil = validUntil))

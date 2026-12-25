@@ -498,15 +498,16 @@ class ContractService(
         return renewed > 0
     }
 
-    // A signed contract with auto-renewal on whose mandate has not ended: the renewal job renews it, expiry leaves it
+    // A signed contract with auto-renewal on, a positive duration and a mandate not ended: the renewal job renews it,
+    // expiry leaves it to that job
     private fun renews(contract: ContractEntity): Boolean =
-        contract.autoRenewal && !mandateStatus.isEnded(contract.id)
+        contract.autoRenewal && contract.durationMonths >= 1 && !mandateStatus.isEnded(contract.id)
 
     /**
      * E-mails the customer and the agent the renewal that just committed: one copy per distinct signing-party address,
-     * and one to the contract's non-signing Agent party when it has one. Returns how many e-mails were sent. One
-     * party's failure is logged and doesn't stop the others. Called by `ContractEventListener` with `TenantContext`
-     * set.
+     * and one to the contract's non-signing Agent party when the contract has a mandate and an agent party. Returns
+     * how many e-mails were sent. One party's failure is logged and doesn't stop the others. Called by
+     * `ContractEventListener` with `TenantContext` set.
      */
     @Transactional
     fun sendRenewalEmails(contractId: String, renewedAt: Date, validUntil: Date): Int {
@@ -529,7 +530,7 @@ class ContractService(
                 }
             }
         val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
-        if (agentParty != null) {
+        if (agentParty != null && mandateId != null) {
             try {
                 renewalMailet.sendToAgent(contract, agentParty, customerParty, renewedAt, validUntil, mandateId)
                 sent++
