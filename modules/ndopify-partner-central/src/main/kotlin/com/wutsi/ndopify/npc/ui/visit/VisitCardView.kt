@@ -16,8 +16,8 @@ data class VisitCardView(
     /** `/visits/{id}` with the encoded origin the agent came from (`?back=...`), or `/visits/{id}` without one. */
     val visitUrl: String = "/visits/$id",
     /**
-     * Where a requested visit's inline schedule form posts, keeping [visitUrl]'s origin; null for any other
-     * status and for a card built without an origin.
+     * Where a requested visit's inline schedule form posts on the Espace agent home, keeping [visitUrl]'s origin;
+     * null for any other status and for a card built without an origin.
      */
     val scheduleUrl: String? = null,
     /** The match the visit belongs to; null when the visit came without one. */
@@ -46,7 +46,7 @@ data class VisitCardView(
     val expiresAt: Long?,
     val expiresIn: String?,
     val urgent: Boolean,
-    /** The slot lists of a requested visit, for the home page's or the match card's inline confirmation. */
+    /** The slot lists of a requested visit, for the Espace agent home's inline confirmation. */
     val days: List<VisitDay> = emptyList(),
     val times: List<Pair<String, String>> = emptyList(),
     val selectedDay: String? = null,
