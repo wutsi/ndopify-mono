@@ -199,7 +199,7 @@ class VisitController(
                 page.panel == VisitRules.Panel.WINDOW && page.canNoShow
             }
 
-            CLOSE_PROBLEM -> close.takeIf { page.panel == VisitRules.Panel.WINDOW }
+            CLOSE_PROBLEM -> close.takeIf { page.panel == VisitRules.Panel.WINDOW && page.canNoShow }
 
             else -> null
         }

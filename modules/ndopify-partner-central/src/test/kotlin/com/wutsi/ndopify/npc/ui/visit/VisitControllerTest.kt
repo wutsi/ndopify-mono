@@ -650,6 +650,25 @@ class VisitControllerTest {
     }
 
     @Test
+    fun `close cancel on a confirmed visit`() {
+        doReturn(confirmed()).whenever(visitClient).get(7001)
+
+        val result = mvc.perform(get("/visits/7001").param("close", "cancel")).andReturn()
+
+        assertEquals(VisitController.CLOSE_CANCEL, model(result)[VisitController.CLOSE])
+    }
+
+    @Test
+    fun `close problem before the no-show is ignored`() {
+        doReturn(window().copy(scheduledAt = VisitFixtures.date("2026-11-05T09:50:00Z")))
+            .whenever(visitClient).get(7001)
+
+        val result = mvc.perform(get("/visits/7001").param("close", "problem")).andReturn()
+
+        assertNull(model(result)[VisitController.CLOSE])
+    }
+
+    @Test
     fun `close no show`() {
         doReturn(window()).whenever(visitClient).get(7001)
 

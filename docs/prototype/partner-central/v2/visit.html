@@ -47,8 +47,7 @@
         slot, the request expires.
       - CONFIRMED ("Confirmée"), before the check-in window: the slot, the address and its map; the client gives the
         agent a 4-digit code on the day: they start the visit (a video one: "À l'heure prévue, appelez le client en
-        vidéo sur WhatsApp depuis le bien."). "Annuler la visite…" is a quiet text link: the client is told by
-        e-mail.
+        vidéo sur WhatsApp depuis le bien."). Cancelling moves to the danger zone at the bottom of the page.
       - CONFIRMED in the check-in window ("À démarrer", scheduledAt − 1 h → + 4 h): a video one first has "Ouvrir
         WhatsApp" (wa.me, then the three call steps, including asking for the code) — the header gives only the
         number then; then, for both, "Démarrer la visite" with the client's code (one numeric field, no prefilled
@@ -57,9 +56,12 @@
         hidden inputs stay empty and the visit still starts; its distance to the listing is recorded, over 300 m
         flagged for review). A wrong code: "Code incorrect. Il vous reste N essais."; after 5, the check-in is
         locked for good, with "Contactez le support". From + 15 min, one quiet "Un problème avec cette
-        visite ?" trigger opens "Le client est absent ou ne répond pas" or "Je ne peux pas assurer cette visite",
-        each with its consequence before the form (#no-show: Client absent / Code refusé; the client's absence is
-        recorded, with the agent's position).
+        visite ?" trigger opens only "Le client est absent ou ne répond pas", its consequence before the form
+        (#no-show: Client absent / Code refusé; the client's absence is recorded, with the agent's position).
+      - Danger zone (CONFIRMED, WINDOW): the page's last section, headed "Annuler la visite"; its btn--danger link
+        (anchor #cancel-title) opens the confirmation in place under the kept heading when "?close=cancel" (the
+        client is told by e-mail). REQUESTED, CHECKED_IN and ended visits have none; refusal stays in the REQUESTED
+        panel.
       - CHECKED_IN ("En cours"): since when, how far the agent was from the listing (over 300 m: a warning, the
         visit is reviewed, not blocked). "Terminer la visite": the agent's report (required, 2 000 characters,
         private: never shown to the client), the position; "Terminer" only 10 min after the start (aria-disabled
@@ -346,28 +348,6 @@
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                         <span>Vous n'avez rien à faire d'ici là.</span>
                     </p>
-                    <div class="visit-close" data-visit-close>
-                        <p class="visit-close__trigger" data-close-buttons>
-                            <button type="button" class="link-button" aria-expanded="false"
-                                    aria-controls="confirmed-cancel-form" data-close-open="cancel">Annuler la visite…</button>
-                        </p>
-                        <form id="confirmed-cancel-form" class="form visit-close__form alert alert--warning" method="post" novalidate hidden
-                              data-close-form="cancel" data-cancel-form>
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <h2 class="alert__title">Annuler la visite</h2>
-                                <p>Le client est prévenu par e-mail.</p>
-                                <div class="field">
-                                    <label class="field__label" for="confirmed-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                    <textarea class="input input--textarea" id="confirmed-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
-                                </div>
-                                <div class="form__actions">
-                                    <button type="button" class="btn btn--outline" data-close-back>Retour</button>
-                                    <button type="submit" class="btn btn--danger">Annuler la visite</button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
                 </section>
 
                 <!-- ===== CONFIRMED, in the check-in window: start it with the client's code, or the no-show ===== -->
@@ -438,20 +418,15 @@
                         hidden data-for-type="VIDEO">Le client ne répond pas&nbsp;?</span> À partir de
                         <strong data-v="noShowFrom"></strong>, 15 min après l'heure prévue, vous pourrez le déclarer absent.</p>
                     <div class="visit-close" data-visit-close>
-                        <div class="visit-problem" data-close-buttons>
+                        <div class="visit-problem" data-problem-chooser data-close-buttons hidden>
                             <button type="button" class="btn btn--outline visit-problem__toggle" aria-expanded="false"
                                     aria-controls="visit-problem-options" data-problem-toggle>Un problème avec cette visite&nbsp;?</button>
                             <div class="visit-problem__options" id="visit-problem-options" hidden data-problem-options>
-                                <div class="visit-problem__choice" hidden data-problem-noshow>
+                                <div class="visit-problem__choice">
                                     <button id="no-show" type="button" class="visit-problem__option" aria-expanded="false"
-                                            aria-controls="noshow-form" hidden data-close-open="noshow"><span data-for-type="ON_SITE">Le client est absent ou ne répond pas</span><span
+                                            aria-controls="noshow-form" data-close-open="noshow"><span data-for-type="ON_SITE">Le client est absent ou ne répond pas</span><span
                                         hidden data-for-type="VIDEO">Le client ne répond pas</span></button>
                                     <p class="visit-problem__consequence">L'absence ou le refus du code sera enregistré avec votre position.</p>
-                                </div>
-                                <div class="visit-problem__choice">
-                                    <button type="button" class="visit-problem__option" aria-expanded="false"
-                                            aria-controls="window-cancel-form" data-close-open="cancel">Je ne peux pas assurer cette visite</button>
-                                    <p class="visit-problem__consequence">La visite sera annulée&nbsp;; le client est prévenu par e-mail.</p>
                                 </div>
                             </div>
                         </div>
@@ -482,23 +457,6 @@
                                 <div class="form__actions">
                                     <button type="button" class="btn btn--outline" data-close-back>Retour</button>
                                     <button type="submit" class="btn btn--danger">Déclarer l'absence</button>
-                                </div>
-                            </div>
-                        </form>
-
-                        <form id="window-cancel-form" class="form visit-close__form alert alert--warning" method="post" novalidate hidden
-                              data-close-form="cancel" data-cancel-form>
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <h2 class="alert__title">Annuler la visite</h2>
-                                <p>Le client est prévenu par e-mail.</p>
-                                <div class="field">
-                                    <label class="field__label" for="window-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                    <textarea class="input input--textarea" id="window-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
-                                </div>
-                                <div class="form__actions">
-                                    <button type="button" class="btn btn--outline" data-close-back>Retour</button>
-                                    <button type="submit" class="btn btn--danger">Annuler la visite</button>
                                 </div>
                             </div>
                         </form>
@@ -640,6 +598,32 @@
                     </ul>
                     <p><button type="button" class="link-button" data-visit-reset>Réinitialiser les visites</button></p>
                 </details>
+
+                <section class="section mandate-close" aria-labelledby="cancel-title" hidden data-visit-cancel data-visit-close>
+                    <h2 class="mandate-panel__title" id="cancel-title" tabindex="-1">Annuler la visite</h2>
+                    <p data-close-lead data-visit-cancel-lead>La visite sera annulée&nbsp;; le client est prévenu par e-mail.</p>
+                    <div class="mandate-panel__actions mandate-close__buttons" data-close-buttons>
+                        <a class="btn btn--danger" href="visit.html?id=7004&amp;close=cancel#cancel-title"
+                           aria-expanded="false" aria-controls="visit-cancel-form"
+                           data-close-open="cancel" data-visit-cancel-open>Annuler la visite</a>
+                    </div>
+                    <form id="visit-cancel-form" class="form mandate-close__form alert alert--warning" method="post" novalidate hidden
+                          action="/visits/7004/cancel" aria-labelledby="cancel-title"
+                          data-visit-cancel-form data-close-form="cancel" data-cancel-form>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>La visite sera annulée&nbsp;; le client est prévenu par e-mail.</p>
+                            <div class="field">
+                                <label class="field__label" for="visit-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                <textarea class="input input--textarea" id="visit-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
+                            </div>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="visit.html?id=7004" data-close-back data-visit-cancel-back>Retour</a>
+                                <button type="submit" class="btn btn--danger">Annuler la visite</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
             </div>
         </div>
     </main>

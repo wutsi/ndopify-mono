@@ -34,8 +34,8 @@ page's other actions.
 Exceptions — the action stays where it is, still `btn--danger` and still two steps:
 
 - **The page exists for that decision:** a visit request's *Refuser la demande* sits beside *Accepter*, and
-  *Annuler la visite* / *Déclarer l'absence* sit in the visit's action panel. Moving one answer to the bottom
-  would hide half of the decision.
+  *Déclarer l'absence* stays in the visit's action panel while the visit is under way. Moving one answer to the
+  bottom would hide half of the decision.
 - **The action targets an item, not the page's object:** removing a row of a list goes on that row, or on the
   item's own page.
 - **The page has nothing else:** when the destructive action is the page's only action (Telegram once

@@ -510,8 +510,9 @@ a.match-fragment__title {
     color: var(--color-warning-fg);
 }
 
-/* The closure actions (refuse, cancel, no-show): the last, rare and final actions. A quiet text link opens its form
-   on a white card; in the check-in window one outline trigger opens the two outcomes, each with its consequence. */
+/* The closure actions that stay in the panel (refuse a request, declare a no-show): the last, rare actions there. A
+   quiet text link or one outline trigger opens its form on a white card, with its consequence. Cancelling a
+   confirmed visit ends the visit and lives in the page's danger zone, `.section.mandate-close`. */
 .visit-close {
     display: flex;
     flex-direction: column;
