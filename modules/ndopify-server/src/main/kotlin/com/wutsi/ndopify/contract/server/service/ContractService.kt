@@ -14,8 +14,10 @@ import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
 import com.wutsi.ndopify.contract.server.event.ContractExpiredEvent
+import com.wutsi.ndopify.contract.server.event.ContractRenewedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignatureRequestedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignedEvent
+import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
 import com.wutsi.ndopify.error.dto.Error
@@ -59,6 +61,7 @@ class ContractService(
     private val signedMailet: ContractSignedMailet,
     private val renewalDao: ContractRenewalRepository,
     private val mandateStatus: MandateStatusProvider,
+    private val renewalMailet: ContractRenewalMailet,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val tx: TransactionTemplate,
@@ -433,6 +436,111 @@ class ContractService(
     }
 
     /**
+     * Renews the signed contracts with auto-renewal on whose end date is past: each elapsed term is anchored on the
+     * previous end date and recorded once, under the contract lock, publishing a [ContractRenewedEvent] per renewal.
+     * A contract whose mandate is closed or cancelled is skipped: the expiry job expires it at its end date. Each
+     * contract in its own transaction, so one failing contract doesn't roll back the others. Returns how many
+     * contracts renewed.
+     */
+    fun renewDue(): Int {
+        val ids = dao.findIdsToRenew(
+            signed = ContractStatus.SIGNED,
+            now = Date(clock.millis()),
+            page = PageRequest.of(0, BATCH_SIZE),
+        )
+        return ids.count { id ->
+            try {
+                tx.execute { renew(id) } == true
+            } catch (ex: Exception) {
+                LOGGER.warn("Contract#$id - Unable to renew", ex)
+                false
+            }
+        }
+    }
+
+    /**
+     * Renews one SIGNED contract with auto-renewal on, locked like a signature so that a renewal, an expiry and a
+     * cancellation never interleave. Each elapsed term is anchored on the previous end date (in the tenant's time
+     * zone, like a signature), recorded once in the history and published as a [ContractRenewedEvent]. False when
+     * nothing was renewed: not signed, auto-renewal off, not due, a non-positive duration, or a mandate that ended.
+     */
+    private fun renew(id: String): Boolean {
+        val contract = dao.findByIdForUpdate(id) ?: return false
+        val now = Date(clock.millis())
+        if (contract.status != ContractStatus.SIGNED || !contract.autoRenewal || contract.durationMonths < 1) {
+            return false
+        }
+        if (contract.validUntil?.before(now) != true) {
+            return false
+        }
+        if (mandateStatus.isEnded(id)) {
+            return false // Ended mandate: never renews, the expiry job expires it at its end date
+        }
+
+        val zone = ZoneId.of(tenantService.findById(TenantContext.get()!!).timeZone)
+        var current = contract
+        var renewed = 0
+        while (current.validUntil?.before(now) == true) {
+            val previous = current.validUntil!!
+            val next = Date.from(previous.toInstant().atZone(zone).plusMonths(current.durationMonths.toLong()).toInstant())
+            renewalDao.save(ContractRenewalEntity(contractId = current.id, renewedAt = previous, validUntil = next))
+            current = dao.save(current.copy(validUntil = next))
+            eventPublisher.publishEvent(
+                ContractRenewedEvent(
+                    contractId = current.id,
+                    tenantId = TenantContext.get()!!,
+                    renewedAt = previous,
+                    validUntil = next,
+                )
+            )
+            renewed++
+        }
+        return renewed > 0
+    }
+
+    // A signed contract with auto-renewal on whose mandate has not ended: the renewal job renews it, expiry leaves it
+    private fun renews(contract: ContractEntity): Boolean =
+        contract.autoRenewal && !mandateStatus.isEnded(contract.id)
+
+    /**
+     * E-mails the customer and the agent the renewal that just committed: one copy per distinct signing-party address,
+     * and one to the contract's non-signing Agent party when it has one. Returns how many e-mails were sent. One
+     * party's failure is logged and doesn't stop the others. Called by `ContractEventListener` with `TenantContext`
+     * set.
+     */
+    @Transactional
+    fun sendRenewalEmails(contractId: String, renewedAt: Date, validUntil: Date): Int {
+        val contract = findById(contractId)
+        if (contract.status != ContractStatus.SIGNED) {
+            return 0 // Cancelled or expired since the renewal committed
+        }
+        val parties = partyDao.findByContract(contract)
+        val mandateId = mandateStatus.mandateId(contractId)
+        val customerParty = parties.find { party -> party.signatureRequired && party.signed }
+        var sent = 0
+        parties.filter { party -> party.signatureRequired && party.signed }
+            .distinctBy { party -> party.legalEmail.lowercase() }
+            .forEach { party ->
+                try {
+                    renewalMailet.sendToCustomer(contract, party, renewedAt, validUntil)
+                    sent++
+                } catch (ex: Exception) {
+                    LOGGER.warn("Contract#$contractId - Unable to send the renewal e-mail to party#${party.id}", ex)
+                }
+            }
+        val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
+        if (agentParty != null) {
+            try {
+                renewalMailet.sendToAgent(contract, agentParty, customerParty, renewedAt, validUntil, mandateId)
+                sent++
+            } catch (ex: Exception) {
+                LOGGER.warn("Contract#$contractId - Unable to send the renewal e-mail to party#${agentParty.id}", ex)
+            }
+        }
+        return sent
+    }
+
+    /**
      * Expires the contracts not signed by all their parties before their deadline, and the signed ones past their end
      * date. Each one in its own transaction, so one failing contract doesn't roll back the others. Returns how many
      * expired.
@@ -472,7 +580,7 @@ class ContractService(
         val contract = dao.findByIdForUpdate(id) ?: return false
         val now = Date(clock.millis())
         val due = isSignatureLate(contract, now) ||
-            (contract.status == ContractStatus.SIGNED && contract.validUntil?.before(now) == true)
+            (contract.status == ContractStatus.SIGNED && contract.validUntil?.before(now) == true && !renews(contract))
         if (!due) {
             return false
         }

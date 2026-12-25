@@ -51,6 +51,34 @@ class ContractEventListener(
      * without signed PDF, until `ContractJobs.generateSignedContent` (or `POST /v1/contracts/{id}/signed-content`)
      * generates it.
      */
+    /**
+     * E-mails the customer and the agent a renewal that just committed: one copy per party, same thread handling as
+     * [onSignatureRequested]. A failure is only logged — the renewal is already recorded.
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    fun onRenewed(event: ContractRenewedEvent) {
+        val logger = DefaultKVLogger()
+        KVLoggerThreadLocal.set(logger)
+        TenantContext.set(event.tenantId)
+        try {
+            logger.add("event", ContractRenewedEvent::class.java.simpleName)
+            logger.add("tenant_id", event.tenantId)
+            logger.add("contract_id", event.contractId)
+
+            val sent = service.sendRenewalEmails(event.contractId, event.renewedAt, event.validUntil)
+            logger.add("email_count", sent)
+            logger.add("success", true)
+        } catch (ex: Exception) {
+            logger.add("success", false)
+            logger.setException(ex)
+        } finally {
+            logger.log()
+            TenantContext.remove()
+            KVLoggerThreadLocal.remove()
+        }
+    }
+
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onSigned(event: ContractSignedEvent) {

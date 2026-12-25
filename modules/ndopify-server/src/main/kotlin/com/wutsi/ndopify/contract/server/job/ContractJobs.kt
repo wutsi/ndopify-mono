@@ -23,6 +23,12 @@ class ContractJobs(
         private val LOGGER = LoggerFactory.getLogger(ContractJobs::class.java)
     }
 
+    /** Renews the signed contracts with auto-renewal on whose end date is past, one renewal per elapsed term. */
+    @Scheduled(cron = "\${ndopify.contract.renew.cron}")
+    fun renew() {
+        forEachTenant("renew") { service.renewDue() }
+    }
+
     /** Expires the contracts not signed before their deadline, and the signed ones past their end date. */
     @Scheduled(cron = "\${ndopify.contract.expire.cron}")
     fun expire() {
