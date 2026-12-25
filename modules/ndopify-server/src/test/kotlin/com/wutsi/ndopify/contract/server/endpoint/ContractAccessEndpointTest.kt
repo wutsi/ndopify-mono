@@ -28,7 +28,8 @@ import kotlin.test.assertTrue
 
 /**
  * Who may see, change or sign a contract: one of its parties (user 11 is party 100, user 12 party 101) or an admin
- * (user 14) may see it, only an admin may change it, and only the party itself may sign, never an admin.
+ * (user 14) may see it, only an admin may change it through these routes (the mandate's agent or a signing party
+ * stops a renewal instead), and only the party itself may sign, never an admin.
  */
 @Sql(value = ["/db/test/clean.sql", "/db/test/contract/ContractAccessEndpoint.sql"])
 class ContractAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {

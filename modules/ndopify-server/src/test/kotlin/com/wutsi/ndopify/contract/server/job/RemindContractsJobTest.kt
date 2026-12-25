@@ -30,28 +30,29 @@ class RemindContractsJobTest : BaseEndpointIntegrationTest() {
         jobs.remind()
 
         assertEquals(
-            mapOf("c-1" to 1, "c-7" to 1, "c-8" to 1),
+            mapOf("c-1" to 1, "c-7" to 1, "c-8" to 1, "c-9" to 1),
             events.stream(ContractRenewalReminderEvent::class.java).toList()
                 .groupingBy { it.contractId }.eachCount(),
         )
 
-        for (id in listOf("c-1", "c-7", "c-8")) {
+        for (id in listOf("c-1", "c-7", "c-8", "c-9")) {
             val row = reminder(id)
             assertNotNull(row.second, "$id has been reminded")
             assertEquals(row.first, row.second, "$id reminded for its current end date")
         }
-        for (id in listOf("c-2", "c-4", "c-5", "c-6")) {
+        for (id in listOf("c-2", "c-4", "c-5", "c-6", "c-10")) {
             val row = reminder(id)
             assertNull(row.second, "$id is not reminded")
         }
         assertEquals(reminder("c-3").first, reminder("c-3").second, "c-3 keeps its earlier reminded end date")
 
-        val before = listOf("c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7", "c-8").associateWith(::reminder)
+        val ids = listOf("c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7", "c-8", "c-9", "c-10")
+        val before = ids.associateWith(::reminder)
         events.clear()
         jobs.remind()
 
         assertEquals(0, events.stream(ContractRenewalReminderEvent::class.java).count())
-        assertEquals(before, listOf("c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7", "c-8").associateWith(::reminder))
+        assertEquals(before, ids.associateWith(::reminder))
     }
 
     // Read with SQL rather than the repository, whose queries are filtered by the tenant
