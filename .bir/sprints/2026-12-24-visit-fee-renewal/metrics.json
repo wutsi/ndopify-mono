@@ -1,0 +1,327 @@
+{
+  "sprint": "2026-12-24-visit-fee-renewal",
+  "run": {
+    "start": "2026-12-24T21:57:06Z",
+    "end": "2026-12-24T22:32:42Z",
+    "ended": true,
+    "wall_seconds": 2136,
+    "stopped_seconds": 0,
+    "active_seconds": 2136,
+    "lanes": 4,
+    "lane_utilization": 0.0833,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 0,
+      "dropped": 5,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 1,
+    "revises": 0,
+    "handoffs": 0,
+    "notes": {
+      "plan": 1,
+      "tooling": 1
+    },
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 594,
+      "reviewer": 100
+    },
+    "gate_seconds": 1424,
+    "wait_seconds": {},
+    "merge_queue_seconds": 0
+  },
+  "stories": [
+    {
+      "id": 886,
+      "outcome": "dropped",
+      "reason": "plan gate refused: stale visit-fee clause in modules/ndopify-web/AGENTS.md left unchanged",
+      "pr": null,
+      "lead_seconds": 2136,
+      "agent_seconds": {
+        "developer": 594,
+        "reviewer": 100
+      },
+      "gates": [
+        {
+          "type": "plan",
+          "decision": "drop",
+          "seconds": 1424
+        }
+      ],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "review-focus sweep expected only MandateContractRules in src/main but pre-existing visit-feedback and the out-of-scope web MVP deck also match"
+        },
+        {
+          "agent": "developer",
+          "kind": "tooling",
+          "text": "deleted MandateVisitFee test classes kept running from stale target until mvn clean"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-24T21:57:19Z",
+          "seconds": 594,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 892",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-24T22:07:18Z",
+          "seconds": 100,
+          "outcome": "gate",
+          "gate": "plan",
+          "next": "revise 886",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 887,
+      "outcome": "dropped",
+      "reason": "blocked by #886 (dropped)",
+      "pr": null,
+      "lead_seconds": null,
+      "agent_seconds": {},
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 0,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "notes": [],
+      "findings": {},
+      "phases": []
+    },
+    {
+      "id": 889,
+      "outcome": "dropped",
+      "reason": "blocked by #886 (dropped)",
+      "pr": null,
+      "lead_seconds": null,
+      "agent_seconds": {},
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 0,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "notes": [],
+      "findings": {},
+      "phases": []
+    },
+    {
+      "id": 890,
+      "outcome": "dropped",
+      "reason": "blocked by #886 (dropped), #889 (dropped)",
+      "pr": null,
+      "lead_seconds": null,
+      "agent_seconds": {},
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 0,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "notes": [],
+      "findings": {},
+      "phases": []
+    },
+    {
+      "id": 891,
+      "outcome": "dropped",
+      "reason": "blocked by #886 (dropped), #889 (dropped), #890 (dropped)",
+      "pr": null,
+      "lead_seconds": null,
+      "agent_seconds": {},
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 0,
+      "review_rounds": 0,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": null,
+      "notes": [],
+      "findings": {},
+      "phases": []
+    }
+  ],
+  "anomalies": [],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-24-visit-fee-renewal",
+    "previous": [
+      "2026-12-19-telegram-onboarding",
+      "2026-12-20-glossary-onboarding",
+      "2026-12-21-visit-fee-amenities",
+      "2026-12-22-telegram-chat-and-email",
+      "2026-12-23-visits-chat-calendar",
+      "2026-12-24-visit-fee-and-renewal"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-19-telegram-onboarding",
+        "shipped": 5,
+        "active_seconds_per_shipped": 9640,
+        "lead_seconds_median": 9095,
+        "agent_seconds_per_shipped": 7721,
+        "gate_seconds_per_shipped": 5342,
+        "wait_seconds_per_shipped": 3542,
+        "merge_queue_seconds_per_shipped": 9,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.6,
+        "revises_per_shipped": 0.8,
+        "handoffs_per_shipped": 0.2,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-20-glossary-onboarding",
+        "shipped": 7,
+        "active_seconds_per_shipped": 6716,
+        "lead_seconds_median": 5537,
+        "agent_seconds_per_shipped": 2477,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 21328,
+        "merge_queue_seconds_per_shipped": 34,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.14,
+        "revises_per_shipped": 0.43,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.14
+      },
+      {
+        "sprint": "2026-12-21-visit-fee-amenities",
+        "shipped": 4,
+        "active_seconds_per_shipped": 6013,
+        "lead_seconds_median": 6268,
+        "agent_seconds_per_shipped": 5822,
+        "gate_seconds_per_shipped": 81,
+        "wait_seconds_per_shipped": 2114,
+        "merge_queue_seconds_per_shipped": 146,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 2.25,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0
+      },
+      {
+        "sprint": "2026-12-22-telegram-chat-and-email",
+        "shipped": 10,
+        "active_seconds_per_shipped": 6464,
+        "lead_seconds_median": 3854,
+        "agent_seconds_per_shipped": 4586,
+        "gate_seconds_per_shipped": 2489,
+        "wait_seconds_per_shipped": 9195,
+        "merge_queue_seconds_per_shipped": 308,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-23-visits-chat-calendar",
+        "shipped": 4,
+        "active_seconds_per_shipped": 2667,
+        "lead_seconds_median": 5964,
+        "agent_seconds_per_shipped": 5608,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1956,
+        "merge_queue_seconds_per_shipped": 381,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-and-renewal",
+        "shipped": 7,
+        "active_seconds_per_shipped": 4299,
+        "lead_seconds_median": 2311,
+        "agent_seconds_per_shipped": 4505,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 6062,
+        "merge_queue_seconds_per_shipped": 609,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.43,
+        "revises_per_shipped": 0.29,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 1.57
+      }
+    ],
+    "current": {
+      "shipped": 0,
+      "active_seconds_per_shipped": null,
+      "lead_seconds_median": null,
+      "agent_seconds_per_shipped": null,
+      "gate_seconds_per_shipped": null,
+      "wait_seconds_per_shipped": null,
+      "merge_queue_seconds_per_shipped": null,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": null,
+      "revises_per_shipped": null,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": null
+    },
+    "median": {
+      "shipped": 6.0,
+      "active_seconds_per_shipped": 6238,
+      "lead_seconds_median": 5750,
+      "agent_seconds_per_shipped": 5097,
+      "gate_seconds_per_shipped": 40,
+      "wait_seconds_per_shipped": 4802,
+      "merge_queue_seconds_per_shipped": 227,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.28,
+      "revises_per_shipped": 0.5,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.07
+    },
+    "change_pct": {
+      "shipped": -100,
+      "active_seconds_per_shipped": null,
+      "lead_seconds_median": null,
+      "agent_seconds_per_shipped": null,
+      "gate_seconds_per_shipped": null,
+      "wait_seconds_per_shipped": null,
+      "merge_queue_seconds_per_shipped": null,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": null,
+      "revises_per_shipped": null,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": null
+    },
+    "improved": 0,
+    "comparable": 1
+  }
+}
