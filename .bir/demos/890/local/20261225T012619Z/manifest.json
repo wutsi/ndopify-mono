@@ -1,0 +1,109 @@
+{
+  "story": 890,
+  "title": "dto, esignature, npc, server: a signed contract renews at its end date and shows its renewal history",
+  "target": "local",
+  "run": "20261225T012619Z",
+  "url": "http://localhost:8081",
+  "commit": "c73d80bc3228462948c4b1bf3ebf11264327e566",
+  "pr": 899,
+  "mocked": true,
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390
+    },
+    {
+      "name": "desktop",
+      "width": 1440
+    }
+  ],
+  "entries": [
+    {
+      "ac": "AC5",
+      "title": "The mandate page shows the auto-renewal state, end date and renewal history",
+      "as": "busy-agent",
+      "steps": [
+        {
+          "text": "Open the mandate page of a signed mandate contract sent with \"Renouvellement automatique\" ticked and read the \"Termes du contrat\" section.",
+          "shots": {
+            "mobile": "AC5-1-mobile.webp",
+            "desktop": "AC5-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Open the mandate page of a signed mandate contract sent without it and read the same section.",
+          "shots": {}
+        },
+        {
+          "text": "Open the mandate page of a mandate that is closed or cancelled and whose contract was signed, and read the section.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "The first mandate shows \"Renouvellement automatique\" as \"Activé\" with a green tag, and \"Valable jusqu'au\" with the contract's end date.",
+        "The second shows \"Renouvellement automatique\" as \"Désactivé\" without the green tag, and no \"Historique des renouvellements\" row.",
+        "The ended mandate shows \"Désactivé\" and the note \"Le mandat est terminé : le contrat ne sera pas renouvelé.\".",
+        "The rest of the page (Durée, Commission, Signé le, actions) is unchanged, at 390 px and 1440 px."
+      ],
+      "final": {
+        "mobile": "AC5-end-mobile.webp",
+        "desktop": "AC5-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC5-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"Open the mandate page of a signed mandate contract sent with \"Renouvellement automatique\" ticked and read the \"Termes du contrat\" section.\"): no signed mandate in the demo has auto-renewal on — the mock's contracts all answer auto-renewal off",
+        "desktop": "step 1 (\"Open the mandate page of a signed mandate contract sent with \"Renouvellement automatique\" ticked and read the \"Termes du contrat\" section.\"): no signed mandate in the demo has auto-renewal on — the mock's contracts all answer auto-renewal off"
+      }
+    },
+    {
+      "ac": "AC6",
+      "title": "The customer sees the same on the signed contract page in the e-signature portal",
+      "as": "contract-party",
+      "steps": [
+        {
+          "text": "While signed out, open the contract link of a signed mandate contract (the \"Gérer mon contrat\" link the renewal e-mail carries), enter the customer's e-mail address and receive the code.",
+          "shots": {
+            "mobile": "AC6-1-mobile.webp",
+            "desktop": "AC6-1-desktop.webp"
+          }
+        },
+        {
+          "text": "Enter the 6-digit code received in that mailbox and read the page.",
+          "shots": {}
+        },
+        {
+          "text": "Open the same page signed in with a link of another party's contract, and with a link of a contract still awaiting signature.",
+          "shots": {}
+        }
+      ],
+      "expect": [
+        "Signed out, the page shows only \"Retrouver mon contrat\" then \"Saisissez votre code\" and nothing of the contract.",
+        "Signed in, the page shows \"Le contrat\" with the contract type, reference, \"Signé le\", \"Renouvellement automatique\" as \"Activé\" or \"Désactivé\" matching the mandate page, and \"Valable jusqu'au\" with the end date; a closed or cancelled mandate shows \"Désactivé\" and \"Le mandat est terminé : le contrat ne sera pas renouvelé.\".",
+        "Another party's link or an unsigned contract shows \"Contrat non disponible\" and \"Utilisez le lien reçu par e-mail pour ouvrir votre contrat.\" with no contract data.",
+        "The page works at 390 px and 1440 px without JavaScript."
+      ],
+      "final": {
+        "mobile": "AC6-end-mobile.webp",
+        "desktop": "AC6-end-desktop.webp"
+      },
+      "prototype": {
+        "mobile": "AC6-prototype-mobile.webp"
+      },
+      "replay_failures": {
+        "mobile": "step 1 (\"While signed out, open the contract link of a signed mandate contract (the \"Gérer mon contrat\" link the renewal e-mail carries), enter the customer's e-mail address and receive the code.\"): the demo's sign-in link signs the contract party in and it serves no e-mail code (POST /v1/otp)",
+        "desktop": "step 1 (\"While signed out, open the contract link of a signed mandate contract (the \"Gérer mon contrat\" link the renewal e-mail carries), enter the customer's e-mail address and receive the code.\"): the demo's sign-in link signs the contract party in and it serves no e-mail code (POST /v1/otp)"
+      }
+    }
+  ],
+  "skipped": [
+    "AC1 is covered by tests",
+    "AC2 is covered by tests",
+    "AC3 is covered by tests",
+    "AC4 is covered by tests",
+    "AC7 is covered by tests",
+    "AC8 is covered by tests"
+  ],
+  "footer": "---\n🤖 presenter · deepseek/deepseek-flash · via OpenCode\n<!-- ai-agent: presenter; ai-model: deepseek/deepseek-flash; ai-harness: opencode -->"
+}
