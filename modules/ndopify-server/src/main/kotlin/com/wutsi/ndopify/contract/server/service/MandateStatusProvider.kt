@@ -11,4 +11,7 @@ interface MandateStatusProvider {
 
     /** The id of the mandate linked to [contractId], or null when none is linked. */
     fun mandateId(contractId: String): Long?
+
+    /** True when [partyId] is the agent of the mandate linked to [contractId]; false when none is linked or another. */
+    fun isAgent(contractId: String, partyId: Long): Boolean
 }

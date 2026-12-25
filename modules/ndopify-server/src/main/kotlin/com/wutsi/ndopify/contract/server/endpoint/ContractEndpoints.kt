@@ -96,6 +96,14 @@ class ContractEndpoints(
         signedContractService.generate(id)
     }
 
+    // The mandate's agent (Partner Central) or a signing party of the contract (e-signature) stops the next renewal
+    @PostMapping("/{id}/stop-renewal")
+    fun stopRenewal(@PathVariable id: String) {
+        val contract = service.findById(id)
+        val stoppedBy = access.ensureCanStopRenewal(contract)
+        service.stopRenewal(id, stoppedBy)
+    }
+
     @PostMapping("/{id}/sign")
     fun sign(
         @PathVariable id: String,

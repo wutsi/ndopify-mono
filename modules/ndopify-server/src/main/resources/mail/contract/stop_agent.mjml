@@ -1,0 +1,39 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Renouvellement automatique arrêté par votre client</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
+            <mj-section padding="0">
+                <mj-column>
+                    <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+                    <mj-divider css-class="divider"/>
+                    <mj-text>
+                        Bonjour <strong>{{recipient_name}}</strong>,
+                    </mj-text>
+                    <mj-text>
+                        Votre client <strong>{{customer_name}}</strong> a arrêté le renouvellement automatique du
+                        <strong>{{contract_type}}</strong> n° <strong>{{contract_number}}</strong>.
+                    </mj-text>
+                    <mj-text font-weight="bold">
+                        Le contrat prendra fin le {{valid_until}} et ne sera pas renouvelé.
+                    </mj-text>
+                    {{#mandate_url}}
+                    <mj-spacer/>
+                    <mj-button mj-class="button-primary" href="{{mandate_url}}" align="center">
+                        Voir le mandat
+                    </mj-button>
+                    <mj-spacer/>
+                    {{/mandate_url}}
+                    <mj-spacer/>
+                    <mj-text>
+                        Cordialement,
+                        <br/>
+                        L'équipe {{tenant_name}}
+                    </mj-text>
+                </mj-column>
+            </mj-section>
+        </mj-wrapper>
+    </mj-body>
+</mjml>

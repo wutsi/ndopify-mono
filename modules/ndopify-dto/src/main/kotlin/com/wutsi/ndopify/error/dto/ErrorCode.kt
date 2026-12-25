@@ -49,6 +49,7 @@ object ErrorCode {
     val CONTRACT_CONTENT_MISMATCH = "$PREFIX:contract:content-mismatch"
     val CONTRACT_ALREADY_SIGNED = "$PREFIX:contract:already-signed"
     val CONTRACT_EXPIRED = "$PREFIX:contract:expired"
+    val CONTRACT_NOT_RENEWABLE = "$PREFIX:contract:not-renewable"
     val CONTRACT_PARTY_NOT_FOUND = "$PREFIX:contract:party-not-found"
     val CONTRACT_PARTY_MEMBERSHIP_CONFLICT = "$PREFIX:contract:party-membership-conflict"
     val CONTRACT_PARTY_ALREADY_SIGNED = "$PREFIX:contract:party-already-signed"

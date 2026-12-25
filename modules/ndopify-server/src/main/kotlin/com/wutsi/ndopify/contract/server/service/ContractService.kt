@@ -14,12 +14,14 @@ import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
 import com.wutsi.ndopify.contract.server.event.ContractExpiredEvent
+import com.wutsi.ndopify.contract.server.event.ContractRenewalStoppedEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignatureRequestedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignedEvent
 import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
+import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -62,6 +64,7 @@ class ContractService(
     private val renewalDao: ContractRenewalRepository,
     private val mandateStatus: MandateStatusProvider,
     private val renewalMailet: ContractRenewalMailet,
+    private val stopMailet: ContractStopMailet,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val tx: TransactionTemplate,
@@ -539,6 +542,74 @@ class ContractService(
             }
         }
         return sent
+    }
+
+    /**
+     * Stops the next renewal of a SIGNED contract with auto-renewal on, at any time before its end date: auto-renewal
+     * is turned off; the current term, its end date and the signed document stay unchanged. Refuses a contract that
+     * cannot stop renewing — not signed, auto-renewal off or already stopped, cancelled, mandate ended, end date reached
+     * — with 409 CONTRACT_NOT_RENEWABLE, changing nothing. Locked like a signature and publishes a
+     * [ContractRenewalStoppedEvent] so the other side is e-mailed after commit. [stoppedByContractPartyId] is the
+     * signing contract party that stopped it; null when the mandate's agent did.
+     */
+    @Transactional
+    fun stopRenewal(id: String, stoppedByContractPartyId: String? = null): ContractEntity {
+        val contract = findByIdForUpdate(id)
+        val now = Date(clock.millis())
+        if (contract.status != ContractStatus.SIGNED || !contract.autoRenewal ||
+            contract.validUntil?.after(now) != true || isRenewalEnded(contract)
+        ) {
+            throw ConflictException(error = Error(code = ErrorCode.CONTRACT_NOT_RENEWABLE))
+        }
+
+        val stopped = dao.save(contract.copy(autoRenewal = false))
+        eventPublisher.publishEvent(
+            ContractRenewalStoppedEvent(
+                contractId = stopped.id,
+                tenantId = TenantContext.get()!!,
+                stoppedByContractPartyId = stoppedByContractPartyId,
+            )
+        )
+        return stopped
+    }
+
+    /**
+     * E-mails the other side the stop that just committed: the customer (one copy per distinct signing-party address)
+     * when the mandate's agent stopped it, or the contract's non-signing Agent party when a signing party did and the
+     * contract has a mandate (`mandateId != null`; a lease agreement has no agent to tell). Returns how many e-mails
+     * were sent; one party's failure is logged and doesn't stop the others. Called by `ContractEventListener` with
+     * `TenantContext` set.
+     */
+    @Transactional
+    fun sendRenewalStoppedEmails(contractId: String, stoppedByContractPartyId: String?): Int {
+        val contract = findById(contractId)
+        val parties = partyDao.findByContract(contract)
+        if (stoppedByContractPartyId == null) {
+            var sent = 0
+            parties.filter { party -> party.signatureRequired && party.signed }
+                .distinctBy { party -> party.legalEmail.lowercase() }
+                .forEach { party ->
+                    try {
+                        stopMailet.sendToCustomer(contract, party)
+                        sent++
+                    } catch (ex: Exception) {
+                        LOGGER.warn("Contract#$contractId - Unable to send the stop e-mail to party#${party.id}", ex)
+                    }
+                }
+            return sent
+        }
+
+        val stoppingParty = parties.find { party -> party.id == stoppedByContractPartyId } ?: return 0
+        val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
+            ?: return 0
+        val mandateId = mandateStatus.mandateId(contractId) ?: return 0 // A lease agreement has no agent to tell
+        return try {
+            stopMailet.sendToAgent(contract, agentParty, stoppingParty, mandateId)
+            1
+        } catch (ex: Exception) {
+            LOGGER.warn("Contract#$contractId - Unable to send the stop e-mail to party#${agentParty.id}", ex)
+            0
+        }
     }
 
     /**

@@ -22,8 +22,10 @@ import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
+import com.wutsi.ndopify.contract.server.event.ContractRenewalStoppedEvent
 import com.wutsi.ndopify.contract.server.event.ContractRenewedEvent
 import com.wutsi.ndopify.contract.server.mail.ContractRenewalMailet
+import com.wutsi.ndopify.contract.server.mail.ContractStopMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
 import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
 import com.wutsi.ndopify.error.dto.ErrorCode
@@ -64,6 +66,7 @@ class ContractServiceTest {
     private val renewalDao = mock<ContractRenewalRepository>()
     private val mandateStatus = mock<MandateStatusProvider>()
     private val renewalMailet = mock<ContractRenewalMailet>()
+    private val stopMailet = mock<ContractStopMailet>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = mock<Clock>()
     private val tx = mock<TransactionTemplate>()
@@ -79,6 +82,7 @@ class ContractServiceTest {
         renewalDao = renewalDao,
         mandateStatus = mandateStatus,
         renewalMailet = renewalMailet,
+        stopMailet = stopMailet,
         eventPublisher = eventPublisher,
         clock = clock,
         tx = tx,
@@ -563,5 +567,128 @@ class ContractServiceTest {
 
         verify(renewalMailet, never()).sendToCustomer(any(), any(), any(), any())
         verify(renewalMailet, never()).sendToAgent(any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `AC1 AC2 - stopping turns auto-renewal off and leaves the term and dates untouched`() {
+        val contract = signed(validUntil = "2027-03-28T00:00:00Z")
+        doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(false).whenever(mandateStatus).isEnded("c-1")
+        doReturn(now).whenever(clock).millis()
+
+        val stopped = service.stopRenewal("c-1")
+
+        assertFalse(stopped.autoRenewal)
+        assertEquals(contract.validUntil, stopped.validUntil)
+        assertEquals(contract.validFrom, stopped.validFrom)
+        assertEquals(contract.status, stopped.status)
+        val event = argumentCaptor<Any>()
+        verify(eventPublisher).publishEvent(event.capture())
+        val stoppedEvent = event.firstValue as ContractRenewalStoppedEvent
+        assertEquals("c-1", stoppedEvent.contractId)
+        assertNull(stoppedEvent.stoppedByContractPartyId)
+    }
+
+    @Test
+    fun `AC2 - a customer stop names the contract party that stopped it`() {
+        val contract = signed(validUntil = "2027-03-28T00:00:00Z")
+        doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(false).whenever(mandateStatus).isEnded("c-1")
+        doReturn(now).whenever(clock).millis()
+
+        service.stopRenewal("c-1", "cp-1")
+
+        val event = argumentCaptor<Any>()
+        verify(eventPublisher).publishEvent(event.capture())
+        assertEquals("cp-1", (event.firstValue as ContractRenewalStoppedEvent).stoppedByContractPartyId)
+    }
+
+    @Test
+    fun `AC3 - a stop that cannot apply is refused and changes nothing`() {
+        doReturn(now).whenever(clock).millis()
+        val future = "2027-03-28T00:00:00Z"
+        val refusals = listOf(
+            signed(validUntil = future).copy(status = ContractStatus.PENDING_SIGNATURE),
+            signed(validUntil = future, autoRenewal = false),
+            signed(validUntil = future).copy(status = ContractStatus.CANCELLED),
+            signed(validUntil = future).copy(status = ContractStatus.EXPIRED),
+            signed(), // end date before now
+        )
+        for (contract in refusals) {
+            doReturn(contract).whenever(dao).findByIdForUpdate("c-1")
+            val exception = assertFailsWith<ConflictException> { service.stopRenewal("c-1") }
+            assertEquals(ErrorCode.CONTRACT_NOT_RENEWABLE, exception.error.code)
+        }
+
+        val ended = signed(validUntil = future)
+        doReturn(ended).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(true).whenever(mandateStatus).isEnded("c-1")
+        val exception = assertFailsWith<ConflictException> { service.stopRenewal("c-1") }
+        assertEquals(ErrorCode.CONTRACT_NOT_RENEWABLE, exception.error.code)
+
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `AC4 - an agent stop confirms to the customer and a customer stop notifies the agent`() {
+        val contract = signed(validUntil = "2027-03-28T00:00:00Z")
+        val customer = ContractPartyEntity(
+            id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "ray.sponsible@gmail.com",
+        )
+        val agent = ContractPartyEntity(
+            id = "cp-2", contract = contract, role = ContractPartyRole.AGENT,
+            signatureRequired = false, legalEmail = "kim.possible@gmail.com",
+        )
+        doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+        doReturn(listOf(customer, agent)).whenever(partyDao).findByContract(contract)
+        doReturn(7L).whenever(mandateStatus).mandateId("c-1")
+
+        assertEquals(1, service.sendRenewalStoppedEmails("c-1", null))
+        verify(stopMailet).sendToCustomer(contract, customer)
+
+        assertEquals(1, service.sendRenewalStoppedEmails("c-1", "cp-1"))
+        verify(stopMailet).sendToAgent(contract, agent, customer, 7L)
+    }
+
+    @Test
+    fun `AC4 - one party's failure does not stop the other copies`() {
+        val contract = signed(validUntil = "2027-03-28T00:00:00Z")
+        val first = ContractPartyEntity(
+            id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "a@example.com",
+        )
+        val second = ContractPartyEntity(
+            id = "cp-2", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "b@example.com",
+        )
+        doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+        doReturn(listOf(first, second)).whenever(partyDao).findByContract(contract)
+        doThrow(IllegalStateException("smtp")).whenever(stopMailet).sendToCustomer(contract, first)
+
+        assertEquals(1, service.sendRenewalStoppedEmails("c-1", null))
+
+        verify(stopMailet).sendToCustomer(contract, second)
+    }
+
+    @Test
+    fun `AC4 - a lease agreement without a mandate sends no agent copy`() {
+        val contract = signed(validUntil = "2027-03-28T00:00:00Z")
+        val customer = ContractPartyEntity(
+            id = "cp-1", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "ray.sponsible@gmail.com",
+        )
+        val agent = ContractPartyEntity(
+            id = "cp-2", contract = contract, role = ContractPartyRole.AGENT,
+            signatureRequired = false, legalEmail = "kim.possible@gmail.com",
+        )
+        doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
+        doReturn(listOf(customer, agent)).whenever(partyDao).findByContract(contract)
+        doReturn(null).whenever(mandateStatus).mandateId("c-1")
+
+        assertEquals(0, service.sendRenewalStoppedEmails("c-1", "cp-1"))
+
+        verify(stopMailet, never()).sendToAgent(any(), any(), any(), any())
     }
 }
