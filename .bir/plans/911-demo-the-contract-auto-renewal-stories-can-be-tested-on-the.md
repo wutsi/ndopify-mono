@@ -23,7 +23,10 @@ Paths are relative to `modules/ndopify-demo/`. `demo/` is `src/main/kotlin/com/w
 `src/test/kotlin/com/wutsi/ndopify/demo/`.
 
 This change was trialled on the base: it compiled, ktlint passed, the only existing tests it broke are the five Task 1
-names, and the QA scripts below were walked through Partner Central and the e-signature portal with no `501`.
+names, and the QA scripts below were walked through Partner Central and the e-signature portal with no `501`. Revised once
+`ctr-3011` proved to be a state the server never produces: its contract is cancelled with its mandate. That revision was
+trialled on the story's branch (`mvn verify` of the module); the QA scripts were not walked again, since neither contract page
+reads the contract's status.
 
 ## File Structure
 
@@ -35,7 +38,7 @@ names, and the QA scripts below were walked through Partner Central and the e-si
 | `demo/endpoint/AuthEndpoints.kt`, `demo/security/DemoAuthenticationFilter.kt` | The e-mail code sign-in, public as on the server |
 | `demo/world/Personas.kt` | KDoc of `CONTRACT_PARTY` only |
 | `README.md`, `AGENTS.md` | The new states, the code, the exception to PRD-005 |
-| Tests: `world/DemoMandatesTest.kt`, `endpoint/MandateEndpointsTest.kt`, `endpoint/ContractEndpointsTest.kt`, `endpoint/AuthEndpointsTest.kt` | New tests, and the pinned lists the new mandates move |
+| Tests: `world/DemoMandatesTest.kt`, `endpoint/MandateEndpointsTest.kt`, `endpoint/ContractEndpointsTest.kt`, `endpoint/ContractAccessTest.kt`, `endpoint/AuthEndpointsTest.kt` | New tests, and the pinned lists the new mandates move |
 
 ## Global Constraints
 
@@ -45,8 +48,10 @@ names, and the QA scripts below were walked through Partner Central and the e-si
 - **Append.** The new searches go right after `REQUESTING_SEARCH`, before the other agent's mandates; assignments and
   contracts go last in their lists.
 - **DRY-1.** Each id, age and duration is one constant. The code `123456` is one constant.
-- **States are the server's.** An `ASSIGNED` mandate has no contract; a `CANCELLED` one keeps its `SIGNED` contract, with
-  `renewalEnded` true. A renewal anchors on the previous end date, in the tenant's time zone.
+- **States are the server's.** An `ASSIGNED` mandate has no contract. Cancelling a mandate cancels its contract, a signed one
+  included (`MandateService.cancel`, `ContractService.cancel`): the contract is `CANCELLED`, with `renewalEnded` true, and
+  only its status changes, so it keeps `signedAt`, `validUntil` and `autoRenewal`. A renewal anchors on the previous end date,
+  in the tenant's time zone.
 - **AUTH-1, AUTH-7.** `/v1/otp` and `/v1/auth` are public because they are on the server (`PublicEndpoints`); every new route
   has its refusal tests. The two other routes stay behind the demo token.
 - **TRUST-5.** The code is a documented demo value, not a secret: it opens only the loopback mock, which already hands the same
@@ -63,6 +68,8 @@ names, and the QA scripts below were walked through Partner Central and the e-si
   be newer than `3003`. The mock's order is pinned in Task 1; the page's in AC7's QA script.
 - **A mandate older than its customer.** Marc's party was created 10 days before the start; his new mandates are 9 days old.
   Pinned in Task 1.
+- **A cancelled contract that was signed.** Both contract pages show `ctr-3011` because it has a `signedAt` and `renewalEnded`,
+  not because of its status. Without `signedAt`, the e-signature page would read *Contrat non disponible*. Pinned in Task 1.
 - **A stop by the wrong side.** The agent stops through the mandate's agent, the customer through a signing row of the
   contract: `403` comes before `409`, as on the server. Pinned in Task 3.
 - **The code never widens.** Another address, another code or another application is refused. Pinned in Task 4.
@@ -96,29 +103,39 @@ The values:
 | none for `3008` | | | | | | |
 | `ctr-3009` | `PENDING_SIGNATURE`, requested 3 hours ago | — | 6 | true | 0 | false |
 | `ctr-3010` | `SIGNED` | 7 | 6 | true | 0 | false |
-| `ctr-3011` | `SIGNED` | 7 | 6 | true | 0 | true |
+| `ctr-3011` | `CANCELLED`, with its mandate | 7 | 6 | true | 0 | true |
 | `ctr-3012` | `SIGNED` | 34 | 1 | true | 1 | false |
 
 All four are `ContractType.SEARCH` at `SEARCH_COMMISSION_RATE`, numbered from their mandate id. `3011` has
 `cancellationCode = CHANGE_OF_PLANS` and `modifiedAt` = `closedAt`. Each mandate has an `accepted(…)` assignment, offered the
 day the mandate was created.
 
-- [ ] **Step 1: Write the failing world tests** in `world/DemoMandatesTest.kt`
+- [ ] **Step 1: Write the failing tests**, in `world/DemoMandatesTest.kt` but for AC3's, in `endpoint/ContractEndpointsTest.kt`
 
   - `AC1 - one search waits for its first send and another for its signature with auto-renewal on`: `3008` is `ASSIGNED` with
     no contract; `ctr-3009` is `PENDING_SIGNATURE` with `autoRenewal` true; `ctr-3005` keeps it false.
   - `AC2 - the contracts show every renewal state`: the second table's status, duration, `autoRenewal`, history size and
-    `renewalEnded` for `ctr-3010` to `ctr-3012`; `ctr-3003` keeps `autoRenewal` false and no history.
+    `renewalEnded` for `ctr-3010` to `ctr-3012`, each with a `signedAt`: `ctr-3011` is `CANCELLED`, the two others `SIGNED`.
+    `ctr-3003` stays `SIGNED`, with `autoRenewal` false and no history.
+  - `AC3 - the contract party reads each renewal state, and no other party's contract`: as the contract party, the search by
+    `<contract>-mandator` finds `ctr-3010`, `ctr-3003` and `ctr-3011`, and `GET /v1/contracts/{id}` answers their status
+    (`SIGNED`, `SIGNED`, `CANCELLED`), `autoRenewal` and `renewalEnded`, with a `signedAt` and a `validUntil`. The search by
+    `ctr-3002-mandator` finds nothing.
   - `AC7 - the new mandates are states the server produces at any start`: build the world at each of
     `2026-03-10T09:00:00Z`, `2026-03-31T23:30:00Z`, `2026-01-31T00:10:00Z`, `2028-03-01T12:00:00Z`,
-    `2026-12-25T22:00:00Z` (`Clock.fixed`), and assert:
+    `2026-12-25T22:00:00Z` (`Clock.fixed`), and assert, for each start:
 
 ```kotlin
+val contractStatuses = mapOf(
+    MandateStatus.PENDING_APPROVAL to ContractStatus.PENDING_SIGNATURE,
+    MandateStatus.APPROVED to ContractStatus.SIGNED,
+    MandateStatus.CANCELLED to ContractStatus.CANCELLED,
+) // none for ASSIGNED: no contract yet
 mandates.mandates.filter { it.agentId == Personas.BUSY_AGENT_ID }.forEach { mandate ->
     val customer = mandates.customers.single { it.id == mandate.customerId }
     assertFalse(mandate.createdAt.before(customer.createdAt), "$start ${mandate.id}")
     val contract = mandates.contracts.singleOrNull { it.id == mandate.contractId }
-    assertEquals(mandate.status == MandateStatus.ASSIGNED, contract == null, "$start ${mandate.id}")
+    assertEquals(contractStatuses[mandate.status], contract?.status, "$start ${mandate.id}")
     contract?.let { assertEquals(mandate.status == MandateStatus.CANCELLED, it.renewalEnded, "$start ${it.id}") }
 }
 val renewed = mandates.contracts.single { it.id == DemoMandates.RENEWED_CONTRACT }
@@ -130,7 +147,7 @@ assertTrue(renewed.validUntil!!.after(Date.from(world.startedAt)), start)
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `mvn -Pfast -pl modules/ndopify-demo -am test -Dtest=DemoMandatesTest -Dsurefire.failIfNoSpecifiedTests=false`
+Run: `mvn -Pfast -pl modules/ndopify-demo -am test -Dtest='DemoMandatesTest,ContractEndpointsTest' -Dsurefire.failIfNoSpecifiedTests=false`
 Expected: compilation fails on the unknown constants.
 
 - [ ] **Step 3: Extend the builders and add the data** in `demo/world/DemoMandates.kt`
@@ -141,12 +158,13 @@ Expected: compilation fails on the unknown constants.
   - `contract(…, durationMonths: Int = DURATION_MONTHS, autoRenewal: Boolean = false, renewals: Int = 0)`. The end dates are
     the signature plus the duration, `renewals + 1` times, each from the previous one in `TIME_ZONE`. `validUntil` is the
     last; `renewalHistory` pairs each with the next: `ContractRenewal(renewedAt = previous, validUntil = next)`.
-    `ctr-3011` is `contract(…).copy(renewalEnded = true)`.
+    `ctr-3011` is `contract(…).copy(status = ContractStatus.CANCELLED, renewalEnded = true)`.
   - Replace `purchaseContract()` with
     `pendingContract(id: String, sequence: Long, type: ContractType, customerId: Long, commissionRate: Double, requestedAt: Date, contentUrl: String? = null, autoRenewal: Boolean = false): Contract`
     and call it for `ctr-3005` with its present values (`PURCHASE_SEQUENCE`, `SALE_SEARCH`, `SALE_COMMISSION_RATE`,
     `world.daysAgo(1)`, `CONTRACT_CONTENT_URL`), so that `ctr-3005` is unchanged, and for `ctr-3009` with no content URL.
-  - Class KDoc: one line per new search saying which state it shows. The KDoc of `VISITING_APPROVED_DAYS_AGO` says that only one of
+  - Class KDoc: one line per new search saying which state it shows; `CANCELLED_SEARCH`'s says that its contract was signed, then
+    cancelled with the mandate. The KDoc of `VISITING_APPROVED_DAYS_AGO` says that only one of
     the two searches is ever folded: that is no longer true, so state the present order instead (AC7).
 
 - [ ] **Step 4: Update the five tests that pin the old lists**
@@ -213,7 +231,7 @@ Expected: FAIL, the route answers `501`.
 
 **Files:**
 - Modify: `demo/endpoint/ContractAccess.kt`, `demo/endpoint/ContractEndpoints.kt`
-- Test: `endpoint/ContractEndpointsTest.kt`
+- Test: `endpoint/ContractEndpointsTest.kt`, `endpoint/ContractAccessTest.kt`
 
 **Interfaces:**
 - Consumes: Task 1's contracts.
@@ -232,13 +250,27 @@ Expected: FAIL, the route answers `501`.
 | `ctr-9` | busy agent | `404 CONTRACT_NOT_FOUND` |
 | `ctr-3010` | new agent | `403 CONTRACT_ACCESS_DENIED` |
 | `ctr-3012` | contract party | `403 CONTRACT_ACCESS_DENIED` |
-| `ctr-3003` (off), `ctr-3005` (not signed), `ctr-3011` (ended mandate) | busy agent, then contract party | `409 CONTRACT_NOT_RENEWABLE` |
+| `ctr-3003` (off), `ctr-3005` (not signed), `ctr-3011` (cancelled with its mandate) | busy agent, then contract party | `409 CONTRACT_NOT_RENEWABLE` |
 | `ctr-3009` (not signed, on) | busy agent | `409 CONTRACT_NOT_RENEWABLE` |
+
+  - In `ContractAccessTest`, the refusals no contract of the world reaches:
+    - `AC6 - a stop once the end date is reached is refused` (`ctr-3010`, the clock at its `validUntil`): `409`;
+    - `AC6 - a stop from another application is refused`: `403`;
+    - `AC6 - a stop of a signed contract whose mandate ended is refused`: `409`. On the server it is a closed mandate's
+      contract, which stays `SIGNED`; `ctr-3011` is refused on its status first, so it does not prove this check. Use
+      `ctr-3010` copied with `renewalEnded = true`, as the only contract of a mocked `DemoMandates`:
+
+```kotlin
+val ended = mandates.contracts.single { it.id == DemoMandates.RENEWABLE_CONTRACT }.copy(renewalEnded = true)
+val closedWorld = mock<DemoMandates>()
+doReturn(listOf(ended)).whenever(closedWorld).contracts
+doReturn(mandates.mandates).whenever(closedWorld).mandates
+```
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `mvn -Pfast -pl modules/ndopify-demo -am test -Dtest=ContractEndpointsTest -Dsurefire.failIfNoSpecifiedTests=false`
-Expected: FAIL, the route answers `501`.
+Run: `mvn -Pfast -pl modules/ndopify-demo -am test -Dtest='ContractEndpointsTest,ContractAccessTest' -Dsurefire.failIfNoSpecifiedTests=false`
+Expected: compilation fails on `ContractAccess.stopRenewal`; the route itself answers `501`.
 
 - [ ] **Step 3: Implement `stopRenewal`** in the server's order: `find`, then who may stop it
   (`ContractAccessService.ensureCanStopRenewal`), then whether it can be (`ContractService.stopRenewal`).
@@ -306,8 +338,9 @@ Expected: FAIL, both routes answer `401`.
   - `README.md`, the paragraph on Sophie and Alain: "Alain's search is behind *Voir l'autre mandat*" becomes: both searches are behind
     *Voir les 5 autres mandats*.
   - `README.md`, a new paragraph after it, *Contract auto-renewal*: which mandate shows which state (`3008` to send, `3009`
-    reopens ticked, `3010` on, `3003` off, which is also what a stopped contract looks like, `3011` ended, `3012` renewed once), and
-    that a send or a stop shows its message and changes nothing.
+    reopens ticked, `3010` on, `3003` off, which is also what a stopped contract looks like, `3011` cancelled, its contract
+    cancelled with it so that it will not renew, `3012` renewed once), and that a send or a stop shows its message and changes
+    nothing.
   - `README.md`, *Run the e-signature portal*: the links `/contracts/ctr-3010-mandator`, `/contracts/ctr-3003-mandator` and
     `/contracts/ctr-3011-mandator`; signed out, the portal asks for `marc.locataire@demo.invalid`, then the code `123456`; no
     e-mail is sent, and no other address or portal accepts the code. The intro's "without an e-mail code" still holds for the
@@ -315,7 +348,8 @@ Expected: FAIL, both routes answer `401`.
   - `AGENTS.md`, *Routes*, one bullet: the e-mail code sign-in takes one fixed code, for the contract party on the e-signature
     portal only, an exception to PRD-005 §9 #10 approved in #911; never widen it to another persona or portal. The file stays
     under its 6,000 B.
-  - `Personas` KDoc of `CONTRACT_PARTY`: two more signed contracts, one of them of a cancelled mandate.
+  - `README.md`, the `contract-party` account, and the `Personas` KDoc of `CONTRACT_PARTY`: a mandate contract to sign, two signed
+    ones, one cancelled with its mandate after its signature, and an offer to answer.
 
 - [ ] **Step 5: Verify the module**
 
