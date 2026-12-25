@@ -879,4 +879,18 @@ class VisitControllerTest {
         assertNull(result.flashMap[VisitController.OUTCOME_TEXT])
         assertNull(result.flashMap[VisitController.OUTCOME_VISIT_URL])
     }
+
+    @Test
+    fun `AC5 - a stale mandate card post with an invalid slot stays on the visit page`() {
+        val result = mvc.perform(
+            post("/visits/7001/schedule")
+                .param("date", "x").param("time", "10:30").param("type", "ON_SITE")
+                .param("from", "mandate").param("back", "/mandates/203#proposals-title"),
+        ).andReturn()
+
+        assertEquals("/visits/7001?back=/mandates/203%23proposals-title", result.response.redirectedUrl)
+        assertEquals(VisitController.INVALID_SLOT, result.flashMap[VisitController.OUTCOME])
+        assertNull(result.flashMap[VisitController.OUTCOME_VISIT_URL])
+        verify(visitClient, never()).schedule(any(), any())
+    }
 }

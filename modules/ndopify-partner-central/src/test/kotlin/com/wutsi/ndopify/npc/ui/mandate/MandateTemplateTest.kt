@@ -1154,10 +1154,6 @@ class MandateTemplateTest {
         assertEquals("Il reste 47 h pour confirmer", card.selectFirst("[data-visit-timer]")?.text())
         assertNull(card.selectFirst("[data-visit-schedule]"))
         assertNull(card.selectFirst("[data-visit-schedule-form]"))
-        assertEquals(
-            "/visits/7001?back=/mandates/203%23proposals-title",
-            card.selectFirst("a.match-fragment__title")?.attr("href"),
-        )
         assertEquals("Envoyé le 28 oct. 2026", card.selectFirst("[data-proposal-summary]")?.text())
         assertNull(page.selectFirst("[data-proposal-outcomes]"))
         assertNull(page.selectFirst("section[data-listing-visits]"))
