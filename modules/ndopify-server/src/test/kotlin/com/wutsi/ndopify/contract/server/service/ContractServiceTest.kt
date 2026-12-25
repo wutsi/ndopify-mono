@@ -42,7 +42,9 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The terms set at send: the duration bound, the fee's currency and the contracts that can no longer change. */
 class ContractServiceTest {
@@ -132,6 +134,12 @@ class ContractServiceTest {
     }
 
     @Test
+    fun `AC5 - create stores auto-renewal, off by default`() {
+        assertFalse(service.create(request(ContractType.SEARCH, commissionRate = 8.33)).autoRenewal)
+        assertTrue(service.create(request(ContractType.SEARCH, commissionRate = 8.33).copy(autoRenewal = true)).autoRenewal)
+    }
+
+    @Test
     fun `set terms - a rental's commission`() {
         doReturn(ContractEntity(id = "c-2", status = ContractStatus.DRAFT, type = ContractType.SEARCH))
             .whenever(dao).findByIdForUpdate("c-2")
@@ -209,6 +217,23 @@ class ContractServiceTest {
             assertFailsWith<ConflictException> { service.setTerms("c-1", durationMonths = 3) }
         }
         verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `AC3 - auto-renewal is saved, a null keeps it and a signed contract refuses it`() {
+        val draft = ContractEntity(id = "c-1", status = ContractStatus.PENDING_SIGNATURE, autoRenewal = false)
+        doReturn(draft).whenever(dao).findByIdForUpdate("c-1")
+        doReturn(draft.copy(autoRenewal = true)).whenever(dao).save(any())
+
+        assertTrue(service.setTerms("c-1", autoRenewal = true).autoRenewal)
+
+        val on = ContractEntity(id = "c-2", status = ContractStatus.DRAFT, autoRenewal = true)
+        doReturn(on).whenever(dao).findByIdForUpdate("c-2")
+        assertTrue(service.setTerms("c-2").autoRenewal)
+
+        doReturn(ContractEntity(id = "c-3", status = ContractStatus.SIGNED, autoRenewal = false))
+            .whenever(dao).findByIdForUpdate("c-3")
+        assertFailsWith<ConflictException> { service.setTerms("c-3", autoRenewal = true) }
     }
 
     private val pdf = "%PDF-signed".toByteArray()

@@ -334,11 +334,79 @@ class MandateContractTemplateTest {
             text(preview.selectFirst(".contract-preview__identity")),
         )
         assertEquals(
-            listOf("Loyer maximum", "Durée du bail", "Emménagement souhaité"),
+            listOf("Loyer maximum", "Durée du bail", "Emménagement souhaité", "Durée du mandat"),
             preview.select(".review__item .review__term").map { it.text() },
         )
         assertEquals("250 000 FCFA / mois", text(preview.selectFirst(".review__item .review__value")))
         assertTrue(html.indexOf("Ce que le client signera") in 0 until html.indexOf("data-contract-form"))
+    }
+
+    @Test
+    fun `AC1 - the send page offers auto-renewal off by default with its helper and the duration clause`() {
+        val page = render("/mandates/201/contract")
+
+        val checkbox = page.selectFirst("input[type=checkbox][name=autoRenewal]")!!
+        assertEquals("autoRenewal", checkbox.id())
+        assertEquals("true", checkbox.attr("value"))
+        assertFalse(checkbox.hasAttr("checked"))
+        assertEquals("Renouvellement automatique", page.selectFirst("label.choice span")?.text())
+        assertEquals(
+            "Le mandat sera renouvelé automatiquement pour la même durée à chaque échéance. " +
+                "Vous ou le client pourrez arrêter le renouvellement avant l'échéance.",
+            text(page.selectFirst("#autoRenewal-hint")),
+        )
+        assertEquals("autoRenewal-hint", checkbox.attr("aria-describedby"))
+        val clause = page.selectFirst("[data-preview-duration] [data-preview-clause]")!!
+        assertEquals("Durée du mandat", page.selectFirst("[data-preview-duration] dt")?.text())
+        assertEquals(
+            (1..12).map { "$it mois," },
+            clause.select(".preview-clause__months > span").map { it.text() },
+        )
+        assertEquals(
+            "Il est renouvelé tacitement pour cette même durée à chaque échéance, " +
+                "sauf opposition de l'une des parties notifiée avant l'échéance.",
+            clause.selectFirst("[data-renewal=on]")?.text()?.trim(),
+        )
+    }
+
+    @Test
+    fun `AC2 - a validation error keeps the duration and auto-renewal answers in the preview`() {
+        val page = render(
+            post("/mandates/201/contract")
+                .param("durationMonths", "3")
+                .param("commissionRate", "25")
+                .param("autoRenewal", "true"),
+        )
+
+        assertTrue(page.selectFirst("input[name=autoRenewal]")!!.hasAttr("checked"))
+        assertEquals("3", page.selectFirst("select[name=durationMonths] option[selected]")?.attr("value"))
+        assertEquals(
+            "3 mois,",
+            page.selectFirst("[data-preview-clause] .preview-clause__months > span[data-duration=3]")?.text(),
+        )
+    }
+
+    @Test
+    fun `AC3 - a reopened send page checks the contract's saved auto-renewal`() {
+        doReturn(PENDING).whenever(mandateClient).get(201)
+        doReturn(CONTRACT.copy(durationMonths = 3, autoRenewal = true)).whenever(contractClient).get("c-201")
+
+        val page = render("/mandates/201/contract")
+
+        assertTrue(page.selectFirst("input[name=autoRenewal]")!!.hasAttr("checked"))
+    }
+
+    @Test
+    fun `an API-set duration also has its month value in the preview clause`() {
+        doReturn(PENDING).whenever(mandateClient).get(201)
+        doReturn(CONTRACT.copy(durationMonths = 24)).whenever(contractClient).get("c-201")
+
+        val page = render("/mandates/201/contract")
+
+        assertEquals(
+            "24 mois,",
+            page.selectFirst("[data-preview-clause] .preview-clause__months > span[data-duration=24]")?.text(),
+        )
     }
 
     @Test

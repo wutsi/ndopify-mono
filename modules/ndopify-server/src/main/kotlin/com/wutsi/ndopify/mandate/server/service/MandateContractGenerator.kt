@@ -155,6 +155,7 @@ class MandateContractGenerator(
             "contract_date" to formatter.date(contract.createdAt),
             // Generated before the signature, from which the contract is valid: no dates yet
             "duration_months" to contract.durationMonths,
+            "auto_renewal" to contract.autoRenewal,
             // "5 %" / "8,33 %": the templates name the base it applies to, a rate and never an amount
             "commission" to contract.successCommissionRate
                 ?.takeIf { rate -> rate > BigDecimal.ZERO }

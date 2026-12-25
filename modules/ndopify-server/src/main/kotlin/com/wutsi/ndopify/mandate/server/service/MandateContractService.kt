@@ -65,12 +65,13 @@ class MandateContractService(
 ) {
     /**
      * Sends an ASSIGNED mandate (or a PENDING_APPROVAL one, again) to its customer for approval: it becomes
-     * PENDING_APPROVAL, with a contract to sign. [request] confirms the contract's terms (duration 1..36, and its
+     * PENDING_APPROVAL, with a contract to sign. [request] confirms the contract's terms (duration 1..36, its
      * commission in % of the base the mandate states, 1..20 with two decimals at most — anything else is 400
-     * `HTTP_INVALID_PARAMETER`), and the mandate's per-visit fee when it carries one (validated by [VisitFees], the
-     * same 400); null keeps the contract's current ones, or the tenant default for a new one (the commission's from
-     * `ndopify.mandate.contract.sale-commission-rate` for a sale and `ndopify.mandate.contract.rental-commission-rate`
-     * for a rental), and leaves the mandate's fee as it is. In 3
+     * `HTTP_INVALID_PARAMETER`, and its auto-renewal option), and the mandate's per-visit fee when it carries one
+     * (validated by [VisitFees], the same 400); null keeps the contract's current ones, or the tenant default for a
+     * new one (auto-renewal off for a new contract; the commission's from
+     * `ndopify.mandate.contract.sale-commission-rate` for a sale and
+     * `ndopify.mandate.contract.rental-commission-rate` for a rental), and leaves the mandate's fee as it is. In 3
      * transactions, so that no lock is held while the contract's content is uploaded (creating a contract locks the
      * tenant's contract sequence until commit):
      * 1. Under the contract's lock, then the mandate's (the order of a signature, so that they can't deadlock): its
@@ -131,6 +132,7 @@ class MandateContractService(
                     else -> throw IllegalArgumentException("Unsupported mandate type: ${mandate.mandateType}")
                 },
                 durationMonths = request?.durationMonths ?: contractDurationMonths,
+                autoRenewal = request?.autoRenewal ?: false,
                 commissionRate = request?.commissionRate ?: defaultCommission(mandate),
                 parties = listOf(
                     CreateContractParty(
@@ -194,6 +196,7 @@ class MandateContractService(
     private fun ContractEntity.withTerms(mandate: MandateEntity, request: RequestMandateApprovalRequest?): ContractEntity =
         copy(
             durationMonths = request?.durationMonths ?: durationMonths,
+            autoRenewal = request?.autoRenewal ?: autoRenewal,
             commissionRatePercent = commissionRate(mandate, this, request),
         )
 
@@ -230,6 +233,7 @@ class MandateContractService(
             contractId,
             request?.durationMonths,
             commissionRate(mandate, contract, request).toDouble(),
+            request?.autoRenewal,
         )
         contractService.setContent(contractId, SetContractRequest(url = url), contentHash)
         val updated = dao.save(

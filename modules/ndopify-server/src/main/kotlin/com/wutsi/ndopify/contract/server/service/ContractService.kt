@@ -176,6 +176,7 @@ class ContractService(
                 type = request.type,
                 status = ContractStatus.DRAFT,
                 durationMonths = request.durationMonths,
+                autoRenewal = request.autoRenewal,
                 commissionRatePercent = commissionRate,
                 createdAt = now,
             )
@@ -209,7 +210,8 @@ class ContractService(
     }
 
     /**
-     * Sets the terms of a contract that can still be signed (DRAFT, PENDING_SIGNATURE). A null value keeps the current
+     * Sets the terms of a contract that can still be signed (DRAFT, PENDING_SIGNATURE): its duration, its commission
+     * and its auto-renewal option, which may be turned on or off until it is signed. A null value keeps the current
      * one. The duration is 1..36 months; every mandate contract's commission is 1..20 % of its base, two decimals at
      * most; a lease agreement has none. Locked like every contract write, so a signature can't interleave.
      */
@@ -218,6 +220,7 @@ class ContractService(
         id: String,
         durationMonths: Int? = null,
         commissionRate: Double? = null,
+        autoRenewal: Boolean? = null,
     ): ContractEntity {
         val contract = findByIdForUpdate(id)
         ensureNotClosed(contract)
@@ -231,6 +234,9 @@ class ContractService(
             // A rate sent with a LEASE_AGREEMENT is validated, then dropped; nothing is stored for it
             val rate = CommissionRates.of(commissionRate)
             updated = if (contract.type in MANDATE_TYPES) updated.copy(commissionRatePercent = rate) else updated
+        }
+        if (autoRenewal != null) {
+            updated = updated.copy(autoRenewal = autoRenewal)
         }
         return if (updated === contract) contract else dao.save(updated)
     }

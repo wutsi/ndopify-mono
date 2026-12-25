@@ -93,8 +93,19 @@ class MandateContractRulesTest {
     fun `AC7 - the contract request sends no visit fee`() {
         val request = MandateContractRules.request(MandateContractForm("3", "8,33"))
 
-        assertEquals(RequestMandateApprovalRequest(3, null, 8.33), request)
+        assertEquals(RequestMandateApprovalRequest(3, null, 8.33, false), request)
         assertNull(request.visitFee)
+    }
+
+    @Test
+    fun `AC3 - prefill and request carry auto-renewal, off by default`() {
+        assertEquals(
+            MandateContractForm("3", "5", autoRenewal = true),
+            MandateContractRules.prefill(Contract(durationMonths = 3, autoRenewal = true), ",", sale = true),
+        )
+        assertEquals(false, MandateContractRules.prefill(null, ",", sale = true).autoRenewal)
+        assertEquals(true, MandateContractRules.request(MandateContractForm("3", "5", autoRenewal = true)).autoRenewal)
+        assertEquals(false, MandateContractRules.request(MandateContractForm("3", "5")).autoRenewal)
     }
 
     @Test

@@ -30,6 +30,7 @@ class ContractMapper {
             parties = parties.map { party -> toContractParty(party, redactEvidence) },
             createdAt = entity.createdAt,
             durationMonths = entity.durationMonths,
+            autoRenewal = entity.autoRenewal,
             commissionRate = entity.successCommissionRate?.toDouble(),
             signatureRequestedAt = entity.signatureRequestedAt,
             signatureDeadline = entity.signatureDeadline,

@@ -11,6 +11,9 @@ data class CreateContractRequest(
     // How long the contract is valid, from its signature by the last party
     val durationMonths: Int = 0,
 
+    // The auto-renewal option, off by default; chosen on the mandate contract send page
+    val autoRenewal: Boolean = false,
+
     // A mandate contract's commission in % of its base (1..20, two decimals at most); ignored by a LEASE_AGREEMENT
     val commissionRate: Double? = null,
 )

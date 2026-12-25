@@ -61,6 +61,7 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals("https://cdn.ndopify.com/contracts/c-1.pdf", contract.contentUrl)
         assertEquals("https://cdn.ndopify.com/contracts/MNDT-2024-000001.pdf", contract.signedContentUrl)
         assertEquals(6, contract.durationMonths)
+        assertFalse(contract.autoRenewal)
         assertNull(contract.commissionRate) // A rental
         assertEquals(Date.from(Instant.parse("2099-05-25T00:00:00Z")), contract.signatureRequestedAt)
         assertNotNull(contract.signatureDeadline)
@@ -149,6 +150,7 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(ContractType.SALE_SEARCH, response.body!!.contract.type)
         assertEquals(7.0, response.body!!.contract.commissionRate)
+        assertTrue(response.body!!.contract.autoRenewal)
     }
 
     @Test
