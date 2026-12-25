@@ -125,7 +125,7 @@ class ContractEndpointsTest : DemoTest() {
 
         assertError(get("/v1/contracts?party-id=1003", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
         assertEquals(
-            listOf("ctr-3005", "ctr-3003"),
+            listOf("ctr-3005", "ctr-3011", "ctr-3010", "ctr-3003"),
             get("/v1/contracts?party-id=2003", token, SearchContractResponse::class.java).body!!.contracts.map { it.id },
         )
         assertEquals(
@@ -172,5 +172,28 @@ class ContractEndpointsTest : DemoTest() {
 
         assertEquals(200, get("/v1/contracts/ctr-3003", token, GetContractResponse::class.java).statusCode.value())
         assertEquals(200, get("/v1/contracts/ctr-3005", token, GetContractResponse::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC3 - the contract party reads each renewal state, and no other party's contract`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        mapOf(
+            "ctr-3010" to (true to false),
+            "ctr-3003" to (false to false),
+            "ctr-3011" to (true to true),
+        ).forEach { (id, state) ->
+            val found = get(search("$id-mandator"), token, SearchContractResponse::class.java).body!!.contracts
+            assertEquals(listOf(id), found.map { it.id })
+            val contract = get("/v1/contracts/$id", token, GetContractResponse::class.java).body!!.contract
+            assertEquals(ContractStatus.SIGNED, contract.status, id)
+            assertEquals(state, contract.autoRenewal to contract.renewalEnded, id)
+            assertNotNull(contract.validUntil, id)
+        }
+
+        assertEquals(
+            SearchContractResponse(),
+            get(search("ctr-3002-mandator"), token, SearchContractResponse::class.java).body,
+        )
     }
 }
