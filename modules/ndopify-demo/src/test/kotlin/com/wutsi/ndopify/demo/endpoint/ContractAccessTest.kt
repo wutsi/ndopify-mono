@@ -57,4 +57,26 @@ class ContractAccessTest {
         val ex = assertFailsWith<ConflictException> { access.checkSignature(signed, signRequest(DemoMandates.PURCHASE_MANDATOR)) }
         assertEquals(ErrorCode.CONTRACT_PARTY_ALREADY_SIGNED, ex.code)
     }
+
+    @Test
+    fun `AC6 - a stop once the end date is reached is refused`() {
+        request.setAttribute(DemoAuthenticationFilter.PRINCIPAL, DemoPrincipal(1003, 1003, ApplicationCode.PARTNER_CENTRAL))
+        val renewable = mandates.contracts.single { it.id == DemoMandates.RENEWABLE_CONTRACT }
+        val atEnd = ContractAccess(
+            CurrentPersona(personas, request),
+            mandates,
+            Clock.fixed(renewable.validUntil!!.toInstant(), ZoneOffset.UTC),
+        )
+
+        val ex = assertFailsWith<ConflictException> { atEnd.stopRenewal(renewable.id) }
+        assertEquals(ErrorCode.CONTRACT_NOT_RENEWABLE, ex.code)
+    }
+
+    @Test
+    fun `AC6 - a stop from another application is refused`() {
+        request.setAttribute(DemoAuthenticationFilter.PRINCIPAL, DemoPrincipal(1003, 1003, "other"))
+
+        val ex = assertFailsWith<AccessDeniedException> { access.stopRenewal(DemoMandates.RENEWABLE_CONTRACT) }
+        assertEquals(ErrorCode.CONTRACT_ACCESS_DENIED, ex.code)
+    }
 }
