@@ -6,7 +6,7 @@
 platform: github
 
 kit:
-  min_version: "0.4.15"        # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
+  min_version: "0.4.19"        # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
 
 repository:
   default_branch: main
@@ -55,7 +55,8 @@ deployment:
 
 environment:
   # Each environment has its own URLs, origins, personas and demo settings.
-  # The demo reads only `sandbox` for now, against the ndopify-demo mock.
+  # The demo reads only `sandbox`, against the ndopify-demo mock. `investigate` reproduces a bug, and `verify` checks
+  # its fix, in the environment where it was reported; both fall back to `sandbox`, then to a local worktree.
   sandbox:
     # What `story demo <id>` (the presenter) needs to replay a story's manual UI QA scripts on this machine, from its
     # PR head, and post them on the story as screenshots: a walkthrough, never a verification.
@@ -87,6 +88,27 @@ environment:
       contract-party:
         description: The busy agent's tenant customer, with a contract to sign and an offer to answer (e-signature portal)
         auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=contract-party" }
+      visitor:
+        description: An anonymous visitor of the public site or Partner Central's public wizards
+        auth: { type: none }
+    default_viewports: [ mobile, desktop ]
+    viewports:
+      mobile: { device: "iPhone 13" }
+      desktop: { width: 1440, height: 900 }
+  test:
+    # The Heroku apps `main` deploys to: the seeded tenant's URLs (db/migration/test/V1_2_1__refdata-tenant.sql).
+    urls:
+      partner-central: https://ndopify-partner-central-test-1c1ff4528350.herokuapp.com
+      esignature: https://ndopify-esignature-test-5e4fb3a7b0eb.herokuapp.com
+      web: https://ndopify-web-test-97e7bcf0539c.herokuapp.com
+    origins:
+      - https://com-wutsi-ndopify-test.s3.us-east-1.amazonaws.com   # logos, uploaded files
+      - https://ik.imagekit.io                                      # resized photos
+      - https://fonts.googleapis.com
+      - https://fonts.gstatic.com
+      - https://cdn.jsdelivr.net
+    personas:
+      # No signed-in persona yet: each needs a dedicated TEST account, never a person's.
       visitor:
         description: An anonymous visitor of the public site or Partner Central's public wizards
         auth: { type: none }
