@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Story 898 — Prototype index</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="partner-central/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/assets/css/home.css">
+</head>
+<body data-page="prototype-index">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="partner-central/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Story 898 — Prototype</h1>
+                <p>Remove the « Confirmer » button from the requested visit on a mandate page: in « Suivi des
+                    correspondances », a requested Visit card keeps its date and hour link, state badge, medium and
+                    countdown, with no confirmation button and no inline form; the Visit page still confirms it.</p>
+                <p>This folder is the story's prototype record. The repository baseline
+                    <code>docs/prototype/partner-central/v2/</code> stays as it is: this record is the story's
+                    reference for the removal. Built from a copy of that baseline: the mandate page
+                    (<code>partner-central/mandate.html</code>), the Espace agent home and the Visit page for
+                    comparison, the <em>Planifier une visite</em> page for AC3, and the assets they load. The design
+                    note is in <code>README.md</code>.</p>
+            </div>
+
+            <div class="section-list">
+                <section class="section" aria-labelledby="mandate-title">
+                    <h2 id="mandate-title">Mandate page — requested Visit card without confirmation (AC1, AC2)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Search mandate, requested Visit</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=204">partner-central/mandate.html?id=204</a>
+                                — match 9001 (Sandrine Eboa, « À confirmer », « Sur place », « Il reste … pour confirmer »,
+                                date and hour linking to visit 7001) and match 9006 (video, « Visite vidéo », linking to
+                                visit 7019) show no « Confirmer la visite » / « Déplacer la visite » button and no
+                                confirmation form; match 9009 keeps its co-brokerage requested Visit and agent footer.
+                                Confirmed visit 9004 is unchanged.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Search mandate, hand-edited <code>visit=</code></dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=204&amp;visit=7001">mandate.html?id=204&amp;visit=7001</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=204&amp;visit=7019">mandate.html?id=204&amp;visit=7019</a>
+                                — nothing opens: match 9001's and 9006's cards stay as above, with no form and no flash.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · Listing mandate, requested Visit</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published">partner-central/mandate.html?id=203&amp;listing=published</a>
+                                — proposal 2041 (Sandrine Eboa) shows its requested Visit 7301 (« À confirmer », « Sur
+                                place », countdown, date and hour linking to <code>visit.html?id=7301&amp;back=…</code>)
+                                with no button and no form; confirmed Visit 7302 (proposal 2071) and the hosted Visits
+                                (2033, 2044) are unchanged.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · Listing mandate, hand-edited <code>visit=</code></dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;visit=7301">mandate.html?id=203&amp;listing=published&amp;visit=7301</a>
+                                — nothing opens: proposal 2041's card stays as above, with no form and no flash.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="states-title">
+                    <h2 id="states-title">Scheduling state and read-only history — unchanged (AC3)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Search mandate, « Aucune visite »</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=204#match-9011">mandate.html?id=204#match-9011</a>
+                                — accepted match 9011 with no Visit still shows « Aucune visite » and « Planifier une
+                                visite » linking to
+                                <a href="partner-central/mandate/visit.html?id=204&amp;match=9011">mandate/visit.html?id=204&amp;match=9011</a>
+                                (the unchanged schedule page, match 9011 preselected).
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Listing mandate, « Aucune visite »</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2061">mandate.html?id=203&amp;listing=published#proposal-2061</a>
+                                — own Buyer's accepted proposal 2061 (Nadège Atangana) with no open Visit still shows
+                                « Aucune visite » and « Planifier une visite » on the bookable published listing.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Read-only ended-listing history</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=319">mandate.html?id=319</a> ·
+                                <a href="partner-central/mandate.html?id=314">mandate.html?id=314</a>
+                                — cancelled mandate 319's proposal 19 keeps its requested Visit link, « À confirmer »
+                                badge and « Sur place » medium with no countdown, no button and no form; closed mandate
+                                314's read-only history is unchanged.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="unchanged-title">
+                    <h2 id="unchanged-title">Visit page and Espace agent home — unchanged (AC4, AC5, AC6)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Visit page confirms a requested Visit</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/visit.html?id=7001">partner-central/visit.html?id=7001</a>
+                                — the REQUESTED panel keeps its « Confirmer la visite » form (date field, time list,
+                                type, « Confirmer »); submitting it still confirms the Visit at the chosen slot with
+                                the requested type. Video Visit 7019:
+                                <a href="partner-central/visit.html?id=7019">visit.html?id=7019</a>.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Confirmation from the Visit page lands on the mandate page</dt>
+                            <dd class="review__value">
+                                Confirm on <a href="partner-central/visit.html?id=7001">visit.html?id=7001</a> — the
+                                Agent lands on <code>mandate.html?id=204</code> with the top success flash
+                                « Visite confirmée : le client a reçu date, adresse et code par e-mail. » and match
+                                9001's card reads « Confirmée », with no in-card outcome. Cold review URL:
+                                <a href="partner-central/mandate.html?id=204&amp;visitConfirmed=7001">mandate.html?id=204&amp;visitConfirmed=7001</a>
+                                (and
+                                <a href="partner-central/mandate.html?id=204&amp;visitConfirmed=7019">visitConfirmed=7019</a>
+                                for the video Visit).
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC6 · Espace agent home keeps its requested Visit confirmation</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html">partner-central/index.html</a> —
+                                « Visites » &gt; « À confirmer » keeps 7001 (« Confirmer la visite ») and 7002 (« Déplacer la
+                                visite ») with their #860 inline forms; open them at
+                                <a href="partner-central/index.html?visit=7001">index.html?visit=7001</a> ·
+                                <a href="partner-central/index.html?visit=7002">index.html?visit=7002</a>
+                                (confirming stays on the home with its outcome).
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
