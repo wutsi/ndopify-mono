@@ -177,7 +177,7 @@ not to collect a signature.
 - **Surfaces today:** agent app (Partner Central), e-signature portal, public site, and the shared
   `ndopify-web-core` library. All web apps are stateless clients of `ndopify-server` over REST, and all
   user-visible dates and amounts go through the tenant's formatter. Behind them: the admins' read-only
-  investigation CLI (`ndopify-cli`) and a local, never-deployed mock of the server for demos (`ndopify-demo`).
+  investigation CLI (`ndopify-cli`) and a local, never-deployed mock of the server for demos (`ndopify-sandbox`).
 - **Not built yet (do not assume):** admin console, SDK, tracking server, messaging broker, a payment/transaction
   record of a closed deal, and auto-creating the lease agreement when a rental mandate closes (planned for a future
   version). Tokens and roles for them may exist in contracts, but no code does.
