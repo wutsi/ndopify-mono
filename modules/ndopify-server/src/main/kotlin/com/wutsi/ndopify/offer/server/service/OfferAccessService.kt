@@ -117,6 +117,24 @@ class OfferAccessService(
     }
 
     /**
+     * For what either side of the offer may do where no customer's answer is waited for (the resend of an offer's
+     * e-mail, #920): 401 without a token, 403 [ErrorCode.MANDATE_ACCESS_DENIED] for an admin, another agent, or the
+     * listing's agent before the offer reached the listing side ([OfferStatuses.isReceived]).
+     */
+    fun ensureIsOfferAgent(offer: OfferEntity) {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            throw mandateAccessDenied()
+        }
+        val agentId = findAgentId(principal) ?: throw mandateAccessDenied()
+        val allowed = agentId == offer.mandate.agentId ||
+            (agentId == offer.listing.agent.id && OfferStatuses.isReceived(offer))
+        if (!allowed) {
+            throw mandateAccessDenied()
+        }
+    }
+
+    /**
      * Returns which side of the handoff the caller reads as: [OfferReadRole.SEARCH_AGENT] (every status, the document
      * ids), [OfferReadRole.LISTING_AGENT] (only once it was transmitted to the owner or forwarded by the buyer's
      * agent, [OfferStatuses.RECEIVED]) or

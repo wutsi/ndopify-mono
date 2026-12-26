@@ -1,6 +1,8 @@
 package com.wutsi.ndopify.offer.server.service
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
@@ -12,6 +14,9 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.server.exception.ConflictException
+import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
@@ -19,8 +24,10 @@ import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.event.OfferEmailResentEvent
 import com.wutsi.ndopify.offer.server.mail.OfferSentMailet
 import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageRequest
 import java.time.Clock
 import java.time.Duration
@@ -30,7 +37,9 @@ import java.util.Date
 import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OfferEmailServiceTest {
@@ -44,8 +53,11 @@ class OfferEmailServiceTest {
     private val customerService = mock<CustomerService>()
     private val agentService = mock<AgentService>()
     private val recordService = mock<OfferEmailRecordService>()
+    private val access = mock<OfferAccessService>()
     private val sentMailet = mock<OfferSentMailet>()
     private val transmittedMailet = mock<OfferTransmittedMailet>()
+    private val eventPublisher = mock<ApplicationEventPublisher>()
+    private val resendMinInterval = Duration.ofMinutes(15)
 
     private val service = OfferEmailService(
         dao = dao,
@@ -53,10 +65,13 @@ class OfferEmailServiceTest {
         customerService = customerService,
         agentService = agentService,
         recordService = recordService,
+        access = access,
         sentMailet = sentMailet,
         transmittedMailet = transmittedMailet,
+        eventPublisher = eventPublisher,
         clock = clock,
         retryMinInterval = retryMinInterval,
+        resendMinInterval = resendMinInterval,
         buyerTtlDays = 7,
         ownerTtlDays = 7,
     )
@@ -190,6 +205,104 @@ class OfferEmailServiceTest {
 
         verify(sentMailet, never()).send(any(), any(), any())
         verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `resendEmail claims the buyer's attempt and publishes the event`() {
+        doReturn(offer).whenever(dao).findByIdForUpdate(5001L)
+        doAnswer { it.arguments[0] }.whenever(dao).save(any())
+
+        service.resendEmail(5001L)
+
+        verify(access).ensureIsSearchAgent(offer)
+        val saved = argumentCaptor<OfferEntity>()
+        verify(dao).save(saved.capture())
+        assertEquals(now, saved.firstValue.buyerEmailAttemptAt)
+        assertNull(saved.firstValue.ownerEmailAttemptAt)
+        verify(eventPublisher).publishEvent(
+            OfferEmailResentEvent(offerId = 5001L, tenantId = 1L, side = OfferEmailSide.BUYER),
+        )
+    }
+
+    @Test
+    fun `resendEmail claims the owner's side while the offer awaits the owner`() {
+        doReturn(ownerOffer).whenever(dao).findByIdForUpdate(5001L)
+        doAnswer { it.arguments[0] }.whenever(dao).save(any())
+
+        service.resendEmail(5001L)
+
+        verify(access).ensureIsListingAgent(ownerOffer)
+        val saved = argumentCaptor<OfferEntity>()
+        verify(dao).save(saved.capture())
+        assertEquals(now, saved.firstValue.ownerEmailAttemptAt)
+        assertNull(saved.firstValue.buyerEmailAttemptAt)
+        verify(eventPublisher).publishEvent(
+            OfferEmailResentEvent(offerId = 5001L, tenantId = 1L, side = OfferEmailSide.OWNER),
+        )
+    }
+
+    @Test
+    fun `resendEmail refuses an offer that awaits no answer`() {
+        val draft = offer.copy(status = OfferStatus.DRAFT)
+        doReturn(draft).whenever(dao).findByIdForUpdate(5001L)
+
+        val ex = assertFailsWith<ConflictException> { service.resendEmail(5001L) }
+
+        assertEquals(ErrorCode.OFFER_NOT_AWAITING_ANSWER, ex.error.code)
+        verify(access).ensureIsOfferAgent(draft)
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `resendEmail refuses a late offer`() {
+        val late = offer.copy(deadline = Date(now.time - 1000))
+        doReturn(late).whenever(dao).findByIdForUpdate(5001L)
+
+        val ex = assertFailsWith<ConflictException> { service.resendEmail(5001L) }
+
+        assertEquals(ErrorCode.OFFER_EXPIRED, ex.error.code)
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `resendEmail refuses a send inside the minimum interval`() {
+        val recent = offer.copy(buyerEmailAttemptAt = Date(now.time - Duration.ofMinutes(1).toMillis()))
+        doReturn(recent).whenever(dao).findByIdForUpdate(5001L)
+
+        val ex = assertFailsWith<ConflictException> { service.resendEmail(5001L) }
+
+        assertEquals(ErrorCode.OFFER_RATE_LIMITED, ex.error.code)
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `resendEmail allows a send after the minimum interval`() {
+        val older = offer.copy(buyerEmailAttemptAt = Date(now.time - Duration.ofMinutes(16).toMillis()))
+        doReturn(older).whenever(dao).findByIdForUpdate(5001L)
+        doAnswer { it.arguments[0] }.whenever(dao).save(any())
+
+        service.resendEmail(5001L)
+
+        val saved = argumentCaptor<OfferEntity>()
+        verify(dao).save(saved.capture())
+        assertEquals(now, saved.firstValue.buyerEmailAttemptAt)
+        verify(eventPublisher).publishEvent(
+            OfferEmailResentEvent(offerId = 5001L, tenantId = 1L, side = OfferEmailSide.BUYER),
+        )
+    }
+
+    @Test
+    fun `resendEmail refuses an unknown offer`() {
+        doReturn(null).whenever(dao).findByIdForUpdate(99L)
+
+        val ex = assertFailsWith<NotFoundException> { service.resendEmail(99L) }
+
+        assertEquals(ErrorCode.OFFER_NOT_FOUND, ex.error.code)
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
     }
 
     @Test

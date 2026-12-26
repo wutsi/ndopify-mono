@@ -2,18 +2,26 @@ package com.wutsi.ndopify.offer.server.service
 
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.server.exception.ConflictException
+import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.domain.awaits
+import com.wutsi.ndopify.offer.server.event.OfferEmailResentEvent
 import com.wutsi.ndopify.offer.server.mail.OfferSentMailet
 import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Duration
 import java.util.Date
@@ -33,10 +41,13 @@ class OfferEmailService(
     private val customerService: CustomerService,
     private val agentService: AgentService,
     private val recordService: OfferEmailRecordService,
+    private val access: OfferAccessService,
     private val sentMailet: OfferSentMailet,
     private val transmittedMailet: OfferTransmittedMailet,
+    private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     @param:Value("\${ndopify.offer.email-retry.min-interval}") private val retryMinInterval: Duration,
+    @param:Value("\${ndopify.offer.resend.min-interval}") private val resendMinInterval: Duration,
     @param:Value("\${ndopify.offer.buyer.ttl-days}") private val buyerTtlDays: Long,
     @param:Value("\${ndopify.offer.owner.ttl-days}") private val ownerTtlDays: Long,
 ) {
@@ -79,6 +90,50 @@ class OfferEmailService(
     }
 
     /**
+     * The Agent's *Renvoyer l'e-mail*: `AWAITING_BUYER` resends the buyer's e-mail (the search mandate's agent only),
+     * `WITH_OWNER` the owner's (the listing mandate's agent only). Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND],
+     * 403 [ErrorCode.MANDATE_ACCESS_DENIED], 409 [ErrorCode.OFFER_NOT_AWAITING_ANSWER], 409 [ErrorCode.OFFER_EXPIRED]
+     * (past that customer's deadline, the expiry job not run yet), 409 [ErrorCode.OFFER_RATE_LIMITED] (the last
+     * attempt to that customer younger than `ndopify.offer.resend.min-interval`). The attempt is claimed in this
+     * transaction; [OfferEmailResentEvent] e-mails the customer once committed.
+     */
+    @Transactional
+    fun resendEmail(id: Long) {
+        val offer = dao.findByIdForUpdate(id) ?: throw notFound()
+        val now = now()
+        val side = when (offer.status) {
+            OfferStatus.AWAITING_BUYER -> OfferEmailSide.BUYER
+            OfferStatus.WITH_OWNER -> OfferEmailSide.OWNER
+            else -> null
+        }
+        if (side == null) {
+            access.ensureIsOfferAgent(offer)
+            throw conflict(ErrorCode.OFFER_NOT_AWAITING_ANSWER)
+        }
+        if (side == OfferEmailSide.BUYER) {
+            access.ensureIsSearchAgent(offer)
+        } else {
+            access.ensureIsListingAgent(offer)
+        }
+        if (OfferStatuses.isLate(offer, now)) {
+            throw conflict(ErrorCode.OFFER_EXPIRED)
+        }
+        val last = if (side == OfferEmailSide.BUYER) offer.buyerEmailAttemptAt else offer.ownerEmailAttemptAt
+        if (last?.after(Date(now.time - resendMinInterval.toMillis())) == true) {
+            throw conflict(ErrorCode.OFFER_RATE_LIMITED)
+        }
+        val saved = dao.save(
+            when (side) {
+                OfferEmailSide.BUYER -> offer.copy(buyerEmailAttemptAt = now)
+                OfferEmailSide.OWNER -> offer.copy(ownerEmailAttemptAt = now)
+            }
+        )
+        eventPublisher.publishEvent(
+            OfferEmailResentEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, side = side)
+        )
+    }
+
+    /**
      * The offers of this tenant the automatic retry sends again: each side's offers still waiting before their
      * deadline whose e-mail never left and whose last attempt is older than
      * `ndopify.offer.email-retry.min-interval`, in a bounded batch. Returns how many e-mails left.
@@ -115,6 +170,10 @@ class OfferEmailService(
             transmittedMailet.send(offer, listingMandate, owner, offer.listing.agent)
         }
     }
+
+    private fun notFound() = NotFoundException(Error(code = ErrorCode.OFFER_NOT_FOUND))
+
+    private fun conflict(code: String) = ConflictException(Error(code = code))
 
     // To the second, as stored (DATETIME), so the recorded time is the one read back
     private fun now(): Date = Date(clock.millis() / 1000 * 1000)

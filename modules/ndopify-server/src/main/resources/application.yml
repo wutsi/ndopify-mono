@@ -449,6 +449,8 @@ ndopify:
         email-retry:
             cron: "0 */15 * * * ?"         # Every 15 minutes: the Offer e-mails that never left (#920)
             min-interval: 15m              # An Offer's e-mail is attempted again after this delay from the last attempt (#920)
+        resend:
+            min-interval: 15m              # The Agent's resend of an Offer's e-mail to a Customer, at most once per this delay (#920)
 
     onboarding:
         draft:

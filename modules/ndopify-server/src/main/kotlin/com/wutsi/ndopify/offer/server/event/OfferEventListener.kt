@@ -49,6 +49,36 @@ class OfferEventListener(
     }
 
     /**
+     * Sends the waiting customer's e-mail the Agent asked for again, once the resend is committed, so the Agent
+     * doesn't wait for SMTP; the attempt was claimed by the resend's transaction. Set up as [onSent]; a failure is only
+     * logged (ids and the side only) and leaves the attempt recorded, so the retry job sends it again (#920).
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    fun onEmailResent(event: OfferEmailResentEvent) {
+        val logger = DefaultKVLogger()
+        KVLoggerThreadLocal.set(logger)
+        TenantContext.set(event.tenantId)
+        try {
+            logger.add("event", OfferEmailResentEvent::class.java.simpleName)
+            logger.add("tenant_id", event.tenantId)
+            logger.add("offer_id", event.offerId)
+            logger.add("side", event.side.name)
+
+            val sent = emailService.deliver(event.offerId, event.side)
+            logger.add("email_sent", sent)
+            logger.add("success", true)
+        } catch (ex: Exception) {
+            logger.add("success", false)
+            logger.setException(ex)
+        } finally {
+            logger.log()
+            TenantContext.remove()
+            KVLoggerThreadLocal.remove()
+        }
+    }
+
+    /**
      * Tells the agent(s) how the offer was answered once the closing is committed, so nothing goes out for a rolled-back
      * one; the request and the expiry job don't wait for Telegram or SMTP. [OfferAnsweredNotifier] routes it: a buyer's
      * outcome to the search agent, the owner's to both agents, a relayed refusal to the search agent only. Set up as

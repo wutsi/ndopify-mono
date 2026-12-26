@@ -185,6 +185,12 @@ object ErrorCode {
     /** Only an offer with the listing's agent or the owner can be refused on the owner's behalf. */
     val OFFER_NOT_RELAYABLE = "$PREFIX:offer:not-relayable"
 
+    /** The offer awaits no customer's answer: its e-mail cannot be sent again (#920). */
+    val OFFER_NOT_AWAITING_ANSWER = "$PREFIX:offer:not-awaiting-answer"
+
+    /** An offer's e-mail was last attempted inside the resend's minimum interval (#920). */
+    val OFFER_RATE_LIMITED = "$PREFIX:offer:rate-limited"
+
     /** The caller is not the offer's buyer (an e-signature token of the search mandate customer's party). */
     val OFFER_ACCESS_DENIED = "$PREFIX:offer:access-denied"
     val OFFER_SIGNATURE_NOT_FOUND = "$PREFIX:offer:signature-not-found"

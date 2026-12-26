@@ -24,6 +24,7 @@ import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
 import com.wutsi.ndopify.offer.server.service.OfferCloseService
+import com.wutsi.ndopify.offer.server.service.OfferEmailService
 import com.wutsi.ndopify.offer.server.service.OfferFallThroughService
 import com.wutsi.ndopify.offer.server.service.OfferHandoffService
 import com.wutsi.ndopify.offer.server.service.OfferSendService
@@ -57,6 +58,7 @@ class OfferEndpoints(
     private val handoffService: OfferHandoffService,
     private val closeService: OfferCloseService,
     private val fallThroughService: OfferFallThroughService,
+    private val emailService: OfferEmailService,
 ) {
     /**
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
@@ -163,6 +165,18 @@ class OfferEndpoints(
     @PostMapping("/{id}/withdraw")
     fun withdraw(@PathVariable id: Long) {
         sendService.withdraw(id)
+    }
+
+    /**
+     * Sends the waiting customer the offer's e-mail again (#920): `AWAITING_BUYER` resends the buyer's e-mail (the
+     * search mandate's agent only), `WITH_OWNER` the owner's (the listing mandate's agent only); answers 200 with no
+     * body. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED], 409
+     * [ErrorCode.OFFER_NOT_AWAITING_ANSWER], 409 [ErrorCode.OFFER_EXPIRED] (past that customer's deadline, the expiry
+     * job not run yet), 409 [ErrorCode.OFFER_RATE_LIMITED] (see [OfferEmailService.resendEmail]).
+     */
+    @PostMapping("/{id}/resend-email")
+    fun resendEmail(@PathVariable id: Long) {
+        emailService.resendEmail(id)
     }
 
     /**
