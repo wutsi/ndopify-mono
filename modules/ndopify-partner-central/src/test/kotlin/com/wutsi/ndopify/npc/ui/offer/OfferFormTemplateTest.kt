@@ -521,6 +521,60 @@ class OfferFormTemplateTest {
         assertEquals(",", page.body().attr("data-decimal-separator"))
     }
 
+    // #918: the Listing Proposal card as the Offer flow's return origin
+
+    @Test
+    fun `AC4 - the form keeps the Listing Proposal card origin on its links, save and locked views`() {
+        val back = "/mandates/203#proposal-2061-title"
+        val query = "back=/mandates/203%23proposal-2061-title"
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008").param("back", back))
+        val link = page.selectFirst("[data-back-link]")!!
+        assertEquals("← Suivi des correspondances", link.text())
+        assertEquals(back, link.attr("href"))
+        assertEquals(back, page.selectFirst("input[name=back]")?.attr("value"))
+        assertEquals(back, page.selectFirst("form[data-offer-form] .form__actions a.btn--outline")?.attr("href"))
+
+        doThrow(conflict(ErrorCode.OFFER_ALREADY_EXISTS, offerId = 8002L)).whenever(offerClient).create(any())
+        val conflictPage = render(
+            form(
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "back" to back,
+            ),
+        )
+        assertEquals("/offers/8002?$query", conflictPage.selectFirst("[data-conflict-offer]")?.attr("href"))
+
+        doReturn(match.copy(status = MatchStatus.PROPOSED)).whenever(matchClient).get(9008)
+        val locked = render(get("/mandates/204/offers/new").param("match", "9008").param("back", back))
+        assertEquals(back, locked.selectFirst("[data-back-link]")?.attr("href"))
+    }
+
+    @Test
+    fun `AC4 - a foreign origin is ignored on the form and the save carries none`() {
+        val page = render(
+            get("/mandates/204/offers/new").param("match", "9008").param("back", "https://evil.example/x"),
+        )
+
+        assertEquals("/mandates/204#matches-title", page.selectFirst("[data-back-link]")?.attr("href"))
+        assertEquals("← Suivi des correspondances", page.selectFirst("[data-back-link]")?.text())
+        assertNull(page.selectFirst("input[name=back]"))
+    }
+
+    @Test
+    fun `AC4 - the edit form keeps the origin on Annuler and the hidden save field`() {
+        val back = "/mandates/203#proposal-2061-title"
+        val page = render(get("/mandates/204/offers/8002/edit").param("back", back))
+
+        assertEquals(back, page.selectFirst("input[name=back]")?.attr("value"))
+        assertEquals(
+            "/offers/8002?back=/mandates/203%23proposal-2061-title",
+            page.selectFirst("form[data-offer-form] .form__actions a.btn--outline")?.attr("href"),
+        )
+    }
+
     @Test
     fun `the rental form is a script fixture`() {
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))

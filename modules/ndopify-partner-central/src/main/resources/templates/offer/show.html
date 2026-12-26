@@ -21,10 +21,12 @@
 
     The page's top back link follows the validated `back` origin (the Espace agent home or the offer's mandate;
     anything else falls back to the mandate's match cards), and every confirmation, Retour link and action form keeps
-    it.
+    it. #918: the close / blocked outcome links, *Modifier*, *Ouvrir l'offre reçue* and the delete form action return
+    to the Listing Proposal card origin too, when one was carried.
 
-    "offer" is the OfferView (null on unknown / denied), "back" the origin URL, "backLabel" its label, "pageQuery" /
-    "backQuery" keep it on the page's own links, "deleting" / "sending" /
+    "offer" is the OfferView (null on unknown / denied), "back" the origin URL, "backLabel" its label, "origin" the
+    validated origin (null on the fallback), "pageQuery" / "backQuery" keep it on the page's own links, "deleting" /
+    "sending" /
     "withdrawing" true when that confirmation is open, "sendDeadline" / "offerVersion" the send's deadline date and the version it posts, "blocked" the refused
     send's reason (send-unpublished, send-match, send-mandate), "outcomeTitle" / "outcomeText" / "outcomeStyle" the
     last action's flash, "unknown" / "denied" the two views without an offer.
@@ -70,9 +72,9 @@
                         <p class="alert__title" th:if="${outcomeTitle}" th:text="${outcomeTitle}">Offre non envoyée</p>
                         <p th:text="${outcomeText}">Brouillon enregistré.</p>
                         <p th:if="${outcome == 'close-not-accepted'}"><a
-                                th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir le mandat</a></p>
+                                th:href="${origin != null ? origin : '/mandates/' + offer.mandateId}">Voir le mandat</a></p>
                         <p th:if="${outcome == 'close-not-under-offer'}"><a
-                                th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir les mandats</a></p>
+                                th:href="${origin != null ? origin : '/mandates/' + offer.mandateId}">Voir les mandats</a></p>
                     </div>
                 </div>
 
@@ -84,12 +86,12 @@
                         <p class="alert__title">Offre non envoyée</p>
                         <p th:if="${blocked == 'send-unpublished'}">L'annonce n° <span
                                 th:text="${offer.listingId}">3012</span> n'est plus publiée. <a
-                                th:href="@{|/mandates/${offer.mandateId}#matches-title|}">Voir les biens du mandat</a></p>
+                                th:href="${origin != null ? origin : '/mandates/' + offer.mandateId + '#matches-title'}">Voir les biens du mandat</a></p>
                         <p th:if="${blocked == 'send-match'}">Votre client n'a plus accepté ce bien. <a
-                                th:href="@{|/mandates/${offer.mandateId}#matches-title|}">Voir les biens du mandat</a></p>
+                                th:href="${origin != null ? origin : '/mandates/' + offer.mandateId + '#matches-title'}">Voir les biens du mandat</a></p>
                         <p th:if="${blocked == 'send-mandate'}">Le mandat n° <span
                                 th:text="${offer.mandateId}">204</span> n'est plus actif. <a
-                                th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir le mandat</a></p>
+                                th:href="${origin != null ? origin : '/mandates/' + offer.mandateId}">Voir le mandat</a></p>
                     </div>
                 </div>
 
@@ -124,7 +126,7 @@
                     <div class="mandate-panel__actions"
                          th:if="${blocked == null and !sending and (offer.editable or offer.sendable)}">
                         <a class="btn btn--outline" data-offer-edit th:if="${offer.editable}"
-                           th:href="@{/mandates/{id}/offers/{offerId}/edit(id=${offer.mandateId}, offerId=${offer.id})}">Modifier</a>
+                           th:href="@{|/mandates/${offer.mandateId}/offers/${offer.id}/edit${pageQuery}|}">Modifier</a>
                         <a class="btn btn--primary" data-offer-send th:if="${offer.sendable}"
                            th:href="@{|/offers/${offer.id}?send=1${backQuery}#send-title|}">Envoyer au client</a>
                     </div>
@@ -232,7 +234,8 @@
                         propriétaire.<th:block th:if="${offer.withdrawable}"> Vous pouvez encore la retirer tant
                             qu'elle n'est pas chez le propriétaire.</th:block></p>
                     <div class="mandate-panel__actions" th:if="${offer.receivedOfferUrl}">
-                        <a class="btn btn--primary" data-offer-received th:href="@{${offer.receivedOfferUrl}}">Ouvrir
+                        <a class="btn btn--primary" data-offer-received
+                           th:href="@{|${offer.receivedOfferUrl}${pageQuery}|}">Ouvrir
                             l'offre reçue</a>
                     </div>
                     <dl class="review review--reference signature-list">
@@ -657,7 +660,7 @@
                         </div>
                     </th:block>
                     <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-delete-form
-                          th:if="${deleting}" th:action="@{/offers/{id}/delete(id=${offer.id})}"
+                          th:if="${deleting}" th:action="@{|/offers/${offer.id}/delete${pageQuery}|}"
                           aria-labelledby="delete-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>

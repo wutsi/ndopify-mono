@@ -1298,7 +1298,7 @@ class OfferTemplateTest {
 
         val deleting = render(get("/offers/8002").param("delete", "1").param("back", back))
         val deleteForm = deleting.selectFirst("form[data-offer-delete-form]")!!
-        assertEquals("/offers/8002/delete", deleteForm.attr("action"))
+        assertEquals("/offers/8002/delete?$query", deleteForm.attr("action"))
         assertEquals("/offers/8002?$query", deleteForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
 
         otherListingAgent()
@@ -1345,6 +1345,43 @@ class OfferTemplateTest {
         assertEquals(
             "/offers/8002?$query",
             fallThroughForm.selectFirst(".form__actions a.btn--outline")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC4 - the Offer page keeps the Listing Proposal card origin on its links`() {
+        val back = "/mandates/203#proposal-2061-title"
+        val query = "back=/mandates/203%23proposal-2061-title"
+
+        val draft = render(get("/offers/8002").param("back", back))
+        assertEquals(back, draft.selectFirst("[data-back-link]")?.attr("href"))
+        assertEquals(
+            "/mandates/204/offers/8002/edit?$query",
+            draft.selectFirst("a[href^=/mandates/204/offers/8002/edit]")?.attr("href"),
+        )
+        val deleteForm = render(get("/offers/8002").param("delete", "1").param("back", back))
+            .selectFirst("form[data-offer-delete-form]")!!
+        assertEquals("/offers/8002/delete?$query", deleteForm.attr("action"))
+        val outcome = render(get("/offers/8002").param("outcome", "close-not-accepted").param("back", back))
+        assertEquals(back, outcome.selectFirst("[data-offer-flash] a")?.attr("href"))
+        val blocked = render(get("/offers/8002").param("outcome", "send-unpublished").param("back", back))
+        assertEquals(back, blocked.selectFirst("[data-offer-blocked] a")?.attr("href"))
+
+        withOffer(OfferFixtures.REFUSED_OFFER)
+        val refused = render(get("/offers/8002").param("back", back))
+        assertEquals(back, refused.selectFirst("[data-back-link]")?.attr("href"))
+        assertEquals(
+            "/mandates/204/offers/new?match=9008&$query",
+            refused.selectFirst("[data-offer-reoffer]")?.attr("href"),
+        )
+
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED),
+        )
+        val received = render(get("/offers/8002").param("back", back))
+        assertEquals(
+            "/mandates/301/offers-received/8002?$query",
+            received.selectFirst("[data-offer-received]")?.attr("href"),
         )
     }
 

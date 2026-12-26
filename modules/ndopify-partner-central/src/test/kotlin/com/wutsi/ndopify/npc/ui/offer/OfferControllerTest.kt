@@ -771,6 +771,141 @@ class OfferControllerTest {
         assertEquals(MandateController.FAILED, result.flashMap[MandateController.OUTCOME])
     }
 
+    // #918: the Listing Proposal card as the Offer flow's return origin
+
+    @Test
+    fun `form keeps a validated Listing Proposal card origin`() {
+        val back = "/mandates/203#proposal-2061-title"
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008").param("back", back)).andReturn()
+
+        assertEquals(back, model(result)["back"])
+        assertEquals("← Suivi des correspondances", model(result)["backLabel"])
+        assertEquals(back, model(result)["backOrigin"])
+    }
+
+    @Test
+    fun `form ignores a foreign origin and keeps the search matches default`() {
+        val result = mvc.perform(
+            get("/mandates/204/offers/new").param("match", "9008").param("back", "https://evil.example/x"),
+        ).andReturn()
+
+        assertEquals("/mandates/204#matches-title", model(result)["back"])
+        assertNull(model(result)["backOrigin"])
+    }
+
+    @Test
+    fun `form on the home origin reads Accueil`() {
+        val result = mvc.perform(
+            get("/mandates/204/offers/new").param("match", "9008").param("back", "/#home-offers-title"),
+        ).andReturn()
+
+        assertEquals("/#home-offers-title", model(result)["back"])
+        assertEquals("← Accueil", model(result)["backLabel"])
+    }
+
+    @Test
+    fun `create keeps the Listing Proposal card origin on the new draft's page`() {
+        doReturn(8002L).whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm(
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "back" to "/mandates/203#proposal-2061-title",
+            ),
+        ).andReturn()
+
+        assertEquals(
+            "redirect:/offers/8002?outcome=created&back=/mandates/203%23proposal-2061-title",
+            result.modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `create refused on a server error keeps the origin on the form`() {
+        doThrow(badRequest("price")).whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm(
+                "rent" to "300 000",
+                "advanceRent" to "0",
+                "securityDeposit" to "0",
+                "leaseTerm" to "12",
+                "back" to "/mandates/203#proposal-2061-title",
+            ),
+        ).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals("/mandates/203#proposal-2061-title", model(result)["back"])
+        assertEquals("/mandates/203#proposal-2061-title", model(result)["backOrigin"])
+    }
+
+    @Test
+    fun `edit and update keep the origin`() {
+        val back = "/mandates/203#proposal-2061-title"
+        val edit = mvc.perform(get("/mandates/204/offers/8002/edit").param("back", back)).andReturn()
+        assertEquals("offer/form", edit.modelAndView?.viewName)
+        assertEquals(back, model(edit)["back"])
+        assertEquals(back, model(edit)["backOrigin"])
+
+        val update = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "back" to back,
+            ),
+        ).andReturn()
+        assertEquals(
+            "redirect:/offers/8002?outcome=updated&back=/mandates/203%23proposal-2061-title",
+            update.modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `update on a moved-on mandate returns to the origin with changed`() {
+        doThrow(conflict(ErrorCode.OFFER_VERSION_CONFLICT)).whenever(offerClient).update(eq(8002L), any())
+        doReturn(null).whenever(offerClient).get(8002L)
+
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "back" to "/mandates/203#proposal-2061-title",
+            ),
+        ).andReturn()
+
+        assertEquals("redirect:/mandates/203#proposal-2061-title", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, result.flashMap[MandateController.OUTCOME])
+    }
+
+    @Test
+    fun `delete returns to a validated mandate origin with the deleted draft flash`() {
+        val result = mvc.perform(
+            post("/offers/8002/delete").param("back", "/mandates/203#proposal-2061-title"),
+        ).andReturn()
+
+        verify(offerClient).delete(8002L)
+        assertEquals("redirect:/mandates/203#proposal-2061-title", result.modelAndView?.viewName)
+        assertEquals(8002L, result.flashMap[MandateController.OFFER_DELETED])
+    }
+
+    @Test
+    fun `delete ignores a home or foreign origin and keeps today's destination`() {
+        listOf("/#home-offers-title", "https://evil.example/mandates/203").forEach { back ->
+            val result = mvc.perform(post("/offers/8002/delete").param("back", back)).andReturn()
+
+            assertEquals("redirect:/mandates/204#offers-title", result.modelAndView?.viewName, back)
+        }
+    }
+
     private fun document(id: Long, type: DocumentType, status: DocumentStatus) = MandateDocument(
         id = id,
         mandateId = 204,

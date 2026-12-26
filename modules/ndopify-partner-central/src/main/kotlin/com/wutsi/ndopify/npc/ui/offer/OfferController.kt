@@ -100,8 +100,13 @@ import java.util.Date
  *
  * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the offer's
  * mandate; anything else falls back to the mandate's match cards, `← Mandat`), and every action returning to the page
- * keeps that origin in its redirect. Unknown / denied views have no top back link, and deleting a draft still returns
- * to `/mandates/{mandateId}#offers-title` unchanged.
+ * keeps that origin in its redirect. Unknown / denied views have no top back link, and deleting a draft returns to
+ * the validated mandate origin (`/mandates/{mandateId}#offers-title` when the origin is absent, the home or foreign).
+ *
+ * #918: the offer form, its create, edit and update carry the same validated `back` origin, so the Listing Proposal
+ * card that opened the flow gets the agent back (its `← Suivi des correspondances` label, the form's hidden `back`
+ * field and every link); the edit form and the page's *Annuler* / *Modifier* / delete form / received-offer link keep
+ * it too. The form's default origin stays the search mandate's match cards, `← Suivi des correspondances`.
  *
  * Every page works without JavaScript; the scripts only count the comment and prevent a double submit.
  */
@@ -129,6 +134,8 @@ class OfferController(
 
         /** Where every way back lands: the mandate's accepted match cards. */
         const val BACK = "/mandates/%d#matches-title"
+
+        const val BACK_LABEL = "← Suivi des correspondances"
 
         const val LOCKED_MATCH = "match"
         const val LOCKED_MANDATE = "mandate"
@@ -181,13 +188,15 @@ class OfferController(
     fun form(
         @PathVariable id: String,
         @RequestParam(name = "match", required = false) match: String?,
+        @RequestParam(required = false) back: String?,
         model: Model,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val mandate = id.toLongOrNull()?.let { loadMandate(it) } ?: return "redirect:/"
         ProfileRules.header(agent, model)
+        val origin = OriginRules.of(back)
         if (!MatchRules.matched(mandate)) {
-            return renderLocked(mandate, null, LOCKED_MANDATE, null, model)
+            return renderLocked(mandate, null, LOCKED_MANDATE, null, model, origin)
         }
         val matchId = match?.trim()?.toLongOrNull() ?: return back(mandate.id)
         val accepted = loadMatch(matchId) ?: return back(mandate.id)
@@ -195,13 +204,15 @@ class OfferController(
             return back(mandate.id)
         }
         if (accepted.status != MatchStatus.ACCEPTED) {
-            return renderLocked(mandate, accepted, LOCKED_MATCH, null, model)
+            return renderLocked(mandate, accepted, LOCKED_MATCH, null, model, origin)
         }
         val listing = loadListing(accepted.listingId)
         if (listing == null || listing.status != ListingStatus.PUBLISHED || listing.listingType != mandate.listingType) {
-            return renderLocked(mandate, accepted, LOCKED_LISTING, accepted.listingId, model)
+            return renderLocked(mandate, accepted, LOCKED_LISTING, accepted.listingId, model, origin)
         }
-        if (listing.underOffer) return renderLocked(mandate, accepted, LOCKED_UNDER_OFFER, accepted.listingId, model)
+        if (listing.underOffer) {
+            return renderLocked(mandate, accepted, LOCKED_UNDER_OFFER, accepted.listingId, model, origin)
+        }
         return renderForm(
             agent,
             mandate,
@@ -210,6 +221,7 @@ class OfferController(
             form = OfferRules.forListing(listing),
             errors = emptyMap(),
             model = model,
+            origin = origin,
         )
     }
 
@@ -218,37 +230,41 @@ class OfferController(
         @PathVariable id: String,
         @ModelAttribute form: OfferForm,
         @RequestParam(name = "match", required = false) match: String?,
+        @RequestParam(required = false) back: String?,
         model: Model,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         val mandate = id.toLongOrNull()?.let { loadMandate(it) } ?: return "redirect:/"
         ProfileRules.header(agent, model)
+        val origin = OriginRules.of(back)
         if (!MatchRules.matched(mandate)) {
-            return renderLocked(mandate, null, LOCKED_MANDATE, null, model)
+            return renderLocked(mandate, null, LOCKED_MANDATE, null, model, origin)
         }
         val accepted = match?.trim()?.toLongOrNull()?.let { loadMatch(it) }
             ?.takeIf { it.mandateId == mandate.id }
             ?: return back(mandate.id)
         if (accepted.status != MatchStatus.ACCEPTED) {
-            return renderLocked(mandate, accepted, LOCKED_MATCH, null, model)
+            return renderLocked(mandate, accepted, LOCKED_MATCH, null, model, origin)
         }
         val listing = loadListing(accepted.listingId)
         if (listing == null || listing.status != ListingStatus.PUBLISHED || listing.listingType != mandate.listingType) {
-            return renderLocked(mandate, accepted, LOCKED_LISTING, accepted.listingId, model)
+            return renderLocked(mandate, accepted, LOCKED_LISTING, accepted.listingId, model, origin)
         }
-        if (listing.underOffer) return renderLocked(mandate, accepted, LOCKED_UNDER_OFFER, accepted.listingId, model)
+        if (listing.underOffer) {
+            return renderLocked(mandate, accepted, LOCKED_UNDER_OFFER, accepted.listingId, model, origin)
+        }
 
         val errors = OfferRules.errors(form, listing, eligibleIds(mandate))
         if (errors.isNotEmpty()) {
-            return renderForm(agent, mandate, accepted, listing, form, errors, model)
+            return renderForm(agent, mandate, accepted, listing, form, errors, model, origin = origin)
         }
 
         return try {
             val offerId = offerClient.create(OfferRules.createRequest(mandate.id, accepted.id, form))
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.CREATED}"
+            offerUrl(offerId, OfferOutcomes.CREATED, origin?.url)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Draft of mandate ${mandate.id} for match ${accepted.id} not created: ${ex.statusCode}")
-            createFailed(ex, agent, mandate, accepted, listing, form, model)
+            createFailed(ex, agent, mandate, accepted, listing, form, model, origin)
         } catch (ex: RestClientException) {
             LOGGER.error("Draft of mandate ${mandate.id} for match ${accepted.id} not created", ex)
             renderForm(
@@ -259,6 +275,7 @@ class OfferController(
                 form,
                 emptyMap(),
                 model,
+                origin = origin,
                 error = OfferOutcomes.text(OfferOutcomes.ERROR),
             )
         }
@@ -352,21 +369,23 @@ class OfferController(
             buyerAgent = agentView(offer.buyerAgentId),
             agentId = agent.id,
         )
-        val closing = close == "1" && page.closeable
-        val declaring = (fallThrough == "1" || fallThroughErrors.isNotEmpty()) && page.fallThroughable
+        val origin = OriginRules.of(back)
+        val linked = page.copy(reofferUrl = page.reofferUrl?.let { OriginRules.withBack(it, origin?.url) })
+        val closing = close == "1" && linked.closeable
+        val declaring = (fallThrough == "1" || fallThroughErrors.isNotEmpty()) && linked.fallThroughable
         val view = when {
-            closing -> page.copy(closing = true)
-            declaring -> page.copy(declaring = true)
-            else -> page
+            closing -> linked.copy(closing = true)
+            declaring -> linked.copy(declaring = true)
+            else -> linked
         }
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
-        val origin = OriginRules.of(back)
         val backUrl = origin?.url ?: BACK.format(offer.mandateId)
         val backLabel = if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else OriginRules.MANDAT
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
+        model.addAttribute("origin", origin?.url)
         model.addAttribute("back", backUrl)
         model.addAttribute("backLabel", backLabel)
         model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
@@ -568,13 +587,17 @@ class OfferController(
     fun edit(
         @PathVariable id: String,
         @PathVariable offerId: String,
+        @RequestParam(required = false) back: String?,
         model: Model,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
-        val offer = offerId.toLongOrNull()?.let { loadOffer(it) } ?: return "redirect:/offers/$offerId"
-        val mandate = id.toLongOrNull()?.let { loadMandate(it) } ?: return "redirect:/offers/${offer.id}"
+        val origin = OriginRules.of(back)
+        val offer = offerId.toLongOrNull()?.let { loadOffer(it) }
+            ?: return "redirect:" + OriginRules.withBack("/offers/$offerId", origin?.url)
+        val mandate = id.toLongOrNull()?.let { loadMandate(it) }
+            ?: return "redirect:" + OriginRules.withBack("/offers/${offer.id}", origin?.url)
         if (offer.mandateId != mandate.id || !MatchRules.matched(mandate)) {
-            return "redirect:/offers/${offer.id}"
+            return "redirect:" + OriginRules.withBack("/offers/${offer.id}", origin?.url)
         }
         return renderForm(
             agent,
@@ -586,6 +609,7 @@ class OfferController(
             errors = emptyMap(),
             model = model,
             offer = offer,
+            origin = origin,
         )
     }
 
@@ -594,29 +618,44 @@ class OfferController(
         @PathVariable id: String,
         @PathVariable offerId: String,
         @ModelAttribute form: OfferForm,
+        @RequestParam(required = false) back: String?,
         model: Model,
         redirect: RedirectAttributes,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
-        val offer = offerId.toLongOrNull()?.let { loadOffer(it) } ?: return changed(id.toLongOrNull() ?: -1, redirect)
-        val mandate = id.toLongOrNull()?.let { loadMandate(it) } ?: return changed(offer.mandateId, redirect)
+        val origin = OriginRules.of(back)
+        val offer = offerId.toLongOrNull()?.let { loadOffer(it) }
+            ?: return changed(id.toLongOrNull() ?: -1, redirect, origin)
+        val mandate = id.toLongOrNull()?.let { loadMandate(it) }
+            ?: return changed(offer.mandateId, redirect, origin)
         if (offer.mandateId != mandate.id || !MatchRules.matched(mandate)) {
-            return changed(mandate.id, redirect)
+            return changed(mandate.id, redirect, origin)
         }
 
         val listing = loadListing(offer.listingId)
         val sale = offer.listingType == ListingType.SALE
         val errors = OfferRules.errors(form, listing ?: Listing(listingType = offer.listingType), eligibleIds(mandate))
         if (errors.isNotEmpty()) {
-            return renderForm(agent, mandate, null, listing, form, errors, model, sale = sale, offer = offer)
+            return renderForm(
+                agent,
+                mandate,
+                null,
+                listing,
+                form,
+                errors,
+                model,
+                sale = sale,
+                offer = offer,
+                origin = origin,
+            )
         }
 
         return try {
             offerClient.update(offer.id, OfferRules.updateRequest(form))
-            "redirect:/offers/${offer.id}?outcome=${OfferOutcomes.UPDATED}"
+            offerUrl(offer.id, OfferOutcomes.UPDATED, origin?.url)
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer ${offer.id} not updated: ${ex.statusCode}")
-            updateFailed(ex, agent, mandate, listing, sale, form, model, redirect, offer)
+            updateFailed(ex, agent, mandate, listing, sale, form, model, redirect, offer, origin)
         } catch (ex: RestClientException) {
             LOGGER.error("Offer ${offer.id} not updated", ex)
             renderForm(
@@ -629,31 +668,38 @@ class OfferController(
                 model,
                 sale = sale,
                 offer = offer,
+                origin = origin,
                 error = OfferOutcomes.text(OfferOutcomes.ERROR),
             )
         }
     }
 
     @PostMapping("/offers/{id}/delete")
-    fun delete(@PathVariable id: String, redirect: RedirectAttributes): String {
+    fun delete(
+        @PathVariable id: String,
+        @RequestParam(required = false) back: String?,
+        redirect: RedirectAttributes,
+    ): String {
         currentAgent.get() ?: throw SignInRequiredException()
         val offer = id.toLongOrNull()?.let { loadOffer(it) } ?: return "redirect:/"
+        val origin = OriginRules.of(back)?.takeIf { it.kind == OriginRules.Kind.MANDATE }
+        val destination = origin?.url ?: "/mandates/${offer.mandateId}#offers-title"
         return try {
             offerClient.delete(offer.id)
             redirect.addFlashAttribute(MandateController.OFFER_DELETED, offer.id)
-            "redirect:/mandates/${offer.mandateId}#offers-title"
+            "redirect:$destination"
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer ${offer.id} not deleted: ${ex.statusCode}")
             if (ex.statusCode.value() in setOf(403, 404)) {
                 "redirect:/"
             } else {
                 redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.FAILED)
-                "redirect:/mandates/${offer.mandateId}#offers-title"
+                "redirect:$destination"
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer ${offer.id} not deleted", ex)
             redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.FAILED)
-            "redirect:/mandates/${offer.mandateId}#offers-title"
+            "redirect:$destination"
         }
     }
 
@@ -665,6 +711,7 @@ class OfferController(
         listing: Listing,
         form: OfferForm,
         model: Model,
+        origin: OriginRules.Origin? = null,
     ): String {
         val sale = listing.listingType == ListingType.SALE
         val code = errorCode(ex)
@@ -676,9 +723,9 @@ class OfferController(
                     errors["rent"] = OfferRules.RENT_REQUIRED
                 }
                 if (errors.isEmpty()) {
-                    renderForm(agent, mandate, match, listing, form, emptyMap(), model, error = GENERIC_ERROR)
+                    renderForm(agent, mandate, match, listing, form, emptyMap(), model, origin = origin, error = GENERIC_ERROR)
                 } else {
-                    renderForm(agent, mandate, match, listing, form, errors, model)
+                    renderForm(agent, mandate, match, listing, form, errors, model, origin = origin)
                 }
             }
             code == ErrorCode.OFFER_ALREADY_EXISTS -> {
@@ -692,20 +739,21 @@ class OfferController(
                     form,
                     emptyMap(),
                     model,
+                    origin = origin,
                     conflictOfferId = existingId,
                     conflictNumber = existing?.number,
                 )
             }
-            code == ErrorCode.MATCH_NOT_ACCEPTED -> renderLocked(mandate, match, LOCKED_MATCH, null, model)
+            code == ErrorCode.MATCH_NOT_ACCEPTED -> renderLocked(mandate, match, LOCKED_MATCH, null, model, origin)
             code == ErrorCode.LISTING_NOT_PUBLISHED ->
-                renderLocked(mandate, match, LOCKED_LISTING, match.listingId, model)
+                renderLocked(mandate, match, LOCKED_LISTING, match.listingId, model, origin)
             code == ErrorCode.MANDATE_NOT_APPROVED || code == ErrorCode.MANDATE_NOT_SEARCH ->
-                renderLocked(mandate, match, LOCKED_MANDATE, null, model)
+                renderLocked(mandate, match, LOCKED_MANDATE, null, model, origin)
             code == ErrorCode.LISTING_UNDER_OFFER ->
-                renderLocked(mandate, match, LOCKED_UNDER_OFFER, match.listingId, model)
+                renderLocked(mandate, match, LOCKED_UNDER_OFFER, match.listingId, model, origin)
             ex.statusCode.value() == 403 || ex.statusCode.value() == 404 ->
-                renderLocked(mandate, match, LOCKED_MANDATE, null, model)
-            else -> renderForm(agent, mandate, match, listing, form, emptyMap(), model, error = GENERIC_ERROR)
+                renderLocked(mandate, match, LOCKED_MANDATE, null, model, origin)
+            else -> renderForm(agent, mandate, match, listing, form, emptyMap(), model, origin = origin, error = GENERIC_ERROR)
         }
     }
 
@@ -719,13 +767,14 @@ class OfferController(
         model: Model,
         redirect: RedirectAttributes,
         offer: Offer,
+        origin: OriginRules.Origin? = null,
     ): String {
         val code = errorCode(ex)
         return when {
             code == ErrorCode.OFFER_VERSION_CONFLICT -> {
                 val fresh = lookup("offer ${offer.id}") { offerClient.get(offer.id) }
                 if (fresh == null) {
-                    changed(mandate.id, redirect)
+                    changed(mandate.id, redirect, origin)
                 } else {
                     renderForm(
                         agent,
@@ -738,12 +787,13 @@ class OfferController(
                         sale = sale,
                         offer = fresh,
                         changed = true,
+                        origin = origin,
                     )
                 }
             }
             code == ErrorCode.MANDATE_NOT_APPROVED ||
                 code == ErrorCode.MATCH_NOT_ACCEPTED ||
-                ex.statusCode.value() in CHANGED_STATUSES -> changed(mandate.id, redirect)
+                ex.statusCode.value() in CHANGED_STATUSES -> changed(mandate.id, redirect, origin)
             else -> renderForm(
                 agent,
                 mandate,
@@ -754,6 +804,7 @@ class OfferController(
                 model,
                 sale = sale,
                 offer = offer,
+                origin = origin,
                 error = GENERIC_ERROR,
             )
         }
@@ -773,6 +824,7 @@ class OfferController(
         error: String? = null,
         conflictOfferId: Long? = null,
         conflictNumber: String? = null,
+        origin: OriginRules.Origin? = null,
     ): String {
         ProfileRules.header(agent, model)
         val formatter = formatter()
@@ -796,7 +848,10 @@ class OfferController(
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("error", error)
-        model.addAttribute("back", BACK.format(mandate.id))
+        model.addAttribute("back", origin?.url ?: BACK.format(mandate.id))
+        model.addAttribute("backLabel", if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else BACK_LABEL)
+        model.addAttribute("backOrigin", origin?.url)
+        model.addAttribute("backQuery", OriginRules.suffix(origin?.url, '?'))
         model.addAttribute("editing", offer != null)
         model.addAttribute("offerId", offer?.id)
         model.addAttribute("offerNumber", offer?.number)
@@ -815,12 +870,14 @@ class OfferController(
         locked: String,
         listingId: Long?,
         model: Model,
+        origin: OriginRules.Origin? = null,
     ): String {
         model.addAttribute("mandate", mandate)
         model.addAttribute("match", match)
         model.addAttribute("locked", locked)
         model.addAttribute("listingId", listingId ?: match?.listingId)
-        model.addAttribute("back", BACK.format(mandate.id))
+        model.addAttribute("back", origin?.url ?: BACK.format(mandate.id))
+        model.addAttribute("backLabel", if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else BACK_LABEL)
         model.addAttribute("pageTitle", "Faire une offre — Ndopify Partner Central")
         return VIEW_FORM
     }
@@ -837,7 +894,11 @@ class OfferController(
         return VIEW_SHOW
     }
 
-    private fun changed(id: Long, redirect: RedirectAttributes): String {
+    private fun changed(id: Long, redirect: RedirectAttributes, origin: OriginRules.Origin? = null): String {
+        if (origin != null) {
+            redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.CHANGED)
+            return "redirect:" + origin.url
+        }
         if (id > 0) {
             redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.CHANGED)
             return "redirect:/mandates/$id"
