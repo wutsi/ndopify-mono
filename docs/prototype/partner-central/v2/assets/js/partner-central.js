@@ -159,6 +159,14 @@
         return url + (url.indexOf("?") >= 0 ? "&" : "?") + "back=" + encodeURIComponent(back);
     }
 
+    function originWithQuery(origin, key, value) {
+        var value_ = origin.value;
+        var hash = value_.indexOf("#");
+        var base = hash >= 0 ? value_.slice(0, hash) : value_;
+        var fragment = hash >= 0 ? value_.slice(hash) : "";
+        return base + (base.indexOf("?") >= 0 ? "&" : "?") + key + "=" + encodeURIComponent(value) + fragment;
+    }
+
     function withQuery(url, key, value) {
         var hashAt = url.indexOf("#");
         var base = hashAt >= 0 ? url.slice(0, hashAt) : url;
@@ -2426,6 +2434,149 @@
                 movingPeriod: "WITHIN_1_MONTH",
                 leaseTerm: 12
             }
+        },
+        241: {
+            party: "client",
+            createdAt: -14,
+            initial: { status: "APPROVED", acceptedAt: -14, requestedAt: -12, approvedAt: -10 },
+            contact: { firstName: "Aline", lastName: "Ngo Bakang", whatsapp: "+237690550241",
+                email: "a.ngobakang@example.com", period: "Matin" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        242: {
+            party: "client",
+            createdAt: -13,
+            initial: { status: "APPROVED", acceptedAt: -13, requestedAt: -11, approvedAt: -9 },
+            contact: { firstName: "Boris", lastName: "Tchatchoua", whatsapp: "+237690550242",
+                email: "b.tchatchoua@example.com", period: "Soirée" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        243: {
+            party: "client",
+            createdAt: -12,
+            initial: { status: "APPROVED", acceptedAt: -12, requestedAt: -10, approvedAt: -8 },
+            contact: { firstName: "Diane", lastName: "Kengne", whatsapp: "+237690550243",
+                email: "d.kengne@example.com", period: "Matin" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        244: {
+            party: "client",
+            createdAt: -11,
+            initial: { status: "APPROVED", acceptedAt: -11, requestedAt: -9, approvedAt: -7 },
+            contact: { firstName: "Eugène", lastName: "Ndjock", whatsapp: "+237690550244",
+                email: "e.ndjock@example.com", period: "Après-midi" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        245: {
+            party: "client",
+            createdAt: -15,
+            initial: { status: "APPROVED", acceptedAt: -15, requestedAt: -13, approvedAt: -11 },
+            contact: { firstName: "Florence", lastName: "Nkolo", whatsapp: "+237690550245",
+                email: "f.nkolo@example.com", period: "Matin" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        246: {
+            party: "client",
+            createdAt: -16,
+            initial: { status: "APPROVED", acceptedAt: -16, requestedAt: -14, approvedAt: -12 },
+            contact: { firstName: "Gaston", lastName: "Talla", whatsapp: "+237690550246",
+                email: "g.talla@example.com", period: "Soirée" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        247: {
+            party: "client",
+            createdAt: -17,
+            initial: { status: "APPROVED", acceptedAt: -17, requestedAt: -15, approvedAt: -13 },
+            contact: { firstName: "Hortense", lastName: "Ewodo", whatsapp: "+237690550247",
+                email: "h.ewodo@example.com", period: "Matin" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        248: {
+            party: "client",
+            createdAt: -18,
+            initial: { status: "APPROVED", acceptedAt: -18, requestedAt: -16, approvedAt: -14 },
+            contact: { firstName: "Ismaël", lastName: "Tankeu", whatsapp: "+237690550248",
+                email: "i.tankeu@example.com", period: "Après-midi" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        249: {
+            party: "client",
+            createdAt: -19,
+            initial: { status: "APPROVED", acceptedAt: -19, requestedAt: -17, approvedAt: -15 },
+            contact: { firstName: "Josiane", lastName: "Mboum", whatsapp: "+237690550249",
+                email: "j.mboum@example.com", period: "Matin" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        250: {
+            party: "client",
+            createdAt: -20,
+            initial: { status: "APPROVED", acceptedAt: -20, requestedAt: -18, approvedAt: -16 },
+            contact: { firstName: "Kévin", lastName: "Ndoumbe", whatsapp: "+237690550250",
+                email: "k.ndoumbe@example.com", period: "Soirée" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
+        },
+        251: {
+            party: "client",
+            createdAt: -21,
+            initial: { status: "APPROVED", acceptedAt: -21, requestedAt: -19, approvedAt: -17 },
+            contact: { firstName: "Laurette", lastName: "Ebongue", whatsapp: "+237690550251",
+                email: "l.ebongue@example.com", period: "Matin" },
+            fields: {
+                city: "Douala", neighbourhoods: ["Bonapriso"], propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT", furnitureType: "UNFURNISHED", rooms: "3", parkings: "1",
+                amenities: ["waterMeter", "electricityMeter", "securedFenced"], price: 300000,
+                movingPeriod: "WITHIN_1_MONTH", leaseTerm: 12
+            }
         }
     };
 
@@ -3332,6 +3483,105 @@
                     [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"],
                     [true, "Bail de 12 mois, comme demandé"]]
             }
+        ],
+        241: [
+            {
+                id: "9401", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.82,
+                initial: { status: "PROPOSED", sentAt: -12, answer: "ACCEPTED", answeredAt: -10 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        242: [
+            {
+                id: "9402", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.81,
+                initial: { status: "PROPOSED", sentAt: -11, answer: "ACCEPTED", answeredAt: -9 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        243: [
+            {
+                id: "9403", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.8,
+                initial: { status: "PROPOSED", sentAt: -10, answer: "ACCEPTED", answeredAt: -8 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        244: [
+            {
+                id: "9404", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.79,
+                initial: { status: "PROPOSED", sentAt: -11, answer: "ACCEPTED", answeredAt: -9 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        245: [
+            {
+                id: "9405", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.78,
+                initial: { status: "PROPOSED", sentAt: -15, answer: "ACCEPTED", answeredAt: -13 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        246: [
+            {
+                id: "9406", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.77,
+                initial: { status: "PROPOSED", sentAt: -16, answer: "ACCEPTED", answeredAt: -14 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        247: [
+            {
+                id: "9407", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.76,
+                initial: { status: "PROPOSED", sentAt: -17, answer: "ACCEPTED", answeredAt: -15 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        248: [
+            {
+                id: "9408", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.75,
+                initial: { status: "PROPOSED", sentAt: -18, answer: "ACCEPTED", answeredAt: -16 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        249: [
+            {
+                id: "9409", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.74,
+                initial: { status: "PROPOSED", sentAt: -19, answer: "ACCEPTED", answeredAt: -17 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        250: [
+            {
+                id: "9410", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.73,
+                initial: { status: "PROPOSED", sentAt: -20, answer: "ACCEPTED", answeredAt: -18 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
+        ],
+        251: [
+            {
+                id: "9411", listingId: "501", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 300000, availableIn: 0, score: 0.72,
+                initial: { status: "PROPOSED", sentAt: -21, answer: "ACCEPTED", answeredAt: -19 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Bail de 12 mois, comme demandé"]]
+            }
         ]
     };
 
@@ -3903,6 +4153,130 @@
             initial: { status: "OWNER_APPROVED", createdAt: -24, submittedAt: -23, buyerApprovedAt: -22,
                 decidedAt: -22, forwardedAt: -22, answeredAt: -20, answeredBy: "OWNER", ownerApprovedAt: -20,
                 closedAt: -20 }
+        },
+        8060: {
+            matchId: "9316", searchMandateId: "208", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Carine Ndongo", ownerName: "Emmanuel Tchoua",
+            price: 295000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "OWNER_REFUSED", createdAt: -7, sentAt: -7, submittedAt: -6, buyerApprovedAt: -6,
+                forwardedAt: -5, transmittedAt: -5, deadline: 2, answeredAt: -2, answeredBy: "OWNER",
+                rejectionReason: "PRICE", rejectionComment: "Le propriétaire ne descend pas sous 300 000 FCFA." }
+        },
+        8061: {
+            matchId: "9401", searchMandateId: "241", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Aline Ngo Bakang", ownerName: "Emmanuel Tchoua",
+            price: 290000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 290 000 FCFA par mois.", documents: [],
+            initial: { status: "WITH_AGENT", createdAt: -4, sentAt: -4, submittedAt: -3, buyerApprovedAt: -3,
+                decidedAt: -3, forwardedAt: -2, transmittedAt: -2, deadline: 3 }
+        },
+        8062: {
+            matchId: "9402", searchMandateId: "242", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Boris Tchatchoua", ownerName: "Emmanuel Tchoua",
+            price: 295000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "AWAITING_BUYER", createdAt: -3, sentAt: -2, deadline: 5 }
+        },
+        8063: {
+            matchId: "9403", searchMandateId: "243", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Diane Kengne", ownerName: "Emmanuel Tchoua",
+            price: 285000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 285 000 FCFA par mois.", documents: [],
+            initial: { status: "BUYER_SIGNED", createdAt: -4, sentAt: -3, deadline: 4, decidedAt: -1 }
+        },
+        8064: {
+            matchId: "9404", searchMandateId: "244", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Eugène Ndjock", ownerName: "Emmanuel Tchoua",
+            price: 300000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "WITH_OWNER", createdAt: -6, sentAt: -6, submittedAt: -5, buyerApprovedAt: -5,
+                decidedAt: -5, forwardedAt: -4, transmittedAt: -3, deadline: 2, ownerDeadline: 6 }
+        },
+        8065: {
+            matchId: "9405", searchMandateId: "245", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Florence Nkolo", ownerName: "Emmanuel Tchoua",
+            price: 290000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 290 000 FCFA par mois.", documents: [],
+            initial: { status: "OWNER_APPROVED", createdAt: -8, sentAt: -8, submittedAt: -7, buyerApprovedAt: -7,
+                decidedAt: -7, forwardedAt: -6, transmittedAt: -5, deadline: 1, answeredAt: -1,
+                answeredBy: "OWNER", ownerApprovedAt: -1 }
+        },
+        8066: {
+            matchId: "9406", searchMandateId: "246", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Gaston Talla", ownerName: "Emmanuel Tchoua",
+            price: 280000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 280 000 FCFA par mois.", documents: [],
+            initial: { status: "OWNER_REFUSED", createdAt: -9, sentAt: -9, submittedAt: -8, buyerApprovedAt: -8,
+                decidedAt: -8, forwardedAt: -7, transmittedAt: -6, deadline: 2, answeredAt: -1,
+                answeredBy: "OWNER", rejectionReason: "PRICE",
+                rejectionComment: "Le propriétaire ne descend pas sous 295 000 FCFA." }
+        },
+        8067: {
+            matchId: "9407", searchMandateId: "247", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Hortense Ewodo", ownerName: "Emmanuel Tchoua",
+            price: 295000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "BUYER_REFUSED", createdAt: -4, sentAt: -3, deadline: 4, decidedAt: -1,
+                refusalComment: "Le loyer dépasse mon budget." }
+        },
+        8068: {
+            matchId: "9408", searchMandateId: "248", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Ismaël Tankeu", ownerName: "Emmanuel Tchoua",
+            price: 300000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -9, sentAt: -8, deadline: -1, expiredAt: -1 }
+        },
+        8069: {
+            matchId: "9409", searchMandateId: "249", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Josiane Mboum", ownerName: "Emmanuel Tchoua",
+            price: 290000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 290 000 FCFA par mois.", documents: [],
+            initial: { status: "WITHDRAWN", createdAt: -5, sentAt: -4, submittedAt: -3, buyerApprovedAt: -3,
+                deadline: 3, withdrawnAt: -1 }
+        },
+        8070: {
+            matchId: "9410", searchMandateId: "250", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Kévin Ndoumbe", ownerName: "Emmanuel Tchoua",
+            price: 285000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre à 285 000 FCFA par mois.", documents: [],
+            initial: { status: "CLOSED_BY_ACCEPTANCE", createdAt: -8, sentAt: -7, submittedAt: -6,
+                buyerApprovedAt: -6, decidedAt: -6, forwardedAt: -5, transmittedAt: -4, deadline: 2,
+                acceptedOfferId: "8888", closeReason: "OTHER_OFFER_ACCEPTED", closedAt: -1,
+                answeredAt: -5, answeredBy: "OWNER" }
+        },
+        8071: {
+            matchId: "9411", searchMandateId: "251", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Laurette Ebongue", ownerName: "Emmanuel Tchoua",
+            price: 295000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "OWNER_APPROVED", createdAt: -10, sentAt: -9, submittedAt: -8,
+                buyerApprovedAt: -8, decidedAt: -8, forwardedAt: -7, transmittedAt: -6, deadline: 1,
+                answeredAt: -4, answeredBy: "OWNER", ownerApprovedAt: -4, closedAt: -1 }
         }
     };
 
@@ -4556,7 +4930,29 @@
             { id: "2104", otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
                 sentAt: -8, status: "EXPIRED" },
             { id: "2111", mandateId: "232", client: "Éric Foning", sentAt: -9, status: "EXPIRED" },
-            { id: "2121", mandateId: "233", client: "Pascale Meno", sentAt: -4, answer: "REJECTED" }
+            { id: "2121", mandateId: "233", client: "Pascale Meno", sentAt: -4, answer: "REJECTED" },
+            { id: "2131", mandateId: "241", client: "Aline Ngo Bakang", sentAt: -12, answer: "ACCEPTED",
+                answeredAt: -10 },
+            { id: "2132", mandateId: "242", client: "Boris Tchatchoua", sentAt: -11, answer: "ACCEPTED",
+                answeredAt: -9 },
+            { id: "2133", mandateId: "243", client: "Diane Kengne", sentAt: -10, answer: "ACCEPTED",
+                answeredAt: -8 },
+            { id: "2134", mandateId: "244", client: "Eugène Ndjock", sentAt: -11, answer: "ACCEPTED",
+                answeredAt: -9 },
+            { id: "2135", mandateId: "245", client: "Florence Nkolo", sentAt: -15, answer: "ACCEPTED",
+                answeredAt: -13 },
+            { id: "2136", mandateId: "246", client: "Gaston Talla", sentAt: -16, answer: "ACCEPTED",
+                answeredAt: -14 },
+            { id: "2137", mandateId: "247", client: "Hortense Ewodo", sentAt: -17, answer: "ACCEPTED",
+                answeredAt: -15 },
+            { id: "2138", mandateId: "248", client: "Ismaël Tankeu", sentAt: -18, answer: "ACCEPTED",
+                answeredAt: -16 },
+            { id: "2139", mandateId: "249", client: "Josiane Mboum", sentAt: -19, answer: "ACCEPTED",
+                answeredAt: -17 },
+            { id: "2140", mandateId: "250", client: "Kévin Ndoumbe", sentAt: -20, answer: "ACCEPTED",
+                answeredAt: -18 },
+            { id: "2141", mandateId: "251", client: "Laurette Ebongue", sentAt: -21, answer: "ACCEPTED",
+                answeredAt: -19 }
         ],
         // v2 (#258): the sale of the seller's villa (mandate 301, its listing published by ?listing=published): the
         // two buyers whose search closes with it are the closing wizard's candidates; another agent's buyer is only
@@ -4637,6 +5033,55 @@
         return offer;
     }
 
+    function ownBuyerOf(m) {
+        if (!m || m.otherAgent || !m.mandateId) return false;
+        var search = MANDATES[m.mandateId];
+        return !!search && search.party !== "bailleur" && ownsMandate(m.mandateId);
+    }
+
+    function ownSearchOffers(m, listingId, searchMatch, endedOffer) {
+        if (endedOffer && String(endedOffer.searchMandateId) === String(m.mandateId) &&
+            String(endedOffer.listingId) === String(listingId)) {
+            return [endedOffer];
+        }
+        return allOfferRecords().filter(function (offer) {
+            if (String(offer.searchMandateId) !== String(m.mandateId)) return false;
+            if (searchMatch) return String(offer.matchId) === String(searchMatch.id);
+            return String(offer.listingId) === String(listingId);
+        }).sort(function (a, b) {
+            return offerLastAt(b) - offerLastAt(a) || (Number(b.id) || 0) - (Number(a.id) || 0);
+        });
+    }
+
+    function newestOwnOffer(m, listingId, searchMatch, endedOffer, offersUnavailable) {
+        if (offersUnavailable) return null;
+        var offers = ownSearchOffers(m, listingId, searchMatch, endedOffer);
+        var open = offers.filter(offerIsOpen)[0] || null;
+        if (open) return open;
+        var offer = offers[0] || null;
+        if (offer) offer.ended = (offer.status === "OWNER_APPROVED" || offer.status === "ACCEPTED") && !!offer.closedAt;
+        return offer;
+    }
+
+    function ownOfferListingSide(offer) {
+        return !!offer && (offer.status === "WITH_AGENT" || offer.status === "SUBMITTED");
+    }
+
+    function ownOfferReofferable(offer) {
+        if (!offer) return true;
+        var status = offer.status;
+        if (["BUYER_REFUSED", "OWNER_REFUSED", "REJECTED", "EXPIRED", "WITHDRAWN"].indexOf(status) !== -1) return true;
+        return (status === "OWNER_APPROVED" || status === "ACCEPTED") && offer.closeReason === "FALL_THROUGH";
+    }
+
+    function proposalOwnOfferTag(offer) {
+        if (offer.closeReason === "FALL_THROUGH") return offerTag(offer, { a: true, b: false });
+        if (ownOfferListingSide(offer)) return ["À transmettre", "warning"];
+        if (offer.status === "PENDING_OWNER") return ["Chez le propriétaire", "info"];
+        if (offer.status === "OWNER_REFUSED" || offer.status === "REJECTED") return ["Refusée", "warning"];
+        return offerTag(offer, { a: true, b: false });
+    }
+
     // The listing's proposals, as PROPOSED / EXPIRED matches with their dates (see initialMatchState), each carrying
     // the hosted visit attached to it by match id and its newest received offer. PROTOTYPE: ?proposals=none empties
     // the section; ?proposals=unanswered keeps only the proposed and expired fixtures (to check the ended mandate's
@@ -4706,6 +5151,19 @@
         var visit = m.visit;
         var visitStatus = visit ? (visit.status || "REQUESTED") : null;
         if (visitStatus === "REQUESTED") return "requested";
+        if (m.ownBuyer && offer) {
+            var status = offer.status;
+            if (status === "DRAFT" || status === "BUYER_SIGNED" || status === "BUYER_REFUSED" ||
+                status === "OWNER_REFUSED" || status === "REJECTED" || status === "EXPIRED" ||
+                status === "WITHDRAWN") return "to-do";
+            if ((status === "OWNER_APPROVED" || status === "ACCEPTED") && offer.closeReason === "FALL_THROUGH") {
+                return "to-do";
+            }
+            if (status === "OWNER_APPROVED" && !offer.closedAt) return "under-offer";
+            if (status === "AWAITING_BUYER" || status === "PENDING_BUYER" || status === "WITH_AGENT" ||
+                status === "SUBMITTED" || status === "WITH_OWNER" || status === "PENDING_OWNER" ||
+                status === "CLOSED_BY_ACCEPTANCE") return "waiting";
+        }
         if (offer && offer.status === "WITH_AGENT") return "to-do";
         if (offer && (offer.status === "AWAITING_BUYER" || offer.status === "WITH_OWNER")) return "waiting";
         if (offer && offer.status === "OWNER_APPROVED" && !offer.ended) return "under-offer";
@@ -4805,6 +5263,9 @@
         }
         matches.forEach(function (m) {
             if (offersUnavailable) m.offer = null;
+            m.ownBuyer = ownBuyerOf(m);
+            m.searchMatch = m.ownBuyer ? proposalSearchMatch(m, listingId) : null;
+            m.ownOffer = m.ownBuyer ? newestOwnOffer(m, listingId, m.searchMatch, endedOffer, offersUnavailable) : null;
             if (visitsUnavailable) {
                 m.visit = null;
                 m.hostedVisit = null;
@@ -4813,6 +5274,19 @@
                 if (savedVisit) m.visit = savedVisit;
             }
         });
+        function ownOfferAllowed(m, ownOffer) {
+            if (offersUnavailable || readOnly) return false;
+            if (state.status !== "APPROVED" || params.get("offers") === "under-offer") return false;
+            if (!listing || listing.status !== "PUBLISHED" || listing.underOffer) return false;
+            if (!m.searchMatch || (answerOf(m.searchMatch) !== "ACCEPTED" && answerOf(m.searchMatch) !== "VISIT")) {
+                return false;
+            }
+            if (!MANDATES[m.mandateId] || stateOf(m.mandateId).status !== "APPROVED") return false;
+            return ownOfferReofferable(ownOffer);
+        }
+        function cardOfferOf(m) {
+            return m.ownBuyer ? m.ownOffer : (m.offer || null);
+        }
         var empty = $("[data-proposals-empty]", box);
         empty.hidden = matches.length > 0;
         // #738: an ended mandate's empty sentence is history-neutral — it makes no promise that the listing will
@@ -4832,8 +5306,8 @@
         // #738: no refused/expired filter and no outcomes line any more — every sent proposal is a card (or was
         // omitted above on an ended mandate).
         var shown = matches.slice().sort(function (a, b) {
-            var groupA = proposalGroupOf(a, a.offer);
-            var groupB = proposalGroupOf(b, b.offer);
+            var groupA = proposalGroupOf(a, cardOfferOf(a));
+            var groupB = proposalGroupOf(b, cardOfferOf(b));
             return PROPOSAL_GROUPS.indexOf(groupA) - PROPOSAL_GROUPS.indexOf(groupB) ||
                 proposalGroupKey(a, groupA) - proposalGroupKey(b, groupB);
         });
@@ -4842,7 +5316,7 @@
         list.textContent = "";
         list.hidden = shown.length === 0;
         appendGrouped(list, shown, function (m) {
-            return proposalGroupOf(m, m.offer);
+            return proposalGroupOf(m, cardOfferOf(m));
         }, PROPOSAL_GROUP_LABELS, function (m, index) {
             var item = template.content.firstElementChild.cloneNode(true);
             var offer = m.offer || null;
@@ -4928,16 +5402,76 @@
             var offerHead = $("[data-match-offer-head]", offerBox);
             var offerFacts = $("[data-match-offer-facts]", offerBox);
             var offerNone = $("[data-match-offer-none]", offerBox);
-            var send = $("[data-proposal-offer-send]", offerBox);
-            offerBox.hidden = !offer;
+            var send = $("[data-proposal-offer-cta]", offerBox);
+            offerBox.hidden = true;
             offerBox.classList.remove("match-fragment--empty");
-            offerHead.hidden = !offer;
-            offerFacts.hidden = !offer;
+            offerHead.hidden = true;
+            offerFacts.hidden = true;
             offerNone.hidden = true;
             send.hidden = true;
-            if (offer) {
+            send.textContent = "Ouvrir et transmettre";
+            send.removeAttribute("data-proposal-offer-send");
+            send.removeAttribute("data-match-offer-new");
+            send.removeAttribute("aria-label");
+            if (!offersUnavailable && m.ownBuyer) {
+                var ownOffer = m.ownOffer;
+                var ownReoffer = ownOfferAllowed(m, ownOffer);
+                var ownLink = $("[data-match-offer-link]", offerBox);
+                var newOfferHref = "offer/new.html?mandate=" + encodeURIComponent(m.mandateId) +
+                    "&match=" + encodeURIComponent(m.searchMatch ? m.searchMatch.id : "") +
+                    "&back=" + encodeURIComponent(mandateBack("#" + item.id + "-title"));
+                if (ownOffer) {
+                    var ownFallThrough = ownOffer.closeReason === "FALL_THROUGH";
+                    var ownListingSide = ownOfferListingSide(ownOffer);
+                    offerBox.hidden = false;
+                    offerHead.hidden = false;
+                    offerFacts.hidden = false;
+                    if (ownListingSide) {
+                        ownLink.href = withBack("offer/received.html?id=" + encodeURIComponent(ownOffer.id) +
+                            "&state=to-send", mandateBack("#" + item.id + "-title"));
+                    } else {
+                        ownLink.href = withBack("offer/show.html?id=" + encodeURIComponent(ownOffer.id) +
+                            (ownFallThrough ? "&state=sans-suite" : ""),
+                            mandateBack("#" + item.id + "-title"));
+                    }
+                    ownLink.textContent = "Offre n° " + offerNumber(ownOffer.id);
+                    var ownTag = proposalOwnOfferTag(ownOffer);
+                    var ownPill = $("[data-match-offer-tag]", offerBox);
+                    ownPill.hidden = false;
+                    ownPill.textContent = ownTag[0];
+                    ownPill.className = "status-tag status-tag--" + ownTag[1];
+                    $("[data-match-offer-price]", offerBox).textContent = offerAmount(ownOffer, true);
+                    $("[data-match-offer-date]", offerBox).textContent = " · " + tightDate(matchOfferDateText(ownOffer));
+                    if (ownListingSide) {
+                        if (!readOnly) {
+                            send.hidden = false;
+                            send.setAttribute("data-proposal-offer-send", "");
+                            send.textContent = "Ouvrir et transmettre";
+                            send.href = ownLink.href;
+                            send.setAttribute("aria-label", "Ouvrir et transmettre l'offre n° " +
+                                offerNumber(ownOffer.id));
+                        }
+                    } else if (ownReoffer) {
+                        send.hidden = false;
+                        send.setAttribute("data-match-offer-new", "");
+                        send.textContent = "Faire une offre";
+                        send.href = newOfferHref;
+                    }
+                } else if (ownReoffer) {
+                    offerBox.hidden = false;
+                    offerBox.classList.add("match-fragment--empty");
+                    offerNone.hidden = false;
+                    send.hidden = false;
+                    send.setAttribute("data-match-offer-new", "");
+                    send.textContent = "Faire une offre";
+                    send.href = newOfferHref;
+                }
+            } else if (!offersUnavailable && offer) {
                 var offerLink = $("[data-match-offer-link]", offerBox);
                 // #765: the received-offer page returns to this listing's Suivi des correspondances.
+                offerBox.hidden = false;
+                offerHead.hidden = false;
+                offerFacts.hidden = false;
                 offerLink.href = withBack("offer/received.html?id=" + encodeURIComponent(offer.id) +
                     "&state=" + (fallThrough ? "sans-suite" : (RECEIVED_OFFER_STATES[offer.status] || "with-owner")),
                     mandateBack("#proposals-title"));
@@ -4954,7 +5488,10 @@
                     : tightDate(matchOfferDateText(offer)));
                 send.hidden = readOnly || offer.status !== "WITH_AGENT";
                 if (!send.hidden) {
+                    send.hidden = false;
                     send.href = offerLink.href;
+                    send.setAttribute("data-proposal-offer-send", "");
+                    send.textContent = "Ouvrir et transmettre";
                     send.setAttribute("aria-label", "Ouvrir et transmettre l'offre n° " + offerNumber(offer.id));
                 }
             }
@@ -4990,6 +5527,7 @@
     // closed on offer 8007), 4026 is 316's cancelled listing (#35 / listing #14: one interested client, no visit,
     // no received offer); #738's 319 / listing 14 keeps its three accepted clients and its one offer to follow.
     var LISTING_STATS_SAMPLES = {
+        "501": { views: 128, interested: 6, visits: 3, offers: 2 },
         "4025": { interested: 1, visits: 1, offers: 1 },
         "4026": { interested: 1, visits: 0, offers: 0 },
         "14": { interested: 3, visits: 0, offers: 1 }
@@ -5022,7 +5560,7 @@
         var interested;
         var offers;
         if (fixture) {
-            activity = { views: 0, visits: fixture.visits };
+            activity = { views: fixture.views || 0, visits: fixture.visits };
             interested = fixture.interested;
             offers = fixture.offers;
         } else {
@@ -6918,7 +7456,8 @@
         if (params.get("offer") === "deleted") {
             showFlash("Brouillon supprimé. Vous pouvez faire une nouvelle offre pour ce bien.", "warning");
             params.delete("offer");
-            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString() +
+                (window.location.hash || ""));
         }
     }
 
@@ -7337,13 +7876,17 @@
                 "Clôture non enregistrée"],
             "close-not-accepted": ["warning", "L'offre n'est plus acceptée : elle ne peut pas être clôturée.",
                 "Clôture impossible",
-                ["Voir le mandat", record.searchMandateId
-                    ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
-                    : "../index.html#mandates-title"]],
+                ["Voir le mandat", origin
+                    ? "../" + origin.value
+                    : record.searchMandateId
+                        ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
+                        : "../index.html#mandates-title"]],
             "close-not-under-offer": ["warning", "Un des deux mandats n'est plus sous offre.", "Clôture impossible",
-                ["Voir les mandats", record.searchMandateId
-                    ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
-                    : "../index.html#mandates-title"]]
+                ["Voir les mandats", origin
+                    ? "../" + origin.value
+                    : record.searchMandateId
+                        ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
+                        : "../index.html#mandates-title"]]
         };
         var outcome = OUTCOME_FLASHES[params.get("outcome") || params.get("flash")];
         if (outcome) showFlash(outcome[1], outcome[0], outcome[2], outcome[3]);
@@ -7364,7 +7907,9 @@
             $("[data-offer-blocked-text]", blockedBox).textContent = blocked[0] + " ";
             var blockedLink = $("[data-offer-blocked-link]", blockedBox);
             blockedLink.textContent = blocked[1];
-            blockedLink.href = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + blocked[2];
+            blockedLink.href = origin
+                ? "../" + origin.value
+                : "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + blocked[2];
             blockedBox.hidden = false;
             blockedBox.focus();
         }
@@ -7882,7 +8427,7 @@
                 // the page's one primary; ?send=1 opens its confirmation in their place.
                 var edit = document.createElement("a");
                 edit.className = "btn btn--outline";
-                edit.href = "new.html?offer=" + encodeURIComponent(record.id);
+                edit.href = "new.html?offer=" + encodeURIComponent(record.id) + backQuery;
                 edit.textContent = "Modifier";
                 stateActions.appendChild(edit);
                 var sendLink = document.createElement("a");
@@ -7906,7 +8451,7 @@
                 var received = document.createElement("a");
                 received.className = "btn btn--primary";
                 received.setAttribute("data-offer-received", "");
-                received.href = "received.html?state=to-send-own";
+                received.href = "received.html?state=to-send-own" + backQuery;
                 received.textContent = "Ouvrir l'offre reçue";
                 stateActions.appendChild(received);
             }
@@ -7923,7 +8468,7 @@
                 var again = document.createElement("a");
                 again.className = "btn btn--primary";
                 again.href = "new.html?mandate=" + encodeURIComponent(record.searchMandateId) +
-                    "&match=" + encodeURIComponent(record.matchId);
+                    "&match=" + encodeURIComponent(record.matchId) + backQuery;
                 again.textContent = "Faire une nouvelle offre";
                 stateActions.appendChild(again);
             }
@@ -8478,8 +9023,9 @@
                 var all = offerRecords();
                 all[record.id] = { id: record.id, deleted: true };
                 store.set(KEYS.offers, JSON.stringify(all));
-                window.location.href = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) +
-                    "&offer=deleted#matches-title";
+                window.location.href = origin
+                    ? "../" + originWithQuery(origin, "offer", "deleted")
+                    : "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + "&offer=deleted#matches-title";
                 return;
             }
             endingSubmit.textContent = "Retrait…";
@@ -8544,9 +9090,14 @@
         var form = $("[data-offer-form]", page);
         var back = $("[data-back-link]");
         var cancelLink = $("[data-cancel-link]");
-        var mandateHref = "../mandate.html?id=" + encodeURIComponent(mandateId || "") + "#matches-title";
+        var origin = backOrigin(params.get("back"));
+        var backQuery = origin ? "&back=" + encodeURIComponent(origin.value) : "";
+        var mandateHref = origin
+            ? "../" + origin.value
+            : "../mandate.html?id=" + encodeURIComponent(mandateId || "") + "#matches-title";
         back.href = mandateHref;
         cancelLink.href = mandateHref;
+        if (origin && origin.kind === "home") back.textContent = "← Accueil";
 
         function lock(title, text, linkLabel, linkHref) {
             page.hidden = true;
@@ -8564,12 +9115,12 @@
 
         if (record && record.status !== "DRAFT") {
             lock("Cette offre n'est plus modifiable", "Une offre envoyée ne change plus : retirez-la et faites-en une nouvelle.",
-                "Voir l'offre", "show.html?id=" + encodeURIComponent(record.id));
+                "Voir l'offre", "show.html?id=" + encodeURIComponent(record.id) + backQuery);
             return;
         }
         if (record && !record.selfA) {
             lock("Cette offre n'est pas la vôtre", "Vous ne modifiez que les offres de vos propres mandats.",
-                "Voir l'offre", "show.html?id=" + encodeURIComponent(record.id));
+                "Voir l'offre", "show.html?id=" + encodeURIComponent(record.id) + backQuery);
             return;
         }
         if (!ownsMandate(mandateId) || !MANDATES[mandateId]) {
@@ -8610,7 +9161,7 @@
             lock("Offre déjà faite",
                 "Votre mandat a déjà l'offre n° " + offerNumber(open.id) + " sur ce bien. Ouvrez-la pour la " +
                 "modifier, ou supprimez-la pour faire une nouvelle offre sur ce même bien.",
-                "Voir l'offre", "show.html?id=" + encodeURIComponent(open.id));
+                "Voir l'offre", "show.html?id=" + encodeURIComponent(open.id) + backQuery);
             return;
         }
 
@@ -8919,7 +9470,7 @@
 
         function go(record, outcome) {
             saveOfferRecord(record);
-            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=" + outcome;
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=" + outcome + backQuery;
         }
 
         saveButton.addEventListener("click", function (event) {
@@ -12276,7 +12827,8 @@
         // both agents omitted on own inventory; the customers always show.
         var partiesList = $("[data-received-parties-list]");
         if (partiesList) {
-            var ownInventory = record.selfA && record.selfB;
+            var ownInventory = record.selfA && (record.selfB || (!!record.searchMandateId &&
+                !!record.listingMandateId && ownsMandate(record.searchMandateId) && ownsMandate(record.listingMandateId)));
             var partyRows = [{role: sale ? "Vendeur" : "Propriétaire", name: sale ? "M. Etoundi" : "Mme Ngo Bassong"},
                 {role: sale ? "Acheteur" : "Locataire", name: record.buyerName}];
             if (!ownInventory) {
