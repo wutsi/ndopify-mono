@@ -3242,10 +3242,10 @@ class MandateTemplateTest {
     @Test
     fun `AC3 - a listing's received-offer link returns to the mandate`() {
         publishedListing()
-        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9003)))
             .whenever(offerClient).searchByListingMandate(201L)
 
-        val card = render(listingMandate()).selectFirst("#proposal-9002")!!
+        val card = render(listingMandate()).selectFirst("#proposal-9003")!!
 
         assertEquals(
             "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
@@ -4080,7 +4080,7 @@ class MandateTemplateTest {
             ),
         ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         doReturn(listOf(receivedSummary(OfferStatus.WITH_OWNER, matchId = 9002))).whenever(offerClient)
-            .searchByListingMandate(201L)
+            .search(204L)
 
         val listingPage = render(listingMandate())
 
@@ -4194,7 +4194,7 @@ class MandateTemplateTest {
     fun `a published listing's card carries its client's offer line, not a thread`() {
         publishedListing()
         doReturn(listOf(receivedSummary(OfferStatus.WITH_OWNER, matchId = 9002))).whenever(offerClient)
-            .searchByListingMandate(201L)
+            .search(204L)
 
         val page = render(listingMandate())
 
@@ -4207,10 +4207,10 @@ class MandateTemplateTest {
         assertTrue(line.hasClass("match-fragment"))
         assertFalse(line.hasClass("match-fragment--empty"))
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/offers/8010?back=/mandates/203%23proposal-9002-title",
             head.selectFirst("[data-match-offer-link]")?.attr("href"),
         )
-        assertEquals("Attente du propriétaire", plain(head.selectFirst("[data-match-offer-tag]")))
+        assertEquals("Chez le propriétaire", plain(head.selectFirst("[data-match-offer-tag]")))
         assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
         assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
         assertNull(head.selectFirst("[data-match-offer-price]"))
@@ -4220,7 +4220,7 @@ class MandateTemplateTest {
     fun `the card waiting for the agent offers Ouvrir et transmettre once`() {
         publishedListing()
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002))).whenever(offerClient)
-            .searchByListingMandate(201L)
+            .search(204L)
 
         val page = render(listingMandate())
 
@@ -4228,7 +4228,7 @@ class MandateTemplateTest {
         val action = card.selectFirst("[data-proposal-offer-send]")!!
         assertEquals("Ouvrir et transmettre", action.text())
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title",
             action.attr("href"),
         )
         assertEquals("Ouvrir et transmettre l'offre n° OFF-2026-000042", action.attr("aria-label"))
@@ -4236,7 +4236,10 @@ class MandateTemplateTest {
         assertTrue(action.hasClass("btn--compact"))
         assertTrue(action.hasClass("match-fragment__cta"))
         assertEquals(1, page.select("[data-proposal-offer-send]").size)
-        assertEquals("À faire", page.select(".assignments__group-title").first()?.text())
+        assertEquals(
+            listOf("Intéressés", "En attente (2)", "Terminés"),
+            page.select(".assignments__group-title").map { it.text() },
+        )
     }
 
     @Test
@@ -4263,6 +4266,8 @@ class MandateTemplateTest {
                 receivedSummary(OfferStatus.CLOSED_BY_ACCEPTANCE, matchId = 9003, id = 8011),
             ),
         ).whenever(offerClient).searchByListingMandate(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED, matchId = 9002))).whenever(offerClient)
+            .search(204L)
 
         val page = render(get("/mandates/201"))
 
@@ -4346,6 +4351,7 @@ class MandateTemplateTest {
             answered,
             offers = listOf(receivedSummary(OfferStatus.OWNER_APPROVED)),
         )
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(204L)
 
         val page = render(get("/mandates/201"))
 
@@ -4432,7 +4438,7 @@ class MandateTemplateTest {
         publishedListing()
         doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient)
-            .searchByListingMandate(201L)
+            .search(204L)
 
         val page = render(listingMandate().copy(agentId = 99))
 
@@ -4544,7 +4550,7 @@ class MandateTemplateTest {
 
         publishedListing()
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
-            .whenever(offerClient).searchByListingMandate(201L)
+            .whenever(offerClient).search(204L)
 
         val listingCard = render(listingMandate()).selectFirst("#proposal-9002")!!
         assertEquals("Offre n° OFF-2026-000042", plain(listingCard.selectFirst("[data-match-offer-link]")))
@@ -4623,21 +4629,23 @@ class MandateTemplateTest {
             answered,
             offers = listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)),
         )
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002))).whenever(offerClient)
+            .search(204L)
 
         val page = render(get("/mandates/201"))
         val section = page.selectFirst("[data-listing-proposals]")!!
 
         assertEquals(
-            listOf("À faire", "Intéressés", "Terminés"),
+            listOf("Intéressés", "En attente", "Terminés"),
             section.select("h3.assignments__group-title").map { it.text() },
         )
         assertEquals(3, section.select("[data-proposal]").size)
-        assertFalse(section.text().contains("En attente"))
+        assertFalse(section.text().contains("À faire"))
         assertFalse(section.text().contains("Expirée"))
         assertNull(page.selectFirst("[data-proposal-outcomes]"))
         val card = section.selectFirst("#proposal-9002")!!
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
@@ -4684,6 +4692,8 @@ class MandateTemplateTest {
                 ),
             ),
         )
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002))).whenever(offerClient)
+            .search(204L)
 
         val page = render(get("/mandates/201"))
         val card = page.selectFirst("#proposal-9002")!!
@@ -4696,7 +4706,7 @@ class MandateTemplateTest {
         assertNull(card.selectFirst("[data-visit-schedule]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
         assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            "/mandates/203/offers-received/8010?back=/mandates/203%23proposal-9002-title",
             card.selectFirst("[data-proposal-offer] [data-match-offer-link]")?.attr("href"),
         )
         assertNull(card.selectFirst("[data-proposal-offer-send]"))
@@ -4713,12 +4723,129 @@ class MandateTemplateTest {
             ),
         ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002)))
-            .whenever(offerClient).searchByListingMandate(201L)
+            .whenever(offerClient).search(204L)
 
         val active = render(listingMandate()).selectFirst("#proposal-9002")!!
         assertNull(active.selectFirst("[data-visit-schedule]"))
         assertEquals("Il reste 47 h pour confirmer", active.selectFirst("[data-visit-timer]")?.text())
         assertEquals("Ouvrir et transmettre", active.selectFirst("[data-proposal-offer-send]")?.text())
+    }
+
+    @Test
+    fun `AC1 - an own Buyer's newest Offer shows with its Offer page link, badge, price and date`() {
+        publishedListingWithApprovedSearches()
+        doReturn(
+            listOf(
+                receivedSummary(OfferStatus.BUYER_REFUSED, id = 8067, matchId = 9002, buyer = "Sandrine Eboa")
+                    .copy(createdAt = date("2026-12-08T09:00:00Z"), modifiedAt = date("2026-12-08T09:00:00Z")),
+                receivedSummary(OfferStatus.OWNER_REFUSED, id = 8066, matchId = 9002, buyer = "Sandrine Eboa"),
+            ),
+        ).whenever(offerClient).search(204L)
+
+        val card = render(listingMandate()).selectFirst("#proposal-9002")!!
+
+        assertEquals("Offre n° OFF-2026-000042", plain(card.selectFirst("[data-match-offer-link]")))
+        assertEquals(
+            "/offers/8066?back=/mandates/203%23proposal-9002-title",
+            card.selectFirst("[data-match-offer-link]")?.attr("href"),
+        )
+        assertEquals("Refusée", plain(card.selectFirst("[data-match-offer-tag]")))
+        assertEquals("235K FCFA / mois", plain(card.selectFirst("[data-match-offer-price]")))
+        assertEquals("· refusée le 11 déc. 2026", plain(card.selectFirst("[data-match-offer-date]")))
+        val action = card.selectFirst("[data-match-offer-new]")!!
+        assertEquals("Faire une offre", action.text())
+        assertEquals(
+            "/mandates/204/offers/new?match=9002&back=/mandates/203%23proposal-9002-title",
+            action.attr("href"),
+        )
+        assertNull(card.selectFirst("[data-proposal-offer-send]"))
+    }
+
+    @Test
+    fun `AC3 - an eligible own Buyer with no Offer shows Aucune offre and Faire une offre`() {
+        publishedListingWithApprovedSearches()
+        doReturn(emptyList<OfferSummary>()).whenever(offerClient).search(204L)
+
+        val card = render(listingMandate()).selectFirst("#proposal-9002")!!
+
+        val line = card.selectFirst("[data-proposal-offer] [data-match-offer-line]")!!
+        assertTrue(line.hasClass("match-fragment--empty"))
+        assertEquals("Aucune offre", plain(line.selectFirst("[data-match-offer-none] .match-fragment__title")))
+        val action = card.selectFirst("[data-match-offer-new]")!!
+        assertEquals("Faire une offre", action.text())
+        assertEquals(
+            "/mandates/204/offers/new?match=9002&back=/mandates/203%23proposal-9002-title",
+            action.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC3 AC7 - no Faire une offre when the Listing mandate is not approved or the offers read fails`() {
+        publishedListingWithApprovedSearches()
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER))
+            .whenever(mandateClient).get(201)
+
+        val card = render(get("/mandates/201")).selectFirst("#proposal-9002")!!
+        assertNull(card.selectFirst("[data-proposal-offer]"))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
+
+        publishedListingWithApprovedSearches()
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(204L)
+
+        val page = render(listingMandate())
+        assertNotNull(page.selectFirst("[data-proposals-offers-unavailable]"))
+        assertTrue(page.select("[data-proposal-offer]").isEmpty())
+        assertFalse(page.text().contains("Aucune offre"))
+    }
+
+    @Test
+    fun `AC5 - an own Buyer's card is grouped by its Offer's state`() {
+        publishedListingWithApprovedSearches()
+        doReturn(listOf(receivedSummary(OfferStatus.DRAFT, id = 8041, matchId = 9002, buyer = "Sandrine Eboa")))
+            .whenever(offerClient).search(204L)
+
+        val page = render(listingMandate())
+
+        val headings = page.select("[data-listing-proposals] h3.assignments__group-title")
+        assertEquals(listOf("À faire", "Intéressés", "En attente", "Terminés"), headings.map { it.text() })
+        assertNotNull(headings.first { it.text() == "À faire" }.nextElementSibling()?.selectFirst("#proposal-9002"))
+        assertEquals("Brouillon", plain(page.selectFirst("#proposal-9002 [data-match-offer-tag]")))
+        assertNull(page.selectFirst("#proposal-9002 [data-match-offer-new]"))
+    }
+
+    @Test
+    fun `AC8 - an ended Listing mandate shows the own Buyer's newest Offer read-only`() {
+        val answered = ListingViewsTest.PROPOSALS.filter {
+            it.status == MatchStatus.ACCEPTED || it.status == MatchStatus.REJECTED
+        }
+        endedListing(MandateStatus.CANCELLED, ListingStatus.CANCELLED, answered)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED, id = 8066, matchId = 9002, buyer = "Sandrine Eboa")))
+            .whenever(offerClient).search(204L)
+
+        val card = render(get("/mandates/201")).selectFirst("#proposal-9002")!!
+
+        assertEquals(
+            "/offers/8066?back=/mandates/203%23proposal-9002-title",
+            card.selectFirst("[data-match-offer-link]")?.attr("href"),
+        )
+        assertEquals("Refusée", plain(card.selectFirst("[data-match-offer-tag]")))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
+        assertNull(card.selectFirst("[data-proposal-offer-send]"))
+    }
+
+    @Test
+    fun `a deleted draft returns to the listing Proposal card with its flash`() {
+        publishedListing()
+        doReturn(listingMandate()).whenever(mandateClient).get(201)
+
+        val page = render(get("/mandates/201").flashAttr(MandateController.OFFER_DELETED, 8010L))
+
+        val flash = page.selectFirst("[data-listing-proposals] [data-offer-flash]")!!
+        assertTrue(flash.hasClass("alert--success"))
+        assertEquals(
+            "Brouillon supprimé. Le bien peut de nouveau recevoir une offre.",
+            plain(flash.selectFirst("[data-offer-flash-text]")),
+        )
     }
 
     @Test

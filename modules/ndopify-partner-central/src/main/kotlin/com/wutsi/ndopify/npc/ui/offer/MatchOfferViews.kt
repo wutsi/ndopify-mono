@@ -12,6 +12,13 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * deal fell through. When given, [back] is the origin carried by each offer's link so the offer page returns there.
  */
 object MatchOfferViews {
+    /**
+     * A Match's newest Offer: created last, then the highest id, so a closed Offer followed by a new one shows the
+     * new one. Shared with the listing Proposal card's own-Buyer Offer (#918).
+     */
+    fun newest(offers: Collection<OfferSummary>): OfferSummary? =
+        offers.maxWithOrNull(compareBy<OfferSummary> { it.createdAt.time }.thenBy { it.id })
+
     fun byMatch(
         offers: List<OfferSummary>,
         formatter: TenantFormatter,
@@ -22,7 +29,7 @@ object MatchOfferViews {
             .filter { it.matchId > 0 }
             .groupBy { it.matchId }
             .mapValues { (_, ofMatch) ->
-                val offer = ofMatch.maxWith(compareBy<OfferSummary> { it.createdAt.time }.thenBy { it.id })
+                val offer = newest(ofMatch)!!
                 val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
                 MatchOfferCardView(
                     offerId = offer.id,

@@ -28,6 +28,9 @@ import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.match.MatchRules
+import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
+import com.wutsi.ndopify.npc.ui.offer.OfferLabels
+import com.wutsi.ndopify.npc.ui.offer.OfferRules
 import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
@@ -35,6 +38,7 @@ import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitSlots
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -63,6 +67,8 @@ object ListingViews {
     private val TO_CREATE = ListingRules.Tag("À créer", "neutral")
 
     private const val OTHER_AGENT = "Client d'un autre agent"
+    private const val NEW_OFFER = "Faire une offre"
+    private const val OPEN_RECEIVED = "Ouvrir et transmettre"
 
     /** Every sent match has a card in a listing's *Suivi des correspondances* (#738). */
     val PROPOSAL_ROWS: Set<MatchStatus> = MatchRules.SENT.toSet()
@@ -447,10 +453,17 @@ object ListingViews {
      * [coBrokerage] is the listing's own mandate offer: another agent's client card shows the agent's share and what it
      * would pay ([ProposalRow.coBrokerage]); an own-client card never does.
      *
-     * [offers] are the received offers the listing's cards carry, by match id (`ReceivedOfferViews.byMatch`): each sits
-     * in its match's card as [ProposalRow.offer] and puts the card in the group whose turn it is. An ended offer
-     * decides no group: the card falls back to its visit and its match's status. [offers] null is the offers'
-     * "unavailable": every card stays, without its offer line, and [ProposalsView.offersUnavailable] says so.
+     * [offers] are the received offers another agent's clients made on the listing, by match id
+     * (`ReceivedOfferViews.byMatch`): each sits in its match's card as [ProposalRow.offer] and puts the card in the
+     * group whose turn it is. [ownOffers] are the signed-in agent's own Buyers' offers, read from their Search
+     * mandates' threads: each own Buyer's Proposal card shows the newest one from its match
+     * ([MatchOfferViews.newest]) as [ProposalRow.offer] and groups on that offer's state — a requested Visit still
+     * leads. The own Buyer's one action ([ProposalRow.offerAction]) is *Faire une offre* when the Search mandate is
+     * `APPROVED` and the Match `ACCEPTED`, the Listing mandate is [listingMandateApproved], the Listing
+     * [listingPublished] and not [listingUnderOffer], [mayAct] and not [readOnly], and the Buyer has no offer or only
+     * a re-offerable ended one; an offer waiting with the Listing's agent keeps the listing side's link, badge and
+     * *Ouvrir et transmettre*. [offers] or [ownOffers] null is the offers' "unavailable": every card stays, without
+     * its offer line, and [ProposalsView.offersUnavailable] says so.
      *
      * [readOnly] is a `CLOSED` / `CANCELLED` mandate's consult-only history: carried on [ProposalsView.readOnly] for
      * the template to omit the confirm-visit, transmit-offer and scheduling CTAs, while the data and links stay.
@@ -476,6 +489,10 @@ object ListingViews {
         readOnly: Boolean = false,
         listingPublished: Boolean = false,
         listingMandateId: Long? = null,
+        ownOffers: List<OfferSummary>? = emptyList(),
+        listingMandateApproved: Boolean = false,
+        listingUnderOffer: Boolean = false,
+        mayAct: Boolean = true,
     ): ListingClientsView {
         val hosted = hostedVisits.filter { it.matchId > 0 }.associateBy { it.matchId }
         val own = mandates.filter { it.agentId == agentId }.associateBy { it.id }
@@ -500,15 +517,34 @@ object ListingViews {
             .toMap()
         val visible = matches.filter { it.status in PROPOSAL_ROWS }
         val interested = matches.count { it.status == MatchStatus.ACCEPTED }
+        val offersUnavailable = offers == null || ownOffers == null
+        val canOffer = mayAct && !readOnly && listingMandateApproved && listingPublished && !listingUnderOffer
+        val boxes = visible.associate { match ->
+            match.id to offerBox(
+                match,
+                own[match.mandateId],
+                offers?.get(match.id),
+                ownOffers,
+                offersUnavailable,
+                canOffer,
+                listingMandateId,
+                formatter,
+                readOnly,
+                mayAct,
+            )
+        }
         val rows = visible
             .sortedWith(
-                compareBy<Match> { group(it, byMatch[it.id], hosted[it.id] != null, offers?.get(it.id)).ordinal }
-                    .thenComparator { a, b -> compare(a, b, byMatch, hosted, offers) },
+                compareBy<Match> {
+                    group(it, byMatch[it.id], hosted[it.id] != null, own[it.mandateId] != null, boxes[it.id]?.first).ordinal
+                }
+                    .thenComparator { a, b -> compare(a, b, byMatch, hosted, own, boxes) },
             )
             .map { match ->
                 val mandate = own[match.mandateId]
                 val visit = byMatch[match.id]
-                val offer = offers?.get(match.id)
+                val received = offers?.get(match.id)
+                val box = boxes[match.id]
                 // The visit another agent organizes for its own client on this match: read-only, no own visit block.
                 val hostedVisit = hosted[match.id]?.let { this.visit(it, null, null, tenant, formatter) }
                 val scheduleUrl = if (
@@ -528,7 +564,7 @@ object ListingViews {
                     matchId = match.id,
                     client = when {
                         mandate != null -> names[mandate.customerId] ?: "Mandat n° ${mandate.id}"
-                        else -> offer?.buyerName ?: OTHER_AGENT
+                        else -> received?.buyerName ?: OTHER_AGENT
                     },
                     url = mandate?.let { "/mandates/${it.id}#matches-title" },
                     otherAgent = mandate == null,
@@ -554,8 +590,9 @@ object ListingViews {
                     visit = visit,
                     scheduleUrl = scheduleUrl,
                     hostedVisit = hostedVisit,
-                    offer = offer,
-                    group = group(match, visit, hostedVisit != null, offer),
+                    offer = box?.first,
+                    offerAction = box?.second,
+                    group = group(match, visit, hostedVisit != null, mandate != null, box?.first),
                 )
             }
         return ListingClientsView(
@@ -563,17 +600,115 @@ object ListingViews {
                 rows = rows,
                 readOnly = readOnly,
                 visitsUnavailable = cards.unavailable,
-                offersUnavailable = offers == null,
+                offersUnavailable = offersUnavailable,
             ),
             stats = VisitStats.of(visits, now),
             interested = interested,
         )
     }
 
-    private fun group(match: Match, visit: VisitCardView?, hosted: Boolean, offer: ReceivedOfferCardView?): ProposalGroup =
+    private fun offerBox(
+        match: Match,
+        mandate: MandateSummary?,
+        received: ReceivedOfferCardView?,
+        ownOffers: List<OfferSummary>?,
+        offersUnavailable: Boolean,
+        canOffer: Boolean,
+        listingMandateId: Long?,
+        formatter: TenantFormatter,
+        readOnly: Boolean,
+        mayAct: Boolean,
+    ): Pair<ProposalOfferLineView?, ProposalOfferActionView?> {
+        if (offersUnavailable) return null to null
+        val origin = listingMandateId?.let { OriginRules.mandate(it, "proposal-${match.id}-title") }
+        if (mandate == null) {
+            val line = received?.let {
+                ProposalOfferLineView(it.offerId, it.number, it.href, it.tag, it.price, it.date, it.status, it.ended)
+            }
+            val action = received?.takeIf { it.transmittable && !readOnly }?.let {
+                ProposalOfferActionView(it.href, OPEN_RECEIVED, "offer-send")
+            }
+            return line to action
+        }
+        val newest = MatchOfferViews.newest(ownOffers.orEmpty().filter { it.matchId == match.id })
+        val fellThrough = newest != null && OfferRules.fellThrough(newest.status, newest.closedAt, newest.closeReason)
+        val reofferable = newest != null && (newest.status in OfferLabels.REOPENING || fellThrough)
+        val listingSide = newest?.status == OfferStatus.WITH_AGENT
+        val line = newest?.let {
+            val closed = OfferRules.ended(it.status, it.closedAt) && !fellThrough
+            ProposalOfferLineView(
+                offerId = it.id,
+                number = it.number,
+                href = if (listingSide) {
+                    OriginRules.withBack("/mandates/$listingMandateId/offers-received/${it.id}", origin)
+                } else {
+                    OriginRules.withBack("/offers/${it.id}", origin)
+                },
+                tag = if (listingSide) {
+                    OfferRules.receivedTag(it.status)
+                } else {
+                    OfferRules.tag(it.status, closed = closed, fallThrough = fellThrough)
+                },
+                price = OfferLabels.price(it, formatter),
+                date = OfferLabels.date(it, formatter),
+                status = it.status,
+                ended = OfferRules.ended(it.status, it.closedAt),
+                reofferable = reofferable,
+            )
+        }
+        val canMakeOffer = canOffer && mandate.status == MandateStatus.APPROVED && match.status == MatchStatus.ACCEPTED &&
+            (newest == null || reofferable)
+        val action = when {
+            listingSide -> line?.takeIf { mayAct && !readOnly }?.let {
+                ProposalOfferActionView(it.href, OPEN_RECEIVED, "offer-send")
+            }
+            canMakeOffer -> ProposalOfferActionView(
+                OriginRules.withBack("/mandates/${mandate.id}/offers/new?match=${match.id}", origin),
+                NEW_OFFER,
+                "offer-new",
+            )
+            else -> null
+        }
+        return line to action
+    }
+
+    private fun group(
+        match: Match,
+        visit: VisitCardView?,
+        hosted: Boolean,
+        ownBuyer: Boolean,
+        offer: ProposalOfferLineView?,
+    ): ProposalGroup =
         when {
             match.status == MatchStatus.REJECTED || match.status == MatchStatus.EXPIRED -> ProposalGroup.ENDED
             visit?.status == VisitStatus.REQUESTED -> ProposalGroup.REQUESTED
+            ownBuyer && offer != null -> ownGroup(offer) ?: listingGroup(match, visit, hosted, offer)
+            else -> listingGroup(match, visit, hosted, offer)
+        }
+
+    private fun ownGroup(offer: ProposalOfferLineView): ProposalGroup? = when (offer.status) {
+        OfferStatus.DRAFT, OfferStatus.BUYER_SIGNED, OfferStatus.BUYER_REFUSED, OfferStatus.OWNER_REFUSED,
+        OfferStatus.EXPIRED, OfferStatus.WITHDRAWN -> ProposalGroup.TO_DO
+
+        OfferStatus.OWNER_APPROVED -> when {
+            offer.ended && offer.reofferable -> ProposalGroup.TO_DO
+            !offer.ended -> ProposalGroup.UNDER_OFFER
+            else -> null
+        }
+
+        OfferStatus.AWAITING_BUYER, OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER,
+        OfferStatus.CLOSED_BY_ACCEPTANCE -> ProposalGroup.WAITING
+
+        else -> null
+    }
+
+    private fun listingGroup(
+        match: Match,
+        visit: VisitCardView?,
+        hosted: Boolean,
+        offer: ProposalOfferLineView?,
+    ): ProposalGroup =
+        when {
             offer?.status == OfferStatus.WITH_AGENT -> ProposalGroup.TO_DO
             offer?.status == OfferStatus.AWAITING_BUYER || offer?.status == OfferStatus.WITH_OWNER -> ProposalGroup.WAITING
             offer?.status == OfferStatus.OWNER_APPROVED && !offer.ended -> ProposalGroup.UNDER_OFFER
@@ -592,9 +727,10 @@ object ListingViews {
         b: Match,
         visits: Map<Long, VisitCardView>,
         hosted: Map<Long, CoBrokerageVisitSummary>,
-        offers: Map<Long, ReceivedOfferCardView>?,
+        own: Map<Long, MandateSummary>,
+        boxes: Map<Long, Pair<ProposalOfferLineView?, ProposalOfferActionView?>?>,
     ): Int =
-        when (group(a, visits[a.id], hosted[a.id] != null, offers?.get(a.id))) {
+        when (group(a, visits[a.id], hosted[a.id] != null, own[a.mandateId] != null, boxes[a.id]?.first)) {
             ProposalGroup.REQUESTED -> compareNullable(visits[a.id]?.expiresAt, visits[b.id]?.expiresAt)
             ProposalGroup.UPCOMING -> compareNullable(upcomingAt(a.id, visits, hosted), upcomingAt(b.id, visits, hosted))
             else -> compareDescending(a.answeredAt?.time ?: a.proposedAt?.time, b.answeredAt?.time ?: b.proposedAt?.time)

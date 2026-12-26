@@ -34,7 +34,9 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
@@ -901,19 +903,53 @@ class ListingViewsTest {
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
         coBrokerage: CoBrokerage? = null,
         offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
+        ownOffers: List<OfferSummary>? = emptyList(),
         matches: List<Match> = PROPOSALS,
         mandates: Collection<MandateSummary> = SEARCHES,
         listingPublished: Boolean = false,
         listingMandateId: Long? = null,
+        listingMandateApproved: Boolean = false,
+        listingUnderOffer: Boolean = false,
+        mayAct: Boolean = true,
         readOnly: Boolean = false,
     ) = ListingViews.clients(
         matches, mandates, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
         hostedVisits = hostedVisits,
         coBrokerage = coBrokerage,
         offers = offers,
+        ownOffers = ownOffers,
         readOnly = readOnly,
         listingPublished = listingPublished,
         listingMandateId = listingMandateId,
+        listingMandateApproved = listingMandateApproved,
+        listingUnderOffer = listingUnderOffer,
+        mayAct = mayAct,
+    )
+
+    /** An own Buyer's Offer from their Search mandate thread, as `NdOfferClient.search` returns it. */
+    private fun ownOffer(
+        status: OfferStatus,
+        matchId: Long = 9002,
+        id: Long = 8020,
+        mandateId: Long = 204,
+        modifiedAt: String = "2026-12-09T09:00:00Z",
+        closedAt: Date? = null,
+        closeReason: OfferCloseReason = OfferCloseReason.UNKNOWN,
+        ownerDecidedAt: Date? = null,
+    ) = OfferSummary(
+        id = id,
+        number = "OFF-2026-000042",
+        mandateId = mandateId,
+        matchId = matchId,
+        listingId = 501,
+        status = status,
+        listingType = ListingType.RENTAL,
+        price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+        createdAt = Date.from(Instant.parse("2026-12-09T09:00:00Z")),
+        modifiedAt = Date.from(Instant.parse(modifiedAt)),
+        closedAt = closedAt,
+        closeReason = closeReason,
+        ownerDecidedAt = ownerDecidedAt,
     )
 
     /**
@@ -1013,14 +1049,16 @@ class ListingViewsTest {
     fun `AC6 - read-only keeps the visit and offer data on the row`() {
         val view = clients(
             visits = listOf(visit()),
-            offers = mapOf(9002L to offer(OfferStatus.WITH_AGENT)),
+            ownOffers = listOf(ownOffer(OfferStatus.WITH_AGENT)),
+            listingMandateId = 203,
             readOnly = true,
         ).proposals
 
         val row = view.rows.first { it.matchId == 9002L }
         assertEquals(VisitStatus.REQUESTED, row.visit?.status)
         assertEquals(OfferStatus.WITH_AGENT, row.offer?.status)
-        assertTrue(row.offer!!.transmittable)
+        assertEquals(OfferRules.receivedTag(OfferStatus.WITH_AGENT), row.offer?.tag)
+        assertNull(row.offerAction)
         assertTrue(view.readOnly)
     }
 
@@ -1107,6 +1145,286 @@ class ListingViewsTest {
         ).proposals
 
         assertNull(view.rows.first { it.matchId == 9002L }.scheduleUrl)
+    }
+
+    @Test
+    fun `AC1 - an own Buyer's newest Offer shows on the Proposal card as on the Match card`() {
+        val offers = listOf(
+            ownOffer(OfferStatus.OWNER_REFUSED, id = 8020, modifiedAt = "2026-12-09T09:00:00Z"),
+            ownOffer(OfferStatus.BUYER_REFUSED, id = 8021, modifiedAt = "2026-12-10T09:00:00Z"),
+        )
+        val view = clients(
+            ownOffers = offers,
+            mandates = approvedSearches,
+            listingMandateId = 203L,
+            listingPublished = true,
+            listingMandateApproved = true,
+        ).proposals
+
+        val row = view.rows.first { it.matchId == 9002L }
+        assertEquals(8021L, row.offer?.offerId)
+        assertEquals("/offers/8021?back=/mandates/203%23proposal-9002-title", row.offer?.href)
+        assertEquals(OfferRules.tag(OfferStatus.BUYER_REFUSED), row.offer?.tag)
+        assertEquals("235K\u00A0FCFA / mois", row.offer?.price)
+        assertEquals("refusée le 10 déc. 2026", row.offer?.date)
+        assertEquals(OfferStatus.BUYER_REFUSED, row.offer?.status)
+        assertTrue(row.offer!!.reofferable)
+        assertEquals(
+            ProposalOfferActionView(
+                "/mandates/204/offers/new?match=9002&back=/mandates/203%23proposal-9002-title",
+                "Faire une offre",
+                "offer-new",
+            ),
+            row.offerAction,
+        )
+    }
+
+    @Test
+    fun `AC2 - an own Offer with the Listing's Agent keeps the listing side's presentation`() {
+        val active = clients(
+            ownOffers = listOf(ownOffer(OfferStatus.WITH_AGENT, id = 8021)),
+            mandates = approvedSearches,
+            listingMandateId = 203L,
+            listingPublished = true,
+            listingMandateApproved = true,
+        ).proposals.rows.first { it.matchId == 9002L }
+        assertEquals(
+            "/mandates/203/offers-received/8021?back=/mandates/203%23proposal-9002-title",
+            active.offer?.href,
+        )
+        assertEquals(OfferRules.receivedTag(OfferStatus.WITH_AGENT), active.offer?.tag)
+        assertEquals(
+            ProposalOfferActionView(
+                "/mandates/203/offers-received/8021?back=/mandates/203%23proposal-9002-title",
+                "Ouvrir et transmettre",
+                "offer-send",
+            ),
+            active.offerAction,
+        )
+
+        val ended = clients(
+            ownOffers = listOf(ownOffer(OfferStatus.WITH_AGENT, id = 8021)),
+            mandates = approvedSearches,
+            listingMandateId = 203L,
+            listingPublished = true,
+            listingMandateApproved = true,
+            readOnly = true,
+        ).proposals.rows.first { it.matchId == 9002L }
+        assertEquals(
+            "/mandates/203/offers-received/8021?back=/mandates/203%23proposal-9002-title",
+            ended.offer?.href,
+        )
+        assertNull(ended.offerAction)
+    }
+
+    @Test
+    fun `AC3 - an eligible own Buyer without an Offer offers Faire une offre`() {
+        val row = clients(
+            ownOffers = emptyList(),
+            mandates = approvedSearches,
+            listingMandateId = 203L,
+            listingPublished = true,
+            listingMandateApproved = true,
+        ).proposals.rows.first { it.matchId == 9002L }
+
+        assertNull(row.offer)
+        assertEquals(
+            ProposalOfferActionView(
+                "/mandates/204/offers/new?match=9002&back=/mandates/203%23proposal-9002-title",
+                "Faire une offre",
+                "offer-new",
+            ),
+            row.offerAction,
+        )
+    }
+
+    @Test
+    fun `AC3 - a re-offerable ended Offer offers Faire une offre again, an open or closed one does not`() {
+        listOf(
+            OfferStatus.BUYER_REFUSED,
+            OfferStatus.OWNER_REFUSED,
+            OfferStatus.EXPIRED,
+            OfferStatus.WITHDRAWN,
+            OfferStatus.OWNER_APPROVED,
+        ).forEach { status ->
+            val row = clients(
+                ownOffers = listOf(
+                    ownOffer(
+                        status,
+                        closedAt = if (status == OfferStatus.OWNER_APPROVED) Date() else null,
+                        closeReason = if (status == OfferStatus.OWNER_APPROVED) OfferCloseReason.FALL_THROUGH else OfferCloseReason.UNKNOWN,
+                    ),
+                ),
+                mandates = approvedSearches,
+                listingMandateId = 203L,
+                listingPublished = true,
+                listingMandateApproved = true,
+            ).proposals.rows.first { it.matchId == 9002L }
+            assertNotNull(row.offer, status.name)
+            assertEquals("Faire une offre", row.offerAction?.label, status.name)
+        }
+        listOf(
+            OfferStatus.DRAFT,
+            OfferStatus.AWAITING_BUYER,
+            OfferStatus.BUYER_SIGNED,
+            OfferStatus.WITH_OWNER,
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+            OfferStatus.OWNER_APPROVED,
+        ).forEach { status ->
+            val row = clients(
+                ownOffers = listOf(
+                    ownOffer(
+                        status,
+                        closedAt = if (status == OfferStatus.OWNER_APPROVED) Date() else null,
+                    ),
+                ),
+                mandates = approvedSearches,
+                listingMandateId = 203L,
+                listingPublished = true,
+                listingMandateApproved = true,
+            ).proposals.rows.first { it.matchId == 9002L }
+            assertNotNull(row.offer, status.name)
+            assertNull(row.offerAction, status.name)
+        }
+    }
+
+    @Test
+    fun `AC5 - an own Buyer's card is grouped by its Offer's state as on the Match card`() {
+        listOf(
+            OfferStatus.DRAFT,
+            OfferStatus.BUYER_SIGNED,
+            OfferStatus.BUYER_REFUSED,
+            OfferStatus.OWNER_REFUSED,
+            OfferStatus.EXPIRED,
+            OfferStatus.WITHDRAWN,
+            OfferStatus.OWNER_APPROVED,
+        ).forEach { status ->
+            val group = clients(
+                ownOffers = listOf(
+                    ownOffer(
+                        status,
+                        closedAt = if (status == OfferStatus.OWNER_APPROVED) Date() else null,
+                        closeReason = if (status == OfferStatus.OWNER_APPROVED) OfferCloseReason.FALL_THROUGH else OfferCloseReason.UNKNOWN,
+                    ),
+                ),
+            ).proposals.rows.first { it.matchId == 9002L }.group
+            assertEquals(ProposalGroup.TO_DO, group, status.name)
+        }
+        listOf(
+            OfferStatus.AWAITING_BUYER,
+            OfferStatus.WITH_AGENT,
+            OfferStatus.WITH_OWNER,
+            OfferStatus.CLOSED_BY_ACCEPTANCE,
+        ).forEach { status ->
+            val group = clients(ownOffers = listOf(ownOffer(status))).proposals
+                .rows.first { it.matchId == 9002L }.group
+            assertEquals(ProposalGroup.WAITING, group, status.name)
+        }
+        assertEquals(
+            ProposalGroup.UNDER_OFFER,
+            clients(ownOffers = listOf(ownOffer(OfferStatus.OWNER_APPROVED))).proposals
+                .rows.first { it.matchId == 9002L }.group,
+        )
+        assertEquals(
+            ProposalGroup.INTERESTED,
+            clients(
+                ownOffers = listOf(
+                    ownOffer(OfferStatus.OWNER_APPROVED, closedAt = Date.from(Instant.parse("2026-12-20T10:00:00Z"))),
+                ),
+            ).proposals.rows.first { it.matchId == 9002L }.group,
+        )
+        assertEquals(
+            ProposalGroup.REQUESTED,
+            clients(
+                visits = listOf(visit()),
+                ownOffers = listOf(ownOffer(OfferStatus.DRAFT)),
+            ).proposals.rows.first { it.matchId == 9002L }.group,
+        )
+        assertEquals(
+            ProposalGroup.INTERESTED,
+            clients(
+                ownOffers = emptyList(),
+                mandates = approvedSearches,
+                listingMandateId = 203L,
+                listingPublished = true,
+                listingMandateApproved = true,
+            ).proposals.rows.first { it.matchId == 9002L }.group,
+        )
+    }
+
+    @Test
+    fun `AC6 - another agent's Buyer keeps its card, no empty box and no Faire une offre`() {
+        val view = clients(
+            ownOffers = emptyList(),
+            mandates = approvedSearches,
+            listingMandateId = 203L,
+            listingPublished = true,
+            listingMandateApproved = true,
+        ).proposals
+
+        val other = view.rows.first { it.matchId == 9003L }
+        assertTrue(other.otherAgent)
+        assertNull(other.offer)
+        assertNull(other.offerAction)
+        assertEquals(ProposalGroup.INTERESTED, other.group)
+    }
+
+    @Test
+    fun `AC7 - no Faire une offre on an ineligible own Buyer's card, and an unreadable read flags the section`() {
+        fun row(
+            ownOffers: List<OfferSummary> = emptyList(),
+            mandates: Collection<MandateSummary> = approvedSearches,
+            matches: List<Match> = PROPOSALS,
+            listingPublished: Boolean = true,
+            listingMandateApproved: Boolean = true,
+            listingUnderOffer: Boolean = false,
+            mayAct: Boolean = true,
+            readOnly: Boolean = false,
+        ) = clients(
+            matches = matches,
+            mandates = mandates,
+            ownOffers = ownOffers,
+            listingMandateId = 203L,
+            listingPublished = listingPublished,
+            listingMandateApproved = listingMandateApproved,
+            listingUnderOffer = listingUnderOffer,
+            mayAct = mayAct,
+            readOnly = readOnly,
+        ).proposals.rows.firstOrNull { it.matchId == 9002L }
+
+        assertEquals("Faire une offre", row()?.offerAction?.label)
+        assertNull(row(listingMandateApproved = false)?.offerAction)
+        assertNull(row(listingPublished = false)?.offerAction)
+        assertNull(row(listingUnderOffer = true)?.offerAction)
+        assertNull(row(mayAct = false)?.offerAction)
+        assertNull(row(mandates = SEARCHES.map { it.copy(status = MandateStatus.ASSIGNED) })?.offerAction)
+        assertNull(
+            row(matches = PROPOSALS.map { if (it.id == 9002L) it.copy(status = MatchStatus.PROPOSED) else it })?.offerAction,
+        )
+        val refused = row(ownOffers = listOf(ownOffer(OfferStatus.OWNER_REFUSED)), listingMandateApproved = false)
+        assertNotNull(refused?.offer)
+        assertNull(refused?.offerAction)
+
+        val unavailable = clients(ownOffers = null).proposals
+        assertTrue(unavailable.offersUnavailable)
+        assertTrue(unavailable.rows.all { it.offer == null && it.offerAction == null })
+    }
+
+    @Test
+    fun `AC8 - an ended Listing mandate shows the own Buyer's Offer read-only`() {
+        val row = clients(
+            ownOffers = listOf(ownOffer(OfferStatus.OWNER_REFUSED, id = 8021)),
+            mandates = approvedSearches,
+            listingMandateId = 203L,
+            listingPublished = true,
+            listingMandateApproved = true,
+            readOnly = true,
+        ).proposals.rows.first { it.matchId == 9002L }
+
+        assertEquals("/offers/8021?back=/mandates/203%23proposal-9002-title", row.offer?.href)
+        assertEquals("Refusée", row.offer?.tag?.label)
+        assertNull(row.offerAction)
+        assertEquals(ProposalGroup.TO_DO, row.group)
     }
 
     @Test
@@ -1579,11 +1897,14 @@ class ListingViewsTest {
 
     @Test
     fun `an offer waiting for the agent is in A faire, the fallback action on its card`() {
-        val view = clients(offers = mapOf(9002L to offer(OfferStatus.WITH_AGENT))).proposals
+        val view = clients(offers = mapOf(9003L to offer(OfferStatus.WITH_AGENT))).proposals
 
-        val row = view.rows.first { it.matchId == 9002L }
+        val row = view.rows.first { it.matchId == 9003L }
         assertEquals(ProposalGroup.TO_DO, row.group)
-        assertTrue(row.offer!!.transmittable)
+        assertEquals(
+            ProposalOfferActionView("/mandates/203/offers-received/8010", "Ouvrir et transmettre", "offer-send"),
+            row.offerAction,
+        )
         assertEquals(listOf("À faire", "Intéressés", "En attente", "Terminés"), view.groups.map { it.label })
     }
 
@@ -1591,7 +1912,7 @@ class ListingViewsTest {
     fun `an offer with the owner is waiting, ahead of an upcoming visit`() {
         val view = clients(
             visits = listOf(visit(status = VisitStatus.CONFIRMED)),
-            offers = mapOf(9002L to offer(OfferStatus.WITH_OWNER)),
+            ownOffers = listOf(ownOffer(OfferStatus.WITH_OWNER)),
         ).proposals
 
         assertEquals(ProposalGroup.WAITING, view.rows.first { it.matchId == 9002L }.group)
@@ -1602,7 +1923,7 @@ class ListingViewsTest {
     fun `a requested visit leads with its offer line`() {
         val view = clients(
             visits = listOf(visit()),
-            offers = mapOf(9002L to offer(OfferStatus.WITH_OWNER)),
+            ownOffers = listOf(ownOffer(OfferStatus.WITH_OWNER)),
         ).proposals
 
         assertEquals(ProposalGroup.REQUESTED, view.rows.first { it.matchId == 9002L }.group)
@@ -1611,8 +1932,12 @@ class ListingViewsTest {
 
     @Test
     fun `an accepted offer is under offer, a competing closure is back among the interested`() {
-        val accepted = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_APPROVED))).proposals
-        val closed = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_APPROVED, ended = true))).proposals
+        val accepted = clients(ownOffers = listOf(ownOffer(OfferStatus.OWNER_APPROVED))).proposals
+        val closed = clients(
+            ownOffers = listOf(
+                ownOffer(OfferStatus.OWNER_APPROVED, closedAt = Date.from(Instant.parse("2026-12-20T10:00:00Z"))),
+            ),
+        ).proposals
 
         assertEquals(ProposalGroup.UNDER_OFFER, accepted.rows.first { it.matchId == 9002L }.group)
         assertEquals(listOf("Intéressés", "En attente", "Sous offre", "Terminés"), accepted.groups.map { it.label })
@@ -1621,11 +1946,11 @@ class ListingViewsTest {
     }
 
     @Test
-    fun `an ended offer is back among the interested`() {
-        val view = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_REFUSED))).proposals
+    fun `an ended received offer is back among the interested`() {
+        val view = clients(offers = mapOf(9003L to offer(OfferStatus.OWNER_REFUSED))).proposals
 
-        assertEquals(ProposalGroup.INTERESTED, view.rows.first { it.matchId == 9002L }.group)
-        assertEquals("Refusée", view.rows.first { it.matchId == 9002L }.offer!!.tag.label)
+        assertEquals(ProposalGroup.INTERESTED, view.rows.first { it.matchId == 9003L }.group)
+        assertEquals("Refusée", view.rows.first { it.matchId == 9003L }.offer!!.tag.label)
     }
 
     @Test

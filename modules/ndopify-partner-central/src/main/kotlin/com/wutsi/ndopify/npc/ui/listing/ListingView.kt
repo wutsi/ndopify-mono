@@ -5,9 +5,9 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
-import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
+import com.wutsi.ndopify.offer.dto.OfferStatus
 
 /**
  * A listing as its checklist page shows it (`templates/listing.html`): dates already worded in the tenant's time
@@ -138,11 +138,37 @@ data class ProposalRow(
     /** The visit another agent hosts on this listing for that client; null without one. Read-only: no action, no link. */
     val hostedVisit: ListingVisitView? = null,
     /**
-     * The received offer this client made on the listing, its line in the card; null without one, or when the offers
-     * couldn't be read. Its status is the group's input; an ended one keeps its badge and no action.
+     * The offer line in the card: an own Buyer's newest Offer from their Search mandate thread, or another agent's
+     * client's received offer; null without one, or when the offers couldn't be read. Its status is the group's input;
+     * an ended one keeps its badge and no action.
      */
-    val offer: ReceivedOfferCardView? = null,
+    val offer: ProposalOfferLineView? = null,
+    /** The Offer box's one action (#918): *Faire une offre* or *Ouvrir et transmettre*; null when none can be taken. */
+    val offerAction: ProposalOfferActionView? = null,
     val group: ProposalGroup = ProposalGroup.WAITING,
+)
+
+/**
+ * One Offer line of a listing's Proposal card, as the shared `fragments/match-offer-line` renders it: an own Buyer's
+ * newest Offer ([ListingViews.clients]) or another agent's client's received offer.
+ */
+data class ProposalOfferLineView(
+    val offerId: Long,
+    val number: String,
+    val href: String,
+    val tag: MandateRules.Tag,
+    val price: String,
+    val date: String,
+    val status: OfferStatus,
+    val ended: Boolean = false,
+    val reofferable: Boolean = false,
+)
+
+/** The Offer box's one action on a listing Proposal card (#918): its URL, its label and its `data-*` hook. */
+data class ProposalOfferActionView(
+    val url: String,
+    val label: String,
+    val hook: String,
 )
 
 /** A row of the checklist: it opens its section, to edit it while a draft, to view it once sent. */
