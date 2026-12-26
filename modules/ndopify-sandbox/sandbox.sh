@@ -8,11 +8,15 @@
 #                                one URL per public listing of the world, with its state; no account
 #   sandbox.sh all               the three apps at once, every persona's sign-in link, the offer and the public listings:
 #                                the bir presenter's set-up step (.agents/project-profile.yaml, environment.sandbox.before)
-# Ctrl-C stops them all. See modules/ndopify-sandbox/README.md.
+# Every mode also starts the inbox that receives every e-mail the sandbox sends (Mailpit, on http://localhost:8026).
+# Ctrl-C stops them all, and deletes the inbox's e-mails. See modules/ndopify-sandbox/README.md.
 set -euo pipefail
 
 MOCK_PORT=8090
 MOCK_URL="http://127.0.0.1:${MOCK_PORT}"
+# Not 1025 and 8025: a developer's own Mailpit uses them
+INBOX_SMTP_PORT=1026
+INBOX_PORT=8026
 
 usage() {
   echo "Usage: sandbox.sh partner-central|esignature|web|all" >&2
@@ -79,7 +83,7 @@ esac
 
 cd "$(dirname "$0")/../.."
 
-PORTS=("$MOCK_PORT")
+PORTS=("$MOCK_PORT" "$INBOX_SMTP_PORT" "$INBOX_PORT")
 MODULES="modules/ndopify-sandbox"
 for name in "${APPS[@]}"; do
   app "$name"
@@ -98,6 +102,11 @@ for port in "${PORTS[@]}"; do
     exit 1
   fi
 done
+
+if ! command -v mailpit >/dev/null 2>&1; then
+  echo "mailpit is required, for the sandbox's inbox: install it (brew install mailpit), then run sandbox.sh again." >&2
+  exit 1
+fi
 
 if ! mvn -q -Pfast -DskipTests -Dspring-boot.repackage.skip=false -pl "$MODULES" -am install; then
   echo "Build failed: see the Maven output above." >&2
@@ -130,6 +139,11 @@ start() {
   fi
 }
 
+# env -i: a developer's MP_* settings can relay the e-mails. No database file: Mailpit then deletes its e-mails when it stops.
+start "The sandbox inbox" "http://127.0.0.1:${INBOX_PORT}/readyz" 15 \
+  env -i PATH="$PATH" HOME="$HOME" mailpit --quiet --disable-version-check --smtp-disable-rdns \
+  --smtp "127.0.0.1:${INBOX_SMTP_PORT}" --listen "127.0.0.1:${INBOX_PORT}"
+
 start "The sandbox backend" "${MOCK_URL}/v1/tenants" 60 java -jar modules/ndopify-sandbox/target/ndopify-sandbox.jar
 
 for name in "${APPS[@]}"; do
@@ -143,6 +157,7 @@ for name in "${APPS[@]}"; do
   app "$name"
   echo "${APP_LABEL}: http://localhost:${APP_PORT}"
 done
+echo "Inbox (every e-mail the sandbox sends): http://localhost:${INBOX_PORT}"
 if [[ ${#PERSONAS[@]} -gt 0 ]]; then
   echo "Sign in as:"
   for persona in "${PERSONAS[@]}"; do

@@ -76,6 +76,16 @@ class SandboxIsolationTest {
         assertEquals(emptyList(), keys.filterNot { " modules/ndopify-mail " in it })
     }
 
+    @Test
+    fun `AC4 - the inbox listens on the loopback interface and inherits no Mailpit setting`() {
+        val command = File("sandbox.sh").readText().substringAfter("start \"The sandbox inbox\"").substringBefore("\nstart ")
+
+        assertTrue("env -i PATH=\"\$PATH\" HOME=\"\$HOME\" mailpit " in command, command)
+        assertTrue("--smtp \"127.0.0.1:\${INBOX_SMTP_PORT}\"" in command)
+        assertTrue("--listen \"127.0.0.1:\${INBOX_PORT}\"" in command)
+        assertTrue("relay" !in command && "forward" !in command && "database" !in command)
+    }
+
     private companion object {
         val IN_REPO_DEPENDENCY =
             Regex("<groupId>com\\.wutsi\\.ndopify</groupId>\\s*<artifactId>([^<]+)</artifactId>")

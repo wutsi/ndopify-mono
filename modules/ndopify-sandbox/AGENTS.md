@@ -8,10 +8,13 @@ specific here. Budget: 6,000 B (`DOC-3`, `DOC-7`).
 - A local mock of `ndopify-server` that the web apps call unchanged, for demos and acceptance checks on a branch.
   **Never deployed**: no deploy workflow, no Heroku app, no profile for a deployed environment.
 - **Loopback only**: `server.address: 127.0.0.1`, port `8090`. Never bind it to another interface.
-- Depends on `ndopify-dto` only, and no module depends on it (`SandboxIsolationTest`). Payloads are the real DTO
+- Depends on `ndopify-dto` and `ndopify-mail` only, and no module depends on it (`SandboxIsolationTest`). Payloads are the real DTO
   classes; never redeclare a wire type here, so a DTO change it does not follow stops its compile.
 - No other module declares a `/sandbox/` route. The sign-in link (`/sandbox/sign-in`), the access-token route
   (`/sandbox/access-token`) and the sandbox tokens exist only here.
+- **E-mails** go through `InboxConfiguration` to the local inbox `sandbox.sh` starts, and nowhere else: a visitor may type
+  a real address, so never make the host configurable. An e-mail uses the server's template (`ndopify-mail`) with the
+  subject and the values of the server's own mailet; never log its address nor its link.
 - Sandbox tokens are signed with a key made at each start, held in memory only: never a property, a file or a log line.
 
 ## The world
@@ -67,5 +70,5 @@ A PR that changes how a page shows a state adds that state to the world if it is
 
 ## Tests
 
-`@SpringBootTest(RANDOM_PORT)` through `SandboxTest` (sign-in, bearer calls); no MySQL, no SMTP. Each acceptance test
+`@SpringBootTest(RANDOM_PORT)` through `SandboxTest` (sign-in, bearer calls); no MySQL, GreenMail for the inbox. Each acceptance test
 starts with its label (`AC2 - …`).

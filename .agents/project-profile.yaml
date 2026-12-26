@@ -67,11 +67,12 @@ environment:
       web: http://localhost:8082
     origins:
       - http://localhost:8090    # the mock: sign-in links, listing photos, contract content
+      - http://localhost:8026    # the inbox: every e-mail the sandbox sends
     before:
       - run: modules/ndopify-sandbox/sandbox.sh all
         background: true
         ready: http://localhost:8082/actuator/health   # the public site starts last
-        timeout: 900                                    # sandbox.sh builds the four modules first
+        timeout: 900                                    # sandbox.sh builds the modules first
     personas:
       # The mock's personas (modules/ndopify-sandbox/README.md). The sign-in links use `localhost`, not 127.0.0.1: the
       # cookie they set must be the apps' host's.
