@@ -1,0 +1,491 @@
+{
+  "sprint": "2026-12-25-demo-renewal-and-sandbox-rename",
+  "run": {
+    "start": "2026-12-25T23:03:58Z",
+    "end": "2026-12-26T00:42:41Z",
+    "ended": true,
+    "wall_seconds": 5923,
+    "stopped_seconds": 0,
+    "active_seconds": 5923,
+    "lanes": 1,
+    "lane_utilization": 0.7263,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 1
+  },
+  "counts": {
+    "stories": {
+      "shipped": 2,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 1,
+    "revises": 2,
+    "handoffs": 0,
+    "notes": {
+      "kit": 3,
+      "off-plan": 4,
+      "plan": 7,
+      "repo": 1
+    },
+    "findings": {
+      "plan": 1,
+      "readiness": 1,
+      "testing": 2
+    }
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 2941,
+      "reviewer": 573,
+      "analyst": 990,
+      "deployer": 1313
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {
+      "#911": 1783
+    },
+    "merge_queue_seconds": 12
+  },
+  "stories": [
+    {
+      "id": 911,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "913",
+      "lead_seconds": 1764,
+      "agent_seconds": {
+        "developer": 944,
+        "reviewer": 371,
+        "analyst": 214,
+        "deployer": 185
+      },
+      "gates": [
+        {
+          "type": "plan",
+          "decision": "revise",
+          "seconds": 0
+        }
+      ],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 6,
+      "review_rounds": 2,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "6",
+      "verified": null,
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "no AC3 test was listed although every criterion needs one named after it"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "the harness asks for /verify before each commit but the verify skill refuses a run started by an agent"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 3 (modifiedAt the day after creation): mandate 3009 uses its contract's send time instead, as the server writes it"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 3 (pendingContract): the deadline is 7 days after the request, ctr-3005 unchanged"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Tasks 1 and 3 tests: added an AC3 endpoint test and two stop refusals (end date reached, another application)"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "plan",
+          "text": "its rule that a cancelled mandate keeps its SIGNED contract contradicts ContractService.cancel on main"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "ctr-3011's status was assumed from the auto-renewal stories, and MandateService.cancel was not read"
+        },
+        {
+          "agent": "analyst",
+          "kind": "kit",
+          "text": "the plan has no line telling a developer whose PR is already open which steps changed, so the orchestrator must relay the list in NOTES"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "plan",
+          "text": "the first version gave ctr-3011 a status the server never produces, so the PR needs a fix round"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast strips only .java from --tests paths, so a .kt path matches no class and the build passes with no test run"
+        }
+      ],
+      "findings": {
+        "plan": 1,
+        "testing": 2,
+        "readiness": 1
+      },
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T23:03:59Z",
+          "seconds": 630,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 913",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-25T23:14:47Z",
+          "seconds": 237,
+          "outcome": "gate",
+          "gate": "plan",
+          "next": "revise 911",
+          "findings": {}
+        },
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T23:18:55Z",
+          "seconds": 214,
+          "outcome": "done",
+          "gate": "-",
+          "next": "re-read the plan, then resume",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": true,
+          "started": "2026-12-25T23:22:30Z",
+          "seconds": 50,
+          "outcome": "handoff",
+          "gate": "-",
+          "next": "implement 911",
+          "findings": {
+            "plan": 1,
+            "testing": 2,
+            "readiness": 1
+          }
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T23:23:27Z",
+          "seconds": 314,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 913",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 2,
+          "resume": false,
+          "started": "2026-12-25T23:28:47Z",
+          "seconds": 84,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 913",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T23:30:17Z",
+          "seconds": 185,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 912,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "914",
+      "lead_seconds": 4139,
+      "agent_seconds": {
+        "analyst": 776,
+        "developer": 1997,
+        "reviewer": 202,
+        "deployer": 1128
+      },
+      "gates": [],
+      "wait_seconds": 1783,
+      "merge_queue_seconds": 6,
+      "review_rounds": 1,
+      "revises": 1,
+      "handoffs": [],
+      "qa_left": "1",
+      "verified": null,
+      "notes": [
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the rename script's git mv carried the ignored target/ along, so old and new classes ran together and verify.py full failed"
+        },
+        {
+          "agent": "analyst",
+          "kind": "plan",
+          "text": "the leftover search used git grep -E with \\b, which matches nothing on macOS, so it missed most leftovers"
+        },
+        {
+          "agent": "developer",
+          "kind": "repo",
+          "text": "Partner Central's npm test fails under a reactor-wide -Dtest=<other class> filter, because it reads pages its own skipped template tests write"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 1 Step 3: also realigned the continuation lines of the sandbox.sh header comment, which the longer script name had shifted"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "plan",
+          "text": "the rename script's demo(?= persona) pattern also rewrote sales-demo persona in the module README, where demo means a showing"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "analyst",
+          "phase": "revise",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T23:33:51Z",
+          "seconds": 776,
+          "outcome": "done",
+          "gate": "-",
+          "next": "implement 912",
+          "findings": {}
+        },
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-25T23:47:02Z",
+          "seconds": 1997,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 914",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-26T00:20:25Z",
+          "seconds": 202,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 914",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-26T00:23:53Z",
+          "seconds": 1128,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-25-demo-renewal-and-sandbox-rename",
+    "previous": [
+      "2026-12-19-telegram-onboarding",
+      "2026-12-20-glossary-onboarding",
+      "2026-12-21-visit-fee-amenities",
+      "2026-12-22-telegram-chat-and-email",
+      "2026-12-23-visits-chat-calendar",
+      "2026-12-24-visit-fee-and-renewal",
+      "2026-12-24-visit-fee-renewal"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-19-telegram-onboarding",
+        "shipped": 5,
+        "active_seconds_per_shipped": 9640,
+        "lead_seconds_median": 9095,
+        "agent_seconds_per_shipped": 7721,
+        "gate_seconds_per_shipped": 5342,
+        "wait_seconds_per_shipped": 3542,
+        "merge_queue_seconds_per_shipped": 9,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.6,
+        "revises_per_shipped": 0.8,
+        "handoffs_per_shipped": 0.2,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-20-glossary-onboarding",
+        "shipped": 7,
+        "active_seconds_per_shipped": 6716,
+        "lead_seconds_median": 5537,
+        "agent_seconds_per_shipped": 2477,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 21328,
+        "merge_queue_seconds_per_shipped": 34,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.14,
+        "revises_per_shipped": 0.43,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.14
+      },
+      {
+        "sprint": "2026-12-21-visit-fee-amenities",
+        "shipped": 4,
+        "active_seconds_per_shipped": 6013,
+        "lead_seconds_median": 6268,
+        "agent_seconds_per_shipped": 5822,
+        "gate_seconds_per_shipped": 81,
+        "wait_seconds_per_shipped": 2114,
+        "merge_queue_seconds_per_shipped": 146,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 2.25,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0
+      },
+      {
+        "sprint": "2026-12-22-telegram-chat-and-email",
+        "shipped": 10,
+        "active_seconds_per_shipped": 6464,
+        "lead_seconds_median": 3854,
+        "agent_seconds_per_shipped": 4586,
+        "gate_seconds_per_shipped": 2489,
+        "wait_seconds_per_shipped": 9195,
+        "merge_queue_seconds_per_shipped": 308,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-23-visits-chat-calendar",
+        "shipped": 4,
+        "active_seconds_per_shipped": 2667,
+        "lead_seconds_median": 5964,
+        "agent_seconds_per_shipped": 5608,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1956,
+        "merge_queue_seconds_per_shipped": 381,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-and-renewal",
+        "shipped": 7,
+        "active_seconds_per_shipped": 4299,
+        "lead_seconds_median": 2311,
+        "agent_seconds_per_shipped": 4505,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 6062,
+        "merge_queue_seconds_per_shipped": 609,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.43,
+        "revises_per_shipped": 0.29,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 1.57
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-renewal",
+        "shipped": 0,
+        "active_seconds_per_shipped": null,
+        "lead_seconds_median": null,
+        "agent_seconds_per_shipped": null,
+        "gate_seconds_per_shipped": null,
+        "wait_seconds_per_shipped": null,
+        "merge_queue_seconds_per_shipped": null,
+        "stopped_seconds_per_shipped": null,
+        "review_rounds_per_shipped": null,
+        "revises_per_shipped": null,
+        "handoffs_per_shipped": null,
+        "findings_per_shipped": null
+      }
+    ],
+    "current": {
+      "shipped": 2,
+      "active_seconds_per_shipped": 2962,
+      "lead_seconds_median": 2952,
+      "agent_seconds_per_shipped": 2908,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 892,
+      "merge_queue_seconds_per_shipped": 6,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.5,
+      "revises_per_shipped": 1.0,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 2.0
+    },
+    "median": {
+      "shipped": 5,
+      "active_seconds_per_shipped": 6238,
+      "lead_seconds_median": 5750,
+      "agent_seconds_per_shipped": 5097,
+      "gate_seconds_per_shipped": 40,
+      "wait_seconds_per_shipped": 4802,
+      "merge_queue_seconds_per_shipped": 227,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.28,
+      "revises_per_shipped": 0.5,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.07
+    },
+    "change_pct": {
+      "shipped": -60,
+      "active_seconds_per_shipped": -53,
+      "lead_seconds_median": -49,
+      "agent_seconds_per_shipped": -43,
+      "gate_seconds_per_shipped": -100,
+      "wait_seconds_per_shipped": -81,
+      "merge_queue_seconds_per_shipped": -97,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": 17,
+      "revises_per_shipped": 100,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": 2757
+    },
+    "improved": 6,
+    "comparable": 12
+  }
+}
