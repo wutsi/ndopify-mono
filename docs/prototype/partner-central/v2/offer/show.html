@@ -13,9 +13,9 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="../assets/css/partner-central.css?v=20261218a">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
-    <link rel="stylesheet" href="../assets/css/home.css?v=20261218a">
-    <link rel="stylesheet" href="../assets/css/offers.css?v=20261218a">
-    <script src="../assets/js/partner-central.js?v=20261226b" defer></script>
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261226a">
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261226a">
+    <script src="../assets/js/partner-central.js?v=20261226c" defer></script>
 </head>
 <!--
     The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
@@ -78,6 +78,11 @@
     no Signature section nor relayed refusal. The
     offer keeps its accepted status: closedAt and closeReason FALL_THROUGH record the end, both mandates are approved
     again and the listing takes offers. B's page is offer/received.html.
+
+    #920 (approved 2026-12-26): the draft's yellow panel and the awaiting panel keep the Offer's own dates; the
+    awaiting panel gains *Renvoyer l'e-mail* while the Offer awaits the Buyer before its deadline (never past it,
+    never for an Admin). ?state=awaiting and ?state=awaiting-overdue open those samples; ?outcome=resent,
+    rate-limited, changed and error word its flash.
 
     No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
     on another property, the draft is deleted and a new offer is made from the other accepted match.

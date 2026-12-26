@@ -59,6 +59,10 @@
     margin-top: var(--space-2);
 }
 
+.offer-state .mandate-panel__actions > form {
+    display: contents;
+}
+
 /* The state's children, whether the panel is the plain one or an .alert (whose own children are icon + content). */
 .offer-state__content > * + * {
     margin-top: var(--space-3);
