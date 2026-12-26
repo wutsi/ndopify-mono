@@ -337,7 +337,7 @@ the merged code.
   steps:
     - Choose "Louer" and "Résidentiel", then click "Suivant"
     - Choose the city "Douala" and the neighbourhood "Bonanjo", and continue
-    - Choose "Appartement" and 2 bedrooms, and continue; skip the optional criteria
+    - Choose "Appartement", 2 bedrooms and "Non meublé", and continue; skip the optional criteria
     - Enter the budget 250000, "Dans moins d'1 mois" and a 12-month lease, and continue
     - Enter the first name "Awa", a last name made of letters only and never used before, "Cameroun", a new address ending in "@demo.invalid", the WhatsApp number 6 99 00 00 09 and "Le matin"
     - Click "Envoyer ma demande"
