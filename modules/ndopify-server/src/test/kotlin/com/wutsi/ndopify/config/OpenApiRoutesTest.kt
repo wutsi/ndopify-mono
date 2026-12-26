@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the server's routes in `src/test/resources/openapi/routes.txt`, one `METHOD /path` line per `/v1/` operation,
- * which `ndopify-demo`'s route test reads to check that the mock serves only server routes. The live list is the union
+ * which `ndopify-sandbox`'s route test reads to check that the mock serves only server routes. The live list is the union
  * of the default OpenAPI document and every springdoc group's: a route in no group (ex: `/v1/offers`) is only in the
  * former. Run with `-Dopenapi.routes.write=true` to rewrite the file after a route change.
  */

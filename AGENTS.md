@@ -23,10 +23,10 @@ exceed it replaces or prunes text in the same PR.
   beans in `config/WebCoreConfiguration`.
 - `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
   as an executable jar.
-- `ndopify-demo` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` only;
-  `demo.sh`), `com.wutsi.ndopify.demo`, port 8090. No module depends on it and no other declares a `/demo/` route.
+- `ndopify-sandbox` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` only;
+  `sandbox.sh`), `com.wutsi.ndopify.sandbox`, port 8090. No module depends on it and no other declares a `/sandbox/` route.
 
-The web apps have no database and call `ndopify-server` over REST; every Spring Boot app except `ndopify-demo` deploys
+The web apps have no database and call `ndopify-server` over REST; every Spring Boot app except `ndopify-sandbox` deploys
 to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
@@ -100,7 +100,7 @@ No RabbitMQ or messaging broker is wired in `ndopify-server` — don't assume on
 ```
 ndopify-dto  →  ndopify-server
 ndopify-dto  →  ndopify-web-core
-ndopify-dto  →  ndopify-demo   (never a dependency of another module)
+ndopify-dto  →  ndopify-sandbox   (never a dependency of another module)
 ndopify-dto, ndopify-web-core  →  ndopify-partner-central  ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtime)──▶  ndopify-server
@@ -125,7 +125,7 @@ built from source, so a library change ships with its consumers. Shared web code
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Visit fee: off for now** (#886): no page of Partner Central or the public site shows, edits or mentions a visit
   fee, not even "Aucun frais de visite", until the payment module brings it back. There is no flag: the UI is removed,
-  while the API, DTOs, stored fees and the demo keep `visitFee` on purpose, so neither render it nor delete it as unused.
+  while the API, DTOs, stored fees and the sandbox keep `visitFee` on purpose, so neither render it nor delete it as unused.
   The prototype baseline still shows it: leave it out when porting. Contract commissions are unaffected.
 - **Domain language**: `GLOSSARY.md` (root) is the vocabulary: use its terms, English in code and docs, French in
   UI copy, never a word it lists under *Avoid*; a new domain noun is added there in the same PR.
