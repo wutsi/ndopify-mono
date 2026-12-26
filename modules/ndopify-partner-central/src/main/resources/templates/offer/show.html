@@ -9,7 +9,9 @@
       "?send=1" confirmation. A draft that cannot leave ("blocked") or another reader keeps the neutral panel, and a
       refused send is a warning flash with the reason and the way back;
     - awaiting the buyer / signed by him: the send date and time, the deadline (a date only); "Retirer l'offre" in the
-      danger zone. #629: no Signature section — the panels keep their own dates;
+      danger zone. #920: while the offer awaits its buyer before its deadline, the awaiting panel offers
+      "Renvoyer l'e-mail" (a POST form keeping the origin). #629: no Signature section — the panels keep their own
+      dates;
     - refused by the buyer, expired, withdrawn: a closed-offer alert with its dates, the buyer's "Précisions" and
       "Faire une nouvelle offre" back to the same accepted match.
     The danger zone is the page's last section (DESIGN.md, Destructive actions, Danger zone (placement); the mandate
@@ -170,6 +172,12 @@
                     <h2 class="mandate-panel__title" id="awaiting-title">Envoyée à votre client</h2>
                     <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la signe ou la
                         refuse depuis le lien reçu par e-mail.</p>
+                    <div class="mandate-panel__actions" th:if="${offer.resendable}">
+                        <form method="post" th:action="@{|/offers/${offer.id}/resend-email${pageQuery}|}"
+                              data-offer-resend-form>
+                            <button type="submit" class="btn btn--outline" data-offer-resend>Renvoyer l'e-mail</button>
+                        </form>
+                    </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item" th:if="${offer.sentAt}">
                             <dt class="review__term">Envoyée au client</dt>

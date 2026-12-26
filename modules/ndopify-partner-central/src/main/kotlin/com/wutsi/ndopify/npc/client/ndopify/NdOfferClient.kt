@@ -21,8 +21,9 @@ import org.springframework.web.client.body
 
 /**
  * Client for the ndopify-server offer endpoints (`/v1/offers`). Offers are tenant-scoped (`X-Tenant-ID`, see
- * `RestConfiguration`); ndopify-server lets the search mandate's agent create, update, delete, send, forward and
- * withdraw an offer, the listing's agent transmit it to the owner, and its agents or an admin read it. [search]
+ * `RestConfiguration`); ndopify-server lets the search mandate's agent create, update, delete, send, forward,
+ * withdraw and resend an offer's e-mail, the listing's agent transmit it to the owner, and its agents or an admin read
+ * it. [search]
  * reads a search mandate's thread, [searchByListingMandate] the offers a listing received,
  * and [home] the signed-in agent's own triage read (not a mandate thread).
  */
@@ -179,6 +180,18 @@ class NdOfferClient(
         rest.post()
             .uri("/v1/offers/{id}/transmit", id)
             .body(TransmitOfferRequest(version = version))
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /**
+     * Sends the customer the offer still awaits the offer's e-mail again (#920): the buyer's while the offer awaits
+     * him, the owner's while it awaits him. ndopify-server answers 409 `OFFER_NOT_AWAITING_ANSWER`,
+     * `OFFER_EXPIRED` or `OFFER_RATE_LIMITED` when it can't, and sends nothing.
+     */
+    fun resendEmail(id: Long) {
+        rest.post()
+            .uri("/v1/offers/{id}/resend-email", id)
             .retrieve()
             .toBodilessEntity()
     }

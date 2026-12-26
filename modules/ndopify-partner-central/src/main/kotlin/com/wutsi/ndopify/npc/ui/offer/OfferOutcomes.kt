@@ -2,7 +2,7 @@ package com.wutsi.ndopify.npc.ui.offer
 
 /**
  * The wording of an offer action's outcome shown on the offer's own page — the form's save and the edit, the send,
- * the withdrawal, the handoff and the accepted offer's close.
+ * its resend, the withdrawal, the handoff and the accepted offer's close.
  * [text] is the sentence, null for an outcome it doesn't know; [title] the flash's bold first line when
  * it has one; [style] its alert tone, like the mandate page's [com.wutsi.ndopify.npc.ui.mandate.MandateOutcomes]. The
  * deletion is worded by the mandate page, not here.
@@ -17,6 +17,12 @@ object OfferOutcomes {
     const val CHANGED = "changed"
     const val ERROR = "error"
     const val SENT = "sent"
+
+    /** #920: the waiting customer's offer e-mail was sent again. */
+    const val RESENT = "resent"
+
+    /** #920: the resend was throttled because an e-mail was just sent. */
+    const val RATE_LIMITED = "rate-limited"
     const val WITHDRAWN = "withdrawn"
     const val FORWARDED = "forwarded"
     const val SEND_CHANGED = "send-changed"
@@ -52,6 +58,8 @@ object OfferOutcomes {
         CHANGED -> "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."
         ERROR -> "Action impossible pour le moment. Réessayez dans quelques instants."
         SENT -> "Offre envoyée à votre client."
+        RESENT -> "Un e-mail a été renvoyé au client."
+        RATE_LIMITED -> "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes."
         WITHDRAWN -> "Offre retirée."
         FORWARDED -> "Offre envoyée à l'agent du bien."
         SEND_CHANGED -> "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le."
@@ -73,9 +81,9 @@ object OfferOutcomes {
         else -> null
     }
 
-    /** `warning` when the offer changed meanwhile, `error` on a failure, else `success`. */
+    /** `warning` when the offer changed meanwhile or the resend was throttled, `error` on a failure, else `success`. */
     fun style(outcome: String): String = when (outcome) {
-        CHANGED, SEND_CHANGED, ALREADY_SENT,
+        CHANGED, SEND_CHANGED, ALREADY_SENT, RATE_LIMITED,
         CLOSE_CHANGED, CLOSE_NOT_ACCEPTED, CLOSE_NOT_UNDER_OFFER -> "warning"
         ERROR -> "error"
         else -> "success"

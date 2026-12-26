@@ -12,9 +12,9 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * `closed` (an accepted offer whose deal was closed at its price), `sans-suite` (an accepted offer whose deal fell
  * through), or `other` for a status the page doesn't know.
  *
- * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
- * search mandate's agent), [forwardable] hands the signed offer to the listing's agent when the automatic hand-off to
- * the owner failed, and [closeable] closes the accepted deal.
+ * The actions are the side's that may take them: [editable], [deletable], [sendable], [withdrawable] and
+ * [resendable] are A's (the search mandate's agent), [forwardable] hands the signed offer to the listing's agent when
+ * the automatic hand-off to the owner failed, and [closeable] closes the accepted deal.
  * An admin
  * reads, never writes. A buyer-signed offer on A's own inventory links the listing mandate's received page
  * ([receivedOfferUrl]); it is no longer transmitted from the search page.
@@ -88,6 +88,8 @@ data class OfferView(
     val sendable: Boolean,
     /** Awaiting the buyer and not past its deadline, or signed by him or forwarded: *Retirer l'offre*. */
     val withdrawable: Boolean,
+    /** Awaiting the buyer before its deadline, its Agent may send the Buyer's e-mail again (#920). */
+    val resendable: Boolean = false,
     /** Signed by the buyer and the automatic hand-off to the owner failed: *Envoyer à l'agent du bien*. */
     val forwardable: Boolean = false,
     /** The handoff check that failed, in the server's order; `"unknown"` when the page can't name one. */
