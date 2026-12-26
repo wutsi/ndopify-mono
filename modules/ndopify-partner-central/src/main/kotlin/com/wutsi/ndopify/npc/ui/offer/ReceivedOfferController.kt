@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.mandate.dto.Mandate
@@ -49,9 +50,14 @@ import org.springframework.web.client.RestClientException
  * *Transmettre au propriétaire*, the past/neutral ended wording; a hand-crafted `POST .../transmit` still lets
  * ndopify-server refuse an ended mandate (`MANDATE_NOT_APPROVED` → `changed`).
  *
+ * #920: `POST .../resend-email` sends the owner the awaiting offer's e-mail again: `resent` when it left,
+ * `rate-limited` when an e-mail was just sent, `resend-changed` when the offer moved on and `resend-error` on a
+ * failure — none with a flash title; a 403 / 404 goes back to the page.
+ *
  * The page's top back link follows the validated `back` origin (the Espace agent home's Offres section or the listing
  * mandate's Offres reçues thread; anything else falls back to `/mandates/{id}#offers-title`, `← Offres reçues`), and
- * the transmit action keeps that origin in its redirect. Unknown / denied / unavailable views have no top back link.
+ * the transmit and resend actions keep that origin in their redirect. Unknown / denied / unavailable views have no
+ * top back link.
  */
 @Controller
 class ReceivedOfferController(
@@ -72,10 +78,16 @@ class ReceivedOfferController(
         private const val TRANSMITTED = "transmitted"
         private const val CHANGED = "changed"
         private const val ERROR = "error"
+        private const val RESENT = "resent"
+        private const val RATE_LIMITED = "rate-limited"
+        private const val RESEND_CHANGED = "resend-changed"
+        private const val RESEND_ERROR = "resend-error"
 
         private const val TRANSMITTED_TEXT = "Offre transmise à votre propriétaire."
         private const val CHANGED_TEXT = "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."
         private const val ERROR_TEXT = "Action impossible pour le moment. Réessayez dans quelques instants."
+        private const val RESENT_TEXT = "Un e-mail a été renvoyé au client."
+        private const val RATE_LIMITED_TEXT = "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes."
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -183,6 +195,39 @@ class ReceivedOfferController(
         }
     }
 
+    /**
+     * Sends the owner the offer's e-mail again while it awaits him (#920): `resent` when it left, `rate-limited`
+     * when a send was just made (`OFFER_RATE_LIMITED`), `resend-changed` when the offer moved on, `resend-error` on
+     * a failure — none with a flash title, as the approved prototype words them. A 403 / 404 goes back to the page.
+     */
+    @PostMapping("/mandates/{id}/offers-received/{offerId}/resend-email")
+    fun resendEmail(
+        @PathVariable id: String,
+        @PathVariable offerId: String,
+        @RequestParam(required = false) back: String?,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val mandateId = id.toLongOrNull() ?: return "redirect:/"
+        val offer = offerId.toLongOrNull() ?: return "redirect:/mandates/$mandateId"
+        val origin = OriginRules.of(back)?.url
+        return try {
+            offerClient.resendEmail(offer)
+            back(mandateId, offer, RESENT, origin)
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offer e-mail not resent: ${ex.statusCode} ${errorCode(ex)}")
+            when {
+                ex.statusCode.value() in setOf(403, 404) -> back(mandateId, offer, originUrl = origin)
+                ex.statusCode.value() == 409 && errorCode(ex) == ErrorCode.OFFER_RATE_LIMITED ->
+                    back(mandateId, offer, RATE_LIMITED, origin)
+                ex.statusCode.value() == 409 -> back(mandateId, offer, RESEND_CHANGED, origin)
+                else -> back(mandateId, offer, RESEND_ERROR, origin)
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offer e-mail not resent", ex)
+            back(mandateId, offer, RESEND_ERROR, origin)
+        }
+    }
+
     /** The offer read's outcome: a 403 is the denied view, a 404 the unknown one, a 5xx / network unavailable. */
     private sealed interface OfferRead {
         data class Found(val offer: Offer) : OfferRead
@@ -235,6 +280,10 @@ class ReceivedOfferController(
         TRANSMITTED -> TRANSMITTED_TEXT
         CHANGED -> CHANGED_TEXT
         ERROR -> ERROR_TEXT
+        RESENT -> RESENT_TEXT
+        RATE_LIMITED -> RATE_LIMITED_TEXT
+        RESEND_CHANGED -> CHANGED_TEXT
+        RESEND_ERROR -> ERROR_TEXT
         else -> null
     }
 
@@ -245,8 +294,8 @@ class ReceivedOfferController(
     }
 
     private fun outcomeStyle(outcome: String?): String = when (outcome) {
-        CHANGED -> "warning"
-        ERROR -> "error"
+        CHANGED, RATE_LIMITED, RESEND_CHANGED -> "warning"
+        ERROR, RESEND_ERROR -> "error"
         else -> "success"
     }
 

@@ -255,6 +255,7 @@ class ReceivedOfferTemplateTest {
             rows(withOwnerPanel),
         )
         assertNull(withOwnerPanel.selectFirst("form[data-received-transmit]"))
+        assertNull(withOwnerPanel.selectFirst("form[data-received-resend-form]"))
 
         // EXPIRED: Délai dépassé; Votre propriétaire n'a pas répondu avant la fin du délai.
         doReturn(
@@ -516,6 +517,7 @@ class ReceivedOfferTemplateTest {
         val withOwner = render(get("/mandates/203/offers-received/8002"))
         assertEquals("Chez votre propriétaire", withOwner.selectFirst("[data-received-state] h2")?.text())
         assertNull(withOwner.selectFirst("form[data-received-transmit]"))
+        assertNull(withOwner.selectFirst("form[data-received-resend-form]"))
         assertNull(withOwner.selectFirst("a[data-received-relay-open]"))
         assertNull(withOwner.selectFirst("section[data-received-danger]"))
     }
@@ -614,7 +616,7 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `with the owner the alert keeps no action and there is no relay`() {
+    fun `with the owner the alert keeps no relay and no danger zone`() {
         doReturn(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
             .whenever(offerClient).get(8002)
 
@@ -998,5 +1000,103 @@ class ReceivedOfferTemplateTest {
             render(get("/mandates/203/offers-received/8002").param("outcome", "relayed"))
                 .selectFirst("[data-received-flash]"),
         )
+    }
+
+    // #920: the owner's awaiting offer can have its e-mail sent again from the with-owner alert.
+
+    @Test
+    fun `AC2 - the with-owner alert offers Renvoyer l'e-mail as a POST form`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+        val form = page.selectFirst("[data-received-state] form[data-received-resend-form]")!!
+        assertEquals("post", form.attr("method"))
+        assertEquals("/mandates/203/offers-received/8002/resend-email", form.attr("action"))
+        val button = form.selectFirst("button[data-received-resend]")!!
+        assertEquals("Renvoyer l'e-mail", button.text())
+        assertTrue(button.hasClass("btn--outline"))
+        assertEquals("submit", button.attr("type"))
+
+        val withBack = render(get("/mandates/203/offers-received/8002").param("back", "/#home-offers-title"))
+        assertEquals(
+            "/mandates/203/offers-received/8002/resend-email?back=/%23home-offers-title",
+            withBack.selectFirst("form[data-received-resend-form]")?.attr("action"),
+        )
+    }
+
+    @Test
+    fun `AC3 - no resend action on a read-only mandate or in the other states`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+        ended()
+
+        val readOnly = render(get("/mandates/203/offers-received/8002"))
+        assertNull(readOnly.selectFirst("form[data-received-resend-form]"))
+        assertNull(readOnly.selectFirst("button[data-received-resend]"))
+
+        doReturn(listingMandate).whenever(mandateClient).get(203)
+        listOf(
+            withAgent,
+            withAgent.copy(
+                status = OfferStatus.EXPIRED,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerApproval()),
+            ),
+        ).forEach { offer ->
+            doReturn(offer).whenever(offerClient).get(8002)
+            val page = render(get("/mandates/203/offers-received/8002"))
+            assertNull(page.selectFirst("form[data-received-resend-form]"), offer.status.name)
+            assertNull(page.selectFirst("button[data-received-resend]"), offer.status.name)
+        }
+    }
+
+    @Test
+    fun `AC2 - AC4 - the resend outcomes are worded without a title`() {
+        val resent = render(get("/mandates/203/offers-received/8002").param("outcome", "resent"))
+            .selectFirst("[data-received-flash]")!!
+        assertTrue(resent.hasClass("alert--success"))
+        assertEquals("status", resent.attr("role"))
+        assertNull(resent.selectFirst(".alert__title"))
+        assertEquals("Un e-mail a été renvoyé au client.", plain(resent))
+
+        val throttled = render(get("/mandates/203/offers-received/8002").param("outcome", "rate-limited"))
+            .selectFirst("[data-received-flash]")!!
+        assertTrue(throttled.hasClass("alert--warning"))
+        assertEquals("status", throttled.attr("role"))
+        assertNull(throttled.selectFirst(".alert__title"))
+        assertEquals(
+            "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes.",
+            plain(throttled),
+        )
+
+        val changed = render(get("/mandates/203/offers-received/8002").param("outcome", "resend-changed"))
+            .selectFirst("[data-received-flash]")!!
+        assertTrue(changed.hasClass("alert--warning"))
+        assertEquals("status", changed.attr("role"))
+        assertNull(changed.selectFirst(".alert__title"))
+        assertEquals("Cette offre a changé entre-temps : vérifiez-la avant de recommencer.", plain(changed))
+
+        val error = render(get("/mandates/203/offers-received/8002").param("outcome", "resend-error"))
+            .selectFirst("[data-received-flash]")!!
+        assertTrue(error.hasClass("alert--error"))
+        assertEquals("alert", error.attr("role"))
+        assertNull(error.selectFirst(".alert__title"))
+        assertEquals("Action impossible pour le moment. Réessayez dans quelques instants.", plain(error))
     }
 }
