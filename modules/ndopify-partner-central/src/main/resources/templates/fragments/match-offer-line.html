@@ -6,8 +6,9 @@
   card. Line 1: the decorative price-tag icon, the linked offer number ("Offre n° OFF-…") and the badge; line 2:
   the compact price and the relevant date. The date is always rendered: OfferLabels.date always resolves, so no
   host state can drop the price or the date. Without an offer, the same box is the empty state ("Aucune offre",
-  unlinked, no badge, no facts), rendered only alongside a new-offer link (an approved search's accepted match); a
-  card that cannot make an offer includes no fragment at all (#741). The one CTA sits in the fragment's right-hand
+  unlinked, no badge, no facts), rendered only alongside a new-offer link (an approved search's accepted match or an
+  eligible own Buyer's listing Proposal card, #918); a card that cannot make an offer includes no fragment at all
+  (#741). The one CTA sits in the fragment's right-hand
   column from 640 px and under the body below: "Faire une offre" on the search card and an own Buyer's listing
   Proposal card, "Ouvrir et transmettre" on a listing card's received Offer, only when its URL is given.
   offer: any view with number, href, price, date and tag (MatchOfferCardView, the listing card's

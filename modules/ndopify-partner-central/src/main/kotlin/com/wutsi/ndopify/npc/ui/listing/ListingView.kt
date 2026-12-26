@@ -105,11 +105,12 @@ data class ProposalsView(
 
 /**
  * A client the listing was sent to. Another agent's client is named only by the buyer of the received offer the
- * listing carries ([offer]), "Client d'un autre agent" without one, with no [url]: that agent's mandate is protected,
- * neither its customer nor its mandate is on the page; only that agent is, in the standard card at the bottom of the
- * row ([agent]). A visit the client asked for sits in the card as [visit]; the visit another agent organizes for its
- * own client sits there as [hostedVisit]. The offer the client made on the listing sits there as [offer] and decides
- * [group] while it isn't ended.
+ * listing carries, "Client d'un autre agent" without one, with no [url]: that agent's mandate is protected, neither
+ * its customer nor its mandate is on the page; only that agent is, in the standard card at the bottom of the row
+ * ([agent]). A visit the client asked for sits in the card as [visit]; the visit another agent organizes for its own
+ * client sits there as [hostedVisit]. The Offer line sits there as [offer]: an own Buyer's newest Offer from their
+ * Search mandate thread, whose state decides [group] even when ended, or another agent's client's received offer on
+ * the listing.
  */
 data class ProposalRow(
     val matchId: Long,
@@ -124,7 +125,7 @@ data class ProposalRow(
     val coBrokerage: CoBrokerageCallout? = null,
     /** "Intéressé", "En attente". */
     val tag: MandateRules.Tag,
-    /** The other party accepted the listing; only then do the visit and (with a received offer) offer fragments render. */
+    /** The other party accepted the listing; only then do the visit and offer fragments render. */
     val interested: Boolean = false,
     /** "Envoyé le 28 oct. 2026" / "Intéressé le 29 oct. 2026"; for a visit card, the sent date only. */
     val sent: String,

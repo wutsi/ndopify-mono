@@ -130,8 +130,9 @@ import java.time.ZoneOffset
  * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
  * search. The offers are one secondary read: failing, the cards render without their offer lines and the section
  * says the offers are unavailable ([MatchSectionView.offersUnavailable]), never "Aucune offre". A card with no offer
- * renders the offer fragment only when a new offer can be made (an approved search); listing proposal cards,
- * under-offer searches and stayed cards with no offer render none (#741). A LISTING mandate's
+ * renders the offer fragment only when a new offer can be made — an approved search's accepted match or an eligible
+ * own Buyer's listing Proposal card (#918), with the empty box and the new-offer link; another agent's listing
+ * proposal card, an under-offer search and a stayed card with no offer render none (#741). A LISTING mandate's
  * received offers sit on its clients' cards instead ([ReceivedOfferViews.byMatch], #596) — a failed read leaves every
  * card without its offer line and the section says so — and only a CLOSED one keeps the slim *Offres reçues* list
  * ([ReceivedOfferViews.section], #516). An UNDER_OFFER mandate names the accepted offer and its two answer dates; a
