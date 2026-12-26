@@ -51,7 +51,34 @@ class SandboxIsolationTest {
         assertEquals(emptyList(), named.filterNot { File(root, "$it/pom.xml").isFile })
     }
 
+    @Test
+    fun `AC6 - the sandbox takes its templates from ndopify-mail, never from the server nor a copy`() {
+        val inRepo = IN_REPO_DEPENDENCY.findAll(File("pom.xml").readText().substringAfter("<dependencies>"))
+            .map { it.groupValues[1] }
+            .toList()
+        assertEquals(listOf("ndopify-dto", "ndopify-mail"), inRepo)
+
+        val copies = File("..").walkTopDown()
+            .onEnter { it.name != "target" }
+            .filter { it.invariantSeparatorsPath.endsWith("mail/mandate/confirmation.mjml") }
+            .toList()
+        assertEquals(1, copies.size, "$copies")
+    }
+
+    @Test
+    fun `AC6 - a change to ndopify-mail runs the server's and the sandbox's workflows, and never reuses an older server jar`() {
+        val workflows = listOf("server", "sandbox")
+            .flatMap { module -> listOf("pr", "main").map { File("../../.github/workflows/ndopify-$module-$it.yml") } }
+        assertEquals(emptyList(), workflows.filterNot { "- 'modules/ndopify-mail/**'" in it.readText() })
+
+        val keys = workflows.flatMap { it.readLines() }.filter { "KEY=$(for p in" in it }
+        assertEquals(2, keys.size)
+        assertEquals(emptyList(), keys.filterNot { " modules/ndopify-mail " in it })
+    }
+
     private companion object {
+        val IN_REPO_DEPENDENCY =
+            Regex("<groupId>com\\.wutsi\\.ndopify</groupId>\\s*<artifactId>([^<]+)</artifactId>")
         val MODULE_PATH = Regex("modules/ndopify-[a-z-]*[a-z]")
     }
 }
