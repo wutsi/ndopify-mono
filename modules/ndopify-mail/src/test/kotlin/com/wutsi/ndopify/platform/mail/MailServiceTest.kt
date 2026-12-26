@@ -6,11 +6,8 @@ import jakarta.mail.Message.RecipientType
 import jakarta.mail.Multipart
 import jakarta.mail.Part
 import org.junit.jupiter.api.assertThrows
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.mail.MailSendException
-import org.springframework.test.context.ActiveProfiles
+import org.springframework.mail.javamail.JavaMailSenderImpl
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -20,21 +17,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("qa")
 class MailServiceTest {
-    @Value("\${spring.mail.username}")
-    private lateinit var username: String
-
-    @Value("\${spring.mail.password}")
-    private lateinit var password: String
-
-    @Value("\${spring.mail.properties.mail.smtp.port}")
-    private var smtpPort: Int = 0
-
     private lateinit var smtp: GreenMail
-
-    @Autowired
     private lateinit var service: MailService
 
     private val message = Email(
@@ -48,13 +32,15 @@ class MailServiceTest {
 
     @BeforeTest
     fun setUp() {
-        smtp = GreenMail(ServerSetup(smtpPort, "127.0.0.1", ServerSetup.PROTOCOL_SMTP))
-        smtp.setUser(username, password)
-        try {
-            smtp.start()
-        } catch (e: IllegalStateException) {
-            throw IllegalStateException("Could not bind GreenMail SMTP on 127.0.0.1:$smtpPort", e)
-        }
+        smtp = GreenMail(ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP))
+        smtp.start()
+        service = MailService(
+            JavaMailSenderImpl().apply {
+                host = "127.0.0.1"
+                port = smtp.smtp.port
+                defaultEncoding = "UTF-8"
+            },
+        )
     }
 
     @AfterTest
@@ -253,10 +239,5 @@ class MailServiceTest {
         smtp.stop()
 
         assertThrows<MailSendException> { service.send(message) }
-    }
-
-    @Test
-    fun `AC4 - GreenMail binds the configured SMTP port`() {
-        assertEquals(smtpPort, smtp.smtp.port)
     }
 }

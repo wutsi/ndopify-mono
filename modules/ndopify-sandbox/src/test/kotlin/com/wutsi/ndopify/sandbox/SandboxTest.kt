@@ -14,8 +14,14 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-/** The running mock on a random port, with a sign-in through `/sandbox/sign-in` and bearer-authenticated calls. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+/**
+ * The running mock on a random port, with a sign-in through `/sandbox/sign-in` and bearer-authenticated calls. Its inbox
+ * is a port nothing listens on, so that no test writes to the inbox of a sandbox running on this machine.
+ */
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = ["ndopify.sandbox.inbox.smtp-port=1"],
+)
 @AutoConfigureTestRestTemplate
 abstract class SandboxTest {
     @Autowired

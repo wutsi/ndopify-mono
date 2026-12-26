@@ -8,10 +8,12 @@ on:
             - '!modules/ndopify-sandbox/*.md'
             - 'modules/ndopify-dto/**'
             - '!modules/ndopify-dto/*.md'
+            - 'modules/ndopify-mail/**'
+            - '!modules/ndopify-mail/*.md'
             - 'modules/ndopify-server/src/test/resources/openapi/routes.txt'
 
-# ndopify-sandbox is never deployed: this workflow builds and tests it, nothing else. It also runs on a DTO or a
-# server route change, which can break the mock.
+# ndopify-sandbox is never deployed: this workflow builds and tests it, nothing else. It also runs on a DTO, an e-mail
+# template or a server route change, which can break the mock.
 jobs:
     build:
         runs-on: ubuntu-latest
@@ -29,7 +31,7 @@ jobs:
                     GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
-                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
+                    mvn -q -s settings.xml -pl modules/ndopify-dto,modules/ndopify-mail install -DskipTests
                     cd modules/ndopify-sandbox
                     mvn -q -s ../../settings.xml install
 

@@ -18,3 +18,8 @@ spring:
         mapper:
             ACCEPT_CASE_INSENSITIVE_ENUMS: true
             ACCEPT_CASE_INSENSITIVE_PROPERTIES: true
+
+ndopify:
+    sandbox:
+        inbox:
+            smtp-port: 1026 # The Mailpit sandbox.sh starts; its host is a constant (InboxConfiguration)

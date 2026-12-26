@@ -21,6 +21,8 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateStatsRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
 import com.wutsi.ndopify.mandate.dto.UpdateMandateVisitFeeRequest
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.sandbox.mail.ConfirmationToken
+import com.wutsi.ndopify.sandbox.mail.MandateConfirmationMailet
 import com.wutsi.ndopify.sandbox.world.SandboxListings
 import com.wutsi.ndopify.sandbox.world.SandboxMandates
 import com.wutsi.ndopify.sandbox.world.SandboxVisitsAndOffers
@@ -65,9 +67,10 @@ import java.time.Clock
  * *Trouver un bien* and *Proposer un bien*, public on the server, so any caller, signed in or not. It always answers
  * what the server answers a first-time visitor: a mandate waiting for its e-mail confirmation
  * (`confirmationRequired`, the server's [CONFIRMATION_TTL_HOURS] window, the address masked as the server's
- * `EmailAddress.mask` does), under [CREATED_MANDATE_ID]. Nothing is kept and nothing beyond Spring's binding is
- * checked: the forms validate on the web side, and the server's rules (an existing customer, the daily cap) are not
- * simulated. The request holds a visitor's contact, so it is never logged.
+ * `EmailAddress.mask` does), under [CREATED_MANDATE_ID]. It sends the server's confirmation e-mail to the sandbox's
+ * inbox first ([MandateConfirmationMailet]); an inbox that is down never fails the form. Nothing is kept and nothing
+ * beyond Spring's binding is checked: the forms validate on the web side, and the server's rules (an existing customer,
+ * the daily cap) are not simulated. The request holds a visitor's contact, so it is never logged.
  */
 @RestController
 @RequestMapping("/v1/mandates")
@@ -76,6 +79,7 @@ class MandateEndpoints(
     private val world: SandboxMandates,
     private val listings: SandboxListings,
     private val visitsAndOffers: SandboxVisitsAndOffers,
+    private val confirmationMailet: MandateConfirmationMailet,
     private val clock: Clock,
 ) {
     companion object {
@@ -118,13 +122,16 @@ class MandateEndpoints(
     }
 
     @PostMapping
-    fun create(@RequestBody request: CreateMandateRequest): CreateMandateResponse =
-        CreateMandateResponse(
+    fun create(@RequestBody request: CreateMandateRequest): CreateMandateResponse {
+        val maskedEmail = mask(request.email)
+        confirmationMailet.send(request, ConfirmationToken.issue(request, maskedEmail))
+        return CreateMandateResponse(
             mandateId = CREATED_MANDATE_ID,
             confirmationRequired = true,
             confirmationTtlHours = CONFIRMATION_TTL_HOURS,
-            maskedEmail = mask(request.email),
+            maskedEmail = maskedEmail,
         )
+    }
 
     @GetMapping("/stats")
     fun stats(@ModelAttribute request: SearchMandateStatsRequest): SearchMandateStatsResponse =

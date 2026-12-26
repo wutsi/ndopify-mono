@@ -18,6 +18,7 @@
 
     <modules>
         <module>modules/ndopify-dto</module>
+        <module>modules/ndopify-mail</module>
         <module>modules/ndopify-cli</module>
         <module>modules/ndopify-sandbox</module>
         <module>modules/ndopify-server</module>

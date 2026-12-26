@@ -10,9 +10,11 @@ exceed it replaces or prunes text in the same PR.
 
 ## Project Status
 
-`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all eight modules are in the root `pom.xml` reactor:
+`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all nine modules are in the root `pom.xml` reactor:
 
 - `ndopify-dto` — shared DTOs/contracts, `com.wutsi.ndopify.<domain>.dto`, no business logic.
+- `ndopify-mail` — the e-mail templates, their renderer and the SMTP sender, shared by the server and the sandbox,
+  `com.wutsi.ndopify.platform.mail`.
 - `ndopify-server` — the REST API (Spring Boot), port 8080.
 - `ndopify-partner-central` — agent web app (Thymeleaf, French UI), `com.wutsi.ndopify.npc`, port 8081.
 - `ndopify-esignature` — signer-facing contract and offer pages (Thymeleaf, French UI), `com.wutsi.ndopify.esignature`,
@@ -23,8 +25,9 @@ exceed it replaces or prunes text in the same PR.
   beans in `config/WebCoreConfiguration`.
 - `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
   as an executable jar.
-- `ndopify-sandbox` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` only;
-  `sandbox.sh`), `com.wutsi.ndopify.sandbox`, port 8090. No module depends on it and no other declares a `/sandbox/` route.
+- `ndopify-sandbox` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` and
+  `ndopify-mail` only; `sandbox.sh`), `com.wutsi.ndopify.sandbox`, port 8090. No module depends on it and no other
+  declares a `/sandbox/` route.
 
 The web apps have no database and call `ndopify-server` over REST; every Spring Boot app except `ndopify-sandbox` deploys
 to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
@@ -58,8 +61,8 @@ While editing, run only the touched tests with `-Pfast` (no ktlint, JaCoCo or bu
 `mvn -Pfast test -Dtest='FooTest'` (~20 s); `mvn verify` runs the whole suite and the coverage gate before the push.
 
 `ndopify-server` endpoint tests use `TestRestTemplate` against a real, Flyway-migrated MySQL (*Environment Setup*); the
-three web apps and `ndopify-web-core` are plain unit / standalone `MockMvc` tests needing neither MySQL nor a server,
-and `ndopify-dto` has no tests.
+three web apps, `ndopify-web-core` and `ndopify-mail` are plain unit / standalone `MockMvc` tests needing neither MySQL
+nor a server, and `ndopify-dto` has no tests.
 
 ## Running the Server
 
@@ -98,9 +101,9 @@ No RabbitMQ or messaging broker is wired in `ndopify-server` — don't assume on
 ### Module Dependency
 
 ```
-ndopify-dto  →  ndopify-server
+ndopify-dto, ndopify-mail  →  ndopify-server
 ndopify-dto  →  ndopify-web-core
-ndopify-dto  →  ndopify-sandbox   (never a dependency of another module)
+ndopify-dto, ndopify-mail  →  ndopify-sandbox   (never a dependency of another module)
 ndopify-dto, ndopify-web-core  →  ndopify-partner-central  ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtime)──▶  ndopify-server
@@ -108,8 +111,9 @@ ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtim
 
 `ndopify-dto` holds the contracts shared by the server and its clients. It must never depend on another module of the
 repo, and the three web apps must not depend on `ndopify-server` nor each other at build time — only call the server
-over HTTP. `ndopify-dto` and `ndopify-web-core` are never released: modules depend on them at `${project.version}`,
-built from source, so a library change ships with its consumers. Shared web code lives in web-core, never in an app.
+over HTTP. `ndopify-dto`, `ndopify-mail` and `ndopify-web-core` are never released: modules depend on them at
+`${project.version}`, built from source, so a library change ships with its consumers. Shared web code lives in
+web-core, never in an app.
 
 ### Cross-module rules
 

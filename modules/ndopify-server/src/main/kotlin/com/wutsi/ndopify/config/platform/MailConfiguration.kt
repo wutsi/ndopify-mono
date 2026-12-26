@@ -5,14 +5,10 @@ import com.github.mustachejava.MustacheFactory
 import com.github.mustachejava.resolver.ClasspathResolver
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
-import com.wutsi.ndopify.platform.mail.filter.HtmlEscapeFilter
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifier
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifierNone
 import com.wutsi.ndopify.platform.mail.verification.EmailVerifierSES
 import com.wutsi.ndopify.platform.mail.verification.SesEmailVerifierHealthIndicator
-import dev.jcputney.mjml.ClasspathIncludeResolver
-import dev.jcputney.mjml.MjmlConfiguration
-import dev.jcputney.mjml.MjmlRenderer
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.health.contributor.HealthIndicator
@@ -27,7 +23,7 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * Wires e-mail: sending (`MailService`, `MjmlRenderer`, `MailBodyResolver`) and, behind
+ * Wires e-mail: sending (`ndopify-mail`'s `MailService` and `MailBodyResolver`) and, behind
  * `ndopify.mail.verification.provider`, verification — the `none` verifier by default, the SES client, its verifier
  * and its health indicator when `ses`. The SDK's own call timeout bounds a slow SES, so it never holds a submission
  * past `ndopify.mail.verification.timeout-seconds`.
@@ -51,24 +47,13 @@ open class MailConfiguration(
     }
 
     @Bean
-    open fun mjmlRenderer(): MjmlRenderer {
-        val config = MjmlConfiguration.builder()
-            .direction("ltr")
-            .includeResolver(ClasspathIncludeResolver())
-            .sanitizeOutput(true)
-            .build()
-        return MjmlRenderer.create(config)
-    }
-
-    @Bean
     open fun mustacheFactory(): MustacheFactory {
-        // ClasspathResolver: the mail templates share partials (the agent's signature footer)
         return DefaultMustacheFactory(ClasspathResolver())
     }
 
     @Bean
     open fun mailBodyResolver(): MailBodyResolver {
-        return MailBodyResolver(mjmlRenderer(), mustacheFactory(), listOf(HtmlEscapeFilter()))
+        return MailBodyResolver.create()
     }
 
     @Bean

@@ -97,6 +97,9 @@ mvn spring-boot:run
 - SMTP: `localhost:1025`
 - Inbox: http://localhost:8025 — every email the server sends shows up here
 
+The sandbox (`modules/ndopify-sandbox/sandbox.sh`) needs `mailpit` installed too, but starts its own, separate from
+this one: SMTP `1026`, inbox http://localhost:8026.
+
 Tests don't need Mailpit: each test JVM starts an embedded GreenMail server on a free localhost port it allocates
 (`spring.mail.properties.mail.smtp.port`) and creates its own MySQL schema, `ndopify_t_<worktree-hash>_<pid>`,
 dropping it when the JVM exits. Set `NDOPIFY_TEST_DB_KEEP=1` to keep the schema after the run for inspection. A hard

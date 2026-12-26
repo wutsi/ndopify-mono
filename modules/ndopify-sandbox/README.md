@@ -9,7 +9,8 @@ portal and the public site run unchanged against it, and you sign in as a sandbo
 
 ## Run the sandbox
 
-From a checkout, with nothing on ports `8090` and `8081`:
+`mailpit` is required (`brew install mailpit`), for [the inbox](#the-inbox). From a checkout, with nothing on ports
+`8090`, `8081`, `1026` and `8026`:
 
 ```bash
 modules/ndopify-sandbox/sandbox.sh partner-central
@@ -57,7 +58,7 @@ Saves answer as if they worked but change nothing; a restart brings back the sam
 
 ## Run the e-signature portal
 
-From a checkout, with nothing on ports `8090` and `8083`:
+From a checkout, with nothing on ports `8090`, `8083`, `1026` and `8026`:
 
 ```bash
 modules/ndopify-sandbox/sandbox.sh esignature
@@ -85,10 +86,27 @@ and no other address or portal accepts the code.
 
 ## Run everything at once
 
-`modules/ndopify-sandbox/sandbox.sh all` starts the mock and the three apps together (ports `8090`, `8081`, `8082` and
-`8083` free), and prints every persona's sign-in link, the offer link and the public listings. It is the set-up step
+`modules/ndopify-sandbox/sandbox.sh all` starts the mock and the three apps together (ports `8090`, `8081`, `8082`,
+`8083`, `1026` and `8026` free), and prints every persona's sign-in link, the offer link and the public listings. It is the set-up step
 of bir's `story demo <id>` (the `environment.sandbox` block of `.agents/project-profile.yaml`), which replays a story's manual QA
 scripts against the mock and posts the screenshots on the story.
+
+## The inbox
+
+Every mode of the script starts a Mailpit of its own, on `127.0.0.1` only (SMTP `1026`, inbox `8026`). It receives every
+e-mail the sandbox sends, whatever the address typed, and never relays one. Your own Mailpit on `1025` / `8025` is not
+touched.
+
+- A person opens `http://localhost:8026`.
+- An agent or a script calls Mailpit's API: `GET http://localhost:8026/api/v1/messages`.
+
+One e-mail is sent today: the mandate confirmation, by *Trouver un bien*, *Proposer un bien* and a listing's "Contacter
+l'agent". It is the server's template, from [ndopify-mail](../ndopify-mail). Its button opens the public site, which
+shows "Adresse e-mail confirmée", and shows it again on each click, since the mock keeps nothing. In the
+`partner-central` mode the public site is not started, so the e-mail arrives and its link does not open.
+
+Stopping the sandbox deletes the e-mails. If the inbox stops on its own, the forms still answer, and the script's output
+shows a `mail-not-sent` line.
 
 ## Call the API as a persona
 
@@ -107,7 +125,7 @@ it with a key made at each start, and no real server accepts it. The mock never 
 
 ## Run the public site
 
-From a checkout, with nothing on ports `8090`, `8081` and `8082`:
+From a checkout, with nothing on ports `8090`, `8081`, `8082`, `1026` and `8026`:
 
 ```bash
 modules/ndopify-sandbox/sandbox.sh web
@@ -128,8 +146,9 @@ and one line per public listing of the world, its state then its URL (read from 
 No account is needed: open the URLs in a private window. Every listing but the busy agent's own rental is Jean
 Collègue's, and none shows in the busy agent's Partner Central. The listing's "Contacter l'agent" form and the
 wizards *Trouver un bien*, *Proposer un bien* and *Rejoindre Ndopify* answer as a first-time visitor's would ("check
-your e-mail", the address masked, a 72-hour window) and keep nothing. The e-mails, their confirmation links, the
-sign-in after joining, and the match and visit link pages are not in the sandbox: they are checked on TEST.
+your e-mail", the address masked, a 72-hour window) and keep nothing. The first three send their confirmation e-mail to
+[the inbox](#the-inbox), and its link works. The other e-mails, *Rejoindre Ndopify*'s included, the sign-in after joining,
+and the match and visit link pages are not in the sandbox: they are checked on TEST.
 
 ## A route the mock does not serve
 

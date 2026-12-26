@@ -67,11 +67,12 @@ environment:
       web: http://localhost:8082
     origins:
       - http://localhost:8090    # the mock: sign-in links, listing photos, contract content
+      - http://localhost:8026    # the inbox: every e-mail the sandbox sends
     before:
       - run: modules/ndopify-sandbox/sandbox.sh all
         background: true
         ready: http://localhost:8082/actuator/health   # the public site starts last
-        timeout: 900                                    # sandbox.sh builds the four modules first
+        timeout: 900                                    # sandbox.sh builds the modules first
     personas:
       # The mock's personas (modules/ndopify-sandbox/README.md). The sign-in links use `localhost`, not 127.0.0.1: the
       # cookie they set must be the apps' host's.
@@ -117,6 +118,10 @@ components:
     path: modules/ndopify-dto
     kind: library
     title_prefix: dto
+  - name: mail
+    path: modules/ndopify-mail
+    kind: library
+    title_prefix: mail
   - name: web-core
     path: modules/ndopify-web-core
     kind: library
@@ -126,7 +131,7 @@ components:
     path: modules/ndopify-server
     kind: service
     title_prefix: server
-    depends_on: [ dto ]
+    depends_on: [ dto, mail ]
     verify:
       notes: "endpoint tests need a local MySQL (root, no password) and SMTP on localhost:1025"
   - name: cli
@@ -138,7 +143,7 @@ components:
     path: modules/ndopify-sandbox
     kind: service              # never deployed: a local mock of the server
     title_prefix: sandbox
-    depends_on: [ dto ]
+    depends_on: [ dto, mail ]
   - name: partner-central
     path: modules/ndopify-partner-central
     kind: web
