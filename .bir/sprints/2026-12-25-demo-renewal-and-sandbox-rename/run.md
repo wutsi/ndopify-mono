@@ -1,6 +1,6 @@
 # Sprint 2026-12-25
 
-Resume: ship-sprint --resume 2026-12-25-demo-renewal-and-sandbox-rename; revising: #911 (analyst, session a3e1c108d42ef7533); gated: #911 (reviewer, session a8f6c1c2dc78798d6, plan); waiting: #912 (on #911)
+Resume: none — sprint complete (2 shipped, 0 dropped, 0 skipped; merge queue empty)
 Ids: none
 Lanes: 0 of 4 — merges: 1 at a time
 
@@ -18,11 +18,10 @@ Lanes: 0 of 4 — merges: 1 at a time
 
 | # | Status | PR | Phase | Outcome | QA left | Notes |
 |---|---|---|---|---|---|---|
-| 911 | In review | 913 | revise | plan gate, revising | 6 | review found no other blocking finding; no round used |
-| 912 | Ready | - | - | waiting on #911 | - | - |
+| 911 | In Testing | 913 | merge | shipped | 6 (AC1 to AC5, AC7 manual) | merged 52700aacd, run 51864568968 green; demo never deployed, QA is local |
+| 912 | In Testing | 914 | merge | shipped | 1 (AC1 manual) | merged 588aaa868, runs 51870466665, 51870466318, 51870466265 green; N1: README line 24 'sales-sandbox persona' should read 'sales-demo persona' |
 
 ## Open gates
 
 | # | Agent | Session | Gate | Questions | Answers so far |
 |---|---|---|---|---|---|
-| 911 | reviewer | a8f6c1c2dc78798d6 | plan | Plan lines 48, 99, 144: ctr-3011 is SIGNED on a cancelled mandate; the server's ContractService.cancel makes it CANCELLED. The D5 row, AC2/AC3/AC7 tests, KDocs and README wording follow. | revise (analyst dispatched) |
