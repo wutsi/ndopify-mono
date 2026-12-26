@@ -31,8 +31,8 @@ import java.util.Date
  * on transmission ([OfferTransmittedMailet]). [send] is the immediate attempt after the send or the transmission and
  * the retry job's attempt: it claims the side ([OfferEmailRecordService.claim]) before sending and records it once the
  * mail server accepts it, anchoring that customer's deadline. [deliver] is the send and record of an attempt already
- * claimed (the Agent's resend, Task 2). A failure is logged with the offer's id and the side only, and leaves the
- * attempt recorded so the next retry waits its interval.
+ * claimed (the Agent's resend, [resendEmail]). A failure is logged with the offer's id, the side and the failure's class
+ * only, and leaves the attempt recorded so the next retry waits its interval.
  */
 @Service
 class OfferEmailService(
@@ -70,21 +70,31 @@ class OfferEmailService(
 
     /**
      * Sends [side]'s e-mail of the offer that already claimed the attempt, and records it when the mail server accepts
-     * it. Called with `TenantContext` set; returns whether the e-mail left.
+     * it. Called with `TenantContext` set; returns whether the e-mail left. The buyer's first accepted e-mail shows
+     * and records the anchored deadline (`at` plus `ndopify.offer.buyer.ttl-days`); a later resend keeps the stored
+     * one.
      */
     fun deliver(offerId: Long, side: OfferEmailSide): Boolean {
         val offer = dao.findById(offerId).orElse(null) ?: return false
         val at = now()
         if (!offer.awaits(side, at)) return false
+        val ttlDays = if (side == OfferEmailSide.BUYER) buyerTtlDays else ownerTtlDays
+        val anchored = Date(at.time + Duration.ofDays(ttlDays).toMillis())
+        val mailOffer = if (side == OfferEmailSide.BUYER && offer.buyerEmailSentAt == null) {
+            offer.copy(deadline = anchored)
+        } else {
+            offer
+        }
         val sent = try {
-            sendMail(offer, side)
+            sendMail(mailOffer, side)
         } catch (ex: Exception) {
-            LOGGER.warn("Offer#$offerId - Unable to e-mail the ${side.name.lowercase()} (#920)", ex)
+            LOGGER.warn(
+                "Offer#$offerId - Unable to e-mail the ${side.name.lowercase()} (#920): ${ex.javaClass.simpleName}",
+            )
             false
         }
         if (sent) {
-            val ttlDays = if (side == OfferEmailSide.BUYER) buyerTtlDays else ownerTtlDays
-            recordService.recordSent(offerId, side, at, Date(at.time + Duration.ofDays(ttlDays).toMillis()))
+            recordService.recordSent(offerId, side, at, anchored)
         }
         return sent
     }
@@ -150,7 +160,10 @@ class OfferEmailService(
             try {
                 send(offerId, side)
             } catch (ex: Exception) {
-                LOGGER.warn("Offer#$offerId - Unable to retry the ${side.name.lowercase()} e-mail (#920)", ex)
+                LOGGER.warn(
+                    "Offer#$offerId - Unable to retry the ${side.name.lowercase()} e-mail (#920): " +
+                        ex.javaClass.simpleName,
+                )
                 false
             }
         }

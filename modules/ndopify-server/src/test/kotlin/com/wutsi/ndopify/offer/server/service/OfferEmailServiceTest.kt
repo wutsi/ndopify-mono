@@ -115,7 +115,7 @@ class OfferEmailServiceTest {
 
         assertTrue(service.send(5001L, OfferEmailSide.BUYER))
 
-        verify(sentMailet).send(offer, buyer, agent)
+        verify(sentMailet).send(offer.copy(deadline = deadline), buyer, agent)
         verify(recordService).recordSent(5001L, OfferEmailSide.BUYER, now, deadline)
     }
 
@@ -145,7 +145,8 @@ class OfferEmailServiceTest {
     fun `a failed send is logged and records no sent time`() {
         doReturn(true).whenever(recordService).claim(5001L, OfferEmailSide.BUYER, retryMinInterval, now)
         stubBuyerDelivery()
-        doThrow(IllegalStateException("smtp down")).whenever(sentMailet).send(offer, buyer, agent)
+        doThrow(IllegalStateException("smtp down"))
+            .whenever(sentMailet).send(offer.copy(deadline = deadline), buyer, agent)
 
         assertFalse(service.send(5001L, OfferEmailSide.BUYER))
 
@@ -183,7 +184,22 @@ class OfferEmailServiceTest {
         assertTrue(service.deliver(5001L, OfferEmailSide.BUYER))
 
         verify(recordService, never()).claim(any(), any(), any(), any())
-        verify(sentMailet).send(offer, buyer, agent)
+        verify(sentMailet).send(offer.copy(deadline = deadline), buyer, agent)
+        verify(recordService).recordSent(5001L, OfferEmailSide.BUYER, now, deadline)
+    }
+
+    @Test
+    fun `deliver shows the stored deadline on a later resend`() {
+        val stored = Date(now.time + Duration.ofDays(3).toMillis())
+        val resent = offer.copy(
+            deadline = stored,
+            buyerEmailSentAt = Date(now.time - Duration.ofDays(1).toMillis()),
+        )
+        stubBuyerDelivery(offer = resent)
+
+        assertTrue(service.deliver(5001L, OfferEmailSide.BUYER))
+
+        verify(sentMailet).send(resent, buyer, agent)
         verify(recordService).recordSent(5001L, OfferEmailSide.BUYER, now, deadline)
     }
 
@@ -279,6 +295,36 @@ class OfferEmailServiceTest {
     }
 
     @Test
+    fun `resendEmail throttles the owner on the owner's recent attempt`() {
+        val recent = ownerOffer.copy(ownerEmailAttemptAt = Date(now.time - Duration.ofMinutes(1).toMillis()))
+        doReturn(recent).whenever(dao).findByIdForUpdate(5001L)
+
+        val ex = assertFailsWith<ConflictException> { service.resendEmail(5001L) }
+
+        assertEquals(ErrorCode.OFFER_RATE_LIMITED, ex.error.code)
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `resendEmail allows the owner while the buyer's attempt is recent`() {
+        val buyerAttempt = Date(now.time - Duration.ofMinutes(1).toMillis())
+        val recentBuyer = ownerOffer.copy(buyerEmailAttemptAt = buyerAttempt)
+        doReturn(recentBuyer).whenever(dao).findByIdForUpdate(5001L)
+        doAnswer { it.arguments[0] }.whenever(dao).save(any())
+
+        service.resendEmail(5001L)
+
+        val saved = argumentCaptor<OfferEntity>()
+        verify(dao).save(saved.capture())
+        assertEquals(now, saved.firstValue.ownerEmailAttemptAt)
+        assertEquals(buyerAttempt, saved.firstValue.buyerEmailAttemptAt)
+        verify(eventPublisher).publishEvent(
+            OfferEmailResentEvent(offerId = 5001L, tenantId = 1L, side = OfferEmailSide.OWNER),
+        )
+    }
+
+    @Test
     fun `resendEmail allows a send after the minimum interval`() {
         val older = offer.copy(buyerEmailAttemptAt = Date(now.time - Duration.ofMinutes(16).toMillis()))
         doReturn(older).whenever(dao).findByIdForUpdate(5001L)
@@ -320,7 +366,7 @@ class OfferEmailServiceTest {
 
         assertEquals(2, service.retryFailed())
 
-        verify(sentMailet).send(offer, buyer, agent)
+        verify(sentMailet).send(offer.copy(deadline = deadline), buyer, agent)
         verify(transmittedMailet).send(ownerOffer.copy(id = 5002L), listingMandate, owner, listingAgent)
     }
 
@@ -353,6 +399,6 @@ class OfferEmailServiceTest {
 
         assertEquals(1, service.retryFailed())
 
-        verify(sentMailet).send(second, buyer, agent)
+        verify(sentMailet).send(second.copy(deadline = deadline), buyer, agent)
     }
 }

@@ -5,9 +5,11 @@
 -- 6102: awaiting the buyer, attempted a minute ago (refused rate-limited; allowed once 16 minutes ago)
 -- 6103: awaiting the buyer, buyer e-mail already left, deadline in 6 days (A resends again, deadline unchanged)
 -- 6104: awaiting the buyer past its deadline (refused expired)
--- 6105: with the owner, never e-mailed, owner's deadline in 5 days (B resends: anchored to 7 days)
+-- 6105: with the owner, owner's e-mail never attempted, owner's deadline in 5 days, buyer attempted a minute ago
+--       (B resends: anchored to 7 days; the buyer's recent attempt does not throttle the owner)
 -- 6106: with the owner past the owner's deadline (refused expired)
 -- 6107: with the listing's agent (refused: awaits no answer)
+-- 6108: with the owner, owner attempted a minute ago (refused rate-limited; allowed once 16 minutes ago)
 
 -- 13: another agent of tenant 1 (party 301), to refuse an outsider's resend
 INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
@@ -46,7 +48,7 @@ INSERT INTO T_OFFER(
     (6105, 1, 1, 20, 120, 'OFF-2026-000305', 'WITH_OWNER', 150000, 'XAF', 'MONTHLY', 1, 2, 6,
      '00000000-0000-4000-8000-000000006105', UTC_TIMESTAMP() - INTERVAL 2 DAY,
      UTC_TIMESTAMP() + INTERVAL 5 DAY, UTC_TIMESTAMP() - INTERVAL 1 HOUR, UTC_TIMESTAMP() - INTERVAL 1 HOUR,
-     UTC_TIMESTAMP() + INTERVAL 5 DAY, NULL, NULL, NULL, NULL, 0,
+     UTC_TIMESTAMP() + INTERVAL 5 DAY, NULL, UTC_TIMESTAMP() - INTERVAL 1 MINUTE, NULL, NULL, 0,
      '2026-01-02 00:00:00', '2026-01-02 00:00:00'),
     (6106, 1, 1, 20, 120, 'OFF-2026-000306', 'WITH_OWNER', 150000, 'XAF', 'MONTHLY', 1, 2, 6,
      '00000000-0000-4000-8000-000000006106', UTC_TIMESTAMP() - INTERVAL 8 DAY,
@@ -56,4 +58,9 @@ INSERT INTO T_OFFER(
     (6107, 1, 1, 20, 120, 'OFF-2026-000307', 'WITH_AGENT', 150000, 'XAF', 'MONTHLY', 1, 2, 6,
      '00000000-0000-4000-8000-000000006107', UTC_TIMESTAMP() - INTERVAL 2 HOUR,
      UTC_TIMESTAMP() + INTERVAL 5 DAY, UTC_TIMESTAMP() - INTERVAL 1 HOUR, NULL, NULL, NULL, NULL, NULL, NULL, 0,
+     '2026-01-02 00:00:00', '2026-01-02 00:00:00'),
+    (6108, 1, 1, 20, 120, 'OFF-2026-000308', 'WITH_OWNER', 150000, 'XAF', 'MONTHLY', 1, 2, 6,
+     '00000000-0000-4000-8000-000000006108', UTC_TIMESTAMP() - INTERVAL 2 DAY,
+     UTC_TIMESTAMP() + INTERVAL 5 DAY, UTC_TIMESTAMP() - INTERVAL 1 HOUR, UTC_TIMESTAMP() - INTERVAL 1 HOUR,
+     UTC_TIMESTAMP() + INTERVAL 5 DAY, NULL, NULL, NULL, UTC_TIMESTAMP() - INTERVAL 1 MINUTE, 0,
      '2026-01-02 00:00:00', '2026-01-02 00:00:00');

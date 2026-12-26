@@ -4,6 +4,8 @@ import com.wutsi.ndopify.BaseEndpointIntegrationTest
 import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
 import com.wutsi.ndopify.offer.server.service.OfferEmailService
 import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
@@ -39,8 +41,12 @@ class GenerateOfferEmailRetryJobTest : BaseEndpointIntegrationTest() {
     @Autowired
     private lateinit var jdbc: JdbcTemplate
 
+    @Autowired
+    private lateinit var tenantService: TenantService
+
     @Test
     fun `AC5 - sends again each tenant's waiting e-mails that never left`() {
+        val provisionalDeadline = assertNotNull(date("deadline", 6201L))
         val before = System.currentTimeMillis()
 
         jobs.emailRetry()
@@ -71,6 +77,17 @@ class GenerateOfferEmailRetryJobTest : BaseEndpointIntegrationTest() {
         assertNull(date("buyer_email_sent_at", 6204L))
         assertNotNull(date("owner_email_sent_at", 6206L))
         assertNotNull(date("buyer_email_sent_at", 6207L))
+
+        // The buyer's e-mail shows the anchored deadline, not the provisional one it was waiting on
+        val formatter = TenantFormatter(tenantService.findById(1L))
+        val anchoredDate = formatter.date(Date(buyerSentAt.time + Duration.ofDays(7).toMillis()))
+        val provisionalDate = formatter.date(provisionalDeadline)
+        val buyerMail = smtp.receivedMessages.single {
+            it.allRecipients.single().toString() == "Synthetic Customer <customer@example.com>"
+        }
+        val body = buyerMail.content.toString()
+        assertTrue(body.contains(anchoredDate), "expected the anchored deadline $anchoredDate in the buyer's e-mail")
+        assertFalse(body.contains(provisionalDate), "the provisional deadline $provisionalDate must not show")
     }
 
     @Test

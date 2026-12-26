@@ -4,6 +4,8 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -11,6 +13,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import java.time.Duration
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,6 +42,9 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
     @Autowired
     private lateinit var jdbc: JdbcTemplate
 
+    @Autowired
+    private lateinit var tenantService: TenantService
+
     private var admin = false
 
     override val roles: Array<String>
@@ -51,6 +57,7 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
 
     @Test
     fun `AC3 - A resends the buyer's e-mail while the offer awaits the buyer`() {
+        val provisional = assertNotNull(offerDao.findById(6101).orElseThrow().deadline)
         val before = System.currentTimeMillis()
 
         val response = resend(6101)
@@ -61,14 +68,17 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
         val message = smtp.receivedMessages.single()
         assertEquals("Synthetic Customer <customer@example.com>", message.allRecipients.single().toString())
         assertTrue(message.from.single().toString().startsWith("Kim Possible"))
-        val body = message.content.toString()
-        assertTrue(body.contains("OFF-2026-000301"))
-        assertTrue(body.contains("https://sign.ndopify.com/offers/00000000-0000-4000-8000-000000006101"))
         val offer = offerDao.findById(6101).orElseThrow()
         assertNotNull(offer.buyerEmailAttemptAt)
         val sentAt = assertNotNull(offer.buyerEmailSentAt)
         assertTrue(sentAt.time >= before - 1000)
         assertEquals(sentAt.time + Duration.ofDays(7).toMillis(), offer.deadline!!.time)
+        val body = message.content.toString()
+        assertTrue(body.contains("OFF-2026-000301"))
+        assertTrue(body.contains("https://sign.ndopify.com/offers/00000000-0000-4000-8000-000000006101"))
+        val anchored = printed(Date(sentAt.time + Duration.ofDays(7).toMillis()))
+        assertTrue(body.contains(anchored), "expected the anchored deadline $anchored in the e-mail body")
+        assertFalse(body.contains(printed(provisional)), "the provisional deadline must not show in the e-mail body")
     }
 
     @Test
@@ -99,6 +109,7 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
         val before = offerDao.findById(6103).orElseThrow()
         val deadline = assertNotNull(before.deadline)
         val sentAt = assertNotNull(before.buyerEmailSentAt)
+        val now = System.currentTimeMillis()
 
         val response = resend(6103)
 
@@ -109,6 +120,12 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
         assertEquals(deadline, offer.deadline)
         assertEquals(sentAt, offer.buyerEmailSentAt)
         assertTrue(offer.buyerEmailAttemptAt!!.after(sentAt))
+        val body = smtp.receivedMessages.single().content.toString()
+        assertTrue(body.contains(printed(deadline)), "expected the stored deadline ${printed(deadline)} in the e-mail body")
+        assertFalse(
+            body.contains(printed(Date(now + Duration.ofDays(7).toMillis()))),
+            "a resend must not show a newly anchored deadline",
+        )
     }
 
     @Test
@@ -138,6 +155,57 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
         val sentAt = assertNotNull(offer.buyerEmailSentAt)
         assertTrue(sentAt.time >= before - 1000)
         assertEquals(sentAt.time + Duration.ofDays(7).toMillis(), offer.deadline!!.time)
+    }
+
+    @Test
+    fun `AC4 - an owner resend inside the minimum interval is refused`() {
+        userId = 12L // B, the listing's agent
+        val attemptBefore = offerDao.findById(6108).orElseThrow().ownerEmailAttemptAt
+
+        assertRefused(resend(6108), ErrorCode.OFFER_RATE_LIMITED)
+
+        val offer = offerDao.findById(6108).orElseThrow()
+        assertEquals(attemptBefore, offer.ownerEmailAttemptAt)
+        assertNull(offer.ownerEmailSentAt)
+    }
+
+    @Test
+    fun `AC4 - an owner resend after the minimum interval is allowed`() {
+        userId = 12L // B, the listing's agent
+        jdbc.update(
+            "UPDATE T_OFFER SET owner_email_attempt_at = UTC_TIMESTAMP() - INTERVAL 16 MINUTE WHERE id = 6108",
+        )
+        val before = System.currentTimeMillis()
+
+        val response = resend(6108)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
+        assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
+        assertEquals(
+            "Synthetic Owner <owner@example.com>",
+            smtp.receivedMessages.single().allRecipients.single().toString(),
+        )
+        val offer = offerDao.findById(6108).orElseThrow()
+        val sentAt = assertNotNull(offer.ownerEmailSentAt)
+        assertTrue(sentAt.time >= before - 1000)
+        assertEquals(sentAt.time + Duration.ofDays(7).toMillis(), offer.ownerDeadline!!.time)
+    }
+
+    @Test
+    fun `AC4 - a recent buyer attempt does not throttle the owner's resend`() {
+        userId = 12L // B, the listing's agent
+        val before = System.currentTimeMillis()
+
+        val response = resend(6105)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
+        assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
+        val offer = offerDao.findById(6105).orElseThrow()
+        assertNotNull(offer.ownerEmailAttemptAt)
+        val sentAt = assertNotNull(offer.ownerEmailSentAt)
+        assertTrue(sentAt.time >= before - 1000)
     }
 
     @Test
@@ -195,6 +263,9 @@ class ResendOfferEmailEndpointTest : AbstractOfferEndpointTest() {
 
     private fun resend(id: Long): ResponseEntity<ErrorResponse> =
         rest.postForEntity("/v1/offers/$id/resend-email", null, ErrorResponse::class.java)
+
+    // How the server's tenant formatter prints a date in the buyer's e-mail
+    private fun printed(date: Date): String = TenantFormatter(tenantService.findById(1L)).date(date)
 
     private fun assertRefused(response: ResponseEntity<ErrorResponse>, code: String) {
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
