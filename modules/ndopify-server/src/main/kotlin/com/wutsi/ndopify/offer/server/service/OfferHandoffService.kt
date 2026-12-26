@@ -158,7 +158,10 @@ class OfferHandoffService(
         return null
     }
 
-    /** The owner's answer deadline: [ownerTtlDays] after the transmission. */
+    /**
+     * The owner's provisional answer deadline from the transmission; the first accepted owner e-mail anchors it to
+     * `ndopify.offer.owner.ttl-days` from that moment, and a later resend keeps it (#920).
+     */
     private fun ownerDeadline(now: Date): Date = Date(now.time + Duration.ofDays(ownerTtlDays).toMillis())
 
     /**

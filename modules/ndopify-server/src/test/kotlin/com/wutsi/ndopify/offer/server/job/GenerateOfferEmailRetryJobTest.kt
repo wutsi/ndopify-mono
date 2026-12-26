@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.offer.server.job
 
 import com.wutsi.ndopify.BaseEndpointIntegrationTest
+import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
 import com.wutsi.ndopify.offer.server.service.OfferEmailService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.springframework.beans.factory.annotation.Autowired
@@ -99,6 +100,33 @@ class GenerateOfferEmailRetryJobTest : BaseEndpointIntegrationTest() {
         jobs.emailRetry()
 
         assertFalse(smtp.waitForIncomingEmail(1000, 4), "no more email expected")
+    }
+
+    @Test
+    fun `AC7 - the deadline runs from the first e-mail that leaves`() {
+        jobs.emailRetry()
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "three emails expected")
+        val buyerSentAt = assertNotNull(date("buyer_email_sent_at", 6201L))
+        val buyerDeadline = assertNotNull(date("deadline", 6201L))
+        assertEquals(buyerSentAt.time + Duration.ofDays(7).toMillis(), buyerDeadline.time)
+        val ownerSentAt = assertNotNull(date("owner_email_sent_at", 6205L))
+        val ownerDeadline = assertNotNull(date("owner_deadline", 6205L))
+        assertEquals(ownerSentAt.time + Duration.ofDays(7).toMillis(), ownerDeadline.time)
+
+        // A later resend of each side keeps both the recorded sent time and the deadline
+        TenantContext.set(1L)
+        try {
+            assertTrue(service.deliver(6201L, OfferEmailSide.BUYER))
+            assertTrue(service.deliver(6205L, OfferEmailSide.OWNER))
+        } finally {
+            TenantContext.remove()
+        }
+        assertTrue(smtp.waitForIncomingEmail(5000, 5), "two more emails expected")
+        assertFalse(smtp.waitForIncomingEmail(1000, 6), "only five emails expected")
+        assertEquals(buyerSentAt, date("buyer_email_sent_at", 6201L))
+        assertEquals(buyerDeadline, date("deadline", 6201L))
+        assertEquals(ownerSentAt, date("owner_email_sent_at", 6205L))
+        assertEquals(ownerDeadline, date("owner_deadline", 6205L))
     }
 
     @Test

@@ -74,9 +74,18 @@ data class OfferEntity(
     /** The buyer's link on the e-signature portal: a random UUID, set at sending, never the numeric id. */
     val linkId: String? = null,
     val sentAt: Date? = null,
+
+    /**
+     * The buyer's answer deadline: provisional at sending, then anchored to the first buyer e-mail the mail server
+     * accepts (`ndopify.offer.buyer.ttl-days` from then); a later resend keeps it (#920).
+     */
     val deadline: Date? = null,
 
-    /** The owner's answer deadline, set when the offer is transmitted to him; null until then. */
+    /**
+     * The owner's answer deadline: provisional at transmission, then anchored to the first owner e-mail the mail
+     * server accepts (`ndopify.offer.owner.ttl-days` from then); a later resend keeps it (#920). Null until
+     * transmitted.
+     */
     val ownerDeadline: Date? = null,
     val withdrawnAt: Date? = null,
     val expiredAt: Date? = null,

@@ -16,6 +16,7 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OfferEmailRecordServiceTest {
@@ -63,7 +64,7 @@ class OfferEmailRecordServiceTest {
         val saved = argumentCaptor<OfferEntity>()
         verify(offerDao).save(saved.capture())
         assertEquals(at, saved.firstValue.buyerEmailAttemptAt)
-        assertEquals(null, saved.firstValue.ownerEmailAttemptAt)
+        assertNull(saved.firstValue.ownerEmailAttemptAt)
     }
 
     @Test
@@ -75,7 +76,7 @@ class OfferEmailRecordServiceTest {
         val saved = argumentCaptor<OfferEntity>()
         verify(offerDao).save(saved.capture())
         assertEquals(at, saved.firstValue.ownerEmailAttemptAt)
-        assertEquals(null, saved.firstValue.buyerEmailAttemptAt)
+        assertNull(saved.firstValue.buyerEmailAttemptAt)
     }
 
     @Test
@@ -135,7 +136,7 @@ class OfferEmailRecordServiceTest {
         verify(offerDao).save(saved.capture())
         assertEquals(at, saved.firstValue.buyerEmailSentAt)
         assertEquals(deadline, saved.firstValue.deadline)
-        assertEquals(null, saved.firstValue.ownerEmailSentAt)
+        assertNull(saved.firstValue.ownerEmailSentAt)
     }
 
     @Test
@@ -148,7 +149,7 @@ class OfferEmailRecordServiceTest {
         verify(offerDao).save(saved.capture())
         assertEquals(at, saved.firstValue.ownerEmailSentAt)
         assertEquals(deadline, saved.firstValue.ownerDeadline)
-        assertEquals(null, saved.firstValue.buyerEmailSentAt)
+        assertNull(saved.firstValue.buyerEmailSentAt)
     }
 
     @Test

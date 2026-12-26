@@ -30,9 +30,10 @@ import java.util.UUID
 /**
  * A sends his DRAFT offer to his customer, the buyer: the offer is frozen — its terms are never edited again, and the
  * announced documents' figures are copied into its [OfferSnapshot] with their [OfferHasher.contentHash] — and gets a
- * random link and a deadline of `ndopify.offer.buyer.ttl-days` (7) from now. The buyer is given `e-signature` access
- * and e-mailed the link once the send is committed ([OfferSentEvent]). A sent offer is never edited again: A may only
- * [withdraw] it.
+ * random link and a provisional deadline of `ndopify.offer.buyer.ttl-days` (7) from now. The first buyer e-mail the
+ * mail server accepts anchors that deadline to the same TTL from that moment; a later resend keeps it (#920). The
+ * buyer is given `e-signature` access and e-mailed the link once the send is committed ([OfferSentEvent]). A sent
+ * offer is never edited again: A may only [withdraw] it.
  */
 @Service
 class OfferSendService(
