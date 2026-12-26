@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Story 918 — Prototype index</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="partner-central/assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="partner-central/assets/css/partner-central.css">
+    <link rel="stylesheet" href="partner-central/assets/css/home.css">
+</head>
+<body data-page="prototype-index">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="partner-central/assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-toolbar">
+                <p class="back-link"><a href="readme.html">Design note</a></p>
+            </div>
+            <div class="page-intro">
+                <h1>Story 918 — Prototype</h1>
+                <p>Show and make an own Buyer's Offer from its Proposal card on the Listing mandate: in « Suivi des
+                    correspondances », an own Buyer's Proposal card reads the Buyer's newest Offer from the Buyer's
+                    Search mandate thread (as the Search mandate's Match card does), or shows « Aucune offre » with
+                    « Faire une offre » when eligible; a re-offerable ended Offer offers « Faire une offre » again, and
+                    the new-Offer form, the Offer page and its actions return to the same Proposal card. Another
+                    agent's Buyer keeps its unchanged card.</p>
+                <p>This folder is the story's prototype record. The repository baseline
+                    <code>docs/prototype/partner-central/v2/</code> stays as it is: this record is the story's
+                    reference for the change. Built from a copy of that baseline under
+                    <code>partner-central/</code>: the Listing mandate page (<code>partner-central/mandate.html</code>),
+                    the new-Offer form, Offer page and received-Offer page, and the assets they load. The design note
+                    is in <a href="readme.html">readme.html</a> and <a href="README.md">README.md</a>.</p>
+            </div>
+
+            <div class="section-list">
+                <section class="section" aria-labelledby="own-offer-title">
+                    <h2 id="own-offer-title">Own Buyer's newest Offer on the Listing Proposal card (AC1, AC2)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC1 · Rental Listing, every Offer state other than <code>WITH_AGENT</code></dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published">partner-central/mandate.html?id=203&amp;listing=published</a>
+                                — own Buyers' newest Offers in the shared Offer box: 2041 offer 8002 « Brouillon »
+                                (requested Visit first, « À confirmer »), 2132 offer 8062 « Attente client », 2133 offer
+                                8063 « À transmettre » (buyer signed), 2134 offer 8064 « Chez le propriétaire », 2135
+                                offer 8065 « Acceptée », 2136 offer 8066 « Refusée », 2137 offer 8067 « Refusée par
+                                votre client », 2138 offer 8068 « Expirée », 2139 offer 8069 « Retirée », 2140 offer
+                                8070 « Refusée » (closed by acceptance), 2141 offer 8071 « Clôturée » (accepted and
+                                closed); each links <code>offer/show.html?id=…&amp;back=…proposal-&lt;id&gt;-title</code>
+                                with its compact price and date. 2081 keeps its refused Offer 8060 (Search mandate 208
+                                not <code>APPROVED</code>, no « Faire une offre »). 2061 has no Offer: see AC3.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · <code>WITH_AGENT</code>, active Listing mandate</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2131">mandate.html?id=203&amp;listing=published#proposal-2131</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=301&amp;listing=published#proposal-3041">mandate.html?id=301&amp;listing=published#proposal-3041</a>
+                                — 2131 (offer 8061) and 3041 (own offer 8020, legacy <code>SUBMITTED</code> read as
+                                <code>WITH_AGENT</code>) keep the listing-side presentation: « À transmettre » badge,
+                                number linked to
+                                <code>offer/received.html?id=…&amp;state=to-send&amp;back=…proposal-&lt;id&gt;-title</code>,
+                                and « Ouvrir et transmettre » opening that page, grouped « En attente ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC2 · <code>WITH_AGENT</code>, ended Listing mandate</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=319#proposal-20">mandate.html?id=319#proposal-20</a>
+                                — proposal 20's offer 8051 keeps « À transmettre » and its received-page link to
+                                <code>offer/received.html?id=8051&amp;state=to-send&amp;back=…</code> with no « Ouvrir et
+                                transmettre » on the cancelled mandate.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="make-offer-title">
+                    <h2 id="make-offer-title">« Aucune offre » and « Faire une offre » (AC3)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Eligible own Buyer with no Offer</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2061">mandate.html?id=203&amp;listing=published#proposal-2061</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=301&amp;listing=published#proposal-3031">mandate.html?id=301&amp;listing=published#proposal-3031</a>
+                                — 2061 (rental, Search mandate 206, Match 9308) and 3031 (sale, Search mandate 303,
+                                Match 9301) show the empty « Aucune offre » box with « Faire une offre » opening the
+                                new-Offer form for the Buyer's Search mandate and Match with the Proposal card as
+                                origin (<code>offer/new.html?mandate=206&amp;match=9308&amp;back=…</code> /
+                                <code>mandate=303&amp;match=9301&amp;back=…</code>). 2061 keeps its unchanged
+                                « Planifier une visite » scheduling fragment.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Re-offerable ended Offer</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2136">mandate.html?id=203&amp;listing=published#proposal-2136</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2137">#proposal-2137</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2138">#proposal-2138</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2139">#proposal-2139</a>
+                                — owner refused, buyer refused, expired and withdrawn Offers keep their filled box and
+                                show « Faire une offre » again, grouped « À faire ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · Fall-through Offer</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;state=fall-through#proposal-2041">mandate.html?id=203&amp;listing=published&amp;state=fall-through#proposal-2041</a>
+                                — 2041's offer 8002 reads « Annulée » with its « Sans suite le … » date, « Faire une
+                                offre » again, grouped « À faire ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC3 · No « Faire une offre » on open, closed-by-acceptance or accepted-and-closed Offers</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2131">#proposal-2131</a>
+                                (with agent), <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2132">#proposal-2132</a>
+                                (awaiting buyer), <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2133">#proposal-2133</a>
+                                (buyer signed), <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2134">#proposal-2134</a>
+                                (with owner), <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2135">#proposal-2135</a>
+                                (accepted, « Sous offre »), <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2140">#proposal-2140</a>
+                                (closed by another acceptance) and <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2141">#proposal-2141</a>
+                                (accepted and closed, « Clôturée ») show no « Faire une offre ».
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="return-title">
+                    <h2 id="return-title">« Faire une offre » and the return to the Proposal card (AC4)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · New-Offer form with the Proposal card as origin</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/offer/new.html?mandate=206&amp;match=9308&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2061-title">partner-central/offer/new.html?mandate=206&amp;match=9308&amp;back=…proposal-2061-title</a>
+                                — « ← Suivi des correspondances » and « Annuler » lead to
+                                <code>../mandate.html?id=203&amp;listing=published#proposal-2061-title</code>; save the
+                                draft → the Offer page opens with <code>&amp;outcome=draft&amp;back=…</code>, whose
+                                « ← Mandat », « Modifier », « Envoyer au client » and « Faire une nouvelle offre » keep
+                                the card origin; deleting the draft returns to
+                                <code>../mandate.html?id=203&amp;listing=published&amp;offer=deleted#proposal-2061-title</code>
+                                with the « Brouillon supprimé… » flash and card 2061 showing « Aucune offre » +
+                                « Faire une offre » again.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Missing origin falls back to the Search mandate's Match cards</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/offer/new.html?mandate=206&amp;match=9308">partner-central/offer/new.html?mandate=206&amp;match=9308</a>
+                                — back and « Annuler » lead to <code>../mandate.html?id=206#matches-title</code>;
+                                saving opens the Offer page whose back link returns to that Search mandate.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Foreign origin is rejected</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/offer/new.html?mandate=206&amp;match=9308&amp;back=https%3A%2F%2Fevil.example%2F">partner-central/offer/new.html?mandate=206&amp;match=9308&amp;back=https%3A%2F%2Fevil.example%2F</a>
+                                — the same fallback: back and « Annuler » to
+                                <code>../mandate.html?id=206#matches-title</code>.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC4 · Offer page opened from the Proposal card</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/offer/show.html?id=8066&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2136-title">partner-central/offer/show.html?id=8066&amp;back=…proposal-2136-title</a>
+                                — « ← Mandat » returns to Proposal card 2136; « Faire une nouvelle offre » keeps the
+                                card origin (<code>new.html?mandate=246&amp;match=9406&amp;back=…</code>); the Offer
+                                page's fields, validation and actions are unchanged.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="grouping-title">
+                    <h2 id="grouping-title">Card grouping (AC5)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC5 · Groups with an own Offer</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published">partner-central/mandate.html?id=203&amp;listing=published</a>
+                                — requested Visit first: 2041 « À confirmer » (with offer 8002 « Brouillon »);
+                                « À faire »: draft 2041 (when not requested), 2081 (re-offerable ended, no CTA), 2133
+                                (buyer signed), 2136–2139 (re-offerable ended), fall-through 2041; « En attente »: 2131
+                                (with agent), 2132 (awaiting buyer), 2134 (with owner), 2140 (closed by another
+                                acceptance), plus 2101, 2102, 2071 unchanged; « Sous offre »: 2135 (accepted); other
+                                cards and groups unchanged (2061 « Intéressés » with no Offer, 2141 « Intéressés »
+                                accepted-and-closed, existing « Terminés », « Visites à venir »). Sale sample:
+                                <a href="partner-central/mandate.html?id=301&amp;listing=published">mandate.html?id=301&amp;listing=published</a>
+                                — 3041 « En attente » with its own offer 8020.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="other-buyer-title">
+                    <h2 id="other-buyer-title">Another agent's Buyer — unchanged (AC6)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC6 · Another agent's Buyer cards</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2033">mandate.html?id=203&amp;listing=published#proposal-2033</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2044">#proposal-2044</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=301&amp;listing=published#proposal-3022">mandate.html?id=301&amp;listing=published#proposal-3022</a>
+                                — 2033 keeps its received Offer 8010 « À transmettre », its received-page link with
+                                <code>#proposals-title</code> and « Ouvrir et transmettre » (« À faire »); 2044, 2102, 2103 and
+                                2104 are unchanged; 3022 has no Offer box and no CTA; legacy 2071 keeps its received
+                                box « Attente du propriétaire » and « En attente ».
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="ineligible-title">
+                    <h2 id="ineligible-title">Ineligible cards and the failed offers read (AC7)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Listing mandate under offer</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=under-offer">mandate.html?id=203&amp;listing=published&amp;offers=under-offer</a>
+                                — active Listing mandate <code>UNDER_OFFER</code>: no « Faire une offre » anywhere
+                                (2061 shows no empty box; 2136–2139 keep their filled box without CTA); 2131 keeps
+                                « Ouvrir et transmettre » (active mandate).
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Listing published under offer</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=underoffer">mandate.html?id=203&amp;listing=underoffer</a>
+                                — no « Faire une offre » anywhere; 2136–2139 keep their filled box without CTA; 2061
+                                shows no empty box.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Listing not published</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=draft">mandate.html?id=203&amp;listing=draft</a>
+                                (also <code>rejected</code>, <code>sent</code>, <code>verified</code>,
+                                <code>closed</code>, <code>unavailable</code>) — no « Faire une offre » anywhere;
+                                existing offers still show; 2061's empty box is hidden.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Search mandate not <code>APPROVED</code></dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2081">mandate.html?id=203&amp;listing=published#proposal-2081</a>
+                                — offer 8060 still shows « Refusée » with its Offer page link, grouped « À faire »,
+                                with no « Faire une offre » (Search mandate 208 is <code>ASSIGNED</code>).
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Match not accepted</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published#proposal-2101">mandate.html?id=203&amp;listing=published#proposal-2101</a>
+                                — sent, unanswered own Proposal 2101 shows no Offer box and no « Faire une offre »;
+                                refused and expired Proposals (2091, 2111, 2121) stay in « Terminés ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Failed offers read</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=unavailable">mandate.html?id=203&amp;listing=published&amp;offers=unavailable</a>
+                                — the « Offres indisponibles » warning shows, the cards stay, no Offer box on any card,
+                                never « Aucune offre » and no « Faire une offre ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC7 · Listing mandate without a listing</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203">partner-central/mandate.html?id=203</a>
+                                — no « Suivi des correspondances » section (unchanged).
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="ended-title">
+                    <h2 id="ended-title">Ended Listing mandates — read-only history (AC8)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC8 · <code>CLOSED</code> Listing mandate 314</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=314">partner-central/mandate.html?id=314</a>
+                                — own Buyer 9020 shows offer 8007 « Acceptée » read-only, linked to
+                                <code>offer/show.html?id=8007&amp;back=mandate.html%3Fid%3D314%23proposal-9020-title</code>,
+                                with no « Faire une offre » nor « Ouvrir et transmettre »; history stays accepted/refused
+                                only; the slim « Offres reçues » list is unchanged.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC8 · <code>CANCELLED</code> Listing mandate 319</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=319">partner-central/mandate.html?id=319</a>
+                                — own 19 shows offer 8050 « Expirée » linked to its Offer page (requested Visit keeps
+                                it in « À confirmer »); own 20 shows offer 8051 « À transmettre » linked to
+                                <code>offer/received.html?id=8051&amp;state=to-send&amp;back=mandate.html%3Fid%3D319%23proposal-20-title</code>
+                                in « En attente »; neither CTA renders; 21 another agent's Buyer unchanged; 22 refused;
+                                history stays accepted/refused only.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC8 · Ended received Offer page</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/offer/received.html?id=8051&amp;state=to-send&amp;back=mandate.html%3Fid%3D319%23proposal-20-title">partner-central/offer/received.html?id=8051&amp;state=to-send&amp;back=…proposal-20-title</a>
+                                — read-only (#779), no « Transmettre au propriétaire » action, « ← Offres reçues »
+                                back to Proposal card 20.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="unchanged-title">
+                    <h2 id="unchanged-title">Unchanged pages and the no-JavaScript production path (AC9)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">AC9 · Search mandate's Match cards unchanged</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=204">partner-central/mandate.html?id=204</a>
+                                (also <a href="partner-central/mandate.html?id=304">id=304</a>) — Match cards, offer
+                                boxes, grouping and « Faire une offre » links are unchanged; the activity line still
+                                reads « 18 biens · 14 intéressés · 3 visites · 18 offres » on 204.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC9 · Visit scheduling, another Buyer's card and the rest of the Listing mandate page</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate/visit.html?id=206&amp;match=9308&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%23proposal-2061-title">partner-central/mandate/visit.html?id=206&amp;match=9308&amp;back=…proposal-2061-title</a>
+                                — unchanged schedule page opened from Proposal card 2061, Property
+                                « Appartement · 3 chambres — annonce n° 501 » preselected; « ← Mandat » and « Annuler »
+                                return to the Proposal card. On 203 the activity line stays « 128 vues · 6 intéressés ·
+                                3 visites · 2 offres »; on 301 « 3 intéressés · 1 offre ».
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC9 · Existing empty states unchanged</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;proposals=none">mandate.html?id=203&amp;listing=published&amp;proposals=none</a>
+                                ·
+                                <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;proposals=unanswered">mandate.html?id=203&amp;listing=published&amp;proposals=unanswered</a>
+                                — the existing empty and proposed/expired-only states are unchanged.
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">AC9 · No JavaScript and unchanged Espace agent home</dt>
+                            <dd class="review__value">
+                                <a href="partner-central/index.html">partner-central/index.html</a> — the Espace agent
+                                home is unchanged. Production server-renders the Proposal cards, the Offer boxes and
+                                the validated <code>back</code> origin, so the flow works without JavaScript; the
+                                prototype keeps its baseline script-rendered cards. The Offer form's and Offer page's
+                                fields, validation and actions are unchanged (see AC4).
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Review index</dt>
+                            <dd class="review__value">
+                                <a href="index.html">index.html</a> — this page: the story's review index; the design
+                                note is in <code>README.md</code>.
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

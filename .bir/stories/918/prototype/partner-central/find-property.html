@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Trouver un bien — Ndopify</title>
+    <meta content="Décrivez le bien que vous cherchez : un Agent Vérifié Ndopify de votre secteur vous accompagne. 3 à 5 minutes, aucun document requis."
+          name="description">
+    <meta content="noindex, nofollow" name="robots">
+    <meta content="#ffffff" name="theme-color">
+    <link href="assets/images/icon.png" rel="apple-touch-icon">
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap"
+          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/css/intlTelInput.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.css" rel="stylesheet">
+    <link href="assets/css/partner-central.css" rel="stylesheet">
+    <link href="assets/css/rejoindre.css" rel="stylesheet">
+    <link href="assets/css/find-property.css" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/js/intlTelInput.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js"></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false
+         (or a browser where the CDN script never runs). It turns the meta on before the page scripts read it; the
+         city and neighbourhood fields then stay ordinary <select>s. See assets/js/location-native.js. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
+    <script defer src="assets/js/util.js"></script>
+    <script defer src="assets/js/location-native.js"></script>
+    <script defer src="assets/js/find-property.js"></script>
+</head>
+<body data-page="find-property">
+<a class="skip-link" href="#main">Aller au contenu</a>
+<header class="site-header">
+    <div class="site-header__inner">
+        <a class="site-header__brand" href="https://www.ndopify.com/">
+            <img alt="Ndopify, accueil" height="40" src="assets/images/logo.png" width="84">
+        </a>
+        <!-- Leaving keeps the answers in the session: coming back to the page resumes where the visitor stopped. -->
+        <a class="btn btn--outline" data-exit href="https://www.ndopify.com/">
+            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                <path d="m6 6 8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-linecap="round"
+                      stroke-width="1.5"/>
+            </svg>
+            Quitter</a>
+    </div>
+</header>
+<main class="page" id="main">
+    <div class="column">
+        <div class="page-intro">
+            <h1>Trouver un bien</h1>
+        </div>
+
+        <div class="progress" data-progress-block>
+            <div class="progress__head">
+                <p class="progress__label" data-progress-label id="progress-label">Étape 1 sur 7</p>
+                <!-- v2 (#278, AC 2): the project, from step 2 on, so a visitor knows whether they buy or let. Read-only
+                     text, never a control — step 1's choice stays the control. The word is the page's data-for pair
+                     (find-property.js hides this one on step 1 and shows the saved project); in production the
+                     template renders it from the saved listingType, so it needs no script. -->
+                <p class="project-tag" data-project hidden>
+                    <span class="visually-hidden">Projet&nbsp;: </span><span data-for="RENTAL">Location</span><span
+                        data-for="SALE" hidden>Achat</span>
+                </p>
+            </div>
+            <div aria-labelledby="progress-label" aria-valuemax="7" aria-valuemin="1"
+                 aria-valuenow="1" aria-valuetext="Étape 1 sur 7" class="progress__track" data-progress
+                 role="progressbar">
+                <div class="progress__bar" data-progress-bar style="transform: scaleX(0.1429)"></div>
+            </div>
+        </div>
+
+        <h2 class="visually-hidden" data-steps-title>Étapes du formulaire</h2>
+        <!-- Field names match CreateMandateRequest (ndopify-dto); mandateType is always TENANT here. -->
+        <form class="form" data-find-form data-locations-url="locations.json" novalidate>
+            <fieldset class="step" data-step="besoin" tabindex="-1">
+                <legend class="visually-hidden">Étape 1 sur 7 : votre projet</legend>
+                <h3 aria-hidden="true">Quel est votre projet&nbsp;?</h3>
+                <p>Décrivez le bien que vous cherchez&nbsp;: un Agent Vérifié de votre secteur vous accompagne jusqu'à la
+                    signature. Comptez 3 à 5&nbsp;minutes, aucun document n'est demandé.</p>
+                <!-- v2: listingType is asked, preselected from ?type=SALE|RENTAL (the public site's links) when
+                     nothing is saved yet. -->
+                <fieldset aria-describedby="listingType-error" class="choices" data-group="listingType">
+                    <legend class="choices__legend">Vous souhaitez&nbsp;:</legend>
+                    <div class="choices__grid">
+                        <label class="choice choice--described">
+                            <input name="listingType" required type="radio" value="RENTAL">
+                            <span>Louer <span class="choice__detail">Un agent cherche pour vous et organise vos
+                                visites.</span></span></label>
+                        <label class="choice choice--described">
+                            <input name="listingType" required type="radio" value="SALE">
+                            <span>Acheter <span class="choice__detail">Maison, appartement, terrain… Un agent vérifié
+                                cherche et visite avec vous.</span></span></label>
+                    </div>
+                    <p class="field__error" hidden id="listingType-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+                <fieldset aria-describedby="propertyCategory-error" class="choices" data-group="propertyCategory">
+                    <legend class="choices__legend">Pour quel usage&nbsp;?</legend>
+                    <div class="choices__grid">
+                        <label class="choice choice--described">
+                            <input name="propertyCategory" required type="radio" value="RESIDENTIAL">
+                            <span>Résidentiel <span class="choice__detail">Pour y habiter&nbsp;: chambre,
+                                studio, appartement, maison…</span></span></label>
+                        <label class="choice choice--described">
+                            <input name="propertyCategory" required type="radio" value="COMMERCIAL">
+                            <span>Commercial <span class="choice__detail">Pour une activité&nbsp;: boutique,
+                                bureau, entrepôt…</span></span></label>
+                    </div>
+                    <p class="field__error" hidden id="propertyCategory-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+
+                <div class="form__actions">
+                    <button aria-disabled="true" class="btn btn--primary" data-next type="button">Suivant
+                    </button>
+                </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="secteur" hidden tabindex="-1">
+                <legend class="visually-hidden">Étape 2 sur 7 : le secteur recherché</legend>
+                <h3 aria-hidden="true">Dans quel secteur&nbsp;?</h3>
+                <p>Nous désignons un agent qui connaît bien ces quartiers.</p>
+                <div class="field">
+                    <label class="field__label" for="cityId">Ville</label>
+                    <select aria-describedby="cityId-error" class="input select" id="cityId" name="cityId" required>
+                        <option data-placeholder="true" value="">Choisissez une ville</option>
+                    </select>
+                    <p class="field__error" hidden id="cityId-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+
+                <p data-neighborhoods-empty>Choisissez d'abord la ville pour voir ses quartiers.</p>
+
+                <div class="field" data-group="neighborhoodIds" hidden>
+                    <label class="field__label" for="neighborhoodIds">Quartiers souhaités
+                        <span class="field__optional">(facultatif, 3&nbsp;au&nbsp;plus)</span></label>
+                    <!-- #406: without slim-select this is an ordinary list box, five rows tall (rejoindre.css). -->
+                    <select aria-describedby="neighborhood-counter neighborhoodIds-error" class="input select"
+                            id="neighborhoodIds" multiple name="neighborhoodIds" size="5"></select>
+                    <p class="field__counter" data-neighborhood-counter id="neighborhood-counter">0 sur 3
+                        sélectionné</p>
+                    <p class="field__error" hidden id="neighborhoodIds-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                    <p class="visually-hidden" data-neighborhood-status role="status"></p>
+                </div>
+
+                <div class="hint" id="sector-hint">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                    </svg>
+                    <div>
+                        <p>Facultatif&nbsp;: sans quartier, toute la ville est couverte. Sinon, choisissez jusqu'à 3&nbsp;quartiers, par ordre de préférence. Une fois les 3 choisis,
+                            retirez-en un pour en prendre un autre.</p>
+                    </div>
+                </div>
+
+                <div class="form__actions">
+                    <button class="btn btn--outline" data-prev type="button">Précédent</button>
+                    <button aria-describedby="sector-hint" aria-disabled="true" class="btn btn--primary"
+                            data-next type="button">Suivant
+                    </button>
+                </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="bien" hidden tabindex="-1">
+                <legend class="visually-hidden">Étape 3 sur 7 : le bien recherché</legend>
+                <h3 aria-hidden="true">Décrivez le bien idéal</h3>
+                <fieldset class="choices" data-group="propertyType">
+                    <legend class="choices__legend">Type de bien <span class="field__optional">(facultatif)</span></legend>
+                    <!-- Which types a project and usage offer is NdUtil.propertyRules' call (util.js, #304): no
+                         attribute here duplicates it. A building and a plot of land are bought only; a room is let
+                         only; "Indifférent" fits both usages. -->
+                    <div class="choices__grid">
+                        <label class="choice"><input name="propertyType" type="radio" value="ROOM">
+                            Chambre</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="STUDIO">
+                            Studio</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="APARTMENT">
+                            Appartement</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="HOUSE">
+                            Maison</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="VILLA">
+                            Villa</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="DUPLEX">
+                            Duplex</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="RETAIL">
+                            Boutique, local commercial</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="OFFICE">
+                            Bureau</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="INDUSTRIAL">
+                            Entrepôt, local industriel</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="BUILDING">
+                            Immeuble</label>
+                        <!-- A plot of land is bought, never rented (#275): no rental usage offers it; a purchase
+                             offers it under Résidentiel and Commercial (#293) — one choice, kept when the use
+                             changes. -->
+                        <label class="choice"><input name="propertyType" type="radio" value="LAND">
+                            Terrain</label>
+                        <label class="choice"><input name="propertyType" type="radio" value="ANY">
+                            Indifférent</label>
+                    </div>
+                </fieldset>
+
+                <fieldset aria-describedby="rooms-error" class="choices" data-group="rooms" hidden>
+                    <legend class="choices__legend">Nombre de chambres</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="rooms" required type="radio" value="1"> 1</label>
+                        <label class="choice"><input name="rooms" required type="radio" value="2"> 2</label>
+                        <label class="choice"><input name="rooms" required type="radio" value="3"> 3</label>
+                        <label class="choice"><input name="rooms" required type="radio" value="4"> 4</label>
+                        <label class="choice"><input name="rooms" required type="radio" value="5+"> 5&nbsp;et&nbsp;+</label>
+                    </div>
+                    <p class="field__error" hidden id="rooms-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+
+                <fieldset aria-describedby="furnitureType-error" class="choices" data-group="furnitureType" hidden>
+                    <legend class="choices__legend">Meublé&nbsp;?</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="furnitureType" required type="radio"
+                                                     value="FULLY_FURNISHED"> Meublé</label>
+                        <label class="choice"><input name="furnitureType" required type="radio" value="UNFURNISHED">
+                            Non meublé</label>
+                        <label class="choice"><input name="furnitureType" required type="radio" value="ANY">
+                            Indifférent</label>
+                    </div>
+                    <p class="field__error" hidden id="furnitureType-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+
+                <fieldset class="choices" data-group="parkings" hidden>
+                    <legend class="choices__legend">Places de parking <span
+                        class="field__optional">(facultatif)</span></legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="parkings" type="radio" value="0"> Aucune</label>
+                        <label class="choice"><input name="parkings" type="radio" value="1"> 1</label>
+                        <label class="choice"><input name="parkings" type="radio" value="2"> 2</label>
+                        <label class="choice"><input name="parkings" type="radio" value="3+"> 3&nbsp;et&nbsp;+</label>
+                        <label class="choice"><input name="parkings" type="radio" value="ANY"> Indifférent</label>
+                    </div>
+                </fieldset>
+
+                <!-- v2 (#274): a building bought as a whole is captured by its levels and its units (whole numbers).
+                     Required, each with an "Indifférent" answer (stored as null). A building purchase only; a rental
+                     building or any other type never shows them. -->
+                <div class="count-fields" data-building-counts hidden>
+                    <div class="field">
+                        <label class="field__label" for="levels">Nombre d'étages <span class="field__optional">(1 à 30)</span></label>
+                        <input aria-describedby="levels-error" autocomplete="off" class="input" id="levels"
+                               inputmode="numeric" name="levels" type="text" data-count="levels">
+                        <div class="choices__grid">
+                            <label class="choice"><input name="levelsAny" type="checkbox"> Indifférent</label>
+                        </div>
+                        <p class="field__error" hidden id="levels-error">
+                            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                                <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                      stroke-width="1.5"/>
+                            </svg>
+                            <span data-error-text></span></p>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="units">Nombre d'unités <span class="field__optional">(1 à 500)</span></label>
+                        <input aria-describedby="units-error" autocomplete="off" class="input" id="units"
+                               inputmode="numeric" name="units" type="text" data-count="units">
+                        <div class="choices__grid">
+                            <label class="choice"><input name="unitsAny" type="checkbox"> Indifférent</label>
+                        </div>
+                        <p class="field__error" hidden id="units-error">
+                            <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                                <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                      stroke-width="1.5"/>
+                            </svg>
+                            <span data-error-text></span></p>
+                    </div>
+                </div>
+
+                <div class="field" data-group="area" hidden>
+                    <label class="field__label" for="area"><span data-area-label>Surface minimale</span>
+                        <span class="field__optional">(facultatif)</span></label>
+                    <div class="input-unit">
+                        <input aria-describedby="area-error" class="input" id="area" inputmode="numeric" name="area"
+                               type="text">
+                        <span aria-hidden="true" class="input-unit__suffix">m²</span>
+                    </div>
+                    <p class="field__error" hidden id="area-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+                <!-- #304: the documents the buyer requires, asked for every purchase (optional, several or none) and
+                     never for a rental. The search stays simple — "I want a title" is just ticking "Titre foncier". -->
+                <fieldset class="choices" data-group="titleDocuments" hidden>
+                    <legend class="choices__legend">Quels documents exigez-vous&nbsp;? <span
+                        class="field__optional">(facultatif)</span></legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="titleDocuments" type="checkbox"
+                                                     value="LAND_TITLE"> Titre foncier</label>
+                        <label class="choice"><input name="titleDocuments" type="checkbox"
+                                                     value="SURVEY_PLAN"> Plan de bornage</label>
+                        <label class="choice"><input name="titleDocuments" type="checkbox"
+                                                     value="CERTIFICATE_OF_OWNERSHIP"> Certificat de propriété</label>
+                    </div>
+                </fieldset>
+
+                <div class="form__actions">
+                    <button class="btn btn--outline" data-prev type="button">Précédent</button>
+                    <button aria-disabled="true" class="btn btn--primary" data-next type="button">Suivant
+                    </button>
+                </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="equipements" hidden tabindex="-1">
+                <legend class="visually-hidden">Étape 4 sur 7 : vos critères indispensables</legend>
+                <h3 aria-hidden="true">Qu'est-ce qui est indispensable&nbsp;?</h3>
+                <p>Cochez seulement ce dont vous ne pouvez pas vous passer&nbsp;: chaque critère réduit le nombre
+                    de biens proposés. Tout est facultatif.</p>
+                <fieldset class="choices">
+                    <legend class="choices__legend">Eau</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="waterMeter" type="checkbox"> Compteur d'eau</label>
+                        <label class="choice"><input name="dedicatedWaterMeter" type="checkbox"> Compteur d'eau
+                            individuel</label>
+                        <label class="choice"><input name="waterTank" type="checkbox"> Citerne</label>
+                        <label class="choice"><input name="waterWell" type="checkbox"> Forage</label>
+                    </div>
+                </fieldset>
+                <fieldset class="choices">
+                    <legend class="choices__legend">Électricité</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="electricityMeter" type="checkbox"> Compteur
+                            électrique</label>
+                        <label class="choice"><input name="dedicatedElectricityMeter" type="checkbox"> Compteur
+                            électrique individuel</label>
+                        <label class="choice"><input name="generatorSet" type="checkbox"> Groupe électrogène</label>
+                        <label class="choice"><input name="solarPanel" type="checkbox"> Panneaux solaires</label>
+                    </div>
+                </fieldset>
+                <fieldset class="choices">
+                    <legend class="choices__legend">Accès</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="roadPaved" type="checkbox"> Route bitumée</label>
+                        <label class="choice"><input name="trackAccessibleByCar" type="checkbox"> Piste accessible en
+                            voiture</label>
+                        <label class="choice"><input name="trackInaccessibleByCar" type="checkbox"> Piste accessible
+                            à pied seulement</label>
+                    </div>
+                </fieldset>
+                <fieldset class="choices">
+                    <legend class="choices__legend">Sécurité</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="securedFenced" type="checkbox"> Clôturé et
+                            sécurisé</label>
+                        <label class="choice"><input name="securityGuard" type="checkbox"> Gardien</label>
+                        <label class="choice"><input name="videoSurveillance" type="checkbox"> Vidéosurveillance</label>
+                    </div>
+                </fieldset>
+
+                <div class="form__actions">
+                    <button class="btn btn--outline" data-prev type="button">Précédent</button>
+                    <button class="btn btn--primary" data-next type="button">Suivant</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="budget" hidden tabindex="-1">
+                <legend class="visually-hidden">Étape 5 sur 7 : votre budget et votre échéance</legend>
+                <h3 aria-hidden="true">Votre budget et votre date</h3>
+                <p data-budget-intro>Le montant maximal que vous êtes prêt à payer, et le moment où vous voulez
+                    vous installer.</p>
+                <div class="field">
+                    <label class="field__label" data-price-label for="priceAmount">Budget mensuel</label>
+                    <div class="input-unit">
+                        <input aria-describedby="priceAmount-error price-hint" class="input" id="priceAmount"
+                               inputmode="numeric" name="priceAmount" required data-kind="amount" type="text">
+                        <span aria-hidden="true" class="input-unit__suffix" data-price-suffix>FCFA / mois</span>
+                    </div>
+                    <p class="field__error" hidden id="priceAmount-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                    <!-- Price per m², derived from the total budget and the surface (a land purchase): display only,
+                         never stored. Hidden until both exist; computed by find-property.js. -->
+                    <p class="field__counter" data-price-per-sqm hidden></p>
+                    <!-- #304: price per unit, derived from the total budget and the unités (a building purchase),
+                         hidden while the units are "Indifférent": display only, never stored. -->
+                    <p class="field__counter" data-price-per-unit hidden></p>
+                </div>
+                <fieldset aria-describedby="movingPeriod-error" class="choices" data-group="movingPeriod">
+                    <legend class="choices__legend" data-move-in-label>Date d'emménagement souhaitée</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="movingPeriod" required type="radio"
+                                                     value="WITHIN_1_MONTH"> Dans moins d'1&nbsp;mois</label>
+                        <label class="choice"><input name="movingPeriod" required type="radio"
+                                                     value="WITHIN_3_MONTHS"> Dans 1 à 3&nbsp;mois</label>
+                        <label class="choice"><input name="movingPeriod" required type="radio"
+                                                     value="AFTER_3_MONTHS"> Dans plus de 3&nbsp;mois</label>
+                    </div>
+                    <p class="field__error" hidden id="movingPeriod-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+                <!-- #445: the lease term, asked for a rental only and required, 1 to 12 months (RentalTerms in
+                     production); no "Indifférent", nothing preselected. A purchase never shows it and sends
+                     leaseTerm = null. -->
+                <div class="field" data-group="leaseTerm">
+                    <label class="field__label" for="leaseTerm">Durée du bail souhaitée</label>
+                    <select aria-describedby="leaseTerm-error" class="input select" id="leaseTerm" name="leaseTerm"
+                            required>
+                        <option value="">Choisissez une durée</option>
+                        <option value="1">1 mois</option>
+                        <option value="2">2 mois</option>
+                        <option value="3">3 mois</option>
+                        <option value="4">4 mois</option>
+                        <option value="5">5 mois</option>
+                        <option value="6">6 mois</option>
+                        <option value="7">7 mois</option>
+                        <option value="8">8 mois</option>
+                        <option value="9">9 mois</option>
+                        <option value="10">10 mois</option>
+                        <option value="11">11 mois</option>
+                        <option value="12">12 mois</option>
+                    </select>
+                    <p class="field__error" hidden id="leaseTerm-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+                <!-- Financing is asked for a purchase only; a rental never shows nor sends it. -->
+                <fieldset aria-describedby="financingType-error" class="choices" data-group="financingType" hidden>
+                    <legend class="choices__legend">Comment financerez-vous votre achat&nbsp;?</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="financingType" required type="radio"
+                                                     value="CASH"> Comptant</label>
+                        <label class="choice"><input name="financingType" required type="radio"
+                                                     value="BANK_LOAN"> Prêt bancaire</label>
+                        <label class="choice"><input name="financingType" required type="radio"
+                                                     value="TRANSFER_FROM_ABROAD"> Transfert depuis l'étranger</label>
+                        <label class="choice"><input name="financingType" required type="radio"
+                                                     value="UNDECIDED"> Pas encore décidé</label>
+                    </div>
+                    <p class="field__error" hidden id="financingType-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+
+                <div class="hint" id="price-hint">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                    </svg>
+                    <div>
+                        <p data-price-hint>Votre agent ne vous propose que des biens dans ce budget. La caution et
+                            les mois d'avance se discutent avec le bailleur, lors de la visite.</p>
+                    </div>
+                </div>
+
+                <div class="form__actions">
+                    <button class="btn btn--outline" data-prev type="button">Précédent</button>
+                    <button aria-describedby="price-hint" aria-disabled="true" class="btn btn--primary" data-next
+                            type="button">Suivant
+                    </button>
+                </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="contact" hidden tabindex="-1">
+                <legend class="visually-hidden">Étape 6 sur 7 : vos coordonnées</legend>
+                <h3 aria-hidden="true">Comment votre agent peut-il vous joindre&nbsp;?</h3>
+                <!-- #448: the step's error summary, as the server renders it after a refused POST (WEB-1, A11Y-5): one
+                     link per field in error, to that field, in the step's order; focused on load (tabindex="-1").
+                     Hidden while the step has no error. The prototype fills it from the same messages as the
+                     fields (find-property.js › renderErrorSummary); ?sample=nationality-missing shows it.
+                     No role="alert": the focus announces it once, as the outcome flashes do. -->
+                <div class="alert alert--error error-summary" data-error-summary hidden tabindex="-1">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-width="1.5"/>
+                    </svg>
+                    <div>
+                        <p class="alert__title" data-error-summary-title>Une réponse à corriger</p>
+                        <ul class="error-summary__list" data-error-summary-list></ul>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="firstName">Prénom</label>
+                    <input aria-describedby="firstName-error" autocapitalize="words" autocomplete="given-name"
+                           class="input" id="firstName" name="firstName" required type="text">
+                    <p class="field__error" hidden id="firstName-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="lastName">Nom</label>
+                    <input aria-describedby="lastName-error" autocapitalize="words" autocomplete="family-name"
+                           class="input" id="lastName" name="lastName" required type="text">
+                    <p class="field__error" hidden id="lastName-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+                <!-- #448: the customer's nationality, an ISO 3166-1 alpha-2 code, required. A native select (no
+                     slim-select, no script): the tenant's country first, then every other country by its French name in
+                     French alphabetical order (Locale.getISOCountries() + a French Collator in production; the prototype
+                     shows a representative subset, same order rule), nothing preselected. A missing or hand-edited
+                     unknown code reads "Indiquez votre nationalité." here and in the step's error summary. The hint says
+                     why it is asked and who sees it (PRIV-1, PRIV-22). -->
+                <div class="field">
+                    <label class="field__label" for="nationality">Nationalité</label>
+                    <select aria-describedby="nationality-hint nationality-error" class="input select"
+                            id="nationality" name="nationality" required>
+                        <option value="">Choisissez un pays</option>
+                        <option value="CM">Cameroun</option>
+                        <option value="ZA">Afrique du Sud</option>
+                        <option value="DZ">Algérie</option>
+                        <option value="DE">Allemagne</option>
+                        <option value="BE">Belgique</option>
+                        <option value="BJ">Bénin</option>
+                        <option value="BF">Burkina Faso</option>
+                        <option value="CA">Canada</option>
+                        <option value="CN">Chine</option>
+                        <option value="CG">Congo-Brazzaville</option>
+                        <option value="CD">Congo-Kinshasa</option>
+                        <option value="CI">Côte d’Ivoire</option>
+                        <option value="ES">Espagne</option>
+                        <option value="US">États-Unis</option>
+                        <option value="FR">France</option>
+                        <option value="GA">Gabon</option>
+                        <option value="GH">Ghana</option>
+                        <option value="GQ">Guinée équatoriale</option>
+                        <option value="IN">Inde</option>
+                        <option value="IT">Italie</option>
+                        <option value="LB">Liban</option>
+                        <option value="ML">Mali</option>
+                        <option value="MA">Maroc</option>
+                        <option value="NE">Niger</option>
+                        <option value="NG">Nigeria</option>
+                        <option value="CF">République centrafricaine</option>
+                        <option value="GB">Royaume-Uni</option>
+                        <option value="RU">Russie</option>
+                        <option value="SN">Sénégal</option>
+                        <option value="CH">Suisse</option>
+                        <option value="TD">Tchad</option>
+                        <option value="TG">Togo</option>
+                        <option value="TN">Tunisie</option>
+                        <option value="ZW">Zimbabwe</option>
+                    </select>
+                    <div class="hint" id="nationality-hint">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                            <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                        </svg>
+                        <div>
+                            <p>Votre nationalité aide votre agent à adapter son accompagnement. Seul l'agent chargé de
+                                votre demande la voit.</p>
+                        </div>
+                    </div>
+                    <p class="field__error" hidden id="nationality-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="email">Adresse email</label>
+                    <input aria-describedby="email-error" autocapitalize="off" autocomplete="email" class="input"
+                           id="email" inputmode="email" name="email" required spellcheck="false" type="email">
+                    <!-- #380 (historical since #717): the server no longer answers 400 EMAIL_ADDRESS_INVALID; any
+                         400 keeps the review's *Envoi impossible pour le moment.* line. This removed state kept
+                         the same sentence as the old production template's errors['email']; the sample reveals
+                         this block and flags the input. -->
+                    <p class="field__error" hidden id="email-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text>Cette adresse email n'est pas valide.</span></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="whatsappNumber">Numéro WhatsApp</label>
+                    <input aria-describedby="whatsappNumber-error" autocomplete="tel" class="input"
+                           id="whatsappNumber" required type="tel">
+                    <input name="whatsappNumber" type="hidden">
+                    <p class="field__error" hidden id="whatsappNumber-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </div>
+                <fieldset aria-describedby="preferredContactPeriod-error" class="choices"
+                          data-group="preferredContactPeriod">
+                    <legend class="choices__legend">Quand préférez-vous être contacté&nbsp;?</legend>
+                    <div class="choices__grid">
+                        <label class="choice"><input name="preferredContactPeriod" required type="radio"
+                                                     value="MORNING"> Le matin</label>
+                        <label class="choice"><input name="preferredContactPeriod" required type="radio"
+                                                     value="AFTERNOON"> L'après-midi</label>
+                        <label class="choice"><input name="preferredContactPeriod" required type="radio"
+                                                     value="EVENING"> Le soir</label>
+                    </div>
+                    <p class="field__error" hidden id="preferredContactPeriod-error">
+                        <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                            <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                            <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-width="1.5"/>
+                        </svg>
+                        <span data-error-text></span></p>
+                </fieldset>
+                <div class="field">
+                    <label class="field__label" for="comments">Autres précisions <span
+                        class="field__optional">(facultatif)</span></label>
+                    <textarea aria-describedby="comments-counter" class="input input--textarea" id="comments"
+                              maxlength="500" name="comments" rows="4"
+                              placeholder="Ex. proche d'une école, rez-de-chaussée, accès handicapé…"></textarea>
+                    <p class="field__counter" data-comments-counter id="comments-counter">0 sur 500 caractères</p>
+                </div>
+
+                <div class="hint" id="contact-hint">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                    </svg>
+                    <div>
+                        <p>Votre agent vous écrit sur WhatsApp. Votre email sert à vous envoyer le suivi de votre
+                            demande&nbsp;; il n'est jamais communiqué aux propriétaires.</p>
+                    </div>
+                </div>
+
+                <div class="alert alert--warning" data-phone-unavailable hidden>
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-linejoin="round"
+                              stroke-width="1.5"/>
+                        <path d="M10 8v4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        <circle cx="10" cy="14.5" fill="currentColor" r="1"/>
+                    </svg>
+                    <div>
+                        <p class="alert__title">Vérification du numéro impossible</p>
+                        <p>Vérifiez votre connexion, puis rechargez la page.</p>
+                    </div>
+                </div>
+
+                <div class="form__actions">
+                    <button class="btn btn--outline" data-prev type="button">Précédent</button>
+                    <button aria-describedby="contact-hint" aria-disabled="true" class="btn btn--primary"
+                            data-next type="button">Suivant
+                    </button>
+                </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="revue" hidden tabindex="-1">
+                <legend class="visually-hidden">Étape 7 sur 7 : revue de votre demande</legend>
+                <h3 aria-hidden="true">Vérifiez votre demande</h3>
+                <p>Relisez avant d'envoyer. Vous pouvez modifier chaque élément.</p>
+
+                <dl class="review review--edit">
+                    <div class="review__item">
+                        <dt class="review__term">Projet</dt>
+                        <dd class="review__value">
+                            <p data-review-value="project" hidden></p>
+                            <p class="review__missing" data-review-missing="project" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="besoin" type="button">Modifier<span
+                                class="visually-hidden"> votre projet</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Secteur</dt>
+                        <dd class="review__value">
+                            <p data-review-value="sector" hidden></p>
+                            <p class="review__missing" data-review-missing="sector" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="secteur" type="button">Modifier<span
+                                class="visually-hidden"> le secteur</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Bien recherché</dt>
+                        <dd class="review__value">
+                            <p data-review-value="property" hidden></p>
+                            <p class="review__missing" data-review-missing="property" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="bien" type="button">Modifier<span
+                                class="visually-hidden"> le bien recherché</span></button>
+                        </dd>
+                    </div>
+                    <!-- #304: Documents exigés is shown for every purchase (a rental never shows it). -->
+                    <div class="review__item" data-review-titleDocuments hidden>
+                        <dt class="review__term">Documents exigés</dt>
+                        <dd class="review__value">
+                            <p data-review-value="titleDocuments" hidden></p>
+                            <p class="review__missing" data-review-missing="titleDocuments" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="bien" type="button">Modifier<span
+                                class="visually-hidden"> les documents exigés</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item" data-review-amenities>
+                        <dt class="review__term">Indispensable</dt>
+                        <dd class="review__value">
+                            <p data-review-value="amenities"></p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="equipements" type="button">Modifier<span
+                                class="visually-hidden"> vos critères indispensables</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term" data-review-price-term>Budget mensuel</dt>
+                        <dd class="review__value">
+                            <!-- #304: the budget, then the price per m² (land) or per unit (building) on its own line. -->
+                            <p class="review__multiline" data-review-value="price" hidden></p>
+                            <p class="review__missing" data-review-missing="price" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="budget" type="button">Modifier<span
+                                class="visually-hidden"> votre budget</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term" data-review-move-in-term>Date d'emménagement</dt>
+                        <dd class="review__value">
+                            <p data-review-value="movingPeriod" hidden></p>
+                            <p class="review__missing" data-review-missing="movingPeriod" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="budget" type="button">Modifier<span
+                                class="visually-hidden"> votre date d'emménagement</span></button>
+                        </dd>
+                    </div>
+                    <!-- Financement is shown for a purchase only. -->
+                    <div class="review__item" data-review-financing hidden>
+                        <dt class="review__term">Financement</dt>
+                        <dd class="review__value">
+                            <p data-review-value="financing" hidden></p>
+                            <p class="review__missing" data-review-missing="financing" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="budget" type="button">Modifier<span
+                                class="visually-hidden"> le financement</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Vos coordonnées</dt>
+                        <dd class="review__value">
+                            <p class="review__multiline" data-review-value="contact" hidden></p>
+                            <p class="review__missing" data-review-missing="contact" hidden>
+                                <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                                    <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor"
+                                            stroke-width="1.5"/>
+                                    <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                                          stroke-width="1.5"/>
+                                </svg>
+                                Information manquante
+                            </p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="contact" type="button">Modifier<span
+                                class="visually-hidden"> vos coordonnées</span></button>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Autres précisions</dt>
+                        <dd class="review__value">
+                            <p class="review__multiline" data-review-value="comments"></p>
+                        </dd>
+                        <dd class="review__value">
+                            <button class="link-button review__edit" data-edit="contact" type="button">Modifier<span
+                                class="visually-hidden"> vos précisions</span></button>
+                        </dd>
+                    </div>
+                </dl>
+
+                <div class="alert alert--error" data-incomplete hidden>
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-width="1.5"/>
+                    </svg>
+                    <p>Il manque une ou plusieurs informations. Complétez-les pour pouvoir envoyer votre demande.</p>
+                </div>
+
+                <div class="hint" id="review-hint">
+                    <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M10 9v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+                        <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
+                    </svg>
+                    <div>
+                        <p>L'envoi de votre demande est gratuit et ne vous engage à rien.</p>
+                    </div>
+                </div>
+
+                <div class="form__actions">
+                    <button class="btn btn--outline" data-prev type="button">Précédent</button>
+                    <button aria-describedby="review-hint" aria-disabled="true" class="btn btn--primary"
+                            data-submit type="submit">Envoyer ma demande
+                    </button>
+                </div>
+                <p class="visually-hidden" data-sending role="status"></p>
+            </fieldset>
+        </form>
+
+        <section aria-labelledby="confirmation-title" class="confirmation stack" data-confirmation hidden
+                 tabindex="-1">
+            <span class="confirmation__mark"><svg aria-hidden="true" class="confirmation__icon" focusable="false"
+                                                  viewBox="0 0 20 20"><circle cx="10" cy="10" fill="none" r="8.25"
+                                                                            stroke="currentColor" stroke-width="1.5"/><path
+                d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                stroke-width="1.5"/></svg></span>
+            <div class="confirmation__head">
+                <h2 id="confirmation-title">Demande envoyée</h2>
+                <!-- v2 (#278, AC 3): the same read-only project pill as the progress header, under the title, from the
+                     page's data-for pair (find-property.js applies the submitted listingType). -->
+                <p class="project-tag">
+                    <span class="visually-hidden">Projet&nbsp;: </span><span data-for="RENTAL">Location</span><span
+                        data-for="SALE" hidden>Achat</span>
+                </p>
+            </div>
+            <p>Merci&nbsp;! Votre demande est enregistrée. Voici la suite&nbsp;:</p>
+            <ol class="next-steps">
+                <li>
+                    <div>
+                        <p class="next-steps__title" data-for="RENTAL">Un agent vous est attribué</p>
+                        <p class="next-steps__title" data-for="SALE" hidden>Un agent vous est attribué</p>
+                        <p>Nous choisissons un Agent Vérifié qui connaît le secteur demandé.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title">Il vous contacte sous 24&nbsp;heures</p>
+                        <p>Sur WhatsApp, au <strong data-done-whatsapp>numéro indiqué</strong>, <span
+                            data-done-period>au moment choisi</span>. Le suivi arrive aussi à <strong
+                            data-done-email>votre adresse email</strong>.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="next-steps__title" data-for="RENTAL">Vous visitez des biens vérifiés</p>
+                        <p class="next-steps__title" data-for="SALE" hidden>Vous visitez des biens à acheter</p>
+                        <p data-for="RENTAL">Votre agent vous propose des biens qui correspondent à vos critères et
+                            vous accompagne jusqu'à la signature.</p>
+                        <p data-for="SALE" hidden>Votre agent vous propose des biens à visiter qui correspondent à vos
+                            critères et vous accompagne jusqu'à la signature de la vente.</p>
+                    </div>
+                </li>
+            </ol>
+            <div class="cta-row">
+                <a class="btn btn--primary" href="https://www.ndopify.com/">Retour à l'accueil</a>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
