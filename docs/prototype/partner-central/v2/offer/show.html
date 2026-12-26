@@ -20,10 +20,12 @@
 <!--
     The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
     Supprimer le brouillon in the page's danger zone, its last section (#527). #515 (approved 2026-12-05, PRD-001's
-    offer-a.html): the draft's panel adds Envoyer au client, whose confirmation (?send=1#send-title) opens in the panel
-    in place of its actions and names the buyer and the deadline (a date only); a refused send
-    (?outcome=send-unpublished|send-match|send-mandate) is a warning flash with the way back, the draft keeping only its
-    deletion. Sent, the offer is frozen: Attente client (neutral) with its send date and time and its deadline, then
+    offer-a.html): the draft's panel adds Envoyer au client; #919 (approved 2026-12-26): the sendable draft's panel is
+    the yellow warning block (*Offre à envoyer*) naming the buyer, the deadline (a date only) and the frozen terms,
+    with *Modifier* and a one-step *Envoyer au client* POST form (the version read hidden), and ?send=1 opens nothing;
+    a refused send (?outcome=send-unpublished|send-match|send-mandate) is a warning flash with the way back, the draft
+    keeping only its deletion, and a blocked draft or another reader keeps the neutral *Brouillon* panel. Sent, the
+    offer is frozen: Attente client (neutral) with its send date and time and its deadline, then
     À transmettre (warning) with the buyer's signature row and QR code, both with Retirer l'offre in the danger zone
     (?withdraw=1#withdraw-title); Refusée par votre client (with the buyer's Précisions), Expirée and Retirée close it
     with Faire une nouvelle offre. ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows an offer in
@@ -80,8 +82,9 @@
     No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
     on another property, the draft is deleted and a new offer is made from the other accepted match.
 
-    PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b forces the reader (otherwise the
-    fixture's sides decide), and a side without access gets the locked view; ?error=CODE renders a refused action on
+    PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b|admin forces the reader
+    (otherwise the fixture's sides decide), the admin being the non-agent reader, and a side without access gets the
+    locked view; ?error=CODE renders a refused action on
     the page; ?outcome= names the flash; a bare ?status= opens 8003's sample. Without JavaScript, the markup is offer
     8001 and stays readable.
 -->
