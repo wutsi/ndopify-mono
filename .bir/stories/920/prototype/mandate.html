@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mandat — Ndopify Partner Central</title>
+    <meta name="description" content="Détail d'un mandat de l'agent : suivi, coordonnées du client et recherche.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/rejoindre.css">
+    <link rel="stylesheet" href="assets/css/find-property.css">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/listing.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/visit.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/documents.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261218a">
+    <script src="assets/js/partner-central.js?v=20261209a" defer></script>
+    <script src="assets/js/visit.js?v=20261118a" defer></script>
+    <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
+    <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
+    <script src="assets/js/mandate-ownership.js?v=20261128b" defer></script>
+</head>
+<!--
+    v2 (#509): the accepted match's visit detail is one compact line — "7 déc. 2026 à 18h00 · Visite vidéo" at 13 px —
+    with the requested visit's timer under it and its action at the right of the row (under it, right-aligned, on a
+    phone) in the light-blue secondary style; the header tag stays hidden. An accepted property with no visit shows
+    the same grey box with a calendar, "Aucune visite planifiée" and "Planifier une visite", which opens
+    mandate/visit.html?id=&amp;match= with that property preselected. The contact block no longer carries the action.
+    v2 (#489): the deprecated closing wizard's action has left this page — a mandate now closes only on an accepted
+    offer, when the owner approves it; the page keeps "Annuler le mandat" and no longer shows "Fermer le mandat". A
+    deal closed on an offer names it in the closed panel ("Clôturé sur l'offre n° X", its price, both approval
+    dates); a legacy closure (the old wizard) carries no offer line. "Bail signé" became "Location conclue", which
+    claims no signed lease.
+    v2 (#486, #487): an accepted match's card carries its offer in one compact line — the offer number and price
+    linked to its page, its status badge, no "Voir l'offre" button, no history — and "Faire une offre" when the match
+    has none or only closed offers. The mandate page's **Offres** section, above "Suivi des correspondances", lists every
+    offer of a search's matches (#486) and, on a published listing, the offers received from SUBMITTED onwards
+    (#487), where B forwards the offer to its owner or declares the owner's refusal. "Accepter" is nowhere: the two
+    customers answer on the e-signature portal (offer/show.html shows the result, with a prototype control for each
+    approval). The whole chain is walkable: mandate.html?id=204 → match 9008 → offer 8002 → sent → buyer approved →
+    forwarded → owner approved → mandates 204 and 203 closed on offer 8002.
+    #515 (approved 2026-12-05, PRD-001's mandate-search.html): the Offres thread of a search lists every offer, closed
+    ones included, each with its step's date (Envoyée le … · à signer avant le … — a date only —, Signée le …, Refusée
+    le …, Non signée avant le …, Retirée le …) and its badge: Attente client neutral, À transmettre warning, Refusée par
+    votre client warning, Expirée warning, Retirée neutral. An accepted match's card keeps an open offer (draft,
+    awaiting the client, signed) with its number and badge and no "Faire une offre"; a closed one keeps its number and
+    badge and offers "Faire une offre" again (match 9006 carries offer 8008, awaiting the client).
+    #516 (approved 2026-12-05): a LISTING mandate's section reads "Offres reçues" (the offers B transmits to its owner);
+    both mandates read "Sous offre" (success) once the owner accepted — the listing stays published and visitable — and
+    their threads name the accepted offer and the competing offers closed by that acceptance. States: offers (default),
+    under-offer (?offers=under-offer, on a search or a listing mandate), empty (?offers=none) and unavailable
+    (?offers=unavailable). #596 leaves the under-offer state and drops the thread's empty and unavailable states with
+    the thread itself (see below).
+    #596 (approved 2026-12-08, PRD-001's mandate-listing.html, screen 5): a published or under-offer listing moves its
+    received offers onto its clients' cards and loses the separate *Offres reçues* thread with its intro and panels.
+    *Suivi des correspondances* groups the cards by whose turn it is — À confirmer · Visites à venir · À faire ·
+    Intéressés · En attente · Sous offre — each heading carrying its count; a requested visit leads even with an offer,
+    then an offer waiting for the listing's agent (WITH_AGENT, *À faire*), one with the owner (*En attente*), a running
+    accepted offer (*Sous offre*), then the upcoming or hosted visit, the accepted client, and the rest; an ended offer
+    falls back to its visit or answer. Each card carries its client's newest received offer in the shipped
+    .match__offer box, two rows: the decorative icon, the linked number and B's badge, then the compact price and the
+    date; *Ouvrir et transmettre* sits once, only on the WITH_AGENT offer, in *À faire*. A CLOSED listing mandate
+    keeps its closed panel and a slim *Offres reçues* list, without intro or action. ?offers=unavailable leaves the
+    cards without their offer lines and says the offers are unavailable; ?visits=unavailable drops their visits and
+    says those are unavailable; ?state=fall-through keeps the ended offer on its client's card (badge Annulée,
+    error; its date line keeps « Sans suite le … »).
+    #518 (approved 2026-12-06): the owner has seven days from the transmission. On the listing side the with-owner row
+    reads "réponse attendue avant le …" and the expired row keeps its trace ("délai dépassé le …", Expirée warning,
+    opening B's expired page); on the search side the owner-expired offer stays in the thread and its accepted match
+    card offers "Faire une offre" again. A date only, no countdown.
+    #520 (approved 2026-12-05, PRD-001's mandate-search.html / mandate-listing.html): a closed mandate reads its
+    deal's offer in the closed panel (linked number, full close price, both approval dates, close date) and its tag
+    "Clôturé le …". ?state=closed (a search; ?id=314 the listing), closed-sale (?id=304 the search, ?id=301 the
+    listing), closed-legacy (no offer line) and closed-offer-unavailable (the offer read failed: the Offre section
+    says unavailable, the mandate stays readable). No "Fermer le mandat": the close happens on the offer.
+    #519 (approved 2026-12-06): a deal that fell through reads on the active page again.
+    ?state=fall-through (the search; ?id=203&amp;listing=published the listing) keeps the mandate Actif (no Sous
+    offre), its thread row reads Annulée (error) with the declaration date and reason, and the accepted match's
+    card keeps the offer number, reads Annulée and offers Faire une offre again. The competitor closed by the
+    acceptance stays Refusée.
+    #630 (approved 2026-12-08, PRD-001's mandate-search.html / mandate-listing.html): a match card's visit and offer
+    share one `.match-fragment` layout on both mandates — calendar or offer icon, linked title (the visit's date and
+    hour, the offer's number) and status badge on line 1, the medium with its type icon and the countdown (visit)
+    or the compact price and date (offer) on line 2, and at most one secondary CTA: on its own row under the body
+    below 640 px, right-aligned, and in the right-hand column from 640 px, filled or empty alike (an empty state's
+    message is body size at weight 400). The title is the link: a confirmed visit has no CTA. An accepted search
+    match with no visit shows the empty « Aucune visite » fragment with *Planifier une visite* only on a bookable
+    mandate (APPROVED, never under offer); since #862 an eligible own Buyer's accepted listing card with no open
+    Visit and an active published Listing shows the same empty « Aucune visite » fragment, while another agent's
+    Buyer, an ended mandate and a failed visits read show none; an
+    interested listing client with no offer showed the empty offer fragment, message only (#741 now hides it). The
+    fragments render only for an interested (ACCEPTED) match — a sent, unanswered one shows neither. The sent/interest line sits
+    directly under the card title, before the co-brokerage block, the facts and the fragments. A group heading
+    carries its count only when the group holds more than one card (#557's summary line is gone). The hosted visit
+    keeps its `visit-detail--hosted` block, unchanged.
+    #731 (prototype delta; production renders the cards server-side): an ACCEPTED search match whose listing left
+    PUBLISHED (CANCELLED, SOLD, RENTED) and whose newest offer ended within the 3-day grace window (inclusive;
+    configurable) stays in *Suivi des correspondances* in a read-only **Terminés** group after the live groups,
+    newest ending first, with the shipped `.assignment.match` card and the shared `.match__offer.match-fragment`:
+    linked offer number, existing badge/tone/date wording, compact price; no *Planifier une visite*, no *Renvoyer le
+    lien*, no *Envoyer*/*Écarter*. The existing *Faire une offre* CTA stays for a refused (buyer or owner) or expired
+    (buyer- or owner-stage) newest offer and is absent for withdrawn and closed-by-acceptance; it opens the existing
+    new-offer page, which locks a no-longer-published listing ("Ce bien n'est plus publié") — no new flow nor offer
+    lifecycle change. A readable closed listing keeps its link, facts (without the *Disponibilité* fact) and
+    *Pourquoi ce bien ?*; an unreadable listing keeps the plain fallback identity "Annonce n° <id>", no facts nor
+    fit, and the existing "un autre agent" footer. Prototype switches: ?matches=stayed-only, ?matches=stayed-empty,
+    ?matches=empty, ?matches=partial (unreadable fallback for every stayed card). No new component, variant, token or
+    CSS.
+    #738 (prototype delta; production renders the cards server-side): a LISTING mandate approved at least once keeps
+    its *Suivi des correspondances* whatever its later status (APPROVED, UNDER_OFFER, CLOSED, CANCELLED) and its
+    listing's status (published, draft, rented, sold, cancelled, expired), whenever it has a listing. On an active
+    mandate (APPROVED, UNDER_OFFER) every sent proposal is a card — PROPOSED (En attente), ACCEPTED (Intéressé),
+    REJECTED (Refusé, neutral) and EXPIRED (Expirée, warning) — and REJECTED and EXPIRED sit in a final *Terminés*
+    group after the live groups, newest answer first; a refused card reads "Refusé le <date>" (else "Envoyé le
+    <date>"), an expired one "Envoyé le <date>, sans réponse". The listing section's outcomes line is gone. On a
+    CLOSED or CANCELLED mandate the section is read-only history: only ACCEPTED and REJECTED cards, PROPOSED and
+    EXPIRED omitted and not counted, no *Confirmer la visite*, *Ouvrir et transmettre* or scheduling CTA, while the
+    visit, offer and own search-mandate links remain; an ended mandate with nothing shown reads the history-neutral
+    empty sentence. The cancelled and closed samples are 319 (listing 14 cancelled) and 314 (listing 4025); 320 is
+    cancelled before approval (no section). Prototype switches: ?proposals=none, ?proposals=unanswered.
+    #741: the offer fragment renders only when it carries an offer or a new-offer action. On a listing proposal
+    card B never makes an offer, so an interested client with no received offer has no offer fragment at all (no
+    empty « Aucune offre », no box); a card with an offer keeps its filled fragment and its CTA (*Ouvrir et
+    transmettre* on WITH_AGENT only). On a search match card, an accepted match with no offer keeps the empty
+    « Aucune offre » fragment with *Faire une offre* only on an approved search; under offer (?offers=under-offer)
+    or on a stayed card (#731) no new offer can be made, so the fragment is hidden (no « Aucune offre », no box),
+    while cards with an offer keep the filled fragment without a new-offer CTA. A stayed card keeps its filled
+    fragment and the #731 CTA rule (refused/expired re-offerable, withdrawn/closed-by-acceptance none). A failed
+    offers read still leaves the cards without offer fragments and shows the section's warning, never « Aucune
+    offre ». No new component, variant, token or CSS.
+    v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
+    "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
+    of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
+    with no "/ mois", no furniture, and the closing wording of a sale (data-sale-text: "Vente conclue",
+    "au prix de", "prix de vente final").
+    v2 (#276): the type ("Vente" / "Location") and the status are two pills of the same status-tag, siblings of the
+    title and outside the h1, one after the other on its line; below 640px the pair takes its own line under the title.
+    The type pill is the ink-keyline variant (status-tag--type), never a status colour; see setDealTag.
+    v2 (#258): the closed panel of a sale records the deal like the wizard that produced it: "Acheteur : …" (not
+    "Client"), "Annonce n° … vendue" (not "retirée du marché"), and "Vendu à un autre acheteur" for a deal closed
+    without a counterpart; its success notice says "Mandat fermé : félicitations pour cette vente !". A RENTAL mandate
+    has a "Location" tag and is otherwise unchanged.
+    v2 (#427): a "Co-courtage" section sits just above "Termes du contrat", after "Suivi des correspondances": the share of the agent's commission a co-broking agent earns, then the server's estimate
+    ("50 % — 6,25M FCFA (sur 250M FCFA)") when the contract's rate and a base are known — a sale's price
+    (the final price once closed), a rental's rent × lease term — and the share alone otherwise. "Modifier" opens
+    mandate/co-brokerage.html while the mandate is active; a closed or cancelled mandate keeps it read-only. A
+    co-brokerage match card adds a highlighted block under its title ("Co-courtage de l'agent du bien"), the rate as
+    the leading figure and the amount beside it; listing.html?id=5001's "Bien d'un autre agent" block keeps the same
+    wording as a quiet line, and a published listing's proposal card for another agent's client carries the listing
+    agent's own highlighted block ("Votre co-courtage : 50 % — 6,25M FCFA") under its title, above the visit info; an
+    own-inventory match and an own-client proposal card show nothing. ?price=none is the prototype's missing-price
+    state (share alone).
+    v2 (#440): once the listing of a LISTING mandate is published (?listing=published on 301 / 203), the share is
+    frozen — no "Modifier", the estimate still read, and the hint says so ("Le co-courtage est figé depuis la
+    publication de l'annonce."). An unpublished listing and a CLOSED / CANCELLED mandate keep today's render. The
+    section's row no longer carries a bottom border: the status section's top border is the one separator. The match /
+    proposal rate is no longer a filled badge — it sits at the card's fact size, bold, with the compact amount beside
+    it.
+    v2 (#525): the Co-courtage section belongs to a LISTING mandate only. A SEARCH mandate's page renders no section
+    and no "Modifier" link (its share is never consumed: the co-brokerage offer agents see comes from the listing's
+    mandate), the rest of the page unchanged. The static markup stays 301's render (a seller, sale) and the script
+    hides the section for ?id=201 / 104 and the other searches; a LISTING mandate (301, 203) keeps every state of
+    #427 / #440 exactly, the frozen one included. No empty, loading or new error state: the section is simply absent.
+    v2 (#256): a buyer's land search that requires documents (104) keeps "Documents exigés" among the visible criteria,
+    with the note that a land for sale whose seller declared none of them is not proposed (any one is enough).
+    ?id=104&amp;documents=none requires none: "Aucun document exigé", no note.
+    Mandate page (source doc): the detail of one of the agent's mandates, unlocked by the acceptance (anti-bypass:
+    an agent never sees a mandate that isn't assigned to it), so it shows the client's contact details and the whole
+    search. Its status is a wizard, Assigné > En approbation > Actif > Fermé, with the actions of the current step:
+      - Approuver (Assigné, En approbation): POST /v1/mandates/{id}/request-approval, the contract is e-mailed to
+        the client, who signs it online; sent again, it resets the signature deadline. The step's main button,
+        full width on phones.
+      - Modifier le mandat (Assigné, En approbation): an outline button next to the step's one (under it on
+        phones), to mandate/edit.html.
+        Not available once approved. Edited while En approbation, its contract is cancelled and must be sent again.
+      - Créer l'annonce (Actif, a landlord's LISTING mandate only): creates its listing, to complete during the
+        visit of the property (listing.html); the step's main button until the listing is sent.
+      - Fermer (Actif: lease signed) and Annuler (any step: no lease, with a reason, danger style): two buttons at
+        the bottom of the page, since they're rare and final. #489: Fermer has left this page — a mandate closes only
+        on an accepted offer, when its owner approves it (see the #489 note above); mandate/close.html stays as the
+        legacy closure's record. Annuler keeps its one form and its reason.
+      - Suivi des correspondances (#557, Actif, a client's SEARCH mandate only): the listings of the agent's inventory that the
+        matcher found for the search (GET /v1/matches?mandate-id=), best score first within each group, as compact
+        cards for phones: its title opens the listing's page (listing.html?id=) in a new tab, then one line of facts
+        (score, neighbourhood, rent in thousands and in bold, "245K FCFA / mois", availability). Each new or kept one
+        is sent to the client (Envoyer: the listing's link by e-mail) or set aside (Écarter, after a confirmation:
+        never proposed again for this mandate); no Retenir action and no group send. A sent one shows the client's
+        answer on the public portal (ndopify-web's proposition.html): interested, a visit asked (an icon for on site
+        or by video, then day and time), or none yet ("En attente"). The cards are grouped by whose turn it is:
+        "Nouveaux · Retenus", "À confirmer", "À faire", "En attente", "Sous offre", with no summary line and
+        headings carrying their count only when the group holds more than one card (#630). Each accepted match
+        keeps its visit fragment and its offer
+        line (linked number, compact price, relevant date, badge). One the client refused isn't shown; the section's
+        small outcomes line counts it and the unanswered ("1 refusé · 1 sans réponse"). The search's activity
+        ("6 biens · 3 intéressés · 3 visites") sits under the steps, where the agent follows the mandate, not in
+        the section. While a visit is pending, Envoyer is secondary and only the visit CTAs are primary; the visit
+        is confirmed in its card.
+        The visit the client asked for sits inside the card it belongs to, rather than in a separate Visites section:
+        GET /v1/visits?mandate-id= (in person only) gives the visit of an ACCEPTED match, shown in that match's card,
+        linking to visit.html?id=, its type as the icon and as the medium ("Sur place" / "Visite vidéo"). #509: the
+        block is one compact line — "7 déc. 2026 à 18h00 · Visite vidéo" at 13 px — with the timer under it and
+        "Confirmer la visite" while REQUESTED, then "Voir la visite" once confirmed; the header tag stays hidden, and
+        the meta line keeps only "Envoyé le …".
+        A cancelled, expired or missed visit leaves the match "Intéressé" (the client may ask again). The card stays
+        in place throughout.
+        #509: the visit detail is one compact line — the date and time, then the medium ("Sur place" / "Visite vidéo")
+        at 13 px, the requested visit's timer under it, and the action at the right ("Confirmer la visite" while
+        REQUESTED, "Voir la visite" after) in the light-blue secondary style; the header tag stays hidden. At 390 px
+        the date and the medium keep one line and the action drops under the information, right-aligned.
+        An ACCEPTED match still without a visit shows the same grey box with a calendar, "Aucune visite planifiée" and
+        "Planifier une visite", opening mandate/visit.html?id=&amp;match= with that property preselected. The agent
+        calls the client on WhatsApp, then picks the type (sur place or video), the day and the time; the client is
+        e-mailed the date, the address and its code, and the property's card carries the confirmed visit. No message
+        to the agent: it booked it. The contact block no longer carries the action.
+        PROTOTYPE: 204 has accepted matches without a visit (9008, also 9011); booking one on mandate/visit.html
+        moves that card's group to "En attente" and the mandate page confirms it. A missing or unknown ?match= falls
+        back to the first accepted property.
+        PROTOTYPE: visit.js's visits 7001 (match 9001), 7004 (match 9004) and 7019 (match 9006, in video), as changed
+        on visit.html.
+      - A landlord's listing mandate approved at least once (LISTING) says how many clients it interested while its
+        listing is published, like the Espace agent's card ("2 intéressés", #659); ?id=203&listing=published shows
+        it. Its Suivi des correspondances follows the mandate whatever its later status and its listing's status,
+        whenever it has a listing (#738): an active mandate shows every sent proposal as one card, grouped by whose
+        turn it is: À confirmer, Visites à venir, À faire, Intéressés, En attente, Sous offre (#596), then Terminés
+        for refused and expired ones (#738), the visit they asked for inside it and the client's newest received
+        offer on its card — linked number and B's badge above, compact price and date below, Ouvrir et transmettre
+        in À faire on an active mandate. A CLOSED or CANCELLED mandate shows read-only history: accepted and refused
+        cards only, no CTAs. The separate Offres reçues thread and its panels are gone from a published or
+        under-offer listing; a CLOSED listing mandate keeps the closed panel and a slim Offres reçues list (?id=314).
+        The page has no separate Visites section.
+    PROTOTYPE: ?id=201, 202, 203 or 204 (an active search with matches; 201 gets its own once signed), or 101, 102 and 103 once accepted on index.html; any other mandate shows the
+    locked view. The statuses are kept in the session (KEYS.mandates), and "Simuler la signature" stands for the
+    client signing the contract. The closing wizard has its own page: mandate/close.html?id=203&amp;listing=published
+    (a landlord's published listing and its clients), or ?id=204 (a search and its interested listings — match 9008
+    is listing 501, so closing on it also closes mandate 203).
+-->
+<body data-page="mandate">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-toolbar">
+                <p class="back-link"><a href="index.html#mandates-title">← Accueil</a></p>
+                <a class="btn btn--secondary btn--compact" data-edit-link data-page-edit hidden>Modifier le mandat</a>
+            </div>
+
+            <!-- Locked: not accepted (yet), or not assigned to this agent. -->
+            <div class="alert alert--warning" hidden data-mandate-locked>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <h1 class="alert__title">Mandat non accepté</h1>
+                    <p><a href="index.html#mandates-title">Acceptez-le depuis votre espace agent</a> pour voir le
+                        détail et le client.</p>
+                </div>
+            </div>
+
+            <div class="stack" hidden data-mandate>
+                <!-- The type and the status sit by the title, so the steps below can stay compact. -->
+                <div class="page-intro mandate-intro">
+                    <div class="mandate-intro__head">
+                        <h1 class="mandate-title"><span class="mandate-title__icon" data-mandate-kind></span><span data-mandate-title></span></h1>
+                        <!-- The type and the status are siblings of the title, outside the heading: two pills of the
+                             same class. Below 640px they share a line of their own under the title. -->
+                        <div class="mandate-intro__tags">
+                            <span class="status-tag status-tag--type" data-deal-tag></span>
+                            <span class="status-tag" data-status-tag></span>
+                        </div>
+                    </div>
+                    <p class="mandate__meta">Mandat n° <span data-mandate-number></span> · accepté le
+                        <span data-mandate-accepted></span></p>
+                </div>
+
+                <!-- #516: a mandate parked under offer by the owner's acceptance. The listing stays published and
+                     visitable; the accepted offer is named, with the way to follow it. -->
+                <div class="alert alert--success" hidden data-under-offer>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Sous offre</h2>
+                        <p data-under-offer-text>Le propriétaire a accepté une offre : l'annonce reste visible et
+                            visitable sans accepter d'autres offres.</p>
+                        <p><a data-under-offer-link>Suivre l'offre acceptée</a></p>
+                    </div>
+                </div>
+
+                <!--
+                    Outcome of the last action (accepted, sent, resent, signed, closed, cancelled, or why a send
+                    couldn't be done). #466: a send from mandate/contract.html lands here, not on the contract page,
+                    so the agent reads the mandate's new status and next step under the flash. #756: a visit confirmed
+                    from visit.html also lands here with its success flash (the prototype's review switch is
+                    ?visitConfirmed=<visitId>, consumed by the landing render). One tone per outcome: success
+                    (role="status"), warning when the mandate changed (role="status") or error (role="alert"); the
+                    script sets the tone, the role and the one icon it shows.
+                -->
+                <div class="alert alert--success" role="status" tabindex="-1" hidden data-mandate-flash>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <p data-mandate-flash-text></p>
+                </div>
+
+                <div class="section-list">
+                <!-- The contact first, under the title: who the agent works for, a tap to call or write. Its title is
+                     for screen readers only. -->
+                <section class="section mandate-contact" aria-labelledby="contact-title">
+                    <h2 id="contact-title" class="visually-hidden" data-contact-title>Le client</h2>
+                    <!--
+                        Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
+                        then the number (tel:, as phones expect of a number) with its WhatsApp button beside it, then
+                        the e-mail, then the nationality. The nationality is corrected through "Modifier le mandat"
+                        (mandate/edit.html, its Nationalité group), not from the card.
+                    -->
+                    <div class="contact-card">
+                        <p class="contact-card__headline">
+                            <span class="contact-card__role" data-contact-role>Client</span>
+                            <strong data-contact="name"></strong><span class="contact-card__period" data-contact-period
+                                hidden>à appeler <span data-contact="period"></span></span>
+                        </p>
+                        <div class="contact-card__line contact-card__phone">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+                            <a data-contact="phone"><span class="visually-hidden">Appeler le </span><span data-contact-number></span></a>
+                            <a class="btn btn--secondary btn--compact" target="_blank" rel="noopener" data-contact="whatsapp"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>WhatsApp</a>
+                        </div>
+                        <p class="contact-card__line contact-card__email" data-contact-email-line>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>
+                            <span><span class="visually-hidden">Adresse e-mail&nbsp;: </span><a data-contact="email"></a></span>
+                        </p>
+                        <!--
+                            #448: the nationality given with this mandate (Mandate.nationality), by its French name.
+                            The tenant's country reads "Nationalité : Cameroun", no badge; another country adds the
+                            "Expat" profile badge (status-tag--profile: a filled ink pill that describes the customer,
+                            not a state — never a status colour, and in words; the header keeps its one kind badge); a mandate created before #448 reads "Non renseignée",
+                            no badge. Static markup: 301's render (Cameroun). ?id=202 is a French customer, ?id=201 a
+                            mandate without one. The country is read on this page only; the offer card (index.html) shows
+                            the Expat badge alone, and no other card, e-mail or Telegram message shows either.
+                        -->
+                        <p class="contact-card__line contact-card__nationality" data-contact-nationality-line>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            <span>Nationalité&nbsp;: <span data-contact="nationality">Cameroun</span></span>
+                            <span class="status-tag status-tag--profile" data-contact-expat hidden>Expat</span>
+                        </p>
+                    </div>
+                </section>
+
+                <section class="section mandate-progress" aria-labelledby="progress-title">
+                    <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
+
+                    <!--
+                        Phones: four marks joined by a line, with the current step's name and date under them
+                        (data-step-summary, for sighted users only: the steps' own text stays for screen readers).
+                        From 640px: the four steps with their names and dates.
+                    -->
+                    <ol class="tracker mandate-steps" data-mandate-steps>
+                        <li data-step="ASSIGNED"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date" data-step-date></span></span></li>
+                        <li data-step="PENDING_APPROVAL"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date" data-step-date></span></span></li>
+                        <li data-step="APPROVED"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date" data-step-date></span></span></li>
+                        <li data-step="CLOSED"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date" data-step-date></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true" data-step-summary></p>
+
+                    <!-- #632, #737: the two activity lines sit directly under the steps (and their summary), outside
+                         any panel: a search's line keeps its APPROVED gate and shows the home card's figures (a
+                         stayed match and its ended offer included); a listing's line follows its published listing
+                         (Sous offre included) and, on a CLOSED or CANCELLED listing mandate, the listing's stats
+                         whatever the listing's status; a line with no numbers renders nothing. -->
+                    <p class="activity-stats" hidden data-mandate-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span data-mandate-search-stats-text></span></span>
+                    </p>
+                    <p class="activity-stats" hidden data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span data-listing-stats-text></span></span>
+                    </p>
+
+                    <div class="alert alert--success" hidden data-panel="CLOSED">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <div>
+                            <p class="alert__title" data-sale-text="Vente conclue">Location conclue</p>
+                            <p>Mandat fermé le <span data-closed-at></span>, <span data-sale-text="au prix de">au loyer de</span>
+                                <strong data-final-price></strong>, <span data-age></span> après son approbation.</p>
+                            <!-- What the closing recorded: the client and the withdrawn listing, both optional. -->
+                            <p hidden data-closed-deal></p>
+                            <!--
+                                #489: a deal closed on an offer names it — its number, its price and both customers'
+                                approval dates. A legacy closure (the old closing wizard) carries no offer id and keeps
+                                no line here.
+                            -->
+                            <p class="mandate-offer-line" hidden data-closed-offer>Clôturé sur l'offre n°
+                                <a data-closed-offer-link></a> · <strong data-closed-offer-price></strong>.
+                                <span class="mandate-offer-line__dates" data-closed-offer-dates></span></p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--info" hidden data-panel="CANCELLED">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Mandat annulé</p>
+                            <p>Le <span data-closed-at></span>&nbsp;: <span data-cancellation-label></span>.</p>
+                            <p class="review__multiline" hidden data-cancellation-reason></p>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!--
+                    #520: the offer that closed this mandate could not be read (a failed offer read). The mandate
+                    stays readable (status, date, price) and this Offre section says so, never an empty list.
+                    Shown by ?state=closed-offer-unavailable.
+                -->
+                <section class="section" aria-labelledby="closed-offer-unavailable-title" hidden
+                         data-closed-offer-unavailable>
+                    <h2 id="closed-offer-unavailable-title">Offre</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offre indisponible</p>
+                            <p>Les conditions de l'offre qui a clôturé ce mandat ne peuvent pas être lues pour le
+                                moment.</p>
+                            <p><a href="mandate.html?id=313&amp;state=closed-offer-unavailable"
+                                  data-offer-unavailable-reload>Recharger</a></p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section" aria-labelledby="matches-title" hidden data-matches-section>
+                    <div class="matches__head">
+                        <h2 id="matches-title">Suivi des correspondances</h2>
+                    </div>
+                    <div class="alert alert--warning" hidden data-offers-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate.html">Recharger</a></p>
+                        </div>
+                    </div>
+                    <div class="alert alert--success" role="status" hidden data-match-flash>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <p data-match-flash-text></p>
+                    </div>
+
+                    <ul class="assignments" data-match-list></ul>
+                    <p class="match__outcomes" hidden data-match-outcomes></p>
+
+                    <p class="section-empty" hidden data-match-empty>
+                        Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous
+                        recevrez un e-mail.
+                    </p>
+                    <p class="matches__dismissed" hidden data-match-dismissed></p>
+
+                    <!--
+                        Compact, for phones: the title opens the listing (new tab), then one line of facts (score,
+                        neighbourhood, rent in thousands, "150K", availability) and, once sent, one line of what became
+                        of it. A visit the client asked for fills the same card (type, day, timer, action) and stays
+                        there; a refused one isn't shown: the outcomes line below counts it.
+                    -->
+                    <template data-match-template>
+                        <li class="assignment match" data-match>
+                            <article>
+                                <div class="assignment__head">
+                                    <h3 class="assignment__type match__title"><a target="_blank" rel="noopener"
+                                        data-match-link><span data-match-title></span><span class="visually-hidden">,
+                                        annonce n°&nbsp;<span data-match-ref></span> (s'ouvre dans un nouvel
+                                        onglet)</span></a></h3>
+                                    <p class="status-tag" data-match-tag></p>
+                                </div>
+                                <!-- #630: the sent/interest meta line directly under the card title, before the
+                                     co-brokerage block, the facts and the fragments. Sent: one meta line. A sent,
+                                     unanswered match (or one the client is interested in but hasn't booked) also
+                                     offers the link again, inline: the card keeps its height. -->
+                                <div class="match__status" hidden data-match-status>
+                                    <span class="match__answer" data-match-answer></span>
+                                    <div class="match__resend" data-match-resend-actions hidden>
+                                        <button type="button" class="link-button link-button--inline"
+                                                data-match-resend>Renvoyer le lien<span
+                                                class="visually-hidden"> au client</span></button>
+                                    </div>
+                                </div>
+                                <!-- #427: the listing agent's share and estimate as a highlighted block under the title
+                                     and above the facts and the visit, the rate the leading figure. An own-inventory
+                                     match hides it. -->
+                                <div class="co-brokerage-highlight" data-match-co-brokerage hidden>
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label></span>
+                                    <strong class="co-brokerage-highlight__value"><span
+                                            data-co-brokerage-share></span><span
+                                            data-co-brokerage-amount hidden></span></strong>
+                                </div>
+                                <dl class="match__facts" data-match-facts></dl>
+                                <!-- #630: the accepted client's visit as a `.match-fragment` — calendar icon, linked
+                                     date title, state badge; the medium ("Sur place" / "Visite vidéo") with its icon,
+                                     then the countdown. -->
+                                <div class="visit-detail visit-detail--match match-fragment" data-match-visit hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" data-visit-title href="visit.html"><span data-visit-when></span><span class="visually-hidden" data-visit-context></span></a>
+                                            <span class="status-tag" data-visit-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon></span></span> <span data-visit-kind></span><span data-visit-timer hidden> · Il reste <strong data-visit-left></strong> pour confirmer</span></p>
+                                    </div>
+                                    <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
+                                    <div class="agent-card" data-visit-agent-card hidden>
+                                        <span class="agent-card__avatar" aria-hidden="true">
+                                            <img data-agent-photo hidden alt="">
+                                            <span data-agent-initials></span>
+                                            <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
+                                        </span>
+                                        <a class="agent-card__name" data-agent-link hidden>
+                                            <span data-agent-name></span>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                        </a>
+                                        <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
+                                        <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                            WhatsApp
+                                        </a>
+                                    </div>
+                                </div>
+                                <!-- #630: an accepted property with no visit yet — the empty visit fragment, with the
+                                     action that opens mandate/visit.html with this match preselected. Only on a
+                                     bookable mandate (APPROVED, never under offer); never shown for an unsent/kept
+                                     match nor one whose visit is still open. -->
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-match-schedule-link>Planifier une visite</a>
+                                </div>
+                                <!--
+                                    #514: the offer of an accepted match, in a grey box like the visit detail. An
+                                    offer shows its linked number ("Offre n° OFF-2026-000042", AC-3 asks for the
+                                    linked number) and its status badge in the box; no price, no "Voir l'offre" button
+                                    (the number is the link) and no history (the mandate's Offres section lists them).
+                                    "Faire une offre", in the light blue secondary style, sits at the right of that
+                                    line, inside the box, when the match can take one (no offer or only closed ones);
+                                    an open offer hides it. With no offer the box reads "Aucune offre" and holds the
+                                    action at the right of that message. The offer or the new-offer link is the
+                                    no-JavaScript route too. #541: the empty box leads with the same decorative offer
+                                    icon as the filled line, "Aucune offre" unchanged.
+                                -->
+                                <!-- #630: the offer as a `.match-fragment` — linked number and badge, then the
+                                     compact price and the date; the empty « Aucune offre » fragment with
+                                     "Faire une offre" when the match can take one (#741: only an approved search
+                                     with no offer; under offer or on a stayed card with no offer the whole fragment
+                                     stays hidden — no « Aucune offre », no box, no CTA). -->
+                                <div class="match__offer match-fragment" data-match-offer hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head hidden>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link></a>
+                                            <span class="status-tag" data-match-offer-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts hidden><strong data-match-offer-price></strong> <span data-match-offer-date hidden></span></p>
+                                        <p class="match-fragment__head" data-match-offer-none hidden>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-match-offer-new hidden>Faire une offre</a>
+                                </div>
+                                <details class="assignment__details">
+                                    <summary>Pourquoi ce bien&nbsp;?</summary>
+                                    <div class="assignment__details-body">
+                                        <ul class="match__fit" data-match-fit></ul>
+                                    </div>
+                                </details>
+                                <div class="assignment__actions match__actions" data-match-actions>
+                                    <button type="button" class="btn btn--primary" data-match-send>Envoyer<span class="visually-hidden"> au client</span></button>
+                                    <button type="button" class="btn btn--outline" data-match-dismiss>Écarter</button>
+                                </div>
+                                <form class="alert alert--warning assignment__confirm" hidden data-match-confirm>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                                    <div>
+                                        <p class="alert__title">Écarter ce bien&nbsp;?</p>
+                                        <p>Il ne vous sera plus proposé pour ce mandat.</p>
+                                        <div class="form__actions">
+                                            <button type="button" class="btn btn--outline" data-match-dismiss-cancel>Annuler</button>
+                                            <button type="button" class="btn btn--primary" data-match-dismiss-confirmed>Confirmer</button>
+                                        </div>
+                                    </div>
+                                </form>
+                                <!-- Co-brokerage only: the listing agent, in the standard footer at the bottom of the card. -->
+                                <div class="agent-card" data-agent-card hidden>
+                                    <span class="agent-card__avatar" aria-hidden="true">
+                                        <img data-agent-photo hidden alt="">
+                                        <span data-agent-initials></span>
+                                        <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
+                                    </span>
+                                    <a class="agent-card__name" data-agent-link hidden>
+                                        <span data-agent-name></span>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                    </a>
+                                    <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
+                                    <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </article>
+                        </li>
+                    </template>
+                </section>
+
+                <!--
+                    #427: the mandate's co-brokerage share — the part of its own commission a co-broking agent earns.
+                    A mandate field, not a contract term: it shows on every status, with the server's estimate when a
+                    figure is known (the contract's rate × the base × the share), and the Modifier link only while
+                    the mandate is active (ASSIGNED, PENDING_APPROVAL, APPROVED). The base is a sale's price — the
+                    final price once the deal is closed — or a rental's rent × its lease term. When no contract, no
+                    price or no lease term is known, the row reads the share alone: no amount, no base, never 0 FCFA.
+                    It sits just above the contract's terms, after the proposals and the matches. The static markup is
+                    301's render (a seller: 5 % of 250M, 50 % of that); the script re-renders it for ?id= and the
+                    ?price=none state (a mandate whose price is unknown). Since #525 the section is a LISTING
+                    mandate's only: a SEARCH mandate's page hides it (and its Modifier link).
+                -->
+                <!--
+                    #738: a landlord's mandate approved at least once keeps its *Suivi des correspondances*
+                    (GET /v1/matches?listing-id=) whatever its later status and its listing's status, whenever it has
+                    a listing. An active mandate shows every sent proposal as a card; an ended one (CLOSED, CANCELLED)
+                    shows read-only history — only ACCEPTED and REJECTED cards, no CTAs, their visit, offer and own
+                    search-mandate links kept. The cards are grouped by whose turn it is — À confirmer · Visites à
+                    venir · À faire · Intéressés · En attente · Sous offre · Terminés — and a card with a received
+                    offer carries it in the shipped .match__offer box: the linked number and B's badge above, the
+                    compact price and the date below, and *Ouvrir et transmettre* while the offer waits for the
+                    listing's agent (À faire), on an active mandate only. #741: a card without a received offer has
+                    no offer fragment at all — B never makes an offer, so no empty « Aucune offre » box. A client of
+                    another agent's search is not a link: that agent's mandate is protected, neither its client nor
+                    its mandate shown; only its received offer may name him, otherwise it reads "Client d'un autre
+                    agent", and the agent's card stays for every shown status. #427: that card also carries the
+                    listing agent's own highlighted co-brokerage block ("Votre co-courtage : 50 % — 6,25M FCFA", or
+                    the share alone) under its title, above the visit info, the rate as the leading figure; an own
+                    client's card shows none. The visit another agent hosts on the listing sits inside its own
+                    match's card: its slot, its type and "En cours" once checked in, never A's customer, note, code,
+                    address, report or feedback, and no visit-page link. A hosted visit with no proposal card isn't
+                    shown here; the Espace agent still lists it. The refused/unanswered outcomes line is gone (#738):
+                    each proposal is either a card or deliberately left out on an ended mandate.
+                -->
+                <section class="section" aria-labelledby="proposals-title" hidden data-listing-proposals>
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
+                    <!-- #596: the approved offers-unavailable and visits-unavailable states — a failed read leaves the
+                         cards without the missing information (their offer lines, their visits) and says so here,
+                         never an empty list. -->
+                    <div class="alert alert--warning" hidden data-proposals-offers-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
+                            <p><a data-proposals-offers-reload>Recharger</a></p>
+                        </div>
+                    </div>
+                    <div class="alert alert--warning" role="status" hidden data-proposals-visits-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
+                    </div>
+                    <ul class="assignments" data-proposals-list></ul>
+                    <p class="section-empty" hidden data-proposals-empty>
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
+                        recherche correspond.
+                    </p>
+                    <template data-proposals-template>
+                        <li class="assignment proposal-card" data-proposal>
+                            <article>
+                                <div class="assignment__head">
+                                    <h3 class="assignment__type"><a data-proposal-link><span
+                                            data-proposal-client></span></a></h3>
+                                    <p class="status-tag" data-proposal-tag></p>
+                                </div>
+                                <!-- #630: the sent/interest meta line directly under the card title, before the
+                                     co-brokerage block and the fragments. -->
+                                <p class="proposal-card__meta" data-proposal-summary></p>
+                                <!-- #427: another agent's client only — the listing agent's own share and estimate
+                                     as a highlighted block under the title and above the visit, the rate the leading
+                                     figure; an own-client card hides it. -->
+                                <div class="co-brokerage-highlight" data-proposal-co-brokerage hidden>
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label></span>
+                                    <strong class="co-brokerage-highlight__value"><span
+                                            data-co-brokerage-share></span><span
+                                            data-co-brokerage-amount hidden></span></strong>
+                                </div>
+                                <!-- #630: the client's visit as a `.match-fragment` — calendar icon, linked date
+                                     title, state badge; medium with its icon, then the countdown. -->
+                                <div class="visit-detail visit-detail--match match-fragment" data-proposal-visit hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" data-visit-title href="visit.html"><span data-visit-when></span><span class="visually-hidden" data-visit-context></span></a>
+                                            <span class="status-tag" data-visit-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon></span></span> <span data-visit-kind></span><span data-visit-timer hidden> · Il reste <strong data-visit-left></strong> pour confirmer</span></p>
+                                    </div>
+                                    <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
+                                    <div class="agent-card" data-visit-agent-card hidden>
+                                        <span class="agent-card__avatar" aria-hidden="true">
+                                            <img data-agent-photo hidden alt="">
+                                            <span data-agent-initials></span>
+                                            <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
+                                        </span>
+                                        <a class="agent-card__name" data-agent-link hidden>
+                                            <span data-agent-name></span>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                        </a>
+                                        <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
+                                        <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                            WhatsApp
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-proposal-schedule hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-proposal-schedule-link>Planifier une visite</a>
+                                </div>
+                                <!-- The visit another agent hosts on this listing, attached to this match by its id:
+                                     read-only, the slot and the type only (the card is the listing, and the
+                                     organizer is its agent footer below), plus "En cours" once checked in. Never the
+                                     other agent's customer, note, code, address, report or feedback, and no visit
+                                     page: the listing agent has none. -->
+                                <div class="visit-detail visit-detail--hosted" data-proposal-hosted-visit hidden>
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                        </span>
+                                        <span data-hosted-visit-when></span>
+                                    </p>
+                                    <p class="co-visit-detail__type">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-hosted-visit-type-icon="ON_SITE"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden data-hosted-visit-type-icon="VIDEO"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
+                                        <span data-hosted-visit-type></span>
+                                        <span class="status-tag status-tag--info" data-hosted-visit-progress hidden>En cours</span>
+                                    </p>
+                                </div>
+                                <!-- #630 / #741: the client's newest received offer as a `.match-fragment` — row 1
+                                     the decorative icon, the linked number and B's badge; row 2 the compact price and
+                                     the date, never dropped. Without a received offer no offer fragment renders at
+                                     all (B never makes an offer: no empty « Aucune offre » box). *Ouvrir et
+                                     transmettre*, in the light blue secondary style, sits at the right of the box
+                                     while the offer waits for the listing's agent (À faire) — the same action as on
+                                     B's own page. -->
+                                <div class="match__offer match-fragment" data-proposal-offer hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link></a>
+                                            <span class="status-tag" data-match-offer-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price></strong> <span data-match-offer-date></span></p>
+                                        <p class="match-fragment__head" data-match-offer-none hidden>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-proposal-offer-send hidden>Ouvrir et transmettre</a>
+                                </div>
+                                <!-- Another agent's client: their agent sits in the standard footer, at the bottom. -->
+                                <div class="agent-card" data-agent-card hidden>
+                                    <span class="agent-card__avatar" aria-hidden="true">
+                                        <img data-agent-photo hidden alt="">
+                                        <span data-agent-initials></span>
+                                        <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
+                                    </span>
+                                    <a class="agent-card__name" data-agent-link hidden>
+                                        <span data-agent-name></span>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                    </a>
+                                    <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
+                                    <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </article>
+                        </li>
+                    </template>
+                </section>
+
+                <!--
+                    The contract's terms (#257, #424, #504): reference data about the mandate, like the search below, not
+                    one step's action — and always visible. Before a contract exists on an ASSIGNED mandate, the rows
+                    show the send page's defaults with the note that they can be adjusted before sending; an ended
+                    mandate without a contract says it was never sent. *Durée*, the *Commission* — a rate of the base
+                    the mandate states: the final sale price, or the signed lease's total rent on its duration — then
+                    the signing dates once signed. The visit fee (#835) is a mandate condition, in its own section
+                    below the co-brokerage. The commission reads like the
+                    co-brokerage, the rate then its amount on that base (*7 % — 17,5M FCFA*, revision 2026-12-01);
+                    without a base it names what the rate applies to (*8,33 % du loyer total sur la durée du bail
+                    signé* / *7 % du prix de vente*). Every row is server-rendered in production; the script fills the
+                    sample's contract or its defaults. Its one action (*Envoyer au client* / *Renvoyer*) sits on the
+                    heading's line; the edit is at the page level.
+                -->
+                <section class="section" aria-labelledby="terms-title" data-terms-section hidden>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
+                                data-terms-actions="ASSIGNED" hidden>Envoyer au client</button>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
+                                data-terms-actions="PENDING_APPROVAL" hidden>Renvoyer</button>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" data-terms-duration>6 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</span>
+                                <!-- The commission's note (2026-12-01): right under its amount, the co-brokerage hint's
+                                     blue info block, saying what it is computed on — an estimate on the mandate's price
+                                     or its rent × lease term, then, once closed, the final figure. Absent when the row
+                                     shows no amount. -->
+                                <div class="hint terms__hint" data-terms-commission-hint hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p data-terms-commission-hint-text>Estimée sur le prix du mandat ; le montant
+                                        définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item" hidden data-terms-requested><dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value"><span data-requested-at></span></dd></div>
+                        <div class="review__item" hidden data-terms-deadline><dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong data-signature-deadline></strong></dd></div>
+                        <div class="review__item" data-terms-signed hidden>
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" data-terms-signed-at></dd>
+                        </div>
+                        <div class="review__item" data-terms-valid hidden>
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" data-terms-valid-until></dd>
+                        </div>
+                    </dl>
+                    <p class="section-note" data-terms-default-hint hidden>Valeurs par défaut : vous pourrez les
+                        ajuster juste avant l'envoi.</p>
+                    <p class="section-note" data-terms-empty hidden>Le contrat n'a pas été envoyé.</p>
+                </section>
+
+                <!--
+                    #632, #721: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
+                    before a listing exists, one empty sentence and the creation control; with one, the Listing card
+                    (DESIGN.md › Listing card) — the whole card links to the listing. The section head keeps
+                    *Modifier l'annonce* on a draft only; any other status has no head button (the card is the link).
+                    PROTOTYPE samples on mandate.html?id=203: &listing=draft | rejected | sent | verified | published |
+                    underoffer | closed | unavailable; &furnished=1 (a furnished rental); &images=unavailable; and
+                    mandate.html?id=301&listing=published for a sale. The real page renders this server-side.
+                -->
+                <section class="section" aria-labelledby="listing-title" hidden data-listing-section>
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" hidden data-listing-action>Modifier l'annonce</a>
+                        <form method="post" action="listing.html" hidden data-listing-create-form>
+                            <button type="submit" class="btn btn--secondary btn--compact" data-listing-create>Créer l'annonce</button>
+                        </form>
+                    </div>
+                    <p class="section-empty" hidden data-listing-empty>Aucune annonce : créez-la pour proposer le bien aux clients.</p>
+                    <article class="listing-card" hidden data-listing-card>
+                        <div class="listing-card__media">
+                            <img data-listing-hero src="assets/images/listing-photo-1.svg" alt="" width="360" height="240" hidden>
+                            <div class="listing-card__placeholder" hidden data-listing-hero-placeholder>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span data-listing-hero-placeholder-text>Aucune photo</span>
+                            </div>
+                        </div>
+                        <div class="listing-card__body">
+                            <h3 class="listing-card__title"><a class="listing-card__link" href="listing.html?id=501" data-listing-link><span data-listing-title>Appartement, Bonapriso</span><span class="visually-hidden" data-listing-number>, annonce n°&nbsp;501</span></a></h3>
+                            <!-- #643, #721: the shared `fragments/listing-facts.html :: facts(items)` — rooms, bathrooms, area
+                                 only (furnishing moved to the card's own *Meublé* line). Only stated facts; none stated renders
+                                 no list (the server omits the element; the prototype hides it). -->
+                            <ul class="listing-facts" data-listing-facts>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>3 chambres</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>2 salles de bains</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>120&nbsp;m²</strong>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="listing-card__aside" data-listing-aside>
+                            <p class="listing-card__price" data-listing-price><strong data-listing-amount>300K&nbsp;FCFA</strong><span data-listing-period> / mois</span></p>
+                            <p class="listing-card__furnished" hidden data-listing-furnished>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                <span>Meublé</span>
+                            </p>
+                            <span class="status-tag status-tag--info" hidden data-listing-status-tag>Brouillon</span>
+                        </div>
+                    </article>
+                </section>
+
+                <!--
+                    #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest
+                    received offer sits on its card in *Suivi des correspondances*. Only a CLOSED listing mandate keeps
+                    this slim *Offres reçues* list: the mandate's offers, newest first, each linking its number and
+                    price to the offer page, without the thread's intro, panels or actions. A SEARCH mandate renders no
+                    section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
+                    instead.
+                -->
+                <section class="section" aria-labelledby="offers-title" hidden data-offers>
+                    <h2 id="offers-title" data-offers-title>Offres reçues</h2>
+                    <ul class="offer-list" data-offer-list></ul>
+                    <p class="section-empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
+                        sans offre.</p>
+                    <p class="section-empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
+                        être lues pour le moment.</p>
+                    <template data-offers-template>
+                        <li class="offer-row" data-offer-row>
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a data-offer-link></a></h3>
+                                <p class="status-tag" data-offer-tag></p>
+                            </div>
+                            <p class="offer-row__facts" data-offer-date></p>
+                            <p class="offer-row__context" data-offer-context></p>
+                            <p class="offer-row__answer" data-offer-answer hidden></p>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
+                    <div class="co-brokerage__head">
+                        <h2 id="co-brokerage-title">Co-courtage</h2>
+                        <a class="btn btn--secondary btn--compact" href="mandate/co-brokerage.html?id=301"
+                           aria-label="Modifier le co-courtage" data-co-brokerage-edit>Modifier</a>
+                    </div>
+                    <p class="co-brokerage__intro"
+                       data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous."
+                       data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La
+                        part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Votre co-courtage</dt>
+                            <dd class="review__value co-brokerage__value">
+                                <span class="co-brokerage__share" data-co-brokerage-share>50&nbsp;%</span><span
+                                    data-co-brokerage-amount>&nbsp;—&nbsp;<strong
+                                    data-co-brokerage-amount-value>6,25M&nbsp;FCFA</strong></span><span
+                                    data-co-brokerage-base> (sur&nbsp;<span
+                                    data-co-brokerage-base-value>250M&nbsp;FCFA</span>)</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--
+                    #835: the mandate's visit fee, a mandate condition like the co-brokerage, no longer a contract
+                    term. Shown on every mandate type and every status; "Modifier" only while the mandate is active
+                    and, for a LISTING mandate, its listing is not published. The amount reads short (compactMoney),
+                    "Aucun frais de visite" for none; no section note, no lock note. The script fills it from the
+                    mandate's sample.
+                -->
+                <section class="section" aria-labelledby="visit-fee-title" data-visit-fee>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="visit-fee-title">Frais de visite</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" href="mandate/visit-fee.html?id=204"
+                           aria-label="Modifier les frais de visite du mandat n° 204" data-visit-fee-edit>Modifier</a>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Par visite</dt>
+                            <dd class="review__value" data-visit-fee-value>Aucun frais de visite</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--
+                    #298: the owner verification of a LISTING mandate (GET /v1/mandates/{id}/ownership), read on
+                    every page load and never cached. One section beside the Documents section: before it here, in
+                    the same block (after the day's work — contact, progress, visits, matches — and before
+                    *Sa recherche*), so that the verdict opens the block and the documents below it are where the
+                    agent acts on it. Only on an ASSIGNED, PENDING_APPROVAL or APPROVED LISTING mandate: absent on a
+                    SEARCH mandate (no ownership request is made) and on a CLOSED / CANCELLED one. The verdict is the
+                    server's (#297): this page only words it, it never re-derives it from the documents.
+
+                    The shipped verdict is a status and its reasons only (OwnershipVerification: status + reasons;
+                    each reason a code and, for *_UNUSABLE, the document's problemCodes as details). It carries no
+                    evidence date and no document type or title, so the section shows neither: no date at all, and
+                    the faulty piece is named by its check (*la pièce d'identité* / *le document de propriété* /
+                    *le titre* / *un document*), while the Documents rows just below show each piece's type, title and
+                    status.
+
+                    PENDING has two framings, and no status pill either way (the pill is VERIFIED / FAILED only). With a
+                    piece missing it is a warning block, *Pièces manquantes*: one line per missing piece, with what
+                    counts (*une carte nationale d'identité (recto et verso) ou un passeport* / *un titre foncier ou un
+                    certificat de propriété*), and no action of its own — the intro's Documents link and the Documents
+                    section's *Ajouter un document* are the way to fix it. With no reason (a piece still UPLOADED or
+                    EXTRACTING) nothing is missing: the check runs on its own, and an info block, *Vérification du
+                    propriétaire en cours*, says the reading is in progress.
+                    VERIFIED: *Propriétaire vérifié* and the hint that a verified owner is what allows publication
+                    (#299), with a link to the mandate's listing (the *L'annonce* section's read, #632) — no link, and no dead
+                    one, when the mandate has no listing yet. No date, since the verdict has none.
+                    #377: the same VERIFIED verdict can come from an admin's override of the owner verification.
+                    That is a state of its own: the pill reads *Vérifiée par Ndopify*, its intro is the party
+                    sentence alone — *Ndopify vérifie que le vendeur est bien le propriétaire du bien.* — never the
+                    documents clause (#402 makes that clause the section's intro for the other states), since the
+                    documents didn't decide it; and the block says
+                    Ndopify verified the owner after review (*Propriétaire vérifié* / *Par Ndopify, après examen :
+                    l'annonce peut être publiée.*, #433: one sentence with the publication hint) — never that the
+                    documents passed — then keeps the listing link unchanged. It shows no date, no reason, no admin identity
+                    and no admin reason: the verdict carries none of them. The non-overridden VERIFIED state, and
+                    every other state, is unchanged.
+                    FAILED: *Propriétaire non vérifié*, one short sentence per reason code (#402): the piece in bold
+                    (*La pièce d'identité* for OWNERSHIP_ID_*, *Le document de propriété* for OWNERSHIP_DOCUMENT_*,
+                    *Le titre* for #376's OWNERSHIP_PROPERTY_MISMATCH, *Un document* for an unknown code), then the
+                    cause — no per-reason action, no instruction list, no button. No manual review. A reason names no
+                    document id, page, path, storage URL, extracted value, type nor agent title. The intro — *À partir
+                    des pièces de la section Documents.* — is the section's only way to the fix (its link goes to
+                    #documents-title); the how stays on the document page.
+                    UNAVAILABLE: a failed read (5xx, network, 403/404) or an UNKNOWN status only makes this section
+                    say *Vérification indisponible*; every other section renders as before.
+                    #376: the verdict also carries the city comparison (location: the mandate's city, the title's
+                    locality and UNKNOWN / MATCH / MISMATCH / UNRESOLVED). UNKNOWN and MATCH show nothing. MISMATCH
+                    is the FAILED OWNERSHIP_PROPERTY_MISMATCH reason, worded with the two places (*Ville du mandat*,
+                    *Localité du titre*) inline in its sentence for that reason (#402) — the only property data the
+                    verdict carries, no document id, type, title, page, path, URL nor other extracted value.
+                    UNRESOLVED is not a verdict: a neutral hint under the state's block, whatever the status (PENDING,
+                    VERIFIED or FAILED for another check), with the two places side by side (stacked on a phone), the
+                    sentence that the title's locality can't be matched to a known city and a link to
+                    #documents-title. It never changes the status, never blocks, and shows nothing when both places
+                    are blank; a blank place reads *non précisée*.
+
+                    PROTOTYPE: the static markup is ?id=301's render (its identity card is expired: FAILED), as the
+                    server would send it. mandate-ownership.js only switches the samples from ?ownership=:
+                    pending (default &reason=both; id-missing, document-missing, in-flight), verified (a MATCH
+                    comparison, so no hint; 301 with &listing=published also shows the listing link), overridden (the
+                    same link with &listing=published; the intro loses its documents clause), hint (#376's UNRESOLVED
+                    comparison on &state=verified (default), pending or failed; &locality=none blanks the title's
+                    locality, &city=none the mandate's city), failed (&reason=id-expired (default), id-unusable,
+                    id-name, document-unusable, document-name, property-mismatch, unknown), unavailable, none. A SEARCH
+                    mandate
+                    (?id=303, ?id=204) and a CLOSED / CANCELLED one (301 cancelled or closed from this page) hide the
+                    section whatever the switch. Production renders the state and the reasons server-side; no state
+                    needs JavaScript.
+                -->
+                <section class="section ownership" aria-labelledby="ownership-title" data-ownership>
+                    <div class="ownership__head">
+                        <h2 id="ownership-title">Vérification du propriétaire</h2>
+                        <p class="status-tag status-tag--warning" data-ownership-tag>Non vérifié</p>
+                    </div>
+                    <!--
+                        #402: the intro is the section's only way to the fix — "À partir des pièces de la section
+                        Documents." — whatever the status, and it says nothing else about the check.
+                        #377's overridden verdict keeps its own intro, "Ndopify vérifie que le vendeur est bien le
+                        propriétaire du bien.", with no documents clause (the documents didn't decide it); the same
+                        mandate kind says *le bailleur*.
+                    -->
+                    <p class="ownership__intro">
+                        <span data-ownership-intro-documents>À partir des pièces de la
+                            <a href="#documents-title">section Documents</a>.</span>
+                        <span data-ownership-intro-overridden hidden>Ndopify vérifie que
+                            <span data-ownership-party>le vendeur</span> est bien le propriétaire du bien.</span>
+                    </p>
+
+                    <div class="alert alert--warning" hidden data-ownership-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Vérification indisponible</p>
+                            <p>Rechargez la page dans quelques instants.</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--warning" hidden data-ownership-pending>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-ownership-pending-icon="missing"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-ownership-pending-icon="reading" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title" data-ownership-pending-title>Pièces manquantes</p>
+                            <ul class="ownership__pieces" data-ownership-pending-reasons>
+                                <li>Pièce d'identité&nbsp;: carte nationale d'identité (recto et verso) ou passeport,
+                                    au nom du propriétaire.</li>
+                                <li>Document de propriété&nbsp;: titre foncier ou certificat de propriété, à son nom.</li>
+                            </ul>
+                            <p data-ownership-pending-text hidden>La lecture des pièces est en cours. La vérification
+                                suivra automatiquement.</p>
+                            <p class="ownership__actions" hidden data-ownership-pending-actions>
+                                <a class="btn btn--outline btn--compact" href="#documents-title"
+                                   data-ownership-pending-link>Voir les documents</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!--
+                        Default (301): FAILED, its identity card expired. No type or title: the verdict has none.
+                        #402: one short sentence per reason, the piece in bold — the cause only, with no per-reason
+                        action, no instruction list and no button; the intro's *section Documents* link is the
+                        section's one way to the fix.
+                    -->
+                    <div class="alert alert--warning" data-ownership-failed>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire non vérifié</p>
+                            <ul class="ownership__reasons" data-ownership-reasons>
+                                <li class="ownership__reason">
+                                    <p><strong class="ownership__check">La pièce d'identité</strong> est expirée.</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--success" hidden data-ownership-verified>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire vérifié</p>
+                            <p>Un propriétaire vérifié est ce qui permet de publier l'annonce.</p>
+                            <p class="ownership__actions" hidden data-ownership-listing-actions>
+                                <a class="btn btn--primary btn--compact" data-ownership-listing>Voir l'annonce</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!--
+                        #377: the same VERIFIED verdict, overridden by Ndopify after review. A state of its own, never
+                        worded as a document check: the intro drops its "à partir des pièces" clause, and the block
+                        says Ndopify verified the owner after review — never that the documents passed. No date, no
+                        reason, no admin identity and no admin reason (the verdict carries none of them), and the
+                        publication hint and the listing link stay #298's.
+                    -->
+                    <div class="alert alert--success" hidden data-ownership-overridden>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire vérifié</p>
+                            <p>Par Ndopify, après examen&nbsp;: l'annonce peut être publiée.</p>
+                            <p class="ownership__actions" hidden data-ownership-listing-actions>
+                                <a class="btn btn--primary btn--compact" data-ownership-listing>Voir l'annonce</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!--
+                        #376: the city comparison's neutral hint — UNRESOLVED only, whatever the status. The mandate's
+                        city and the title's locality side by side, the sentence that the locality can't be matched
+                        to a known city, and a way to the Documents section. A blank place reads "non précisée";
+                        both blank hides the hint. No error styling and no status change: the block above keeps its
+                        own. Production renders it server-side from the verdict's location (status UNRESOLVED).
+                    -->
+                    <div class="hint ownership__location" hidden data-ownership-location>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <dl class="ownership__places">
+                                <div class="ownership__place">
+                                    <dt>Ville du mandat</dt>
+                                    <dd data-location-mandate-city>Douala</dd>
+                                </div>
+                                <div class="ownership__place">
+                                    <dt>Localité du titre</dt>
+                                    <dd data-location-document-locality>Bonabéri</dd>
+                                </div>
+                            </dl>
+                            <p>Localité du titre inconnue&nbsp;: vérifiez que le titre et le mandat désignent le même
+                                bien.</p>
+                            <p><a href="#documents-title">Vérifier le titre dans Documents</a></p>
+                        </div>
+                    </div>
+
+                    <!--
+                        One reason of a FAILED verdict (#402): one short sentence, the piece it looked at in bold,
+                        and — for #376's mismatch only — the two places inline, in the same sentence. The action, the
+                        document's instruction list and the `<dl>` left this section: the intro's link and the
+                        document page carry the fix.
+                    -->
+                    <template data-ownership-reason-template>
+                        <li class="ownership__reason">
+                            <p><strong class="ownership__check" data-reason-check></strong> <span data-reason-text></span></p>
+                        </li>
+                    </template>
+                </section>
+
+                <!--
+                    #329: the mandate's documents (GET /v1/mandates/{id}/documents, newest first), on a LISTING and a
+                    SEARCH mandate at every shown status. After the day's work (contact, progress, visits, matches)
+                    and before the criteria: a reference the agent fills once, then opens when needed. One row per
+                    document, the whole row a link to its page (mandate/document.html, /mandates/{id}/documents/{id}):
+                    its type, the agent's title under it only when it differs from the type's name, its status pill
+                    (UPLOADED Reçu, EXTRACTING En cours d'analyse, EXTRACTED Analysé, FAILED À corriger) and "Ajouté le
+                    25/11/2026 · 2 pages" (the tenant's dateFormat with the year, never shortened on a phone). #331 adds
+                    "Expirée" beside the status pill of a document whose expiresAt is before today (tenant clock): the
+                    statuses don't say a piece expired, so the row does. Nothing else of the reading is repeated here:
+                    its fields, its instructions and the expiry notice stay on the document page.
+                    "Ajouter un document" opens mandate/document-new.html (/mandates/{id}/documents/new):
+                    beside the title, the contact's WhatsApp button style (btn--secondary btn--compact), the same
+                    whether the list is empty or not; absent on a CLOSED / CANCELLED mandate, which keeps the
+                    list read-only. The documents failing to load only affect this section ("unavailable"). The outcome
+                    of an add or a delete (flash documentOutcome) shows here, the page coming back to #documents-title.
+                    #402: the count against the cap opens the intro paragraph instead of sitting beside the title
+                    ("2 documents sur 5. Identité et propriété du vendeur, jamais publiés."; the singular "1 document
+                    sur 5."), all types together, LISTING and SEARCH alike, the piece names following the mandate's
+                    kind. The head is the title and the action only, so "Documents" and "Ajouter un document" share
+                    one line at 390 and 360 px, and the intro stays two lines there. At 5 the section hides "Ajouter un
+                    document" and shows "Un mandat peut avoir 5 documents au plus." in its place, and the intro drops
+                    the count lead rather than repeat it; an unavailable list keeps the action (adding doesn't need
+                    the list) and its intro carries no count (it isn't known); a closed or cancelled mandate keeps its
+                    read-only hint and no action.
+                    PROTOTYPE: ?id=301 (a seller at 5: titre foncier read, facture d'eau being read, CNI expired,
+                    procuration waiting, plan de bornage to fix), ?id=303 (a buyer at 5: attestation de solde,
+                    procuration, bulletin de paie, CNI, accord de principe expired), ?id=302 / 201 / 104 once accepted
+                    (none: below the cap, the empty state and its hint for that mandate), ?id=311 (a cancelled search:
+                    read-only, 3 documents); &docs=none (empty), &docs=error (unavailable), &docs=<n> (the sample's
+                    first n documents: the singular and the 2-of-5 intros), &documentOutcome=added|deleted|changed
+                    &documentTitle=…; &docs=reset forgets the session's changes. mandate-documents.js renders it.
+                -->
+                <section class="section documents" aria-labelledby="documents-title" data-documents>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="documents-title">Documents</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" href="mandate/document-new.html?id=301"
+                           data-documents-add hidden>Ajouter un document</a>
+                        <p class="documents__limit" data-documents-limit>Un mandat peut avoir 5 documents au plus.</p>
+                    </div>
+                    <p class="documents__intro" data-documents-intro>Identité et propriété du vendeur, jamais
+                        publiés.</p>
+
+                    <div class="alert alert--success" role="status" tabindex="-1" hidden data-documents-flash>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <p data-documents-flash-text></p>
+                    </div>
+
+                    <div class="alert alert--warning" hidden data-documents-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Documents indisponibles</p>
+                            <p>Rechargez la page dans quelques instants.</p>
+                        </div>
+                    </div>
+
+                    <div class="hint" hidden data-documents-readonly>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <p data-documents-readonly-text>Mandat fermé : les documents restent consultables, sans
+                            modification.</p>
+                    </div>
+
+                    <!-- As the server renders it for 301 (the script re-renders it from the sample of ?id=). -->
+                    <ul class="doc-list" data-documents-list>
+                        <li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3103">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+                                <span class="doc-row__type">Titre foncier</span>
+                                <span class="doc-row__tags">
+                                    <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                                </span>
+                                <span class="doc-row__title">Titre foncier n° 4521 — Bonapriso</span>
+                                <span class="doc-row__meta">Ajouté le 25/11/2026 · 2 pages</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3105">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+                                <span class="doc-row__type">Facture d'eau ou d'électricité</span>
+                                <span class="doc-row__tags">
+                                    <span class="status-tag status-tag--info"><span class="visually-hidden">Statut : </span>En cours d'analyse</span>
+                                </span>
+                                <span class="doc-row__title">Facture d'eau — octobre 2026</span>
+                                <span class="doc-row__meta">Ajouté le 24/11/2026 · 1 page</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3102">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+                                <span class="doc-row__type">Carte nationale d'identité</span>
+                                <span class="doc-row__tags">
+                                    <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                                    <span class="status-tag status-tag--error">Expirée</span>
+                                </span>
+                                <span class="doc-row__meta">Ajouté le 23/11/2026 · 2 pages</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3104">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+                                <span class="doc-row__type">Procuration</span>
+                                <span class="doc-row__tags">
+                                    <span class="status-tag"><span class="visually-hidden">Statut : </span>Reçu</span>
+                                </span>
+                                <span class="doc-row__title">Procuration — vente du lot 12</span>
+                                <span class="doc-row__meta">Ajouté le 21/11/2026 · 1 page</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="doc-row" href="mandate/document.html?id=301&amp;document=3101">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+                                <span class="doc-row__type">Plan de bornage</span>
+                                <span class="doc-row__tags">
+                                    <span class="status-tag status-tag--warning"><span class="visually-hidden">Statut : </span>À corriger</span>
+                                </span>
+                                <span class="doc-row__meta">Ajouté le 20/11/2026 · 1 page</span>
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="section-empty" hidden data-documents-empty>
+                        <p data-documents-empty-state>Aucun document pour ce mandat.</p>
+                        <p data-documents-empty-hint>Ajoutez la pièce d'identité du vendeur et ses documents de
+                            propriété : titre foncier, certificat de propriété ou plan de bornage.</p>
+                    </div>
+
+                    <template data-documents-template>
+                        <li>
+                            <a class="doc-row">
+                                <span class="doc-row__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+                                <span class="doc-row__type" data-doc-type></span>
+                                <span class="doc-row__tags" data-doc-tags>
+                                    <span class="status-tag" data-doc-status></span>
+                                    <span class="status-tag status-tag--error" data-doc-expired hidden>Expirée</span>
+                                </span>
+                                <span class="doc-row__title" data-doc-title></span>
+                                <span class="doc-row__meta" data-doc-meta></span>
+                            </a>
+                        </li>
+                    </template>
+                </section>
+
+                <section class="section" aria-labelledby="search-title">
+                    <h2 id="search-title" data-search-title>Sa recherche</h2>
+                    <!--
+                        The facts that qualify a property stay visible: sector, amount, date, type (with its rooms), and
+                        the client's own words when there are some. The rest is folded — except a land purchase's
+                        "Documents exigés", kept visible with the note below, since it filters the matches.
+                    -->
+                    <dl class="review review--reference" data-mandate-key-criteria></dl>
+                    <!--
+                        v2 (#256): a land purchase requiring documents is never matched with a land for sale whose
+                        seller declared none of them. The note explains that filter, not a per-listing refusal (the
+                        reason of each rule-out stays in ndopify-server's log). PROTOTYPE: mandate.html?id=104, after
+                        the offer is accepted; ?id=104&amp;documents=none requires none (no note). A rental, a non-land
+                        sale or a seller's mandate never shows it.
+                    -->
+                    <div class="hint" hidden data-mandate-documents-note>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <p>Les terrains à vendre dont le vendeur n'a déclaré aucun de ces documents ne vous sont pas
+                            proposés. Un seul de ces documents déclaré suffit.</p>
+                    </div>
+                    <details class="assignment__details mandate-more" data-mandate-more>
+                        <summary data-mandate-more-label>Voir tous les critères</summary>
+                        <dl class="review review--reference" data-mandate-criteria></dl>
+                    </details>
+                </section>
+
+                <!--
+                    The mandate's end, on every step but Fermé / Annulé, at the bottom of the page since it's rare and
+                    final. Annuler (no lease, with a reason) on any step, in the danger style.
+
+                    #489: the deprecated closing wizard's action left this page — the owner's acceptance of the offer
+                    is what closes the deal, by itself. Annuler has no wizard: it stays here, one form with its reason.
+                -->
+                <section class="section mandate-close" aria-label="Fin du mandat" hidden data-close>
+                    <div class="mandate-panel__actions mandate-close__buttons" data-close-buttons>
+                        <button type="button" class="btn btn--danger" aria-expanded="false" aria-controls="cancel-form"
+                                data-close-open="cancel">Annuler le mandat</button>
+                    </div>
+
+                    <!-- Annuler: no wizard, one form with its reason (POST /v1/mandates/{id}/cancel). -->
+                    <form id="cancel-form" class="form mandate-close__form alert alert--warning" method="post" novalidate
+                          hidden data-close-form="cancel">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <h2 class="mandate-panel__title">Annuler le mandat</h2>
+                            <p data-sale-text="Le mandat s'arrêtera sans vente. Définitif.">Le mandat s'arrêtera sans bail. Définitif.</p>
+
+                            <fieldset class="choices" aria-describedby="cancellationCode-error">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_INDEPENDENTLY">
+                                        Trouvé sans mon aide</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_VIA_OTHER_AGENT">
+                                        Trouvé par un autre agent</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="CHANGE_OF_PLANS">
+                                        Changement de projet</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNREALISTIC_CRITERIA">
+                                        Critères irréalistes (budget, secteur…)</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNSATISFACTORY_SERVICE">
+                                        Insatisfait du service</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="OTHER">
+                                        Autre raison</label>
+                                </div>
+                                <p class="field__error" id="cancellationCode-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </fieldset>
+
+                            <div class="field">
+                                <label class="field__label" for="cancellationReason">Précisions <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="cancellationReason" name="cancellationReason"
+                                          rows="3" maxlength="500"></textarea>
+                            </div>
+
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline" data-cancel-back>Retour</button>
+                                <button type="submit" class="btn btn--danger" data-cancel-submit>Confirmer l'annulation</button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

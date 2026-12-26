@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Story #920 · Revue du prototype · Ndopify Partner Central</title>
+    <meta name="description" content="Revue du prototype de la story #920 : renvoyer l'e-mail d'une offre depuis la page Offre et la page Offre reçue.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/partner-central.css?v=20261226a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261226a">
+</head>
+<body data-page="review-index">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Story #920 · Revue du prototype</h1>
+                <span class="status-tag status-tag--type">Partner Central</span>
+            </div>
+
+            <div class="section-list">
+                <section class="section" aria-labelledby="review-intro-title">
+                    <h2 id="review-intro-title">Renvoyer l'e-mail d'une offre</h2>
+                    <p>Le delta porte sur deux pages : l'agent de l'acheteur renvoie l'e-mail de l'acheteur depuis
+                        la page Offre, l'agent du bien renvoie l'e-mail du propriétaire depuis la page Offre reçue.
+                        Chaque lien ouvre un état du prototype. Le rendu est vérifié à 390, 768 et 1440 px.</p>
+                    <p>Référence : <code>offer/show.html</code> et <code>offer/received.html</code>.</p>
+                </section>
+
+                <section class="section" aria-labelledby="review-show-title">
+                    <h2 id="review-show-title">Page Offre · agent de l'acheteur (A)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Action</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting">offer/show.html?state=awaiting</a><br>Offre 8008 en attente de l'acheteur, avant l'échéance : panneau <em>Envoyée à votre client</em>, bouton <em>Renvoyer l'e-mail</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Succès</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting&amp;outcome=resent">offer/show.html?state=awaiting&amp;outcome=resent</a><br>Flash succès <em>Un e-mail a été renvoyé au client.</em>, même état, même échéance, action toujours présente.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Throttle</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting&amp;outcome=rate-limited">offer/show.html?state=awaiting&amp;outcome=rate-limited</a><br>Flash avertissement <em>Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes.</em></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Offre changée</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting&amp;outcome=changed">offer/show.html?state=awaiting&amp;outcome=changed</a><br>Flash avertissement <em>Cette offre a changé entre-temps : vérifiez-la avant de recommencer.</em></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Erreur</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting&amp;outcome=error">offer/show.html?state=awaiting&amp;outcome=error</a><br>Flash erreur <em>Action impossible pour le moment. Réessayez dans quelques instants.</em></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Échéance dépassée</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting-overdue">offer/show.html?state=awaiting-overdue</a><br>Offre 8008 encore <code>AWAITING_BUYER</code> après l'échéance, avant le passage du job d'expiration : panneau inchangé, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Administrateur</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=awaiting&amp;as=admin">offer/show.html?state=awaiting&amp;as=admin</a><br>Lecture seule d'un Administrateur : panneau <em>Envoyée à votre client</em>, aucune action, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Chez le propriétaire</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=with-owner">offer/show.html?state=with-owner</a><br>Panneau <em>Chez le propriétaire</em> côté A : aucun renvoi, l'e-mail du propriétaire est à l'agent du bien.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Expirée</dt>
+                            <dd class="review__value"><a href="offer/show.html?id=8008&amp;status=EXPIRED">offer/show.html?id=8008&amp;status=EXPIRED</a><br>État expiré : alerte <em>Offre expirée</em>, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Autre agent</dt>
+                            <dd class="review__value"><a href="offer/show.html?id=8010&amp;as=a">offer/show.html?id=8010&amp;as=a</a><br>Offre d'un autre mandat : vue verrouillée <em>Cette offre n'est pas disponible</em>, aucun renvoi.</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="review-show-other-title">
+                    <h2 id="review-show-other-title">Page Offre · autres états sans renvoi (inchangés)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Brouillon</dt>
+                            <dd class="review__value"><a href="offer/show.html?id=8002">offer/show.html?id=8002</a> · <em>Brouillon</em>, Modifier et Envoyer au client.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Signée</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=signed">offer/show.html?state=signed</a> · <em>Signée par votre client</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Chez l'agent du bien</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=with-b">offer/show.html?state=with-b</a> · <em>Chez l'agent du bien</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Acceptée</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=accepted">offer/show.html?state=accepted</a> · <em>Offre acceptée</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Refusée</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=refused">offer/show.html?state=refused</a> · <em>Offre refusée</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Retirée</dt>
+                            <dd class="review__value"><a href="offer/show.html?id=8008&amp;status=WITHDRAWN">offer/show.html?id=8008&amp;status=WITHDRAWN</a> · <em>Offre retirée</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Clôturée</dt>
+                            <dd class="review__value"><a href="offer/show.html?state=closed">offer/show.html?state=closed</a> · <em>Location conclue</em>.</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="review-received-title">
+                    <h2 id="review-received-title">Page Offre reçue · agent du bien (B)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Action</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner">offer/received.html?state=with-owner</a><br>Offre 8011 chez le propriétaire sur le mandat actif 203, avant l'échéance : panneau <em>Chez votre propriétaire</em>, bouton <em>Renvoyer l'e-mail</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Succès</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner&amp;flash=resent">offer/received.html?state=with-owner&amp;flash=resent</a><br>Flash succès <em>Un e-mail a été renvoyé au client.</em>, même état, même échéance, action toujours présente.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Throttle</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner&amp;flash=rate-limited">offer/received.html?state=with-owner&amp;flash=rate-limited</a><br>Flash avertissement <em>Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes.</em></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Offre changée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner&amp;flash=changed">offer/received.html?state=with-owner&amp;flash=changed</a><br>Flash avertissement <em>Cette offre a changé entre-temps : vérifiez-la avant de recommencer.</em></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Erreur</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner&amp;flash=error">offer/received.html?state=with-owner&amp;flash=error</a><br>Flash erreur <em>Action impossible pour le moment. Réessayez dans quelques instants.</em></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Vente</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner-sale">offer/received.html?state=with-owner-sale</a><br>Mandat de vente actif 301 : panneau <em>Chez votre vendeur</em>, même action de renvoi (offre 8021).</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Échéance dépassée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner-overdue">offer/received.html?state=with-owner-overdue</a><br>Offre 8011 encore <code>WITH_OWNER</code> après l'échéance du propriétaire, avant le passage du job d'expiration : panneau inchangé, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Expirée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=expired">offer/received.html?state=expired</a><br>État expiré : alerte <em>Délai dépassé</em>, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Mandat terminé</dt>
+                            <dd class="review__value"><a href="offer/received.html?id=8051&amp;state=with-owner">offer/received.html?id=8051&amp;state=with-owner</a><br>Mandat d'annonce 319 annulé après approbation : lecture seule <em>Offre transmise</em>, ligne <em>Échéance de réponse</em>, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Mandat terminé, vente</dt>
+                            <dd class="review__value"><a href="offer/received.html?id=8052&amp;state=with-owner-sale">offer/received.html?id=8052&amp;state=with-owner-sale</a><br>Mandat d'annonce 321 clôturé, vente : <em>Offre transmise</em>, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Administrateur</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=with-owner&amp;as=admin">offer/received.html?state=with-owner&amp;as=admin</a><br>Lecture seule d'un Administrateur : panneau <em>Chez votre propriétaire</em>, aucune action, aucun renvoi.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Autre lecteur</dt>
+                            <dd class="review__value"><a href="offer/received.html?id=8051&amp;mandate=320">offer/received.html?id=8051&amp;mandate=320</a><br>Autre mandat ou mandat annulé avant approbation : vue <em>Cette offre n'est pas disponible</em>, aucun renvoi.</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="section" aria-labelledby="review-received-other-title">
+                    <h2 id="review-received-other-title">Page Offre reçue · autres états sans renvoi (inchangés)</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">À transmettre</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=to-send">offer/received.html?state=to-send</a> · <em>Offre à transmettre</em>, Transmettre au propriétaire seulement.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Acceptée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=approved">offer/received.html?state=approved</a> · <em>Votre propriétaire a accepté</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Refusée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=refused">offer/received.html?state=refused</a> · <em>Votre propriétaire a refusé</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Fermée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=closed-by-acceptance">offer/received.html?state=closed-by-acceptance</a> · <em>Offre fermée</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Clôturée</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=closed">offer/received.html?state=closed</a> · <em>Location conclue</em>.</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Sans suite</dt>
+                            <dd class="review__value"><a href="offer/received.html?state=sans-suite">offer/received.html?state=sans-suite</a> · <em>Sans suite</em>.</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
