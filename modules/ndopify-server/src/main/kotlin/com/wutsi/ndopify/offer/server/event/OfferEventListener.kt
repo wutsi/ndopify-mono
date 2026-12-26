@@ -1,8 +1,9 @@
 package com.wutsi.ndopify.offer.server.event
 
+import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.offer.server.service.OfferEmailService
 import com.wutsi.ndopify.offer.server.service.OfferHandoffService
-import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -13,7 +14,7 @@ import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
 class OfferEventListener(
-    private val sendService: OfferSendService,
+    private val emailService: OfferEmailService,
     private val answerService: OfferAnswerService,
     private val handoffService: OfferHandoffService,
 ) {
@@ -34,7 +35,7 @@ class OfferEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("offer_id", event.offerId)
 
-            val sent = sendService.sendSentEmail(event.offerId)
+            val sent = emailService.send(event.offerId, OfferEmailSide.BUYER)
             logger.add("email_sent", sent)
             logger.add("success", true)
         } catch (ex: Exception) {
@@ -151,7 +152,7 @@ class OfferEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("offer_id", event.offerId)
 
-            val sent = handoffService.notifyTransmitted(event.offerId)
+            val sent = emailService.send(event.offerId, OfferEmailSide.OWNER)
             logger.add("email_sent", sent)
             logger.add("success", true)
         } catch (ex: Exception) {

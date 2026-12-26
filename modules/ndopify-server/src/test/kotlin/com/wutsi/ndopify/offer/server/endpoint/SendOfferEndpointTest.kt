@@ -87,7 +87,11 @@ class SendOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(OfferStatus.AWAITING_BUYER, offer.status)
         assertNotNull(offer.sentAt)
         assertTrue(offer.sentAt!!.time >= before - 1000)
-        assertEquals(Duration.ofDays(7).toMillis(), offer.deadline!!.time - offer.sentAt!!.time)
+        // #920: the deadline runs from the first e-mail that left, the send until then
+        assertEquals(
+            (offer.buyerEmailSentAt ?: offer.sentAt)!!.time + Duration.ofDays(7).toMillis(),
+            offer.deadline!!.time,
+        )
         assertEquals(offer.linkId, UUID.fromString(offer.linkId).toString()) // A random UUID, never the id
         assertNull(offer.withdrawnAt)
         assertNull(offer.expiredAt)
@@ -108,6 +112,10 @@ class SendOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         // One e-mail, in the agent's voice, with the link to the offer's page
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
+        val mailed = offerDao.findById(5001).orElseThrow()
+        val buyerSentAt = assertNotNull(mailed.buyerEmailSentAt)
+        assertNotNull(mailed.buyerEmailAttemptAt)
+        assertEquals(buyerSentAt.time + Duration.ofDays(7).toMillis(), mailed.deadline!!.time)
         val message = smtp.receivedMessages.single()
         assertEquals("Synthetic Customer <customer@example.com>", message.allRecipients.single().toString())
         assertTrue(message.from.single().toString().startsWith("Kim Possible"))

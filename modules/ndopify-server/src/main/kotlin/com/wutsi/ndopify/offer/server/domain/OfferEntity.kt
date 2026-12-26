@@ -114,6 +114,21 @@ data class OfferEntity(
     /** The JSON of the `OfferSnapshot` taken at sending: the announced documents' projection, never a file. */
     val snapshot: String? = null,
 
+    /**
+     * When the buyer's e-mail first left (accepted by the mail server): the buyer's deadline runs from then (#920).
+     * Null until it did; a backfilled offer carries its [sentAt].
+     */
+    val buyerEmailSentAt: Date? = null,
+
+    /** When the buyer's e-mail was last attempted (the immediate send, the retry job or the Agent's resend). */
+    val buyerEmailAttemptAt: Date? = null,
+
+    /** When the owner's e-mail first left (accepted by the mail server): the owner's deadline runs from then. */
+    val ownerEmailSentAt: Date? = null,
+
+    /** When the owner's e-mail was last attempted. */
+    val ownerEmailAttemptAt: Date? = null,
+
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
 

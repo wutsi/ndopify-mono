@@ -446,6 +446,9 @@ ndopify:
             cron: "0 0 * * * ?"            # Every hour: the final PDFs a lost run did not generate
             delay-minutes: 10              # Not before 10 minutes after the answer, the listener's time
             window-days: 7                 # Given up 7 days after the answer (logged on each run until then)
+        email-retry:
+            cron: "0 */15 * * * ?"         # Every 15 minutes: the Offer e-mails that never left (#920)
+            min-interval: 15m              # An Offer's e-mail is attempted again after this delay from the last attempt (#920)
 
     onboarding:
         draft:

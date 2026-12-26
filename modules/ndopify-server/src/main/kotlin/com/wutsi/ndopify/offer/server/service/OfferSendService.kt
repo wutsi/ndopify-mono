@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.offer.server.service
 
-import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.contract.server.service.ContractSignerService
 import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.error.dto.Error
@@ -18,7 +17,6 @@ import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.event.OfferSentEvent
 import com.wutsi.ndopify.offer.server.event.OfferWithdrawnEvent
-import com.wutsi.ndopify.offer.server.mail.OfferSentMailet
 import com.wutsi.ndopify.util.jpa.JsonHelper
 import jakarta.transaction.Transactional
 import org.springframework.beans.factory.annotation.Value
@@ -43,9 +41,7 @@ class OfferSendService(
     private val mandateService: MandateService,
     private val access: MandateAccessService,
     private val customerService: CustomerService,
-    private val agentService: AgentService,
     private val signerService: ContractSignerService,
-    private val mailet: OfferSentMailet,
     private val json: JsonHelper,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
@@ -104,23 +100,6 @@ class OfferSendService(
         signerService.grantAccess(customer.party.id ?: -1, customer.party.email)
 
         eventPublisher.publishEvent(OfferSentEvent(offerId = sent.id!!, tenantId = sent.tenantId!!))
-    }
-
-    /**
-     * E-mails the buyer his offer's link, once the send is committed. Returns whether it was sent: nothing for an offer
-     * no longer awaiting the buyer (withdrawn meanwhile) nor a mandate without agent. Called with `TenantContext` set.
-     */
-    @Transactional
-    fun sendSentEmail(offerId: Long): Boolean {
-        val offer = dao.findById(offerId).orElse(null) ?: return false
-        if (offer.status != OfferStatus.AWAITING_BUYER) {
-            return false
-        }
-        val mandate = offer.mandate
-        val agent = mandate.agentId?.let { agentId -> agentService.findByIdOrNull(agentId) } ?: return false
-        val customer = customerService.findById(mandate.customerId)
-        mailet.send(offer, customer, agent)
-        return true
     }
 
     /**

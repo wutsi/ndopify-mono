@@ -1,0 +1,245 @@
+package com.wutsi.ndopify.offer.server.service
+
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.server.domain.AgentEntity
+import com.wutsi.ndopify.agent.server.service.AgentService
+import com.wutsi.ndopify.customer.server.domain.CustomerEntity
+import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.MandateService
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
+import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.mail.OfferSentMailet
+import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
+import org.springframework.data.domain.PageRequest
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Optional
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class OfferEmailServiceTest {
+    private val now = Date.from(Instant.parse("2026-12-12T10:00:00Z"))
+    private val clock = Clock.fixed(now.toInstant(), ZoneOffset.UTC)
+    private val deadline = Date(now.time + Duration.ofDays(7).toMillis())
+    private val retryMinInterval = Duration.ofMinutes(15)
+
+    private val dao = mock<OfferRepository>()
+    private val mandateService = mock<MandateService>()
+    private val customerService = mock<CustomerService>()
+    private val agentService = mock<AgentService>()
+    private val recordService = mock<OfferEmailRecordService>()
+    private val sentMailet = mock<OfferSentMailet>()
+    private val transmittedMailet = mock<OfferTransmittedMailet>()
+
+    private val service = OfferEmailService(
+        dao = dao,
+        mandateService = mandateService,
+        customerService = customerService,
+        agentService = agentService,
+        recordService = recordService,
+        sentMailet = sentMailet,
+        transmittedMailet = transmittedMailet,
+        clock = clock,
+        retryMinInterval = retryMinInterval,
+        buyerTtlDays = 7,
+        ownerTtlDays = 7,
+    )
+
+    private val buyer = CustomerEntity(id = 10L)
+    private val owner = CustomerEntity(id = 12L)
+    private val agent = AgentEntity(id = 20L)
+    private val listingAgent = AgentEntity(id = 30L)
+    private val buyerMandate = MandateEntity(id = 1L, customerId = 10L, agentId = 20L)
+    private val listingMandate = MandateEntity(id = 20L, customerId = 12L, agentId = 30L)
+    private val offer = OfferEntity(
+        id = 5001L,
+        tenantId = 1L,
+        mandate = buyerMandate,
+        listing = ListingEntity(id = 107L, mandate = listingMandate, agent = listingAgent),
+        status = OfferStatus.AWAITING_BUYER,
+        deadline = Date(now.time + Duration.ofDays(3).toMillis()),
+    )
+    private val ownerOffer = offer.copy(
+        status = OfferStatus.WITH_OWNER,
+        ownerDeadline = Date(now.time + Duration.ofDays(3).toMillis()),
+    )
+
+    private fun stubBuyerDelivery(offer: OfferEntity = this.offer) {
+        doReturn(Optional.of(offer)).whenever(dao).findById(offer.id!!)
+        doReturn(agent).whenever(agentService).findByIdOrNull(20L)
+        doReturn(buyer).whenever(customerService).findById(10L)
+    }
+
+    private fun stubOwnerDelivery(offer: OfferEntity = ownerOffer) {
+        doReturn(Optional.of(offer)).whenever(dao).findById(offer.id!!)
+        doReturn(listingMandate).whenever(mandateService).findById(20L)
+        doReturn(owner).whenever(customerService).findById(12L)
+        doReturn(true).whenever(transmittedMailet).send(offer, listingMandate, owner, listingAgent)
+    }
+
+    @Test
+    fun `send claims and e-mails the buyer of an offer awaiting him`() {
+        doReturn(true).whenever(recordService).claim(5001L, OfferEmailSide.BUYER, retryMinInterval, now)
+        stubBuyerDelivery()
+
+        assertTrue(service.send(5001L, OfferEmailSide.BUYER))
+
+        verify(sentMailet).send(offer, buyer, agent)
+        verify(recordService).recordSent(5001L, OfferEmailSide.BUYER, now, deadline)
+    }
+
+    @Test
+    fun `send sends nothing when the claim is refused`() {
+        doReturn(false).whenever(recordService).claim(5001L, OfferEmailSide.BUYER, retryMinInterval, now)
+
+        assertFalse(service.send(5001L, OfferEmailSide.BUYER))
+
+        verify(dao, never()).findById(5001L)
+        verify(sentMailet, never()).send(any(), any(), any())
+        verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `send claims and e-mails the owner of an offer awaiting him`() {
+        doReturn(true).whenever(recordService).claim(5001L, OfferEmailSide.OWNER, retryMinInterval, now)
+        stubOwnerDelivery()
+
+        assertTrue(service.send(5001L, OfferEmailSide.OWNER))
+
+        verify(transmittedMailet).send(ownerOffer, listingMandate, owner, listingAgent)
+        verify(recordService).recordSent(5001L, OfferEmailSide.OWNER, now, deadline)
+    }
+
+    @Test
+    fun `a failed send is logged and records no sent time`() {
+        doReturn(true).whenever(recordService).claim(5001L, OfferEmailSide.BUYER, retryMinInterval, now)
+        stubBuyerDelivery()
+        doThrow(IllegalStateException("smtp down")).whenever(sentMailet).send(offer, buyer, agent)
+
+        assertFalse(service.send(5001L, OfferEmailSide.BUYER))
+
+        verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `the owner's mailet declining records no sent time`() {
+        doReturn(true).whenever(recordService).claim(5001L, OfferEmailSide.OWNER, retryMinInterval, now)
+        stubOwnerDelivery()
+        doReturn(false).whenever(transmittedMailet).send(ownerOffer, listingMandate, owner, listingAgent)
+
+        assertFalse(service.send(5001L, OfferEmailSide.OWNER))
+
+        verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `a mandate without agent sends nothing to the buyer`() {
+        val noAgent = offer.copy(mandate = buyerMandate.copy(agentId = null))
+        doReturn(true).whenever(recordService).claim(5001L, OfferEmailSide.BUYER, retryMinInterval, now)
+        doReturn(Optional.of(noAgent)).whenever(dao).findById(5001L)
+
+        assertFalse(service.send(5001L, OfferEmailSide.BUYER))
+
+        verify(agentService, never()).findByIdOrNull(any())
+        verify(sentMailet, never()).send(any(), any(), any())
+        verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `deliver sends and records an already claimed attempt`() {
+        stubBuyerDelivery()
+
+        assertTrue(service.deliver(5001L, OfferEmailSide.BUYER))
+
+        verify(recordService, never()).claim(any(), any(), any(), any())
+        verify(sentMailet).send(offer, buyer, agent)
+        verify(recordService).recordSent(5001L, OfferEmailSide.BUYER, now, deadline)
+    }
+
+    @Test
+    fun `deliver sends nothing when the offer no longer awaits that customer`() {
+        doReturn(Optional.of(offer.copy(status = OfferStatus.WITHDRAWN))).whenever(dao).findById(5001L)
+
+        assertFalse(service.deliver(5001L, OfferEmailSide.BUYER))
+
+        verify(sentMailet, never()).send(any(), any(), any())
+        verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `deliver an unknown offer sends nothing`() {
+        doReturn(Optional.empty<OfferEntity>()).whenever(dao).findById(99L)
+
+        assertFalse(service.deliver(99L, OfferEmailSide.BUYER))
+
+        verify(sentMailet, never()).send(any(), any(), any())
+        verify(recordService, never()).recordSent(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `retryFailed attempts each side's waiting offers and counts the e-mails that left`() {
+        val before = Date(now.time - retryMinInterval.toMillis())
+        val page = PageRequest.of(0, OfferEmailService.BATCH_SIZE)
+        doReturn(listOf(5001L)).whenever(dao)
+            .findIdsAwaitingBuyerEmailRetry(OfferStatus.AWAITING_BUYER, now, before, page)
+        doReturn(listOf(5002L)).whenever(dao)
+            .findIdsAwaitingOwnerEmailRetry(OfferStatus.WITH_OWNER, now, before, page)
+        doReturn(true).whenever(recordService).claim(eq(5001L), eq(OfferEmailSide.BUYER), any(), any())
+        doReturn(true).whenever(recordService).claim(eq(5002L), eq(OfferEmailSide.OWNER), any(), any())
+        stubBuyerDelivery()
+        stubOwnerDelivery(offer = ownerOffer.copy(id = 5002L))
+
+        assertEquals(2, service.retryFailed())
+
+        verify(sentMailet).send(offer, buyer, agent)
+        verify(transmittedMailet).send(ownerOffer.copy(id = 5002L), listingMandate, owner, listingAgent)
+    }
+
+    @Test
+    fun `retryFailed counts only the e-mails that left`() {
+        val before = Date(now.time - retryMinInterval.toMillis())
+        val page = PageRequest.of(0, OfferEmailService.BATCH_SIZE)
+        doReturn(listOf(5001L)).whenever(dao)
+            .findIdsAwaitingBuyerEmailRetry(OfferStatus.AWAITING_BUYER, now, before, page)
+        doReturn(emptyList<Long>()).whenever(dao)
+            .findIdsAwaitingOwnerEmailRetry(OfferStatus.WITH_OWNER, now, before, page)
+        doReturn(false).whenever(recordService).claim(eq(5001L), eq(OfferEmailSide.BUYER), any(), any())
+
+        assertEquals(0, service.retryFailed())
+    }
+
+    @Test
+    fun `retryFailed logs a failing offer and attempts the next`() {
+        val before = Date(now.time - retryMinInterval.toMillis())
+        val page = PageRequest.of(0, OfferEmailService.BATCH_SIZE)
+        doReturn(listOf(5001L, 5002L)).whenever(dao)
+            .findIdsAwaitingBuyerEmailRetry(OfferStatus.AWAITING_BUYER, now, before, page)
+        doReturn(emptyList<Long>()).whenever(dao)
+            .findIdsAwaitingOwnerEmailRetry(OfferStatus.WITH_OWNER, now, before, page)
+        doReturn(true).whenever(recordService).claim(eq(5001L), eq(OfferEmailSide.BUYER), any(), any())
+        doReturn(true).whenever(recordService).claim(eq(5002L), eq(OfferEmailSide.BUYER), any(), any())
+        val second = offer.copy(id = 5002L)
+        doThrow(IllegalStateException("boom")).whenever(dao).findById(5001L)
+        stubBuyerDelivery(offer = second)
+
+        assertEquals(1, service.retryFailed())
+
+        verify(sentMailet).send(second, buyer, agent)
+    }
+}

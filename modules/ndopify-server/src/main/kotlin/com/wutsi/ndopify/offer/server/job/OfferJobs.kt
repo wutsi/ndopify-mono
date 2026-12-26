@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.offer.server.job
 
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.offer.server.service.OfferEmailService
 import com.wutsi.ndopify.offer.server.service.OfferFinalPdfService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.service.TenantService
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service
 class OfferJobs(
     private val service: OfferAnswerService,
     private val finalPdfService: OfferFinalPdfService,
+    private val emailService: OfferEmailService,
     private val tenantService: TenantService,
 ) {
     companion object {
@@ -42,6 +44,16 @@ class OfferJobs(
     @Scheduled(cron = "\${ndopify.offer.final-pdf.cron}")
     fun finalPdf() {
         forEachTenant("finalPdf") { finalPdfService.generateMissing() }
+    }
+
+    /**
+     * Sends again the offers' e-mails that never left: each side's offers still waiting before their deadline whose
+     * last attempt is older than `ndopify.offer.email-retry.min-interval` ([OfferEmailService.retryFailed]).
+     * `ndopify.offer.email-retry.cron`.
+     */
+    @Scheduled(cron = "\${ndopify.offer.email-retry.cron}")
+    fun emailRetry() {
+        forEachTenant("emailRetry") { emailService.retryFailed() }
     }
 
     private fun forEachTenant(job: String, run: () -> Int) {
