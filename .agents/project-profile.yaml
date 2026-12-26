@@ -6,7 +6,7 @@
 platform: github
 
 kit:
-  min_version: "0.4.15"        # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
+  min_version: "0.4.22"        # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
 
 repository:
   default_branch: main
@@ -54,13 +54,12 @@ deployment:
   workflows: [ ]
 
 environment:
-  # Each environment has its own URLs, origins, personas and demo settings.
-  # The demo reads only `sandbox` for now, against the ndopify-sandbox mock.
+  # Each environment has its own URLs, origins, personas and screenshot settings.
+  # `verify` and `investigate` read them, and so does the `tester`, which `ship` runs on each story it deploys: on
+  # `test` when it is configured here, otherwise in `sandbox`.
   sandbox:
-    # What `story demo <id>` (the presenter) needs to replay a story's manual UI QA scripts on this machine, from its
-    # PR head, and post them on the story as screenshots: a walkthrough, never a verification.
-    auto: true                   # true: ship posts the demo on the approved head, right before the merge
-    mocked: true                 # the comment's header says the backend is a mock
+    # The web apps on this machine, against the ndopify-sandbox mock (~/.bir/kit/playbooks/environment/app.md).
+    mocked: true                 # the backend is a mock: a result that depends on it is never verified here
     urls: # by component name: a plan's QA `start:` names one of these
       partner-central: http://localhost:8081
       esignature: http://localhost:8083
