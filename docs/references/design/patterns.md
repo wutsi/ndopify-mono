@@ -59,6 +59,18 @@ A step 2 confirmation is the `alert alert--warning` block itself, never an alert
   consequential), with the way back `btn--outline` first;
 - the danger zone (placement above) keeps its heading and anchor, and its confirmation has no title of its own.
 
+A panel that is the page's **next action** and takes it in one step — no confirmation — is the same
+`alert alert--warning` block:
+
+- the `<section>` itself carries `alert alert--warning`, its warning icon first, then its content: the title naming
+  the state (`.mandate-panel__title`, a noun phrase, never a question), the consequence, and the actions
+  (`.mandate-panel__actions`);
+- the consequence states before the click what a confirmation would have said — who receives what, how, the date by
+  when, and what freezes;
+- the primary action is a `POST` form's submit (`btn--primary`), the version the page was read with in a hidden field,
+  beside the panel's non-destructive action (`btn--outline` first), so the step works without scripts;
+- a panel that cannot take the action is the neutral `.mandate-panel` with its reason, never the warning block.
+
 ## Alerts and outcome flashes
 
 Each status (success, info, warning, error) pairs its background and text tokens; add the matching border token

@@ -9,7 +9,7 @@ package com.wutsi.ndopify.npc.ui.offer
  *
  * A send refused because the draft can no longer leave ([SEND_UNPUBLISHED], [SEND_MATCH], [SEND_MANDATE]) is not a
  * sentence but a view of the draft ([blocked]): the page words its reason, links the way back and drops *Modifier*
- * and *Envoyer au client*, as the approved 2026-12-05 prototype does.
+ * and *Envoyer au client*, as the approved 2026-12-26 prototype does.
  */
 object OfferOutcomes {
     const val CREATED = "created"

@@ -157,6 +157,12 @@
     flex: none;
 }
 
+/* #919: the yellow draft panel is an .alert whose icon block must keep its content's size (the shared .alert > div
+   stretches its children). */
+.alert > .offer-state__icons {
+    flex: none;
+}
+
 .offer-state__icons[hidden] {
     display: none;
 }

@@ -4476,9 +4476,9 @@
         });
     }
 
-    // Who reads this page: A, B, both (an own-inventory match), or neither. `override` is ?as=a|b, a review switch.
     function offerReader(offer, override) {
         var visibleToB = OFFER_VISIBLE_TO_B.indexOf(offer.status) !== -1;
+        if (override === "admin") return { a: false, b: false, admin: true, locked: null };
         if (override === "a") return { a: !!offer.selfA, b: false, locked: offer.selfA ? null : "other" };
         if (override === "b") {
             return offer.selfB && visibleToB ? { a: false, b: true, locked: null } : { a: false, b: false, locked: "stage" };
@@ -7791,7 +7791,7 @@
         }
         if (alias.blocked) record.forwardBlocked = alias.blocked;
         var reader = offerReader(record, override);
-        if (!reader.a && !reader.b) {
+        if (!reader.a && !reader.b && !reader.admin) {
             lock(reader.locked === "stage"
                 ? "Elle n'a pas encore été approuvée par l'acheteur : l'agent du bien la verra à ce moment-là."
                 : "Elle concerne le mandat d'un autre agent.");
@@ -7812,7 +7812,7 @@
         // Back to the origin (#765) or to the side this reader acts on; B's page keeps the published-listing
         // shortcut it was opened with.
         var defaultBack;
-        if (reader.a && record.searchMandateId) {
+        if ((reader.a || reader.admin) && record.searchMandateId) {
             var searchState = MANDATES[record.searchMandateId] ? stateOf(record.searchMandateId) : null;
             var searchClosed = !!searchState &&
                 (searchState.status === "CLOSED" || searchState.status === "CANCELLED");
@@ -7835,7 +7835,8 @@
             flash.className = "alert alert--" + tone;
             flash.setAttribute("role", tone === "error" ? "alert" : "status");
             $all("[data-offer-flash-icon]", flash).forEach(function (icon) {
-                icon.hidden = icon.getAttribute("data-offer-flash-icon") !== tone;
+                if (icon.getAttribute("data-offer-flash-icon") === tone) icon.removeAttribute("hidden");
+                else icon.setAttribute("hidden", "");
             });
             var flashTitle = $("[data-offer-flash-title]", flash);
             flashTitle.textContent = title || "";
@@ -7913,9 +7914,6 @@
             blockedBox.hidden = false;
             blockedBox.focus();
         }
-        // #515: ?send=1 opens the send's confirmation in the draft's panel, ?withdraw=1 the withdrawal's in the
-        // danger zone, as production's server-rendered steps do.
-        var sending = params.get("send") === "1" && record.status === "DRAFT" && !blocked;
         // #516 / #628: ?forward=1 (production's no-JS step 2) or ?state=forward-confirm opens the hand-off's
         // confirmation in place of the signed state's action.
         var forwarding = params.get("forward") === "1" || alias.forward === "1";
@@ -8039,9 +8037,21 @@
             switch (record.status) {
                 case "DRAFT":
                     title = "Brouillon";
-                    // #527: one sentence. #515: Modifier and Envoyer au client, unless a send was refused.
-                    body.push(blocked ? blocked[3] : "Ce brouillon n'est pas encore parti chez votre client.");
-                    draftOffer = !blocked;
+                    if (blocked) {
+                        body.push(blocked[3]);
+                        break;
+                    }
+                    if (reader.a) {
+                        tone = "warning";
+                        title = "Offre à envoyer";
+                        var buyer = record.buyerName || "Votre client";
+                        var signBy = tightDate(formatShortDate(Date.now() + OFFER_BUYER_TTL_DAYS * DAY_MS));
+                        body.push(buyer + " la recevra par e-mail, à signer avant le " + signBy + ".");
+                        body.push("Une fois envoyée, l'offre ne pourra plus être modifiée.");
+                        draftOffer = true;
+                        break;
+                    }
+                    body.push("Ce brouillon n'est pas encore parti chez votre client.");
                     break;
                 // #515: sent to the buyer, frozen; he signs or refuses it from the link he received.
                 case "AWAITING_BUYER":
@@ -8400,7 +8410,8 @@
             var icons = $("[data-offer-state-icons]", stateBox);
             icons.hidden = !isAlert;
             $all("[data-offer-state-icon]", stateBox).forEach(function (icon) {
-                icon.hidden = icon.getAttribute("data-offer-state-icon") !== content.tone;
+                if (icon.getAttribute("data-offer-state-icon") === content.tone) icon.removeAttribute("hidden");
+                else icon.setAttribute("hidden", "");
             });
             stateTitle.textContent = content.title;
             stateBody.textContent = "";
@@ -8420,23 +8431,9 @@
                 }
             }
             stateActions.textContent = "";
-            stateActions.hidden = (!content.forward && !content.transmit && !content.received && !content.newOffer &&
-                !content.draft) || (content.draft && sending) || (content.forward && forwarding);
-            if (content.draft) {
-                // #514: a draft has Modifier here and Supprimer in the ending section. #515: and Envoyer au client,
-                // the page's one primary; ?send=1 opens its confirmation in their place.
-                var edit = document.createElement("a");
-                edit.className = "btn btn--outline";
-                edit.href = "new.html?offer=" + encodeURIComponent(record.id) + backQuery;
-                edit.textContent = "Modifier";
-                stateActions.appendChild(edit);
-                var sendLink = document.createElement("a");
-                sendLink.className = "btn btn--primary";
-                sendLink.href = "show.html?id=" + encodeURIComponent(record.id) + "&send=1" + backQuery + "#send-title";
-                sendLink.textContent = "Envoyer au client";
-                stateActions.appendChild(sendLink);
-            }
-            syncSend(content.draft && sending);
+            stateActions.hidden = (!content.forward && !content.transmit && !content.received && !content.newOffer) ||
+                (content.forward && forwarding);
+            syncDraftActions(content.draft);
             syncForward(content.forward && forwarding);
             if (content.forward) {
                 var forward = document.createElement("button");
@@ -8495,9 +8492,6 @@
         }
 
         function canEnd() {
-            // #515: no danger zone while the send confirmation is open; a sent offer is withdrawable while the buyer
-            // has it (not past its deadline) or once he signed it.
-            if (record.status === "DRAFT" && sending) return false;
             if (record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED") {
                 return reader.a && offerWithdrawable(record);
             }
@@ -8506,20 +8500,15 @@
                 record.status === "WITH_AGENT");
         }
 
-        // #515: the send's confirmation, in the draft's panel: it names the buyer, the deadline (a date only) and
-        // says the terms freeze. Production renders it server-side on ?send=1 and posts it.
-        var sendForm = $("[data-offer-send-form]");
-        function syncSend(open) {
-            sendForm.hidden = !open;
+        var draftActions = $("[data-offer-draft-actions]");
+        function syncDraftActions(open) {
+            draftActions.hidden = !open;
             if (!open) return;
-            $("[data-offer-send-buyer]", sendForm).textContent = record.buyerName || "Votre client";
-            $("[data-offer-send-deadline]", sendForm).textContent =
-                formatShortDate(Date.now() + OFFER_BUYER_TTL_DAYS * DAY_MS);
-            $("[data-offer-send-back]", sendForm).href = "show.html?id=" + encodeURIComponent(record.id) + backQuery;
+            $("[data-offer-edit]", draftActions).href = "new.html?offer=" + encodeURIComponent(record.id) + backQuery;
         }
-        sendForm.addEventListener("submit", function (event) {
+        draftActions.addEventListener("submit", function (event) {
             event.preventDefault();
-            var submit = $("button[type=submit]", sendForm);
+            var submit = $("[data-offer-send]", draftActions);
             if (submit.getAttribute("aria-disabled") === "true") return;
             submit.setAttribute("aria-disabled", "true");
             var now = Date.now();
@@ -8857,14 +8846,14 @@
         // omitted (both on own inventory); the customers always show.
         var partiesList = $("[data-offer-parties-list]");
         if (partiesList) {
-            var ownInventory = record.selfA && record.selfB;
+            var ownInventory = record.selfA && record.selfB && !reader.admin;
             var partyRows = [{role: sale ? "Vendeur" : "Propriétaire", name: sale ? "M. Etoundi" : "Mme Ngo Bassong"}];
-            if (!ownInventory && reader.a) {
+            if (!ownInventory && (reader.a || reader.admin)) {
                 partyRows.push({role: sale ? "Agent du vendeur" : "Agent du propriétaire",
                     name: "Marlyse Tchana", whatsapp: "https://wa.me/237677123456"});
             }
             partyRows.push({role: sale ? "Acheteur" : "Locataire", name: record.buyerName});
-            if (!ownInventory && reader.b) {
+            if (!ownInventory && (reader.b || reader.admin)) {
                 partyRows.push({role: "Agent de l'acheteur", name: "Clarisse Mbarga",
                     whatsapp: "https://wa.me/237677123458"});
             }

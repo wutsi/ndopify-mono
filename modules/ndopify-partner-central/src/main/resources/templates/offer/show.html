@@ -4,10 +4,10 @@
 <!--/*
     The offer's page (OfferController), screen 4 of PRD-001, agent A. It shows the number, the type, the status badge,
     the fixed property and the sheet of terms and document figures (frozen once sent, #515). One panel says the state:
-    - a draft: one sentence, "Modifier" and "Envoyer au client"; "?send=1" opens the send confirmation in the panel in
-      place of its actions (a server-rendered POST form naming the buyer and the deadline date), with no danger zone
-      while it is open. A refused send ("blocked") is a warning flash with the reason and the way back, and the draft
-      keeps only its deletion;
+    - a draft the agent can send: the yellow next-action panel ("Offre à envoyer") naming the buyer, the deadline date
+      and the frozen terms, with "Modifier" and a one-step "Envoyer au client" POST form (the version read hidden); no
+      "?send=1" confirmation. A draft that cannot leave ("blocked") or another reader keeps the neutral panel, and a
+      refused send is a warning flash with the reason and the way back;
     - awaiting the buyer / signed by him: the send date and time, the deadline (a date only); "Retirer l'offre" in the
       danger zone. #629: no Signature section — the panels keep their own dates;
     - refused by the buyer, expired, withdrawn: a closed-offer alert with its dates, the buyer's "Précisions" and
@@ -26,8 +26,9 @@
 
     "offer" is the OfferView (null on unknown / denied), "back" the origin URL, "backLabel" its label, "origin" the
     validated origin (null on the fallback), "pageQuery" / "backQuery" keep it on the page's own links, "deleting" /
-    "sending" /
-    "withdrawing" true when that confirmation is open, "sendDeadline" / "offerVersion" the send's deadline date and the version it posts, "blocked" the refused
+    "withdrawing" /
+    "forwarding" true when that confirmation is open, "sendDeadline" / "offerVersion" the draft panel's signing
+    deadline date and the version its send posts, "blocked" the refused
     send's reason (send-unpublished, send-match, send-mandate), "outcomeTitle" / "outcomeText" / "outcomeStyle" the
     last action's flash, "unknown" / "denied" the two views without an offer.
 */-->
@@ -110,10 +111,42 @@
                 </p>
 
                 <!--/*
-                    The draft's panel: one sentence and its non-destructive actions, or, on "?send=1", the send's
-                    confirmation in their place (the sheet below is what will freeze).
+                    #919: the draft's panel. While the draft can be sent it is the yellow next-action block: its title
+                    names the state, it states the consequence before the click (who receives the offer by e-mail, the
+                    deadline to sign it, and that the terms freeze) and "Modifier" + "Envoyer au client" post the send
+                    in one step (POST /offers/{id}/send with the version read). A draft that cannot leave (blocked) or a
+                    reader who is not the offer's agent keeps the neutral panel with its reason and no action.
                 */-->
-                <section class="mandate-panel" aria-labelledby="draft-title" th:if="${offer.state == 'draft'}"
+                <section class="alert alert--warning offer-state" aria-labelledby="draft-title"
+                         th:if="${offer.sendable and blocked == null}" data-offer-panel>
+                    <div class="offer-state__icons"><svg th:replace="~{fragments/icon :: warning}"></svg></div>
+                    <div class="offer-state__content">
+                        <h2 class="mandate-panel__title" id="draft-title">Offre à envoyer</h2>
+                        <div class="offer-state__body">
+                            <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la recevra
+                                par e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>.</p>
+                            <p>Une fois envoyée, l'offre ne pourra plus être modifiée.</p>
+                        </div>
+                        <form method="post" novalidate data-offer-send-form
+                              th:action="@{|/offers/${offer.id}/send${pageQuery}|}">
+                            <input type="hidden" name="version" th:value="${offerVersion}">
+                            <div class="mandate-panel__actions">
+                                <a class="btn btn--outline" data-offer-edit
+                                   th:href="@{|/mandates/${offer.mandateId}/offers/${offer.id}/edit${pageQuery}|}">Modifier</a>
+                                <button type="submit" class="btn btn--primary" data-offer-send>Envoyer au client</button>
+                            </div>
+                        </form>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Créée le</dt>
+                                <dd class="review__value" th:text="${offer.createdAt}">9 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
+
+                <section class="mandate-panel" aria-labelledby="draft-title"
+                         th:if="${offer.state == 'draft' and !(offer.sendable and blocked == null)}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
                     <p th:if="${blocked == null}">Ce brouillon n'est pas encore parti chez votre client.</p>
@@ -123,29 +156,6 @@
                         peut plus partir.</p>
                     <p th:if="${blocked == 'send-mandate'}">Le mandat n'étant plus actif, ce brouillon ne peut plus
                         partir.</p>
-                    <div class="mandate-panel__actions"
-                         th:if="${blocked == null and !sending and (offer.editable or offer.sendable)}">
-                        <a class="btn btn--outline" data-offer-edit th:if="${offer.editable}"
-                           th:href="@{|/mandates/${offer.mandateId}/offers/${offer.id}/edit${pageQuery}|}">Modifier</a>
-                        <a class="btn btn--primary" data-offer-send th:if="${offer.sendable}"
-                           th:href="@{|/offers/${offer.id}?send=1${backQuery}#send-title|}">Envoyer au client</a>
-                    </div>
-                    <form class="form offer-ending__form alert alert--warning" method="post" novalidate data-offer-send-form
-                          th:if="${sending}" th:action="@{|/offers/${offer.id}/send${pageQuery}|}"
-                          aria-labelledby="send-title">
-                        <svg th:replace="~{fragments/icon :: warning}"></svg>
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <div>
-                            <h3 class="alert__title" id="send-title">Envoyer au client&nbsp;?</h3>
-                            <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la recevra par
-                                e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>. Une fois
-                                envoyée, l'offre ne pourra plus être modifiée.</p>
-                            <div class="form__actions">
-                                <a class="btn btn--outline" th:href="@{|/offers/${offer.id}${pageQuery}|}">Retour</a>
-                                <button type="submit" class="btn btn--primary">Envoyer au client</button>
-                            </div>
-                        </div>
-                    </form>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Créée le</dt>
@@ -647,10 +657,10 @@
                 <!--/*
                     The danger zone: the page's last section, headed by the action it holds. "?delete=1" / "?withdraw=1"
                     replaces its sentence and link with the two-step confirmation, a server-rendered POST form and a
-                    btn--danger submit; the heading stays, the link's anchor. None while the send confirmation is open.
+                    btn--danger submit; the heading stays, the link's anchor.
                 */-->
                 <section class="section mandate-close" aria-labelledby="delete-title"
-                         th:if="${offer.deletable and !sending}" data-offer-danger>
+                         th:if="${offer.deletable}" data-offer-danger>
                     <h2 class="mandate-panel__title" id="delete-title">Supprimer le brouillon</h2>
                     <th:block th:unless="${deleting}">
                         <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>

@@ -15,15 +15,17 @@
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/home.css?v=20261218a">
     <link rel="stylesheet" href="../assets/css/offers.css?v=20261218a">
-    <script src="../assets/js/partner-central.js?v=20261226a" defer></script>
+    <script src="../assets/js/partner-central.js?v=20261226b" defer></script>
 </head>
 <!--
     The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
     Supprimer le brouillon in the page's danger zone, its last section (#527). #515 (approved 2026-12-05, PRD-001's
-    offer-a.html): the draft's panel adds Envoyer au client, whose confirmation (?send=1#send-title) opens in the panel
-    in place of its actions and names the buyer and the deadline (a date only); a refused send
-    (?outcome=send-unpublished|send-match|send-mandate) is a warning flash with the way back, the draft keeping only its
-    deletion. Sent, the offer is frozen: Attente client (neutral) with its send date and time and its deadline, then
+    offer-a.html): the draft's panel adds Envoyer au client; #919 (approved 2026-12-26): the sendable draft's panel is
+    the yellow warning block (*Offre à envoyer*) naming the buyer, the deadline (a date only) and the frozen terms,
+    with *Modifier* and a one-step *Envoyer au client* POST form (the version read hidden), and ?send=1 opens nothing;
+    a refused send (?outcome=send-unpublished|send-match|send-mandate) is a warning flash with the way back, the draft
+    keeping only its deletion, and a blocked draft or another reader keeps the neutral *Brouillon* panel. Sent, the
+    offer is frozen: Attente client (neutral) with its send date and time and its deadline, then
     À transmettre (warning) with the buyer's signature row and QR code, both with Retirer l'offre in the danger zone
     (?withdraw=1#withdraw-title); Refusée par votre client (with the buyer's Précisions), Expirée and Retirée close it
     with Faire une nouvelle offre. ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows an offer in
@@ -80,8 +82,9 @@
     No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
     on another property, the draft is deleted and a new offer is made from the other accepted match.
 
-    PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b forces the reader (otherwise the
-    fixture's sides decide), and a side without access gets the locked view; ?error=CODE renders a refused action on
+    PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b|admin forces the reader
+    (otherwise the fixture's sides decide), the admin being the non-agent reader, and a side without access gets the
+    locked view; ?error=CODE renders a refused action on
     the page; ?outcome= names the flash; a bare ?status= opens 8003's sample. Without JavaScript, the markup is offer
     8001 and stays readable.
 -->
@@ -185,20 +188,11 @@
                             <button type="button" class="btn btn--primary" data-offer-forward>Transmettre au
                                 propriétaire</button>
                         </div>
-                        <!-- #515: the send's confirmation, in place of the draft's actions; the sheet below is what
-                             will freeze. A POST form in production (?send=1), the version it was read at hidden. -->
-                        <form class="form offer-ending__form alert alert--warning" method="post" novalidate hidden data-offer-send-form
-                              aria-labelledby="send-title">
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <h3 class="alert__title" id="send-title">Envoyer au client&nbsp;?</h3>
-                                <p><span data-offer-send-buyer>Sandrine Eboa</span> la recevra par e-mail, à signer avant
-                                    le <span data-offer-send-deadline>16 déc. 2026</span>. Une fois envoyée, l'offre ne
-                                    pourra plus être modifiée.</p>
-                                <div class="form__actions">
-                                    <a class="btn btn--outline" href="show.html?id=8002" data-offer-send-back>Retour</a>
-                                    <button type="submit" class="btn btn--primary">Envoyer au client</button>
-                                </div>
+                        <form method="post" novalidate hidden data-offer-draft-actions>
+                            <input type="hidden" name="version" value="4">
+                            <div class="mandate-panel__actions">
+                                <a class="btn btn--outline" href="new.html?offer=8002" data-offer-edit>Modifier</a>
+                                <button type="submit" class="btn btn--primary" data-offer-send>Envoyer au client</button>
                             </div>
                         </form>
                         <!-- #516: the hand-off confirmation, in place of the state's action (production ?forward=1#forward-title). -->
