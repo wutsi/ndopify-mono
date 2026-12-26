@@ -11,24 +11,27 @@ integrations across Africa.
 
 ## Project Status
 
-Early-stage. Seven modules exist today — there is no SDK, admin console or tracking-server module (yet).
+Early-stage. Nine modules exist today — there is no SDK, admin console or tracking-server module (yet).
 
 ## Modules
 
 | Module                                                     | Description                                                                                                                                                                                                                                                                                                                                                                        |
 |------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [ndopify-dto](modules/ndopify-dto)                         | Shared request/response DTOs and contracts — no business logic                                                                                                                                                                                                                                                                                                                     |
+| [ndopify-mail](modules/ndopify-mail)                       | Library of the e-mail templates, their renderer and the SMTP sender, shared by the server and the sandbox                                                                                                                                                                                                                                                                          |
 | [ndopify-server](modules/ndopify-server)                   | REST API backend (Spring Boot): agents and KYC, mandates and dispatch, contracts and e-signature, listings, matching, visits and mobile money                                                                                                                                                                                                                                      |
 | [ndopify-partner-central](modules/ndopify-partner-central) | Agent-facing web app (Spring Boot + Thymeleaf, French): sign-up, e-mail OTP sign-in, KYC, mandate offers and follow-up, listings, matched properties (co-brokerage ones open the other agent's listing read-only), their visits (confirm, check in/out, no-show), the other agents' visits of their own listings, plus the public *Trouver un bien* and *Proposer un bien* wizards |
 | [ndopify-esignature](modules/ndopify-esignature)           | Signer-facing contract sign page (Spring Boot + Thymeleaf, French): e-mail OTP sign-in, read and sign a contract, plus the public verify page of a signature's QR code                                                                                                                                                                                                             |
 | [ndopify-web](modules/ndopify-web)                         | Public marketing site (Spring Boot + Thymeleaf, French): tenant pages, a published listing's public page, the match-proposal page and its answer, plus links to Partner Central's public wizards                                                                                                                                                                                   |
 | [ndopify-web-core](modules/ndopify-web-core)               | Library of the infrastructure shared by the three web apps: tenant resolution and formatting, access-token cookie and JWT decoding, REST interceptors and the tenant client                                                                                                                                                                                                        |
 | [ndopify-cli](modules/ndopify-cli)                         | Operator investigation CLI (Kotlin, no Spring): a local configuration check today, read-only searches and reads in the next slices; installed with one command, packaged as an executable jar                                                                                                                                                                                      |
+| [ndopify-sandbox](modules/ndopify-sandbox)                 | Local, never-deployed mock of the server for demos and acceptance checks: the web apps run against it unchanged, with sandbox personas and a local inbox                                                                                                                                                                                                                           |
 
 ### Module Dependency
 
 ```
-ndopify-dto  →  ndopify-server
+ndopify-dto, ndopify-mail  →  ndopify-server
+ndopify-dto, ndopify-mail  →  ndopify-sandbox   (never a dependency of another module)
 ndopify-dto  →  ndopify-web-core
 ndopify-dto, ndopify-web-core  →  ndopify-partner-central  ──(REST, runtime)──▶  ndopify-server
 ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtime)──▶  ndopify-server
@@ -86,8 +89,9 @@ layering (`endpoint` → `service` → `dao` → `domain`, plus `mapper` for ent
 - **error** — shared exception types and a global error handler.
 
 A non-domain **`platform`** package holds shared infrastructure: the mobile-money gateway integration
-(`platform.momo`, MTN only today), file storage (`platform.storage`, local or S3), mail (`platform.mail`),
-request logging (`platform.logger`), tenant resolution (`platform.tenant`), the Spring AI clients (`platform.ai`)
+(`platform.momo`, MTN only today), file storage (`platform.storage`, local or S3), the e-mails' image sizes and address
+verification (`platform.mail`; the templates and the sender are in `ndopify-mail`), request logging
+(`platform.logger`), tenant resolution (`platform.tenant`), the Spring AI clients (`platform.ai`)
 and operational endpoints, off in prod (`platform.endpoint`).
 
 Tenancy is request/token-scoped via the `X-Tenant-ID` header and a `tenantId` JWT claim, and enforced by Hibernate's

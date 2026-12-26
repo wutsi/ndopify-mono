@@ -12,7 +12,7 @@ Under `src/main/kotlin/com/wutsi/ndopify/`: `<domain>/server/` — one package p
 `ndopify-dto` under `com.wutsi.ndopify.<domain>.dto`, never here; `platform/` — shared infrastructure with no business
 logic (see *Platform rules*); `config/` — Spring configuration (security, tenancy, OpenAPI, `Clock`, test-database
 reset), with `config/platform/` wiring the `platform` beans; `util/jpa/` — JPA converters and naming strategy (see
-*Custom JPA Utilities*). `src/main/resources/`: Flyway, MJML, contract templates and `messages.properties`.
+*Custom JPA Utilities*). `src/main/resources/`: Flyway, contract templates and `messages.properties`.
 
 Each `<domain>/server/` follows the same layering: `endpoint/` (`*Endpoints.kt`), `service/` (`*Service.kt`), `dao/`
 (`*Repository.kt`), `domain/` (`*Entity.kt`), `mapper/` (`*Mapper.kt`), `io/` (refdata import/export only), `event/`
@@ -34,8 +34,8 @@ Conventions in every domain:
 - Writes are `POST` (`/v1/<entities>/{id}` updates, `/{id}/<action>` transitions); `DELETE` only removes a child.
 - A non-admin's search is forced to its own scope (party, agent or mandates) whatever filter it passes; naming
   another's id is a 403, never a silent widening.
-- **Mailets**: build the `Email` and hand it to `platform/mail`'s `MailService`; type-specific wording lives in the
-  template under `resources/mail/<domain>/`, not the mailet; listing images go through `MailImages`, never the
+- **Mailets**: build the `Email` and hand it to `ndopify-mail`'s `MailService`; type-specific wording lives in its
+  template (`resources/mail/<domain>/`), not the mailet; listing images go through `MailImages`, never the
   original URL.
 - **Botlets**: the Telegram counterpart of a mailet — a `@Service` building one French message for
   `platform/telegram`'s `TelegramClient` (no template, no shared interface). A `*Notifier` picks the channel: Telegram

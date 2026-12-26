@@ -11,6 +11,8 @@ on:
             - '!modules/ndopify-server/*.md'
             - 'modules/ndopify-dto/**'
             - '!modules/ndopify-dto/*.md'
+            - 'modules/ndopify-mail/**'
+            - '!modules/ndopify-mail/*.md'
 
 permissions:
     contents: write
@@ -32,7 +34,7 @@ jobs:
                 env:
                     GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
-                    KEY=$(for p in modules/ndopify-server modules/ndopify-dto pom.xml settings.xml .github/workflows/ndopify-server-pr.yml; do git rev-parse "HEAD:$p"; done | sha256sum | cut -c1-16)
+                    KEY=$(for p in modules/ndopify-server modules/ndopify-dto modules/ndopify-mail pom.xml settings.xml .github/workflows/ndopify-server-pr.yml; do git rev-parse "HEAD:$p"; done | sha256sum | cut -c1-16)
                     echo "key=$KEY" >> "$GITHUB_OUTPUT"
                     REPO_ID=$(gh api "repos/${{ github.repository }}" --jq .id)
                     RUN_ID=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=ndopify-server-jar-$KEY&per_page=20" \
@@ -127,7 +129,7 @@ jobs:
                     GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
-                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
+                    mvn -q -s settings.xml -pl modules/ndopify-dto,modules/ndopify-mail install -DskipTests
                     cd modules/ndopify-server
                     mvn -Dlogging.level.root=WARN -Dspring.datasource.username=root -Dspring.datasource.password=root -q -s ../../settings.xml install
 

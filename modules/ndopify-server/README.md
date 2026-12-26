@@ -9,7 +9,8 @@ customers' property-search and property-listing mandates and their dispatch to a
 produce, the matching of listings to searches, customer visits, contracts and their e-signature, party /
 identification records, payment methods, and mobile-money payment integrations across Africa.
 
-Built with Kotlin + Spring Boot. Depends on [ndopify-dto](../ndopify-dto) for shared request/response contracts.
+Built with Kotlin + Spring Boot. Depends on [ndopify-dto](../ndopify-dto) for shared request/response contracts, and
+on [ndopify-mail](../ndopify-mail) for its e-mails.
 
 ## Domains
 
@@ -40,7 +41,8 @@ A non-domain **`platform`** package holds infrastructure shared across domains:
   implementation (`momo.mtn`) is wired up today.
 - `platform.storage` — file storage abstraction (`StorageService`, `StorageServiceProvider`) with `local` (disk +
   servlet) and `s3` implementations, selected via `ndopify.storage.default-type`.
-- `platform.mail` — e-mail sending (`MailService`, `MailBodyResolver`), with templates under `src/main/resources/mail`.
+- `platform.mail` — the e-mails' image sizes (`MailImages`) and the address verification. Sending (`MailService`,
+  `MailBodyResolver`) and the templates are in [ndopify-mail](../ndopify-mail).
 - `platform.tenant` — per-request tenant resolution (`TenantContext`, `TenantContextFilter`,
   `TenantIdentifierResolver`) that feeds Hibernate's multi-tenancy.
 - `platform.logger` — structured key-value request logging (`KVLogger`, `KVLoggerFilter`).
