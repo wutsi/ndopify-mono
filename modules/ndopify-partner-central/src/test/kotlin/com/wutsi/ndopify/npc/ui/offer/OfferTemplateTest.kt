@@ -131,7 +131,7 @@ class OfferTemplateTest {
     private fun norm(text: String): String = text.replace('\u00a0', ' ')
 
     @Test
-    fun `the draft panel says it in one sentence and has Modifier and Envoyer au client`() {
+    fun `AC1 - the sendable draft's panel is the yellow next action with Modifier and Envoyer au client`() {
         val page = render(get("/offers/8002"))
 
         assertEquals("Offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
@@ -145,18 +145,32 @@ class OfferTemplateTest {
         assertEquals("/listings/3012", meta.selectFirst("a")?.attr("href"))
 
         val panel = page.selectFirst("[data-offer-panel]")!!
-        assertEquals("Brouillon", panel.selectFirst(".mandate-panel__title")?.text())
-        assertEquals(listOf("Ce brouillon n'est pas encore parti chez votre client."), panel.select("p").map { plain(it) })
-        assertEquals("/mandates/204/offers/8002/edit", panel.selectFirst("[data-offer-edit]")?.attr("href"))
+        assertEquals("alert alert--warning offer-state", panel.className())
+        assertEquals("Offre à envoyer", panel.selectFirst(".mandate-panel__title")?.text())
+        assertEquals("svg", panel.selectFirst(".offer-state__icons")?.children()?.first()?.tagName())
+        val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
+        assertEquals(
+            listOf(
+                norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline."),
+                "Une fois envoyée, l'offre ne pourra plus être modifiée.",
+            ),
+            panel.select(".offer-state__body p").map { plain(it) },
+        )
+        val form = panel.selectFirst("form[data-offer-send-form]")!!
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/send", form.attr("action"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         assertEquals(
             listOf("Modifier", "Envoyer au client"),
-            panel.select(".mandate-panel__actions .btn").map { it.text() },
+            form.select(".mandate-panel__actions .btn").map { it.text() },
         )
-        val send = panel.selectFirst("[data-offer-send]")!!
-        assertEquals("/offers/8002?send=1#send-title", send.attr("href"))
+        assertEquals("/mandates/204/offers/8002/edit", form.selectFirst("[data-offer-edit]")?.attr("href"))
+        val send = form.selectFirst("button[data-offer-send]")!!
+        assertEquals("submit", send.attr("type"))
         assertTrue(send.hasClass("btn--primary"))
+        assertNull(panel.selectFirst("a[data-offer-send]"))
+        assertNull(panel.select(".alert").firstOrNull { it !== panel })
         assertNull(panel.selectFirst(".btn--danger"))
-        assertNull(panel.selectFirst("[data-offer-delete]"))
         assertEquals(TenantFixtures.FORMATTER.date(OfferFixtures.CREATED), plain(panel.selectFirst(".signature-list dd")))
         assertNull(page.selectFirst("[data-offer-signatures]"))
 
@@ -180,9 +194,11 @@ class OfferTemplateTest {
             "Retour",
             render(get("/offers/8002").param("delete", "1")).selectFirst(".form__actions a.btn--outline")?.text(),
         )
+        otherListingAgent()
+        withOffer(OfferFixtures.SIGNED_OFFER)
         assertEquals(
             "Retour",
-            render(get("/offers/8002").param("send", "1")).selectFirst(".form__actions a.btn--outline")?.text(),
+            render(get("/offers/8002").param("forward", "1")).selectFirst(".form__actions a.btn--outline")?.text(),
         )
     }
 
@@ -330,7 +346,8 @@ class OfferTemplateTest {
         assertNotNull(page.selectFirst("[data-offer-panel] [data-offer-edit]"))
         assertNotNull(page.selectFirst("[data-offer-sheet]"))
         assertEquals(1, page.select("#delete-title").size)
-        assertNull(page.selectFirst("form[data-offer-send-form]"))
+        assertEquals("/offers/8002/send", page.selectFirst("form[data-offer-send-form]")?.attr("action"))
+        assertNull(page.selectFirst("h3#send-title"))
     }
 
     @Test
@@ -402,44 +419,41 @@ class OfferTemplateTest {
         }
 
     @Test
-    fun `the send confirmation opens in the draft's panel as a POST form`() {
-        val page = render(get("/offers/8002").param("send", "1"))
+    fun `AC2 - the draft sends in one step from its panel and lands on the awaiting page`() {
+        val draft = render(get("/offers/8002"))
 
-        val panel = page.selectFirst("[data-offer-panel]")!!
-        assertEquals("Brouillon", panel.selectFirst("h2.mandate-panel__title")?.text())
-        assertNull(panel.selectFirst("[data-offer-edit]"))
-        assertNull(panel.selectFirst("[data-offer-send]"))
-        val form = panel.selectFirst("form[data-offer-send-form]")!!
-        assertTrue(form.hasClass("offer-ending__form"))
+        assertFalse(draft.text().contains("Envoyer au client ?"))
+        assertNull(draft.selectFirst("#send-title"))
+        val form = draft.selectFirst("[data-offer-panel] form[data-offer-send-form]")!!
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/send", form.attr("action"))
-        assertEquals("send-title", form.attr("aria-labelledby"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
-        // Outside the content div: a hidden first child there would push the title below the icon (#628 F2).
-        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
-        assertEquals("Envoyer au client ?", plain(form.selectFirst("h3#send-title")))
-        assertTrue(form.hasClass("alert"))
-        assertTrue(form.hasClass("alert--warning"))
-        assertEquals("svg", form.children().first()?.tagName())
-        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
-        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
-        assertEquals("btn btn--primary", form.selectFirst(".form__actions button[type=submit]")?.className())
-        assertEquals("send-title", form.selectFirst(".alert__title")?.id())
-        val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
-        assertEquals(
-            norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline. Une fois envoyée, l'offre ne pourra plus être modifiée."),
-            plain(form.selectFirst(".alert__title")?.nextElementSibling()),
-        )
-        assertEquals("", form.attr("role"))
-        assertEquals("", form.attr("tabindex"))
-        val back = form.selectFirst(".form__actions a.btn--outline")!!
-        assertEquals("Retour", back.text())
-        assertEquals("/offers/8002", back.attr("href"))
-        val submit = form.selectFirst("button[type=submit]")!!
+        val submit = form.selectFirst("button[type=submit][data-offer-send]")!!
         assertEquals("Envoyer au client", submit.text())
         assertTrue(submit.hasClass("btn--primary"))
-        assertNotNull(page.selectFirst("[data-offer-sheet]"))
-        assertNull(page.selectFirst("[data-offer-danger]"))
+
+        withOffer(OfferFixtures.AWAITING_OFFER)
+        val sent = render(get("/offers/8002").param("outcome", "sent"))
+        val flash = sent.selectFirst("[data-offer-flash]")!!
+        assertTrue(flash.hasClass("alert--success"))
+        assertEquals("Offre envoyée à votre client.", plain(flash))
+        assertEquals("Envoyée à votre client", sent.selectFirst("[data-offer-panel] h2")?.text())
+    }
+
+    @Test
+    fun `AC3 - send=1 renders the same draft page as no parameter`() {
+        val page = render(get("/offers/8002"))
+        val withSend = render(get("/offers/8002").param("send", "1"))
+
+        assertEquals(
+            page.selectFirst("[data-offer-panel]")?.outerHtml(),
+            withSend.selectFirst("[data-offer-panel]")?.outerHtml(),
+        )
+        assertEquals("alert alert--warning offer-state", withSend.selectFirst("[data-offer-panel]")?.className())
+        assertEquals("/offers/8002/send", withSend.selectFirst("form[data-offer-send-form]")?.attr("action"))
+        assertFalse(withSend.text().contains("Envoyer au client ?"))
+        assertNotNull(withSend.selectFirst("a[data-offer-edit]"))
+        assertNotNull(withSend.selectFirst("a[data-offer-delete]"))
     }
 
     @Test
@@ -714,7 +728,7 @@ class OfferTemplateTest {
     }
 
     @Test
-    fun `a refused send says why, and leaves only the deletion`() {
+    fun `AC4 - a refused send says why and leaves only the deletion`() {
         mapOf(
             "send-unpublished" to Triple(
                 "L'annonce n° 3012 n'est plus publiée. Voir les biens du mandat",
@@ -740,10 +754,34 @@ class OfferTemplateTest {
             assertEquals(norm(expected.first), plain(flash.selectFirst(".alert__title + p")), outcome)
             assertEquals(expected.second, flash.selectFirst("a")?.attr("href"), outcome)
             val panel = page.selectFirst("[data-offer-panel]")!!
+            assertEquals("mandate-panel", panel.className(), outcome)
+            assertNull(panel.selectFirst("[data-offer-edit]"), outcome)
+            assertNull(panel.selectFirst("[data-offer-send]"), outcome)
+            assertNull(panel.selectFirst("form[data-offer-send-form]"), outcome)
             assertEquals(expected.third, plain(panel.selectFirst("p")), outcome)
             assertNull(panel.selectFirst(".mandate-panel__actions"), outcome)
             assertNotNull(page.selectFirst("a[data-offer-delete]"), outcome)
         }
+    }
+
+    @Test
+    fun `AC4 - a non-agent reader of a draft sees the neutral panel with no send`() {
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+
+        val page = render(get("/offers/8002"))
+
+        val panel = page.selectFirst("[data-offer-panel]")!!
+        assertEquals("mandate-panel", panel.className())
+        assertEquals("Brouillon", panel.selectFirst(".mandate-panel__title")?.text())
+        assertEquals(
+            listOf("Ce brouillon n'est pas encore parti chez votre client."),
+            panel.select("p").map { plain(it) },
+        )
+        assertNull(panel.selectFirst("[data-offer-edit]"))
+        assertNull(panel.selectFirst("[data-offer-send]"))
+        assertNull(panel.selectFirst("form[data-offer-send-form]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+        assertFalse(page.text().contains("Envoyer au client"))
     }
 
     @Test
@@ -1285,16 +1323,13 @@ class OfferTemplateTest {
         val draft = render(get("/offers/8002").param("back", back))
         assertEquals(back, draft.selectFirst("[data-back-link]")?.attr("href"))
         assertEquals("← Accueil", draft.selectFirst("[data-back-link]")?.text())
-        assertEquals("/offers/8002?send=1&$query#send-title", draft.selectFirst("[data-offer-send]")?.attr("href"))
+        val sendForm = draft.selectFirst("form[data-offer-send-form]")!!
+        assertEquals("/offers/8002/send?$query", sendForm.attr("action"))
+        assertNull(sendForm.selectFirst(".form__actions a.btn--outline"))
         assertEquals(
             "/offers/8002?delete=1&$query#delete-title",
             draft.selectFirst("[data-offer-delete]")?.attr("href"),
         )
-
-        val send = render(get("/offers/8002").param("send", "1").param("back", back))
-        val sendForm = send.selectFirst("form[data-offer-send-form]")!!
-        assertEquals("/offers/8002/send?$query", sendForm.attr("action"))
-        assertEquals("/offers/8002?$query", sendForm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
 
         val deleting = render(get("/offers/8002").param("delete", "1").param("back", back))
         val deleteForm = deleting.selectFirst("form[data-offer-delete-form]")!!

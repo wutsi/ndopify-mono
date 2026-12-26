@@ -65,10 +65,11 @@ import java.util.Date
  * ([OfferRules.serverError]); a 409 `OFFER_ALREADY_EXISTS` opens the conflict view with the existing draft; the other
  * 409 codes and a 404 render their locked view.
  *
- * `GET /offers/{id}` is the offer's page, with `?delete=1` opening the draft's deletion confirmation, `?send=1` its send
- * confirmation (in the panel, naming the buyer and the deadline) and `?withdraw=1` the withdrawal confirmation of an
- * offer awaiting the buyer, signed by him or forwarded; each is ignored when the offer can't take that action. A 404 /
- * 403 is the unknown / denied view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
+ * `GET /offers/{id}` is the offer's page, with `?delete=1` opening the draft's deletion confirmation and `?withdraw=1`
+ * the withdrawal confirmation of an offer awaiting the buyer, signed by him or forwarded; each is ignored when the
+ * offer can't take that action. `?send=1` is ignored: #919 sends a sendable draft in one step from its yellow panel, a
+ * POST to `POST /offers/{id}/send` carrying the version the page was read with. A 404 / 403 is the unknown / denied
+ * view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
  *
  * #516 / #552, as amended by #592: the buyer's signature transmits the offer to the owner; when a handoff check
  * failed the page names it and A hands the offer over (`GET /offers/{id}?forward=1` opens the confirmation, `POST
@@ -123,7 +124,7 @@ class OfferController(
     locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
     private val clock: Clock,
-    /** Mirrors ndopify-server's `ndopify.offer.buyer.ttl-days`, for the send confirmation's deadline only. */
+    /** Mirrors ndopify-server's `ndopify.offer.buyer.ttl-days`, for the draft panel's signing deadline only. */
     @Value("\${ndopify.offer.buyer.ttl-days}") private val buyerTtlDays: Long,
 ) {
     companion object {
@@ -285,7 +286,6 @@ class OfferController(
     fun show(
         @PathVariable id: String,
         @RequestParam(required = false) delete: String?,
-        @RequestParam(required = false) send: String?,
         @RequestParam(required = false) withdraw: String?,
         @RequestParam(required = false) forward: String?,
         @RequestParam(required = false) close: String?,
@@ -294,13 +294,12 @@ class OfferController(
         @RequestParam(required = false) back: String?,
         model: Model,
     ): String = showPage(
-        id, delete, send, withdraw, forward, outcome, model, close, fallThrough, back = back,
+        id, delete, withdraw, forward, outcome, model, close, fallThrough, back = back,
     )
 
     private fun showPage(
         id: String,
         delete: String?,
-        send: String?,
         withdraw: String?,
         forward: String?,
         outcome: String?,
@@ -379,7 +378,7 @@ class OfferController(
             else -> linked
         }
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
-        val sending = send == "1" && view.sendable && blocked == null
+        val sendable = view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
         val backUrl = origin?.url ?: BACK.format(offer.mandateId)
         val backLabel = if (origin?.kind == OriginRules.Kind.HOME) OriginRules.ACCUEIL else OriginRules.MANDAT
@@ -391,18 +390,17 @@ class OfferController(
         model.addAttribute("pageQuery", OriginRules.suffix(origin?.url, '?'))
         model.addAttribute("backQuery", OriginRules.suffix(origin?.url, '&'))
         model.addAttribute("deleting", delete == "1" && view.deletable)
-        model.addAttribute("sending", sending)
         model.addAttribute("withdrawing", withdraw == "1" && view.withdrawable)
         model.addAttribute("forwarding", forwarding)
         model.addAttribute("blocked", blocked)
-        if (sending || forwarding || closing || declaring) {
+        if (sendable || forwarding || closing || declaring) {
             model.addAttribute("offerVersion", offer.version)
         }
         if (declaring) {
             model.addAttribute("fallThroughForm", fallThroughForm)
             model.addAttribute("fallThroughErrors", fallThroughErrors)
         }
-        if (sending) {
+        if (sendable) {
             model.addAttribute(
                 "sendDeadline",
                 formatter.date(Date.from(clock.instant().plus(Duration.ofDays(buyerTtlDays)))),
@@ -552,7 +550,7 @@ class OfferController(
         if (form.comment.length > OfferRules.MAX_COMMENT) errors["comment"] = COMMENT_TOO_LONG
         if (errors.isNotEmpty()) {
             return showPage(
-                id, null, null, null, null, null, model,
+                id, null, null, null, null, model,
                 fallThrough = "1", fallThroughForm = form, fallThroughErrors = errors, back = back,
             )
         }
@@ -569,7 +567,7 @@ class OfferController(
                         else -> emptyMap()
                     }
                     showPage(
-                        id, null, null, null, null, null, model,
+                        id, null, null, null, null, model,
                         fallThrough = "1", fallThroughForm = form, fallThroughErrors = fieldErrors, back = back,
                     )
                 }

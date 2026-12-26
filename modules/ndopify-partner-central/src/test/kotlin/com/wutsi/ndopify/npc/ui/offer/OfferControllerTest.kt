@@ -922,32 +922,44 @@ class OfferControllerTest {
     }
 
     @Test
-    fun `a draft is sendable and send=1 opens the confirmation with the deadline date`() {
+    fun `AC1 - a sendable draft's page carries the signing deadline date and the version its send posts`() {
+        val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
+
         val page = mvc.perform(get("/offers/8002")).andReturn()
         assertTrue((model(page)["offer"] as OfferView).sendable)
-        assertEquals(false, model(page)["sending"])
+        assertEquals(deadline, model(page)["sendDeadline"])
+        assertEquals(4L, model(page)["offerVersion"])
+        assertNull(model(page)["sending"])
 
-        val result = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
-
-        assertEquals("offer/show", result.modelAndView?.viewName)
-        assertEquals(true, model(result)["sending"])
-        assertEquals(
-            TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L)),
-            model(result)["sendDeadline"],
-        )
+        val withSend = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
+        assertEquals("offer/show", withSend.modelAndView?.viewName)
+        assertEquals(deadline, model(withSend)["sendDeadline"])
+        assertEquals(4L, model(withSend)["offerVersion"])
+        assertNull(model(withSend)["sending"])
     }
 
     @Test
-    fun `send=1 is ignored once the offer is sent`() {
+    fun `AC3 - send=1 is ignored on a sent offer and on a blocked draft`() {
         withOffer(OfferFixtures.AWAITING_OFFER)
+        val sent = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
+        assertEquals("offer/show", sent.modelAndView?.viewName)
+        assertNull(model(sent)["sendDeadline"])
+        assertNull(model(sent)["offerVersion"])
+        assertNull(model(sent)["sending"])
 
-        val result = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
-
-        assertEquals(false, model(result)["sending"])
+        withOffer(OfferFixtures.RENTAL_OFFER)
+        val blocked = mvc.perform(
+            get("/offers/8002").param("outcome", "send-unpublished").param("send", "1"),
+        ).andReturn()
+        assertEquals("offer/show", blocked.modelAndView?.viewName)
+        assertEquals("send-unpublished", model(blocked)["blocked"])
+        assertNull(model(blocked)["sendDeadline"])
+        assertNull(model(blocked)["offerVersion"])
+        assertNull(model(blocked)["sending"])
     }
 
     @Test
-    fun `send posts the version and comes back with sent`() {
+    fun `AC2 - send posts the version and comes back with sent`() {
         val result = mvc.perform(post("/offers/8002/send").param("version", "4")).andReturn()
 
         verify(offerClient).send(8002L, 4L)
@@ -955,7 +967,7 @@ class OfferControllerTest {
     }
 
     @Test
-    fun `each refused send comes back with its reason`() {
+    fun `AC5 - each refused send comes back with its reason`() {
         mapOf(
             ErrorCode.OFFER_VERSION_CONFLICT to "send-changed",
             ErrorCode.OFFER_NOT_DRAFT to "already-sent",
@@ -1069,12 +1081,13 @@ class OfferControllerTest {
     fun `an admin reading another agent's mandate sees no action`() {
         doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
 
-        val draft = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
+        val draft = mvc.perform(get("/offers/8002")).andReturn()
         val view = model(draft)["offer"] as OfferView
         assertFalse(view.editable)
         assertFalse(view.deletable)
         assertFalse(view.sendable)
-        assertEquals(false, model(draft)["sending"])
+        assertNull(model(draft)["sendDeadline"])
+        assertNull(model(draft)["offerVersion"])
 
         withOffer(OfferFixtures.SIGNED_OFFER)
         val signed = mvc.perform(get("/offers/8002").param("withdraw", "1")).andReturn()
