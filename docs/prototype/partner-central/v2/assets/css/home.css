@@ -571,6 +571,10 @@
     outline: none;
 }
 
+.alert[tabindex="-1"]:focus {
+    outline: none;
+}
+
 /* Title, then the type and status pills; the title a size down on phones, where the pills take their own line. */
 .mandate-intro {
     margin-bottom: var(--space-4);

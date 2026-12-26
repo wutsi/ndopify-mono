@@ -1462,4 +1462,69 @@ class OfferTemplateTest {
             assertFalse(link.attr("href").contains("javascript"), back)
         }
     }
+
+    // #920: the agent sends the waiting customer the offer's e-mail again.
+
+    @Test
+    fun `AC1 - an awaiting offer offers Renvoyer l'e-mail as a POST form`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val page = render(get("/offers/8002"))
+        val form = page.selectFirst("[data-offer-panel] form[data-offer-resend-form]")!!
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/resend-email", form.attr("action"))
+        val button = form.selectFirst("button[data-offer-resend]")!!
+        assertEquals("Renvoyer l'e-mail", button.text())
+        assertTrue(button.hasClass("btn--outline"))
+        assertEquals("submit", button.attr("type"))
+
+        val withBack = render(get("/offers/8002").param("back", "/#home-offers-title"))
+        assertEquals(
+            "/offers/8002/resend-email?back=/%23home-offers-title",
+            withBack.selectFirst("form[data-offer-resend-form]")?.attr("action"),
+        )
+    }
+
+    @Test
+    fun `AC3 - no resend action in the other states, past the deadline or for an admin`() {
+        listOf(
+            OfferFixtures.RENTAL_OFFER,
+            OfferFixtures.SIGNED_OFFER,
+            OfferFixtures.AWAITING_OFFER.copy(status = OfferStatus.WITH_OWNER),
+            OfferFixtures.AWAITING_OFFER.copy(deadline = Date(OfferFixtures.NOW.time - 1)),
+            OfferFixtures.EXPIRED_OFFER,
+            OfferFixtures.WITHDRAWN_OFFER,
+        ).forEach { offer ->
+            withOffer(offer)
+            val page = render(get("/offers/8002"))
+            assertNull(page.selectFirst("form[data-offer-resend-form]"), offer.status.name)
+            assertNull(page.selectFirst("button[data-offer-resend]"), offer.status.name)
+        }
+
+        withOffer(OfferFixtures.AWAITING_OFFER)
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+        val admin = render(get("/offers/8002"))
+        assertNull(admin.selectFirst("form[data-offer-resend-form]"))
+        assertNull(admin.selectFirst("button[data-offer-resend]"))
+    }
+
+    @Test
+    fun `AC1 - AC4 - the resend outcomes are worded as approved`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val resent = render(get("/offers/8002").param("outcome", "resent")).selectFirst("[data-offer-flash]")!!
+        assertTrue(resent.hasClass("alert--success"))
+        assertEquals("status", resent.attr("role"))
+        assertNull(resent.selectFirst(".alert__title"))
+        assertEquals("Un e-mail a été renvoyé au client.", plain(resent))
+
+        val throttled = render(get("/offers/8002").param("outcome", "rate-limited")).selectFirst("[data-offer-flash]")!!
+        assertTrue(throttled.hasClass("alert--warning"))
+        assertEquals("status", throttled.attr("role"))
+        assertNull(throttled.selectFirst(".alert__title"))
+        assertEquals(
+            "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes.",
+            plain(throttled),
+        )
+    }
 }

@@ -230,6 +230,17 @@ class OfferViewsTest {
     }
 
     @Test
+    fun `AC1 - an awaiting offer is resendable to its agent before the deadline only`() {
+        assertTrue(of(AWAITING_OFFER).resendable)
+        assertFalse(of(RENTAL_OFFER).resendable)
+        assertFalse(of(SIGNED_OFFER).resendable)
+        assertFalse(of(AWAITING_OFFER.copy(status = OfferStatus.WITH_OWNER)).resendable)
+        assertFalse(of(EXPIRED_OFFER).resendable)
+        assertFalse(of(AWAITING_OFFER, now = Date(DEADLINE.time + 1)).resendable)
+        assertFalse(of(AWAITING_OFFER, actor = false).resendable)
+    }
+
+    @Test
     fun `a signed offer keeps the buyer's approval date and no signature block`() {
         val view = of(SIGNED_OFFER)
 

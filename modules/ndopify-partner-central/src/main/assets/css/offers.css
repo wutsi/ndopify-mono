@@ -148,6 +148,13 @@
     margin-top: var(--space-2);
 }
 
+/* #920: the resend form lays out its button as the panel's own action (the .assignment__actions form pattern), full
+   width on phones and at least 10rem from 640px. */
+[data-offer-resend-form],
+[data-received-resend-form] {
+    display: contents;
+}
+
 .offer-state__content > * + * {
     margin-top: var(--space-3);
 }

@@ -86,6 +86,8 @@ object ReceivedOfferViews {
             fallThroughReasonLabel = if (fellThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
             fallThroughComment = if (fellThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
             transmittable = actor && !readOnly && offer.status == OfferStatus.WITH_AGENT,
+            // A late offer reads EXPIRED from ndopify-server, so WITH_OWNER is before the owner's deadline.
+            resendable = actor && !readOnly && offer.status == OfferStatus.WITH_OWNER,
             readOnly = readOnly,
         )
     }

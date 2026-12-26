@@ -7661,6 +7661,8 @@
         // #516 review switch: ?state=<name> is the approved offer-a.html state, with the offer and the reader it needs;
         // ?id= / ?as= / ?status= still override it.
         var STATE_ALIASES = {
+            "awaiting": { id: "8008", status: "AWAITING_BUYER" },
+            "awaiting-overdue": { id: "8008", status: "AWAITING_BUYER", overdue: "1" },
             "signed": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate" },
             "forward-confirm": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate", forward: "1" },
             "signed-listing": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-mandate" },
@@ -7771,6 +7773,10 @@
                 record.transmittedAt = record.forwardedAt;
                 record.ownerDeadline = Date.now() - DAY_MS;
             }
+            if (alias.overdue === "1") {
+                record.sentAt = record.sentAt || Date.now() - 8 * DAY_MS;
+                record.deadline = Date.now() - DAY_MS;
+            }
         }
         // #520: the close samples. closed keeps the offer's accepted status (OWNER_APPROVED) and adds the deal's
         // close; close-confirm (?close=1 too) opens the confirmation, close-busy its busy render.
@@ -7857,6 +7863,10 @@
             draft: ["success", "Brouillon enregistré. Vous pouvez encore le modifier avant de l'envoyer à votre client."],
             // #515 (approved 2026-12-05): the send and the withdrawal; a 409 says what changed, with its title.
             sent: ["success", "Offre envoyée à votre client."],
+            resent: ["success", "Un e-mail a été renvoyé au client."],
+            "rate-limited": ["warning", "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes."],
+            changed: ["warning", "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."],
+            error: ["error", "Action impossible pour le moment. Réessayez dans quelques instants."],
             withdrawn: ["success", "Offre retirée."],
             "already-sent": ["warning", "Elle attend la signature de votre client.", "Offre déjà envoyée"],
             "send-changed": ["warning", "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le.",
@@ -8398,12 +8408,47 @@
             row("Retirée le", record.withdrawnAt);
         }
 
+        function canResendBuyer() {
+            return reader.a && record.status === "AWAITING_BUYER" && record.deadline &&
+                record.deadline > Date.now();
+        }
+
+        function resendBuyerForm() {
+            var form = document.createElement("form");
+            form.method = "post";
+            form.setAttribute("data-offer-resend-form", "");
+            var button = document.createElement("button");
+            button.type = "submit";
+            button.className = "btn btn--outline";
+            button.setAttribute("data-offer-resend", "");
+            button.textContent = "Renvoyer l'e-mail";
+            form.appendChild(button);
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                if (button.getAttribute("aria-disabled") === "true") return;
+                button.setAttribute("aria-disabled", "true");
+                var url = new URL(window.location.href);
+                url.searchParams.delete("flash");
+                url.searchParams.set("outcome", "resent");
+                window.location.href = url.toString();
+            });
+            return form;
+        }
+
         function renderState() {
             if (!override) reader = offerReader(record, null);
             var liveTag = offerTag(record, reader);
             tagEl.textContent = liveTag[0];
             tagEl.className = "status-tag status-tag--" + liveTag[1];
             var content = stateContent();
+            if (reader.admin) {
+                content.forward = false;
+                content.transmit = false;
+                content.received = false;
+                content.newOffer = false;
+                content.draft = false;
+            }
+            var resend = canResendBuyer();
             var isAlert = content.tone !== "in-progress";
             stateBox.className = (isAlert ? "alert alert--" + content.tone : "mandate-panel") + " offer-state";
             stateBox.setAttribute("role", isAlert ? "status" : "region");
@@ -8431,8 +8476,9 @@
                 }
             }
             stateActions.textContent = "";
-            stateActions.hidden = (!content.forward && !content.transmit && !content.received && !content.newOffer) ||
-                (content.forward && forwarding);
+            stateActions.hidden = (!content.forward && !content.transmit && !content.received && !content.newOffer &&
+                !resend) || (content.forward && forwarding);
+            if (resend) stateActions.appendChild(resendBuyerForm());
             syncDraftActions(content.draft);
             syncForward(content.forward && forwarding);
             if (content.forward) {
@@ -8769,6 +8815,10 @@
 
         // The prototype's two approvals, marked as such: the customers answer on the e-signature portal.
         function syncPrototype() {
+            if (reader.admin) {
+                prototypeBox.hidden = true;
+                return;
+            }
             // #515: the buyer signs, refuses or lets the deadline pass on the e-signature portal.
             var awaiting = record.status === "AWAITING_BUYER" && reader.a;
             buyerSign.hidden = !awaiting;
@@ -12360,6 +12410,7 @@
      */
     function initReceivedOffer() {
         var params = new URLSearchParams(window.location.search);
+        var admin = params.get("as") === "admin";
         // #765: the top back link returns to the origin (?back=) when it is valid, else to the listing's mandate;
         // the transmit outcome keeps that origin.
         var origin = backOrigin(params.get("back"));
@@ -12389,6 +12440,7 @@
             // #592: A's own listing, the fallback reached from offer/show.html's *Ouvrir l'offre reçue*.
             "to-send-own": { id: "8010", status: "WITH_AGENT" },
             "with-owner": { id: "8011", status: "WITH_OWNER" },
+            "with-owner-overdue": { id: "8011", status: "WITH_OWNER", overdue: "1" },
             "approved": { id: "8010", status: "OWNER_APPROVED" },
             "refused": { id: "8012", status: "OWNER_REFUSED" },
             "closed-by-acceptance": { id: "8012", status: "CLOSED_BY_ACCEPTANCE" },
@@ -12464,6 +12516,7 @@
             // #518: seven days from the transmission, a date only.
             record.ownerDeadline = record.ownerDeadline || now + 6 * DAY_MS;
         }
+        if (alias.overdue === "1") record.ownerDeadline = now - DAY_MS;
         // #518: the owner-expired sample keeps the transmission and the missed deadline. B never sees a
         // buyer-stage expiry (AC-9), so every EXPIRED sample on this page is the owner's: override them.
         if (record.status === "EXPIRED") {
@@ -12523,6 +12576,7 @@
             "refused": "refused",
             "closed-by-acceptance": "closed", "relay-form": "with-owner", "forward-error": "to-send",
             "to-send-sale": "to-send", "with-owner-sale": "with-owner", "relay-form-sale": "with-owner",
+            "with-owner-overdue": "with-owner",
             "closed": "deal-closed", "closed-sale": "deal-closed", "expired": "expired", "sans-suite": "fall-through"
         };
         var key = stateName ? KEY_OF_STATE[stateName] : receivedKey();
@@ -12556,13 +12610,26 @@
         document.title = "Offre n° " + offerNumber(record.id) + " — Ndopify Partner Central";
 
         var FLASHES = {
-            forwarded: "Offre transmise à votre " + ownerWord + ".",
-            "refused-relay": "Refus transmis à l'agent de l'acheteur."
+            forwarded: ["success", "Offre transmise à votre " + ownerWord + "."],
+            "refused-relay": ["success", "Refus transmis à l'agent de l'acheteur."],
+            resent: ["success", "Un e-mail a été renvoyé au client."],
+            "rate-limited": ["warning", "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes."],
+            changed: ["warning", "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."],
+            error: ["error", "Action impossible pour le moment. Réessayez dans quelques instants."]
         };
-        var flash = !readOnly && FLASHES[params.get("flash")];
+        var flashEl = $("[data-received-flash]");
+        var flash = !readOnly && FLASHES[params.get("flash") || params.get("outcome")];
         if (flash) {
-            $("[data-received-flash-text]").textContent = flash;
-            $("[data-received-flash]").hidden = false;
+            var flashTone = flash[0];
+            flashEl.className = "alert alert--" + flashTone;
+            flashEl.setAttribute("role", flashTone === "error" ? "alert" : "status");
+            $all("[data-received-flash-icon]", flashEl).forEach(function (icon) {
+                if (icon.getAttribute("data-received-flash-icon") === flashTone) icon.removeAttribute("hidden");
+                else icon.setAttribute("hidden", "");
+            });
+            $("[data-received-flash-text]", flashEl).textContent = flash[1];
+            flashEl.hidden = false;
+            flashEl.focus();
         }
         var ERRORS = {
             OFFER_OWNER_EMAIL_MISSING:
@@ -12800,9 +12867,12 @@
         }
         // #590: the panel keeps only its own action, the transmission; the refusal is the page's last section.
         // #779: an ended mandate is consult-only: no Transmettre au propriétaire, even for a WITH_AGENT offer.
+        // #920: the with-owner alert offers Renvoyer l'e-mail while the owner's deadline has not passed.
+        var resend = !readOnly && !admin && key === "with-owner" && record.ownerDeadline &&
+            record.ownerDeadline > Date.now();
         stateActions.textContent = "";
-        stateActions.hidden = readOnly || key !== "to-send";
-        if (!readOnly && key === "to-send") {
+        stateActions.hidden = readOnly || admin || (key !== "to-send" && !resend);
+        if (!readOnly && !admin && key === "to-send") {
             var transmit = document.createElement("button");
             transmit.type = "button";
             transmit.className = "btn btn--primary";
@@ -12810,6 +12880,27 @@
             transmit.textContent = "Transmettre au " + ownerWord;
             transmit.addEventListener("click", onTransmit);
             stateActions.appendChild(transmit);
+        }
+        if (resend) {
+            var resendForm = document.createElement("form");
+            resendForm.method = "post";
+            resendForm.setAttribute("data-received-resend-form", "");
+            var resendButton = document.createElement("button");
+            resendButton.type = "submit";
+            resendButton.className = "btn btn--outline";
+            resendButton.setAttribute("data-received-resend", "");
+            resendButton.textContent = "Renvoyer l'e-mail";
+            resendForm.appendChild(resendButton);
+            resendForm.addEventListener("submit", function (event) {
+                event.preventDefault();
+                if (resendButton.getAttribute("aria-disabled") === "true") return;
+                resendButton.setAttribute("aria-disabled", "true");
+                var url = new URL(window.location.href);
+                url.searchParams.delete("outcome");
+                url.searchParams.set("flash", "resent");
+                window.location.href = url.toString();
+            });
+            stateActions.appendChild(resendForm);
         }
 
         // #629: Les parties above Conditions: seller, buyer, buyer's agent — B (the seller's agent) omitted,

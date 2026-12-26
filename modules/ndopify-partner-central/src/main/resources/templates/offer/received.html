@@ -18,10 +18,12 @@
     Transmettre au propriétaire action, every state panel reworded in the past/neutral, the with-owner deadline row
     reading Échéance de réponse and the approved state's link reading Voir l'annonce; the active (APPROVED /
     UNDER_OFFER) page keeps its copy and action unchanged.
+    #920: while the offer awaits the owner on an active mandate, the with-owner alert offers "Renvoyer l'e-mail" (a
+    POST form keeping the origin); none on a read-only mandate.
 
     "received" is the ReceivedOfferView (null on denied / unknown / unavailable), "back" the origin URL, "backLabel"
     its label, "pageQuery" / "backQuery" keep it on the page's own links, "listingMandateId" the listing
-    mandate the transmit form posts to, "offerVersion" the version it posts,
+    mandate the transmit and resend forms post to, "offerVersion" the version it posts,
     "outcomeTitle" / "outcomeText" / "outcomeStyle" the last action's flash.
 */-->
 <body data-page="offer-received">
@@ -128,6 +130,14 @@
                     <div>
                         <h2 class="alert__title">Chez votre propriétaire</h2>
                         <p>La réponse de votre propriétaire est attendue.</p>
+                        <div class="mandate-panel__actions" th:if="${received.resendable}">
+                            <form method="post"
+                                  th:action="@{|/mandates/${listingMandateId}/offers-received/${received.id}/resend-email${pageQuery}|}"
+                                  data-received-resend-form>
+                                <button type="submit" class="btn btn--outline" data-received-resend>Renvoyer
+                                    l'e-mail</button>
+                            </form>
+                        </div>
                         <dl class="review review--reference signature-list" th:if="${received.ownerDeadline}">
                             <div class="review__item">
                                 <dt class="review__term">Réponse attendue avant</dt>

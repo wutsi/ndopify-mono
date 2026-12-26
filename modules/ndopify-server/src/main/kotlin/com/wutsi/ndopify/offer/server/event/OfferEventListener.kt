@@ -1,8 +1,9 @@
 package com.wutsi.ndopify.offer.server.event
 
+import com.wutsi.ndopify.offer.server.domain.OfferEmailSide
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.offer.server.service.OfferEmailService
 import com.wutsi.ndopify.offer.server.service.OfferHandoffService
-import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.logger.KVLoggerThreadLocal
 import com.wutsi.ndopify.platform.tenant.TenantContext
@@ -13,7 +14,7 @@ import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
 class OfferEventListener(
-    private val sendService: OfferSendService,
+    private val emailService: OfferEmailService,
     private val answerService: OfferAnswerService,
     private val handoffService: OfferHandoffService,
 ) {
@@ -34,7 +35,37 @@ class OfferEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("offer_id", event.offerId)
 
-            val sent = sendService.sendSentEmail(event.offerId)
+            val sent = emailService.send(event.offerId, OfferEmailSide.BUYER)
+            logger.add("email_sent", sent)
+            logger.add("success", true)
+        } catch (ex: Exception) {
+            logger.add("success", false)
+            logger.setException(ex)
+        } finally {
+            logger.log()
+            TenantContext.remove()
+            KVLoggerThreadLocal.remove()
+        }
+    }
+
+    /**
+     * Sends the waiting customer's e-mail the Agent asked for again, once the resend is committed, so the Agent
+     * doesn't wait for SMTP; the attempt was claimed by the resend's transaction. Set up as [onSent]; a failure is only
+     * logged (ids and the side only) and leaves the attempt recorded, so the retry job sends it again (#920).
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    fun onEmailResent(event: OfferEmailResentEvent) {
+        val logger = DefaultKVLogger()
+        KVLoggerThreadLocal.set(logger)
+        TenantContext.set(event.tenantId)
+        try {
+            logger.add("event", OfferEmailResentEvent::class.java.simpleName)
+            logger.add("tenant_id", event.tenantId)
+            logger.add("offer_id", event.offerId)
+            logger.add("side", event.side.name)
+
+            val sent = emailService.deliver(event.offerId, event.side)
             logger.add("email_sent", sent)
             logger.add("success", true)
         } catch (ex: Exception) {
@@ -151,7 +182,7 @@ class OfferEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("offer_id", event.offerId)
 
-            val sent = handoffService.notifyTransmitted(event.offerId)
+            val sent = emailService.send(event.offerId, OfferEmailSide.OWNER)
             logger.add("email_sent", sent)
             logger.add("success", true)
         } catch (ex: Exception) {

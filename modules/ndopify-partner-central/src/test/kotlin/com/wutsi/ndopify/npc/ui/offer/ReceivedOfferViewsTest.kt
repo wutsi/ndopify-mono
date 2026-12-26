@@ -268,6 +268,24 @@ class ReceivedOfferViewsTest {
         assertFalse(view.transmittable)
     }
 
+    @Test
+    fun `AC2 - an offer awaiting the owner is resendable on an active mandate only`() {
+        val withOwner = withAgent.copy(
+            status = OfferStatus.WITH_OWNER,
+            transmittedAt = OfferFixtures.DECIDED,
+            ownerDeadline = OfferFixtures.DEADLINE,
+        )
+
+        assertTrue(view(withOwner).resendable)
+        assertFalse(view(withOwner, readOnly = true).resendable)
+        assertFalse(view(withOwner, actor = false).resendable)
+        assertFalse(view(withAgent).resendable)
+        assertFalse(
+            view(withAgent.copy(status = OfferStatus.EXPIRED, ownerDeadline = OfferFixtures.DEADLINE)).resendable,
+        )
+        assertFalse(view(ownerApproved).resendable)
+    }
+
     // #520: the accepted offer closed at its price.
 
     @Test

@@ -49,8 +49,8 @@ import java.time.Duration
 import java.util.Date
 
 /**
- * The offer form (`offer/form.html`), the offer's page (`offer/show.html`), the draft's edit, deletion and send, and the
- * withdrawal of a sent offer.
+ * The offer form (`offer/form.html`), the offer's page (`offer/show.html`), the draft's edit, deletion and send, the
+ * withdrawal of a sent offer and the resending of the waiting customer's e-mail.
  *
  * An offer starts only from an accepted match of an approved search ([MatchRules.matched]): the match's card passes
  * `?match=`, the form shows that match's listing and derives every term from it. The property is fixed; changing it
@@ -108,6 +108,10 @@ import java.util.Date
  * card that opened the flow gets the agent back (its `← Suivi des correspondances` label, the form's hidden `back`
  * field and every link); the edit form and the page's *Annuler* / *Modifier* / delete form / received-offer link keep
  * it too. The form's default origin stays the search mandate's match cards, `← Suivi des correspondances`.
+ *
+ * #920: `POST /offers/{id}/resend-email` sends the waiting buyer the offer's e-mail again: `resent` when it left,
+ * `rate-limited` when an e-mail was just sent, `changed` when the offer moved on, and `error` on a failure; a 403 /
+ * 404 goes back to the page.
  *
  * Every page works without JavaScript; the scripts only count the comment and prevent a double submit.
  */
@@ -495,6 +499,36 @@ class OfferController(
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not withdrawn", ex)
+            offerUrl(offerId, OfferOutcomes.ERROR, back)
+        }
+    }
+
+    /**
+     * Sends the buyer the offer's e-mail again while it awaits him (#920): the answer says it left (`resent`), or
+     * that an e-mail was just sent (`rate-limited`); any other 409 is the offer moved on (`changed`). A 403 / 404
+     * goes back to the page, anything else is `error`.
+     */
+    @PostMapping("/offers/{id}/resend-email")
+    fun resendEmail(
+        @PathVariable id: String,
+        @RequestParam(required = false) back: String?,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        return try {
+            offerClient.resendEmail(offerId)
+            offerUrl(offerId, OfferOutcomes.RESENT, back)
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId e-mail not resent: ${ex.statusCode} ${errorCode(ex)}")
+            when {
+                ex.statusCode.value() in setOf(403, 404) -> offerUrl(offerId, null, back)
+                ex.statusCode.value() == 409 && errorCode(ex) == ErrorCode.OFFER_RATE_LIMITED ->
+                    offerUrl(offerId, OfferOutcomes.RATE_LIMITED, back)
+                ex.statusCode.value() == 409 -> offerUrl(offerId, OfferOutcomes.CHANGED, back)
+                else -> offerUrl(offerId, OfferOutcomes.ERROR, back)
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId e-mail not resent", ex)
             offerUrl(offerId, OfferOutcomes.ERROR, back)
         }
     }

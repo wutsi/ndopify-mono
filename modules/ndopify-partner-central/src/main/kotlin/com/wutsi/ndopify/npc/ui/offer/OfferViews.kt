@@ -63,8 +63,9 @@ data class OfferPriceDeltaView(
 /**
  * Builds an offer's page from ndopify-server's [Offer]. The property [listing] is secondary: when it can't be read the
  * property line keeps the offer's listing number, and the customer name simply goes out. A draft alone is editable,
- * deletable and sendable; an offer awaiting the buyer before its deadline, or signed by him, is withdrawable; a closed
- * one (refused, withdrawn, expired) offers a new offer on the same match. Every action is only for the mandate's agent
+ * deletable and sendable; an offer awaiting the buyer before its deadline, or signed by him, is withdrawable, and
+ * while he awaits the buyer before the deadline its agent may resend the buyer's e-mail (#920); a closed one (refused,
+ * withdrawn, expired) offers a new offer on the same match. Every action is only for the mandate's agent
  * ([actor] false for an admin, who reads). The sheet shows its terms and the figures of its announced documents —
  * ndopify-server sends the frozen ones once the offer is sent. The deadline is a date only; the send, the signature,
  * the refusal and the withdrawal show their date and time. The state panel keeps only the offer's own dates; the
@@ -152,6 +153,8 @@ object OfferViews {
             deletable = actor && draft,
             sendable = actor && draft,
             withdrawable = actor && withdrawable(offer, now),
+            resendable = actor && offer.status == OfferStatus.AWAITING_BUYER &&
+                (offer.deadline?.let { now.before(it) } ?: true),
             forwardable = actor && offer.status == OfferStatus.BUYER_SIGNED,
             forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED) forwardBlocked else null,
             receivedOfferUrl = receivedOfferUrl(offer, listing, actor && listingAgent),

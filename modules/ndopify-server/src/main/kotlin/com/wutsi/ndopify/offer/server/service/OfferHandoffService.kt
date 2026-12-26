@@ -28,7 +28,6 @@ import com.wutsi.ndopify.offer.server.event.OfferAnsweredEvent
 import com.wutsi.ndopify.offer.server.event.OfferHandedOffEvent
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferTransmittedEvent
-import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
 import jakarta.transaction.Transactional
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
@@ -57,7 +56,6 @@ class OfferHandoffService(
     private val customerService: CustomerService,
     private val signerService: ContractSignerService,
     private val notifier: OfferHandoffNotifier,
-    private val mailet: OfferTransmittedMailet,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     @param:Value("\${ndopify.offer.owner.ttl-days}") private val ownerTtlDays: Long,
@@ -160,7 +158,10 @@ class OfferHandoffService(
         return null
     }
 
-    /** The owner's answer deadline: [ownerTtlDays] after the transmission. */
+    /**
+     * The owner's provisional answer deadline from the transmission; the first accepted owner e-mail anchors it to
+     * `ndopify.offer.owner.ttl-days` from that moment, and a later resend keeps it (#920).
+     */
     private fun ownerDeadline(now: Date): Date = Date(now.time + Duration.ofDays(ownerTtlDays).toMillis())
 
     /**
@@ -270,21 +271,6 @@ class OfferHandoffService(
             return false
         }
         return notifier.withdrawn(offer)
-    }
-
-    /**
-     * E-mails the owner his offer's link, once the handoff is committed ([OfferTransmittedMailet]). Returns whether
-     * it was sent: nothing for an unknown offer nor one no longer `WITH_OWNER`. Called with `TenantContext` set.
-     */
-    @Transactional
-    fun notifyTransmitted(offerId: Long): Boolean {
-        val offer = dao.findById(offerId).orElse(null) ?: return false
-        if (offer.status != OfferStatus.WITH_OWNER) {
-            return false
-        }
-        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
-        val owner = customerService.findById(listingMandate.customerId)
-        return mailet.send(offer, listingMandate, owner, offer.listing.agent)
     }
 
     private fun lock(id: Long): OfferEntity =

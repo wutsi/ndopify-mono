@@ -74,9 +74,18 @@ data class OfferEntity(
     /** The buyer's link on the e-signature portal: a random UUID, set at sending, never the numeric id. */
     val linkId: String? = null,
     val sentAt: Date? = null,
+
+    /**
+     * The buyer's answer deadline: provisional at sending, then anchored to the first buyer e-mail the mail server
+     * accepts (`ndopify.offer.buyer.ttl-days` from then); a later resend keeps it (#920).
+     */
     val deadline: Date? = null,
 
-    /** The owner's answer deadline, set when the offer is transmitted to him; null until then. */
+    /**
+     * The owner's answer deadline: provisional at transmission, then anchored to the first owner e-mail the mail
+     * server accepts (`ndopify.offer.owner.ttl-days` from then); a later resend keeps it (#920). Null until
+     * transmitted.
+     */
     val ownerDeadline: Date? = null,
     val withdrawnAt: Date? = null,
     val expiredAt: Date? = null,
@@ -113,6 +122,21 @@ data class OfferEntity(
 
     /** The JSON of the `OfferSnapshot` taken at sending: the announced documents' projection, never a file. */
     val snapshot: String? = null,
+
+    /**
+     * When the buyer's e-mail first left (accepted by the mail server): the buyer's deadline runs from then (#920).
+     * Null until it did; a backfilled offer carries its [sentAt].
+     */
+    val buyerEmailSentAt: Date? = null,
+
+    /** When the buyer's e-mail was last attempted (the immediate send, the retry job or the Agent's resend). */
+    val buyerEmailAttemptAt: Date? = null,
+
+    /** When the owner's e-mail first left (accepted by the mail server): the owner's deadline runs from then. */
+    val ownerEmailSentAt: Date? = null,
+
+    /** When the owner's e-mail was last attempted. */
+    val ownerEmailAttemptAt: Date? = null,
 
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),

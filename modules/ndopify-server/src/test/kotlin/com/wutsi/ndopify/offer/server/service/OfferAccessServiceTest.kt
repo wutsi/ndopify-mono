@@ -12,6 +12,7 @@ import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
@@ -141,6 +142,35 @@ class OfferAccessServiceTest {
             val ex = assertFailsWith<ForbiddenException> { action() }
             assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, ex.error.code)
         }
+    }
+
+    @Test
+    fun `either agent may resend the offer's e-mail once an answer is awaited`() {
+        caller(partyId = 200L) // A, the search agent
+        service.ensureIsOfferAgent(offer.copy(status = OfferStatus.AWAITING_BUYER))
+
+        caller(partyId = 400L) // B, the listing agent
+        service.ensureIsOfferAgent(offer.copy(status = OfferStatus.WITH_OWNER))
+
+        val ex = assertFailsWith<ForbiddenException> {
+            service.ensureIsOfferAgent(offer.copy(status = OfferStatus.DRAFT))
+        }
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, ex.error.code)
+    }
+
+    @Test
+    fun `an admin and another agent may not resend the offer's e-mail`() {
+        doReturn(true).whenever(callerService).isAdmin(principal)
+        val admin = assertFailsWith<ForbiddenException> {
+            service.ensureIsOfferAgent(offer.copy(status = OfferStatus.AWAITING_BUYER))
+        }
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, admin.error.code)
+
+        caller(partyId = 500L) // another agent
+        val other = assertFailsWith<ForbiddenException> {
+            service.ensureIsOfferAgent(offer.copy(status = OfferStatus.AWAITING_BUYER))
+        }
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, other.error.code)
     }
 
     private fun application(application: String) {

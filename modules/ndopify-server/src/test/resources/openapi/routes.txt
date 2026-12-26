@@ -127,6 +127,7 @@ POST /v1/offers/{id}/close
 POST /v1/offers/{id}/fall-through
 POST /v1/offers/{id}/forward
 POST /v1/offers/{id}/relay-refusal
+POST /v1/offers/{id}/resend-email
 POST /v1/offers/{id}/send
 POST /v1/offers/{id}/transmit
 POST /v1/offers/{id}/withdraw

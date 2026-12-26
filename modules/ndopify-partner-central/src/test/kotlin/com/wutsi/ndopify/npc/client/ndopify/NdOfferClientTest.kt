@@ -349,5 +349,28 @@ class NdOfferClientTest {
         server.verify()
     }
 
+    // #920: the agent sends the waiting customer the offer's e-mail again.
+
+    @Test
+    fun `resend the e-mail`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/resend-email"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().string(""))
+            .andRespond(withSuccess())
+
+        client.resendEmail(8002)
+
+        server.verify()
+    }
+
+    @Test
+    fun `resend - a conflict is thrown`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/resend-email"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withStatus(HttpStatus.CONFLICT))
+
+        assertFailsWith<HttpClientErrorException> { client.resendEmail(8002) }
+    }
+
     private fun json(value: Any): String = JsonMapper.builder().build().writeValueAsString(value)
 }

@@ -435,9 +435,9 @@ ndopify:
 
     offer:
         buyer:
-            ttl-days: 7                    # The buyer has 7 days from the send to sign or refuse, then it expires
+            ttl-days: 7                    # The buyer has 7 days from the first e-mail that leaves (the send until then) to sign or refuse, then it expires
         owner:
-            ttl-days: 7                    # The owner has 7 days from the transmission to answer, then it expires
+            ttl-days: 7                    # The owner has 7 days from the first e-mail that leaves (the transmission until then) to answer, then it expires
         home:
             ended-days: 7                  # Ended offers stay on the agent home this many days after their ending date; mirrored by ndopify.partner-central.home.ended-days (the Offres intro copy)
         expire:
@@ -446,6 +446,11 @@ ndopify:
             cron: "0 0 * * * ?"            # Every hour: the final PDFs a lost run did not generate
             delay-minutes: 10              # Not before 10 minutes after the answer, the listener's time
             window-days: 7                 # Given up 7 days after the answer (logged on each run until then)
+        email-retry:
+            cron: "0 */15 * * * ?"         # Every 15 minutes: the Offer e-mails that never left (#920)
+            min-interval: 15m              # An Offer's e-mail is attempted again after this delay from the last attempt (#920)
+        resend:
+            min-interval: 15m              # The Agent's resend of an Offer's e-mail to a Customer, at most once per this delay (#920)
 
     onboarding:
         draft:

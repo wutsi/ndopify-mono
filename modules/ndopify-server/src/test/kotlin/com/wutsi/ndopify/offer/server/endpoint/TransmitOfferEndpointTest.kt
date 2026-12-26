@@ -51,8 +51,11 @@ class TransmitOfferEndpointTest : AbstractOfferEndpointTest() {
         assertEquals(OfferStatus.WITH_OWNER, offer.status)
         assertNotNull(offer.transmittedAt)
 
-        // #518: the owner has seven days from the transmission to answer
-        assertEquals(offer.transmittedAt!!.time + Duration.ofDays(7).toMillis(), offer.ownerDeadline!!.time)
+        // #920: the owner's deadline runs from the first e-mail that left, the transmission until then
+        assertEquals(
+            (offer.ownerEmailSentAt ?: offer.transmittedAt)!!.time + Duration.ofDays(7).toMillis(),
+            offer.ownerDeadline!!.time,
+        )
 
         // The listing mandate's customer (customer 12 / party 102), not the search mandate's buyer, may sign in
         assertOwnerMaySignIn("owner@example.com", 102L)
@@ -60,6 +63,10 @@ class TransmitOfferEndpointTest : AbstractOfferEndpointTest() {
         // The owner's e-mail in B's voice, on the listing mandate's conversation, with the portal link
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
+        val mailed = offerDao.findById(6003).orElseThrow()
+        val ownerSentAt = assertNotNull(mailed.ownerEmailSentAt)
+        assertNotNull(mailed.ownerEmailAttemptAt)
+        assertEquals(ownerSentAt.time + Duration.ofDays(7).toMillis(), mailed.ownerDeadline!!.time)
         val message = smtp.receivedMessages.single()
         assertEquals("Synthetic Owner <owner@example.com>", message.allRecipients.single().toString())
         assertTrue(message.from.single().toString().startsWith("John Doe"))

@@ -152,4 +152,24 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
             "ORDER BY o.ownerDeadline ASC, o.id ASC"
     )
     fun findIdsByStatusAndOwnerDeadlineBefore(status: OfferStatus, now: Date, page: Pageable): List<Long>
+
+    /**
+     * The ids of the offers in [status] still waiting before their deadline whose buyer's e-mail never left and whose
+     * last attempt is older than [before]: the e-mail retry job's batch (#920). Ids only: each offer is then claimed
+     * under its lock in its own transaction.
+     */
+    @Query(
+        "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.deadline > :now " +
+            "AND o.buyerEmailSentAt IS NULL AND (o.buyerEmailAttemptAt IS NULL OR o.buyerEmailAttemptAt < :before) " +
+            "ORDER BY o.id ASC"
+    )
+    fun findIdsAwaitingBuyerEmailRetry(status: OfferStatus, now: Date, before: Date, page: Pageable): List<Long>
+
+    /** As [findIdsAwaitingBuyerEmailRetry], on the owner's e-mail and deadline. */
+    @Query(
+        "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.ownerDeadline > :now " +
+            "AND o.ownerEmailSentAt IS NULL AND (o.ownerEmailAttemptAt IS NULL OR o.ownerEmailAttemptAt < :before) " +
+            "ORDER BY o.id ASC"
+    )
+    fun findIdsAwaitingOwnerEmailRetry(status: OfferStatus, now: Date, before: Date, page: Pageable): List<Long>
 }

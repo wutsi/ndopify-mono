@@ -101,6 +101,10 @@ ndopify:
         visit-reminder:
             cron: "0 0 9 * * ?"         # Every day at 09:00
 
+    offer:
+        email-retry:
+            min-interval: 1d               # In PROD an Offer's e-mail is attempted again after 1 day (#920)
+
     mobile-money:
         mtn:
             environment: production

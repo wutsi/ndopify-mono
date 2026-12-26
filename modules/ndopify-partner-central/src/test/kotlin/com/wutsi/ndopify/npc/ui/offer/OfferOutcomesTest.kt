@@ -126,4 +126,20 @@ class OfferOutcomesTest {
         assertNull(OfferOutcomes.title(OfferOutcomes.FALLEN_THROUGH))
         assertEquals("success", OfferOutcomes.style(OfferOutcomes.FALLEN_THROUGH))
     }
+
+    // #920: the e-mail resend on the offer's page.
+
+    @Test
+    fun `resent says the e-mail left, and the throttle says to wait`() {
+        assertEquals("Un e-mail a été renvoyé au client.", OfferOutcomes.text(OfferOutcomes.RESENT))
+        assertNull(OfferOutcomes.title(OfferOutcomes.RESENT))
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.RESENT))
+
+        assertEquals(
+            "Un e-mail vient d'être envoyé au client. Réessayez dans quelques minutes.",
+            OfferOutcomes.text(OfferOutcomes.RATE_LIMITED),
+        )
+        assertNull(OfferOutcomes.title(OfferOutcomes.RATE_LIMITED))
+        assertEquals("warning", OfferOutcomes.style(OfferOutcomes.RATE_LIMITED))
+    }
 }

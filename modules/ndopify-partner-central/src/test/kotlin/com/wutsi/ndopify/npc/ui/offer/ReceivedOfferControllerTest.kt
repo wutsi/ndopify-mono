@@ -449,4 +449,80 @@ class ReceivedOfferControllerTest {
             mvc.perform(get("/mandates/203/offers-received/8002")).andReturn().modelAndView?.viewName,
         )
     }
+
+    // #920: the agent sends the owner the awaiting offer's e-mail again.
+
+    @Test
+    fun `AC2 - resend posts and comes back with resent`() {
+        val result = mvc.perform(post("/mandates/203/offers-received/8002/resend-email")).andReturn()
+
+        verify(offerClient).resendEmail(8002L)
+        assertEquals(
+            "redirect:/mandates/203/offers-received/8002?outcome=resent",
+            result.modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `AC4 - a throttled resend comes back with rate-limited`() {
+        doThrow(conflict(ErrorCode.OFFER_RATE_LIMITED)).whenever(offerClient).resendEmail(8002L)
+
+        val result = mvc.perform(post("/mandates/203/offers-received/8002/resend-email")).andReturn()
+
+        assertEquals(
+            "redirect:/mandates/203/offers-received/8002?outcome=rate-limited",
+            result.modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `AC3 - a resend refused because the offer moved on comes back as resend-changed, a failure as resend-error`() {
+        listOf(ErrorCode.OFFER_NOT_AWAITING_ANSWER, ErrorCode.OFFER_EXPIRED).forEach { code ->
+            doThrow(conflict(code)).whenever(offerClient).resendEmail(8002L)
+
+            val result = mvc.perform(post("/mandates/203/offers-received/8002/resend-email")).andReturn()
+
+            assertEquals(
+                "redirect:/mandates/203/offers-received/8002?outcome=resend-changed",
+                result.modelAndView?.viewName,
+                code,
+            )
+        }
+
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).resendEmail(8002L)
+        assertEquals(
+            "redirect:/mandates/203/offers-received/8002",
+            mvc.perform(post("/mandates/203/offers-received/8002/resend-email")).andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).resendEmail(8002L)
+        assertEquals(
+            "redirect:/mandates/203/offers-received/8002?outcome=resend-error",
+            mvc.perform(post("/mandates/203/offers-received/8002/resend-email")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `AC9 - a resend keeps the origin it was opened from`() {
+        val result = mvc.perform(
+            post("/mandates/203/offers-received/8002/resend-email").param("back", "/#home-offers-title"),
+        ).andReturn()
+
+        verify(offerClient).resendEmail(8002L)
+        assertEquals(
+            "/mandates/203/offers-received/8002?outcome=resent&back=/%23home-offers-title",
+            result.response.redirectedUrl,
+        )
+    }
+
+    @Test
+    fun `resend needs a signed-in agent`() {
+        doReturn(null).whenever(currentAgent).get()
+
+        assertEquals(
+            "redirect:/login",
+            mvc.perform(post("/mandates/203/offers-received/8002/resend-email")).andReturn().modelAndView?.viewName,
+        )
+        verify(offerClient, never()).resendEmail(any())
+    }
 }
