@@ -188,6 +188,7 @@ stays configurable (§9 #2).
 | 12 | The owner runs checks against the mock on the pull-request branch, before the merge, with no deployment; the developer may use the mock to check its own work, but that is not QA | QA stays the owner's, as the kit says | Checks only after the merge; the developer's run counting as QA |
 | 13 | Order of work: Partner Central, then the e-signature portal, then the public site | Partner Central sets the bar (`PRODUCT.md`) | All three at once |
 | 14 | `UI: no`, no prototype; `docs/prototype/` untouched | No product screen changes | — |
+| 15 | E-mails can be shown: the mock sends the server's own templates to a private inbox on the same machine, one e-mail per story, first the mandate confirmation (#915). Amends #10 and the e-mails left out of §5; when the server sends an e-mail and with what data is still checked on TEST | Agreed with the product owner on 2026-12-25: a journey stopped at "check your e-mail" | An SMTP server or message store of our own; copies of the templates in the mock |
 
 ### Open questions
 
