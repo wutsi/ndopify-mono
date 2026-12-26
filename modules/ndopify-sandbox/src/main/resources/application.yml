@@ -1,0 +1,20 @@
+server:
+    port: 8090 # SandboxApplication's fixed port: sandbox.sh and the sign-in links use it
+    address: 127.0.0.1 # Loopback only: the mock is never reachable from another machine (AC6)
+
+spring:
+    application:
+        name: ndopify-sandbox
+    web:
+        resources:
+            add-mappings: false # No static resource: an unserved path is a NoHandlerFoundException (501)
+    jackson: # Copied from ndopify-server, so the mock writes the same JSON
+        default-property-inclusion: non_null
+        use-jackson2-defaults: true
+        deserialization:
+            FAIL_ON_UNKNOWN_PROPERTIES: false
+            FAIL_ON_NULL_FOR_PRIMITIVES: false
+            ACCEPT_EMPTY_STRING_AS_NULL_OBJECT: true
+        mapper:
+            ACCEPT_CASE_INSENSITIVE_ENUMS: true
+            ACCEPT_CASE_INSENSITIVE_PROPERTIES: true

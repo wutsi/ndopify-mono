@@ -55,7 +55,7 @@ deployment:
 
 environment:
   # Each environment has its own URLs, origins, personas and demo settings.
-  # The demo reads only `sandbox` for now, against the ndopify-demo mock.
+  # The demo reads only `sandbox` for now, against the ndopify-sandbox mock.
   sandbox:
     # What `story demo <id>` (the presenter) needs to replay a story's manual UI QA scripts on this machine, from its
     # PR head, and post them on the story as screenshots: a walkthrough, never a verification.
@@ -68,25 +68,25 @@ environment:
     origins:
       - http://localhost:8090    # the mock: sign-in links, listing photos, contract content
     before:
-      - run: modules/ndopify-demo/demo.sh all
+      - run: modules/ndopify-sandbox/sandbox.sh all
         background: true
         ready: http://localhost:8082/actuator/health   # the public site starts last
-        timeout: 900                                    # demo.sh builds the four modules first
+        timeout: 900                                    # sandbox.sh builds the four modules first
     personas:
-      # The mock's personas (modules/ndopify-demo/README.md). The sign-in links use `localhost`, not 127.0.0.1: the
+      # The mock's personas (modules/ndopify-sandbox/README.md). The sign-in links use `localhost`, not 127.0.0.1: the
       # cookie they set must be the apps' host's.
       new-agent:
         description: A verified agent who owns nothing, on every page's empty state (Partner Central)
-        auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=new-agent" }
+        auth: { type: link, url: "http://localhost:8090/sandbox/sign-in?persona=new-agent" }
       rejected-agent:
         description: An agent whose identity check was rejected (Partner Central)
-        auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=rejected-agent" }
+        auth: { type: link, url: "http://localhost:8090/sandbox/sign-in?persona=rejected-agent" }
       busy-agent:
         description: A verified agent with mandates, listings, matches, visits and offers at every stage (Partner Central)
-        auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=busy-agent" }
+        auth: { type: link, url: "http://localhost:8090/sandbox/sign-in?persona=busy-agent" }
       contract-party:
         description: The busy agent's tenant customer, with a contract to sign and an offer to answer (e-signature portal)
-        auth: { type: link, url: "http://localhost:8090/demo/sign-in?persona=contract-party" }
+        auth: { type: link, url: "http://localhost:8090/sandbox/sign-in?persona=contract-party" }
       visitor:
         description: An anonymous visitor of the public site or Partner Central's public wizards
         auth: { type: none }
@@ -134,10 +134,10 @@ components:
     kind: cli
     title_prefix: cli
     depends_on: [ dto ]
-  - name: demo
-    path: modules/ndopify-demo
+  - name: sandbox
+    path: modules/ndopify-sandbox
     kind: service              # never deployed: a local mock of the server
-    title_prefix: demo
+    title_prefix: sandbox
     depends_on: [ dto ]
   - name: partner-central
     path: modules/ndopify-partner-central
