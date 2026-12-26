@@ -13,9 +13,10 @@
 
     "mandate", "match" (null on an edit), "listing", "property" (OfferPropertyView: the fixed property), "sale",
     "currency", "documents" (OfferDocumentChoiceView), "selectedIds", "form" (OfferForm), "errors" per field,
-    "error" the generic failure, "back" the way back, "editing" / "offerId" / "offerNumber" on an edit, "changed"
-    the stale-version warning, "conflictOfferId" / "conflictNumber" the existing draft, and "locked" one of
-    "match" / "mandate" / "listing" / "under-offer".
+    "error" the generic failure, "back" the way back, "backLabel" its label, "backOrigin" the validated origin
+    carried in the hidden field and "backQuery" the origin on the edit's Annuler link (#918), "editing" / "offerId" /
+    "offerNumber" on an edit, "changed" the stale-version warning, "conflictOfferId" / "conflictNumber" the existing
+    draft, and "locked" one of "match" / "mandate" / "listing" / "under-offer".
 */-->
 <body data-page="offer-form"
       th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">
@@ -23,7 +24,7 @@
     <main id="main" class="page">
         <div class="column">
             <p class="back-link">
-                <a th:href="${back}" data-back-link>← Suivi des correspondances</a>
+                <a th:href="${back}" data-back-link th:text="${backLabel}">← Suivi des correspondances</a>
             </p>
 
             <!--/* The four locked views: nothing can be created, and each says why and the way back. */-->
@@ -124,7 +125,7 @@
                             sur ce bien. Ouvrez-la pour la modifier, ou supprimez-la pour faire une nouvelle offre sur
                             ce même bien.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--secondary" th:href="@{/offers/{id}(id=${conflictOfferId})}"
+                            <a class="btn btn--secondary" th:href="@{|/offers/${conflictOfferId}${backQuery}|}"
                                data-conflict-offer>Voir l'offre</a>
                             <a class="btn btn--outline" th:href="${back}">Retour au suivi des correspondances</a>
                         </div>
@@ -153,6 +154,7 @@
                                   : @{/mandates/{id}/offers(id=${mandate.id})}">
                     <input type="hidden" name="match" th:if="${!editing}" th:value="${match.id}">
                     <input type="hidden" name="version" th:if="${editing}" th:value="${form.version}">
+                    <input type="hidden" name="back" th:if="${backOrigin != null}" th:value="${backOrigin}">
 
                     <div class="alert alert--warning" role="alert" tabindex="-1" th:if="${changed}"
                          data-offer-changed>
@@ -351,7 +353,7 @@
 
                     <div class="form__actions">
                         <a class="btn btn--outline" th:if="${editing}"
-                           th:href="@{/offers/{id}(id=${offerId})}">Annuler</a>
+                           th:href="@{|/offers/${offerId}${backQuery}|}">Annuler</a>
                         <a class="btn btn--outline" th:unless="${editing}" th:href="${back}">Annuler</a>
                         <button type="submit" class="btn btn--primary" data-offer-submit
                                 th:text="${errors.isEmpty()} ? 'Enregistrer le brouillon' : 'Corriger et enregistrer'">

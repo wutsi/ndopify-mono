@@ -105,8 +105,10 @@ import java.time.ZoneOffset
  *
  * A landlord's LISTING mandate approved at least once (approvedAt set, `CANCELLED` included) shows its *Suivi des
  * correspondances* (#738) whenever it has a listing, whatever its listing's status: one card per sent proposal given,
- * grouped by what the agent does next, the visit they asked for inside that card and, once the listing received any,
- * the client's newest offer there too. An active mandate (APPROVED, UNDER_OFFER) requests every sent status and shows
+ * grouped by what the agent does next, the visit they asked for inside that card and the client's newest offer there
+ * too — an own Buyer's from their Search mandate thread, with *Faire une offre* or *Ouvrir et transmettre* when
+ * eligible (#918), another agent's client's from the listing's received offers (#596). An active mandate (APPROVED,
+ * UNDER_OFFER) requests every sent status and shows
  * refused and expired cards in *Terminés*; an ended one (CLOSED, CANCELLED) requests only ACCEPTED and REJECTED and
  * renders read-only history — no confirm-visit, transmit-offer or scheduling CTA, while the visit, offer and own
  * search-mandate links remain. A mandate with no listing yet or cancelled before approval shows no section. Another
@@ -128,8 +130,9 @@ import java.time.ZoneOffset
  * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
  * search. The offers are one secondary read: failing, the cards render without their offer lines and the section
  * says the offers are unavailable ([MatchSectionView.offersUnavailable]), never "Aucune offre". A card with no offer
- * renders the offer fragment only when a new offer can be made (an approved search); listing proposal cards,
- * under-offer searches and stayed cards with no offer render none (#741). A LISTING mandate's
+ * renders the offer fragment only when a new offer can be made — an approved search's accepted match or an eligible
+ * own Buyer's listing Proposal card (#918), with the empty box and the new-offer link; another agent's listing
+ * proposal card, an under-offer search and a stayed card with no offer render none (#741). A LISTING mandate's
  * received offers sit on its clients' cards instead ([ReceivedOfferViews.byMatch], #596) — a failed read leaves every
  * card without its offer line and the section says so — and only a CLOSED one keeps the slim *Offres reçues* list
  * ([ReceivedOfferViews.section], #516). An UNDER_OFFER mandate names the accepted offer and its two answer dates; a
@@ -504,15 +507,11 @@ class MandateController(
         }
         // #738: an ended listing mandate's proposal history is consult-only: no transmit-offer action.
         val listingReadOnly = mandate.status in MandateRules.ENDED
+        val listingMayAct = !listingReadOnly && mandate.agentId != null && mandate.agentId == agent.id
         // #596: the received offers by match id, each on its client's card; null on a failed read, so that the section
         // flags them unavailable instead of showing an empty list.
         val listingOffers = received?.let {
-            ReceivedOfferViews.byMatch(
-                it,
-                mandate.id,
-                formatter(),
-                mayAct = !listingReadOnly && mandate.agentId != null && mandate.agentId == agent.id,
-            )
+            ReceivedOfferViews.byMatch(it, mandate.id, formatter(), mayAct = listingMayAct)
         }
         val acceptedOffer = (offers ?: received)?.firstOrNull { it.status == OfferStatus.OWNER_APPROVED }
         // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
@@ -621,11 +620,13 @@ class MandateController(
             listing?.let {
                 listingClients(
                     agent,
+                    mandate,
                     it,
                     listingOffers,
                     coBrokerage,
                     if (listingReadOnly) listOf(MatchStatus.ACCEPTED, MatchStatus.REJECTED) else MatchRules.SENT,
                     listingReadOnly,
+                    listingMayAct,
                 )
             }
         } else {
@@ -1011,17 +1012,23 @@ class MandateController(
      * proposal rows by match id, so the page reads them here, once (only when there are proposals to attach them to),
      * and never renders the removed block.
      *
-     * [offers] are the received offers by match id ([ReceivedOfferViews.byMatch], #596): each sits on its client's card
-     * and decides the group whose turn it is. Secondary too: null when the read failed, and the section then says the
-     * offers are unavailable, never "Aucune offre". [readOnly] marks an ended mandate's consult-only history.
+     * [offers] are another agent's clients' received offers by match id ([ReceivedOfferViews.byMatch], #596): each sits
+     * on its client's card and decides the group whose turn it is. The own Buyers' offers are read from their Search
+     * mandates' threads, one parallel secondary read each ([ownOffers]): failing any one, every card stays without its
+     * offer line and the section says the offers are unavailable, never "Aucune offre". [readOnly] marks an ended
+     * mandate's consult-only history; [mayAct] (the signed-in agent holds this mandate and it is active) lets its own
+     * Buyers' cards offer *Faire une offre* or *Ouvrir et transmettre* (#918). [mandate] carries the Listing mandate's
+     * approval for that eligibility.
      */
     private fun listingClients(
         agent: Agent,
+        mandate: Mandate,
         listing: Listing,
         offers: Map<Long, ReceivedOfferCardView>?,
         coBrokerage: CoBrokerage?,
         statuses: List<MatchStatus>,
         readOnly: Boolean,
+        mayAct: Boolean,
     ): ListingClientsView? {
         val agentId = agent.id
         val candidates = lookup("proposals of listing ${listing.id}") {
@@ -1045,6 +1052,8 @@ class MandateController(
         }
         // Secondary: the agents of the other agents' searches, named on their clients' cards.
         val own = candidates.mapNotNull { it.mandate }.filter { it.agentId == agentId }.map { it.id }.toSet()
+        // #918: the own Buyers' Offers, read from their Search mandate threads, one parallel read each.
+        val ownOffers = if (own.isEmpty()) emptyList() else ownOffers(own.toList())
         val agents = otherAgents(
             agent,
             candidates.map { it.match }
@@ -1069,7 +1078,17 @@ class MandateController(
             readOnly = readOnly,
             listingPublished = listing.status == ListingStatus.PUBLISHED,
             listingMandateId = listing.mandateId,
+            ownOffers = ownOffers,
+            listingMandateApproved = mandate.status == MandateStatus.APPROVED,
+            listingUnderOffer = listing.underOffer,
+            mayAct = mayAct,
         )
+    }
+
+    private fun ownOffers(ids: List<Long>): List<OfferSummary>? {
+        val reads = ids.map { id -> parallel.async { lookup("offers of search mandate $id") { offerClient.search(id) } } }
+        val lists = reads.map { it.join() }
+        return if (lists.any { it == null }) null else lists.filterNotNull().flatten()
     }
 
     /** Null when it can't be loaded. */

@@ -40,10 +40,14 @@
   cancelled before approval or one with no listing yet: an approved mandate shows every sent proposal as a card
   whatever its later status and its listing's status (refused and expired cards last in *Terminés*; the outcomes line
   is gone), while an ended one (CLOSED, CANCELLED) reads read-only ACCEPTED / REJECTED history with the
-  history-neutral empty sentence. One card per client, grouped the same way, the visit they asked for inside the card
-  and the client's newest received offer in its offer box (the search card's line, #596); another agent's client is
-  named only by that offer's buyer and never linked. Failing, the offers' read leaves the cards without offer lines
-  and the section says they are unavailable, never "Aucune offre".
+  history-neutral empty sentence. One card per client, grouped by whose turn it is — an own Buyer's card follows its
+  newest Offer's state (#918), a requested Visit still first; the visit they asked for sits inside the card and the
+  client's newest offer in its Offer box (the search card's line): an own Buyer's from their Search mandate thread,
+  with *Faire une offre* or *Ouvrir et transmettre* when eligible, another agent's client's received offer (#596),
+  never an empty box for one with no eligible offer. Another agent's client is named only by that offer's buyer and
+  never linked. Failing, the offers' read leaves the cards without offer lines and the section says they are
+  unavailable, never "Aucune offre". The deleted-draft flash ("offerOutcomeText" / "offerOutcomeStyle") shows beside
+  the offers warning.
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
   "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
@@ -289,22 +293,23 @@
                 </section>
 
                 <!--/*
-                    #738: a landlord's mandate approved at least once keeps its *Suivi des correspondances*
+                    #738/#918: a landlord's mandate approved at least once keeps its *Suivi des correspondances*
                     (GET /v1/matches?listing-id=) whatever its later status and its listing's status, whenever it has
                     a listing. An active mandate shows every sent proposal as a card; an ended one (CLOSED, CANCELLED)
                     shows read-only history — only ACCEPTED and REJECTED cards, no CTAs, their visit, offer and own
-                    search-mandate links kept. The cards are grouped by whose turn it is — À confirmer · Visites à
-                    venir · À faire · Intéressés · En attente · Sous offre · Terminés — and each carries its client's
-                    newest received offer, with *Ouvrir et transmettre* once on a transmittable (WITH_AGENT) offer's
-                    card on an active mandate only (#738). The listing's agent never makes an offer, so a client with
-                    no received offer renders no offer fragment at all (#741). A co-brokered client is named only by
-                    its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate is protected);
-                    its agent card stays for every shown status. An own Buyer's accepted Proposal card with no open
-                    Visit and an active published Listing shows the shared *Aucune visite* / *Planifier une visite*
-                    scheduling state (#862); another Agent's Buyer, an ended mandate and a failed visits read show
-                    none. A hosted visit with no proposal row is not shown here; the Espace agent still lists it. The
-                    refused/unanswered outcomes line is gone: each proposal is either a card or deliberately left out
-                    on an ended mandate.
+                    search-mandate links kept. The cards are grouped by what the agent does next — À confirmer ·
+                    Visites à venir · À faire · Intéressés · En attente · Sous offre · Terminés — and each carries its
+                    newest Offer in the shared offer box: an own Buyer's from their Search mandate thread (or *Aucune
+                    offre* with *Faire une offre* when eligible), with *Ouvrir et transmettre* while it waits with the
+                    Listing's agent on an active mandate; another agent's client's received offer only, never an empty
+                    box nor an action (#918). A co-brokered client is named only by its offer's buyer, else "Client
+                    d'un autre agent", and is never linked (its mandate is protected); its agent card stays for every
+                    shown status. An own Buyer's accepted Proposal card with no open Visit and an active published
+                    Listing shows the shared *Aucune visite* / *Planifier une visite* scheduling state (#862); another
+                    Agent's Buyer, an ended mandate and a failed visits read show none. A hosted visit with no proposal
+                    row is not shown here; the Espace agent still lists it. The refused/unanswered outcomes line is
+                    gone: each proposal is either a card or deliberately left out on an ended mandate. A deleted
+                    draft's flash shows here beside the offers warning.
                 */-->
                 <section class="section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
@@ -317,6 +322,14 @@
                             <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
                             <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
                         </div>
+                    </div>
+
+                    <div th:if="${offerOutcomeText}" th:class="|alert alert--${offerOutcomeStyle}|" tabindex="-1"
+                         th:attr="role=${offerOutcomeStyle == 'error'} ? 'alert' : 'status'" data-offer-flash>
+                        <th:block th:if="${offerOutcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
+                        <th:block th:if="${offerOutcomeStyle == 'warning'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                        <th:block th:if="${offerOutcomeStyle == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
+                        <p th:text="${offerOutcomeText}" data-offer-flash-text>Brouillon supprimé. Le bien peut de nouveau recevoir une offre.</p>
                     </div>
 
                     <div class="alert alert--warning" th:if="${p.visitsUnavailable}" data-visits-unavailable>
@@ -373,18 +386,16 @@
                                                 <span class="status-tag status-tag--info" th:if="${v.inProgress}" data-hosted-visit-progress>En cours</span>
                                             </p>
                                         </div>
-                                        <!--/* The client's newest received offer as the one shared
-                                             `.match-fragment` (fragments/match-offer-line, the search card's too):
-                                             an interested client with a received offer only, never while the offers
-                                             can't be read, so an error is not "Aucune offre". The listing's agent
-                                             never makes an offer, so a client with no received offer renders no
-                                             offer fragment at all (#741); a transmittable (WITH_AGENT) one
-                                             carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
-                                             common case, but also a requested visit's card when it carries one. */-->
-                                        <div th:if="${row.interested and row.offer != null and !p.offersUnavailable}"
-                                             th:with="ctaUrl=${(!p.readOnly and row.offer.transmittable)} ? @{${row.offer.href}} : null"
+                                        <!--/* The client's newest Offer as the one shared `.match-fragment`
+                                             (fragments/match-offer-line, the search card's too): an interested client
+                                             only, never while the offers can't be read, so an error is not "Aucune
+                                             offre". An own Buyer's Offer comes from their Search mandate thread —
+                                             *Faire une offre* when eligible, *Ouvrir et transmettre* while it waits
+                                             with the Listing's agent (#918) — and another agent's client keeps its
+                                             received offer only, never an empty box nor an action (#741). */-->
+                                        <div th:if="${row.interested and !p.offersUnavailable and (row.offer != null or row.offerAction != null)}"
                                              data-proposal-offer>
-                                            <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
+                                            <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${row.offerAction?.url}, ${row.offerAction?.label}, ${row.offerAction?.hook})}"></div>
                                         </div>
                                         <th:block th:if="${row.otherAgent}">
                                             <div th:replace="~{fragments/agent-card :: agentCard(${row.agent}, false)}"></div>
