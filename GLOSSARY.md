@@ -41,8 +41,8 @@ them as its Contract parties.
 _Avoid_: entity, person, account
 
 **Contract party** · *Contractant*:
-A Party named on a Contract, in a role: Mandator, Agent or Guarantor. Only a Contract party signs, and only for
-themselves.
+A Party named on a Contract, in a role: Mandator, Agent or Guarantor. Only a Contract party signs a Contract, and only
+for themselves.
 _Avoid_: signatory (not every party signs)
 
 **Mandator** · *Mandant*:
@@ -54,8 +54,8 @@ A Contract party who vouches for the Renter on a Lease agreement.
 _Avoid_: surety, co-signer
 
 **Admin** · *Administrateur*:
-A platform operator with administrative rights. An Admin never signs a contract on anyone's behalf.
-_Avoid_: superuser, operator, staff
+A person who runs the platform, with administrative rights. An Admin never signs a contract on anyone's behalf.
+_Avoid_: superuser, operator (except in Operator key), staff
 
 **Visitor** · *Visiteur*:
 Anyone who reaches a public page (the marketing site, a Listing, a Proposal) without being signed in.
@@ -66,7 +66,8 @@ _Avoid_: guest, anonymous user, prospect
 **Mandate** · *Mandat*:
 A Customer's need, entrusted to one Agent: a Search mandate or a Listing mandate, for rent or for sale. It is the unit
 of work, and it exists to close.
-_Avoid_: request, demand, lead, case, *demande*
+_Avoid_: request, demand, lead, case. In French, *demande* is allowed only in text a Customer reads before they sign
+the Mandate contract; Agents always read *mandat*.
 
 **Search mandate** · *Mandat de recherche* (UI: *Trouver un bien*):
 A Mandate to find a property for a Buyer.
@@ -88,6 +89,11 @@ _Avoid_: allocation, routing, distribution
 **Assignment** · *Attribution*:
 One Dispatch of a Mandate to one Agent, which the Agent accepts or declines before it expires.
 _Avoid_: invitation, offer (an Offer is something else)
+
+**Manual assignment** · *Attribution manuelle*:
+The state of a Mandate that Dispatch could not place, because it waited too long or too many Assignments expired. It
+leaves Dispatch, for a person to find its Agent.
+_Avoid_: escalation, fallback, override
 
 **Approval** · *Approbation*:
 The Customer signing the Mandate contract, which approves the Mandate. Without it, no visibility work starts.
@@ -117,16 +123,23 @@ _Avoid_: completion, finalisation, win
 The transaction an accepted Offer leads to, between a Buyer and an Owner. It ends at Closing, or falls through.
 _Avoid_: sale (a Deal can be a rental), transaction, order
 
-**Fall through** · *Désistement*:
-A Deal collapsing after acceptance. Both Mandates go back to approved.
-_Avoid_: cancellation (that word means a Mandate cancelled)
+**Fall through** · *Sans suite*:
+A Deal collapsing after acceptance, as declared by the Buyer's Agent. Both Mandates go back to approved.
+_Avoid_: cancellation (see Cancellation), withdrawal (see Withdrawal), *désistement*
+
+**Cancellation** · *Annulation*:
+The end of a Mandate without a Deal. Its Mandate contract is cancelled with it. A Visit can be cancelled too: say
+"Visit cancellation".
+_Avoid_: closing (a Closing ends a Deal), deletion, fall through
 
 **Ownership verification** · *Vérification du propriétaire*:
-Checking that an Owner really holds the property they list, from their title documents.
+Checking that an Owner really holds the property they list: a valid identity document and a proof of ownership must
+both name them. An Admin can override the result, with a reason.
 _Avoid_: title check, due diligence
 
 **Title document** · *Titre de propriété*:
-A document that proves ownership, such as a *Titre foncier*, a *Certificat de propriété* or a *Plan de bornage*.
+A document about a Property's title. A *Titre foncier* or a *Certificat de propriété* proves ownership; a *Plan de
+bornage* only describes the land.
 _Avoid_: deed, property paper
 
 ## Visibility
@@ -140,7 +153,7 @@ The public presentation of an Owner's Property, built from an on-site checklist,
 _Avoid_: ad, post, offer, property (the Property is the thing, the Listing is its presentation)
 
 **Section** · *Section*:
-One part of a Listing's on-site checklist, such as a room or the exterior, with its photos.
+One part of a Listing's on-site checklist, such as the GPS position, the amenities, the terms or the photos.
 _Avoid_: step, part, tab
 
 **Publication** · *Publication*:
@@ -150,6 +163,11 @@ _Avoid_: going live, posting
 **Co-brokerage** · *Co-courtage*:
 Two Agents working one Deal: the Buyer's Agent brings the Buyer to another Agent's Listing.
 _Avoid_: inter-agency sharing, partnership, collaboration
+
+**Co-brokerage share** · *Part de commission*:
+The part of the listing Agent's Commission that goes to the Agent who brings the Buyer. The Agents settle it between
+themselves.
+_Avoid_: split, referral fee, cut
 
 **Match** · *Correspondance*:
 A pairing of a Search mandate with a Listing that fits it, scored by the platform for the Buyer's Agent.
@@ -166,6 +184,11 @@ _Avoid_: reject (a Customer rejects, an Agent dismisses), delete, hide
 **Proposal** · *Proposition*:
 A Match sent to the Buyer, who accepts or rejects it before it expires.
 _Avoid_: recommendation, suggestion
+
+**Interest** · *Intérêt*:
+A Customer asking about a Listing from its public page, which creates or updates a Match on their Search mandate. After
+a Visit, the Buyer's answer is their "Visit interest", a separate thing.
+_Avoid_: like, lead, enquiry
 
 ## Visit and Offer
 
@@ -186,13 +209,27 @@ The 4-digit code that proves the Agent and the Buyer met for a Visit.
 _Avoid_: PIN, OTP, password
 
 **No-show** · *Absence*:
-A Visit where someone expected did not come.
+A confirmed Visit that did not take place because the Buyer or the Agent did not come, or because the Buyer refused to
+give the Check-in code.
 _Avoid_: missed visit, absent
 
 **Offer** · *Offre*:
-A Buyer's signed proposal on a published Property (price and terms), made by the Buyer's Agent and forwarded to the
+A Buyer's signed proposal on a published Property (price and terms), made by the Buyer's Agent and transmitted to the
 Owner, who accepts or refuses it.
 _Avoid_: bid, proposal (a Proposal is a Match sent to a Buyer)
+
+**Transmit** · *Transmettre au propriétaire*:
+Sending a signed Offer to the Owner for their answer. It normally happens as soon as the Buyer signs; otherwise the
+Listing's Agent does it.
+_Avoid_: forward (see Forward), submit, share
+
+**Forward** · *Transmettre à l'agent*:
+The Buyer's Agent sending a signed Offer to the Listing's Agent, when it could not be transmitted automatically.
+_Avoid_: transmit (see Transmit), hand off, share
+
+**Withdrawal** · *Retrait*:
+The Buyer's Agent taking back an Offer they sent, before it reaches the Owner. It ends the Offer.
+_Avoid_: cancellation (see Cancellation), deletion (only a draft Offer is deleted), fall through
 
 ## Contract and trust
 
@@ -205,21 +242,33 @@ The Contract by which a Customer entrusts a Mandate to an Agent. The Customer si
 does not sign it.
 _Avoid_: mandate agreement, engagement letter
 
+**Commission** · *Commission* (UI, for a rental: *frais de service*):
+The Agent's success fee, a rate stated in the Mandate contract and due only if the Mandate succeeds. It is settled
+outside the platform.
+_Avoid_: fee (a visit fee is something else), *honoraires*
+
 **Lease agreement** · *Contrat de bail* (number prefix *BAIL*):
 The Contract between an Owner and a Renter for a rental.
 _Avoid_: rental contract, lease
 
+**Renewal** · *Renouvellement automatique*:
+A signed Contract continuing for another term when it reaches its end date, unless automatic renewal was stopped or its
+Mandate has ended.
+_Avoid_: extension, prolongation, re-signing
+
 **Signature** · *Signature*:
-A Contract party's electronic signature, with its evidence (consent, terms, time, address).
+The electronic signature of a Contract party on a Contract, or of a Buyer or an Owner on an Offer, with its evidence
+(consent, terms, time, address).
 _Avoid_: approval, acceptance, e-sign
 
-**KYC** · *CTC (Connais ton client)*:
-Verifying an Agent's identity from an identity document and their mobile-money account. Customers are not
-identity-verified.
-_Avoid_: onboarding, background check, certification
+**KYC** · *Vérification d'identité*:
+Verifying an Agent's identity from an identity document, a selfie and their mobile-money account. Customers have no
+KYC: an Owner's identity document is only read for the Ownership verification.
+_Avoid_: onboarding, background check, certification, *CTC*
 
 **Identification** · *Pièce d'identité*:
-An identity document an Agent submits for KYC.
+An identity document an Agent submits for KYC. An Owner's identity document is a Mandate document, not an
+Identification.
 _Avoid_: ID card (it can be a passport), identity
 
 **Payment method** · *Moyen de paiement*:
@@ -238,7 +287,7 @@ The app Agents work in.
 _Avoid_: back office, dashboard, NPC (in UI text)
 
 **E-signature portal** · *Portail de signature*:
-Where Contract parties read and sign Contracts and Offers.
+Where Contract parties read and sign Contracts, and where Buyers and Owners read and sign Offers.
 _Avoid_: signing page, DocuSign
 
 **Public site** · *Site public*:
@@ -246,5 +295,10 @@ The Tenant's marketing site, with its public search and its Listing and Proposal
 _Avoid_: website, front office, landing page
 
 **Location** · *Localité*:
-A city or neighbourhood from a Tenant's reference data.
+A country, a region, a city or a neighbourhood from the reference data. A Mandate or a Property is in a city and, more
+precisely, a neighbourhood.
 _Avoid_: area, zone, place, address
+
+**Operator key** · *Clé d'opérateur*:
+A read-only access key an Admin creates for the investigation CLI, limited to one Tenant.
+_Avoid_: API key, token, password
