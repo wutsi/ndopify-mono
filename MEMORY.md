@@ -1,8 +1,7 @@
 # MEMORY.md
 
-Lessons that no other rule file holds, 100 at most, appended by whoever learns them: no order is required, and two
-lanes that both append keep both, in either order. Read it before acting: it ranks below `AGENTS.md`, the module docs and
-the rule sets. Writing, format, promotion: see *Memory* under *Cross-module rules* in `AGENTS.md`.
+Lessons that no other rule file holds, in no required order. Who writes one, its format, the limit and its rank: *Memory*
+under *Cross-module rules* in `AGENTS.md`.
 
 ## Lessons
 

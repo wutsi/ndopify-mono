@@ -6,7 +6,9 @@
 platform: github
 
 kit:
-  min_version: "0.4.22"        # the oldest bir the agents may run on; older, they stop and ask for `bir.py update`
+  # The oldest bir the agents may run on; older, they stop and ask for `bir.py update`. 0.4.24 is the first with the
+  # `bir` and `investigator` agents.
+  min_version: "0.4.24"
 
 repository:
   default_branch: main
@@ -25,7 +27,7 @@ tracker:
     deploying: Deploying
     in_testing: In Testing
     done: Done
-  issue_labels: # the labels `slice` files with
+  issue_labels: # the labels `bir-slice` files with
     epic: enhancement
     story: enhancement
   story_title: # `<scope>: <capability>`, the scope = components[].title_prefix of what a slice touches
@@ -35,10 +37,10 @@ product:
   ui_language: fr              # UI copy, e-mails and contracts; code, comments, logs and docs stay English
 
 sprint:
-  # How many story lanes `ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
+  # How many story lanes `bir-ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
   # multiplier. The locks (components[].locks) still serialize the stories that share a resource (see the skill).
   lanes: 4
-  # Minutes of silence before `ship-sprint`'s alarm wakes the root to re-read the run file and resume a lane that
+  # Minutes of silence before `bir-ship-sprint`'s alarm wakes the root to re-read the run file and resume a lane that
   # never reported. It is the backstop for a lost subagent notification, so it costs one root step per interval.
   watchdog: 15
 
@@ -55,8 +57,8 @@ deployment:
 
 environment:
   # Each environment has its own URLs, origins, personas and screenshot settings.
-  # `verify` and `investigate` read them, and so does the `tester`, which `ship` runs on each story it deploys: on
-  # `test` when it is configured here, otherwise in `sandbox`.
+  # `bir-verify` and `bir-investigate` read them, and so does the `tester`, which `bir-ship` runs on each story it
+  # deploys: on `test` when it is configured here, otherwise in `sandbox`.
   sandbox:
     # The web apps on this machine, against the ndopify-sandbox mock (~/.bir/kit/playbooks/environment/app.md).
     mocked: true                 # the backend is a mock: a result that depends on it is never verified here
@@ -159,7 +161,7 @@ components:
     title_prefix: web
     depends_on: [ dto, web-core ]
 
-# A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
+# A resource two verifications cannot use at once; `bir-ship-sprint` runs one story per lock.
 locks: {}
 
 conflicts:

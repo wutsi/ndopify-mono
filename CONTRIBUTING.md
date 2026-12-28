@@ -58,12 +58,15 @@ To drive the story workflow you also need the agent runtime, not only the app:
 2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
    `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
 3. Export the key the agents use:
-   - `DEEPSEEK_API_KEY` (above) for all seven agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
+   - `DEEPSEEK_API_KEY` (above) for all nine agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
      needs it for its AI features.
 4. Install the design skills the `designer` agent loads, under `~/.config/opencode/skills/` (or `~/.claude/skills/`):
    [`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
    [`power-design`](https://github.com/ItsssssJack/power-design) and
    [`impeccable`](https://github.com/pbakaus/impeccable).
+5. Check the rest with `python3 ~/.bir/tools/bir.py doctor .`, once the kit is installed (below): the `product` agent
+   also needs the [`grilling`](https://github.com/mattpocock/skills) skill, and the `designer`, `tester` and
+   `investigator` need `playwright-cli` and a browser.
 
 The agents, skills and rule sets are the [bir](https://github.com/wutsi/bir) kit, installed once per machine —
 `git clone https://github.com/wutsi/bir.git ~/.bir && python3 ~/.bir/tools/bir.py install` — into the user agents and

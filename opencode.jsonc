@@ -30,29 +30,31 @@
 
   // Agent models live here rather than in bir's agent sources (~/.bir/kit/agents), because those
   // files are also the Claude Code agent format: its `model` field only accepts
-  // its own aliases or a claude-* ID. OpenCode drops a `#variant` written in
-  // that Markdown frontmatter, and a model set there wins over this block, so
-  // the Markdown files must not set `model` at all.
+  // its own aliases or a claude-* ID.
+  // `mode` overrides the one bir renders in each installed agent file, which is
+  // `all` for most of them: a project's config ranks above the user's agent
+  // files. Only `bir` is started by the user; it dispatches the others.
   "agents": {
-    "product": { "model": "deepseek/deepseek-flash#high" },
-    "analyst": { "model": "deepseek/deepseek-flash#high" },
-    "designer": { "model": "deepseek/deepseek-flash#high" },
-    "developer": { "model": "deepseek/deepseek-flash#high" },
-    "deployer": { "model": "deepseek/deepseek-flash" },
-    "tester": { "model": "deepseek/deepseek-flash#high" },
-    "bir": { "model": "deepseek/deepseek-flash" },
+    "product": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
+    "analyst": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
+    "designer": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
+    "developer": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
+    "deployer": { "mode": "subagent", "model": "deepseek/deepseek-flash" },
+    "tester": { "mode": "subagent", "model": "deepseek/deepseek-flash#high" },
+    "bir": { "mode": "primary", "model": "deepseek/deepseek-flash" },
 
     // The reviewer reads a whole PR, its story, plan and module rules across
     // several rounds: V4 Pro's cheap cache reads fit that, at 3x fewer input
     // and 5x fewer output tokens of cost than K3.1 Pro - and on the same
     // DEEPSEEK_API_KEY the other agents already need.
-    "reviewer": { "model": "deepseek/deepseek-v4-pro#high" },
-    "investigator": { "model": "deepseek/deepseek-v4-pro#high" }
+    "reviewer": { "mode": "subagent", "model": "deepseek/deepseek-v4-pro#high" },
+    "investigator": { "mode": "subagent", "model": "deepseek/deepseek-v4-pro#high" }
   },
 
-  // The story and sprint workflows nest two levels: the skill dispatches the
-  // phase agents, which dispatch their own (the analyst its designer, the
-  // developer its implementers). The default depth of 1 forbids the second.
+  // The workflows nest two levels: `bir`, or the session running a skill,
+  // dispatches the phase agents, and two of those dispatch helpers (the
+  // developer its implementers, the reviewer its explore helper). The default
+  // depth of 1 forbids the second.
   "experimental": {
     "subagent_depth": 2
   }
