@@ -1,8 +1,8 @@
 # Sprint 2026-12-28
 
-Resume: ship-sprint --resume 2026-12-28-mandate-offer-assignment-stats; lane A #924 (developer, session -); lane B #925 (developer, session -); lane C #926 (developer, session -)
+Resume: none — sprint complete (3 shipped, 0 dropped, 0 skipped; merge queue and verify queue empty)
 Ids: none
-Lanes: 3 of 4 — merges: 1 at a time
+Lanes: 0 of 4 — merges: 1 at a time
 
 | # | Lane | Title | Parent | Components | Reason in the queue |
 |---|---|---|---|---|---|
@@ -24,6 +24,9 @@ Lanes: 3 of 4 — merges: 1 at a time
 
 | # | Status | PR | Phase | Outcome | Verified | QA left | Notes |
 |---|---|---|---|---|---|---|---|
+| 924 | In Testing | 928 | verify | done | none: 0 pass, 0 fail, 0 not verified | 5 Decided (user confirms) | merged PR #928; deployment run 52340449126@1 green attempt 1; worktree and local branch removed; AC1-AC6 covered by tests ticked, not rerun; tester comment https://github.com/wutsi/ndopify-mono/issues/924#issuecomment-8157509181 |
+| 925 | Done | 927 | verify | done | none: 0 pass, 0 fail, 0 not verified | 1 Decided (ticked by user; moved to Done) | merged PR #927, 8 deployment runs green attempt 1; worktree and local branch removed; AC1-AC3 covered by tests ticked, not rerun; tester comment https://github.com/wutsi/ndopify-mono/issues/925#issuecomment-8157865541; board showed Done at the 17:18 wake-up (user moved it after the tester's In Testing report) |
+| 926 | Done | 929 | verify | done | none: 0 pass, 0 fail, 0 not verified | none | merged PR #929, 8 deployment runs green attempt 1; worktree and local branch removed; AC1-AC4 covered by tests ticked, not rerun; moved to Done by tester; tester comment https://github.com/wutsi/ndopify-mono/issues/926#issuecomment-8158353555 |
 
 ## Open gates
 
