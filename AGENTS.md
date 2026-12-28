@@ -41,7 +41,8 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
   `AGENTS.md` within its stated byte budget, `MEMORY.md` within 100 lessons).
 - `.bir/` (gitignored) — bir's records, on the orphan `bir` branch only, never on `main`: PRDs and their index
   (`.bir/prd/<NNN>-<slug>/`: `README.md`, `prototype/`, `images/`, `plans/`), plans (`.bir/plans/`: a story with no PRD
-  files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), specs (`.bir/specs/`), sprints and demos; only
+  files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), a story's own prototype
+  (`.bir/stories/<id>/prototype/`), specs (`.bir/specs/`) and sprints (`.bir/sprints/`); only
   `~/.bir/kit/scripts/record.py` writes it. `docs/reviews/` holds the code reviews (gitignored).
 - `.agents/project-profile.yaml` — this repository's values for the bir agents; `docs/agentic-workflow.md` — the
   board, the agents and their models (the review loop is bir's `WORKFLOW.md`).
@@ -132,23 +133,26 @@ web-core, never in an app.
   while the API, DTOs, stored fees and the sandbox keep `visitFee` on purpose, so neither render it nor delete it as unused.
   The prototype baseline still shows it: leave it out when porting. Contract commissions are unaffected.
 - **Domain language**: `GLOSSARY.md` (root) is the vocabulary: use its terms, English in code and docs, French in
-  UI copy, never a word it lists under *Avoid*; a new domain noun is added there in the same PR.
+  UI copy, never a word it lists under *Avoid*; a missing or wrong term is proposed to the user, who
+  owns the file: no agent edits it unasked, and bir's agents never do (its reviewer blocks a PR that touches it).
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
 - **Prototypes**: `docs/prototype/<component>/` on `main` (`web`, `partner-central`, `esignature`, `server`) is the
   baseline: a PRD's or story's prototype starts from a copy of its component's pages and assets, so it shows the change
-  against today's UI, never a blank page. The change is built in the PRD's `.bir/prd/<NNN>-<slug>/prototype/` on the
-  `bir` branch (a UI story with no PRD: the analyst asks the user where), then ported into the templates (what ships);
+  against today's UI, never a blank page. The change is built on the `bir` branch, in the PRD's
+  `.bir/prd/<NNN>-<slug>/prototype/`, or in the story's own `.bir/stories/<id>/prototype/` when it has no PRD or needs
+  more than its PRD's shows (it then starts from the PRD's), then ported into the templates (what ships);
   the PR porting it folds the approved change back into the baseline. Never delete the baseline, never serve it.
   Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
-- **Memory**: read `MEMORY.md` before acting — bir's agents neither read nor write it (out of its process since 0.3.0),
-  so this rule is the only thing that makes them. It holds lessons that recur, are true of this repository for every
+- **Memory**: read `MEMORY.md` before acting, bir's agents included: their own instructions have not named it since bir
+  0.3.0, so only this rule makes them. It holds lessons that recur, are true of this repository for every
   agent, and have no other home — never a module fact (its `AGENTS.md`), a general principle (a rule ID), a one-off (its
   plan or review) or anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>.
   (#<source>)`, 100 max; two lanes appending conflict — the developer keeps both, never rebases one away (it is outside
-  the deployer's conflict allowlist). The review fixer (the analyst for a plan defect) writes and commits it; the human
+  the deployer's conflict allowlist). The `developer` writes and commits it on the story's branch, in the fix pass,
+  for a plan defect too (the `analyst` commits nothing there); the human
   prunes at `Done`. It ranks **below** this file, the module `AGENTS.md`s and the rule sets; an entry that contradicts
   them is deleted, and none exists without a source.
 
@@ -173,10 +177,9 @@ its patterns.
 ### Engineering principles
 
 bir's rule sets (`~/.bir/kit/references/engineering/`) are what the agents enforce: the `analyst` commits a plan to
-them, the `developer` and `reviewer` cite them in code and review, and the `designer` and `product` read the
-web and privacy sets. They name no repository, module or framework, and each is listed by ID in the profile's
-`references.rules` — unlisted, it is read by nobody: `coding`, `security`, `tenancy`, `api-and-data`, `web`,
-`operations`, `privacy`.
+them, the `developer` and `reviewer` cite them in code and review, and the `designer` reads the web and privacy sets.
+They name no repository, module or framework. Which agent reads which set is fixed in bir
+(`~/.bir/kit/references/README.md`, *Rules per agent*), not a profile setting.
 
 The named bindings resolve to *Cross-module rules*, *Testing Conventions* and *Code Style* above, which outrank the
 rule sets; a convention changes there, in one place, never both.
