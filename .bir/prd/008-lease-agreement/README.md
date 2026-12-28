@@ -151,7 +151,7 @@ Assumptions: the accepted rental offer always carries rent, advance rent, securi
 
 ## 11. Handoff to design
 
-- **Story:** not filed · PRD-008
+- **Story:** #933 · PRD-008
 - **Module(s):** `ndopify-partner-central` (the mandate page section, the lease agreement form and page); `ndopify-esignature` (existing contract page and type label); `ndopify-server` (creation, lease content, cancellation on fall-through, contract e-mails and access); `ndopify-dto` (the contract's link to the mandate and offer).
 - **Prototype directory:** `prototype/` in this PRD's folder
 - **Plans:** `plans/` in this PRD's folder
