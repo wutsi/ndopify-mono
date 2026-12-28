@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Renders the template, which [MandateOfferMailetTest] doesn't (its resolver is a mock). */
+/** Renders the template, which [AssignmentMailetTest] doesn't (its resolver is a mock). */
 class MandateOfferTemplateTest {
     private val resolver = MailBodyResolver(
         renderer = MjmlRenderer.create(),
@@ -34,7 +34,7 @@ class MandateOfferTemplateTest {
     @Test
     fun `a sale says its financing and the documents the buyer requires`() {
         val html = resolver.resolve(
-            MandateOfferMailet.TEMPLATE,
+            AssignmentMailet.TEMPLATE,
             context + mapOf(
                 "financing_type" to "Comptant",
                 "title_documents" to "Titre foncier · Plan de bornage",
@@ -67,7 +67,7 @@ class MandateOfferTemplateTest {
     @Test
     fun `a land sale lists its ownership documents`() {
         val html = resolver.resolve(
-            MandateOfferMailet.TEMPLATE_LISTING,
+            AssignmentMailet.TEMPLATE_LISTING,
             listingContext + mapOf("ownership_documents" to "Titre foncier · Plan de bornage"),
         )
 
@@ -80,7 +80,7 @@ class MandateOfferTemplateTest {
     @Test
     fun `an assignment without ownership documents has no document line`() {
         val html = resolver.resolve(
-            MandateOfferMailet.TEMPLATE_LISTING,
+            AssignmentMailet.TEMPLATE_LISTING,
             listingContext + mapOf("ownership_documents" to null),
         )
 
@@ -91,7 +91,7 @@ class MandateOfferTemplateTest {
     @Test
     fun `a building sale lists its étages and its unités, not its rooms`() {
         val html = resolver.resolve(
-            MandateOfferMailet.TEMPLATE_LISTING,
+            AssignmentMailet.TEMPLATE_LISTING,
             listingContext + mapOf(
                 "property_type" to "Immeuble",
                 // The mailet clears a building's rooms, even when its mandate stores them
@@ -112,7 +112,7 @@ class MandateOfferTemplateTest {
     @Test
     fun `a building sale search lists its étages and its unités, not its rooms`() {
         val html = resolver.resolve(
-            MandateOfferMailet.TEMPLATE,
+            AssignmentMailet.TEMPLATE,
             context + mapOf(
                 "property_type" to "Immeuble",
                 // The mailet clears a building's rooms, even when its mandate stores them
@@ -130,7 +130,7 @@ class MandateOfferTemplateTest {
 
     @Test
     fun `a sale search asks the agent to help a buyer`() {
-        val html = resolver.resolve(MandateOfferMailet.TEMPLATE, context + mapOf("sale" to true))
+        val html = resolver.resolve(AssignmentMailet.TEMPLATE, context + mapOf("sale" to true))
 
         assertTrue(html.contains("Un client cherche à acheter un bien"))
         assertFalse(html.contains("Un client recherche un bien à"))
@@ -138,7 +138,7 @@ class MandateOfferTemplateTest {
 
     @Test
     fun `a rental search keeps its rental wording`() {
-        val html = resolver.resolve(MandateOfferMailet.TEMPLATE, context + mapOf("sale" to false))
+        val html = resolver.resolve(AssignmentMailet.TEMPLATE, context + mapOf("sale" to false))
 
         assertTrue(html.contains("Un client recherche un bien à"))
         assertFalse(html.contains("cherche à acheter"))
@@ -147,7 +147,7 @@ class MandateOfferTemplateTest {
     @Test
     fun `a rental says no purchase answer`() {
         val html = resolver.resolve(
-            MandateOfferMailet.TEMPLATE,
+            AssignmentMailet.TEMPLATE,
             context + mapOf("listing_type" to "Location", "financing_type" to null, "title_documents" to null),
         )
 

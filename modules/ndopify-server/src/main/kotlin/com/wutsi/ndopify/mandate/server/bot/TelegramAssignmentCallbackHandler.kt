@@ -53,15 +53,15 @@ class TelegramAssignmentCallbackHandler(
         const val SEE_MANDATE = "Voir le mandat"
     }
 
-    override fun handles(data: String?): Boolean = TelegramOfferCallback.parse(data) != null
+    override fun handles(data: String?): Boolean = TelegramAssignmentCallback.parse(data) != null
 
     override fun handle(callback: TelegramCallbackQuery) {
         var toast = FAILED
-        var call: TelegramOfferCallback.Call? = null
+        var call: TelegramAssignmentCallback.Call? = null
         var agentId: Long? = null
         var outcome = "FAILED"
         try {
-            call = TelegramOfferCallback.parse(callback.data) ?: return ignored(null, "UNPARSEABLE")
+            call = TelegramAssignmentCallback.parse(callback.data) ?: return ignored(null, "UNPARSEABLE")
             val chatId = callback.message?.chat?.id ?: return ignored(call, "NO_CHAT")
             val link = telegramService.findByChatId(chatId) ?: return ignored(call, "NO_LINK")
             agentId = link.agentId
@@ -70,14 +70,14 @@ class TelegramAssignmentCallbackHandler(
             tenantSession.reopen()
 
             when (call.action) {
-                TelegramOfferCallback.Action.ACCEPT -> {
+                TelegramAssignmentCallback.Action.ACCEPT -> {
                     val accepted = service.acceptForAgent(link.agentId, call.assignmentId, AnswerChannel.TELEGRAM)
                     toast = ACCEPTED
                     outcome = "ACCEPTED"
                     edit(callback, toast, mandateButtons(link.tenantId, accepted))
                 }
 
-                TelegramOfferCallback.Action.DECLINE -> {
+                TelegramAssignmentCallback.Action.DECLINE -> {
                     service.declineForAgent(link.agentId, call.assignmentId, AnswerChannel.TELEGRAM)
                     toast = DECLINED
                     outcome = "DECLINED"
@@ -105,7 +105,7 @@ class TelegramAssignmentCallbackHandler(
         }
     }
 
-    private fun logOutcome(call: TelegramOfferCallback.Call, agentId: Long, outcome: String) {
+    private fun logOutcome(call: TelegramAssignmentCallback.Call, agentId: Long, outcome: String) {
         LOGGER.info(
             ">>> Assignment#${call.assignmentId} - TELEGRAM_CALLBACK action=${call.action} agent_id=$agentId " +
                 "outcome=$outcome",
@@ -115,7 +115,7 @@ class TelegramAssignmentCallbackHandler(
     }
 
     // Nothing to answer for: the data isn't ours, or the chat isn't linked. Never the data, nor the chat id
-    private fun ignored(call: TelegramOfferCallback.Call?, reason: String) {
+    private fun ignored(call: TelegramAssignmentCallback.Call?, reason: String) {
         val prefix = call?.let { "Assignment#${it.assignmentId} - " } ?: ""
         LOGGER.debug(">>> ${prefix}TELEGRAM_CALLBACK_IGNORED reason=$reason")
     }

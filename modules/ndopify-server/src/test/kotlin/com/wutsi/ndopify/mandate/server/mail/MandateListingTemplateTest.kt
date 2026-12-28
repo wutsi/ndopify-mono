@@ -57,7 +57,7 @@ class MandateListingTemplateTest {
 
     @Test
     fun assignment() {
-        val html = resolver.resolve(MandateOfferMailet.TEMPLATE_LISTING, context)
+        val html = resolver.resolve(AssignmentMailet.TEMPLATE_LISTING, context)
 
         assertTrue(html.contains("Un propriétaire souhaite mettre son bien en location"))
         assertTrue(html.contains("Loyer</b>: 150 000 XAF / mois"))
@@ -68,7 +68,7 @@ class MandateListingTemplateTest {
 
     @Test
     fun `assignment of a sale - the owner wants to sell`() {
-        val html = resolver.resolve(MandateOfferMailet.TEMPLATE_LISTING, saleContext)
+        val html = resolver.resolve(AssignmentMailet.TEMPLATE_LISTING, saleContext)
 
         assertTrue(html.contains("Un propriétaire souhaite vendre son bien"))
         assertTrue(html.contains("Prix</b>: 25 000 000 XAF"))
@@ -77,7 +77,7 @@ class MandateListingTemplateTest {
 
     @Test
     fun `assignment without area nor availability`() {
-        val html = resolver.resolve(MandateOfferMailet.TEMPLATE_LISTING, context - "area" - "available_from")
+        val html = resolver.resolve(AssignmentMailet.TEMPLATE_LISTING, context - "area" - "available_from")
 
         assertFalse(html.contains("Surface"))
         assertFalse(html.contains("Disponible"))

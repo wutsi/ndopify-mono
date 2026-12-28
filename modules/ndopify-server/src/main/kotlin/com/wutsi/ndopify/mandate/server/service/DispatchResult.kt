@@ -36,7 +36,7 @@ enum class CandidateRuleOut {
  * Which pass of [MandateDispatcher] found the assignment's agent: the ranking ([PRIMARY]), or the fallback over the agents
  * whose assignment on the mandate expired ([FALLBACK_EXPIRED]). Logged lowercase, never persisted.
  */
-enum class OfferSource {
+enum class AssignmentSource {
     PRIMARY,
     FALLBACK_EXPIRED,
 }
@@ -65,7 +65,7 @@ sealed interface DispatchResult {
     data class Offered(
         val assignment: AssignmentEntity,
         val diagnostics: DispatchDiagnostics,
-        val source: OfferSource = OfferSource.PRIMARY,
+        val source: AssignmentSource = AssignmentSource.PRIMARY,
     ) : DispatchResult
 
     data class Skipped(

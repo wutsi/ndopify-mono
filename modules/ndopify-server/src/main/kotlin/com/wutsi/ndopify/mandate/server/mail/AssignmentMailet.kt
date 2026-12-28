@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service
  * and until when the agent can accept.
  */
 @Service
-class MandateOfferMailet(
+class AssignmentMailet(
     private val tenantService: TenantService,
     private val locationService: LocationService,
     private val mailService: MailService,

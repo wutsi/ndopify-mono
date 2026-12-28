@@ -33,13 +33,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class MandateOfferMailetTest {
+class AssignmentMailetTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
     private val mailService = mock<MailService>()
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val mailet =
-        MandateOfferMailet(tenantService, locationService, mailService, mailBodyResolver)
+        AssignmentMailet(tenantService, locationService, mailService, mailBodyResolver)
 
     private val tenant = TenantEntity(
         id = 1L,
