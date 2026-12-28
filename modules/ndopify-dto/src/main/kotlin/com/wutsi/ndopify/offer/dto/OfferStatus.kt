@@ -2,8 +2,9 @@ package com.wutsi.ndopify.offer.dto
 
 /**
  * The offer's stage. [DRAFT], [AWAITING_BUYER], [BUYER_SIGNED], [WITH_AGENT] and [WITH_OWNER] are open: at most one
- * open offer per mandate and listing. [BUYER_REFUSED], [WITHDRAWN], [EXPIRED], [OWNER_APPROVED], [OWNER_REFUSED] and
- * [CLOSED_BY_ACCEPTANCE] are closed and final: only the open statuses can change.
+ * open offer per mandate and listing. [BUYER_REFUSED], [WITHDRAWN], [EXPIRED], [OWNER_REFUSED] and
+ * [CLOSED_BY_ACCEPTANCE] are closed and final: only the open statuses can change. [OWNER_APPROVED] is accepted: its
+ * `closedAt` stays null until the Deal closes or falls through.
  */
 enum class OfferStatus {
     UNKNOWN,
