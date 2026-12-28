@@ -1082,7 +1082,10 @@ class MandateControllerTest {
             Offer(
                 id = 8007,
                 number = "OFF-2026-000042",
+                status = OfferStatus.OWNER_APPROVED,
                 price = Money(235000, "XAF", PeriodicityType.MONTHLY),
+                closedAt = MandateViewsTest.date("2026-12-22T10:00:00Z"),
+                closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.DEAL_CLOSED,
                 signatures = listOf(
                     OfferSignature(
                         role = OfferSignatureRole.BUYER,
@@ -1100,11 +1103,16 @@ class MandateControllerTest {
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertEquals(8007L, view.dealOfferId)
-        assertEquals("OFF-2026-000042", view.dealOfferNumber)
-        assertEquals("10 déc. 2026", view.dealBuyerApprovedAt)
-        assertEquals("13 déc. 2026", view.dealOwnerApprovedAt)
-        assertFalse(view.dealOfferUnavailable)
+        assertEquals(
+            MainOfferView(
+                number = "OFF-2026-000042",
+                href = "/offers/8007?back=/mandates/201",
+                tag = MandateRules.Tag("Clôturée", "success"),
+                price = "235K\u00A0FCFA / mois",
+                date = "clôturée le 22 déc. 2026",
+            ),
+            view.mainOffer,
+        )
     }
 
     @Test
@@ -1113,10 +1121,7 @@ class MandateControllerTest {
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertNull(view.dealOfferId)
-        assertNull(view.dealOfferNumber)
-        assertNull(view.dealBuyerApprovedAt)
-        assertNull(view.dealOwnerApprovedAt)
+        assertNull(view.mainOffer)
         assertFalse(view.dealOfferUnavailable)
         verify(offerClient, never()).get(any())
     }
@@ -1128,8 +1133,7 @@ class MandateControllerTest {
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertNull(view.dealOfferId)
-        assertNull(view.dealOfferNumber)
+        assertNull(view.mainOffer)
         assertTrue(view.dealOfferUnavailable)
     }
 
@@ -2527,10 +2531,11 @@ class MandateControllerTest {
         val view = mandate(result)
         assertEquals(MandateStatus.UNDER_OFFER, view.status)
         assertEquals(MandateRules.Tag("Sous offre", "success"), view.tag)
-        assertEquals("OFF-2026-000042", view.underOffer?.number)
-        assertEquals("/offers/8010?back=/mandates/201%23matches-title", view.underOffer?.href)
-        assertEquals("10 déc. 2026", view.underOffer?.buyerSignedAt)
-        assertEquals("11 déc. 2026", view.underOffer?.ownerDecidedAt)
+        assertEquals("OFF-2026-000042", view.mainOffer?.number)
+        assertEquals("/offers/8010?back=/mandates/201%23matches-title", view.mainOffer?.href)
+        assertEquals(MandateRules.Tag("Acceptée", "success"), view.mainOffer?.tag)
+        assertEquals("235K\u00A0FCFA / mois", view.mainOffer?.price)
+        assertEquals("accord du propriétaire le 11 déc. 2026", view.mainOffer?.date)
         // #557: the under-offer search keeps its Suivi des correspondances, the accepted offer's card under Sous offre.
         val section = section(result)
         assertEquals(MatchGroup.UNDER_OFFER, section.matches.single().group)
@@ -2546,10 +2551,10 @@ class MandateControllerTest {
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertEquals("OFF-2026-000042", mandate(result).underOffer?.number)
+        assertEquals("OFF-2026-000042", mandate(result).mainOffer?.number)
         assertEquals(
             "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
-            mandate(result).underOffer?.href,
+            mandate(result).mainOffer?.href,
         )
     }
 

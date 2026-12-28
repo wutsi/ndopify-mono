@@ -74,6 +74,9 @@ class MandateViewsTest {
             id = 8002,
             number = "OFF-2026-000042",
             status = com.wutsi.ndopify.offer.dto.OfferStatus.OWNER_APPROVED,
+            price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+            closedAt = date("2026-12-22T10:00:00Z"),
+            closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.DEAL_CLOSED,
             signatures = listOf(
                 OfferSignature(
                     role = OfferSignatureRole.BUYER,
@@ -365,87 +368,83 @@ class MandateViewsTest {
 
     @Test
     fun closed() {
-        val view = view(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"), finalPrice = 240000, age = 12))
+        val view = view(APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z")))
 
         assertEquals(3, view.currentStep)
         assertEquals(listOf(true, true, true, true), view.steps.map { it.done })
         assertEquals("Clôturé", view.steps.last().label)
         assertEquals("01 nov. 2026", view.closedAt)
-        assertEquals("240\u00A0000\u00A0FCFA / mois", view.finalPrice)
-        assertEquals("12 jours", view.age)
+        assertNull(view.mainOffer)
         assertFalse(view.editable)
         assertFalse(view.cancellable)
     }
 
     @Test
-    fun `a closed mandate names its deal offer`() {
+    fun `AC2 - a closed mandate names its deal offer line`() {
         val view = view(
-            APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8002, finalPrice = 235000),
+            APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8002),
             dealOffer = DEAL_OFFER,
         )
 
-        assertEquals(8002L, view.dealOfferId)
-        assertEquals("OFF-2026-000042", view.dealOfferNumber)
-        assertEquals("10 déc. 2026", view.dealBuyerApprovedAt)
-        assertEquals("13 déc. 2026", view.dealOwnerApprovedAt)
+        assertEquals(
+            MainOfferView(
+                number = "OFF-2026-000042",
+                href = "/offers/8002?back=/mandates/201",
+                tag = MandateRules.Tag("Clôturée", "success"),
+                price = "235K\u00A0FCFA / mois",
+                date = "clôturée le 22 déc. 2026",
+            ),
+            view.mainOffer,
+        )
         assertFalse(view.dealOfferUnavailable)
     }
 
     @Test
-    fun `a legacy close has no deal offer`() {
+    fun `AC2 - a closed listing mandate links its received offer page`() {
+        val view = view(
+            APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED, dealOfferId = 8002),
+            dealOffer = DEAL_OFFER,
+        )
+
+        assertEquals("/mandates/201/offers-received/8002?back=/mandates/201", view.mainOffer?.href)
+    }
+
+    @Test
+    fun `AC4 - a legacy close has no main offer`() {
         val view = view(APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = null))
 
-        assertNull(view.dealOfferId)
-        assertNull(view.dealOfferNumber)
-        assertNull(view.dealBuyerApprovedAt)
-        assertNull(view.dealOwnerApprovedAt)
+        assertNull(view.mainOffer)
         assertFalse(view.dealOfferUnavailable)
     }
 
     @Test
-    fun `a failed deal offer read marks it unavailable`() {
+    fun `AC4 - a failed deal offer read has no main offer and marks it unavailable`() {
         val view = view(
             APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8002),
             dealOfferUnavailable = true,
         )
 
         assertTrue(view.dealOfferUnavailable)
-        assertNull(view.dealOfferId)
-        assertNull(view.dealOfferNumber)
-        assertNull(view.dealBuyerApprovedAt)
-        assertNull(view.dealOwnerApprovedAt)
+        assertNull(view.mainOffer)
     }
 
     @Test
-    fun `the deal offer only shows on a closed mandate`() {
-        val view = view(APPROVED, dealOffer = DEAL_OFFER, dealOfferUnavailable = true)
+    fun `AC5 - a deal offer only shows on a closed mandate`() {
+        val view = view(APPROVED, dealOffer = DEAL_OFFER)
 
-        assertNull(view.dealOfferId)
-        assertNull(view.dealOfferNumber)
+        assertNull(view.mainOffer)
         assertFalse(view.dealOfferUnavailable)
     }
 
     @Test
-    fun `a closed sale shows its final price without a month`() {
+    fun `AC2 - a closed sale shows its deal offer without a month`() {
         val view = view(
-            APPROVED.copy(status = MandateStatus.CLOSED, listingType = ListingType.SALE, finalPrice = 15_000_000, age = 12),
+            APPROVED.copy(status = MandateStatus.CLOSED, listingType = ListingType.SALE, dealOfferId = 8002),
+            dealOffer = DEAL_OFFER.copy(price = Money(235_000_000, "XAF", PeriodicityType.NONE)),
         )
 
         assertTrue(view.sale)
-        assertEquals("15\u00A0000\u00A0000\u00A0FCFA", view.finalPrice)
-    }
-
-    @Test
-    fun `a closed rental is unchanged`() {
-        val view = view(APPROVED.copy(status = MandateStatus.CLOSED, finalPrice = 240000))
-
-        assertFalse(view.sale)
-        assertEquals("240\u00A0000\u00A0FCFA / mois", view.finalPrice)
-    }
-
-    @Test
-    fun `a closed mandate without a final price leaves the line out`() {
-        assertNull(view(APPROVED.copy(status = MandateStatus.CLOSED, listingType = ListingType.SALE, finalPrice = null)).finalPrice)
+        assertEquals("235M\u00A0FCFA", view.mainOffer?.price)
     }
 
     @Test
@@ -454,9 +453,47 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `closed - one day`() {
-        assertEquals("1 jour", view(APPROVED.copy(status = MandateStatus.CLOSED, age = 1)).age)
+    fun `closed - the last step is not cancelled`() {
         assertTrue(view(APPROVED.copy(status = MandateStatus.CLOSED)).steps.none { it.cancelled })
+    }
+
+    @Test
+    fun `AC1 - an under-offer search mandate shows its accepted offer line`() {
+        val view = view(
+            APPROVED.copy(status = MandateStatus.UNDER_OFFER),
+            acceptedOffer = acceptedOffer(),
+        )
+
+        assertEquals(
+            MainOfferView(
+                number = "OFF-2026-000042",
+                href = "/offers/8010?back=/mandates/201%23matches-title",
+                tag = MandateRules.Tag("Acceptée", "success"),
+                price = "235K\u00A0FCFA / mois",
+                date = "accord du propriétaire le 11 déc. 2026",
+            ),
+            view.mainOffer,
+        )
+    }
+
+    @Test
+    fun `AC1 - an under-offer listing mandate links its received offer page`() {
+        val view = view(
+            APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER),
+            acceptedOffer = acceptedOffer(),
+        )
+
+        assertEquals(
+            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
+            view.mainOffer?.href,
+        )
+    }
+
+    @Test
+    fun `AC4 - an under-offer mandate without an accepted offer has no main offer`() {
+        val view = view(APPROVED.copy(status = MandateStatus.UNDER_OFFER), acceptedOffer = null)
+
+        assertNull(view.mainOffer)
     }
 
     @Test
@@ -655,29 +692,6 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `AC2 - the under-offer search offer link returns to the mandate`() {
-        val view = view(
-            APPROVED.copy(status = MandateStatus.UNDER_OFFER),
-            acceptedOffer = acceptedOffer(),
-        )
-
-        assertEquals("/offers/8010?back=/mandates/201%23matches-title", view.underOffer?.href)
-    }
-
-    @Test
-    fun `AC3 - the under-offer listing offer link returns to the mandate`() {
-        val view = view(
-            APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER),
-            acceptedOffer = acceptedOffer(),
-        )
-
-        assertEquals(
-            "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
-            view.underOffer?.href,
-        )
-    }
-
-    @Test
     fun `AC5 - a signed contract with auto-renewal on is active with its end date`() {
         val view = view(APPROVED, CONTRACT.copy(autoRenewal = true, validUntil = date("2027-03-28T10:00:00Z")))
         assertTrue(view.renewalActive)
@@ -765,6 +779,7 @@ class MandateViewsTest {
         price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
         createdAt = date("2026-12-10T09:14:00Z"),
         modifiedAt = date("2026-12-10T09:14:00Z"),
+        ownerDecidedAt = date("2026-12-11T10:00:00Z"),
     )
 
     @Test

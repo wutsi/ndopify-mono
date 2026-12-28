@@ -6523,45 +6523,81 @@
             empty.hidden = offers.length > 0;
         }
 
-        // #489: a deal closed on an offer names it — its number, its price, both customers' approval dates. A legacy
-        // closure (the old closing wizard) has no offer id and keeps no line. #520: full amounts on this statement,
-        // and a failed offer read says so in its own Offre section instead of an empty or broken line.
+        // #520: a failed offer read of a closed mandate says so in its own Offre section instead of an empty or
+        // broken list; #924 drops the closed alert's own offer line and leaves the main Offer out.
         function renderClosedOffer(state) {
-            var line = $("[data-closed-offer]");
-            if (!line) return;
             var unavailableBox = $("[data-closed-offer-unavailable]");
             var unavailable = !!(closedSample && closedSample.offerUnavailable);
             if (unavailableBox) unavailableBox.hidden = !unavailable;
             if (unavailable) {
-                line.hidden = true;
-                $("[data-offer-unavailable-reload]").href = "mandate.html?id=" + encodeURIComponent(id) +
-                    "&state=closed-offer-unavailable";
-                return;
+                var reload = $("[data-offer-unavailable-reload]");
+                if (reload) {
+                    reload.href = "mandate.html?id=" + encodeURIComponent(id) +
+                        "&state=closed-offer-unavailable";
+                }
             }
-            if (!state.dealOfferId) {
-                line.hidden = true;
-                return;
-            }
-            line.hidden = false;
-            var link = $("[data-closed-offer-link]", line);
-            // The offer page opens in its closed state: the same deal, the same close.
-            // #765: the offer page returns to this closed mandate page.
-            link.href = withBack("offer/show.html?id=" + encodeURIComponent(state.dealOfferId) +
-                "&state=" + (isSale(id) ? "closed-sale" : "closed"), mandateBack(""));
-            link.textContent = state.dealOfferId;
-            var offer = offerRecord(String(state.dealOfferId));
-            $("[data-closed-offer-price]", line).textContent = offer
-                ? offerAmount(offer, false) : formatPriceOf(id, state.finalPrice);
-            var buyerAt = state.buyerApprovedAt || (offer ? offer.buyerApprovedAt || offer.decidedAt : null);
-            var ownerAt = state.ownerApprovedAt || (offer ? offer.ownerApprovedAt : null);
+        }
+
+        // #924: the mandate's main Offer above the contact card — the accepted Offer while under offer, the deal
+        // Offer when a closed mandate closed on one — as the shared .match__offer.match-fragment line: linked number,
+        // badge, compact price, date, no CTA. A listing mandate links the received-offer page, a search mandate the
+        // Offer page; under offer the origin is the Suivi des correspondances, a closed deal the mandate page. A
+        // legacy close, an unreadable deal Offer or a missing accepted Offer shows no line.
+        function renderMainOffer(state, underOffer, acceptedOffer) {
+            var box = $("[data-main-offer]");
+            if (!box) return;
             var listingSide = MANDATES[id].party === "bailleur";
-            var dates = [];
-            if (buyerAt) {
-                dates.push((listingSide ? "Accord de l'acquéreur" : "Accord de votre client") + " le " +
-                    tightDate(formatDate(buyerAt)));
+            var linkHref = "";
+            var tagText = "";
+            var dateText = "";
+            var offer = null;
+            if (underOffer) {
+                if (!acceptedOffer || params.get("accepted") === "none") {
+                    box.hidden = true;
+                    return;
+                }
+                offer = JSON.parse(JSON.stringify(acceptedOffer));
+                offer.status = "OWNER_APPROVED";
+                offer.ownerApprovedAt = state.ownerApprovedAt || acceptedOffer.ownerApprovedAt || acceptedOffer.answeredAt;
+                delete offer.closedAt;
+                delete offer.closeReason;
+                linkHref = withBack(listingSide
+                    ? "offer/received.html?id=" + encodeURIComponent(acceptedOffer.id) + "&state=approved"
+                    : "offer/show.html?id=" + encodeURIComponent(acceptedOffer.id) + "&state=accepted",
+                    mandateBack(listingSide ? "#proposals-title" : "#matches-title"));
+                tagText = "Acceptée";
+                dateText = matchOfferDateText(offer);
+            } else if (state.status === "CLOSED" && state.dealOfferId &&
+                !(closedSample && closedSample.offerUnavailable)) {
+                var deal = offerRecord(String(state.dealOfferId));
+                if (!deal) {
+                    box.hidden = true;
+                    return;
+                }
+                offer = deal;
+                var closedState = isSale(id) ? "closed-sale" : "closed";
+                linkHref = withBack(listingSide
+                    ? "offer/received.html?id=" + encodeURIComponent(state.dealOfferId) + "&state=" + closedState
+                    : "offer/show.html?id=" + encodeURIComponent(state.dealOfferId) + "&state=" + closedState,
+                    mandateBack(""));
+                tagText = "Clôturée";
+                dateText = "clôturée le " + formatShortDate(state.closedAt);
+            } else {
+                box.hidden = true;
+                return;
             }
-            if (ownerAt) dates.push("Accord du propriétaire le " + tightDate(formatDate(ownerAt)));
-            $("[data-closed-offer-dates]", line).textContent = dates.join(" · ");
+            box.hidden = false;
+            var link = $("[data-main-offer-link]", box);
+            link.href = linkHref;
+            link.textContent = "Offre n\u00B0 " + offerNumber(offer.id);
+            var pill = $("[data-main-offer-tag]", box);
+            pill.hidden = false;
+            pill.textContent = tagText;
+            pill.className = "status-tag status-tag--success";
+            $("[data-main-offer-price]", box).textContent = offerAmount(offer, true);
+            var dateEl = $("[data-main-offer-date]", box);
+            dateEl.hidden = false;
+            dateEl.textContent = " · " + tightDate(dateText);
         }
 
         function render() {
@@ -6624,28 +6660,8 @@
             $all("[data-panel]").forEach(function (panel) {
                 panel.hidden = panel.getAttribute("data-panel") !== state.status;
             });
-            // #516: the under-offer notice, on both mandate types. The accepted offer stays followable.
-            var underBox = $("[data-under-offer]");
-            if (underBox) {
-                underBox.hidden = !underOffer;
-                if (underOffer) {
-                    var listingSide = MANDATES[id].party === "bailleur";
-                    $("[data-under-offer-text]", underBox).textContent = listingSide
-                        ? "Votre propriétaire a accepté l'offre n°\u00A0" + offerNumber(acceptedOffer ? acceptedOffer.id : "") +
-                            " le " + formatDate(state.ownerApprovedAt) + " : l'annonce reste visible et visitable sans " +
-                            "accepter d'offres."
-                        : "Votre client a accepté l'offre n°\u00A0" + offerNumber(acceptedOffer ? acceptedOffer.id : "") +
-                            " le " + formatDate(state.ownerApprovedAt) + " : les deux mandats sont sous offre.";
-                    var underLink = $("[data-under-offer-link]", underBox);
-                    underLink.textContent = "Suivre l'offre n°\u00A0" + offerNumber(acceptedOffer ? acceptedOffer.id : "");
-                    // #765: the offer page returns to the mandate's Suivi des correspondances.
-                    underLink.href = withBack(listingSide
-                        ? "offer/received.html?id=" + encodeURIComponent(acceptedOffer ? acceptedOffer.id : "") +
-                            "&state=approved"
-                        : "offer/show.html?id=" + encodeURIComponent(acceptedOffer ? acceptedOffer.id : "") +
-                            "&state=accepted", mandateBack(listingSide ? "#proposals-title" : "#matches-title"));
-                }
-            }
+            // #924: the mandate's main Offer above the contact card, in the slot the Sous offre alert held.
+            renderMainOffer(state, underOffer, acceptedOffer);
             if (state.requestedAt) {
                 var deadline = signatureDeadline(state);
                 fill("[data-requested-at]", formatDate(state.requestedAt));
@@ -6655,31 +6671,6 @@
                 fill("[data-closed-at]", tightDate(formatDate(state.closedAt)));
             }
             if (state.status === "CLOSED") {
-                var days = Math.max(0, Math.floor((state.closedAt - state.approvedAt) / DAY_MS));
-                // A close statement: the full amount (DESIGN.md, Displaying values), as the approved #520 pages read it.
-                fill("[data-final-price]", formatAmount(state.finalPrice) + "\u00A0FCFA" + (isSale(id) ? "" : " / mois"));
-                fill("[data-age]", days + (days > 1 ? " jours" : " jour"));
-                // What the closing recorded: the counterpart (a buyer, for a sale) and the withdrawn listing.
-                var deal = $("[data-closed-deal]");
-                var parts = [];
-                if (state.closedClientName) {
-                    parts.push((isSale(id) ? "Acheteur : " : "Client : ") + state.closedClientName +
-                        (state.closedClientMandate ? " (sa recherche est fermée)" : ""));
-                }
-                // v2 (#258): a sale closed without a counterpart records the outside deal.
-                if (state.closedOutside) parts.push("Vendu à un autre acheteur");
-                if (state.closedListingId) {
-                    // The landlord's page says it was taken off the market; the client's, which property it was
-                    parts.push(mandate.party === "bailleur"
-                        ? "Annonce n° " + state.closedListingId +
-                            (isSale(id) ? " vendue" : " retirée du marché")
-                        : "Bien : annonce n° " + state.closedListingId);
-                }
-                if (state.closedByMandate) {
-                    parts.push("Fermé avec le mandat n° " + state.closedByMandate);
-                }
-                deal.textContent = parts.join(" · ");
-                deal.hidden = parts.length === 0;
                 renderClosedOffer(state);
             }
             if (state.status === "CANCELLED") {

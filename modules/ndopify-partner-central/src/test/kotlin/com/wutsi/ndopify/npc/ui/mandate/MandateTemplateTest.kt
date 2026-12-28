@@ -1337,58 +1337,124 @@ class MandateTemplateTest {
     @Test
     fun closed() {
         val page = render(
-            APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"), finalPrice = 240000, age = 12),
+            APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z")),
         )
 
-        assertEquals(
-            "Mandat clôturé le 01 nov. 2026, au loyer de 240 000 FCFA / mois, 12 jours après son approbation.",
-            page.selectFirst("[data-panel=CLOSED] .alert__title + p")?.text()?.replace('\u00a0', ' '),
-        )
         assertNull(page.selectFirst("[data-end]"))
         assertEquals(listOf("done", "done", "done", "done"), page.select("[data-mandate-steps] li").map { it.attr("data-state") })
-        // A legacy close: no offer line, no approval dates, the price and close date only.
-        assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-deal] a"))
-        assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-offer-unavailable]"))
+        // A legacy close: no Offer to show, no *Location conclue* alert.
+        assertNull(page.selectFirst("[data-main-offer]"))
+        assertNull(page.selectFirst("[data-panel=CLOSED]"))
+        assertNull(page.selectFirst("[data-closed-deal]"))
+        assertFalse(page.text().contains("Location conclue"))
+    }
+
+    @Test
+    fun `AC3 - a closed mandate renders no Location conclue or Vente conclue alert`() {
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007, closedAt = date("2026-12-22T10:00:00Z"))
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
+
+        listOf(closed, closed.copy(listingType = ListingType.SALE)).forEach { mandate ->
+            val page = render(mandate)
+
+            assertNull(page.selectFirst("[data-panel=CLOSED]"))
+            assertNull(page.selectFirst("[data-closed-deal]"))
+            assertNull(page.selectFirst("[data-closed-offer-link]"))
+            assertTrue(page.select(".alert__title").none { it.text() == "Location conclue" || it.text() == "Vente conclue" })
+        }
+    }
+
+    @Test
+    fun `AC2 - a closed rental shows its deal Offer above the contact card`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            dealOfferId = 8007,
+            closedAt = date("2026-12-22T10:00:00Z"),
+        )
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
+
+        val page = render(closed)
+        val line = page.selectFirst("[data-main-offer] .match-fragment")!!
+
+        assertTrue(line.hasClass("match__offer"))
+        assertTrue(line.hasClass("match-fragment"))
+        assertFalse(line.hasClass("match-fragment--empty"))
+        assertTrue(page.body().html().indexOf("data-main-offer") < page.body().html().indexOf("contact-card"))
+        assertEquals("Offre n° OFF-2026-000042", plain(line.selectFirst("[data-match-offer-link]")))
+        assertEquals("/offers/8007?back=/mandates/201", line.selectFirst("[data-match-offer-link]")?.attr("href"))
+        assertEquals("Clôturée", plain(line.selectFirst("[data-match-offer-tag]")))
+        assertTrue(line.selectFirst("[data-match-offer-tag]")!!.hasClass("status-tag--success"))
+        assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
+        assertEquals("· clôturée le 22 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
+        assertNull(line.selectFirst("[data-match-offer-new]"))
+        assertNull(line.selectFirst("[data-proposal-offer-send]"))
+        assertFalse(page.text().contains("Location conclue"))
+    }
+
+    @Test
+    fun `AC2 - a closed sale shows its deal Offer without a month`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            listingType = ListingType.SALE,
+            dealOfferId = 8020,
+            closedAt = date("2026-12-22T10:00:00Z"),
+        )
+        doReturn(dealOffer(id = 8020, number = "OFF-2026-000041", price = 240000000, periodicity = PeriodicityType.NONE))
+            .whenever(offerClient).get(8020)
+
+        val page = render(closed)
+        val line = page.selectFirst("[data-main-offer] .match-fragment")!!
+
+        assertEquals("240M FCFA", plain(line.selectFirst("[data-match-offer-price]")))
+        assertEquals("Clôturée", plain(line.selectFirst("[data-match-offer-tag]")))
+        assertFalse(page.text().contains("Vente conclue"))
+    }
+
+    @Test
+    fun `AC2 - a closed listing mandate links its received offer page`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            mandateType = MandateType.LISTING,
+            dealOfferId = 8007,
+            closedAt = date("2026-12-22T10:00:00Z"),
+        )
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
+
+        val page = render(closed)
+
         assertEquals(
-            listOf("Loyer de clôture", "Clôturé le"),
-            page.select("[data-panel=CLOSED] [data-closed-deal] .review__term").map { it.text() },
+            "/mandates/201/offers-received/8007?back=/mandates/201",
+            page.selectFirst("[data-main-offer] [data-match-offer-link]")?.attr("href"),
         )
     }
 
     @Test
-    fun `a closed sale reads Vente conclue with its sale price`() {
-        val page = render(
-            APPROVED.copy(
-                status = MandateStatus.CLOSED,
-                listingType = ListingType.SALE,
-                closedAt = date("2026-11-01T10:00:00Z"),
-                finalPrice = 15_000_000,
-                age = 12,
-            ),
+    fun `AC2 - closed deal Offer links return to the mandate`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            dealOfferId = 8007,
+            closedAt = date("2026-12-22T10:00:00Z"),
         )
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
 
-        val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Vente conclue", panel.selectFirst(".alert__title")?.text())
-        assertEquals(
-            "Mandat clôturé le 01 nov. 2026, au prix de 15 000 000 FCFA, 12 jours après son approbation.",
-            panel.selectFirst(".alert__title + p")?.text()?.replace('\u00a0', ' '),
-        )
-        assertFalse(panel.text().contains("au loyer de"))
-        assertFalse(panel.text().contains("/ mois"))
+        val search = render(closed).selectFirst("[data-main-offer] [data-match-offer-link]")
+        val listing = render(closed.copy(mandateType = MandateType.LISTING))
+            .selectFirst("[data-main-offer] [data-match-offer-link]")
+
+        assertEquals("/offers/8007?back=/mandates/201", search?.attr("href"))
+        assertEquals("/mandates/201/offers-received/8007?back=/mandates/201", listing?.attr("href"))
     }
 
     @Test
-    fun `a closed rental reads Location conclue with its rent`() {
-        val page = render(
-            APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"), finalPrice = 240000, age = 12),
-        )
+    fun `AC4 - a failed deal Offer read shows it unavailable and no main Offer`() {
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007)
+        doThrow(ResourceAccessException("down")).whenever(offerClient).get(8007)
 
-        val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Location conclue", panel.selectFirst(".alert__title")?.text())
-        assertEquals(
-            "Mandat clôturé le 01 nov. 2026, au loyer de 240 000 FCFA / mois, 12 jours après son approbation.",
-            panel.selectFirst(".alert__title + p")?.text()?.replace('\u00a0', ' '),
-        )
+        val page = render(closed)
+
+        assertEquals("Offre indisponible", page.selectFirst("[data-closed-offer-unavailable] .alert__title")?.text())
+        assertNull(page.selectFirst("[data-main-offer]"))
+        assertFalse(page.text().contains("Location conclue"))
     }
 
     @Test
@@ -1451,98 +1517,18 @@ class MandateTemplateTest {
         assertFalse(page.text().contains("au client"))
     }
 
-    @Test
-    fun `closed rental names the offer, full price and both dates`() {
-        val closed = APPROVED.copy(
-            status = MandateStatus.CLOSED,
-            dealOfferId = 8007,
-            finalPrice = 235000,
-            closedAt = date("2026-12-22T10:00:00Z"),
-        )
-        doReturn(dealOffer()).whenever(offerClient).get(8007)
-
-        val page = render(closed)
-
-        val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Location conclue", panel.selectFirst(".alert__title")?.text())
-        val rows = panel.select("[data-closed-deal] .review__item").map { it.text() }
-        assertEquals("Offre OFF-2026-000042", rows[0])
-        assertEquals("/offers/8007?back=/mandates/201", panel.selectFirst("[data-closed-offer-link]")?.attr("href"))
-        assertEquals("Loyer de clôture 235 000 FCFA / mois", rows[1].replace('\u00a0', ' '))
-        assertEquals("Accord de votre client 10 déc. 2026", rows[2])
-        assertEquals("Accord du propriétaire 13 déc. 2026", rows[3])
-        assertEquals("Clôturé le 22 déc. 2026", rows[4])
-    }
-
-    @Test
-    fun `closed sale reads Vente conclue`() {
-        val closed = APPROVED.copy(
-            status = MandateStatus.CLOSED,
-            listingType = ListingType.SALE,
-            dealOfferId = 8020,
-            finalPrice = 240000000,
-        )
-        doReturn(dealOffer(id = 8020, number = "OFF-2026-000041", price = 240000000)).whenever(offerClient).get(8020)
-
-        val page = render(closed)
-
-        val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Vente conclue", panel.selectFirst(".alert__title")?.text())
-        assertTrue(panel.text().contains("Prix de clôture"))
-    }
-
-    @Test
-    fun `closed listing names the offer with the buyer's label`() {
-        val closed = APPROVED.copy(
-            status = MandateStatus.CLOSED,
-            mandateType = MandateType.LISTING,
-            dealOfferId = 8007,
-            finalPrice = 235000,
-        )
-        doReturn(dealOffer()).whenever(offerClient).get(8007)
-
-        val page = render(closed)
-
-        val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Accord de l'acquéreur", panel.select("[data-closed-deal] .review__term")[2].text())
-        // B follows the offer on the received-offer page, not A's offer page.
-        assertEquals(
-            "/mandates/201/offers-received/8007?back=/mandates/201",
-            panel.selectFirst("[data-closed-offer-link]")?.attr("href"),
-        )
-    }
-
-    @Test
-    fun `closed-deal offer links return to the mandate`() {
-        val closed = APPROVED.copy(
-            status = MandateStatus.CLOSED,
-            dealOfferId = 8007,
-            finalPrice = 235000,
-        )
-        doReturn(dealOffer()).whenever(offerClient).get(8007)
-
-        val search = render(closed).selectFirst("[data-closed-offer-link]")
-        val listing = render(closed.copy(mandateType = MandateType.LISTING)).selectFirst("[data-closed-offer-link]")
-
-        assertEquals("/offers/8007?back=/mandates/201", search?.attr("href"))
-        assertEquals("/mandates/201/offers-received/8007?back=/mandates/201", listing?.attr("href"))
-    }
-
-    @Test
-    fun `closed - a failed offer read shows it unavailable`() {
-        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007)
-        doThrow(ResourceAccessException("down")).whenever(offerClient).get(8007)
-
-        val page = render(closed)
-
-        assertEquals("Offre indisponible", page.selectFirst("[data-closed-offer-unavailable] .alert__title")?.text())
-        assertNull(page.selectFirst("[data-closed-deal] a"))
-    }
-
-    private fun dealOffer(id: Long = 8007, number: String = "OFF-2026-000042", price: Long = 235000) = Offer(
+    private fun dealOffer(
+        id: Long = 8007,
+        number: String = "OFF-2026-000042",
+        price: Long = 235000,
+        periodicity: PeriodicityType = PeriodicityType.MONTHLY,
+    ) = Offer(
         id = id,
         number = number,
-        price = Money(price, "XAF", PeriodicityType.MONTHLY),
+        status = OfferStatus.OWNER_APPROVED,
+        price = Money(price, "XAF", periodicity),
+        closedAt = date("2026-12-22T10:00:00Z"),
+        closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.DEAL_CLOSED,
         signatures = listOf(
             OfferSignature(
                 role = OfferSignatureRole.BUYER,
@@ -4277,7 +4263,7 @@ class MandateTemplateTest {
         assertEquals("Refusée", plain(page.selectFirst("#proposal-9003 [data-match-offer-tag]")))
         assertEquals(
             "/mandates/201/offers-received/8010?back=/mandates/201%23proposals-title",
-            page.selectFirst("[data-under-offer-link]")?.attr("href"),
+            page.selectFirst("[data-main-offer] [data-match-offer-link]")?.attr("href"),
         )
     }
 
@@ -4468,25 +4454,82 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `an under-offer mandate reads Sous offre and names the accepted offer`() {
+    fun `AC1 - an under-offer mandate shows its accepted Offer above the contact card`() {
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
         doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED, matchId = 9001))).whenever(offerClient).search(201L)
 
         val page = render(get("/mandates/201"))
+        val line = page.selectFirst("[data-main-offer] .match-fragment")!!
 
         assertEquals("Sous offre", page.selectFirst(".mandate-intro__tags .status-tag--success")?.text())
-        val alert = page.selectFirst("[data-under-offer]")!!
-        assertTrue(plain(alert)!!.contains("Offre n° OFF-2026-000042"))
-        assertTrue(plain(alert)!!.contains("accord de l'acheteur le 10 déc. 2026"))
-        assertTrue(plain(alert)!!.contains("accord du propriétaire le 11 déc. 2026"))
+        assertNull(page.selectFirst("[data-under-offer]"))
+        assertNull(page.selectFirst("[data-panel=CLOSED]"))
+        assertTrue(page.select(".alert__title").none { it.text() == "Sous offre" })
+        assertTrue(page.body().html().indexOf("data-main-offer") < page.body().html().indexOf("contact-card"))
+        assertTrue(line.hasClass("match__offer"))
+        assertTrue(line.hasClass("match-fragment"))
+        assertFalse(line.hasClass("match-fragment--empty"))
+        assertEquals("Offre n° OFF-2026-000042", plain(line.selectFirst("[data-match-offer-link]")))
         assertEquals(
             "/offers/8010?back=/mandates/201%23matches-title",
-            alert.selectFirst("[data-under-offer-link]")?.attr("href"),
+            line.selectFirst("[data-match-offer-link]")?.attr("href"),
         )
-        assertEquals(
-            "Le propriétaire a accepté une offre : l'annonce reste visible et visitable sans accepter d'autres offres.",
-            plain(alert.selectFirst("[data-under-offer-text]")),
+        assertEquals("Acceptée", plain(line.selectFirst("[data-match-offer-tag]")))
+        assertTrue(line.selectFirst("[data-match-offer-tag]")!!.hasClass("status-tag--success"))
+        assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
+        assertEquals("· accord du propriétaire le 11 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
+        assertNull(line.selectFirst("[data-match-offer-new]"))
+        assertNull(line.selectFirst("[data-proposal-offer-send]"))
+    }
+
+    @Test
+    fun `AC4 - an under-offer mandate whose Offers read fails shows no main Offer and keeps the section warning`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-main-offer]"))
+        assertNull(page.selectFirst("[data-under-offer]"))
+        assertNotNull(page.selectFirst("[data-offers-unavailable]"))
+    }
+
+    @Test
+    fun `AC4 - an under-offer mandate without an accepted Offer shows no main Offer`() {
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED, matchId = 9001))).whenever(offerClient).search(201L)
+
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-main-offer]"))
+        assertNull(page.selectFirst("[data-under-offer]"))
+        assertNull(page.selectFirst("[data-panel=CLOSED]"))
+    }
+
+    @Test
+    fun `AC4 - an under-offer listing whose received read fails shows no main Offer and keeps the section warning`() {
+        publishedListing()
+        doReturn(listingMandate.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doThrow(ResourceAccessException("down")).whenever(offerClient).searchByListingMandate(201L)
+
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-main-offer]"))
+        assertNull(page.selectFirst("[data-under-offer]"))
+        assertNotNull(page.selectFirst("[data-proposals-offers-unavailable]"))
+    }
+
+    @Test
+    fun `AC5 - an approved or cancelled mandate renders no main Offer`() {
+        assertNull(render(APPROVED).selectFirst("[data-main-offer]"))
+
+        val page = render(
+            APPROVED.copy(status = MandateStatus.CANCELLED, closedAt = date("2026-10-19T10:00:00Z")),
         )
+
+        assertNull(page.selectFirst("[data-main-offer]"))
+        assertEquals("Mandat annulé", page.selectFirst("[data-panel=CANCELLED] .alert__title")?.text())
     }
 
     @Test
@@ -4576,6 +4619,7 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
 
         assertNull(page.selectFirst("[data-under-offer]"))
+        assertNull(page.selectFirst("[data-main-offer]"))
         assertFalse(page.selectFirst(".mandate-intro__tags")!!.text().contains("Sous offre"))
         assertNotNull(page.selectFirst("[data-matches-section]"))
         assertTrue(page.text().contains("Faire une offre"))
