@@ -52,7 +52,7 @@ class AssignmentServiceTest {
     private val clock = mock<Clock>()
     private val dispatcher = mock<MandateDispatcher>()
     private val agentService = mock<AgentService>()
-    private val offerNotifier = mock<AssignmentOfferNotifier>()
+    private val assignmentNotifier = mock<AssignmentNotifier>()
     private val kvLogger = DefaultKVLogger()
     private val service = AssignmentService(
         dao = dao,
@@ -63,7 +63,7 @@ class AssignmentServiceTest {
         eventPublisher = eventPublisher,
         clock = clock,
         mailet = mock(),
-        offerNotifier = offerNotifier,
+        assignmentNotifier = assignmentNotifier,
         dispatcher = dispatcher,
         log = AssignmentLog(kvLogger),
     )
@@ -242,34 +242,34 @@ class AssignmentServiceTest {
         ).forEach { assertTrue(kv.contains(it), kv) }
     }
 
-    // --- sendOfferNotification
+    // --- sendAssignmentNotification
 
     @Test
-    fun `sendOfferNotification - a pending assignment goes to the notifier`() {
+    fun `sendAssignmentNotification - a pending assignment goes to the notifier`() {
         val assignment = offer(1, 10)
         val agent = AgentEntity(id = 20L)
         doReturn(Optional.of(assignment)).whenever(dao).findById(1L)
         doReturn(agent).whenever(agentService).findById(20L)
 
-        service.sendOfferNotification(1L)
+        service.sendAssignmentNotification(1L)
 
-        verify(offerNotifier).send(assignment, agent)
+        verify(assignmentNotifier).send(assignment, agent)
     }
 
     @Test
-    fun `sendOfferNotification - a closed assignment is not notified`() {
+    fun `sendAssignmentNotification - a closed assignment is not notified`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.EXPIRED))).whenever(dao).findById(1L)
 
-        service.sendOfferNotification(1L)
+        service.sendAssignmentNotification(1L)
 
-        verifyNoInteractions(offerNotifier)
+        verifyNoInteractions(assignmentNotifier)
     }
 
     @Test
-    fun `sendOfferNotification - a non-pending assignment logs NOTIFY_SKIPPED at DEBUG`() {
+    fun `sendAssignmentNotification - a non-pending assignment logs NOTIFY_SKIPPED at DEBUG`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
 
-        val lines = captureLog(Level.DEBUG) { service.sendOfferNotification(1L) }
+        val lines = captureLog(Level.DEBUG) { service.sendAssignmentNotification(1L) }
 
         assertEquals(listOf(">>> Mandate#10 Assignment#1 - NOTIFY_SKIPPED status=ACCEPTED"), lines)
         assertEquals("", kvLogger.toString())

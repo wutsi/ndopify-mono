@@ -11,7 +11,7 @@ import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 
-/** How the mandate e-mails word a mandate's criteria, shared by [MandateOfferMailet] and [MandateApprovedMailet]. */
+/** How the mandate e-mails word a mandate's criteria, shared by [AssignmentMailet] and [MandateApprovedMailet]. */
 internal object MandateMailLabels {
     private val PROPERTY_TYPES = mapOf(
         PropertyType.ROOM to "Chambre",

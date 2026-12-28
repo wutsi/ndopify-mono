@@ -30,10 +30,10 @@ class AssignmentWordingTest {
                 Wording("modules/ndopify-server/README.md", "KYC status, mandate offers", "KYC status, mandate"),
                 Wording("modules/ndopify-server/README.md", "and assignments, contracts to sign", "assignments, contracts to sign"),
 
-                // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotlet.kt
-                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotlet.kt", "offer's expiry. The offer stays short on purpose", "assignment's expiry. The assignment stays short on purpose"),
-                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotlet.kt", "which answer the offer, then a", "which answer the assignment, then a"),
-                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotlet.kt", "to the offer's card on Partner Central's home page", "to the assignment's card on Partner Central's home page"),
+                // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotlet.kt
+                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotlet.kt", "offer's expiry. The offer stays short on purpose", "assignment's expiry. The assignment stays short on purpose"),
+                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotlet.kt", "which answer the offer, then a", "which answer the assignment, then a"),
+                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotlet.kt", "to the offer's card on Partner Central's home page", "to the assignment's card on Partner Central's home page"),
 
                 // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallbackHandler.kt
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallbackHandler.kt", "Answers an offer from the chat: the tap", "Answers an assignment from the chat: the tap"),
@@ -42,8 +42,8 @@ class AssignmentWordingTest {
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallbackHandler.kt", "an unknown assignment or another agent's offer changes nothing", "an unknown assignment or another agent's assignment changes nothing"),
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallbackHandler.kt", "mandate cancelled: the offer's buttons go", "mandate cancelled: the assignment's buttons go"),
 
-                // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramOfferCallback.kt
-                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramOfferCallback.kt", "The `callback_data` of an offer's buttons", "The `callback_data` of an assignment's buttons"),
+                // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallback.kt
+                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallback.kt", "The `callback_data` of an offer's buttons", "The `callback_data` of an assignment's buttons"),
 
                 // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/dao/AssignmentRepository.kt
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/dao/AssignmentRepository.kt", "/** Number of offers of an agent in a given status. */", "/** Number of assignments of an agent in a given status. */"),
@@ -97,9 +97,9 @@ class AssignmentWordingTest {
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentLog.kt", "Writes the lines of an offer's life after the dispatch", "Writes the lines of an assignment's life after the dispatch"),
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentLog.kt", "(a batch job's offers)", "(a batch job's assignments)"),
 
-                // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentOfferNotifier.kt
-                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentOfferNotifier.kt", "an offer is never lost", "an assignment is never lost"),
-                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentOfferNotifier.kt", "the offer's own deadline and re-dispatch", "the assignment's own deadline and re-dispatch"),
+                // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentNotifier.kt
+                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentNotifier.kt", "an offer is never lost", "an assignment is never lost"),
+                Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentNotifier.kt", "the offer's own deadline and re-dispatch", "the assignment's own deadline and re-dispatch"),
 
                 // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentService.kt
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentService.kt", "an agent's inbox shows its latest offers on top", "an agent's inbox shows its latest assignments on top"),
@@ -227,13 +227,13 @@ class AssignmentWordingTest {
                 // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/customer/server/endpoint/GetCustomerEndpointTest.kt
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/customer/server/endpoint/GetCustomerEndpointTest.kt", "fun `offered agent - forbidden`()", "fun `pending assignment's agent - forbidden`()"),
 
-                // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt", "fun `AC3 - a mandate offer sends the event line, the mandate line, the purchase detail and the expiry`()", "fun `AC3 - a mandate's assignment sends the event line, the mandate line, the purchase detail and the expiry`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt", "fun `AC1 - the mandate offer stays a plain text message with its callback rows`()", "fun `AC1 - a mandate's assignment stays a plain text message with its callback rows`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt", "fun `the offer's third button opens its card on Partner Central`()", "fun `the assignment's third button opens its card on Partner Central`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt", "fun `a land purchase offer carries its financing and its documents`()", "fun `a land purchase assignment carries its financing and its documents`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt", "fun `a listing offer is short - no details line and no ownership documents`()", "fun `a listing assignment is short - no details line and no ownership documents`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/MandateOfferBotletTest.kt", "fun `a building sale offer is short too`()", "fun `a building sale assignment is short too`()"),
+                // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt", "fun `AC3 - a mandate offer sends the event line, the mandate line, the purchase detail and the expiry`()", "fun `AC3 - a mandate's assignment sends the event line, the mandate line, the purchase detail and the expiry`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt", "fun `AC1 - the mandate offer stays a plain text message with its callback rows`()", "fun `AC1 - a mandate's assignment stays a plain text message with its callback rows`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt", "fun `the offer's third button opens its card on Partner Central`()", "fun `the assignment's third button opens its card on Partner Central`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt", "fun `a land purchase offer carries its financing and its documents`()", "fun `a land purchase assignment carries its financing and its documents`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt", "fun `a listing offer is short - no details line and no ownership documents`()", "fun `a listing assignment is short - no details line and no ownership documents`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotletTest.kt", "fun `a building sale offer is short too`()", "fun `a building sale assignment is short too`()"),
 
                 // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallbackHandlerTest.kt
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/bot/TelegramAssignmentCallbackHandlerTest.kt", "fun `accept answers the offer and edits it with the mandate link`()", "fun `accept answers the assignment and edits it with the mandate link`()"),
@@ -284,8 +284,8 @@ class AssignmentWordingTest {
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateListingTemplateTest.kt", "fun `offer of a sale - the owner wants to sell`()", "fun `assignment of a sale - the owner wants to sell`()"),
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateListingTemplateTest.kt", "fun `offer without area nor availability`()", "fun `assignment without area nor availability`()"),
 
-                // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferMailetTest.kt
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferMailetTest.kt", "fun `send the offer to the agent`()", "fun `send the assignment to the agent`()"),
+                // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/AssignmentMailetTest.kt
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/AssignmentMailetTest.kt", "fun `send the offer to the agent`()", "fun `send the assignment to the agent`()"),
 
                 // modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferTemplateTest.kt
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/mail/MandateOfferTemplateTest.kt", "fun `an offer without ownership documents has no document line`()", "fun `an assignment without ownership documents has no document line`()"),
@@ -297,9 +297,9 @@ class AssignmentWordingTest {
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `expireDue - the offers past their TTL are expired, and their mandate re-dispatched`()", "fun `expireDue - the assignments past their TTL are expired, and their mandate re-dispatched`()"),
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `expireDue - a failing offer doesn't stop the others`()", "fun `expireDue - a failing assignment doesn't stop the others`()"),
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `expireDue - logs EXPIRED per offer with overdue_minutes and agent_expired_on_mandate`()", "fun `expireDue - logs EXPIRED per assignment with overdue_minutes and agent_expired_on_mandate`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendOfferNotification - a pending offer goes to the notifier`()", "fun `sendOfferNotification - a pending assignment goes to the notifier`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendOfferNotification - a closed offer is not notified`()", "fun `sendOfferNotification - a closed assignment is not notified`()"),
-                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendOfferNotification - a non-pending offer logs NOTIFY_SKIPPED at DEBUG`()", "fun `sendOfferNotification - a non-pending assignment logs NOTIFY_SKIPPED at DEBUG`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendAssignmentNotification - a pending offer goes to the notifier`()", "fun `sendAssignmentNotification - a pending assignment goes to the notifier`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendAssignmentNotification - a closed offer is not notified`()", "fun `sendAssignmentNotification - a closed assignment is not notified`()"),
+                Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendAssignmentNotification - a non-pending offer logs NOTIFY_SKIPPED at DEBUG`()", "fun `sendAssignmentNotification - a non-pending assignment logs NOTIFY_SKIPPED at DEBUG`()"),
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `sendAssignedEmail - a non-accepted offer logs NOTIFY_SKIPPED at DEBUG`()", "fun `sendAssignedEmail - a non-accepted assignment logs NOTIFY_SKIPPED at DEBUG`()"),
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `acceptForAgent - accepts the offer of that agent`()", "fun `acceptForAgent - accepts the assignment of that agent`()"),
                 Wording("modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/mandate/server/service/AssignmentServiceTest.kt", "fun `acceptForAgent - another agent's offer is forbidden, before the status`()", "fun `acceptForAgent - another agent's assignment is forbidden, before the status`()"),

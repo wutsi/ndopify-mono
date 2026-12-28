@@ -11,10 +11,10 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
-import com.wutsi.ndopify.mandate.server.bot.MandateOfferBotlet
+import com.wutsi.ndopify.mandate.server.bot.AssignmentBotlet
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
-import com.wutsi.ndopify.mandate.server.mail.MandateOfferMailet
+import com.wutsi.ndopify.mandate.server.mail.AssignmentMailet
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.telegram.TelegramException
@@ -23,12 +23,12 @@ import org.slf4j.LoggerFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class AssignmentOfferNotifierTest {
-    private val botlet = mock<MandateOfferBotlet>()
-    private val mailet = mock<MandateOfferMailet>()
+class AssignmentNotifierTest {
+    private val botlet = mock<AssignmentBotlet>()
+    private val mailet = mock<AssignmentMailet>()
     private val telegramService = mock<AgentTelegramService>()
     private val kvLogger = DefaultKVLogger()
-    private val notifier = AssignmentOfferNotifier(botlet, mailet, telegramService, AssignmentLog(kvLogger))
+    private val notifier = AssignmentNotifier(botlet, mailet, telegramService, AssignmentLog(kvLogger))
 
     private val assignment = AssignmentEntity(
         id = 99L,
@@ -80,7 +80,7 @@ class AssignmentOfferNotifierTest {
         doReturn(1000L).whenever(telegramService).chatId(20L)
         doThrow(TelegramException("Forbidden: bot was blocked by the user"))
             .whenever(botlet).send(assignment, agent, 1000L)
-        val logger = LoggerFactory.getLogger(AssignmentOfferNotifier::class.java) as Logger
+        val logger = LoggerFactory.getLogger(AssignmentNotifier::class.java) as Logger
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {

@@ -34,12 +34,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class MandateOfferBotletTest {
+class AssignmentBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
     private val client = mock<TelegramClient>()
     private val labels = MandateTelegramLabels(locationService)
-    private val botlet = MandateOfferBotlet(tenantService, labels, client)
+    private val botlet = AssignmentBotlet(tenantService, labels, client)
 
     private val tenant = TenantEntity(id = 1L, name = "Ndopify", timeZone = "Africa/Douala")
     private val agent = AgentEntity(id = 20L, party = PartyEntity(firstName = "Kim", lastName = "Possible"))

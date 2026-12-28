@@ -6,7 +6,7 @@ package com.wutsi.ndopify.mandate.server.bot
  * Anything else (another bot message, a button of an older version) is [parse]d as null, so that the callback handler
  * answers it generically instead of acting on it.
  */
-internal object TelegramOfferCallback {
+internal object TelegramAssignmentCallback {
     enum class Action { ACCEPT, DECLINE }
 
     data class Call(val action: Action, val assignmentId: Long)

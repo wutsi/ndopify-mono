@@ -159,8 +159,9 @@ class OfferEndpoints(
     /**
      * A withdraws the offer he sent; answers 200 with no body. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND], 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin), then 409
-     * [ErrorCode.OFFER_NOT_WITHDRAWABLE] unless it awaits the buyer before its deadline or the buyer signed it (see
-     * [OfferSendService.withdraw]). No e-mail to the buyer.
+     * [ErrorCode.OFFER_NOT_WITHDRAWABLE] unless it awaits the buyer before its deadline, the buyer signed it or it was
+     * forwarded to the listing's agent before its transmission to the owner (see [OfferSendService.withdraw]). The
+     * listing's agent is notified when it already had the offer; no e-mail to the buyer.
      */
     @PostMapping("/{id}/withdraw")
     fun withdraw(@PathVariable id: Long) {

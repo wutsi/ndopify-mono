@@ -182,7 +182,7 @@ class MandateDispatcher(
             null
         }
         val best = primary ?: fallback
-        val source = if (primary == null) OfferSource.FALLBACK_EXPIRED else OfferSource.PRIMARY
+        val source = if (primary == null) AssignmentSource.FALLBACK_EXPIRED else AssignmentSource.PRIMARY
         val eligible = if (fallbackRan) listOfNotNull(fallback) else scored
         val sourceName = source.name.lowercase()
         val fallbackLog = if (fallbackRan) " fallback_excluded=$fallbackExcluded" else ""

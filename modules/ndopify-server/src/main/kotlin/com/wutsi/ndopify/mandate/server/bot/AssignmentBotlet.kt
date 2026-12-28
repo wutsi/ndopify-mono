@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service
  * ([com.wutsi.ndopify.platform.telegram.TelegramException]): the notifier then falls back to the e-mail.
  */
 @Service
-class MandateOfferBotlet(
+class AssignmentBotlet(
     private val tenantService: TenantService,
     private val labels: MandateTelegramLabels,
     private val client: TelegramClient,
@@ -40,11 +40,11 @@ class MandateOfferBotlet(
             listOf(
                 TelegramButton(
                     "Accepter",
-                    TelegramOfferCallback.data(TelegramOfferCallback.Action.ACCEPT, assignment.id!!),
+                    TelegramAssignmentCallback.data(TelegramAssignmentCallback.Action.ACCEPT, assignment.id!!),
                 ),
                 TelegramButton(
                     "Refuser",
-                    TelegramOfferCallback.data(TelegramOfferCallback.Action.DECLINE, assignment.id!!),
+                    TelegramAssignmentCallback.data(TelegramAssignmentCallback.Action.DECLINE, assignment.id!!),
                 ),
             ),
             details,

@@ -107,10 +107,11 @@ class OfferSendService(
      * A withdraws the offer he sent: it becomes `WITHDRAWN` with its `withdrawnAt`, closed for good, which frees the
      * mandate × listing for a new offer. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another
      * tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin nor the buyer), then
-     * under the lock 409 [ErrorCode.OFFER_NOT_WITHDRAWABLE] unless it is `AWAITING_BUYER` and not past its deadline, or
-     * `BUYER_SIGNED`: a DRAFT is deleted, never withdrawn, and a refused, withdrawn or expired offer — or one past its
-     * deadline the expiry job hasn't closed yet — is already over. Nothing is written on a refusal. Neither the buyer
-     * nor the agent is notified.
+     * under the lock 409 [ErrorCode.OFFER_NOT_WITHDRAWABLE] unless it is `AWAITING_BUYER` (not past its deadline),
+     * `BUYER_SIGNED` or `WITH_AGENT`, i.e. until it is transmitted to the owner: a DRAFT is deleted, never withdrawn,
+     * and a refused, withdrawn or expired offer — or one past its deadline the expiry job hasn't closed yet — is
+     * already over. Nothing is written on a refusal. The buyer is not notified; the listing's agent is, once the
+     * withdrawal commits, when the offer was already forwarded to them (`WITH_AGENT`, [OfferWithdrawnEvent]).
      *
      * The offer is locked first ([OfferRepository.findByIdForUpdate]), so a withdrawal racing the buyer's answer or the
      * expiry job ends in exactly one outcome.

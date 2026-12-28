@@ -40,7 +40,7 @@ class AssignmentService(
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val mailet: MandateAssignedMailet,
-    private val offerNotifier: AssignmentOfferNotifier,
+    private val assignmentNotifier: AssignmentNotifier,
     private val dispatcher: MandateDispatcher,
     private val log: AssignmentLog,
 ) {
@@ -222,19 +222,19 @@ class AssignmentService(
     }
 
     /**
-     * Notifies the agent the mandate it's offered, over Telegram or by e-mail (`AssignmentOfferNotifier`). Called by
+     * Notifies the agent the mandate it's offered, over Telegram or by e-mail (`AssignmentNotifier`). Called by
      * `AssignmentEventListener` on its own thread, with `TenantContext` set: the transaction gives the mailet a
      * session to load the parties.
      */
     @Transactional
-    fun sendOfferNotification(id: Long) {
+    fun sendAssignmentNotification(id: Long) {
         val assignment = findById(id)
         if (assignment.status != AssignmentStatus.PENDING) {
             // Already answered or expired: nothing to offer anymore
             log.debug(assignment, "NOTIFY_SKIPPED", mapOf("status" to assignment.status))
             return
         }
-        offerNotifier.send(assignment, agentService.findById(assignment.agentId))
+        assignmentNotifier.send(assignment, agentService.findById(assignment.agentId))
     }
 
     // DECLINED or EXPIRED. The mandate is offered to the next agent AFTER COMMIT (AssignmentEventListener): a failing

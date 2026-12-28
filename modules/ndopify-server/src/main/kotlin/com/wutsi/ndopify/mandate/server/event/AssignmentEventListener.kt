@@ -64,7 +64,7 @@ class AssignmentEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("assignment_id", event.assignmentId)
 
-            service.sendOfferNotification(event.assignmentId)
+            service.sendAssignmentNotification(event.assignmentId)
             logger.add("success", true)
         } catch (ex: Exception) {
             logger.add("success", false)

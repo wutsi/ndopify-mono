@@ -2,9 +2,9 @@ package com.wutsi.ndopify.mandate.server.service
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentTelegramService
-import com.wutsi.ndopify.mandate.server.bot.MandateOfferBotlet
+import com.wutsi.ndopify.mandate.server.bot.AssignmentBotlet
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
-import com.wutsi.ndopify.mandate.server.mail.MandateOfferMailet
+import com.wutsi.ndopify.mandate.server.mail.AssignmentMailet
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
@@ -19,14 +19,14 @@ import org.springframework.stereotype.Service
  * `email_fallback`: Telegram failed), never the chat id.
  */
 @Service
-class AssignmentOfferNotifier(
-    private val botlet: MandateOfferBotlet,
-    private val mailet: MandateOfferMailet,
+class AssignmentNotifier(
+    private val botlet: AssignmentBotlet,
+    private val mailet: AssignmentMailet,
     private val telegramService: AgentTelegramService,
     private val log: AssignmentLog,
 ) {
     companion object {
-        private val LOGGER = LoggerFactory.getLogger(AssignmentOfferNotifier::class.java)
+        private val LOGGER = LoggerFactory.getLogger(AssignmentNotifier::class.java)
     }
 
     fun send(assignment: AssignmentEntity, agent: AgentEntity) {

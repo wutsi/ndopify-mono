@@ -106,18 +106,18 @@ class AssignmentEventListenerTest {
         doAnswer {
             tenantId = TenantContext.get()
             Unit
-        }.whenever(service).sendOfferNotification(1L)
+        }.whenever(service).sendAssignmentNotification(1L)
 
         listener.onAssignmentCreated(AssignmentCreatedEvent(assignmentId = 1L, tenantId = 7L))
 
-        verify(service).sendOfferNotification(1L)
+        verify(service).sendAssignmentNotification(1L)
         assertEquals(7L, tenantId)
         assertThreadCleaned()
     }
 
     @Test
     fun `created - a failing notification is only logged`() {
-        doThrow(IllegalStateException("boom")).whenever(service).sendOfferNotification(1L)
+        doThrow(IllegalStateException("boom")).whenever(service).sendAssignmentNotification(1L)
 
         listener.onAssignmentCreated(AssignmentCreatedEvent(assignmentId = 1L, tenantId = 7L))
 

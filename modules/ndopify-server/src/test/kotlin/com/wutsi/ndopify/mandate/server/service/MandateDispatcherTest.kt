@@ -1071,7 +1071,7 @@ class MandateDispatcherTest {
 
         assertEquals(30L, offered.assignment.agentId)
         assertEquals(1, offered.diagnostics.excluded[CandidateRuleOut.EXPIRED])
-        assertEquals(OfferSource.PRIMARY, offered.source)
+        assertEquals(AssignmentSource.PRIMARY, offered.source)
     }
 
     @Test
@@ -1118,7 +1118,7 @@ class MandateDispatcherTest {
         val offered = offered(result())
 
         assertEquals(30L, offered.assignment.agentId)
-        assertEquals(OfferSource.PRIMARY, offered.source)
+        assertEquals(AssignmentSource.PRIMARY, offered.source)
     }
 
     @Test
@@ -1130,7 +1130,7 @@ class MandateDispatcherTest {
         val offered = offered(result())
 
         assertEquals(30L, offered.assignment.agentId)
-        assertEquals(OfferSource.FALLBACK_EXPIRED, offered.source)
+        assertEquals(AssignmentSource.FALLBACK_EXPIRED, offered.source)
         assertEquals(AssignmentStatus.PENDING, offered.assignment.status)
         assertEquals(Date(now + 60 * 60_000L), offered.assignment.expiresAt)
         assertEquals(listOf(30L), offered.diagnostics.eligible.map { it.agent.id })
@@ -1200,7 +1200,7 @@ class MandateDispatcherTest {
         val offered = offered(result())
 
         assertEquals(30L, offered.assignment.agentId)
-        assertEquals(OfferSource.FALLBACK_EXPIRED, offered.source)
+        assertEquals(AssignmentSource.FALLBACK_EXPIRED, offered.source)
     }
 
     @Test
