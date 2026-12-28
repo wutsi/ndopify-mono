@@ -55,21 +55,9 @@ object PerformanceRules {
     fun fraction(numerator: Int, denominator: Int, formatter: TenantFormatter): String =
         "${formatter.count(numerator.toLong())} sur ${formatter.count(denominator.toLong())}"
 
-    /**
-     * The assignments answered count: the current assignment field, falling back to the deprecated legacy field
-     * when an older server omits it.
-     */
-    fun answered(performance: AgentStats): Int = performance.answeredAssignments ?: performance.answeredOffers
-
-    /**
-     * The accepted assignments count: the current assignment field, falling back to the deprecated legacy field
-     * when an older server omits it.
-     */
-    fun accepted(performance: AgentStats): Int = performance.acceptedAssignments ?: performance.acceptedOffers
-
     /** True when the type has answered assignments, mandates taken on or assigned visits. */
     fun active(performance: AgentStats): Boolean =
-        answered(performance) > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
+        performance.answeredAssignments > 0 || performance.mandatesTakenOn > 0 || performance.assignedVisits > 0
 
     /**
      * The tenant-formatted short money of a closed-deals total: `null` when the server omitted the field (an older

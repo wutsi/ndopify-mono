@@ -53,18 +53,21 @@ class AgentStatsSummaryViewsTest {
     }
 
     @Test
-    fun `AC2 - a legacy server payload renders the same acceptance rate on the profile`() {
-        val legacy = RENTAL_12M.copy(
-            answeredAssignments = null,
-            acceptedAssignments = null,
-            answeredOffers = 13,
-            acceptedOffers = 11,
+    fun `AC2 - the profile Performance section shows the acceptance rate from the assignment fields, an inactive type included`() {
+        val view = summary(performances = listOf(RENTAL_12M, ZERO_SALE))
+
+        assertTrue(view.types[0].active)
+        assertEquals(
+            listOf(
+                AgentStatsRateView("Taux d'acceptation", "85\u00A0%"),
+                AgentStatsRateView("Taux de conversion", "73\u00A0%"),
+                AgentStatsRateView("Taux de visite réalisée", "82\u00A0%"),
+            ),
+            view.types[0].rates,
         )
-
-        val rental = summary(performances = listOf(legacy, SALE_12M)).types[0]
-
-        assertTrue(rental.active)
-        assertEquals(AgentStatsRateView("Taux d'acceptation", "85\u00A0%"), rental.rates[0])
+        assertFalse(view.types[1].active)
+        assertEquals(emptyList(), view.types[1].rates)
+        assertEquals(emptyList(), view.types[1].counts)
     }
 
     @Test
@@ -142,8 +145,8 @@ class AgentStatsSummaryViewsTest {
     fun `AC2 - a rate with a zero denominator shows an em dash`() {
         val visitsMissing = AgentStats(
             listingType = ListingType.RENTAL,
-            answeredOffers = 1,
-            acceptedOffers = 1,
+            answeredAssignments = 1,
+            acceptedAssignments = 1,
             mandatesTakenOn = 1,
             closedMandates = 1,
             assignedVisits = 0,
