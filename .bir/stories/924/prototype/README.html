@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story #924 — prototype review</title>
+<style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 32px 20px 64px; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1a1a1a; background: #f5f6f8; }
+    main { max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #d9dde3; padding: 32px 36px; }
+    h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 8px; }
+    h2 { font-size: 1.15rem; margin: 32px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e6ea; }
+    p, li { font-size: 0.95rem; }
+    .meta { color: #555; font-size: 0.9rem; margin: 0; }
+    code { font: 0.85em ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f3f5; padding: 1px 4px; border-radius: 3px; word-break: break-word; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.9rem; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid #e3e6ea; }
+    th { background: #f7f8fa; font-weight: 600; }
+    .states a { display: inline-block; margin: 0 8px 4px 0; }
+    a { color: #1a5fb4; }
+    details { margin: 8px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    details ul { columns: 2; column-gap: 32px; margin: 12px 0 0; padding-left: 20px; }
+    @media (max-width: 640px) {
+        body { padding: 12px 8px 40px; }
+        main { padding: 20px 16px; }
+        details ul { columns: 1; }
+        table, thead, tbody, tr, th, td { display: block; width: auto; }
+        th { border-bottom: 0; }
+        td { border-top: 0; }
+    }
+</style>
+</head>
+<body>
+<main>
+    <h1>Show the mandate's main Offer above the contact card once under offer or closed</h1>
+    <p class="meta">Story #924 · Partner Central · Baseline: <code>docs/prototype/partner-central/v2/</code> (copied to <code>partner-central/</code>, already includes #918's delta)</p>
+
+    <h2>Summary</h2>
+    <p>When a mandate is under offer or closed, the agent now sees the mandate's main Offer as one shared Offer fragment above the contact card, instead of the <em>Sous offre</em> or <em>Location/Vente conclue</em> alerts. The status pill, the step tracker, the activity lines, the contact card and every other section stay as they are.</p>
+    <ul>
+        <li><strong>Shared Offer fragment above the contact card:</strong> the shipped <code>.match__offer.match-fragment</code> line (decorative Offer icon, linked <em>Offre n° …</em>, status badge, compact price, date; no CTA), in the slot the <em>Sous offre</em> alert used to occupy above <code>.contact-card</code>.</li>
+        <li><strong>Under offer:</strong> the accepted Offer — linked to <code>offer/received.html?id=…&amp;state=approved</code> on a Listing mandate or <code>offer/show.html?id=…&amp;state=accepted</code> on a Search mandate, badge <em>Acceptée</em> (<code>success</code>), compact price, date « accord du propriétaire le … ».</li>
+        <li><strong>Closed on an Offer:</strong> the deal's Offer — linked to <code>offer/received.html?id=…&amp;state=closed</code> (or <code>closed-sale</code>) on a Listing mandate or <code>offer/show.html?id=…&amp;state=closed</code> (or <code>closed-sale</code>) on a Search mandate, badge <em>Clôturée</em> (<code>success</code>), compact price, date « clôturée le … ».</li>
+        <li><strong>The alerts go:</strong> the <em>Sous offre</em> alert (<code>[data-under-offer]</code>) and the <em>Location conclue</em> / <em>Vente conclue</em> alert (<code>[data-panel="CLOSED"]</code>) are removed from the page; the status pill, the step tracker and its dates stay; the <em>Mandat annulé</em> alert of a cancelled mandate stays.</li>
+        <li><strong>No Offer to show:</strong> a legacy close with no deal Offer (315) renders no fragment and no alert; a closed mandate whose deal Offer cannot be read (314/313 <code>state=closed-offer-unavailable</code>) renders no fragment and no alert and keeps the <em>Offre indisponible</em> warning; an under-offer mandate whose accepted Offer is missing renders no fragment and no alert.</li>
+        <li><strong>Unchanged:</strong> the contact card, the step tracker, the activity lines, <em>Suivi des correspondances</em> (filled Offer boxes kept; no empty <em>Aucune offre</em> / <em>Faire une offre</em> fragment on a card with no Offer; no <em>Offres envoyées</em> list; the closed Listing's existing slim <em>Offres reçues</em> list; #918 grouping), <em>L'annonce</em>, the terms, the documents, the cancelled mandate's alert (319), and every approved / fall-through mandate (no fragment, no alert).</li>
+    </ul>
+
+    <h2>Pages in scope</h2>
+    <table>
+        <thead><tr><th>Page</th><th>Status</th><th>What changed</th><th>States</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><a href="partner-central/mandate.html">partner-central/mandate.html</a></td>
+                <td>Changed</td>
+                <td>
+                    Mandate page (Search and Listing). The <em>Sous offre</em> alert was replaced by the shared Offer
+                    fragment <code>[data-main-offer]</code> above the contact card, and the <em>Location/Vente conclue</em>
+                    alert was removed. <code>partner-central.js</code> renders the main Offer for an under-offer or closed
+                    mandate (and hides it when there is no readable Offer), keeps the <em>Offre indisponible</em> section of
+                    a closed mandate, and keeps every other block unchanged. No new component, variant, token or CSS.
+                </td>
+                <td class="states">
+                    <a href="partner-central/mandate.html?id=204&amp;offers=under-offer">Search under offer</a>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=under-offer">Listing under offer</a>
+                    <a href="partner-central/mandate.html?id=314">Listing closed</a>
+                    <a href="partner-central/mandate.html?id=321">Listing closed sale</a>
+                    <a href="partner-central/mandate.html?id=313&amp;state=closed">Search closed</a>
+                    <a href="partner-central/mandate.html?id=304&amp;state=closed-sale">Search closed sale</a>
+                    <a href="partner-central/mandate.html?id=315&amp;state=closed-legacy">Legacy close, no Offer</a>
+                    <a href="partner-central/mandate.html?id=314&amp;state=closed-offer-unavailable">Closed Listing, Offer unavailable</a>
+                    <a href="partner-central/mandate.html?id=313&amp;state=closed-offer-unavailable">Closed Search, Offer unavailable</a>
+                    <a href="partner-central/mandate.html?id=319">Listing cancelled</a>
+                    <a href="partner-central/mandate.html?id=204&amp;offers=under-offer&amp;accepted=none">Under offer, accepted Offer missing</a>
+                    <a href="partner-central/mandate.html?id=204">Search approved</a>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published">Listing approved</a>
+                    <a href="partner-central/mandate.html?state=fall-through">Search fall-through</a>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;state=fall-through">Listing fall-through</a>
+                    <a href="index.html">State index</a>
+                </td>
+            </tr>
+            <tr>
+                <td><a href="index.html">index.html</a></td>
+                <td>New</td>
+                <td>Review index of every state and guard URL for this story (not a product screen).</td>
+                <td><a href="index.html">All states</a></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Flow</h2>
+    <ol>
+        <li><a href="partner-central/index.html">Espace agent</a> — the agent opens a mandate.</li>
+        <li><a href="partner-central/mandate.html?id=204&amp;offers=under-offer">Mandate — Search, under offer</a> — the main Offer fragment sits above the contact card: Offer 8001 <em>Acceptée</em>, <code>235K FCFA / mois</code>, « accord du propriétaire le … »; no <em>Sous offre</em> alert.</li>
+        <li><a href="partner-central/offer/show.html?id=8001&amp;state=accepted&amp;back=mandate.html%3Fid%3D204%26offers%3Dunder-offer%23matches-title">Offer page</a> — opened from the fragment; « ← Mandat » returns to the mandate's <code>#matches-title</code>.</li>
+        <li><a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=under-offer">Mandate — Listing, under offer</a> — Offer 8010 <em>Acceptée</em>, <code>295K FCFA / mois</code>; no <em>Sous offre</em> alert.</li>
+        <li><a href="partner-central/offer/received.html?id=8010&amp;state=approved&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%26offers%3Dunder-offer%23proposals-title">Received Offer page</a> — opened from the fragment; returns to the mandate's <code>#proposals-title</code>.</li>
+        <li><a href="partner-central/mandate.html?id=314">Mandate — Listing, closed</a> — Offer 8007 <em>Clôturée</em>, <code>245K FCFA / mois</code>, « clôturée le … »; no <em>Location conclue</em> alert; the slim <em>Offres reçues</em> list stays below.</li>
+        <li><a href="partner-central/mandate.html?id=313&amp;state=closed">Mandate — Search, closed</a> and <a href="partner-central/mandate.html?id=304&amp;state=closed-sale">closed sale</a> — Offer 8007 / 8020 <em>Clôturée</em>, no alert, no <em>Suivi des correspondances</em>.</li>
+    </ol>
+
+    <h2>Design decisions</h2>
+    <ol>
+        <li><strong>Reuse the shipped Offer fragment.</strong> The new block is exactly the cards' offer line: <code>.match__offer.match-fragment</code>, <code>.match-fragment__body</code>, <code>.match-fragment__head</code>, <code>.match-fragment__icon</code>, <code>a.match-fragment__title</code>, <code>.status-tag</code>, <code>.match-fragment__facts</code> — decorative Offer icon, linked number, badge, compact price, date, no CTA and no empty state. No new component, variant, token or CSS. Reason: DS-1/DS-2; the same Offer reads the same way on the card and above the contact card.</li>
+        <li><strong>Placement above the contact card.</strong> The fragment takes the <em>Sous offre</em> alert's slot in the page stack, between the mandate intro and the flash/contact block, directly above the <code>.mandate-contact</code> section and its <code>.contact-card</code>. The existing <code>.match__offer</code> / <code>.match-fragment</code> spacing applies at every width (24 px gap under the intro). Reason: the user's direction; the agent reaches the mandate's main Offer immediately under its status.</li>
+        <li><strong>Under-offer Offer.</strong> The accepted Offer is the mandate's first Offer in its thread (deterministic order: newest step first, ties by lowest id), shown as <em>Acceptée</em> (<code>status-tag--success</code>) with compact price and date « accord du propriétaire le … » through the cards' date wording; the fixture record is displayed as owner-approved with the mandate's owner-approval date so the badge and date match the under-offer state (204 → Offer 8001, <code>235K FCFA / mois</code>; 203 → Offer 8010, <code>295K FCFA / mois</code>). Link: <code>offer/received.html?id=…&amp;state=approved&amp;back=…#proposals-title</code> on a Listing mandate, <code>offer/show.html?id=…&amp;state=accepted&amp;back=…#matches-title</code> on a Search mandate. Reason: brief; same destination and return origin as the replaced <em>Sous offre</em> link.</li>
+        <li><strong>Closed Offer.</strong> The deal's Offer comes from <code>dealOfferId</code> (314 → 8007, 321 → 8052, 313 → 8007, 304 closed sale → 8020); badge <em>Clôturée</em> (<code>status-tag--success</code>), compact price, and date « clôturée le &lt;closedAt&gt; » — the convention of the closed slim <em>Offres reçues</em> row and the closed Offer page. Link: <code>offer/received.html?id=…&amp;state=closed</code> (or <code>closed-sale</code>) on a Listing mandate, <code>offer/show.html?id=…&amp;state=closed</code> (or <code>closed-sale</code>) on a Search mandate, with the mandate page as return origin (<code>back=mandate.html%3Fid%3D…</code>, as the replaced <em>Location/Vente conclue</em> reference link did). Reason: brief; sale uses the baseline's <code>closed-sale</code> Offer-page state.</li>
+        <li><strong>The two alerts are removed.</strong> <code>[data-under-offer]</code> (text, dates, link) and <code>[data-panel="CLOSED"]</code> (title, close statement, client/listing line, deal reference rows) are deleted from the markup; their JS filling is removed. The status pill (<em>Sous offre</em>, <em>Clôturé le …</em>), the step tracker and its dates, and the two activity lines stay. The cancelled mandate's alert (<code>[data-panel="CANCELLED"]</code>) stays. Reason: brief; the fragment replaces the alerts' information and action.</li>
+        <li><strong>No Offer to show.</strong> The fragment stays hidden when the mandate is closed without a <code>dealOfferId</code> (legacy close 315), when the deal Offer cannot be read (<code>?state=closed-offer-unavailable</code> — the <em>Offre indisponible</em> warning is kept, its reload link still targets the closed-offer-unavailable state), or when an under-offer mandate has no accepted Offer (<code>acceptedOfferOfMandate()</code> returns null, or the prototype review switch <code>&amp;accepted=none</code>). In those cases no fragment and no alert render. Reason: brief; the page never promises an Offer the agent cannot open.</li>
+        <li><strong>Deterministic accepted Offer in the fixtures.</strong> The offer threads sort by last step with a 1-minute tolerance and lowest id on ties, so the under-offer fixtures always pick 8001 (204) and 8010 (203), as the brief names them, instead of varying with millisecond clock jitter. Counts and the closed slim list are unchanged. Reason: a stable review state without changing any displayed offer data.</li>
+        <li><strong>Cards and everything else stay as today.</strong> No change to <em>Suivi des correspondances</em>: cards with an Offer keep their filled Offer box; a card with no Offer shows no empty <em>Aucune offre</em> / <em>Faire une offre</em> fragment on an under-offer or closed mandate; no <em>Offres envoyées</em> list is added; a closed Listing keeps its existing slim <em>Offres reçues</em> list (#516); own-Buyer grouping stays #918; <em>Offres indisponibles</em> and its cards-without-boxes behaviour stay as today; approved and fall-through mandates keep their Offer boxes, empty fragments and <em>Faire une offre</em> actions (no fragment above contact). Reason: brief.</li>
+        <li><strong>No new production JavaScript.</strong> The fragment is plain server-renderable HTML; the prototype script only fills its fixture values as the baseline does, and works without new script behaviour. Reason: WEB-1/WEB-2. The baseline comments of the touched page and script are removed; this note holds the decisions and states.</li>
+    </ol>
+
+    <h2>Deltas</h2>
+    <table>
+        <thead><tr><th>Story</th><th>What it adds</th><th>Pages touched</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>#924</td>
+                <td>Shows the mandate's main Offer as the shared Offer fragment above the contact card when the mandate is under offer or closed, replacing the <em>Sous offre</em> and <em>Location/Vente conclue</em> alerts; removes those alerts; hides the fragment when no Offer can be shown (legacy close, unreadable deal Offer, missing accepted Offer); keeps the status pill, tracker, activity, cards, closed slim list, cancelled alert and approved/fall-through states unchanged.</td>
+                <td>
+                    <a href="partner-central/mandate.html?id=204&amp;offers=under-offer">Search under offer</a>,
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=under-offer">Listing under offer</a>,
+                    <a href="partner-central/mandate.html?id=314">Listing closed</a>,
+                    <a href="partner-central/mandate.html?id=313&amp;state=closed">Search closed</a>,
+                    <a href="index.html">all states</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <p>The baseline <code>docs/prototype/partner-central/v2/</code> already carries #918's own-Buyer Offer delta and the earlier deltas; they are unchanged here.</p>
+
+    <h2>Unchanged pages</h2>
+    <details>
+        <summary>Other pages in this prototype (baseline, unchanged)</summary>
+        <ul>
+            <li><a href="partner-central/index.html">partner-central/index.html</a></li>
+            <li><a href="partner-central/agent.html">partner-central/agent.html</a></li>
+            <li><a href="partner-central/agent-own.html">partner-central/agent-own.html</a></li>
+            <li><a href="partner-central/find-property.html">partner-central/find-property.html</a></li>
+            <li><a href="partner-central/kyc.html">partner-central/kyc.html</a></li>
+            <li><a href="partner-central/kyc/index.html">partner-central/kyc/index.html</a></li>
+            <li><a href="partner-central/kyc/confirmation.html">partner-central/kyc/confirmation.html</a></li>
+            <li><a href="partner-central/kyc/revue.html">partner-central/kyc/revue.html</a></li>
+            <li><a href="partner-central/listing.html">partner-central/listing.html</a></li>
+            <li><a href="partner-central/listing/bien.html">partner-central/listing/bien.html</a></li>
+            <li><a href="partner-central/listing/conditions.html">partner-central/listing/conditions.html</a></li>
+            <li><a href="partner-central/listing/emplacement.html">partner-central/listing/emplacement.html</a></li>
+            <li><a href="partner-central/listing/equipements.html">partner-central/listing/equipements.html</a></li>
+            <li><a href="partner-central/listing/photos.html">partner-central/listing/photos.html</a></li>
+            <li><a href="partner-central/listing/position.html">partner-central/listing/position.html</a></li>
+            <li><a href="partner-central/listing/remarques.html">partner-central/listing/remarques.html</a></li>
+            <li><a href="partner-central/login.html">partner-central/login.html</a></li>
+            <li><a href="partner-central/mandate/close.html">partner-central/mandate/close.html</a></li>
+            <li><a href="partner-central/mandate/co-brokerage.html">partner-central/mandate/co-brokerage.html</a></li>
+            <li><a href="partner-central/mandate/contract.html">partner-central/mandate/contract.html</a></li>
+            <li><a href="partner-central/mandate/customer-edit.html">partner-central/mandate/customer-edit.html</a></li>
+            <li><a href="partner-central/mandate/document-new.html">partner-central/mandate/document-new.html</a></li>
+            <li><a href="partner-central/mandate/document-preview.html">partner-central/mandate/document-preview.html</a></li>
+            <li><a href="partner-central/mandate/document.html">partner-central/mandate/document.html</a></li>
+            <li><a href="partner-central/mandate/edit.html">partner-central/mandate/edit.html</a></li>
+            <li><a href="partner-central/mandate/visit-fee.html">partner-central/mandate/visit-fee.html</a></li>
+            <li><a href="partner-central/mandate/visit.html">partner-central/mandate/visit.html</a></li>
+            <li><a href="partner-central/offer-property.html">partner-central/offer-property.html</a></li>
+            <li><a href="partner-central/offer/new.html">partner-central/offer/new.html</a></li>
+            <li><a href="partner-central/offer/received.html">partner-central/offer/received.html</a></li>
+            <li><a href="partner-central/offer/show.html">partner-central/offer/show.html</a></li>
+            <li><a href="partner-central/offline.html">partner-central/offline.html</a></li>
+            <li><a href="partner-central/performance.html">partner-central/performance.html</a></li>
+            <li><a href="partner-central/profile/edit.html">partner-central/profile/edit.html</a></li>
+            <li><a href="partner-central/profile/photo.html">partner-central/profile/photo.html</a></li>
+            <li><a href="partner-central/rejoindre.html">partner-central/rejoindre.html</a></li>
+            <li><a href="partner-central/telegram.html">partner-central/telegram.html</a></li>
+            <li><a href="partner-central/visit.html">partner-central/visit.html</a></li>
+        </ul>
+    </details>
+</main>
+</body>
+</html>

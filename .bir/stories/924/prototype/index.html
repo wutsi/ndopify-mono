@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story #924 — state index</title>
+<style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 32px 20px 64px; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1a1a1a; background: #f5f6f8; }
+    main { max-width: 1120px; margin: 0 auto; background: #fff; border: 1px solid #d9dde3; padding: 32px 36px; }
+    h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 6px; }
+    h2 { font-size: 1.15rem; margin: 30px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e6ea; }
+    p, li { font-size: 0.93rem; }
+    .meta { color: #555; font-size: 0.88rem; margin: 0 0 6px; }
+    code { font: 0.84em ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f3f5; padding: 1px 4px; border-radius: 3px; word-break: break-word; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.9rem; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 10px; border: 1px solid #e3e6ea; }
+    th { background: #f7f8fa; font-weight: 600; }
+    td:first-child { min-width: 34%; }
+    a { color: #1a5fb4; word-break: break-word; }
+    .url { display: block; font: 0.8em ui-monospace, SFMono-Regular, Menlo, monospace; color: #555; margin-top: 2px; }
+    .ac { color: #555; font-size: 0.85em; }
+    nav a { margin-right: 12px; }
+    @media (max-width: 720px) {
+        body { padding: 12px 8px 40px; }
+        main { padding: 20px 14px; }
+        table, thead, tbody, tr, th, td { display: block; width: auto; }
+        th { border-bottom: 0; }
+        td { border-top: 0; }
+        td:first-child { min-width: 0; }
+    }
+</style>
+</head>
+<body>
+<main>
+    <h1>Story #924 — review index</h1>
+    <p class="meta">Main scope: on a mandate page under offer or closed, the shared Offer fragment shows the mandate's main Offer above the contact card, replacing the <em>Sous offre</em> and <em>Location/Vente conclue</em> alerts. All links are relative to this page and work from disk. The <a href="README.html">design note and summary</a> is the entry page.</p>
+    <nav aria-label="Sections">
+        <a href="#under-offer">Under offer</a>
+        <a href="#closed">Closed on an Offer</a>
+        <a href="#no-offer">No Offer to show</a>
+        <a href="#cancelled">Cancelled</a>
+        <a href="#approved">Approved and fall-through</a>
+        <a href="#guards">Unavailable reads and guards</a>
+        <a href="#viewports">Viewports and critique</a>
+    </nav>
+
+    <h2 id="under-offer">Under offer mandate (Search 204, Listing 203)</h2>
+    <table>
+        <thead><tr><th>State and URL</th><th>What to check</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=204&amp;offers=under-offer">Search mandate under offer (204)</a>
+                    <span class="url">partner-central/mandate.html?id=204&amp;offers=under-offer</span>
+                    <span class="ac">Fragment above contact; no Sous offre alert</span>
+                </td>
+                <td>
+                    Status pill <em>Sous offre</em> and the step tracker stay. Above the contact card (<code>.contact-card</code>),
+                    the shared Offer fragment shows <strong>Offre n° OFF-2026-008001</strong> linked to
+                    <code>offer/show.html?id=8001&amp;state=accepted&amp;back=mandate.html%3Fid%3D204%26offers%3Dunder-offer%23matches-title</code>,
+                    badge <em>Acceptée</em> (<code>status-tag--success</code>), <code>235K FCFA / mois</code> and
+                    « accord du propriétaire le 27 déc. 2026 ». No <em>Sous offre</em> alert and no <code>[data-under-offer]</code>
+                    element. Cards unchanged: filled Offer boxes kept (13 cards); 9011 (no Offer) shows no empty
+                    <em>Aucune offre</em> / <em>Faire une offre</em> fragment; no <em>Offres envoyées</em> list.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=under-offer">Listing mandate under offer (203, Listing 501 published)</a>
+                    <span class="url">partner-central/mandate.html?id=203&amp;listing=published&amp;offers=under-offer</span>
+                    <span class="ac">Fragment above contact; no Sous offre alert</span>
+                </td>
+                <td>
+                    Status pill <em>Sous offre</em> and tracker stay. Above the contact card: <strong>Offre n° OFF-2026-008010</strong>
+                    linked to
+                    <code>offer/received.html?id=8010&amp;state=approved&amp;back=mandate.html%3Fid%3D203%26listing%3Dpublished%26offers%3Dunder-offer%23proposals-title</code>,
+                    badge <em>Acceptée</em>, <code>295K FCFA / mois</code>, « accord du propriétaire le 27 déc. 2026 ».
+                    No <em>Sous offre</em> alert. Cards unchanged: 15 filled Offer boxes kept, 2061 no empty box/no
+                    <em>Faire une offre</em>, <em>Ouvrir et transmettre</em> on 2033/2131, grouping #918, no
+                    <em>Offres reçues</em> list on an under-offer Listing mandate.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=204&amp;offers=under-offer&amp;accepted=none">Search under offer, accepted Offer missing (prototype switch)</a>
+                    <span class="url">partner-central/mandate.html?id=204&amp;offers=under-offer&amp;accepted=none</span>
+                    <span class="ac">No fragment, no alert</span>
+                </td>
+                <td>
+                    Status pill <em>Sous offre</em>, cards unchanged; no Offer fragment and no <em>Sous offre</em> alert.
+                    (<code>?id=203&amp;listing=published&amp;offers=under-offer&amp;accepted=none</code> gives the Listing side.)
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=301&amp;listing=published&amp;offers=under-offer">Sale Listing under offer (301)</a>
+                    <span class="url">partner-central/mandate.html?id=301&amp;listing=published&amp;offers=under-offer</span>
+                    <span class="ac">Sale wording</span>
+                </td>
+                <td>
+                    Status pill <em>Sous offre</em>; fragment <em>Offre n° OFF-2026-008020</em> <em>Acceptée</em>,
+                    <code>240M FCFA</code> (no <code>/ mois</code>), « accord du propriétaire le … »; no alert; 3041 keeps
+                    its filled Offer box + <em>Ouvrir et transmettre</em>, 3031 no empty box.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="closed">Closed on an Offer (Listing 314 / 321, Search 313 / 304)</h2>
+    <table>
+        <thead><tr><th>State and URL</th><th>What to check</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=314">Closed Listing mandate (314, rental)</a>
+                    <span class="url">partner-central/mandate.html?id=314</span>
+                    <span class="ac">Fragment above contact; no Location conclue alert</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 26 décembre 2026</em> and tracker stay; no <em>Location conclue</em> alert
+                    and no close statement / client line / deal reference rows. Above the contact card: <strong>Offre n°
+                    OFF-2026-008007</strong> linked to <code>offer/received.html?id=8007&amp;state=closed&amp;back=mandate.html%3Fid%3D314</code>,
+                    badge <em>Clôturée</em> (<code>success</code>), <code>245K FCFA / mois</code>, « clôturée le 26 déc.
+                    2026 ». The slim <em>Offres reçues</em> list stays below (one row, Offer 8007 <em>Clôturée</em>); read-only
+                    history 9020 keeps its filled Offer box 8007 <em>Acceptée</em>, 4026 no box; no <em>L'annonce</em> card.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=321">Closed sale Listing mandate (321)</a>
+                    <span class="url">partner-central/mandate.html?id=321</span>
+                    <span class="ac">Vente wording</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 8 décembre 2026</em>; fragment <em>Offre n° OFF-2026-008052</em> <em>Clôturée</em>,
+                    <code>230M FCFA</code>, « clôturée le 8 déc. 2026 », linked to
+                    <code>offer/received.html?id=8052&amp;state=closed-sale&amp;back=mandate.html%3Fid%3D321</code>; no
+                    <em>Vente conclue</em> alert; slim <em>Offres reçues</em> row 8052 stays; history-neutral empty sentence.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=313&amp;state=closed">Closed Search mandate (313)</a>
+                    <span class="url">partner-central/mandate.html?id=313&amp;state=closed</span>
+                    <span class="ac">Fragment above contact; no alert</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 26 décembre 2026</em>; fragment <em>Offre n° OFF-2026-008007</em>
+                    <em>Clôturée</em>, <code>245K FCFA / mois</code>, « clôturée le 26 déc. 2026 », linked to
+                    <code>offer/show.html?id=8007&amp;state=closed&amp;back=mandate.html%3Fid%3D313%26state%3Dclosed</code>;
+                    no alert; no <em>Suivi des correspondances</em>.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=304&amp;state=closed-sale">Closed sale Search mandate (304, closed-sale sample)</a>
+                    <span class="url">partner-central/mandate.html?id=304&amp;state=closed-sale</span>
+                    <span class="ac">Vente wording</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 27 décembre 2026</em>; fragment <em>Offre n° OFF-2026-008020</em>
+                    <em>Clôturée</em>, <code>240M FCFA</code>, « clôturée le 27 déc. 2026 », linked to
+                    <code>offer/show.html?id=8020&amp;state=closed-sale&amp;back=mandate.html%3Fid%3D304%26state%3Dclosed-sale</code>;
+                    no alert; no <em>Suivi des correspondances</em>. (The baseline fixture is the
+                    <code>state=closed-sale</code> sample, also reachable as <code>?state=closed-sale</code>;
+                    <code>?id=304</code> alone is the approved sample, unchanged.)
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="no-offer">No Offer to show</h2>
+    <table>
+        <thead><tr><th>State and URL</th><th>What to check</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=315&amp;state=closed-legacy">Legacy close, no deal Offer (315)</a>
+                    <span class="url">partner-central/mandate.html?id=315&amp;state=closed-legacy</span>
+                    <span class="ac">No fragment, no alert</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 8 décembre 2026</em>, tracker and other sections stay; no Offer fragment, no
+                    <em>Location conclue</em> alert, no <em>Offres reçues</em> list.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=314&amp;state=closed-offer-unavailable">Closed Listing, deal Offer unreadable (314)</a>
+                    <span class="url">partner-central/mandate.html?id=314&amp;state=closed-offer-unavailable</span>
+                    <span class="ac">No fragment, no alert, Offre indisponible kept</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 26 décembre 2026</em>; no Offer fragment, no <em>Location conclue</em> alert;
+                    the <em>Offre indisponible</em> warning section is kept (with its reload link); the slim
+                    <em>Offres reçues</em> list shows its existing error sentence; 9020 keeps its filled Offer box as today.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=313&amp;state=closed-offer-unavailable">Closed Search, deal Offer unreadable (313)</a>
+                    <span class="url">partner-central/mandate.html?id=313&amp;state=closed-offer-unavailable</span>
+                    <span class="ac">No fragment, no alert, Offre indisponible kept</span>
+                </td>
+                <td>
+                    Status pill <em>Clôturé le 26 décembre 2026</em>; no fragment, no alert, the <em>Offre indisponible</em>
+                    warning section stays; no <em>Suivi des correspondances</em>.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="cancelled">Cancelled mandate</h2>
+    <table>
+        <thead><tr><th>State and URL</th><th>What to check</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=319">Cancelled Listing mandate (319)</a>
+                    <span class="url">partner-central/mandate.html?id=319</span>
+                    <span class="ac">Mandat annulé kept; no fragment</span>
+                </td>
+                <td>
+                    Status pill <em>Annulé</em>; the <em>Mandat annulé</em> alert is kept; no Offer fragment; read-only
+                    history keeps its Offer boxes (19 <em>À confirmer</em> 8050 <em>Expirée</em>, 20 <em>En attente</em>
+                    8051 <em>À transmettre</em>, no CTA; 21/22 no box); no <em>Offres reçues</em> list.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=320">Cancelled before approval (320)</a>
+                    <span class="url">partner-central/mandate.html?id=320</span>
+                    <span class="ac">Mandat annulé kept; no fragment</span>
+                </td>
+                <td>Status pill <em>Annulé</em>; <em>Mandat annulé</em> alert kept; no Offer fragment, no <em>Suivi des correspondances</em>.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="approved">Approved and fall-through mandates (unchanged, no fragment)</h2>
+    <table>
+        <thead><tr><th>State and URL</th><th>What to check</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=204">Approved Search (204)</a>
+                    <span class="url">partner-central/mandate.html?id=204</span>
+                </td>
+                <td>
+                    Status pill <em>Actif</em>; no fragment and no alert; 9011 keeps the empty <em>Aucune offre</em> +
+                    <em>Faire une offre</em>; filled Offer boxes and CTAs unchanged (14 boxes); no <em>Offres envoyées</em>.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published">Approved published Listing (203)</a>
+                    <span class="url">partner-central/mandate.html?id=203&amp;listing=published</span>
+                </td>
+                <td>
+                    Status pill <em>Actif</em>; no fragment and no alert; 2061 empty <em>Aucune offre</em> + <em>Faire une
+                    offre</em>; 2136–2139 filled boxes + <em>Faire une offre</em>; 2033/2131 <em>Ouvrir et transmettre</em>;
+                    grouping #918 unchanged; no new list.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?state=fall-through">Search fall-through back to approved (204)</a>
+                    <span class="url">partner-central/mandate.html?state=fall-through</span>
+                </td>
+                <td>
+                    Status pill <em>Actif</em>; no fragment and no alert; Offer boxes back (14, including 9011 empty
+                    <em>Aucune offre</em> + <em>Faire une offre</em>); 9008 <em>Annulée</em> (<em>Sans suite le …</em>) +
+                    <em>Faire une offre</em>; no <em>Offres envoyées</em>.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;state=fall-through">Listing fall-through back to approved (203)</a>
+                    <span class="url">partner-central/mandate.html?id=203&amp;listing=published&amp;state=fall-through</span>
+                </td>
+                <td>
+                    Status pill <em>Actif</em>; no fragment and no alert; Offer boxes back (16, including 2061 empty +
+                    <em>Faire une offre</em>); 2041 Offer 8002 <em>Annulée</em> (<em>Sans suite le …</em>) +
+                    <em>Faire une offre</em>, grouped <em>À faire</em>; no new list.
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=301&amp;listing=published">Approved sale Listing (301)</a>
+                    <span class="url">partner-central/mandate.html?id=301&amp;listing=published</span>
+                </td>
+                <td>Status pill <em>Actif</em>; no fragment; 3031 empty + <em>Faire une offre</em>, 3041 Offer 8020 + <em>Ouvrir et transmettre</em>; unchanged.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="guards">Unavailable reads and guards (cards and other sections unchanged)</h2>
+    <table>
+        <thead><tr><th>State and URL</th><th>What to check</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=204&amp;offers=unavailable">Search Offers unavailable (204)</a>
+                    <span class="url">partner-central/mandate.html?id=204&amp;offers=unavailable</span>
+                </td>
+                <td>Status <em>Actif</em>; no fragment; <em>Offres indisponibles</em> warning in <em>Suivi des correspondances</em>; cards without Offer box, never <em>Aucune offre</em>.</td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;offers=unavailable">Listing Offers unavailable (203)</a>
+                    <span class="url">partner-central/mandate.html?id=203&amp;listing=published&amp;offers=unavailable</span>
+                </td>
+                <td>Status <em>Actif</em>; no fragment; one <em>Offres indisponibles</em> warning; cards without Offer box, never <em>Aucune offre</em>.</td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=314&amp;offers=unavailable">Closed Listing Offers unavailable (314)</a>
+                    <span class="url">partner-central/mandate.html?id=314&amp;offers=unavailable</span>
+                </td>
+                <td>Fragment <em>Offre n° OFF-2026-008007</em> <em>Clôturée</em> shown (the deal Offer is readable); <em>Offres indisponibles</em> warning; cards without Offer box; existing slim <em>Offres reçues</em> list as today.</td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=204&amp;matches=empty">Empty matches (204)</a>
+                    <span class="url">partner-central/mandate.html?id=204&amp;matches=empty</span>
+                </td>
+                <td>Existing empty sentence <em>Aucun bien correspondant : …</em>; no fragment.</td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=203&amp;listing=published&amp;proposals=none">Empty proposals (203)</a>
+                    <span class="url">partner-central/mandate.html?id=203&amp;listing=published&amp;proposals=none</span>
+                </td>
+                <td>Existing empty sentence <em>Aucun client pour l'instant : …</em>; no fragment.</td>
+            </tr>
+            <tr>
+                <td>
+                    <a href="partner-central/mandate.html?id=999">Locked / denied view</a>
+                    <span class="url">partner-central/mandate.html?id=999</span>
+                </td>
+                <td>Existing <em>Mandat non accepté</em> locked view; no fragment, no alert.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="viewports">Viewports, states and critique</h2>
+    <ul>
+        <li><strong>Viewports checked:</strong> 390×844 (phone), 768×1024 (tablet), 1440×900 (desktop) on the under-offer Search / Listing, closed Listing / sale, closed Search / sale, legacy close, closed-offer-unavailable, cancelled Listing and approved states: no horizontal scroll (<code>scrollWidth == clientWidth</code>) and no console error.</li>
+        <li><strong>States covered:</strong> default (under-offer Search / Listing, closed Listing / Search / sale, approved Search / Listing / sale), empty (existing matches / proposals empty states), error/unavailable (Offers unavailable on Search / Listing / closed Listing; deal Offer unreadable on 314 / 313, <em>Offre indisponible</em> kept), denied/none (locked 999, cancelled before approval 320, cancelled Listing 319 with its alert), fall-through on both mandate types, missing accepted Offer on under offer (<code>&amp;accepted=none</code>). Loading: none (server-rendered baseline).</li>
+        <li><strong>Critique (UX-4):</strong> <code>impeccable detect</code> on the rendered states at 390, 768 and 1440 px returns only the project-wide <code>overused-font</code> Montserrat finding (the brand body face in DESIGN.md) and standing baseline <code>straggler</code> advisories on unchanged copy (<em>« autre). »</em> in the co-brokerage hint at 390 px on 203, <em>« fonds. »</em> at 390 px on 304 closed sale, <em>« moment. »</em> on the unchanged <em>Offre indisponible</em> warning at 390 px). The new fragment has no finding: on 203 under offer at 390 px, its link target is 186.5×44 px, contrast runs 19.3:1 (title and price/date) and 8.29:1 (badge), and its one focusable link shows the shipped 2 px focus ring.</li>
+    </ul>
+</main>
+</body>
+</html>
