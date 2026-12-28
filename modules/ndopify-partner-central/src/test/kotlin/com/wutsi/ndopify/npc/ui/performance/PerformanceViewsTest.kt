@@ -98,19 +98,27 @@ class PerformanceViewsTest {
     }
 
     @Test
-    fun `AC2 - a legacy server payload renders the same acceptance rate on Ma performance`() {
-        val legacy = RENTAL_12M.copy(
-            answeredAssignments = null,
-            acceptedAssignments = null,
-            answeredOffers = 9,
-            acceptedOffers = 7,
+    fun `AC2 - Ma performance shows the acceptance rate from the assignment fields, an inactive type included`() {
+        val view = PerformanceViews.of(listOf(RENTAL_12M, ZERO_SALE), AgentStatsPeriod.LAST_12_MONTHS, formatter)
+
+        assertEquals(
+            PerformanceRateView("Taux d'acceptation", "Acceptées sur attributions répondues", "78\u00A0%", "7 sur 9"),
+            view.types[0].rates[0],
         )
-
-        val view = PerformanceViews.of(listOf(legacy, SALE_12M), AgentStatsPeriod.LAST_12_MONTHS, formatter)
-
-        assertTrue(view.types[0].active)
-        assertEquals("78\u00A0%", view.types[0].rates[0].value)
-        assertEquals("7 sur 9", view.types[0].rates[0].count)
+        assertEquals(
+            listOf(
+                PerformanceCountView("Mandats pris en charge", "7"),
+                PerformanceCountView("En cours", "2"),
+                PerformanceCountView("Annulés", "1"),
+                PerformanceCountView("Clôturés", "4"),
+                PerformanceCountView("Total des locations", "18M\u00A0FCFA", true),
+                PerformanceCountView("Visites réalisées", "11"),
+            ),
+            view.types[0].counts,
+        )
+        assertFalse(view.types[1].active)
+        assertEquals(emptyList(), view.types[1].rates)
+        assertEquals(emptyList(), view.types[1].counts)
     }
 
     @Test

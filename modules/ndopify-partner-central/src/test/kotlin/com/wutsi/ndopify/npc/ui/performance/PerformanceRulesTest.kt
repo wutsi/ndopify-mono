@@ -62,9 +62,9 @@ class PerformanceRulesTest {
 
     @Test
     fun `byType - Location then Vente, missing row zero-filled and unknown types ignored`() {
-        val rental = AgentStats(listingType = ListingType.RENTAL, answeredOffers = 9)
-        val sale = AgentStats(listingType = ListingType.SALE, answeredOffers = 6)
-        val unknown = AgentStats(listingType = ListingType.UNKNOWN, answeredOffers = 3)
+        val rental = AgentStats(listingType = ListingType.RENTAL, answeredAssignments = 9)
+        val sale = AgentStats(listingType = ListingType.SALE, answeredAssignments = 6)
+        val unknown = AgentStats(listingType = ListingType.UNKNOWN, answeredAssignments = 3)
 
         assertEquals(
             listOf(ListingType.RENTAL, ListingType.SALE),
@@ -72,7 +72,7 @@ class PerformanceRulesTest {
         )
         val filled = PerformanceRules.byType(listOf(sale))
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), filled.map { it.listingType })
-        assertEquals(0, filled[0].answeredOffers)
+        assertEquals(0, filled[0].answeredAssignments)
         assertEquals(sale, filled[1])
         assertEquals(
             listOf(ListingType.RENTAL, ListingType.SALE),
@@ -88,32 +88,5 @@ class PerformanceRulesTest {
         assertTrue(PerformanceRules.active(inactive.copy(mandatesTakenOn = 1)))
         assertTrue(PerformanceRules.active(inactive.copy(assignedVisits = 1)))
         assertFalse(PerformanceRules.active(inactive.copy(completedVisits = 1)))
-    }
-
-    @Test
-    fun `AC2 - the fallback reads the deprecated fields when the assignment fields are absent`() {
-        val legacy = AgentStats(
-            listingType = ListingType.RENTAL,
-            answeredOffers = 9,
-            acceptedOffers = 7,
-        )
-
-        assertEquals(9, PerformanceRules.answered(legacy))
-        assertEquals(7, PerformanceRules.accepted(legacy))
-        assertTrue(PerformanceRules.active(legacy))
-    }
-
-    @Test
-    fun `AC2 - the assignment fields win when both pairs are present`() {
-        val current = AgentStats(
-            listingType = ListingType.RENTAL,
-            answeredOffers = 99,
-            answeredAssignments = 1,
-            acceptedOffers = 99,
-            acceptedAssignments = 1,
-        )
-
-        assertEquals(1, PerformanceRules.answered(current))
-        assertEquals(1, PerformanceRules.accepted(current))
     }
 }

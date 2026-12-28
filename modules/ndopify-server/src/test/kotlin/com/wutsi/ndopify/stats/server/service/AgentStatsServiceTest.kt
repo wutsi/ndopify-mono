@@ -95,8 +95,6 @@ class AgentStatsServiceTest {
 
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), stats.map { it.listingType })
         val rental = stats.first()
-        assertEquals(10, rental.answeredOffers)
-        assertEquals(8, rental.acceptedOffers)
         assertEquals(10, rental.answeredAssignments)
         assertEquals(8, rental.acceptedAssignments)
         assertEquals(8, rental.mandatesTakenOn)
@@ -108,8 +106,6 @@ class AgentStatsServiceTest {
             rental.inProgressMandates + rental.cancelledMandates + rental.closedMandates,
         )
         val sale = stats.last()
-        assertEquals(3, sale.answeredOffers)
-        assertEquals(2, sale.acceptedOffers)
         assertEquals(3, sale.answeredAssignments)
         assertEquals(2, sale.acceptedAssignments)
         assertEquals(2, sale.mandatesTakenOn)
@@ -255,8 +251,6 @@ class AgentStatsServiceTest {
         val stats = service.get(20L, AgentStatsPeriod.ALL_TIME)
 
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), stats.map { it.listingType })
-        assertEquals(listOf(0), stats.map { it.answeredOffers }.distinct())
-        assertEquals(listOf(0), stats.map { it.acceptedOffers }.distinct())
         assertEquals(listOf(0), stats.map { it.answeredAssignments }.distinct())
         assertEquals(listOf(0), stats.map { it.acceptedAssignments }.distinct())
         assertEquals(listOf(0), stats.map { it.mandatesTakenOn }.distinct())
@@ -287,7 +281,5 @@ class AgentStatsServiceTest {
 
         assertEquals(3, rental.answeredAssignments)
         assertEquals(2, rental.acceptedAssignments)
-        assertEquals(3, rental.answeredOffers)
-        assertEquals(2, rental.acceptedOffers)
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/agent/AgentStatsEndpointTest.sql"])
 class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
@@ -51,7 +52,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `AC1 - the stats response keeps existing JSON fields and adds the assignment counts beside the legacy counts`() {
+    fun `AC1 - the stats response carries the assignment counts and no deprecated offer counts`() {
         val response = rest.getForEntity("/v1/agents/20/stats", String::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -60,9 +61,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(setOf("period", "performances"), root.fieldNames().asSequence().toSet())
         val expectedFields = setOf(
             "listingType",
-            "answeredOffers",
             "answeredAssignments",
-            "acceptedOffers",
             "acceptedAssignments",
             "mandatesTakenOn",
             "inProgressMandates",
@@ -74,8 +73,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         )
         for (row in root.get("performances")) {
             assertEquals(expectedFields, row.fieldNames().asSequence().toSet())
-            assertEquals(row.get("answeredOffers").asInt(), row.get("answeredAssignments").asInt())
-            assertEquals(row.get("acceptedOffers").asInt(), row.get("acceptedAssignments").asInt())
+            assertFalse(row.has("answeredOffers"))
+            assertFalse(row.has("acceptedOffers"))
         }
         assertEquals(6, root.get("performances").first().get("answeredAssignments").asInt())
         assertEquals(4, root.get("performances").first().get("acceptedAssignments").asInt())
@@ -103,9 +102,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(stats.body, alias.body)
         val rental = alias.body!!.performances[0]
         assertEquals(7, rental.answeredAssignments)
-        assertEquals(7, rental.answeredOffers)
         assertEquals(5, rental.acceptedAssignments)
-        assertEquals(5, rental.acceptedOffers)
     }
 
     @Test
@@ -115,8 +112,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(AgentStatsPeriod.LAST_12_MONTHS, response.period)
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
         val rental = response.performances[0]
-        assertEquals(6, rental.answeredOffers)
-        assertEquals(4, rental.acceptedOffers)
+        assertEquals(6, rental.answeredAssignments)
+        assertEquals(4, rental.acceptedAssignments)
         assertEquals(4, rental.mandatesTakenOn)
         assertEquals(2, rental.inProgressMandates)
         assertEquals(1, rental.cancelledMandates)
@@ -126,8 +123,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
             rental.inProgressMandates + rental.cancelledMandates + rental.closedMandates,
         )
         val sale = response.performances[1]
-        assertEquals(5, sale.answeredOffers)
-        assertEquals(3, sale.acceptedOffers)
+        assertEquals(5, sale.answeredAssignments)
+        assertEquals(3, sale.acceptedAssignments)
         assertEquals(3, sale.mandatesTakenOn)
         assertEquals(1, sale.inProgressMandates)
         assertEquals(1, sale.cancelledMandates)
@@ -161,8 +158,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = stats(30L)
 
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
-        assertEquals(1, response.performances[0].answeredOffers)
-        assertEquals(1, response.performances[0].acceptedOffers)
+        assertEquals(1, response.performances[0].answeredAssignments)
+        assertEquals(1, response.performances[0].acceptedAssignments)
         assertEquals(1, response.performances[0].closedMandates)
         assertEquals(1, response.performances[0].assignedVisits)
         assertEquals(1, response.performances[0].completedVisits)
@@ -221,7 +218,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val sale = response.performances[1]
         assertEquals(ListingType.SALE, sale.listingType)
-        assertEquals(0, sale.answeredOffers)
+        assertEquals(0, sale.answeredAssignments)
         assertEquals(0, sale.assignedVisits)
         assertEquals(0L, sale.closedDealsValue)
     }
@@ -232,8 +229,8 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val response = stats()
 
-        assertEquals(6, response.performances[0].answeredOffers)
-        assertEquals(3, response.performances[1].acceptedOffers)
+        assertEquals(6, response.performances[0].answeredAssignments)
+        assertEquals(3, response.performances[1].acceptedAssignments)
     }
 
     @Test
@@ -294,9 +291,7 @@ class AgentStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         closedDealsValue: Long,
     ) = AgentStats(
         listingType = listingType,
-        answeredOffers = answered,
         answeredAssignments = answered,
-        acceptedOffers = accepted,
         acceptedAssignments = accepted,
         mandatesTakenOn = took,
         inProgressMandates = progress,

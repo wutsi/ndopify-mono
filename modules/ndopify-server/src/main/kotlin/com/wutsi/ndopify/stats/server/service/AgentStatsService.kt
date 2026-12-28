@@ -107,9 +107,7 @@ class AgentStatsService(
 
         fun toStats(type: ListingType) = AgentStats(
             listingType = type,
-            answeredOffers = answeredAssignments,
             answeredAssignments = answeredAssignments,
-            acceptedOffers = acceptedAssignments,
             acceptedAssignments = acceptedAssignments,
             mandatesTakenOn = mandatesTakenOn,
             inProgressMandates = inProgressMandates,

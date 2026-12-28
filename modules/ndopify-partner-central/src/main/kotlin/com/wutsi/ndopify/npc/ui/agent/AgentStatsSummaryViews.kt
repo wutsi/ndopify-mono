@@ -68,8 +68,8 @@ object AgentStatsSummaryViews {
         AgentStatsRateView(
             label = PerformanceCopy.RATE_ACCEPTANCE,
             value = PerformanceRules.rate(
-                PerformanceRules.accepted(performance),
-                PerformanceRules.answered(performance),
+                performance.acceptedAssignments,
+                performance.answeredAssignments,
                 formatter,
             ),
         ),

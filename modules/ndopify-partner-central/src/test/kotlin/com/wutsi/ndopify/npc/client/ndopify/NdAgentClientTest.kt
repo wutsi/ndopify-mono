@@ -194,8 +194,8 @@ class NdAgentClientTest {
             .andRespond(
                 withSuccess(
                     """{"period":"ALL_TIME","performances":[""" +
-                        """{"listingType":"RENTAL","answeredOffers":15,"acceptedOffers":12,"mandatesTakenOn":12,"inProgressMandates":4,"cancelledMandates":2,"closedMandates":6,"assignedVisits":24,"completedVisits":18},""" +
-                        """{"listingType":"SALE","answeredOffers":8,"acceptedOffers":5,"mandatesTakenOn":5,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":2,"assignedVisits":10,"completedVisits":6}]}""",
+                        """{"listingType":"RENTAL","answeredAssignments":15,"acceptedAssignments":12,"mandatesTakenOn":12,"inProgressMandates":4,"cancelledMandates":2,"closedMandates":6,"assignedVisits":24,"completedVisits":18},""" +
+                        """{"listingType":"SALE","answeredAssignments":8,"acceptedAssignments":5,"mandatesTakenOn":5,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":2,"assignedVisits":10,"completedVisits":6}]}""",
                     MediaType.APPLICATION_JSON,
                 ),
             )
@@ -205,11 +205,11 @@ class NdAgentClientTest {
         server.verify()
         assertEquals(AgentStatsPeriod.ALL_TIME, response.period)
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
-        assertEquals(15, response.performances[0].answeredOffers)
-        assertEquals(12, response.performances[0].acceptedOffers)
+        assertEquals(15, response.performances[0].answeredAssignments)
+        assertEquals(12, response.performances[0].acceptedAssignments)
         assertEquals(6, response.performances[0].closedMandates)
         assertEquals(18, response.performances[0].completedVisits)
-        assertEquals(8, response.performances[1].answeredOffers)
+        assertEquals(8, response.performances[1].answeredAssignments)
     }
 
     @Test
@@ -219,7 +219,7 @@ class NdAgentClientTest {
             .andRespond(
                 withSuccess(
                     """{"period":"LAST_12_MONTHS","performances":[""" +
-                        """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11,"closedDealsValue":55000000}]}""",
+                        """{"listingType":"RENTAL","answeredAssignments":9,"acceptedAssignments":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11,"closedDealsValue":55000000}]}""",
                     MediaType.APPLICATION_JSON,
                 ),
             )
@@ -228,7 +228,7 @@ class NdAgentClientTest {
             .andRespond(
                 withSuccess(
                     """{"period":"LAST_12_MONTHS","performances":[""" +
-                        """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11}]}""",
+                        """{"listingType":"RENTAL","answeredAssignments":9,"acceptedAssignments":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11}]}""",
                     MediaType.APPLICATION_JSON,
                 ),
             )
@@ -242,43 +242,31 @@ class NdAgentClientTest {
     }
 
     @Test
-    fun `AC2 - stats parses the assignment fields and leaves them null when an older server omits them`() {
+    fun `AC3 - stats ignores the deprecated offer counts beside the assignment counts`() {
         server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=ALL_TIME"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(
                 withSuccess(
                     """{"period":"ALL_TIME","performances":[""" +
-                        """{"listingType":"RENTAL","answeredOffers":15,"answeredAssignments":15,"acceptedOffers":12,"acceptedAssignments":12,"mandatesTakenOn":12,"inProgressMandates":4,"cancelledMandates":2,"closedMandates":6,"assignedVisits":24,"completedVisits":18}]}""",
-                    MediaType.APPLICATION_JSON,
-                ),
-            )
-        server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=ALL_TIME"))
-            .andExpect(method(HttpMethod.GET))
-            .andRespond(
-                withSuccess(
-                    """{"period":"ALL_TIME","performances":[""" +
-                        """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11}]}""",
+                        """{"listingType":"RENTAL","answeredOffers":99,"answeredAssignments":15,"acceptedOffers":99,"acceptedAssignments":12,"mandatesTakenOn":12,"inProgressMandates":4,"cancelledMandates":2,"closedMandates":6,"assignedVisits":24,"completedVisits":18}]}""",
                     MediaType.APPLICATION_JSON,
                 ),
             )
 
-        val current = client.stats(30, AgentStatsPeriod.ALL_TIME)
-        val legacy = client.stats(30, AgentStatsPeriod.ALL_TIME)
+        val response = client.stats(30, AgentStatsPeriod.ALL_TIME)
 
         server.verify()
-        assertEquals(15, current.performances.single().answeredAssignments)
-        assertEquals(12, current.performances.single().acceptedAssignments)
-        assertEquals(15, current.performances.single().answeredOffers)
-        assertNull(legacy.performances.single().answeredAssignments)
-        assertNull(legacy.performances.single().acceptedAssignments)
-        assertEquals(9, legacy.performances.single().answeredOffers)
+        val rental = response.performances.single()
+        assertEquals(15, rental.answeredAssignments)
+        assertEquals(12, rental.acceptedAssignments)
+        assertEquals(6, rental.closedMandates)
     }
 
     @Test
     fun `AC2 - stats falls back to the performance path when the stats path answers 404`() {
         val body = """{"period":"LAST_12_MONTHS","performances":[""" +
-            """{"listingType":"RENTAL","answeredOffers":9,"acceptedOffers":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11},""" +
-            """{"listingType":"SALE","answeredOffers":6,"acceptedOffers":5,"mandatesTakenOn":5,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":2,"assignedVisits":6,"completedVisits":4}]}"""
+            """{"listingType":"RENTAL","answeredAssignments":9,"acceptedAssignments":7,"mandatesTakenOn":7,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":4,"assignedVisits":15,"completedVisits":11},""" +
+            """{"listingType":"SALE","answeredAssignments":6,"acceptedAssignments":5,"mandatesTakenOn":5,"inProgressMandates":2,"cancelledMandates":1,"closedMandates":2,"assignedVisits":6,"completedVisits":4}]}"""
         server.expect(requestTo("http://localhost:8080/v1/agents/30/stats?period=LAST_12_MONTHS"))
             .andExpect(method(HttpMethod.GET))
             .andRespond(withStatus(HttpStatus.NOT_FOUND))
@@ -291,7 +279,7 @@ class NdAgentClientTest {
         server.verify()
         assertEquals(AgentStatsPeriod.LAST_12_MONTHS, response.period)
         assertEquals(listOf(ListingType.RENTAL, ListingType.SALE), response.performances.map { it.listingType })
-        assertEquals(9, response.performances[0].answeredOffers)
+        assertEquals(9, response.performances[0].answeredAssignments)
         assertEquals(4, response.performances[0].closedMandates)
         assertEquals(4, response.performances[1].completedVisits)
     }
