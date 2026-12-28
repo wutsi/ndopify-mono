@@ -10,14 +10,15 @@ and shared rules: the root `AGENTS.md`.
 
 Under `src/main/kotlin/com/wutsi/ndopify/`: `<domain>/server/` — one package per business domain, its DTOs in
 `ndopify-dto` under `com.wutsi.ndopify.<domain>.dto`, never here; `platform/` — shared infrastructure with no business
-logic (see *Platform rules*); `config/` — Spring configuration (security, tenancy, OpenAPI, `Clock`, test-database
-reset), with `config/platform/` wiring the `platform` beans; `util/jpa/` — JPA converters and naming strategy (see
-*Custom JPA Utilities*). `src/main/resources/`: Flyway, contract templates and `messages.properties`.
+logic (see *Platform rules*); `config/` — Spring configuration (security, tenancy, OpenAPI, `Clock`), with
+`config/platform/` wiring the `platform` beans; `util/jpa/` — JPA converters and naming strategy (see *Custom JPA
+Utilities*). `src/main/resources/`: Flyway, contract and offer templates, PDF fonts, refdata CSVs,
+`messages.properties`.
 
 Each `<domain>/server/` follows the same layering: `endpoint/` (`*Endpoints.kt`), `service/` (`*Service.kt`), `dao/`
 (`*Repository.kt`), `domain/` (`*Entity.kt`), `mapper/` (`*Mapper.kt`), `io/` (refdata import/export only), `event/`
 (events and listeners), `mail/` (`*Mailet.kt`, never in service/), `bot/` (`*Botlet.kt`, `*CallbackHandler.kt`),
-`job/` (`*Jobs.kt`).
+`telegram/` (chat commands), `job/` (`*Jobs.kt`).
 
 Conventions in every domain:
 
@@ -35,7 +36,7 @@ Conventions in every domain:
 - A non-admin's search is forced to its own scope (party, agent or mandates) whatever filter it passes; naming
   another's id is a 403, never a silent widening.
 - **Mailets**: build the `Email` and hand it to `ndopify-mail`'s `MailService`; type-specific wording lives in its
-  template (`resources/mail/<domain>/`), not the mailet; listing images go through `MailImages`, never the
+  template (there, `resources/mail/<domain>/`), not the mailet; listing images go through `MailImages`, never the
   original URL.
 - **Botlets**: the Telegram counterpart of a mailet — a `@Service` building one French message for
   `platform/telegram`'s `TelegramClient` (no template, no shared interface). A `*Notifier` picks the channel: Telegram
@@ -43,8 +44,7 @@ Conventions in every domain:
   currency; a phone number is never in the text, only a `wa.me` button; a missing `partnerCentralUrl` omits it.
 - **Jobs**: loop over the active tenants, setting `TenantContext` each; each item in its own transaction, so one
   failure or `@Version` conflict skips that item, never the run; crons and batch sizes are `ndopify.<domain>.*`.
-- **Formatting**: dates and amounts in e-mails, Telegram messages and generated contracts go through `TenantFormatter`,
-  never a hard-coded pattern or currency.
+- **Formatting**: the root's *Formatting* rule covers Telegram messages too.
 - **Domain dependencies point one way**: `party` never depends on `agent`, `mandate` never on `listing`, `mandate` /
   `listing` never on `match`, `visit` or `offer`, and `contract` never on `mandate`. An upstream domain needing a
   downstream fact declares a port the downstream implements; never the reverse import.
@@ -114,7 +114,8 @@ rejected status.
 - Gapless per-tenant sequences increment **last** in the create transaction.
 - **Optimistic locking**: the mutable aggregates are `@Version`-ed. Hibernate checks it on flush, so it only catches
   concurrent transactions; across requests the update DTO carries `version` and the service compares it before
-  saving. `ControllerErrorHandler` maps `ObjectOptimisticLockingFailureException` to `*_VERSION_CONFLICT`. With
+  saving. `ControllerErrorHandler` maps `ObjectOptimisticLockingFailureException` to `*_VERSION_CONFLICT`
+  (`ASSIGNMENT_NOT_PENDING` for an assignment, `MATCH_NOT_ACTIVE` for a match). With
   `@Version`, Spring Data treats a null version as new: update with `copy()` of a loaded entity, never by building one
   with an existing id. Any write bumps the version.
 - A bulk update skips `@Version` on purpose; don't use one where a concurrent user change must win.
@@ -139,7 +140,7 @@ rejected status.
   first) or the webhook in TEST/PROD, which registers `${SERVER_URL}/telegram/webhook`. The webhook is public and
   protected only by the `X-Telegram-Bot-Api-Secret-Token` header. An update carries no JWT and no tenant: the chat's
   global `T_AGENT_TELEGRAM` row names the tenant and agent, and `TenantSessionScope.reopen()` replaces the session
-  opened before the tenant was known. The token is never logged.
+  opened before the tenant was known.
 
 ## Multi-Tenancy
 
@@ -156,13 +157,14 @@ Tenancy is **Hibernate's multi-tenancy**, never hand-written predicates:
   gets `@TenantId` — never a manual predicate.
 - Child entities only reached through an already-filtered parent may omit `@TenantId`; never load such a child by its
   own id.
-- Global (no `tenantId`): the refdata entities, `UserEntity`, `AuthFactorEntity`, `AgentTelegramEntity`. A user is
-  looked up by e-mail before its membership of the tenant is checked.
-- `T_USER.tenant_id`, `T_USER.party_id`, `T_USER_APPLICATION.user_id` are legacy, unmapped, still to be dropped.
+- Global (no `tenantId`): the refdata entities, `UserEntity`, `AuthFactorEntity`, `ConfirmedEmailEntity`,
+  `AgentTelegramEntity`, `AgentTelegramAttemptEntity`. A user is looked up by e-mail before its
+  membership of the tenant is checked.
+- `T_USER_APPLICATION.user_id` is legacy, unmapped, still to be dropped.
 
-**Authentication**: `SecurityConfiguration` denies by default — every endpoint needs a token except `PublicRoutes.open`:
-`PublicEndpoints.GLOBAL` (refdata, Swagger, actuator, `/error`, the Telegram webhook) and `PublicEndpoints.TENANT` (the
-endpoints called before sign-in). A new endpoint called before sign-in must be added to `PublicEndpoints.TENANT`.
+**Authentication**: `SecurityConfiguration` denies by default — every endpoint needs a token except `PublicRoutes.open`
+(`PublicEndpoints.GLOBAL`: refdata, Swagger, actuator, `/error`, the Telegram webhook; plus the local storage route) and
+`PublicEndpoints.TENANT` (the endpoints called before sign-in): a new one must be added there.
 Authentication only: who may do what is each domain's `*AccessService`. A sign-in error never says whether the e-mail
 exists: unknown e-mail, non-member and wrong secret all answer 409 `AUTH_INVALID_CREDENTIALS`; `AUTH_ACCESS_DENIED`
 comes only after a valid credential.

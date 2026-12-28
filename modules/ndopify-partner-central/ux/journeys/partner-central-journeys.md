@@ -3,6 +3,27 @@
 Sources: *Ndopify Partner Central* (structure du site), *Ndopify — Pitch*, *Ndopify Vision + Mission*.
 Supersedes `agent-onboarding.md` and the previous revision of this file wherever they differ.
 
+**Revision 2026-12-28 — the shipped app.** The file names and `?etape=` URLs below are the prototype's. In the app:
+
+| Prototype | App |
+|---|---|
+| `login/index.html`, `login/connection.html` | `/login`, `/login?step=code` |
+| `rejoindre.html`, `https://www.ndopify.com/joindre` | `/join` |
+| `kyc.html` | `/kyc`, `?step=` `front`, `back`, `selfie`, `review`, then `confirmation` |
+| `index.html` | `/` |
+
+It also differs from the maps below:
+
+- An unknown e-mail is an error on the field (« Cette adresse email n'est pas valide! »); *Rejoindre Ndopify* is always
+  shown under the form.
+- Sign-in lands on the page first asked for, else on `/`, whatever the KYC status: a banner there leads to `/kyc`.
+- The pending e-mail is in the HTTP session and the KYC photos in the case on ndopify-server, not in `sessionStorage`.
+- « Renvoyer le code » is always shown, but ndopify-server refuses a code asked for too soon or too often; the page says
+  when to retry.
+- « Soumettre de nouveaux documents » opens a new case, so the wizard stays on later visits.
+- The *Espace agent* is no longer empty, and the account menu opens the agent's page, *Ma performance* and *Modifier mon
+  profil*.
+
 **Revision 2026-10-11 — KYC on a single page.** Like `login.html` and `rejoindre.html`, the whole KYC journey now
 lives in `kyc.html`, next to `login.html` (login lands there). It has three views:
 

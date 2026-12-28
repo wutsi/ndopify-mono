@@ -1,9 +1,9 @@
 # ndopify-dto
 
-The request/response contracts shared by `ndopify-server` and its clients (`ndopify-partner-central`,
-`ndopify-esignature`, `ndopify-web`). No business logic, and no dependency on any other module of the repo. Its only
-dependencies are `jakarta.validation-api` (the `@NotEmpty` / `@Size`... the server validates), `spring-web`
-(`@BindParam` on search requests) and `java-jwt`.
+The request/response contracts shared by `ndopify-server`, its clients (`ndopify-partner-central`,
+`ndopify-esignature`, `ndopify-web`, `ndopify-web-core`, `ndopify-cli`) and `ndopify-sandbox`. No business logic, and
+no dependency on any other module of the repo. Its only dependencies are `jakarta.validation-api` (the
+`@NotEmpty` / `@Size`... the server validates), `spring-web` (`@BindParam` on search requests) and `java-jwt`.
 
 > **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
 > enforces (`DOC-3`). Budget: 4,000 B (`DOC-7`).
@@ -13,7 +13,8 @@ dependencies are `jakarta.validation-api` (the `@NotEmpty` / `@Size`... the serv
 One package per server domain, `com.wutsi.ndopify.<domain>.dto` (`agent`, `contract`, `customer`, `listing`,
 `mandate`, `match`, `offer`, `party`, `refdata`, `security`, `visit`), plus `common.dto` (`HttpHeader`: the custom header
 names, ex: `X-Tenant-ID`; import messages; the direct-upload contract shared by the domains — `PresignUploadRequest`,
-`PresignUploadResponse`, `AttachUploadRequest`) and `error.dto` (`ErrorResponse`, `Error`, `Parameter`, `ErrorCode`).
+`PresignUploadResponse`, `AttachUploadRequest`) and `error.dto` (`ErrorResponse`, `Error`, `Parameter`,
+`ParameterType`, `ErrorCode`).
 
 Naming, per resource `<Entity>`:
 

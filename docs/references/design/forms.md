@@ -63,7 +63,7 @@ Part of the [Ndopify design system](../../../DESIGN.md).
     - Thousands separator: a space (e.g. `1 000 000`).
     - Decimal precision: `0` (`decimalPlaces: 0`) — XAF/FCFA has no subunit in practice.
     - Minimum value: `0` (`minimumValue: '0'`).
-- **Duration-in-months fields (e.g. `advance`/`deposit` on `louer.html`):** when a field expresses a number of
+- **Duration-in-months fields (e.g. `advanceRent` on `offer-property.html`):** when a field expresses a number of
   months rather than a sum, use a plain `<select>` with options `0` (visible text "pas d'avance"/"pas de caution")
   through `24` ("24 mois") — not an AutoNumeric/FCFA-masked text input. Don't conflate "duration" fields with
   "amount" fields just because both relate to rent terms.
@@ -97,11 +97,11 @@ heading or a section, is the exception, not the default:
 
 ## Multi-step forms (wizards)
 
-Not a source-doc rule either, but the established implementation pattern for `rechercher.html` / `louer.html` /
-`joindre.html` — follow it for any new multi-step form:
+Not a source-doc rule either, but the established implementation pattern for Partner Central's `find-property.html` /
+`offer-property.html` / `join.html` — follow it for any new multi-step form:
 
 - **Progress indicator:** one `role="progressbar"` element per form, with real `aria-valuemin`/`aria-valuemax`/
-  `aria-valuenow`/`aria-valuetext` (e.g. `"Étape 2 sur 6""`), paired with a visible text label — not a bar-only
+  `aria-valuenow`/`aria-valuetext` (e.g. `"Étape 2 sur 6"`), paired with a visible text label — not a bar-only
   indicator.
 - **One `<fieldset class="step">` per step**, toggled via the `hidden` attribute so only one step is in the layout
   at a time.
@@ -113,7 +113,7 @@ Not a source-doc rule either, but the established implementation pattern for `re
   the legend/h3 pattern, since it's the form's terminal state rather than a step.
 - **Navigation:** `btn-outline` "Précédent" / `btn-primary` "Suivant" per step; the real submit button
   (`btn-primary`, type `submit`) appears only on the final data step, never earlier. In Partner Central's
-  server-driven wizards (Join, KYC) every step is its own `<form>`, so "Suivant" is that step's `type="submit"`
+  server-driven wizards (Join, KYC, find-property, offer-property) every step is its own `<form>`, so "Suivant" is that step's `type="submit"`
   posting to `/{wizard}/{step}`; the final "send" button is still only on the review step.
 - **Button order and placement:** inside `.form__actions`, "Précédent" comes first and the forward button
   ("Suivant", "Revenir à la revue", or the final submit) is always the **last** child. From 640px up the row is

@@ -1,14 +1,24 @@
 # Ndopify e-Signature — Journey Maps (Stage 1)
 
 Sources: *Structure du Site Ndopify e-Signature*, *Ndopify — Pitch*, *Ndopify Vision + Mission*. Product context:
-`AGENTS.md` (contract domain) and the only contract template that exists today,
+`AGENTS.md` (contract domain) and the contract template the prototype's sample is based on,
 `ndopify-server/src/main/resources/mandate/contract/search.mjml` (*Mandat de recherche immobilière (location)*).
+
+**Served page vs. this map.** The maps below describe the prototype. The served page (`SignController`,
+`templates/sign.html`) differs on these points:
+
+- The link is `/sign/{contractPartyId}`; it doesn't name the contract.
+- `intro` shows nothing of the contract, and no masked address: the signer types the e-mail that received the link. The
+  masked address is on `code`; the contract's type, number and sender are on `sign`.
+- The blocked states come after sign-in, so a stale link does ask for a code first.
+- Signing signs the signer out: `done` says the signature is recorded, and doesn't mention the e-mailed copy
+  (`ContractSignedMailet` sends it once every required party has signed).
 
 ## What the site is
 
-One page, `sign.html`, reached from the e-mail *Contrat à signer* (`ContractSignatureMailet`). Its single button opens
-`sign.html?contract-id={contractId}&party-id={contractPartyId}`: the link names the contract and the person who must
-sign it. The person isn't signed in anywhere: a Ndopify customer has no account, so the page authenticates them by a
+One page, `sign.html`, reached from the e-mail *Contrat à signer* (`ContractSignatureMailet`). In the prototype, its
+single button opens `sign.html?contract-id={contractId}&party-id={contractPartyId}`: the link
+names the contract and the person who must sign it. The person isn't signed in anywhere: a Ndopify customer has no account, so the page authenticates them by a
 one-time code sent to the e-mail address the contract has for them.
 
 The doc defines four steps, numbered 1, 2, 3 and **5** (there is no step 4 in the source; the prototype shows them as
@@ -34,8 +44,8 @@ worry about. The three audiences are the three kinds of signer the platform has 
 
 | # | Audience                         | Contract                                                 | Exists today?                       | Main worry                                                     |
 |---|----------------------------------|----------------------------------------------------------|-------------------------------------|----------------------------------------------------------------|
-| A | **Locataire / chercheur** (mandant) | *Mandat de recherche immobilière (location)*: the customer's mandate to the agent | **Yes**: the only template (`MANDATOR`, signs; the agent is a party that doesn't sign) | "Is this real? Am I committing to pay something before I've found a home?" |
-| B | **Bailleur** (mandant)           | *Mandat de mise en location* (LANDLORD mandate)          | No template yet                     | "Do I keep control of my property and of the rent?"           |
+| A | **Locataire / chercheur** (mandant) | *Mandat de recherche immobilière (location)*: the customer's mandate to the agent | **Yes**: `search.mjml` (`MANDATOR`, signs; the agent is a party that doesn't sign) | "Is this real? Am I committing to pay something before I've found a home?" |
+| B | **Bailleur** (mandant)           | *Mandat de mise en location* (LISTING mandate)           | **Yes**: `listing.mjml`             | "Do I keep control of my property and of the rent?"           |
 | C | **Parties au bail** (locataire + bailleur) | *Contrat de bail* (`LEASE_AGREEMENT`, number `BAIL-…`) | No template yet                     | "Is this the lease we agreed on, and does the other side sign the same text?" |
 
 **Flow A drives the prototype**: its sample contract is the real template's wording. B and C reuse the page
@@ -112,7 +122,7 @@ on 2026-10-18 by decision of the product owner**: a signer has no account, and t
    minimum. It's a field of the step, not a new section.
 3. **No Précédent on `intro`**: it's the first step (Partner Central convention). **No Précédent on `sign`**: going
    back to a used code makes no sense. There is no way back once signing has started, other than closing the page.
-4. **No commission amounts in the samples.** The real template says *Commission de succès : 1 mois de loyer*. The doc
+4. **No commission amounts in the samples.** The real template states the *Commission de succès* as a rate of the lease's total rent. The doc
    forbids showing commission amounts or percentages, so the prototype's sample says *selon le barème en vigueur*.
    **This is a conflict between the source doc and the real contract template**: the served page will show whatever
    the server generated. Someone has to decide whether the contract may state the commission. The prototype can't.

@@ -293,8 +293,4 @@ say who pays it (#257).
 
 - `/`: only `/`, `/louer`, `/acheter`, `/owner`, `/owner/sell` and `/agent` exist in `templates/` (and
   `SecurityConfiguration`) — the served landing pages now carry this prototype's argument as served.
-- The confirmation page (`confirm-mandate.html`, #759) is prototyped here; the served `ndopify-web` templates do not
-  carry it yet (it is still served by Partner Central until the move ships).
-- The emitted pages of the sale flows: the sale wording of the listing, proposition and visit pages is prototyped
-  here, not yet in the served templates; e-mails and Telegram messages are approved copy, not pages.
-- The sale branches of Partner Central's wizards exist in its own `v2/` prototype, not in its served templates.
+- E-mails and Telegram messages are approved copy, not pages.

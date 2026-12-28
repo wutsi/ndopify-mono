@@ -1,5 +1,8 @@
 # Parcours agent — Partner Central
 
+> Superseded by [`partner-central-journeys.md`](partner-central-journeys.md) wherever they differ. The paid visit pass and
+> visit indemnity below are the pitch's, not the app's: no page mentions a visit fee for now (#886).
+
 Stage 1 (neo-user-journey). Sources: Partner Central doc, pitch, vision/mission. Language of UI: French.
 
 ## Persona

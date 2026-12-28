@@ -86,8 +86,8 @@ names below.
 ## Info lists (review)
 
 A label/value sheet of one entity: a wizard recap, a mandate's terms, a completed visit, a document's fields, a
-listing's specs. Established pattern, in `partner-central.css` (and the e-signature stylesheet, which ships the same
-component):
+listing's specs. Established pattern, in `partner-central.css` (the e-signature stylesheet and ndopify-web's
+`review.css` ship the same component):
 
 - **Anatomy:** `<dl class="review review--{variant}">`, one `.review__item` per fact: a `.review__term` (600) and one
   `.review__value` (a second `.review__value` holds a `.review__edit` link). The hairline is a `border-top` on
@@ -111,28 +111,17 @@ component):
 
 ## Signature block
 
-A signed answer's proof: the **e-signature portal's** offer page *Signature* section (established pattern, in
-`offers.css`). The agent offer pages dropped theirs in #629, so this block is never a guarantee for them; the state
-panels there keep only their own dates. One block per signer, repeated from the list the view builds.
+A signed answer's proof on the **e-signature portal's** offer page: each party sees its own signature only, once it has
+signed (established pattern, in `esignature.css`). The agent offer pages dropped theirs in #629; the state panels there
+keep only their own dates.
 
-- **Anatomy:** the section is `.home-section.offer-signatures`, `aria-labelledby` its `h2` *Signature*; one
-  `article.signature.card` per signed answer, in the server's order, with an `h3.signature__title` naming the
-  signer's side as the reader sees it: on the search mandate's agent's page (A), *Votre client* for the buyer and
-  *Le propriétaire* for the owner; on the listing mandate's agent's page (B), *L'acheteur* and *Votre propriétaire*.
-  The label and the QR `alt` are built once by the view, never hard-coded in the template.
-- **Two columns:** `.signature-qr` holds the QR link left and `.signature-qr__lines` right, from 640 px; below it the
-  columns stack (QR above the details) and the `.hash` wraps anywhere, so nothing scrolls sideways at 390 px or at
-  200 % zoom.
-- **The QR link:** `.signature-qr__code` is an anchor holding the 96 × 96 image alone (`width="96" height="96"`), with
-  no visible caption and no visually hidden duplicate. The image's `alt` is the link's accessible name and names the
-  action and the signer (*Vérifier la signature de {legal name} (QR code)*), so repeated blocks stay distinct; a
-  signature without a QR renders no anchor.
-- **The details:** `.signature-qr__lines` at `--step-hint`; the legal name at 600 (`.signature__name`), *Signée le
-  {date} à {time}* in the tenant's format, and *Hash : {hash}* with the monospace `.hash`.
-- **Tokens:** the shipped `.home-section` (`--space-4` rhythm, `--color-border`), `.card` (`--color-surface`,
-  `--color-border`, `--rounded-none`) with its inset overridden to `--space-3` (a deliberately denser card, see
-  *Cards*), `.signature-qr*` (`--space-3`, `--space-1`), `--step-h4` (signer label), `--step-hint` (details),
-  `--color-focus`. No new hex, size, radius or spacing value.
+- **Anatomy:** a `section.sign-block`, `aria-labelledby` its `h2` *Votre signature*, holding one `.signature-qr`: the
+  QR link (`.signature-qr__code`), then the details (`.signature-qr__lines`).
+- **The QR link:** an anchor holding the 96 × 96 image alone (`width="96" height="96"`); the image's `alt` is the
+  link's accessible name (*Vérifier la signature (QR code)*). A signature without a QR renders no anchor and no scan
+  hint.
+- **The details:** *Offre n° …*, *Signée par {legal name} le {date and time}* in the tenant's format, *Hash : {hash}*
+  with the `.hash` class, then the hint *Scannez le QR code pour vérifier cette signature.*
 - **Truth:** the block shows the signature's record only — the legal name, the date and time, the hash and the
   QR/verify URL. Never the IP address, browser, salt, a contact detail or an identity document, and *Vérifier la
   signature* describes the public check, never a verified identity or a verified customer.
@@ -230,7 +219,7 @@ or a published listing's (*128 vues · 3 intéressés · 3 visites*). Establishe
 
 Established implementation pattern (not specified in the source doc):
 
-- **Header links (desktop, from `768px`):** Locataires / Propriétaires / Agents are pill-shaped links. The current
+- **Header links (desktop, from `768px`):** Louer / Acheter / Propriétaires / Agents are pill-shaped links. The current
   section (`aria-current="page"`) is the only one filled: `background-secondary` (`#e4edf7`) with `text-info`
   (`#1e3a8a`); hovering another link uses `surface-low` (`#f8f8f8`) with `text-info`. Links use `rounded/full` and
   `md`/`lg` padding; the current state never relies on an underline.

@@ -1,7 +1,7 @@
 # PRD-004 — Ajouter un bien par messagerie · prototype
 
 Static prototype for **PRD-004, Property onboarding via messaging (Telegram first)**
-(`docs/prd/004-telegram-property-onboarding/README.md`, §6, §7 and §11; §4–§5 for the constraints). It is a **phone
+(`.bir/prd/004-telegram-property-onboarding/README.md` on the `bir` branch, §6, §7 and §11; §4–§5 for the constraints). It is a **phone
 chat prototype of the Ndopify bot** — not a Partner Central page — with four surfaces:
 
 - **`onboarding.html`** — the onboarding conversation: entry from the bot menu *Ajouter un bien* / `/add`, one

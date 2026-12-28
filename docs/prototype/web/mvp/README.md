@@ -46,6 +46,4 @@ These are in this prototype but not in `src/main/resources/templates/`:
 
 - `listing.html`: the chat drawer is still served (with its canned answers), with the `#visit` popup in the page for
   SOLD/RENTED listings; its call to action, popup and confirmation match this prototype's.
-- `match.html`: the flash messages say the agent was told (ndopify-server now notifies it).
-- `visit.html`: the 3-step progress, "À prévoir" / "Le jour J", and the line "Serge vous communique l'adresse exacte…".
-- `index.html`, `owner.html`, `agent.html`: the rewritten copy.
+- `visit.html`: the 3-step progress, "À prévoir" / "Le jour J".

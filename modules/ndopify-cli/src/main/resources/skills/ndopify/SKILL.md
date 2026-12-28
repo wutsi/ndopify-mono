@@ -5,7 +5,8 @@ description: Answer questions about a tenant's ndopify data (mandates, offers, l
 
 # Investigate a tenant with the ndopify CLI
 
-`ndopify` is the read-only CLI for the ndopify API. It prints JSON on standard output and has no write command.
+`ndopify` is the read-only CLI for the ndopify API. It prints JSON on standard output and has no write command for a
+tenant's records.
 
 ## Configuration
 
@@ -46,6 +47,10 @@ Entities and their `search` filters (the API's kebab-case flags; a list filter r
 | contracts | id, status, party-id, contract-party-id | yes |
 
 `--limit` is required (1..100); `--offset` defaults to 0.
+
+`search matches` needs a `--mandate-id` or a `--listing-id`, and returns only `ACTIVE` matches without `--status`;
+`search offers` needs exactly one of `--mandate-id` and `--listing-mandate-id`. The server refuses the others with
+`HTTP_MISSING_PARAMETER`.
 
 `ndopify --help` and `ndopify <command> --help` print the command reference; neither needs `NDOPIFY_SERVER_URL` or a
 key.

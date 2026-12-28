@@ -88,8 +88,8 @@ and no other address or portal accepts the code.
 
 `modules/ndopify-sandbox/sandbox.sh all` starts the mock and the three apps together (ports `8090`, `8081`, `8082`,
 `8083`, `1026` and `8026` free), and prints every persona's sign-in link, the offer link and the public listings. It is the set-up step
-of bir's `story demo <id>` (the `environment.sandbox` block of `.agents/project-profile.yaml`), which replays a story's manual QA
-scripts against the mock and posts the screenshots on the story.
+of bir's sandbox checks (the `environment.sandbox` block of `.agents/project-profile.yaml`): `bir-verify <id> --env sandbox`
+checks a story's acceptance criteria against the mock and posts the result on the story.
 
 ## The inbox
 
@@ -111,8 +111,8 @@ shows a `mail-not-sent` line.
 ## Call the API as a persona
 
 `GET /sandbox/access-token?persona=<key>` answers a persona's sandbox token as plain text, so a shell, a script or an agent
-calls the mock's API as that persona with no browser. `sandbox.sh partner-central` and `sandbox.sh esignature` print the
-command after their sign-in links:
+calls the mock's API as that persona with no browser. `sandbox.sh partner-central`, `esignature` and `all` print
+the command after their sign-in links:
 
 ```bash
 curl -H "Authorization: Bearer $(curl -fsS 'http://127.0.0.1:8090/sandbox/access-token?persona=busy-agent')" http://127.0.0.1:8090/v1/users/1003
@@ -144,13 +144,16 @@ and one line per public listing of the world, its state then its URL (read from 
 | `rented`      | "Loué", in the same way                                                                |
 
 No account is needed: open the URLs in a private window. Every listing but the busy agent's own rental is Jean
-Collègue's, and none shows in the busy agent's Partner Central. The listing's "Contacter l'agent" form and the
+Collègue's. In the busy agent's Partner Central, his `rental` ones show as matches and on his agent page, his `sale` and
+`under-offer` ones on his agent page only, and his `sold` and `rented` ones nowhere. The listing's "Contacter l'agent" form and the
 wizards *Trouver un bien*, *Proposer un bien* and *Rejoindre Ndopify* answer as a first-time visitor's would ("check
-your e-mail", the address masked, a 72-hour window) and keep nothing. The first three send their confirmation e-mail to
+your e-mail", the address masked, and a 72-hour window for all but *Rejoindre Ndopify*) and keep nothing. The first
+three send their confirmation e-mail to
 [the inbox](#the-inbox), and its link works. The other e-mails, *Rejoindre Ndopify*'s included, the sign-in after joining,
 and the match and visit link pages are not in the sandbox: they are checked on TEST.
 
 ## A route the mock does not serve
 
 In every mode, a page that needs a route the mock does not serve shows its usual error state, and the script's
-output shows a `not-implemented method=… path=…` line naming the route.
+output shows a `not-implemented method=… path=…` line naming the route. Called without a sandbox token, such a route
+answers `401` instead, with no line.

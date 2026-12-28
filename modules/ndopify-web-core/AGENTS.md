@@ -16,6 +16,9 @@ Package `com.wutsi.ndopify.web.core`:
   `@Service`: each web app declares it as a bean with its own portal.
 - `service/TenantFormatter` — dates, times and amounts in the tenant's formats, locale and time zone: every date or
   amount a web app shows goes through it.
+- `service/LocationCache` — locations by id, kept 1 h: a `@Service` each app `@Import`s.
+- `service/FormGuard` — the public forms' anti-bot check (honeypot, minimum fill time): use its `MIN_FILL_MILLIS`,
+  never restate the number.
 - `client/ndopify/NdTenantClient` — `GET /v1/tenants`, a `@Service` on the app's plain `RestTemplate` bean.
 - `client/ndopify/NdTokenClient` — `POST /v1/auth/refresh` with the cookie's token, on the plain `RestTemplate` (the
   token is passed explicitly); it returns the renewed token.
@@ -23,7 +26,7 @@ Package `com.wutsi.ndopify.web.core`:
   `client/AuthorizationClientHttpRequestInterceptor` — added by each web app's `RestConfiguration` to its
   `RestClient.Builder`. The authorization one takes the access-token cookie name, the same as `AccessTokenService`'s.
 - `client/Parallel` — runs a page's independent REST calls on virtual threads, re-binding the request attributes the
-  interceptors read (Partner Central's home/mandate pages and the public listing page).
+  interceptors read.
 - `service/security/AccessTokenService` — the access-token cookie. Not a `@Service`: each web app declares it as a
   bean with its own cookie name (ex: `__npc_access_token`, `__nes_access_token`). The cookie lives until the token's
   `exp` (its TTL is ndopify-server's, per application), which a renewal moves forward within the session's 90-day cap,

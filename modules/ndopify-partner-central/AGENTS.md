@@ -28,9 +28,9 @@ Package `com.wutsi.ndopify.npc`:
 - `service/security/` — the signed-in user (`CurrentParty`, `CurrentAgent`) and `SignInRequiredException`.
 - `config/` — `SecurityConfiguration` (which paths are public), REST clients, `Clock`, `ParallelConfiguration`, and
   `WebCoreConfiguration`: the web-core beans (`TenantContext` on `TenantPortal.PARTNER_CENTRAL`, `AccessTokenService`
-  on the `__npc_access_token` session cookie, `JwtDecoder` accepting only `ApplicationCode.PARTNER_CENTRAL`) and
-  `@Import(NdTenantClient, NdTokenClient)`. `AccessTokenRenewalFilter` is built inside the security chain, before
-  `JwtAuthenticationFilter` — never as a `@Bean`, or Spring Boot would also register it and run it twice.
+  on the `__npc_access_token` cookie, `JwtDecoder` accepting only `ApplicationCode.PARTNER_CENTRAL`) and
+  `@Import(NdTenantClient, NdTokenClient, LocationCache)`. `AccessTokenRenewalFilter` is built inside the security
+  chain, before `JwtAuthenticationFilter` — never as a `@Bean`, or Spring Boot would also register it and run it twice.
 
 ### Templates and fragments
 
@@ -38,9 +38,9 @@ Package `com.wutsi.ndopify.npc`:
   (`profile/edit.html`, `mandate/contract.html`, `listing/section.html`…); `error/403.html` / `404.html`.
 - Shared pieces live in `templates/fragments/` — **include them, never copy their markup**:
   - `head.html` — the only place that links the CSS/JS bundles, the manifest, the favicons and the slim-select meta.
-  - `user-menu.html` — the header's account menu on every signed-in page
-    (`<nav th:replace="~{fragments/user-menu :: menu}"></nav>`). Its `th:if="${signedIn}"` guard (set by
-    `SignedInAdvice`) lives in the fragment.
+  - `site-header.html` — skip link and header of every page but the document viewer and the tenant-branded wizards:
+    `~{fragments/site-header :: header(@{/}, true)}`, `true` for the account menu (`user-menu.html`, itself guarded by
+    `SignedInAdvice`'s `signedIn`).
   - `agent-card.html` — the one card that names another agent (`ui/agent/AgentCardViews`): photo or initials, name
     linked to `/agent?id=&back=…`, WhatsApp link, never a phone number; a null view renders "un autre agent".
   - `review.html` — the label/value info list (`List<ReviewRowView>`); the page owns the `<dl class="review
@@ -57,11 +57,12 @@ Package `com.wutsi.ndopify.npc`:
   runs it in `generate-resources` (a clean run needs network for `npm ci`). The file order in `build-assets.mjs` is
   deliberate (a later CSS rule wins): append a new file where its dependencies allow, don't reorder.
 - One page script per page (`<page>.js`), an IIFE gated on the body's `data-page`, plus `util.js`,
-  `partner-central.js` and `direct-upload.js`. Images stay in `public/assets/images`.
+  `partner-central.js`, `visit-schedule.js` and `direct-upload.js`. Images stay in `public/assets/images`.
 - `direct-upload.js` (`NdDirectUpload.upload`) is the browser half of a direct upload: presign → PUT → attach against
   `<action>/presign` and `<action>/attach`, resolving false on any failure so the page falls back to its multipart
-  form post. Only a caller whose attach **replaces** an object (KYC, profile photo) passes `{attachTimeout: true}`:
-  for an attach that **adds** (listing photos, documents), a timed-out-but-landed attach followed by the fallback
+  form post. Only a caller whose attach **replaces** an object (KYC, profile photo, a document's page) passes
+  `{attachTimeout: true}`:
+  for an attach that **adds** (listing photos), a timed-out-but-landed attach followed by the fallback
   would create a duplicate.
 - Slim-select is an operations lever for a whole deployment (`ndopify.partner-central.slim-select.enabled`, env
   `SLIM_SELECT_ENABLED`), never per tenant or user; off, the location fields stay native selects
@@ -88,10 +89,10 @@ Package `com.wutsi.ndopify.npc`:
   session and goes to sign-in (`HttpClientErrorHandler`).
 - Logout is `POST /logout` from a form in the account menu — **never a link** (a GET could be forced by another site).
 - Public paths are declared in `SecurityConfiguration` (login, join, the public wizards, `/locations`, assets, PWA
-  files, `/favicon.ico`, `/error`); everything else requires authentication. Keep `/favicon.ico` out of
-  `SignInTarget` so it can never become the post-sign-in redirect.
+  files, `/favicon.ico`, `/error`, `/actuator/health`); everything else requires authentication. Keep `/favicon.ico` out
+  of `SignInTarget` so it can never become the post-sign-in redirect.
 - **Agent and party ids always come from the token** (`CurrentAgent` → `GET /v1/agents/me`, `CurrentParty`);
-  never from a form or URL — ndopify-server doesn't check who updates an agent.
+  never from a form or URL.
 - Logs carry ndopify-server's status and error code only, **never its response body** (it can name an e-mail or a
   customer). Never log form values with personal data.
 
@@ -139,11 +140,12 @@ Package `com.wutsi.ndopify.npc`:
   with `?error=too-large`. Buttons blocked during an upload use `aria-disabled`, never `disabled` (which would drop the
   files from the fallback post).
 - Wizards (*Rejoindre*, *Trouver un bien*, *Proposer un bien*, KYC): one page, `GET /<wizard>?step=…` shows a step,
-  `POST /<wizard>/{step}` validates into the session's `Pending<Thing>`; a step opens only once the earlier ones are
-  complete; the review submits the session, never the page. `GET /<wizard>` without `step` starts a new run and drops
-  the session's answers, so every in-run URL carries its `step`. Step 1 has no *Précédent*.
-- The public wizards' `Rules` are the only validation a mandate or listing gets (ndopify-server doesn't validate
-  them yet). "Indifférent" (`ANY`) is UI-only and sent as `null`.
+  `POST /<wizard>/{step}` validates into the session's `Pending<Thing>` (KYC: the server's case); a step opens only once
+  the earlier ones are complete; the review submits that state, never the page. On *Trouver* / *Proposer un bien*, `GET`
+  without `step` starts a new run and drops the session's answers, so every in-run URL carries its `step`. Step 1 has no
+  *Précédent*.
+- The public wizards' `Rules` are nearly the only validation a mandate gets: ndopify-server only checks the
+  contact is filled, the nationality, the caution and the advance. "Indifférent" (`ANY`) is UI-only and sent as `null`.
 
 ### Couplings with ndopify-server
 
@@ -153,7 +155,8 @@ Keep these in step with the server; a change on one side needs the other in the 
   `MandateContractGenerator` print; `MandateContractRules.base` mirrors `CoBrokerageEstimates.base`.
 - The co-brokerage share is saved through ndopify-server's own co-brokerage action, **never the mandate update**
   (which would cancel a contract out for signature). Only a LISTING mandate has one.
-- Mirrored settings and windows: `ndopify.offer.buyer.ttl-days` (application.yml), `VisitSlots` and `VisitRules`
+- Mirrored settings and windows: `ndopify.offer.buyer.ttl-days`, `ndopify.partner-central.home.ended-days` and
+  `ndopify.telegram.token-ttl-minutes` (application.yml), `VisitSlots` and `VisitRules`
   (check-in, no-show, check-out and expiry windows). Contract signature TTL is derived from the contract's own dates,
   never configured here.
 - `VISIT_CODE_LOCKED` is remembered in the session (`npc.visit.code-locked.<id>`), since the API doesn't expose the
@@ -161,9 +164,10 @@ Keep these in step with the server; a change on one side needs the other in the 
 
 ### Parallel reads
 
-`HomeController` and the mandate page load independent reads together on virtual threads (web-core's `Parallel`, its bean
-in `ParallelConfiguration`). Each task re-binds the request attributes the `Authorization` / `X-Tenant-ID` interceptors
-read; every `Model` write stays on the request thread; each section still degrades on its own.
+`HomeController`, the mandate page and the agent profile load independent reads together on virtual threads (web-core's
+`Parallel`, its bean in `ParallelConfiguration`). Each task re-binds the request attributes the `Authorization` /
+`X-Tenant-ID` interceptors read; every `Model` write stays on the request thread; each section still degrades on its
+own.
 
 ### Prototype
 
