@@ -11,9 +11,9 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.common.OriginRules
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+import com.wutsi.ndopify.npc.ui.offer.OfferLabels
+import com.wutsi.ndopify.npc.ui.offer.OfferRules
 import com.wutsi.ndopify.offer.dto.Offer
-import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
-import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
@@ -145,18 +145,8 @@ object MandateViews {
             approvedAt = format(mandate.approvedAt),
             validUntil = format(contract?.validUntil),
             closedAt = format(mandate.closedAt),
-            finalPrice = mandate.finalPrice?.let { amount ->
-                // The close statement restates the deal's price: full, never the short form of a card
-                val price = formatter.money(amount, mandate.price.currency)
-                if (sale) price else "$price / mois"
-            },
-            age = mandate.age?.let { if (it > 1) "$it jours" else "$it jour" },
             cancellation = if (status == MandateStatus.CANCELLED) MandateRules.cancellation(mandate.cancellationCode) else null,
             cancellationReason = mandate.cancellationReason?.trim()?.ifEmpty { null },
-            dealOfferId = mandate.dealOfferId.takeIf { deal != null && !dealUnavailable },
-            dealOfferNumber = deal?.number,
-            dealBuyerApprovedAt = approvedAt(deal, OfferSignatureRole.BUYER, formatter),
-            dealOwnerApprovedAt = approvedAt(deal, OfferSignatureRole.OWNER, formatter),
             dealOfferUnavailable = dealUnavailable,
             contact = customer?.let { contact(mandate, it) },
             nationality = NationalityView(Nationalities.name(mandate.nationality), mandate.expat),
@@ -186,32 +176,49 @@ object MandateViews {
                 ?.let { rate -> commission(mandate, rate, formatter) },
             commissionHint = commissionRate
                 ?.let { commissionHint(mandate) },
-            underOffer = underOffer(mandate, acceptedOffer, formatter),
+            mainOffer = mainOffer(mandate, deal, acceptedOffer, formatter),
         )
     }
 
     /**
-     * The accepted offer that parked the mandate, when the page's offer thread carries it; null otherwise. Its link
-     * carries the mandate origin: *proposals-title* on a listing, *matches-title* on a search (#765).
+     * The mandate's main Offer (#924): the accepted Offer of an UNDER_OFFER mandate, the Offer a CLOSED mandate closed
+     * on. Its shared offer line: the number linked to the page that follows it with the mandate as origin, the badge
+     * (*Acceptée* / *Clôturée*), the compact price and the date. Null without one (another status, a legacy close, an
+     * unreadable read).
      */
-    private fun underOffer(
+    private fun mainOffer(
         mandate: Mandate,
+        deal: Offer?,
         acceptedOffer: OfferSummary?,
         formatter: TenantFormatter,
-    ): UnderOfferView? {
-        if (mandate.status != MandateStatus.UNDER_OFFER || acceptedOffer == null) return null
-        val listing = mandate.mandateType == MandateType.LISTING
-        val href = OriginRules.withBack(
-            if (listing) "/mandates/${mandate.id}/offers-received/${acceptedOffer.id}" else "/offers/${acceptedOffer.id}",
-            OriginRules.mandate(mandate.id, if (listing) "proposals-title" else "matches-title"),
-        )
-        return UnderOfferView(
-            offerId = acceptedOffer.id,
-            number = acceptedOffer.number,
-            href = href,
-            buyerSignedAt = acceptedOffer.buyerSignedAt?.let { formatter.date(it) },
-            ownerDecidedAt = acceptedOffer.ownerDecidedAt?.let { formatter.date(it) },
-        )
+    ): MainOfferView? = when (mandate.status) {
+        MandateStatus.UNDER_OFFER -> acceptedOffer?.let { offer ->
+            val listing = mandate.mandateType == MandateType.LISTING
+            MainOfferView(
+                number = offer.number,
+                href = OriginRules.withBack(
+                    if (listing) "/mandates/${mandate.id}/offers-received/${offer.id}" else "/offers/${offer.id}",
+                    OriginRules.mandate(mandate.id, if (listing) "proposals-title" else "matches-title"),
+                ),
+                tag = OfferRules.tag(offer.status),
+                price = OfferLabels.price(offer, formatter),
+                date = OfferLabels.date(offer, formatter),
+            )
+        }
+        MandateStatus.CLOSED -> deal?.let { offer ->
+            val owner = mandate.mandateType == MandateType.LISTING
+            MainOfferView(
+                number = offer.number,
+                href = OriginRules.withBack(
+                    if (owner) "/mandates/${mandate.id}/offers-received/${offer.id}" else "/offers/${offer.id}",
+                    "/mandates/${mandate.id}",
+                ),
+                tag = OfferRules.tag(offer.status, closed = true),
+                price = MandateLabels.price(offer.price, formatter),
+                date = "clôturée le " + formatter.date(offer.closedAt ?: mandate.closedAt ?: offer.modifiedAt),
+            )
+        }
+        else -> null
     }
 
     /**
@@ -256,13 +263,6 @@ object MandateViews {
             }
         }
     }
-
-    /** The date a side signed the deal's offer (#520); null when it didn't (a legacy close, a refused answer). */
-    private fun approvedAt(offer: Offer?, role: OfferSignatureRole, formatter: TenantFormatter): String? =
-        offer?.signatures
-            ?.firstOrNull { it.role == role && it.decision == OfferSignatureDecision.SIGNED }
-            ?.decidedAt
-            ?.let { formatter.date(it) }
 
     private fun partyName(customer: Customer): String =
         listOf(customer.party.firstName, customer.party.lastName).filter { it.isNotBlank() }.joinToString(" ")

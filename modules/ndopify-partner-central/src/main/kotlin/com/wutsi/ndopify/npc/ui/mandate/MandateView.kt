@@ -29,18 +29,8 @@ data class MandateView(
     val approvedAt: String?,
     val validUntil: String?,
     val closedAt: String?,
-    val finalPrice: String?,
-    val age: String?,
     val cancellation: String?,
     val cancellationReason: String?,
-    /**
-     * The deal's offer a CLOSED mandate closed on (#520): its id (the page's link), its number, and both approval dates
-     * (the buyer's signature, the owner's acceptance), all null for a legacy close, which keeps its date and price.
-     */
-    val dealOfferId: Long?,
-    val dealOfferNumber: String?,
-    val dealBuyerApprovedAt: String?,
-    val dealOwnerApprovedAt: String?,
     /** A closed mandate whose deal offer couldn't be read: the offer section says it is unavailable, never a dead link. */
     val dealOfferUnavailable: Boolean,
     /** Null when the customer can't be loaded. */
@@ -93,20 +83,20 @@ data class MandateView(
     /** The mandate's co-brokerage share and estimate; null when the read failed (no section then). */
     val coBrokerage: CoBrokerageView? = null,
 
-    /** A mandate parked under offer: the accepted offer, its number and both answer dates; null otherwise. */
-    val underOffer: UnderOfferView? = null,
+    /** The mandate's main Offer (#924): its accepted Offer under offer, or the Offer a closed deal closed on. */
+    val mainOffer: MainOfferView? = null,
 )
 
 /**
- * The accepted offer that parked a mandate under offer (#516): its number, the page that follows it, and the buyer's
- * and the owner's answer dates (dates only). The listing stays published and visitable.
+ * The mandate's main Offer (#924), shown above the contact card as the shared offer line: its number, the page that
+ * follows it with this mandate as origin, its badge, compact price and date.
  */
-data class UnderOfferView(
-    val offerId: Long,
+data class MainOfferView(
     val number: String,
     val href: String,
-    val buyerSignedAt: String?,
-    val ownerDecidedAt: String?,
+    val tag: MandateRules.Tag,
+    val price: String,
+    val date: String,
 )
 
 /** The *Co-courtage* section: the row's parts, and whether the agent may still change it. */
