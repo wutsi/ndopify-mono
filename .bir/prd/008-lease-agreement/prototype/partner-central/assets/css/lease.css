@@ -1,0 +1,103 @@
+.field__hint {
+    font-size: var(--step-hint);
+    line-height: 1.5;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.lease-head__title {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.lease-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+@media (max-width: 639.98px) {
+    .lease-head__actions {
+        flex-basis: 100%;
+    }
+}
+
+.lease-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.lease-flash {
+    margin-bottom: var(--space-4);
+}
+
+.lease-party {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
+.lease-contact {
+    display: block;
+}
+
+.lease-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+}
+
+@media (min-width: 640px) {
+    .lease-actions {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .lease-actions .btn--primary {
+        margin-inline-start: auto;
+    }
+}
+
+@media (max-width: 639.98px) {
+    .lease-actions .btn {
+        width: 100%;
+    }
+}
+
+.lease-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.lease-fieldset > .field + .field {
+    margin-top: var(--space-4);
+}
+
+.lease-fieldset__legend {
+    padding: 0;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-heading);
+    font-size: var(--step-h4);
+    font-weight: 700;
+}
+
+[data-lease-form] .section > * + * {
+    margin-top: var(--space-4);
+}
+
+[data-lease-tag][hidden],
+[data-lease-owner-tag][hidden],
+[data-lease-renter-tag][hidden] {
+    display: none;
+}

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Créer le contrat de bail — Ndopify Partner Central</title>
+    <meta name="description" content="Créer le contrat de bail d'un mandat de mise en location sous offre : informations du bien, des parties et conditions du bail.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/offer-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+    <link rel="stylesheet" href="../assets/css/lease.css">
+    <script src="../assets/js/partner-central.js" defer></script>
+    <script src="../assets/js/lease.js" defer></script>
+</head>
+<body data-page="lease-agreement-form">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a href="../mandate.html?id=203&amp;offers=under-offer&amp;lease=empty" data-lease-form-back>← Mandat</a>
+            </p>
+
+            <div class="page-intro">
+                <h1 data-lease-form-title>Créer le contrat de bail</h1>
+            </div>
+
+            <div class="alert alert--warning" data-lease-denied hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail indisponible</h2>
+                    <p>Le contrat de bail se crée depuis un mandat de mise en location sous offre, par son agent.</p>
+                </div>
+            </div>
+
+            <section class="section mandate-panel" aria-labelledby="lease-busy-title" data-lease-busy hidden
+                     aria-busy="true">
+                <h2 class="mandate-panel__title" id="lease-busy-title">Enregistrement en cours…</h2>
+                <p>Quelques secondes. Ne fermez pas la page.</p>
+                <p class="visually-hidden" role="status">Enregistrement du contrat de bail en cours.</p>
+            </section>
+
+            <div data-lease-form-view>
+                <section class="contract-preview" aria-labelledby="lease-facts-title">
+                    <h2 class="contract-preview__title" id="lease-facts-title">Le bien et les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Bien</dt>
+                            <dd class="review__value">Appartement · 3 chambres · 120&nbsp;m² · Non meublé</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Localisation</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Équipements</dt>
+                            <dd class="review__value">Compteur d'eau, forage, compteur d'électricité dédié, groupe
+                                électrogène, route goudronnée, gardien, vidéosurveillance</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Emmanuel Tchoua</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">Ariane Tchouta</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent</dt>
+                            <dd class="review__value">Serge Ngono
+                                <span class="lease-contact field__hint">Tél&nbsp;: +237&nbsp;6&nbsp;99&nbsp;88&nbsp;77&nbsp;66
+                                    · E-mail&nbsp;: serge@gmail.com</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="contract-preview" aria-labelledby="offer-terms-title">
+                    <h2 class="contract-preview__title" id="offer-terms-title">Conditions de l'offre acceptée</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">295&nbsp;000&nbsp;FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance sur loyer</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Offre acceptée</dt>
+                            <dd class="review__value">Offre&nbsp;n°&nbsp;<span class="nowrap">OFF-2026-008010</span></dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <form class="form" method="post" novalidate data-lease-form>
+                    <section class="section" aria-labelledby="details-title">
+                        <h2 id="details-title">Informations du bail</h2>
+
+                        <div class="field">
+                            <label class="field__label" for="leaseStartDate">Date de début du bail</label>
+                            <input class="input input--date" id="leaseStartDate" name="leaseStartDate" type="date"
+                                   autocomplete="off" aria-required="true" aria-describedby="leaseStartDate-error">
+                            <p class="field__error" id="leaseStartDate-error" data-field-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </div>
+
+                        <fieldset class="lease-fieldset">
+                            <legend class="lease-fieldset__legend">Propriétaire</legend>
+                            <div class="field">
+                                <label class="field__label" for="ownerIdType">Justificatif d'identité</label>
+                                <select class="input select" id="ownerIdType" name="ownerIdType" aria-required="true"
+                                        aria-describedby="ownerIdType-error">
+                                    <option value="">Choisissez…</option>
+                                    <option value="national_id">Carte nationale d'identité</option>
+                                    <option value="passport">Passeport</option>
+                                </select>
+                                <p class="field__error" id="ownerIdType-error" data-field-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="ownerIdNumber">Numéro du justificatif</label>
+                                <input class="input" id="ownerIdNumber" name="ownerIdNumber" type="text"
+                                       autocomplete="off" aria-required="true" aria-describedby="ownerIdNumber-error">
+                                <p class="field__error" id="ownerIdNumber-error" data-field-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="lease-fieldset">
+                            <legend class="lease-fieldset__legend">Locataire</legend>
+                            <div class="field">
+                                <label class="field__label" for="renterIdType">Justificatif d'identité</label>
+                                <select class="input select" id="renterIdType" name="renterIdType" aria-required="true"
+                                        aria-describedby="renterIdType-error">
+                                    <option value="">Choisissez…</option>
+                                    <option value="national_id">Carte nationale d'identité</option>
+                                    <option value="passport">Passeport</option>
+                                </select>
+                                <p class="field__error" id="renterIdType-error" data-field-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="renterIdNumber">Numéro du justificatif</label>
+                                <input class="input" id="renterIdNumber" name="renterIdNumber" type="text"
+                                       autocomplete="off" aria-required="true" aria-describedby="renterIdNumber-error">
+                                <p class="field__error" id="renterIdNumber-error" data-field-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                        </fieldset>
+
+                        <div class="field">
+                            <label class="field__label" for="permittedUse">Usage autorisé <span
+                                    class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="permittedUse" name="permittedUse"
+                                      rows="2"></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="restrictions">Restrictions <span
+                                    class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="restrictions" name="restrictions"
+                                      rows="2"></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="taxesBearer">Taxes et droits d'enregistrement</label>
+                            <select class="input select" id="taxesBearer" name="taxesBearer">
+                                <option value="renter" selected>Locataire</option>
+                                <option value="owner">Propriétaire</option>
+                            </select>
+                        </div>
+
+                        <fieldset class="lease-fieldset">
+                            <legend class="lease-fieldset__legend">Entretien et modifications</legend>
+                            <div class="field">
+                                <label class="field__label" for="upkeepBearer">Entretien courant et petites
+                                    réparations</label>
+                                <select class="input select" id="upkeepBearer" name="upkeepBearer">
+                                    <option value="renter" selected>Locataire</option>
+                                    <option value="owner">Propriétaire</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="structureBearer">Gros travaux de structure</label>
+                                <select class="input select" id="structureBearer" name="structureBearer">
+                                    <option value="renter">Locataire</option>
+                                    <option value="owner" selected>Propriétaire</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="alterationsBearer">Transformations</label>
+                                <select class="input select" id="alterationsBearer" name="alterationsBearer">
+                                    <option value="renter" selected>Locataire</option>
+                                    <option value="owner">Propriétaire</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="utilitiesBearer">Énergies et charges</label>
+                                <select class="input select" id="utilitiesBearer" name="utilitiesBearer">
+                                    <option value="renter" selected>Locataire</option>
+                                    <option value="owner">Propriétaire</option>
+                                </select>
+                            </div>
+                        </fieldset>
+
+                        <div class="field">
+                            <label class="field__label" for="specialConditions">Conditions particulières <span
+                                    class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="specialConditions" name="specialConditions"
+                                      rows="8"></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label class="choice">
+                                <input type="checkbox" id="autoRenewal" name="autoRenewal" value="true"
+                                       aria-describedby="autoRenewal-hint">
+                                <span>Renouvellement automatique</span>
+                            </label>
+                            <p class="field__hint" id="autoRenewal-hint">Renouvelé pour la même durée à chaque échéance,
+                                arrêtable avant l'échéance par vous ou les parties.</p>
+                        </div>
+                    </section>
+
+                    <div class="lease-actions">
+                        <a class="btn btn--outline" href="../mandate.html?id=203&amp;offers=under-offer&amp;lease=empty"
+                           data-lease-form-cancel>Annuler</a>
+                        <button type="submit" class="btn btn--primary" data-lease-save>Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

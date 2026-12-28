@@ -18,3 +18,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 | PRD-005 | demo-backend | ready | #766 | — |
 | PRD-006 | listing-internet-visibility | ready | #837 | 006-listing-internet-visibility/prototype/ |
 | PRD-007 | contract-auto-renewal | ready | #888 | 007-contract-auto-renewal/prototype/ |
+| PRD-008 | lease-agreement | ready | — | 008-lease-agreement/prototype/ |

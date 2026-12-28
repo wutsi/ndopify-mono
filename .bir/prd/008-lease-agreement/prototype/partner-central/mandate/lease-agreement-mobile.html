@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lease agreement — mobile view (390 px) — PRD-008 prototype</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #111; background: #f4f4f4; margin: 0; padding: 1.25rem 1rem 2rem; line-height: 1.45; }
+        .harness { max-width: 760px; margin: 0 auto; }
+        .harness h1 { font-size: 1.1rem; margin: 0 0 0.25rem; }
+        .harness p { margin: 0 0 0.75rem; font-size: 0.9rem; color: #444; }
+        .states { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+        .states a { display: inline-block; padding: 0.25rem 0.6rem; border: 1px solid #bbb; border-radius: 999px; background: #fff; color: #111; text-decoration: none; font-size: 0.85rem; }
+        .states a[aria-current="true"] { border-color: #1d7edf; background: #e4edf7; font-weight: 600; }
+        .phone { width: 406px; max-width: 100%; margin: 0 auto; padding: 8px; border: 1px solid #aaa; border-radius: 28px; background: #222; }
+        .phone__screen { width: 390px; max-width: none; margin: 0 auto; }
+        .phone iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 20px; background: #fff; }
+        @media (max-width: 430px) {
+            .phone { width: 390px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+            .phone iframe { border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+<main class="harness">
+    <h1>Lease agreement — mobile view (390 px)</h1>
+    <p>Prototype-only viewport of <a href="lease-agreement.html">lease-agreement.html</a> at the 390 px mobile
+        breakpoint. Not a product screen; resize a state page directly to review other widths.</p>
+    <ul class="states">
+        <li><a href="lease-agreement-mobile.html?state=draft" data-state="draft">Draft</a></li>
+        <li><a href="lease-agreement-mobile.html?state=awaiting" data-state="awaiting">Awaiting signature</a></li>
+        <li><a href="lease-agreement-mobile.html?state=awaiting-one" data-state="awaiting-one">One party signed</a></li>
+        <li><a href="lease-agreement-mobile.html?state=signed" data-state="signed">Signed</a></li>
+        <li><a href="lease-agreement-mobile.html?state=cancelled" data-state="cancelled">Cancelled</a></li>
+        <li><a href="lease-agreement-mobile.html?state=expired" data-state="expired">Expired</a></li>
+        <li><a href="lease-agreement-mobile.html?state=draft&amp;cancel=1" data-state="cancel">Cancel confirmation</a></li>
+    </ul>
+    <div class="phone">
+        <div class="phone__screen">
+            <iframe name="lease-mobile" title="Lease agreement at 390 px mobile breakpoint"
+                    src="lease-agreement.html?state=draft"></iframe>
+        </div>
+    </div>
+</main>
+<script>
+(function () {
+    "use strict";
+    var allowed = ["draft", "awaiting", "awaiting-one", "signed", "cancelled", "expired"];
+    var params = new URLSearchParams(window.location.search);
+    var state = params.get("state");
+    var cancel = params.get("cancel") === "1";
+    if (state === "cancel" || cancel) {
+        state = "draft";
+        cancel = true;
+    }
+    if (allowed.indexOf(state) === -1) state = "draft";
+    var iframe = document.querySelector("iframe[name='lease-mobile']");
+    if (iframe) {
+        iframe.src = "lease-agreement.html?state=" + encodeURIComponent(state) + (cancel ? "&cancel=1" : "");
+    }
+    var current = cancel ? "cancel" : state;
+    var links = document.querySelectorAll(".states a");
+    Array.prototype.forEach.call(links, function (link) {
+        if (link.getAttribute("data-state") === current) {
+            link.setAttribute("aria-current", "true");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+})();
+</script>
+</body>
+</html>

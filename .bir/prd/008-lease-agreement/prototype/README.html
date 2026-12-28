@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PRD-008 Lease agreement — prototype</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #111; background: #fff; margin: 0; line-height: 1.5; }
+        main { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+        h1 { font-size: 1.7rem; margin: 0 0 0.25rem; }
+        h2 { font-size: 1.2rem; margin: 2rem 0 0.5rem; border-bottom: 1px solid #ddd; padding-bottom: 0.25rem; }
+        p, li { max-width: 90ch; }
+        code { background: #f3f3f3; padding: 0.05rem 0.25rem; }
+        .table-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+        th, td { border: 1px solid #ccc; text-align: left; vertical-align: top; padding: 0.5rem; }
+        th { background: #f5f5f5; }
+        td ul { margin: 0; padding-left: 1.1rem; }
+        details { margin-top: 0.5rem; }
+        summary { cursor: pointer; font-weight: 600; }
+        .meta { color: #444; }
+        .links a { white-space: nowrap; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>PRD-008 — Lease agreement from an accepted offer</h1>
+    <p class="meta">PRD-008 · prototype for approval · baselines: <code>docs/prototype/partner-central/v2/</code> and
+        <code>docs/prototype/esignature/</code>.</p>
+
+    <h2>Summary</h2>
+    <p>A listing agent turns an accepted rental offer into a lease agreement signed by the Owner and the Renter from
+        the e-signature portal. The accepted offer and the listing mandate fill the facts; the agent enters the lease
+        start date, both proofs of identity, permitted use, restrictions, the taxes and upkeep allocations and optional
+        special conditions, then saves the agreement. The agreement page shows the parties, their phone numbers and the
+        terms, and sends it; the contract text is read by the parties on the e-signature portal contract page before
+        they sign.</p>
+    <ul>
+        <li>A new <em>Contrat de bail</em> section on the rental listing mandate page only while it is <em>Sous offre</em>,
+            with every state and its next action (create or open only; no cancel action).</li>
+        <li>A form page to fill and save the lease agreement, with the locked facts, usage, restrictions, taxes and
+            upkeep allocations, special conditions and automatic renewal field, and only two actions: Annuler and
+            Enregistrer. No contract preview sits on the form.</li>
+        <li>An agreement page showing <em>Les parties</em> (name, phone number, proof of identity and signature state,
+            plus the Agent's phone and e-mail) and <em>Conditions du bail</em>, with no contract-text preview; it sends
+            and resends the agreement, offers the signed copy, and carries the cancellation CTA in its blue danger zone
+            while unsigned.</li>
+        <li>The existing e-signature contract page shown with the Contrat de bail content and type label, where the
+            parties read the full contract text before signing, with its to-sign, signed and unavailable states.</li>
+    </ul>
+
+    <h2>Pages in scope</h2>
+    <div class="table-wrap">
+    <table>
+        <thead>
+        <tr>
+            <th>Page</th>
+            <th>Kind</th>
+            <th>What changed</th>
+            <th>States</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td><a href="partner-central/mandate.html?id=203&amp;offers=under-offer">partner-central/mandate.html</a></td>
+            <td>Changed</td>
+            <td>The <em>Contrat de bail</em> section added to a rental listing mandate while it is <em>Sous offre</em>
+                only; it disappears as soon as the mandate leaves Sous offre (approved, closed, fallen through). Its
+                actions are <em>Créer le contrat de bail</em> and open the agreement only; cancellation lives on the
+                agreement page's danger zone. The agreement reads its number alone (<code>BAIL-2026-000001</code>). No
+                section on a sale or a search.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer">Empty</a> — no agreement under offer</li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=draft">Draft</a></li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=awaiting">Awaiting signature — nobody signed</a></li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=awaiting-one">Awaiting signature — one party signed</a></li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=signed">Signed</a></li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=cancelled">Cancelled</a> — a new agreement can be created</li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=expired">Expired</a> — a new agreement can be created</li>
+                    <li><a href="partner-central/mandate.html?id=203&amp;state=fall-through">No section — after fall-through</a></li>
+                    <li><a href="partner-central/mandate.html?id=301">No section — sale mandate</a></li>
+                    <li><a href="partner-central/mandate.html?id=204">No section — search mandate</a></li>
+                    <li><a href="partner-central/mandate.html?id=203">No section — rental listing not under offer</a></li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="partner-central/mandate/lease-agreement-form.html">partner-central/mandate/lease-agreement-form.html</a></td>
+            <td>New</td>
+            <td>Fill and save the lease agreement, with no contract preview on this page: locked facts and Agent contact
+                from the listing mandate and the accepted offer; editable start date, both proofs of identity,
+                <em>Usage autorisé</em>, <em>Restrictions</em>, <em>Taxes et droits d'enregistrement</em>,
+                <em>Entretien et modifications</em>, special conditions and <em>Renouvellement automatique</em>.
+                Creating and editing alike offer only Annuler and Enregistrer; saving leads to the agreement page, which
+                shows the parties and terms and sends.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html">Create</a> — blank extras, prefilled facts, default allocations</li>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html?state=edit">Edit — draft</a> — Annuler and Enregistrer</li>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html?state=edit-awaiting">Edit — before the first signature</a> — Annuler and Enregistrer</li>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html?state=errors">Errors</a> — missing start date and proof of identity (incomplete draft returned by the send)</li>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html?state=invalid">Invalid fields</a> — invalid proof numbers</li>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html?state=saving">Saving</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-form.html?state=denied">Denied</a> — not the listing agent, sale, not under offer</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="partner-central/mandate/lease-agreement.html">partner-central/mandate/lease-agreement.html</a></td>
+            <td>New</td>
+            <td>The agreement page, with no contract-text preview: its state and next action (Modifier, Envoyer aux
+                parties, Renvoyer aux parties); <em>Les parties</em> with each party's name, phone number, proof of
+                identity, signature state and date, and the Agent's phone and e-mail; <em>Conditions du bail</em>, the
+                terms and extras read-only (usage, restrictions, taxes, upkeep allocations, special conditions); the
+                renewal state; the signed copy; and the cancellation CTA in the blue danger zone while unsigned.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="partner-central/mandate/lease-agreement.html">Draft</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=awaiting">Awaiting signature — both pending</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=awaiting-one">Awaiting signature — one signed</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=signed">Signed</a> — signed copy</li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=cancelled&amp;flash=cancelled">Cancelled</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=expired">Expired</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=draft&amp;cancel=1">Cancel confirmation</a> — step 2 on a draft (also on awaiting and awaiting-one)</li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=awaiting&amp;flash=sent">Flash — sent</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=awaiting&amp;flash=resent">Flash — resent</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=draft&amp;flash=saved">Flash — draft saved</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement.html?state=awaiting&amp;flash=updated">Flash — modifications saved</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=draft">Mobile 390 px</a> — see the mobile view row below</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="partner-central/mandate/lease-agreement-mobile.html?state=draft">partner-central/mandate/lease-agreement-mobile.html</a></td>
+            <td>Preview</td>
+            <td>Prototype-only mobile view of the lease agreement page: <code>lease-agreement.html</code> shown inside a
+                390 px phone viewport at the mobile breakpoint, with a state switch. Not a product screen; no change to
+                the lease page or PRD.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=draft">Mobile — draft</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=awaiting">Mobile — awaiting signature</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=awaiting-one">Mobile — one party signed</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=signed">Mobile — signed</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=cancelled">Mobile — cancelled</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=expired">Mobile — expired</a></li>
+                    <li><a href="partner-central/mandate/lease-agreement-mobile.html?state=draft&amp;cancel=1">Mobile — cancel confirmation</a></li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><a href="esignature/sign.html">esignature/sign.html</a></td>
+            <td>Changed</td>
+            <td>The existing e-signature contract page, reused without redesign: its sample contract is the Contrat de
+                bail with each party's proof of identity and the Agent's phone and e-mail under <em>Entre les
+                soussignés</em>, the usage, restrictions, taxes and upkeep clauses and the renewal clause; the type label
+                reads <em>Contrat de bail</em>; the agent is the listing agent. A prototype switch opens the sign and
+                confirmation steps directly.</td>
+            <td class="links">
+                <ul>
+                    <li><a href="esignature/sign.html">Intro</a> — contract summary</li>
+                    <li><a href="esignature/sign.html?state=to-sign">To sign</a> — the Contrat de bail and the party's signature step</li>
+                    <li><a href="esignature/sign.html?state=done">Signed</a> — the signature is recorded</li>
+                    <li><a href="esignature/sign.html?state=signed">Unavailable — already signed</a></li>
+                    <li><a href="esignature/sign.html?state=expired">Unavailable — expired</a></li>
+                    <li><a href="esignature/sign.html?state=cancelled">Unavailable — cancelled</a></li>
+                </ul>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+    <p>Every page was reviewed at 390, 768 and 1440 px; the phone layout is the design.</p>
+
+    <h2>Flow</h2>
+    <ol>
+        <li><a href="partner-central/mandate.html?id=203&amp;offers=under-offer">Mandate page — Contrat de bail, empty</a>:
+            <em>Créer le contrat de bail</em>.</li>
+        <li><a href="partner-central/mandate/lease-agreement-form.html">Create the lease agreement</a>: locked facts and
+            Agent contact, start date, both proofs of identity, usage, restrictions, taxes and upkeep allocations,
+            special conditions, <em>Renouvellement automatique</em>; only <em>Annuler</em> and <em>Enregistrer</em>.</li>
+        <li><a href="partner-central/mandate/lease-agreement-form.html?state=errors">Errors</a> when required fields are
+            missing; a draft may stay incomplete.</li>
+        <li>Save → <a href="partner-central/mandate/lease-agreement.html?state=draft&amp;flash=saved">agreement page,
+            draft saved</a>, which shows the parties and the terms. Send from there → <a href="partner-central/mandate/lease-agreement.html?state=awaiting&amp;flash=sent">agreement
+            page, awaiting signature</a>, and <a href="partner-central/mandate.html?id=203&amp;offers=under-offer&amp;lease=awaiting">the
+            mandate section</a> shows the same state.</li>
+        <li>Fix before signature: <a href="partner-central/mandate/lease-agreement-form.html?state=edit-awaiting">edit the
+            agreement</a> (nobody has signed yet) with Annuler and Enregistrer, then resend from the agreement's page.</li>
+        <li>Party signs: <a href="esignature/sign.html?state=to-sign">e-signature contract page, to sign</a> → <a href="esignature/sign.html?state=done">signature
+            recorded</a>; the agent sees <a href="partner-central/mandate/lease-agreement.html?state=awaiting-one">one
+            party signed</a> and <a href="partner-central/mandate/lease-agreement.html?state=signed">signed</a> after the
+            last signature, with the signed copy.</li>
+        <li>Cancel while unsigned, from the agreement page's danger zone: <a href="partner-central/mandate/lease-agreement.html?state=draft&amp;cancel=1">confirmation</a>
+            → <a href="partner-central/mandate/lease-agreement.html?state=cancelled&amp;flash=cancelled">cancelled</a>.</li>
+        <li>Fall-through: an unsigned agreement is cancelled and a signed one stays, but the mandate is no longer
+            <em>Sous offre</em>: <a href="partner-central/mandate.html?id=203&amp;state=fall-through">the mandate page shows
+            no section</a>.</li>
+        <li>A stale party link: <a href="esignature/sign.html?state=cancelled">cancelled</a>, <a href="esignature/sign.html?state=expired">expired</a>
+            or <a href="esignature/sign.html?state=signed">already signed</a>.</li>
+    </ol>
+
+    <h2>Design decisions</h2>
+    <ul>
+        <li>The <em>Contrat de bail</em> section sits right after the mandate's progress steps and before the deal
+            sections: while <em>Sous offre</em> it is the deal's next action. It exists only while the mandate is
+            <em>Sous offre</em> (D13): approved, closed or fallen-through mandates show no section; a direct URL
+            outside those conditions gets the form's <em>Contrat de bail indisponible</em> state; cancelled or expired
+            agreements still offer <em>Créer le contrat de bail</em> while the mandate stays under offer.</li>
+        <li>Status tones: <em>Brouillon</em> and <em>En attente de signature</em> use the info tone (nothing to do yet for
+            the agent), <em>Signé</em> the success tone, and <em>Annulé</em> / <em>Expiré</em> the neutral tone (the
+            agreement is over).</li>
+        <li>Signed and unsigned follow D9: editable and resendable until the first signature only; cancellation stays
+            available while unsigned, including with one signature; after one signature the agreement shows the lock
+            and no edit or resend action.</li>
+        <li>Cancellation lives only on the agreement page's danger zone: the last section, heading naming the action,
+            a sentence on what it ends, then the CTA in the same light-blue box as the mandate page's
+            <em>Annuler le mandat</em> danger zone (<code>.mandate-close__buttons</code>), with a <em>btn--danger</em> and
+            the two-step confirmation (<em>Confirmer l'annulation</em>); the mandate section has no cancel CTA.</li>
+        <li>Partner Central shows no contract-text preview (D18): the form fills and saves; the agreement page shows the
+            structured terms and the parties and sends; the contract text is read on the e-signature portal contract
+            page before signing and in the signed PDF. The draft agreement's next action is the warning panel
+            (recipients, what freezes) before the click; awaiting states use the neutral state panel with their
+            actions; signed, cancelled and expired read as states without an action panel.</li>
+        <li>The form is a plain form with no contract preview: locked mandate and accepted-offer facts (with the Agent's
+            phone and e-mail) as read-only info lists, not disabled fields; the fields the agent owns follow the PRD
+            order (start date, the two proof fieldsets, <em>Usage autorisé</em>, <em>Restrictions</em>, <em>Taxes et
+            droits d'enregistrement</em>, <em>Entretien et modifications</em>, <em>Conditions particulières</em> with an
+            8-row textarea, <em>Renouvellement automatique</em>). Its only actions are <em>Annuler</em> and
+            <em>Enregistrer</em>, in creation and edit alike (D16); sending and resending live on the agreement page.</li>
+        <li><em>Renouvellement automatique</em> is a form field, off by default as PRD-007's option; when checked the
+            contract states its own <em>Renouvellement automatique</em> clause in the text the parties read and sign on
+            the e-signature portal; in the sample, the awaiting-one and signed agreements carry it on, the other states
+            off. Its hint is one clause so the field-hint rule holds.</li>
+        <li>The new clauses follow D15: <em>Usage autoris&eacute;</em> and <em>Restrictions</em> are optional free text,
+            each clause left out of the contract when blank; <em>Taxes et droits d'enregistrement</em> falls to the
+            <em>Locataire</em> by default; <em>Entretien et modifications</em> defaults to <em>Locataire</em> for
+            upkeep, alterations and utilities, and <em>Propri&eacute;taire</em> for major structural repairs; each bearer
+            is changeable to the other party. The e-signature contract names them, and the agreement page repeats the
+            allocations in <em>Conditions du bail</em>.</li>
+        <li>Errors show under each field, in French, one clause each: missing start date, missing proof type or number,
+            and an invalid proof number (letters, digits and hyphens only). The start date and both proofs are required
+            to send only: a draft saves without them.</li>
+        <li>Proof of identity numbers are visibly fake (<code>FICTIF-000001</code>, <code>FICTIF-000002</code>); on
+            the agreement page they sit in <em>Les parties</em> under their owner, and under <em>Entre les soussign&eacute;s</em>
+            in the e-signature contract, never in the mandate section's summary or in any e-mail text.
+            <em>Entre les soussign&eacute;s</em> also names each party's e-mail and the Agent with their phone and
+            e-mail, who does not sign (D14). <em>Les parties</em> also shows each party's phone number from the
+            platform's records (<em>tel:</em> links, never entered by the agent and not added to the contract text),
+            separated from the proof of identity by a middle dot, then the Agent's phone and e-mail; a party with no
+            number on record would show none (D19). The identity card always reads <em>Carte nationale
+            d'identit&eacute;</em>, in full, in the form, on the lease page and in the contract, never CNI.</li>
+        <li>Everywhere the agreement is named by reference it reads its number alone (<code>BAIL-2026-000001</code>),
+            never <em>Contrat de bail n° …</em> (D17).</li>
+        <li>The e-signature portal is reused unchanged: only the contract content and the type label change; the
+            signed copy is e-mailed as today and the existing signed-contract page (contract.html, PRD-007) stays
+            unchanged. The sample dates, amounts and names are synthetic and aligned with the accepted offer
+            n° OFF-2026-008010 on mandate 203.</li>
+        <li>Below 640 px the mandate section's actions take their own row under the title, every state-panel action,
+            form action and the danger zone CTA is full width; the party rows, phone links and long labels wrap inside
+            the column. Every screen was reviewed on small viewports at 320 and 390 px (as well as 768 and 1440 px) and
+            has no horizontal scroll.</li>
+    </ul>
+
+    <h2>Unchanged pages</h2>
+    <details>
+        <summary>Other pages in this prototype folder</summary>
+        <h3>Partner Central</h3>
+        <ul>
+            <li><a href="partner-central/agent-own.html">agent-own.html</a></li>
+            <li><a href="partner-central/agent.html">agent.html</a></li>
+            <li><a href="partner-central/find-property.html">find-property.html</a></li>
+            <li><a href="partner-central/index.html">index.html</a></li>
+            <li><a href="partner-central/kyc.html">kyc.html</a></li>
+            <li><a href="partner-central/kyc/confirmation.html">kyc/confirmation.html</a></li>
+            <li><a href="partner-central/kyc/index.html">kyc/index.html</a></li>
+            <li><a href="partner-central/kyc/revue.html">kyc/revue.html</a></li>
+            <li><a href="partner-central/listing.html">listing.html</a></li>
+            <li><a href="partner-central/listing/bien.html">listing/bien.html</a></li>
+            <li><a href="partner-central/listing/conditions.html">listing/conditions.html</a></li>
+            <li><a href="partner-central/listing/emplacement.html">listing/emplacement.html</a></li>
+            <li><a href="partner-central/listing/equipements.html">listing/equipements.html</a></li>
+            <li><a href="partner-central/listing/photos.html">listing/photos.html</a></li>
+            <li><a href="partner-central/listing/position.html">listing/position.html</a></li>
+            <li><a href="partner-central/listing/remarques.html">listing/remarques.html</a></li>
+            <li><a href="partner-central/login.html">login.html</a></li>
+            <li><a href="partner-central/mandate/close.html">mandate/close.html</a></li>
+            <li><a href="partner-central/mandate/co-brokerage.html">mandate/co-brokerage.html</a></li>
+            <li><a href="partner-central/mandate/contract.html">mandate/contract.html</a></li>
+            <li><a href="partner-central/mandate/customer-edit.html">mandate/customer-edit.html</a></li>
+            <li><a href="partner-central/mandate/document-new.html">mandate/document-new.html</a></li>
+            <li><a href="partner-central/mandate/document-preview.html">mandate/document-preview.html</a></li>
+            <li><a href="partner-central/mandate/document.html">mandate/document.html</a></li>
+            <li><a href="partner-central/mandate/edit.html">mandate/edit.html</a></li>
+            <li><a href="partner-central/mandate/visit-fee.html">mandate/visit-fee.html</a></li>
+            <li><a href="partner-central/mandate/visit.html">mandate/visit.html</a></li>
+            <li><a href="partner-central/offer-property.html">offer-property.html</a></li>
+            <li><a href="partner-central/offer/new.html">offer/new.html</a></li>
+            <li><a href="partner-central/offer/received.html">offer/received.html</a></li>
+            <li><a href="partner-central/offer/show.html">offer/show.html</a></li>
+            <li><a href="partner-central/offline.html">offline.html</a></li>
+            <li><a href="partner-central/performance.html">performance.html</a></li>
+            <li><a href="partner-central/profile/edit.html">profile/edit.html</a></li>
+            <li><a href="partner-central/profile/photo.html">profile/photo.html</a></li>
+            <li><a href="partner-central/rejoindre.html">rejoindre.html</a></li>
+            <li><a href="partner-central/telegram.html">telegram.html</a></li>
+            <li><a href="partner-central/visit.html">visit.html</a></li>
+        </ul>
+        <h3>E-signature portal</h3>
+        <ul>
+            <li><a href="esignature/favicon.html">favicon.html</a></li>
+            <li><a href="esignature/offer.html">offer.html</a></li>
+            <li><a href="esignature/verify-offer.html">verify-offer.html</a></li>
+            <li><a href="esignature/verify.html">verify.html</a></li>
+        </ul>
+    </details>
+</main>
+</body>
+</html>
