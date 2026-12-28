@@ -129,11 +129,11 @@ not to collect a signature.
   it closed on), and the mandate keeps `finalPrice`, `closedAt` and its `age` (whole days from approval to closing).
   The price is recorded, not collected: the platform holds no transaction or payment record of the deal.
 - **Offers:** an offer is a buyer's signed proposal to buy or rent a published property, made by the buyer's agent —
-  price, terms and announced documents (never identity documents) — signed by the buyer, forwarded to the owner by
-  the listing's agent and signed (accepted) or refused by the owner; both customers receive a copy. Acceptance puts both
-  mandates under offer (*Sous offre*): the listing stays visible and visitable, closed to new offers. A refusal or an
-  expiry lets the agent offer again. Each signature carries its evidence (consent, terms, time, address), so an
-  accepted deal has a trace.
+  price, terms and announced documents (never identity documents) — signed by the buyer, transmitted to the owner as
+  soon as the buyer signs (by the listing's agent when that fails) and signed (accepted) or refused by the owner; both
+  customers receive a copy. Acceptance puts both mandates under offer (*Sous offre*): the listing stays visible and
+  visitable, closed to new offers. A refusal or an expiry lets the agent offer again. Each signature carries its
+  evidence (consent, terms, time, address), so an accepted deal has a trace.
 - **Visibility — public:** on-site checklist per section with photos, asynchronous verification, LLM-generated
   description and hero image, publication to a public URL, public search of PUBLISHED listings — a listing whose
   mandate is under offer stays published with its *Sous offre* notice — the listing's public page and the tenant's
@@ -170,10 +170,10 @@ not to collect a signature.
   sale, a commission rate (1–20 % of the sale price), both settled outside the platform.
 - **Verification, and its limit:** agent KYC (an identity document, a selfie and the mobile-money account, verified
   offline by jobs; an exhausted verification is a rejection, never a manual review), listing review, the owner's
-  ownership verification from title documents, and signature verification are real. **Customers are not
-  identity-verified today** — their details come from the wizard, or from their agent on an onboarded mandate, and
-  only their e-mail is confirmed (a wizard's mandate). Do not present customers as verified; if that changes, record
-  it here first.
+  ownership verification from an identity document and a proof of ownership, and signature verification are real.
+  **Customers are not identity-verified today** — their details come from the wizard, or from their agent on an
+  onboarded mandate, and only their e-mail is confirmed (a wizard's mandate). Do not present customers as verified; if
+  that changes, record it here first.
 - **Surfaces today:** agent app (Partner Central), e-signature portal, public site, and the shared
   `ndopify-web-core` library. All web apps are stateless clients of `ndopify-server` over REST, and all
   user-visible dates and amounts go through the tenant's formatter. Behind them: the admins' read-only

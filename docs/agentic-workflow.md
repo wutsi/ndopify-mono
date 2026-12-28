@@ -34,7 +34,9 @@ cannot drift. Only the models are ndopify's:
 | `developer` | `deepseek/deepseek-flash#high` |
 | `reviewer` | `deepseek/deepseek-v4-pro#high` |
 | `deployer` | `deepseek/deepseek-flash` |
-| `presenter` | `deepseek/deepseek-flash` |
+| `tester` | `deepseek/deepseek-flash#high` |
+| `investigator` | `deepseek/deepseek-v4-pro#high` |
+| `bir` | `deepseek/deepseek-flash` |
 
 They are set in [`opencode.jsonc`](../opencode.jsonc) under `agents` — never in the agent sources; this table mirrors
 it. On Claude Code the profile sets no `agent_models.claude`, so every agent runs on the session's model; add one there
