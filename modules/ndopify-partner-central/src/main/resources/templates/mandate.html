@@ -11,9 +11,10 @@
     - Modifier le mandat (Assigné, En approbation): /mandates/{id}/edit. Saved while En approbation, its contract is
       cancelled and the mandate is Assigné again, to be sent anew.
     - Fermer les deux mandats d'un accord (#520): depuis l'offre acceptée, jamais ici. Annuler (any active step, with
-      a reason): at the bottom of the page, since it's rare and final. A CLOSED mandate words its panel as the deal:
-      "Location conclue" / "Vente conclue", the close date, the offer it closed on (linked), the full price and both
-      approval dates; a legacy close keeps its price and date and shows no offer line.
+      a reason): at the bottom of the page, since it's rare and final. An UNDER_OFFER mandate and a CLOSED one closed
+      on an Offer show that Offer above the contact card (#924): the shared offer line (m.mainOffer,
+      fragments/match-offer-line's linked number, badge, compact price and date, no CTA), with no *Sous offre* nor
+      *Location/Vente conclue* alert; a legacy close and an unreadable deal Offer show no line.
   The page leads with the day's work (#632): the steps and their activity lines, then *Suivi des correspondances*,
   then *Termes du contrat* (its renewal state, history, ended note included, #890, and the stop action whose
   confirmation opens on GET ?stop=1 and posts to /mandates/{id}/stop-renewal, #891), then *L'annonce* on a listing
@@ -65,7 +66,7 @@
   A visit read is secondary: failing, the cards still render without their visit block and the section says the
   visits are unavailable. Past visits are never shown.
   The visit, offer and received-offer links carry this page as their `back` origin so their pages return here (#765);
-  the closed deal's offer link carries `?back=/mandates/{id}`.
+  the closed deal's offer line carries `?back=/mandates/{id}`.
   A requested visit's card shows the visit and links its date and hour to the visit page, where it is confirmed.
 */-->
 <body data-page="mandate" th:attr="data-currency=${currency}">
@@ -108,23 +109,12 @@
                 </div>
 
                 <!--/*
-                    #516: a mandate parked under offer by the owner's acceptance. The listing stays published and
-                    visitable; the accepted offer is named with both answer dates, and A or B can follow it.
+                    #924: the mandate's main Offer above the contact card: the accepted Offer of an UNDER_OFFER
+                    mandate, or the Offer a CLOSED deal closed on. The shared offer line (fragments/match-offer-line)
+                    renders the linked number, badge, compact price and date, with no CTA.
                 */-->
-                <div class="alert alert--success" th:if="${m.status.name() == 'UNDER_OFFER'}" data-under-offer>
-                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
-                    <div>
-                        <h2 class="alert__title">Sous offre</h2>
-                        <p data-under-offer-text>Le propriétaire a accepté une offre : l'annonce reste visible et
-                            visitable sans accepter d'autres offres.</p>
-                        <p th:if="${m.underOffer}" th:with="u=${m.underOffer}">
-                            <span>Offre n° <a th:href="@{${u.href}}" data-under-offer-link th:text="${u.number}">OFF-2026-000042</a></span>
-                            <th:block th:if="${u.buyerSignedAt}"> · accord de l'acheteur le <span
-                                    th:text="${u.buyerSignedAt}">10 déc. 2026</span></th:block>
-                            <th:block th:if="${u.ownerDecidedAt}"> · accord du propriétaire le <span
-                                    th:text="${u.ownerDecidedAt}">11 déc. 2026</span></th:block>
-                        </p>
-                    </div>
+                <div th:if="${m.mainOffer != null}" data-main-offer>
+                    <div th:replace="~{fragments/match-offer-line :: line(${m.mainOffer}, null, null, null)}"></div>
                 </div>
 
                 <!--/* Outcome of the last action (sent, closed, cancelled, saved, or why it couldn't be done). */-->
@@ -225,50 +215,6 @@
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 intéressés · 3 visites</span></span>
                     </p>
-
-                    <div class="alert alert--success" th:if="${m.status.name() == 'CLOSED'}" data-panel="CLOSED">
-                        <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
-                        <div>
-                            <p class="alert__title" th:text="${m.sale} ? 'Vente conclue' : 'Location conclue'">Location conclue</p>
-                            <p>Mandat clôturé le <span th:text="${m.closedAt}">1 novembre 2026</span>,
-                                <span th:text="${m.sale} ? 'au prix de' : 'au loyer de'">au loyer de</span>
-                                <strong th:text="${m.finalPrice}">240 000 FCFA / mois</strong>, <span th:text="${m.age}">12 jours</span>
-                                après son approbation.</p>
-                            <!--/* The deal's offer: its number, the frozen price, both approval dates and the close
-                                 date; its link carries this mandate as `back` (#765). A legacy close has no offer and
-                                 keeps its price and date. */-->
-                            <dl class="review review--reference" data-closed-deal>
-                                <div class="review__item" th:if="${m.dealOfferNumber != null}">
-                                    <dt class="review__term">Offre</dt>
-                                    <dd class="review__value">
-                                        <a th:if="${m.owner}" data-closed-offer-link
-                                           th:href="@{|/mandates/${m.id}/offers-received/${m.dealOfferId}?back=/mandates/${m.id}|}"
-                                           th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
-                                        <a th:unless="${m.owner}" data-closed-offer-link
-                                           th:href="@{|/offers/${m.dealOfferId}?back=/mandates/${m.id}|}"
-                                           th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
-                                    </dd>
-                                </div>
-                                <div class="review__item" th:if="${m.finalPrice != null}">
-                                    <dt class="review__term" th:text="${m.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer de clôture</dt>
-                                    <dd class="review__value" th:text="${m.finalPrice}">235 000 FCFA / mois</dd>
-                                </div>
-                                <div class="review__item" th:if="${m.dealBuyerApprovedAt}">
-                                    <dt class="review__term"
-                                        th:text="${m.owner} ? 'Accord de l\'acquéreur' : 'Accord de votre client'">Accord de votre client</dt>
-                                    <dd class="review__value" th:text="${m.dealBuyerApprovedAt}">10 déc. 2026</dd>
-                                </div>
-                                <div class="review__item" th:if="${m.dealOwnerApprovedAt}">
-                                    <dt class="review__term">Accord du propriétaire</dt>
-                                    <dd class="review__value" th:text="${m.dealOwnerApprovedAt}">13 déc. 2026</dd>
-                                </div>
-                                <div class="review__item" th:if="${m.closedAt != null}">
-                                    <dt class="review__term">Clôturé le</dt>
-                                    <dd class="review__value" th:text="${m.closedAt}">22 déc. 2026</dd>
-                                </div>
-                            </dl>
-                        </div>
-                    </div>
 
                     <!--/* The offer section of a closed mandate whose offer couldn't be read: the page stays readable. */-->
                     <div class="alert alert--warning" th:if="${m.status.name() == 'CLOSED' and m.dealOfferUnavailable}"

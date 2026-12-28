@@ -135,9 +135,9 @@ import java.time.ZoneOffset
  * proposal card, an under-offer search and a stayed card with no offer render none (#741). A LISTING mandate's
  * received offers sit on its clients' cards instead ([ReceivedOfferViews.byMatch], #596) — a failed read leaves every
  * card without its offer line and the section says so — and only a CLOSED one keeps the slim *Offres reçues* list
- * ([ReceivedOfferViews.section], #516). An UNDER_OFFER mandate names the accepted offer and its two answer dates; a
- * search parked under offer keeps its *Suivi des correspondances* — its accepted offer's card under *Sous offre* — but
- * offers no new offer anywhere.
+ * ([ReceivedOfferViews.section], #516). An UNDER_OFFER mandate, and a CLOSED one closed on an Offer, show that Offer's
+ * shared offer line above the contact card ([MandateViews.of]'s main Offer, #924); a search parked under offer keeps
+ * its *Suivi des correspondances* — its accepted offer's card under *Sous offre* — but offers no new offer anywhere.
  *
  * Out of scope for now (and not checked by ndopify-server either): that the mandate is the signed-in agent's.
  */
@@ -1102,8 +1102,9 @@ class MandateController(
         lookup("accepted offer of mandate ${mandate.id}") { assignmentClient.accepted(mandate.id) }
 
     /**
-     * The offer a CLOSED mandate closed on (#520), read from `dealOfferId`: a secondary read, failing only marks the
-     * page's offer section unavailable. Null for a legacy close (no offer) and for an open mandate.
+     * The offer a CLOSED mandate closed on (#520), read from `dealOfferId`: a secondary read, failing only shows the
+     * page's *Offre indisponible* warning and leaves its main Offer line out. Null for a legacy close (no offer) and
+     * for an open mandate.
      */
     private fun dealOffer(mandate: Mandate): Offer? =
         mandate.dealOfferId?.let { lookup("offer $it of mandate ${mandate.id}") { offerClient.get(it) } }
