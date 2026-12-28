@@ -2,7 +2,7 @@
 
 This guide gets a local development environment running: the toolchain, the MySQL database, and the external
 services `ndopify-server` talks to — an SMTP server for email (Mailpit), the DeepSeek LLM API (used by both AI
-clients today), and, only when exercising real calls, the MTN Mobile Money API.
+clients today), the Telegram Bot API, and, only when exercising real calls, the MTN Mobile Money API.
 
 ## Prerequisites
 
@@ -28,21 +28,26 @@ mysql -u root -e "CREATE DATABASE IF NOT EXISTS ndopify"
 
 ## Environment variables
 
-`ndopify-server` boots and its tests run without any secret. `DEEPSEEK_API_KEY` is optional: set it to exercise the
+`ndopify-server`'s tests run without any secret, but the app needs `TELEGRAM_TOKEN` and `TELEGRAM_BOT_USERNAME`: they
+have no default, and it doesn't start without them. `DEEPSEEK_API_KEY` is optional: set it to exercise the
 AI features (document extraction, generated listing text); without it those endpoints fail when called. The deployed
 profiles (`test`, `prod`) require it and refuse to start without it.
 
 | Variable           | Used for                                               | How to get it                        |
 |--------------------|--------------------------------------------------------|--------------------------------------|
+| `TELEGRAM_TOKEN` (required) | The Telegram bot, polled locally | [Telegram bot](#telegram-bot) |
+| `TELEGRAM_BOT_USERNAME` (required) | The `t.me` link of the Telegram connection e-mail | [Telegram bot](#telegram-bot) |
 | `DEEPSEEK_API_KEY` | Both AI clients: document extraction and generated text | [DeepSeek API](#deepseek-api)         |
 
 Put it in your shell profile (e.g. `~/.zshrc`) so every terminal and your IDE's run configurations see it:
 
 ```bash
+export TELEGRAM_TOKEN=<your-dev-bot-token>
+export TELEGRAM_BOT_USERNAME=<your-dev-bot-username>
 export DEEPSEEK_API_KEY=<your-deepseek-api-key>
 ```
 
-The agent workflow reads the same variable (see [Agent runtime](#agent-runtime)). Never commit real keys.
+The agent workflow reads `DEEPSEEK_API_KEY` too (see [Agent runtime](#agent-runtime)). Never commit real keys.
 
 ## Agent runtime
 
@@ -113,15 +118,26 @@ mysql -u root -Nse "SELECT schema_name FROM information_schema.schemata WHERE sc
   while read -r db; do mysql -u root -e "DROP DATABASE \`$db\`"; done
 ```
 
+### Telegram bot
+
+The server polls Telegram for the bot's updates (`ndopify.telegram.transport: polling`), so use your own **dev bot**,
+never the deployed one: polling would take its updates.
+
+1. In Telegram, create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`).
+2. Put its token in `TELEGRAM_TOKEN` and its username, without the `@`, in `TELEGRAM_BOT_USERNAME`.
+
 ### MTN Mobile Money API
 
-The `agent` domain uses MTN's **Collection** product to check that an agent's mobile-money number belongs to the
+The `party` domain uses MTN's **Collection** product to check that an agent's mobile-money number belongs to the
 name they declared (KYC). Locally the server runs against MTN's **sandbox**
 (`ndopify.mobile-money.mtn.environment: sandbox`), which uses test data and moves no real money.
 
 1. Create an account on the [MTN MoMo Developer Portal](https://momodeveloper.mtn.com).
 2. Under **Products**, subscribe to **Collections**.
-3. In your profile, copy the subscription's **Primary key** into `MTN_COLLECTION_SUBSCRIPTION_KEY`.
+3. In your profile, copy the subscription's **Primary key** and start the server with it as
+   `NDOPIFY_MOBILEMONEY_MTN_COLLECTION_SUBSCRIPTIONKEY`, which overrides
+   `ndopify.mobile-money.mtn.collection.subscription-key` (`MTN_COLLECTION_SUBSCRIPTION_KEY` is only read by the
+   `test` and `prod` profiles).
 
 That's all the sandbox needs: on first use, the server creates its own sandbox API user and API key with that
 subscription key (`MtnUserProviderSandbox`). `ndopify.mobile-money.mtn.collection.user-id` and `api-key` default to

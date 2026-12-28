@@ -20,15 +20,18 @@ Code is organized by business domain under `com.wutsi.ndopify.<domain>.server`, 
 | Domain       | Responsibility                                                                                    |
 |--------------|-----------------------------------------------------------------------------------------------------|
 | **refdata**  | Shared reference data: `Tenant`, `Location` (imported from GeoNames), `Application`, `Role`. Global, not tenant-scoped. |
-| **security** | `User` (a global identity, e-mail unique), its `Membership` of each tenant (party, roles per `Application`), credentials (`AuthFactor`), JWT issuance (`AccessTokenService`), pluggable authentication (`PasswordAuthenticator`, `GoogleOneTapAuthenticator`, `OtpAuthenticator`) selected by `AuthenticatorProvider`. One-time codes are issued by `OtpService` and e-mailed by `OtpMailet`. Users are global; memberships are tenant-scoped. |
-| **party**    | Parties, identifications (with uploaded images), KYC cases/verifications, and payment methods. KYC cases are verified offline (`KycJobs`) via pluggable `KycVerifier` strategies (`KycVerifierIdentification`, `KycVerifierMoMo`, `KycVerifierManual`). Identity-document data is extracted by an LLM via Spring AI (`IdentificationInfoExtractorAi`). Tenant-scoped. |
-| **agent**    | Mobile-money agents. Sends a welcome e-mail (`WelcomeMailet`) when a tenant has a `partnerCentralUrl`. Tenant-scoped. |
+| **security** | `User` (a global identity, e-mail unique), its `Membership` of each tenant (party, roles per `Application`), credentials (`AuthFactor`), JWT issuance (`AccessTokenService`), pluggable authentication (`PasswordAuthenticator`, `OtpAuthenticator`) selected by `AuthenticatorProvider`, and read-only API keys exchanged for a token (`ApiKeyExchangeService`). One-time codes are issued by `OtpService` and e-mailed by `OtpMailet`. Users are global; memberships are tenant-scoped. |
+| **party**    | Parties, identifications (with uploaded images), KYC cases/verifications, and payment methods. KYC cases are verified offline (`KycJobs`) via pluggable `KycCaseVerifier` strategies (`KycCaseVerifierIdentification`, `KycCaseVerifierSelfie`, `KycCaseVerifierMoMo`) selected by `KycCaseVerifierProvider`. Identity-document data is extracted by an LLM via Spring AI (`KycInfoExtractorIdentification`). Tenant-scoped. |
+| **agent**    | Mobile-money agents. Sends a welcome e-mail (`WelcomeMailet`) when a tenant has a `partnerCentralUrl`, and links an agent to its Telegram chat (`AgentTelegramService`). Tenant-scoped, except the Telegram links. |
 | **customer** | The people behind the mandates — tenants searching for a property and owners offering one — linked to a party (`CustomerService.findOrCreate`). Tenant-scoped. |
-| **mandate**  | A customer's SEARCH or LISTING mandate and its lifecycle (pending assignment → assigned → pending approval → approved → closed / cancelled). `MandateDispatcher` offers each new mandate, exclusively and for a limited time, to its best-scoring agent (`Assignment`); `MandateJobs` expires and re-dispatches assignments. Access: an admin or the mandate's agent. Tenant-scoped. |
-| **contract** | Contracts to be signed by their parties, numbered per tenant (`ContractNumberGenerator`). A request for signature gives the signers an `e-signature` membership and e-mails them a link to [ndopify-esignature](../ndopify-esignature); the last required signature makes the contract `SIGNED`. `ContractJobs` expires them. Access: an admin or one of the contract's parties; only the party itself can sign. Tenant-scoped. |
-| **listing**  | The property a LISTING mandate offers, checked on site by its agent: a checklist of sections and photos, asynchronous verification, then LLM-generated content, hero image and public URL (`ListingJobs`, `ListingPublisherService`). Public search/get for PUBLISHED listings; changes for an admin or the listing's agent. Tenant-scoped. |
-| **match**    | The listings of an agent's inventory that match its APPROVED SEARCH mandates (`Matcher`, `MatchService`): scored, notified to the agent (`MatchJobs.notifyAgents`), proposed to the customer, then accepted or rejected by the customer, and expired if unanswered (`MatchJobs.expire`). Tenant-scoped. |
-| **visit**    | A customer's ON_SITE or VIDEO visit of a matched listing: requested on a slot, scheduled with a 4-digit code by the agent, checked in / out, marked no-show or cancelled, then rated. `VisitJobs` expires, reminds and marks no-shows. Tenant-scoped. |
+| **mandate**  | A customer's SEARCH or LISTING mandate and its lifecycle (pending confirmation, from a public form → pending assignment, or manual assignment without an agent for too long → assigned → pending approval → approved → under offer → closed / cancelled). `MandateDispatcher` offers each new mandate, exclusively and for a limited time, to its best-scoring agent (`Assignment`); `MandateJobs` expires and re-dispatches assignments, and cancels the mandates never confirmed. `MandateDocumentJobs` has an LLM read the mandate's documents. Access: an admin or the mandate's agent; the agent it's offered to may read it. Tenant-scoped. |
+| **contract** | Contracts to be signed by their parties, numbered per tenant (`ContractNumberGenerator`). A request for signature gives the signers an `e-signature` membership and e-mails them a link to [ndopify-esignature](../ndopify-esignature); the last required signature makes the contract `SIGNED`. `ContractJobs` expires them, renews those with auto-renewal, sends the renewal reminders and generates the signed PDFs that are missing. Access: an admin or one of the contract's parties; only the party itself can sign. Tenant-scoped. |
+| **listing**  | The property a LISTING mandate offers, checked on site by its agent: a checklist of sections and photos, asynchronous verification, then LLM-generated content, hero image and public URL (`ListingJobs`, `ListingPublisherService`). Public search for PUBLISHED listings, public get for PUBLISHED, SOLD and RENTED ones; changes for an admin or the listing's agent. Tenant-scoped. |
+| **match**    | The listings of an agent's inventory, or else of the other agents' (co-brokerage), that match its APPROVED SEARCH mandates (`Matcher`, `MatchService`): scored, notified to the agent (`MatchJobs.notifyAgents`), proposed to the customer, then accepted or rejected by the customer, and expired if unanswered (`MatchJobs.expire`). Tenant-scoped. |
+| **visit**    | A customer's ON_SITE or VIDEO visit of a matched listing: requested on a slot, scheduled with a 4-digit code by the agent, checked in / out, marked no-show or cancelled, then rated. `VisitJobs` expires, reminds, marks no-shows and cancels the visits of ended mandates. Tenant-scoped. |
+| **offer**    | The purchase or rental offer an agent drafts from an ACCEPTED match: sent to the buyer to sign, transmitted to the owner to approve or refuse, then closed or fallen through. `OfferJobs` expires them, retries their e-mails and generates the missing final PDFs. Tenant-scoped. |
+| **onboarding** | The Telegram conversation in which a KYC-verified agent creates a LISTING mandate and its listing, adds photos or the position, and lists its open mandates. No REST endpoint. `OnboardingJobs` purges the abandoned drafts. Tenant-scoped. |
+| **stats**    | Read models over the other domains: agent, listing and mandate statistics (`/v1/agents/{id}/stats`, `/v1/listings/stats`, `/v1/mandates/stats`). |
 | **error**    | Shared exception types (`WutsiException` subclasses) and a global `ControllerErrorHandler`. |
 
 Tenant-scoped entities are filtered by Hibernate's `@TenantId`. E-mails are sent asynchronously, after the commit
@@ -43,18 +46,22 @@ A non-domain **`platform`** package holds infrastructure shared across domains:
   servlet) and `s3` implementations, selected via `ndopify.storage.default-type`.
 - `platform.mail` — the e-mails' image sizes (`MailImages`) and the address verification. Sending (`MailService`,
   `MailBodyResolver`) and the templates are in [ndopify-mail](../ndopify-mail).
-- `platform.tenant` — per-request tenant resolution (`TenantContext`, `TenantContextFilter`,
-  `TenantIdentifierResolver`) that feeds Hibernate's multi-tenancy.
+- `platform.tenant` — the current tenant (`TenantContext`, `TenantIdentifierResolver`) that feeds Hibernate's
+  multi-tenancy; `security`'s `TenantContextFilter` sets it on each request.
 - `platform.logger` — structured key-value request logging (`KVLogger`, `KVLoggerFilter`).
 - `platform.ai` — the Spring AI `ChatClient`s (`ChatClients.VISION` for images, `TEXT` for text) and their cached
   health indicators.
 - `platform.endpoint` — `@OpsEndpoint`, for operational endpoints (ex: dispatching a mandate by hand), only mapped
   when `ndopify.endpoints.ops` is `true` (off in prod), and admin-only (an `admin-console` token with the `admin`
   role).
-- `platform.config` — Spring `@Configuration` classes wiring the above.
+- `platform.telegram` — the Telegram bot: client, polling and webhook transports, command and callback dispatch.
+- `platform.image`, `platform.pdf`, `platform.qrcode` — image variants, resizing and watermarked previews, PDF
+  rendering, QR codes.
+
+The Spring `@Configuration` classes wiring them are in `config/platform/`.
 
 See the root [AGENTS.md](../../AGENTS.md) for architecture notes aimed at AI-assisted development, and this
-module's [AGENTS.md](AGENTS.md#multi-tenancy--current-state) for the tenancy model in detail.
+module's [AGENTS.md](AGENTS.md#multi-tenancy) for the tenancy model in detail.
 
 ## API Documentation
 
@@ -62,30 +69,36 @@ The REST API is documented with SpringDoc OpenAPI — refer to Swagger rather th
 parameters and payloads. With the server running locally:
 
 - **Swagger UI**: <http://localhost:8080/api.html>. The API is split into groups — *Agent API*, *Contract API*,
-  *Customer API*, *Mandates API*, *Match API*, *Party API*, *RefData API*, *Security API* — picked from the
-  "Select a definition" list at the top right.
+  *Customer API*, *Listings API*, *Mandates API*, *Match API*, *Party API*, *RefData API*, *Security API*,
+  *Visit API* — picked from the "Select a definition" list at the top right.
 - **OpenAPI JSON**: `http://localhost:8080/v3/api-docs/<group>`, with `<group>` one of `agent`, `contract`,
-  `customer`, `mandates`, `match`, `party`, `refdata`, `security` (e.g. to import into Postman or generate a
-  client).
+  `customer`, `listings`, `mandates`, `match`, `party`, `refdata`, `security`, `visit` (e.g. to import into
+  Postman or generate a client).
 
 Groups are configured under `springdoc.group-configs` in `src/main/resources/application.yml`: an endpoint only
-appears in Swagger UI if its path matches one of a group's `paths-to-match`, so add new paths there. The listing and
-visit endpoints (`/v1/listings`, `/v1/visits`) aren't in a configured group yet and therefore don't appear in
-Swagger UI.
+appears in Swagger UI if its path matches one of a group's `paths-to-match`, so add new paths there. `/v1/offers`,
+`/v1/otp`, `/v1/api-keys` and `/v1/mandate-documents` aren't in a configured group yet and therefore don't appear in
+Swagger UI (they are in `http://localhost:8080/v3/api-docs`).
+
+`OpenApiRoutesTest` pins every route in `src/test/resources/openapi/routes.txt`: after a route change, run it with
+`-Dopenapi.routes.write=true` to rewrite the file.
 
 ## Environment Setup
 
 Required for local development:
 
 - JDK 25, Maven 3.9+
-- MySQL 8+, with the `root` user having **no password** (matches the default `application.yml` datasource)
+- MySQL 8+, with the `root` user having **no password** (matches the default `application.yml` datasource),
+  and an existing `ndopify` database (see [CONTRIBUTING.md](../../CONTRIBUTING.md#prerequisites))
+- `TELEGRAM_TOKEN` (a dev bot's token) and `TELEGRAM_BOT_USERNAME` (its public username): no default, the server
+  doesn't start without them
 - The LOCAL and TEST databases seed the operator admin `admin@ndopify.com` with the bootstrap password `admin`; it is
   test-only, and the operator rotates the TEST password once their key exists (PRD-002).
 
 No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate
-assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
-server
-configured under `spring.mail` — `localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/).
+confirmations and assignments, contracts to sign, signed and renewed, listings published or sent back, match alerts and
+proposals, visit and offer lifecycles, Telegram links) go to the SMTP server configured under `spring.mail` —
+`localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/).
 The LLM calls use `DEEPSEEK_API_KEY`: the vision client (`spring.ai.openai`, OpenAI-compatible: KYC documents,
 listing pictures) and the text client (`spring.ai.deepseek`) both currently point at DeepSeek (`deepseek-flash`).
 It is optional locally — the app boots without it and the AI features fail when called — and the `test` and `prod`
@@ -94,13 +107,18 @@ MTN Mobile Money credentials (`ndopify.mobile-money.mtn.*`) default to dummy san
 be set for local dev unless exercising real MTN calls. Local file storage defaults to `~/ndopify`
 (`ndopify.storage.local.directory`); S3 is only used when `ndopify.storage.default-type` is set to `s3`.
 
+The deployed profiles (`test`, `prod`) also read `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASSWORD`, `JWT_SECRET`, `SERVER_URL`, `TELEGRAM_WEBHOOK_SECRET`, `IMAGE_KIT_ENDPOINT_URL`,
+`MTN_COLLECTION_SUBSCRIPTION_KEY` and the AWS credentials (`AWS_ACCESS_KEY`, `AWS_SECRET_KEY`); `prod` adds
+`MTN_COLLECTION_USER_ID` and `MTN_COLLECTION_API_KEY`.
+
 ## Running the Server
 
 ```bash
 mvn spring-boot:run          # starts on port 8080, Swagger UI at /api.html
 ```
 
-First-time local setup requires importing reference data (see `LocationEndpoints` / `ApplicationEndpoints`):
+First-time local setup requires importing the locations (see `LocationEndpoints`):
 
 ```bash
 curl "http://localhost:8080/v1/locations/import?country=<ISO-country-code>"
@@ -133,8 +151,8 @@ mvn antrun:run@ktlint-format          # auto-format
 mvn verify                            # JaCoCo coverage gate (build-breaking)
 ```
 
-This module overrides the parent POM's coverage thresholds — see `jacoco.threshold.line` / `jacoco.threshold.class`
-in this module's `pom.xml` (and the parent `pom.xml` for the defaults it overrides) for the current values; they
+This module overrides the parent POM's line coverage threshold — see `jacoco.threshold.line` in this module's
+`pom.xml`, and the parent `pom.xml` for its default and for `jacoco.threshold.class`, which applies as is. The values
 change over time so are not duplicated here.
 
 ## Testing Patterns

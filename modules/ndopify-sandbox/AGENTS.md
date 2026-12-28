@@ -33,8 +33,8 @@ and changes nothing; a restart rebuilds the same world.
 
 ## Routes
 
-- Serve only a route a persona's page calls, in the server's path shape, from the matching Partner Central client
-  (`client/ndopify/Nd*Client.kt`) for its query parameters and response type. Everything else answers `501`
+- Serve only a route a persona's page calls, in the server's path shape, from the matching client of the web app that
+  calls it (`client/ndopify/Nd*Client.kt`) for its query parameters and response type. Everything else answers `501`
   `SANDBOX_NOT_IMPLEMENTED` (`NotImplementedAdvice`), which logs the method and path only. One exception: the visit-fee
   write stays although no page calls it (root *Visit fee*).
 - Every route the mock serves must be a server route: `ServerRouteParityTest` compares them with
@@ -56,7 +56,7 @@ and changes nothing; a restart rebuilds the same world.
   its `JwtDecoder` accepts (`e-signature`).
 - The token claims mirror the server's `AccessTokenService`: change them when it changes.
 
-- `sandbox.sh all` and the persona sign-in links are the bir presenter's set-up (`environment.sandbox` in
+- `sandbox.sh all` and the persona sign-in links are the set-up of bir's sandbox checks (`environment.sandbox` in
   `.agents/project-profile.yaml`): a change to the script's modes, ports or personas, or to stopping cleanly on
   `SIGTERM`, updates that block in the same PR.
 

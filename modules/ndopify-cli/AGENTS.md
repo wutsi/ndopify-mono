@@ -12,9 +12,9 @@ executable jar and installed with one command. It has no Spring context and no d
 - **Configuration:** comes from `NDOPIFY_SERVER_URL` (required; an absolute `http`/`https` URL with a host) and
   `NDOPIFY_API_KEY` (optional; unset or blank means not configured) only. Never a config file, a command-line value or
   a default that hides a missing server URL.
-- **The key:** read by bare `ndopify` only to decide presence, and by `whoami` only to exchange it. Never print, log or
-  put its value in an error; the configuration object carries a boolean and the tests assert a sentinel never reaches
-  the output. The mint's `apiKey` is the one exception: it is printed once, by `key mint` (`SEC-4`, `TRUST-5`).
+- **The key:** read by bare `ndopify` only to decide presence, and by `whoami`, `search` and `get` only to
+  exchange it. Never print, log or put its value in an error; the configuration object carries a boolean and the tests
+  assert a sentinel never reaches the output. The mint's `apiKey` is the one exception: it is printed once, by `key mint` (`SEC-4`, `TRUST-5`).
 - **Streams and exit codes:** standard output carries the command's data, standard error exactly one `ndopify: …`
   line on failure, no stack trace; exit 0 on success and 1 on a configuration, usage or server error. The data
   commands never prompt, page, read stdin or use colour; only `key mint|list|revoke` read the admin password (a hidden

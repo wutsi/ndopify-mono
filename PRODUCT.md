@@ -76,8 +76,8 @@ not to collect a signature.
 - **Telegram is the agent's bot; e-mail is the customer's channel.** An agent links their Telegram account from
   Partner Central (an e-mailed `t.me` deep link). A linked agent receives their notifications there — text first,
   with *Contacter sur WhatsApp* always the last button — and by e-mail otherwise, or when a Telegram send fails. A
-  linked, KYC-verified agent also onboards an existing listing mandate and captures a draft listing's GPS position
-  from the bot. Customers never use the bot: they get e-mails in their agent's voice, and reply over WhatsApp. The
+  linked, KYC-verified agent also onboards an existing listing mandate and captures a draft listing's photos and GPS
+  position from the bot. Customers never use the bot: they get e-mails in their agent's voice, and reply over WhatsApp. The
   onboarding flow is channel-neutral, so another chat channel can follow; Telegram is the only one built.
 - **Time-boxed dispatch.** A mandate is dispatched exclusively to one agent: the assignment expires if the agent
   doesn't accept it in time, and the platform dispatches the mandate again. Designs must show the deadline and the
@@ -106,14 +106,15 @@ not to collect a signature.
   search mandate they already have for that city and type, or on a new search mandate seeded from the listing.
 - **Chat onboarding (Telegram):** a linked, KYC-verified agent onboards an existing listing mandate, for rent or for
   sale, in an eight-step conversation: the transaction, the property category and type, the city and
-  neighbourhood, key facts (rooms, bathrooms, area), the price and terms, the owner's contact, optional photos (20 at
+  neighbourhood, key facts (rooms, bathrooms, area, furnishing, amenities), the price and terms, the owner's contact, optional photos (20 at
   most), then a recap and the agent's attestation (*Je confirme avoir l'accord de mon client pour enregistrer ce
   mandat.*). Confirming creates, in one transaction, the customer (or reuses the one with that e-mail), an APPROVED
   listing mandate with no contract (`attestationText`, `attestationSource`), and a DRAFT listing prefilled from the
   answers. The agent then completes the checklist in Partner Central. A draft is saved at each step and resumes on
   the next message; it is purged 48 hours after it was abandoned (`ndopify.onboarding.draft.ttl-hours`), and
-  `/annuler` discards it. No search mandate, no customer message and no notification come from it. Later, on site,
-  `/position` sets or replaces the GPS position of any of the agent's DRAFT listings from a Telegram location pin.
+  `/cancel` discards it. No search mandate, no customer message and no notification come from it. Later, on site,
+  `/position` sets or replaces the GPS position of any of the agent's DRAFT listings from a Telegram location pin,
+  `/photos` adds photos to one, and `/mandates` lists the agent's open mandates.
 - **Agent matching and dispatch:** search and listing mandates with a lifecycle (`PENDING_CONFIRMATION`, until the
   customer confirms their e-mail → `PENDING_ASSIGNMENT` → `ASSIGNED`, or `MANUAL_ASSIGNMENT` when no agent took it
   in time → `PENDING_APPROVAL` → `APPROVED` → `UNDER_OFFER` → `CLOSED`; `CANCELLED` on the way), where signing the
@@ -161,13 +162,17 @@ not to collect a signature.
   search or listing (`SALE_SEARCH`, `SALE_LISTING`), and the lease agreement (`LEASE_AGREEMENT`, numbered `BAIL`). The
   mandate contract is signed by the customer only (the agent is a party, not a signer); the last required signature
   makes the contract SIGNED and, in the same transaction, the mandate APPROVED. An onboarded listing mandate has no
-  mandate contract: never show it as signed. Only the party itself can sign, from
+  mandate contract: never show it as signed. A signed contract with automatic renewal continues for another term at
+  its end date, after a reminder to the customer and the agent, unless the renewal was stopped or its mandate has
+  ended. Only the party itself can sign, from
   the e-signature portal; the signed PDF carries a QR code opening a public verification page. Closing a mandate does
   not create the lease agreement automatically: auto-creating it on closing is planned for a future version, and the
   `LEASE_AGREEMENT` type stays available on its own until then.
-- **Payments:** mobile-money gateway abstraction; only MTN is implemented today. It backs the agent's mobile-money
-  payment method and the KYC match, not the collection of the deal price: the contract states a per-visit fee and, on a
-  sale, a commission rate (1–20 % of the sale price), both settled outside the platform.
+- **Payments:** mobile-money gateway abstraction; only MTN is implemented today (an Orange number is recognised, but its
+  account can't be checked). It backs the agent's mobile-money
+  payment method and the KYC match, not the collection of the deal price: the mandate contract states a
+  commission rate (1–20 %, of the sale price or of the signed lease's total rent), settled outside the platform. The
+  visit fee is off for now: the API still stores one, but no page or contract shows it.
 - **Verification, and its limit:** agent KYC (an identity document, a selfie and the mobile-money account, verified
   offline by jobs; an exhausted verification is a rejection, never a manual review), listing review, the owner's
   ownership verification from an identity document and a proof of ownership, and signature verification are real.
@@ -204,8 +209,8 @@ not to collect a signature.
   `ContractType`, `MandateEntity.age` — the lifecycle and closing model this document describes.
 - The onboarding domain (`OnboardingCreationTransaction`, `MandateService.createOnboarded`) and the agent stats read
   model (`AgentStats`).
-- PRD-001…005 on the `bir` branch (`.bir/prd/`): the offer process, the CLI, agent metrics, chat onboarding and the
-  demo backend.
+- PRD-001…007 on the `bir` branch (`.bir/prd/`): the offer process, the CLI, agent metrics, chat onboarding, the demo
+  backend, listing visibility on the internet and contract auto-renewal.
 - `docs/prototype/*/`: the approved static prototypes for Partner Central, the e-signature portal and the
   public site.
 - Local seed data (`db/migration/local/`) with tenants, cities and neighbourhoods.

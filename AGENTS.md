@@ -23,7 +23,7 @@ exceed it replaces or prunes text in the same PR.
 - `ndopify-web-core` — the infrastructure the three web apps share (`TenantContext`, `TenantFormatter`, REST
   interceptors, `NdTenantClient`, access-token and JWT classes), `com.wutsi.ndopify.web.core`; each app declares its
   beans in `config/WebCoreConfiguration`.
-- `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
+- `ndopify-cli` — the operator's investigation CLI, read-only on a tenant's records (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
   as an executable jar.
 - `ndopify-sandbox` — a local, never-deployed mock of `ndopify-server` for demos (loopback only, `ndopify-dto` and
   `ndopify-mail` only; `sandbox.sh`), `com.wutsi.ndopify.sandbox`, port 8090. No module depends on it and no other
@@ -76,7 +76,7 @@ cd modules/ndopify-esignature      && mvn spring-boot:run # 8083
 
 The web apps resolve their tenant from the request URL (`partnerCentralUrl` / `publicPortalUrl` /
 `eSignaturePortalUrl`, `T_TENANT`), so locally those are the `http://localhost:<port>` URLs of the local seed
-(`db/migration/local/`). First-time setup imports reference data (`LocationEndpoints` / `ApplicationEndpoints`):
+(`db/migration/local/`). First-time setup imports the locations (`LocationEndpoints`):
 `curl "http://localhost:8080/v1/locations/import?country=<ISO-country-code>"`.
 
 ## Environment Setup
@@ -138,7 +138,7 @@ web-core, never in an app.
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `AGENTS.md`.
 - **Prototypes**: `docs/prototype/<component>/` on `main` (`web`, `partner-central`, `esignature`, `server`) is the
-  baseline: a PRD's or story's prototype starts from a copy of its component's pages and assets, so it shows the change
+  baseline (in its `v2/` folder for `web` and `partner-central`): a PRD's or story's prototype starts from a copy of its component's pages and assets, so it shows the change
   against today's UI, never a blank page. The change is built on the `bir` branch, in the PRD's
   `.bir/prd/<NNN>-<slug>/prototype/`, or in the story's own `.bir/stories/<id>/prototype/` when it has no PRD or needs
   more than its PRD's shows (it then starts from the PRD's), then ported into the templates (what ships);

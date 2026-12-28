@@ -99,7 +99,7 @@ _Avoid_: escalation, fallback, override
 The Customer signing the Mandate contract, which approves the Mandate. Without it, no visibility work starts.
 _Avoid_: validation, confirmation (that word means e-mail confirmation)
 
-**Chat onboarding** · *Ajouter un bien* (bot command `/ajouter`):
+**Chat onboarding** · *Ajouter un bien* (bot command `/add`):
 An Agent bringing a Listing mandate they already hold outside Ndopify into the platform from a chat conversation. It
 creates the Mandate already approved, on the Agent's Attestation, with a draft Listing.
 _Avoid_: import, migration, upload

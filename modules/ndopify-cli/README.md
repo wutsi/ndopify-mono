@@ -19,14 +19,15 @@ curl -fsSL https://raw.githubusercontent.com/wutsi/ndopify-mono/main/modules/ndo
 It downloads the `ndopify-cli-latest` prerelease (the latest build of `main`), installs the launcher to
 `~/.local/bin/ndopify` and its jar to `~/.local/lib/ndopify/ndopify.jar`, and needs `curl`, `tar` and a Java 25+
 runtime.
-`~/.local/bin` must be on your `PATH`; the installer prints the line to add when it is not.
+`~/.local/bin` must be on your `PATH`; the installer names the directory to add when it is not. Set `NDOPIFY_PREFIX` on
+the `sh` side of the pipe to install under another directory than `~/.local`.
 
 ## Configuration
 
 | Variable           | Required | Meaning                                                                  |
 |--------------------|----------|--------------------------------------------------------------------------|
 | `NDOPIFY_SERVER_URL` | yes    | The ndopify-server base URL: an absolute `http` or `https` URL with a host |
-| `NDOPIFY_API_KEY`    | no     | The API key; unset or blank means not configured. Bare `ndopify` shows its presence; `whoami` exchanges it |
+| `NDOPIFY_API_KEY`    | no     | The API key; unset or blank means not configured. Bare `ndopify` shows its presence; `whoami`, `search` and `get` exchange it |
 
 The key's value is never printed, logged or put in an error, except the mint's `apiKey`, which is shown once.
 
@@ -50,13 +51,13 @@ prompt, page, read standard input or write colour.
 
 An operator mints a read-only key for one tenant after a one-time admin sign-in, lists its own keys, revokes one, and
 proves a key with `whoami`. A key string is `ndk_<tenantId>.<secret>`; it is shown once by `key mint` and should live
-in a secret manager, never in a shell history.
+in a secret manager, never in a shell history. It expires 90 days after it is minted.
 
 ```bash
 ndopify whoami                                   # userId, email, tenant, scope, expiry of NDOPIFY_API_KEY
 ndopify whoami --pretty                          # four human lines
 ndopify key mint --tenant 1 --email admin@example.com --label laptop
-ndopify key list   --tenant ndopify.com          # a domain resolves through GET /v1/tenants
+ndopify key list --tenant ndopify.com --email admin@example.com   # a domain resolves through GET /v1/tenants
 ndopify key revoke 4 --tenant 1 --email admin@example.com
 ```
 
@@ -102,21 +103,26 @@ filter repeats (`--id 1 --id 2`). The default output is the API's JSON verbatim;
 | offers | mandate-id, listing-mandate-id | yes |
 | contracts | id, status, party-id, contract-party-id | yes |
 
-The read-only key reaches no KYC case, identification, payment method, mandate document, contract content or signature
-evidence; those reads are refused. Every read is logged without its content.
+`search matches` needs a `--mandate-id` or a `--listing-id`, and returns only `ACTIVE` matches without `--status`;
+`search offers` needs exactly one of `--mandate-id` and `--listing-mandate-id`. The server refuses the others with
+`HTTP_MISSING_PARAMETER`.
+
+The read-only key reaches no KYC case, identification, payment method or mandate document: those reads are refused. A
+contract comes back without its document URLs and its parties' signing IP and user agent. Every read is logged without
+its content.
 
 ## Output
 
 Default JSON, one object with these keys in this order:
 
 ```json
-{"version":"1.0.0","serverUrl":"https://api.example.com","apiKeyConfigured":false}
+{"version":"1.0.0-SNAPSHOT","serverUrl":"https://api.example.com","apiKeyConfigured":false}
 ```
 
 `--pretty` prints:
 
 ```text
-ndopify 1.0.0
+ndopify 1.0.0-SNAPSHOT
 server: https://api.example.com
 api key: not configured
 ```
@@ -149,5 +155,5 @@ Contributors only; the install command above needs neither:
 ```bash
 cd modules/ndopify-cli
 mvn -s ../../settings.xml verify   # ktlint, tests, coverage gate
-mvn -s ../../settings.xml package  # writes target/ndopify.jar and bin/ndopify beside it
+mvn -s ../../settings.xml package  # writes target/ndopify.jar, which bin/ndopify runs
 ```

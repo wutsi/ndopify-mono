@@ -18,13 +18,17 @@ without that claim keeps its `exp` when renewed.
 
 Package `com.wutsi.ndopify.web`:
 
-- `ui/home/` (`/`), `ui/owner/` (`/owner`) and `ui/agent/` (`/agent`) are one package per page; each builds its call
-  to action with `ui/layout/PartnerCentralUrls.of(tenant, path)`, left out when the tenant has no `partnerCentralUrl`.
+- `ui/home/` (`/`, the goal picker, and `/louer`), `ui/buyer/` (`/acheter`), `ui/owner/` (`/owner`, `/owner/sell`) and
+  `ui/agent/` (`/agent`); each landing page builds its call to action with
+  `ui/layout/PartnerCentralUrls.of(tenant, path)`, left out when the tenant has no `partnerCentralUrl`.
 - `ui/listing/` — a listing's public page at its `Listing.url` (`/<city>/<neighborhood>/listing/<id>/<slug>`):
   `ListingController` (another path to the same id → 301), `ListingPages` builds the `ListingPage` view (every text
   formatted, never `agentRemarks`); its body is `fragments/listing-body.html`, shared with the match page.
 - `ui/match/` — `MatchController`, the link of the proposition e-mail (`/match/{id}?token=`).
 - `ui/visit/` — `VisitController`, the link of the *visite* e-mail (`/visits/{id}?token=`).
+- `ui/confirmmandate/` — `ConfirmMandateController`, the link of a mandate's confirmation e-mail
+  (`/confirm-mandate?token=`): that token is the link's own, never kept in the cookie.
+- `ui/pwa/` — `ManifestController` (see *Assets and PWA*).
 - `ui/logout/` — `LogoutController`, `POST /logout`: clears the cookie and the HTTP session, then redirects to `/`.
   The match and visit headers carry its form button; the public and link-failure pages do not.
 - `ui/layout/HttpClientErrorHandler` — a 403/404 from ndopify-server is answered with the same status (`error/404.html`);
@@ -38,10 +42,12 @@ Package `com.wutsi.ndopify.web`:
   `RestConfiguration`'s interceptors. `ui/visit/VisitSlots` holds the next 7 days of slots (08:00–20:00 every 30 min),
   the tenant-local instant and the slot label, shared by the match popup and the visit page.
 - `config/` — `SecurityConfiguration` permits only the public pages, a listing path and the listing GETs,
-  `POST /listings/*/interest`, the match and visit paths, `POST /logout`, `/assets/**`, `/sw.js`, `/offline.html`,
+  `POST /listings/*/interest`, the match and visit paths, `/confirm-mandate`, `POST /logout`, `/assets/**`,
+  `/sw.js`, `/offline.html`,
   `/manifest.json`, `/actuator/health` and `/error` (everything else is denied: a new page must be added there);
-  `RestConfiguration`, `ClockConfiguration`, `AssetCacheConfiguration` and `WebCoreConfiguration` (`TenantContext` on
-  `TenantPortal.PUBLIC_PORTAL`, `@Import(NdTenantClient)`).
+  `RestConfiguration`, `ClockConfiguration`, `ParallelConfiguration`, `AssetCacheConfiguration` and
+  `WebCoreConfiguration` (`TenantContext` on `TenantPortal.PUBLIC_PORTAL`, `@Import` of `NdTenantClient`,
+  `NdTokenClient` and `LocationCache`).
 
 ## Cross-cutting rules
 
@@ -78,7 +84,7 @@ offline-page rules are Partner Central's *Assets*; what follows is only where th
   rendering the tenant's icons **all-or-nothing**: its 192/512/maskable variants, else its `iconUrl` alone with
   `sizes` omitted, else Ndopify's bundled icons — never mixed, or Chrome could pick Ndopify's 512 and mis-brand the
   install. `apple-touch-icon` and the web-app title follow the same fallback.
-- `sw.js` is generated, handles navigations network-first to `/offline.html`, precaches those two URLs only, and on
+- `sw.js` is generated, handles navigations network-first to `/offline.html`, precaches only that page and `logo.png`, and on
   activate deletes only its own `nweb-offline-` caches. `/offline.html` is self-contained.
 - HTML and API responses are never cached: they carry a customer's token and personal data.
 
