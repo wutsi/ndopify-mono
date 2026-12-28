@@ -1,0 +1,496 @@
+{
+  "sprint": "2026-12-28-mandate-offer-assignment-stats",
+  "run": {
+    "start": "2026-12-28T16:33:21Z",
+    "end": "2026-12-28T17:22:04Z",
+    "ended": true,
+    "wall_seconds": 2923,
+    "stopped_seconds": 0,
+    "active_seconds": 2923,
+    "lanes": 3,
+    "lane_utilization": 0.4771,
+    "stops": [],
+    "resumes": 0,
+    "wakeups": 0
+  },
+  "counts": {
+    "stories": {
+      "shipped": 3,
+      "dropped": 0,
+      "skipped": 0,
+      "left": 0
+    },
+    "gates": 0,
+    "revises": 0,
+    "handoffs": 0,
+    "notes": {
+      "env": 1,
+      "kit": 4,
+      "off-plan": 1,
+      "plan": 1,
+      "repo": 1,
+      "tooling": 1
+    },
+    "findings": {}
+  },
+  "time": {
+    "agent_seconds": {
+      "developer": 3679,
+      "reviewer": 441,
+      "deployer": 1513,
+      "tester": 131
+    },
+    "gate_seconds": 0,
+    "wait_seconds": {},
+    "merge_queue_seconds": 11
+  },
+  "stories": [
+    {
+      "id": 924,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "928",
+      "lead_seconds": 1040,
+      "agent_seconds": {
+        "developer": 654,
+        "reviewer": 168,
+        "deployer": 195,
+        "tester": 40
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 3,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "5 Decided",
+      "verified": {
+        "env": "none",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 0
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast keeps the .kt suffix in -Dtest so surefire runs no test"
+        },
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "a fresh worktree's fast run fails page-script-tests because template fixtures are not written yet"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "repo",
+          "text": ".agents/project-profile.yaml still names ndopify-demo while HEAD has ndopify-sandbox"
+        },
+        {
+          "agent": "reviewer",
+          "kind": "tooling",
+          "text": "own-PR approval had to be posted as a COMMENT review"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T16:33:36Z",
+          "seconds": 654,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 928",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-28T16:44:35Z",
+          "seconds": 168,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 928",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T16:47:26Z",
+          "seconds": 195,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T16:50:45Z",
+          "seconds": 40,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: 5 Decided",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 925,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "927",
+      "lead_seconds": 1804,
+      "agent_seconds": {
+        "developer": 1369,
+        "reviewer": 120,
+        "deployer": 289,
+        "tester": 42
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 4,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "1 Decided",
+      "verified": {
+        "env": "none",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 0
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast --tests with a .kt path passed -Dtest=Name.kt and ran zero tests"
+        },
+        {
+          "agent": "developer",
+          "kind": "off-plan",
+          "text": "Task 2 Step 6: skipped local mvn verify \u2014 developer instructions forbid verify.full before push and CI ran it green"
+        },
+        {
+          "agent": "deployer",
+          "kind": "env",
+          "text": "PR check build ran 13m51s"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T16:33:39Z",
+          "seconds": 1369,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 927",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-28T16:56:32Z",
+          "seconds": 120,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 927",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T16:58:36Z",
+          "seconds": 289,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T17:03:29Z",
+          "seconds": 42,
+          "outcome": "done",
+          "gate": "-",
+          "next": "your QA: 1 Decided",
+          "findings": {}
+        }
+      ]
+    },
+    {
+      "id": 926,
+      "outcome": "shipped",
+      "reason": null,
+      "pr": "929",
+      "lead_seconds": 2864,
+      "agent_seconds": {
+        "developer": 1656,
+        "reviewer": 153,
+        "deployer": 1029,
+        "tester": 49
+      },
+      "gates": [],
+      "wait_seconds": 0,
+      "merge_queue_seconds": 4,
+      "review_rounds": 1,
+      "revises": 0,
+      "handoffs": [],
+      "qa_left": "none",
+      "verified": {
+        "env": "none",
+        "pass": 0,
+        "fail": 0,
+        "not_verified": 0
+      },
+      "notes": [
+        {
+          "agent": "developer",
+          "kind": "kit",
+          "text": "verify.py fast leaves the .kt suffix in -Dtest so surefire silently ran 0 tests"
+        },
+        {
+          "agent": "developer",
+          "kind": "plan",
+          "text": "Task 1 Step 5 expects AC4 green while Task 2 still names the old fields"
+        }
+      ],
+      "findings": {},
+      "phases": [
+        {
+          "agent": "developer",
+          "phase": "implement",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T16:33:39Z",
+          "seconds": 1656,
+          "outcome": "done",
+          "gate": "-",
+          "next": "review 929",
+          "findings": {}
+        },
+        {
+          "agent": "reviewer",
+          "phase": "review",
+          "round": 1,
+          "resume": false,
+          "started": "2026-12-28T17:01:19Z",
+          "seconds": 153,
+          "outcome": "done",
+          "gate": "-",
+          "next": "merge 929",
+          "findings": {}
+        },
+        {
+          "agent": "deployer",
+          "phase": "merge",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T17:03:56Z",
+          "seconds": 1029,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        },
+        {
+          "agent": "tester",
+          "phase": "verify",
+          "round": null,
+          "resume": false,
+          "started": "2026-12-28T17:21:09Z",
+          "seconds": 49,
+          "outcome": "done",
+          "gate": "-",
+          "next": "none",
+          "findings": {}
+        }
+      ]
+    }
+  ],
+  "anomalies": [],
+  "unparsed_lines": [],
+  "comparison": {
+    "sprint": "2026-12-28-mandate-offer-assignment-stats",
+    "previous": [
+      "2026-12-22-telegram-chat-and-email",
+      "2026-12-23-visits-chat-calendar",
+      "2026-12-24-visit-fee-and-renewal",
+      "2026-12-24-visit-fee-renewal",
+      "2026-12-25-demo-renewal-and-sandbox-rename",
+      "2026-12-25-visit-card-and-demo-visits",
+      "2026-12-26-offer-proposal-resend"
+    ],
+    "sprints": [
+      {
+        "sprint": "2026-12-22-telegram-chat-and-email",
+        "shipped": 10,
+        "active_seconds_per_shipped": 6464,
+        "lead_seconds_median": 3854,
+        "agent_seconds_per_shipped": 4586,
+        "gate_seconds_per_shipped": 2489,
+        "wait_seconds_per_shipped": 9195,
+        "merge_queue_seconds_per_shipped": 308,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-23-visits-chat-calendar",
+        "shipped": 4,
+        "active_seconds_per_shipped": 2667,
+        "lead_seconds_median": 5964,
+        "agent_seconds_per_shipped": 5608,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1956,
+        "merge_queue_seconds_per_shipped": 381,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.5,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-and-renewal",
+        "shipped": 7,
+        "active_seconds_per_shipped": 4299,
+        "lead_seconds_median": 2311,
+        "agent_seconds_per_shipped": 4505,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 6062,
+        "merge_queue_seconds_per_shipped": 609,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.43,
+        "revises_per_shipped": 0.29,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 1.57
+      },
+      {
+        "sprint": "2026-12-24-visit-fee-renewal",
+        "shipped": 0,
+        "active_seconds_per_shipped": null,
+        "lead_seconds_median": null,
+        "agent_seconds_per_shipped": null,
+        "gate_seconds_per_shipped": null,
+        "wait_seconds_per_shipped": null,
+        "merge_queue_seconds_per_shipped": null,
+        "stopped_seconds_per_shipped": null,
+        "review_rounds_per_shipped": null,
+        "revises_per_shipped": null,
+        "handoffs_per_shipped": null,
+        "findings_per_shipped": null
+      },
+      {
+        "sprint": "2026-12-25-demo-renewal-and-sandbox-rename",
+        "shipped": 2,
+        "active_seconds_per_shipped": 2962,
+        "lead_seconds_median": 2952,
+        "agent_seconds_per_shipped": 2908,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 892,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.5,
+        "revises_per_shipped": 1.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 2.0
+      },
+      {
+        "sprint": "2026-12-25-visit-card-and-demo-visits",
+        "shipped": 2,
+        "active_seconds_per_shipped": 408,
+        "lead_seconds_median": 706,
+        "agent_seconds_per_shipped": 653,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 0,
+        "merge_queue_seconds_per_shipped": 44,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.0,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      },
+      {
+        "sprint": "2026-12-26-offer-proposal-resend",
+        "shipped": 3,
+        "active_seconds_per_shipped": 3077,
+        "lead_seconds_median": 2062,
+        "agent_seconds_per_shipped": 3223,
+        "gate_seconds_per_shipped": 0,
+        "wait_seconds_per_shipped": 1739,
+        "merge_queue_seconds_per_shipped": 6,
+        "stopped_seconds_per_shipped": 0,
+        "review_rounds_per_shipped": 1.0,
+        "revises_per_shipped": 0.33,
+        "handoffs_per_shipped": 0.0,
+        "findings_per_shipped": 0.0
+      }
+    ],
+    "current": {
+      "shipped": 3,
+      "active_seconds_per_shipped": 974,
+      "lead_seconds_median": 1804,
+      "agent_seconds_per_shipped": 1921,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 0,
+      "merge_queue_seconds_per_shipped": 4,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.0,
+      "revises_per_shipped": 0.0,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.0
+    },
+    "median": {
+      "shipped": 3,
+      "active_seconds_per_shipped": 3020,
+      "lead_seconds_median": 2632,
+      "agent_seconds_per_shipped": 3864,
+      "gate_seconds_per_shipped": 0,
+      "wait_seconds_per_shipped": 1848,
+      "merge_queue_seconds_per_shipped": 176,
+      "stopped_seconds_per_shipped": 0,
+      "review_rounds_per_shipped": 1.0,
+      "revises_per_shipped": 0.42,
+      "handoffs_per_shipped": 0.0,
+      "findings_per_shipped": 0.0
+    },
+    "change_pct": {
+      "shipped": 0,
+      "active_seconds_per_shipped": -68,
+      "lead_seconds_median": -31,
+      "agent_seconds_per_shipped": -50,
+      "gate_seconds_per_shipped": null,
+      "wait_seconds_per_shipped": -100,
+      "merge_queue_seconds_per_shipped": -98,
+      "stopped_seconds_per_shipped": null,
+      "review_rounds_per_shipped": 0,
+      "revises_per_shipped": -100,
+      "handoffs_per_shipped": null,
+      "findings_per_shipped": null
+    },
+    "improved": 6,
+    "comparable": 12
+  }
+}
