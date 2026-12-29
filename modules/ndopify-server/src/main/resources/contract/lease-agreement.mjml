@@ -1,0 +1,145 @@
+<mjml>
+    <!--
+        Generic French Contrat de bail. Every value is a ready-to-print string (labels, amounts and dates already
+        formatted in French); optional clauses are mustache sections, left out when their value is blank while the
+        other clauses keep their fixed numbers:
+        - contract: contract_number, contract_date, duration_months, auto_renewal
+        - parties: owner_name, owner_email, owner_id_type, owner_id_number, renter_name, renter_email, renter_id_type,
+          renter_id_number, agent_name, agent_phone, agent_email
+        - property: property_type, rooms, area, furniture, city, neighbourhoods, has_amenities, amenities
+        - terms: rent, advance_rent, security_deposit, lease_start_date
+        - clauses: permitted_use, restrictions, taxes_bearer, upkeep_bearer, structure_bearer, alterations_bearer,
+          utilities_bearer, special_conditions
+    -->
+    <mj-head>
+        <mj-style inline="inline">
+            {{__css__}}
+        </mj-style>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-section css-class="main-content">
+            <mj-column>
+                <mj-text>
+                    <h2 style="text-align:center">Contrat de bail</h2>
+                </mj-text>
+                <mj-text align="center">
+                    Référence du contrat : <strong>{{contract_number}}</strong>
+                    <br/>
+                    Date : {{contract_date}}
+                </mj-text>
+
+                <mj-divider css-class="divider"/>
+
+                <mj-text font-weight="bold">
+                    <h3>Entre les soussignés</h3>
+                </mj-text>
+                <mj-text>
+                    <ul>
+                        <li>
+                            Le Propriétaire : {{owner_name}}, {{owner_email}}, {{owner_id_type}}, numéro {{owner_id_number}}
+                        </li>
+                        <li>
+                            Le Locataire : {{renter_name}}, {{renter_email}}, {{renter_id_type}}, numéro {{renter_id_number}}
+                        </li>
+                        <li>
+                            L'Agent : {{agent_name}}, Tél : {{agent_phone}}, e-mail : {{agent_email}}
+                        </li>
+                    </ul>
+                </mj-text>
+
+                <mj-text font-weight="bold">
+                    <h3>1. Objet du bail</h3>
+                </mj-text>
+                <mj-text>
+                    Le Propriétaire donne en location au Locataire le bien suivant : {{property_type}}{{#rooms}}, {{rooms}}{{/rooms}}{{#area}}, {{area}} m²{{/area}}{{#furniture}}, {{furniture}}{{/furniture}}, situé à {{city}}{{#neighbourhoods}}, quartier {{neighbourhoods}}{{/neighbourhoods}}{{#has_amenities}}, avec les équipements suivants :{{/has_amenities}}
+                </mj-text>
+                {{#has_amenities}}
+                <mj-text>
+                    <ul>
+                        {{#amenities}}
+                        <li>{{.}}</li>
+                        {{/amenities}}
+                    </ul>
+                </mj-text>
+                {{/has_amenities}}
+
+                <mj-text font-weight="bold">
+                    <h3>2. Durée</h3>
+                </mj-text>
+                <mj-text>
+                    Le présent contrat de bail est conclu pour une durée de {{duration_months}} mois, à compter du {{lease_start_date}}.
+                </mj-text>
+
+                <mj-text font-weight="bold">
+                    <h3>3. Loyer, avance et caution</h3>
+                </mj-text>
+                <mj-text>
+                    Le loyer mensuel est fixé à {{rent}}.{{#advance_rent}} Le Locataire verse une avance sur loyer de {{advance_rent}}{{#security_deposit}} et une caution de {{security_deposit}}{{/security_deposit}}.{{/advance_rent}}
+                </mj-text>
+
+                {{#permitted_use}}
+                <mj-text font-weight="bold">
+                    <h3>4. Usage autorisé</h3>
+                </mj-text>
+                <mj-text>
+                    Le bien est loué pour l'usage suivant : {{permitted_use}}.
+                </mj-text>
+                {{/permitted_use}}
+
+                {{#restrictions}}
+                <mj-text font-weight="bold">
+                    <h3>5. Restrictions</h3>
+                </mj-text>
+                <mj-text>
+                    L'usage du bien est soumis aux restrictions suivantes : {{restrictions}}.
+                </mj-text>
+                {{/restrictions}}
+
+                <mj-text font-weight="bold">
+                    <h3>6. Taxes et droits d'enregistrement</h3>
+                </mj-text>
+                <mj-text>
+                    Les taxes et droits d'enregistrement du présent contrat sont à la charge du {{taxes_bearer}}.
+                </mj-text>
+
+                <mj-text font-weight="bold">
+                    <h3>7. Entretien et modifications</h3>
+                </mj-text>
+                <mj-text>
+                    <ul>
+                        <li>
+                            Entretien courant et petites réparations : à la charge du {{upkeep_bearer}}.
+                        </li>
+                        <li>
+                            Gros travaux de structure : à la charge du {{structure_bearer}}.
+                        </li>
+                        <li>
+                            Transformations : à la charge du {{alterations_bearer}}.
+                        </li>
+                        <li>
+                            Énergies et charges : à la charge du {{utilities_bearer}}.
+                        </li>
+                    </ul>
+                </mj-text>
+
+                {{#auto_renewal}}
+                <mj-text font-weight="bold">
+                    <h3>8. Renouvellement automatique</h3>
+                </mj-text>
+                <mj-text>
+                    Le présent contrat de bail est renouvelé automatiquement pour la même durée à chaque échéance, sauf opposition de l'une des parties notifiée avant l'échéance.
+                </mj-text>
+                {{/auto_renewal}}
+
+                {{#special_conditions}}
+                <mj-text font-weight="bold">
+                    <h3>9. Conditions particulières</h3>
+                </mj-text>
+                <mj-text>
+                    {{special_conditions}}
+                </mj-text>
+                {{/special_conditions}}
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml>

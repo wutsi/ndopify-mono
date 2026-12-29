@@ -2,6 +2,7 @@ package com.wutsi.ndopify.sandbox.endpoint
 
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.error.dto.Parameter
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -19,8 +20,11 @@ class NotFoundException(val code: String) : RuntimeException(code)
  */
 class AccessDeniedException(val code: String) : RuntimeException(code)
 
-/** A request the server refuses for the entity's state or type (ex: the owner check of a SEARCH mandate): `400`. */
-class BadRequestException(val code: String) : RuntimeException(code)
+/**
+ * A request the server refuses for the entity's state or type (ex: the owner check of a SEARCH mandate): `400`.
+ * [parameter] names the refused field when the server does.
+ */
+class BadRequestException(val code: String, val parameter: String? = null) : RuntimeException(code)
 
 /** A request the server refuses for the entity's current state (ex: a contract no longer pending signature): `409`. */
 class ConflictException(val code: String) : RuntimeException(code)
@@ -35,7 +39,8 @@ class WorldErrorAdvice {
     fun accessDenied(ex: AccessDeniedException): ResponseEntity<ErrorResponse> = answer(HttpStatus.FORBIDDEN, ex.code)
 
     @ExceptionHandler(BadRequestException::class)
-    fun badRequest(ex: BadRequestException): ResponseEntity<ErrorResponse> = answer(HttpStatus.BAD_REQUEST, ex.code)
+    fun badRequest(ex: BadRequestException): ResponseEntity<ErrorResponse> = ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(ErrorResponse(Error(code = ex.code, parameter = ex.parameter?.let { name -> Parameter(name = name) })))
 
     @ExceptionHandler(ConflictException::class)
     fun conflict(ex: ConflictException): ResponseEntity<ErrorResponse> = answer(HttpStatus.CONFLICT, ex.code)

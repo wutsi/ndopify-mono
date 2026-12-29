@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
+import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.LeaseAgreementSource
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
@@ -29,17 +31,20 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 /**
  * The listing Agent's Lease agreement pages on a rental listing mandate Under offer: the create and edit form
  * (`GET /mandates/{id}/lease-agreement/new`, `GET .../{leaseId}/edit`, one of which posts to `POST
- * /mandates/{id}/lease-agreement` or `POST .../{leaseId}`), and the draft's page (`GET .../{leaseId}`).
+ * /mandates/{id}/lease-agreement` or `POST .../{leaseId}`), the agreement page (`GET .../{leaseId}`) and its send or
+ * resend (`POST .../{leaseId}/send`).
  *
- * The form is prefilled from ndopify-server's source facts and the draft's saved values; local answers are checked by
- * [LeaseAgreementRules] before any write, and the server re-checks them. Saving creates or updates the draft and
- * redirects to its page with the `saved` or `updated` flash. A stale edit (`CONTRACT_VERSION_CONFLICT`) re-reads the
- * agreement and re-renders the Agent's answers with the warning and the newer version; a refused create or update
- * (403, 404 or 409) flashes the mandate page's *changed* warning; a 5xx or network failure keeps the answers with the
- * failure message. Unreadable pages render the denied view (403/409/400), the unknown view (404) or the unavailable
- * view (5xx/network), never a blank page. Only the server's status and error code are logged, never a value: proof of
- * identity numbers and contact details are personal data. No send, resend, signature or cancellation action exists in
- * this story.
+ * The form is prefilled from ndopify-server's source facts and the agreement's saved values; local answers are checked
+ * by [LeaseAgreementRules] before any write, and the server re-checks them. Saving creates or updates the agreement
+ * and redirects to its page with the `saved` or `updated` flash. Sending a complete draft (or resending an awaiting
+ * agreement before the first signature) redirects with `sent` or `resent`; an incomplete agreement, or the server's
+ * 400 naming a missing field, re-reads the mandate and the lease source and re-renders the edit form with each
+ * missing field's error, never calling send twice; a locked agreement's edit form lands on its agreement page; a send
+ * refused with 403/404/409 flashes the mandate page's *changed* warning; a 5xx or network failure redirects to the
+ * agreement page with the failure flash. A stale edit (`CONTRACT_VERSION_CONFLICT`) re-reads the agreement and
+ * re-renders the Agent's answers with the warning and the newer version. Unreadable pages render the denied view
+ * (403/409/400), the unknown view (404) or the unavailable view (5xx/network), never a blank page. Only the server's
+ * status and error code are logged, never a value: proof of identity numbers and contact details are personal data.
  */
 @Controller
 @RequestMapping("/mandates/{id}/lease-agreement")
@@ -56,9 +61,13 @@ class LeaseAgreementController(
         const val VIEW_FORM = "mandate/lease-agreement-form"
         const val VIEW_AGREEMENT = "mandate/lease-agreement"
 
-        /** The agreement page's success flashes: the draft was just created, or edited. */
-        const val SAVED = "saved"
-        const val UPDATED = "updated"
+        /** The agreement page's flashes: created, edited, sent, resent, stale or failed. */
+        const val SAVED = LeaseAgreementOutcomes.SAVED
+        const val UPDATED = LeaseAgreementOutcomes.UPDATED
+        const val SENT = LeaseAgreementOutcomes.SENT
+        const val RESENT = LeaseAgreementOutcomes.RESENT
+        const val CHANGED = LeaseAgreementOutcomes.CHANGED
+        const val ERROR = LeaseAgreementOutcomes.ERROR
 
         const val DENIED = "denied"
         const val UNKNOWN = "unknown"
@@ -149,6 +158,8 @@ class LeaseAgreementController(
             val mandateId = contract?.mandateId
             if (contract == null || mandateId == null) {
                 error(model, VIEW_FORM, UNKNOWN)
+            } else if (!LeaseAgreementRules.editable(contract)) {
+                "redirect:/mandates/$mandateId/lease-agreement/$leaseId"
             } else {
                 val mandate = mandateClient.get(mandateId)
                 renderForm(
@@ -216,6 +227,78 @@ class LeaseAgreementController(
         }
     }
 
+    @PostMapping("/{leaseId}/send")
+    fun send(
+        @PathVariable id: String,
+        @PathVariable leaseId: String,
+        model: Model,
+        redirect: RedirectAttributes,
+    ): String {
+        val agent = currentAgent.get() ?: throw SignInRequiredException()
+        ProfileRules.header(agent, model)
+        val mandateId = id.toLongOrNull() ?: return "redirect:/"
+        if (leaseId.isBlank()) return "redirect:/"
+
+        var contract: Contract? = null
+        return try {
+            val response = leaseClient.get(leaseId)
+            contract = response.contract
+            val current = contract
+            if (current == null) {
+                changed(mandateId, redirect)
+            } else if (!LeaseAgreementRules.editable(current)) {
+                redirect.addFlashAttribute(CHANGED, true)
+                "redirect:/mandates/$mandateId/lease-agreement/$leaseId"
+            } else {
+                val missing = LeaseAgreementRules.missing(current.leaseAgreement)
+                if (missing.isNotEmpty()) {
+                    formErrorRendering(
+                        mandateId,
+                        leaseId,
+                        LeaseAgreementRules.form(current),
+                        missing,
+                        null,
+                        "warning",
+                        model,
+                        redirect,
+                    )
+                } else {
+                    leaseClient.send(leaseId)
+                    val outcome = if (current.status == ContractStatus.DRAFT) SENT else RESENT
+                    redirect.addFlashAttribute(outcome, true)
+                    "redirect:/mandates/$mandateId/lease-agreement/$leaseId"
+                }
+            }
+        } catch (ex: HttpClientErrorException) {
+            val code = errorCode(ex)
+            LOGGER.warn("Lease agreement $leaseId not sent: ${ex.statusCode} $code")
+            val field = if (code == ErrorCode.HTTP_INVALID_PARAMETER) errorParameter(ex) else null
+            val message = LeaseAgreementRules.missingError(field)
+            when {
+                field != null && message != null && contract != null -> formErrorRendering(
+                    mandateId,
+                    leaseId,
+                    LeaseAgreementRules.form(contract),
+                    mapOf(field to message),
+                    null,
+                    "warning",
+                    model,
+                    redirect,
+                )
+
+                ex.statusCode.value() in CHANGED_STATUSES -> changed(mandateId, redirect)
+                else -> {
+                    redirect.addFlashAttribute(ERROR, true)
+                    "redirect:/mandates/$mandateId/lease-agreement/$leaseId"
+                }
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Lease agreement $leaseId not sent", ex)
+            redirect.addFlashAttribute(ERROR, true)
+            "redirect:/mandates/$mandateId/lease-agreement/$leaseId"
+        }
+    }
+
     @GetMapping("/{leaseId}")
     fun show(@PathVariable id: String, @PathVariable leaseId: String, model: Model): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
@@ -229,19 +312,27 @@ class LeaseAgreementController(
                 error(model, VIEW_AGREEMENT, UNKNOWN)
             } else {
                 val mandate = mandateClient.get(mandateId)
+                val outcome = LeaseAgreementOutcomes.OUTCOMES.firstOrNull { key ->
+                    model.containsAttribute(key) && model.getAttribute(key) == true
+                }
                 val view = LeaseAgreementViews.agreementView(
                     mandate,
                     contract,
                     response.source,
                     locations(mandate),
                     formatter(),
+                    outcome,
                 )
-                model.addAttribute("pageTitle", PAGE_TITLE)
-                model.addAttribute("view", view)
-                model.addAttribute("denied", false)
-                model.addAttribute("unknown", false)
-                model.addAttribute("unavailable", false)
-                VIEW_AGREEMENT
+                if (view.panel == LeaseAgreementViews.PANEL_UNAVAILABLE) {
+                    error(model, VIEW_AGREEMENT, UNAVAILABLE)
+                } else {
+                    model.addAttribute("pageTitle", PAGE_TITLE)
+                    model.addAttribute("view", view)
+                    model.addAttribute("denied", false)
+                    model.addAttribute("unknown", false)
+                    model.addAttribute("unavailable", false)
+                    VIEW_AGREEMENT
+                }
             }
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Lease agreement $leaseId not read: ${ex.statusCode} ${errorCode(ex)}")
@@ -402,6 +493,13 @@ class LeaseAgreementController(
     private fun errorCode(ex: HttpClientErrorException): String? =
         try {
             ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.code
+        } catch (ignored: Exception) {
+            null
+        }
+
+    private fun errorParameter(ex: HttpClientErrorException): String? =
+        try {
+            ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.parameter?.name
         } catch (ignored: Exception) {
             null
         }

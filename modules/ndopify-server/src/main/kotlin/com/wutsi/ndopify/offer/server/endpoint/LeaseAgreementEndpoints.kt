@@ -16,8 +16,9 @@ import org.springframework.web.bind.annotation.RestController
 /**
  * The listing Agent's Lease agreement on a rental listing mandate that is Under offer: the read of its mandate's
  * current accepted Offer (whether it has a draft Lease agreement and the source facts), the read of one Lease
- * agreement, its creation and the update of its draft. Only the listing mandate's Agent, never an admin;
- * [LeaseAgreementService] owns the access, the eligibility and the locking.
+ * agreement, its creation, its send and resend to the parties, and the update of its editable fields until the first
+ * signature. Only the listing mandate's Agent, never an admin; [LeaseAgreementService] owns the access, the
+ * eligibility and the locking.
  */
 @RestController
 @RequestMapping("/v1")
@@ -58,9 +59,26 @@ class LeaseAgreementEndpoints(
     ): CreateLeaseAgreementResponse = service.create(id, request)
 
     /**
-     * Replaces the editable fields of a draft Lease agreement. Errors, in order: 401 [ErrorCode.AUTH_UNAUTHORIZED],
-     * 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED], 409
-     * [ErrorCode.MANDATE_NOT_UNDER_OFFER], 409 [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE], 409
+     * Sends a draft Lease agreement to its parties for signature or resends an awaiting one before the first signature.
+     * Errors, in order: 401 [ErrorCode.AUTH_UNAUTHORIZED], 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED], 400 [ErrorCode.MANDATE_NOT_LISTING], 409
+     * [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (a sale listing mandate), 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER], 409
+     * [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (no lease term), 409 [ErrorCode.CONTRACT_CANCELLED] / [ErrorCode.CONTRACT_EXPIRED] /
+     * [ErrorCode.CONTRACT_ALREADY_SIGNED], 409 [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE] (a signing party already
+     * signed), 409 [ErrorCode.CONTRACT_VERSION_CONFLICT] (changed concurrently), 400 [ErrorCode.HTTP_INVALID_PARAMETER]
+     * naming the first missing required lease field.
+     */
+    @PostMapping("/lease-agreements/{id}/send")
+    fun send(@PathVariable id: String) {
+        service.send(id)
+    }
+
+    /**
+     * Replaces the editable fields of a Lease agreement: a draft, or an awaiting agreement before the first signature.
+     * Errors, in order: 401 [ErrorCode.AUTH_UNAUTHORIZED], 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED], 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER], 409 [ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED] (no lease term),
+     * 409 [ErrorCode.CONTRACT_CANCELLED] / [ErrorCode.CONTRACT_EXPIRED] / [ErrorCode.CONTRACT_ALREADY_SIGNED], 409
+     * [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE] (awaiting signature with a signing party signed), 409
      * [ErrorCode.CONTRACT_VERSION_CONFLICT], 400 [ErrorCode.HTTP_INVALID_PARAMETER] on each invalid lease field.
      */
     @PostMapping("/lease-agreements/{id}")

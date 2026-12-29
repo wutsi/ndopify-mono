@@ -87,6 +87,12 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
         const val LEASE_EMPTY_LISTING = 5113L
         const val LEASE_DRAFT_LISTING = 5114L
 
+        /** The published rental listings of [SandboxMandates.LEASE_SIGNING_MANDATES]. */
+        const val LEASE_AWAITING_LISTING = 5117L
+        const val LEASE_ONE_SIGNED_LISTING = 5118L
+        const val LEASE_SIGNED_LISTING = 5119L
+        const val LEASE_EXPIRED_LISTING = 5120L
+
         const val PUBLISHED_SALE_LISTING = 5107L
         const val UNDER_OFFER_LISTING = 5108L
         const val SOLD_LISTING = 5109L
@@ -331,6 +337,59 @@ class SandboxListings(private val world: SandboxWorld, private val mandates: San
             title = "Appartement meublé de 3 chambres avec balcon à Bonanjo",
             description = "Appartement meublé de trois chambres avec balcon, compteurs individuels, groupe électrogène et gardiennage.",
             publishedDaysAgo = 6,
+        ),
+        // #935: the four lease states' published rentals, before the visit listings that must stay last
+        published(
+            id = LEASE_AWAITING_LISTING,
+            mandateId = SandboxMandates.LEASE_AWAITING_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec séjour à Bonanjo",
+            description = "Appartement meublé de trois chambres avec séjour, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 9,
+        ),
+        published(
+            id = LEASE_ONE_SIGNED_LISTING,
+            mandateId = SandboxMandates.LEASE_ONE_SIGNED_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec cuisine équipée à Bonanjo",
+            description = "Appartement meublé de trois chambres avec cuisine équipée, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 8,
+        ),
+        published(
+            id = LEASE_SIGNED_LISTING,
+            mandateId = SandboxMandates.LEASE_SIGNED_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec vue sur le port à Bonanjo",
+            description = "Appartement meublé de trois chambres avec vue sur le port, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 7,
+        ),
+        published(
+            id = LEASE_EXPIRED_LISTING,
+            mandateId = SandboxMandates.LEASE_EXPIRED_MANDATE,
+            agentId = Personas.BUSY_AGENT_ID,
+            neighborhoodId = SandboxLocations.BONANJO,
+            quartier = "bonanjo",
+            rooms = 3,
+            price = SandboxMandates.LEASE_RENT,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+            title = "Appartement meublé de 3 chambres avec terrasse à Bonanjo",
+            description = "Appartement meublé de trois chambres avec terrasse, compteurs individuels, groupe électrogène et gardiennage.",
+            publishedDaysAgo = 10,
         ),
         // Last: the photos rotate by position in this list, so an entry added earlier would change the others' photos.
         published(

@@ -77,6 +77,10 @@ class SandboxListingsTest {
                         SandboxListings.UNDER_OFFER_LISTING,
                         SandboxListings.LEASE_EMPTY_LISTING,
                         SandboxListings.LEASE_DRAFT_LISTING,
+                        SandboxListings.LEASE_AWAITING_LISTING,
+                        SandboxListings.LEASE_ONE_SIGNED_LISTING,
+                        SandboxListings.LEASE_SIGNED_LISTING,
+                        SandboxListings.LEASE_EXPIRED_LISTING,
                     )
             ).sorted(),
             published.map { it.id }.sorted(),

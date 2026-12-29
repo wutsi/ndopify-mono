@@ -1,13 +1,18 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
 import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LeaseAgreementRulesTest {
     private val defaults = LeaseAgreementForm(
@@ -353,5 +358,91 @@ class LeaseAgreementRulesTest {
         assertNull(request.renterIdType)
         assertNull(request.renterIdNumber)
         assertNull(request.permittedUse)
+    }
+
+    @Test
+    fun `AC1 - missing returns every blank required field with its copy in the send order`() {
+        assertEquals(
+            linkedMapOf(
+                "leaseStartDate" to "Indiquez la date de début du bail.",
+                "ownerIdType" to "Choisissez le type de justificatif d'identité.",
+                "ownerIdNumber" to "Saisissez le numéro du justificatif.",
+                "renterIdType" to "Choisissez le type de justificatif d'identité.",
+                "renterIdNumber" to "Saisissez le numéro du justificatif.",
+            ),
+            LeaseAgreementRules.missing(LeaseAgreement()),
+        )
+        assertEquals(LeaseAgreementRules.missing(null), LeaseAgreementRules.missing(LeaseAgreement()))
+        assertEquals(
+            linkedMapOf(
+                "ownerIdType" to "Choisissez le type de justificatif d'identité.",
+                "ownerIdNumber" to "Saisissez le numéro du justificatif.",
+                "renterIdType" to "Choisissez le type de justificatif d'identité.",
+                "renterIdNumber" to "Saisissez le numéro du justificatif.",
+            ),
+            LeaseAgreementRules.missing(LeaseAgreement(leaseStartDate = LocalDate.of(2027, 1, 1))),
+        )
+        assertEquals(
+            emptyMap(),
+            LeaseAgreementRules.missing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2027, 1, 1),
+                    ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                    ownerIdNumber = "FICTIF-000001",
+                    renterIdType = ProofOfIdentityType.PASSPORT,
+                    renterIdNumber = "FICTIF-000002",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `AC1 - missing maps a server parameter to its copy`() {
+        assertEquals("Indiquez la date de début du bail.", LeaseAgreementRules.missingError("leaseStartDate"))
+        assertEquals("Choisissez le type de justificatif d'identité.", LeaseAgreementRules.missingError("ownerIdType"))
+        assertEquals("Saisissez le numéro du justificatif.", LeaseAgreementRules.missingError("renterIdNumber"))
+        assertNull(LeaseAgreementRules.missingError("otherField"))
+        assertNull(LeaseAgreementRules.missingError(null))
+    }
+
+    private fun contract(status: ContractStatus, signed: Boolean = false) = Contract(
+        id = "ctr-lease-3014",
+        status = status,
+        parties = listOf(
+            ContractParty(
+                id = "cp-owner",
+                role = ContractPartyRole.OWNER,
+                signatureRequired = true,
+                signed = signed,
+            ),
+            ContractParty(
+                id = "cp-renter",
+                role = ContractPartyRole.RENTER,
+                signatureRequired = true,
+                signed = false,
+            ),
+            ContractParty(
+                id = "cp-agent",
+                role = ContractPartyRole.AGENT,
+                signatureRequired = false,
+                signed = true,
+            ),
+        ),
+    )
+
+    @Test
+    fun `AC4 AC6 - editable is true for a draft or an awaiting agreement with no signature`() {
+        assertTrue(LeaseAgreementRules.editable(contract(ContractStatus.DRAFT)))
+        assertTrue(LeaseAgreementRules.editable(contract(ContractStatus.PENDING_SIGNATURE)))
+    }
+
+    @Test
+    fun `AC4 - editable is false once a signing party signed or the agreement closed`() {
+        assertFalse(LeaseAgreementRules.editable(contract(ContractStatus.PENDING_SIGNATURE, signed = true)))
+        assertFalse(LeaseAgreementRules.editable(contract(ContractStatus.SIGNED)))
+        assertFalse(LeaseAgreementRules.editable(contract(ContractStatus.EXPIRED)))
+        assertFalse(LeaseAgreementRules.editable(contract(ContractStatus.CANCELLED)))
+        assertFalse(LeaseAgreementRules.editable(contract(ContractStatus.UNKNOWN)))
+        assertFalse(LeaseAgreementRules.editable(null))
     }
 }

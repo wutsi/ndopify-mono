@@ -203,4 +203,74 @@ class LeaseAgreementRulesTest {
         assertEquals(ProofOfIdentityType.NATIONAL_ID, normalized.ownerIdType)
         assertEquals(ProofOfIdentityType.PASSPORT, normalized.renterIdType)
     }
+
+    @Test
+    fun `firstMissing names the required fields in the send order`() {
+        assertEquals("leaseStartDate", rules.firstMissing(LeaseAgreement()))
+        assertEquals(
+            "ownerIdType",
+            rules.firstMissing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2026, 2, 1),
+                )
+            )
+        )
+        assertEquals(
+            "ownerIdNumber",
+            rules.firstMissing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2026, 2, 1),
+                    ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                )
+            )
+        )
+        assertEquals(
+            "renterIdType",
+            rules.firstMissing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2026, 2, 1),
+                    ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                    ownerIdNumber = "FICTIF-000001",
+                )
+            )
+        )
+        assertEquals(
+            "renterIdNumber",
+            rules.firstMissing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2026, 2, 1),
+                    ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                    ownerIdNumber = "FICTIF-000001",
+                    renterIdType = ProofOfIdentityType.PASSPORT,
+                )
+            )
+        )
+        assertNull(
+            rules.firstMissing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2026, 2, 1),
+                    ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                    ownerIdNumber = "FICTIF-000001",
+                    renterIdType = ProofOfIdentityType.PASSPORT,
+                    renterIdNumber = "FICTIF-000002",
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `firstMissing counts a blank proof number as missing`() {
+        assertEquals(
+            "ownerIdNumber",
+            rules.firstMissing(
+                LeaseAgreement(
+                    leaseStartDate = LocalDate.of(2026, 2, 1),
+                    ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                    ownerIdNumber = "   ",
+                    renterIdType = ProofOfIdentityType.PASSPORT,
+                    renterIdNumber = "FICTIF-000002",
+                )
+            )
+        )
+    }
 }

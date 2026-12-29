@@ -121,6 +121,54 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         /** The draft Lease agreement Contract of [LEASE_DRAFT_MANDATE]'s accepted Offer. */
         const val LEASE_CONTRACT = "ctr-lease-3014"
 
+        /** The four rental listing mandates under offer that show the awaiting, one-signed, signed and expired states. */
+        const val LEASE_AWAITING_MANDATE = 3017L
+        const val LEASE_ONE_SIGNED_MANDATE = 3018L
+        const val LEASE_SIGNED_MANDATE = 3019L
+        const val LEASE_EXPIRED_MANDATE = 3020L
+        val LEASE_SIGNING_MANDATES = listOf(
+            LEASE_AWAITING_MANDATE,
+            LEASE_ONE_SIGNED_MANDATE,
+            LEASE_SIGNED_MANDATE,
+            LEASE_EXPIRED_MANDATE,
+        )
+
+        /** The Renter's search mandates of their accepted Offers (agent [SandboxListings.OTHER_AGENT_ID]). */
+        const val LEASE_AWAITING_SEARCH = 3021L
+        const val LEASE_ONE_SIGNED_SEARCH = 3022L
+        const val LEASE_SIGNED_SEARCH = 3023L
+        const val LEASE_EXPIRED_SEARCH = 3024L
+
+        const val LEASE_AWAITING_ASSIGNMENT = 4017L
+        const val LEASE_ONE_SIGNED_ASSIGNMENT = 4018L
+        const val LEASE_SIGNED_ASSIGNMENT = 4019L
+        const val LEASE_EXPIRED_ASSIGNMENT = 4020L
+
+        const val LEASE_AWAITING_MANDATE_CONTRACT = "ctr-3017"
+        const val LEASE_ONE_SIGNED_MANDATE_CONTRACT = "ctr-3018"
+        const val LEASE_SIGNED_MANDATE_CONTRACT = "ctr-3019"
+        const val LEASE_EXPIRED_MANDATE_CONTRACT = "ctr-3020"
+
+        const val LEASE_AWAITING_CONTRACT = "ctr-lease-3017"
+        const val LEASE_ONE_SIGNED_CONTRACT = "ctr-lease-3018"
+        const val LEASE_SIGNED_CONTRACT = "ctr-lease-3019"
+        const val LEASE_EXPIRED_CONTRACT = "ctr-lease-3020"
+
+        /** The static contract files served under `/sandbox/contracts/` (the new lease agreements and the signed copy). */
+        const val LEASE_AWAITING_CONTENT_FILE = "ctr-lease-3017.html"
+        const val LEASE_ONE_SIGNED_CONTENT_FILE = "ctr-lease-3018.html"
+        const val LEASE_SIGNED_CONTENT_FILE = "ctr-lease-3019.html"
+        const val LEASE_EXPIRED_CONTENT_FILE = "ctr-lease-3020.html"
+        const val LEASE_SIGNED_COPY_FILE = "ctr-lease-3019-signed.pdf"
+        val LEASE_CONTENT_FILES = listOf(
+            LEASE_AWAITING_CONTENT_FILE,
+            LEASE_ONE_SIGNED_CONTENT_FILE,
+            LEASE_SIGNED_CONTENT_FILE,
+            LEASE_EXPIRED_CONTENT_FILE,
+            LEASE_SIGNED_COPY_FILE,
+        )
+        private const val LEASE_CONTENT_DIR = "static/sandbox/contracts"
+
         /** The searches of the customers who visit the busy agent's own listing. */
         val OWN_LISTING_SEARCHES = listOf(VISITING_SEARCH, REQUESTING_SEARCH)
         val OTHER_MANDATES = listOf(3101L, 3102L, 3103L, 3104L, 3105L, 3106L, 3111L, 3112L)
@@ -544,6 +592,58 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             approvedDaysAgo = 4,
             modifiedDaysAgo = 1,
         ),
+        leaseMandate(
+            id = LEASE_AWAITING_MANDATE,
+            contractId = LEASE_AWAITING_MANDATE_CONTRACT,
+            createdDaysAgo = 9,
+            approvedDaysAgo = 7,
+            modifiedDaysAgo = 1,
+        ),
+        leaseMandate(
+            id = LEASE_ONE_SIGNED_MANDATE,
+            contractId = LEASE_ONE_SIGNED_MANDATE_CONTRACT,
+            createdDaysAgo = 8,
+            approvedDaysAgo = 6,
+            modifiedDaysAgo = 1,
+        ),
+        leaseMandate(
+            id = LEASE_SIGNED_MANDATE,
+            contractId = LEASE_SIGNED_MANDATE_CONTRACT,
+            createdDaysAgo = 7,
+            approvedDaysAgo = 5,
+            modifiedDaysAgo = 1,
+        ),
+        leaseMandate(
+            id = LEASE_EXPIRED_MANDATE,
+            contractId = LEASE_EXPIRED_MANDATE_CONTRACT,
+            createdDaysAgo = 10,
+            approvedDaysAgo = 8,
+            modifiedDaysAgo = 2,
+        ),
+        leaseSearch(
+            id = LEASE_AWAITING_SEARCH,
+            createdDaysAgo = 8,
+            approvedDaysAgo = 6,
+            modifiedDaysAgo = 2,
+        ),
+        leaseSearch(
+            id = LEASE_ONE_SIGNED_SEARCH,
+            createdDaysAgo = 7,
+            approvedDaysAgo = 5,
+            modifiedDaysAgo = 1,
+        ),
+        leaseSearch(
+            id = LEASE_SIGNED_SEARCH,
+            createdDaysAgo = 6,
+            approvedDaysAgo = 4,
+            modifiedDaysAgo = 1,
+        ),
+        leaseSearch(
+            id = LEASE_EXPIRED_SEARCH,
+            createdDaysAgo = 9,
+            approvedDaysAgo = 7,
+            modifiedDaysAgo = 2,
+        ),
     )
 
     val assignments: List<Assignment> = listOf(
@@ -570,11 +670,23 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         accepted(RENEWED_ASSIGNMENT, RENEWED_SEARCH, offeredDaysAgo = RENEWED_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
         accepted(LEASE_EMPTY_ASSIGNMENT, LEASE_EMPTY_MANDATE, offeredDaysAgo = 8),
         accepted(LEASE_DRAFT_ASSIGNMENT, LEASE_DRAFT_MANDATE, offeredDaysAgo = 7),
+        accepted(LEASE_AWAITING_ASSIGNMENT, LEASE_AWAITING_MANDATE, offeredDaysAgo = 9),
+        accepted(LEASE_ONE_SIGNED_ASSIGNMENT, LEASE_ONE_SIGNED_MANDATE, offeredDaysAgo = 8),
+        accepted(LEASE_SIGNED_ASSIGNMENT, LEASE_SIGNED_MANDATE, offeredDaysAgo = 7),
+        accepted(LEASE_EXPIRED_ASSIGNMENT, LEASE_EXPIRED_MANDATE, offeredDaysAgo = 10),
     )
 
     /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
     val contractContentHash: String = HexFormat.of().formatHex(
         MessageDigest.getInstance("SHA-256").digest(ClassPathResource(CONTRACT_CONTENT_PATH).contentAsByteArray),
+    )
+
+    /** The hashes of the served contract files by contract id. */
+    private val contentHashes: Map<String, String> = mapOf(
+        PURCHASE_CONTRACT to contractContentHash,
+        LEASE_AWAITING_CONTRACT to hashResource("$LEASE_CONTENT_DIR/$LEASE_AWAITING_CONTENT_FILE"),
+        LEASE_ONE_SIGNED_CONTRACT to hashResource("$LEASE_CONTENT_DIR/$LEASE_ONE_SIGNED_CONTENT_FILE"),
+        LEASE_EXPIRED_CONTRACT to hashResource("$LEASE_CONTENT_DIR/$LEASE_EXPIRED_CONTENT_FILE"),
     )
 
     val contracts: List<Contract> = listOf(
@@ -682,6 +794,99 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             signedDaysAgo = 5,
         ),
         leaseContract(),
+        contract(
+            id = LEASE_AWAITING_MANDATE_CONTRACT,
+            sequence = LEASE_AWAITING_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 7,
+        ),
+        contract(
+            id = LEASE_ONE_SIGNED_MANDATE_CONTRACT,
+            sequence = LEASE_ONE_SIGNED_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 6,
+        ),
+        contract(
+            id = LEASE_SIGNED_MANDATE_CONTRACT,
+            sequence = LEASE_SIGNED_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 5,
+        ),
+        contract(
+            id = LEASE_EXPIRED_MANDATE_CONTRACT,
+            sequence = LEASE_EXPIRED_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 8,
+        ),
+        signingLeaseContract(
+            id = LEASE_AWAITING_CONTRACT,
+            sequence = 2,
+            status = ContractStatus.PENDING_SIGNATURE,
+            mandateId = LEASE_AWAITING_MANDATE,
+            offerId = SandboxVisitsAndOffers.LEASE_AWAITING_OFFER,
+            contentFile = LEASE_AWAITING_CONTENT_FILE,
+            createdAt = world.daysAgo(1),
+            requestedAt = world.daysAgo(1),
+            deadline = world.daysFromNow(6),
+            ownerIdNumber = "FICTIF-000101",
+            renterIdNumber = "FICTIF-000102",
+        ),
+        signingLeaseContract(
+            id = LEASE_ONE_SIGNED_CONTRACT,
+            sequence = 3,
+            status = ContractStatus.PENDING_SIGNATURE,
+            mandateId = LEASE_ONE_SIGNED_MANDATE,
+            offerId = SandboxVisitsAndOffers.LEASE_ONE_SIGNED_OFFER,
+            contentFile = LEASE_ONE_SIGNED_CONTENT_FILE,
+            autoRenewal = true,
+            createdAt = world.daysAgo(1),
+            requestedAt = world.daysAgo(1),
+            deadline = world.daysFromNow(6),
+            ownerSignedAt = world.daysAgo(1),
+            ownerIdNumber = "FICTIF-000103",
+            renterIdNumber = "FICTIF-000104",
+        ),
+        signingLeaseContract(
+            id = LEASE_SIGNED_CONTRACT,
+            sequence = 4,
+            status = ContractStatus.SIGNED,
+            mandateId = LEASE_SIGNED_MANDATE,
+            offerId = SandboxVisitsAndOffers.LEASE_SIGNED_OFFER,
+            contentFile = LEASE_SIGNED_CONTENT_FILE,
+            signedCopyFile = LEASE_SIGNED_COPY_FILE,
+            autoRenewal = true,
+            createdAt = world.daysAgo(5),
+            requestedAt = world.daysAgo(5),
+            deadline = world.daysAgo(2),
+            ownerSignedAt = world.daysAgo(4),
+            renterSignedAt = world.daysAgo(3),
+            signedAt = world.daysAgo(3),
+            validFrom = world.daysAgo(3),
+            validUntil = plusMonths(world.daysAgo(3), LETTING_LEASE_TERM),
+            ownerIdNumber = "FICTIF-000105",
+            renterIdNumber = "FICTIF-000106",
+        ),
+        signingLeaseContract(
+            id = LEASE_EXPIRED_CONTRACT,
+            sequence = 5,
+            status = ContractStatus.EXPIRED,
+            mandateId = LEASE_EXPIRED_MANDATE,
+            offerId = SandboxVisitsAndOffers.LEASE_EXPIRED_OFFER,
+            contentFile = LEASE_EXPIRED_CONTENT_FILE,
+            createdAt = world.daysAgo(8),
+            requestedAt = world.daysAgo(8),
+            deadline = world.daysAgo(1),
+            ownerIdNumber = "FICTIF-000107",
+            renterIdNumber = "FICTIF-000108",
+        ),
     )
 
     private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
@@ -754,7 +959,7 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
     )
 
     /** The SHA-256 of [contract]'s content, or null for a contract the world serves no content of. */
-    fun contentHash(contract: Contract): String? = contractContentHash.takeIf { contract.id == PURCHASE_CONTRACT }
+    fun contentHash(contract: Contract): String? = contentHashes[contract.id]
 
     fun summary(contract: Contract): ContractSummary = ContractSummary(
         id = contract.id,
@@ -1018,6 +1223,106 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         modifiedAt = world.daysAgo(closedDaysAgo ?: modifiedDaysAgo),
         approvedAt = world.daysAgo(approvedDaysAgo),
         closedAt = closedDaysAgo?.let { world.daysAgo(it) },
+    )
+
+    /**
+     * A Lease agreement Contract in the awaiting, one-signed, signed or expired state of [LEASE_SIGNING_MANDATES]: its
+     * Owner, Renter and Agent parties, its stored contract text URL (and signed copy when any), its deadline and its
+     * dates relative to the start.
+     */
+    private fun signingLeaseContract(
+        id: String,
+        sequence: Int,
+        status: ContractStatus,
+        mandateId: Long,
+        offerId: Long,
+        contentFile: String,
+        createdAt: Date,
+        ownerIdNumber: String,
+        renterIdNumber: String,
+        signedCopyFile: String? = null,
+        autoRenewal: Boolean = false,
+        requestedAt: Date? = null,
+        deadline: Date? = null,
+        ownerSignedAt: Date? = null,
+        renterSignedAt: Date? = null,
+        signedAt: Date? = null,
+        validFrom: Date? = null,
+        validUntil: Date? = null,
+    ): Contract {
+        val year = world.startedAt.atZone(TIME_ZONE).year
+        val owner = customers.single { it.id == LANDLORD_CUSTOMER }.party
+        val renter = customers.single { it.id == TENANT_CUSTOMER }.party
+        val contentBase = "http://127.0.0.1:${SandboxListings.PORT}/sandbox/contracts"
+        val startDate = world.startedAt.atZone(TIME_ZONE).toLocalDate().plusDays(LEASE_START_DAYS)
+        return Contract(
+            id = id,
+            number = "BAIL-%d-%06d".format(year, sequence),
+            type = ContractType.LEASE_AGREEMENT,
+            status = status,
+            contentUrl = "$contentBase/$contentFile",
+            signedContentUrl = signedCopyFile?.let { "$contentBase/$it" },
+            parties = listOf(
+                ContractParty(
+                    id = "$id-owner",
+                    role = ContractPartyRole.OWNER,
+                    partyId = owner.id,
+                    legalName = "${owner.firstName} ${owner.lastName}",
+                    legalEmail = owner.email,
+                    signatureRequired = true,
+                    signed = ownerSignedAt != null,
+                    signedAt = ownerSignedAt,
+                ),
+                ContractParty(
+                    id = "$id-renter",
+                    role = ContractPartyRole.RENTER,
+                    partyId = renter.id,
+                    legalName = "${renter.firstName} ${renter.lastName}",
+                    legalEmail = renter.email,
+                    signatureRequired = true,
+                    signed = renterSignedAt != null,
+                    signedAt = renterSignedAt,
+                ),
+                ContractParty(
+                    id = "$id-agent",
+                    role = ContractPartyRole.AGENT,
+                    partyId = agentParty.id,
+                    legalName = "${agentParty.firstName} ${agentParty.lastName}",
+                    legalEmail = agentParty.email,
+                    signatureRequired = false,
+                    signed = false,
+                ),
+            ),
+            createdAt = createdAt,
+            durationMonths = LETTING_LEASE_TERM,
+            autoRenewal = autoRenewal,
+            signatureRequestedAt = requestedAt,
+            signatureDeadline = deadline,
+            validFrom = validFrom,
+            validUntil = validUntil,
+            signedAt = signedAt,
+            mandateId = mandateId,
+            offerId = offerId,
+            leaseAgreement = LeaseAgreement(
+                leaseStartDate = startDate,
+                ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                ownerIdNumber = ownerIdNumber,
+                renterIdType = ProofOfIdentityType.PASSPORT,
+                renterIdNumber = renterIdNumber,
+                permittedUse = "Habitation principale",
+                restrictions = "Aucun commerce ni activité professionnelle dans le bien.",
+                taxesBearer = LeaseChargeBearer.RENTER,
+                upkeepBearer = LeaseChargeBearer.RENTER,
+                structureBearer = LeaseChargeBearer.OWNER,
+                alterationsBearer = LeaseChargeBearer.RENTER,
+                utilitiesBearer = LeaseChargeBearer.RENTER,
+                specialConditions = "Entretien du jardin à la charge du locataire (démo).",
+            ),
+        )
+    }
+
+    private fun hashResource(path: String): String = HexFormat.of().formatHex(
+        MessageDigest.getInstance("SHA-256").digest(ClassPathResource(path).contentAsByteArray),
     )
 
     /** The assignment the mandate was assigned through, accepted the day after it was made. */

@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.offer.server.endpoint
 
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
@@ -8,18 +10,27 @@ import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import com.wutsi.ndopify.contract.dto.UpdateLeaseAgreementRequest
 import com.wutsi.ndopify.contract.server.dao.ContractRepository
 import com.wutsi.ndopify.contract.server.dao.LeaseAgreementRepository
+import com.wutsi.ndopify.contract.server.service.ContractHasher
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.platform.storage.StorageServiceProvider
+import com.wutsi.ndopify.platform.storage.local.StorageServiceLocal
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
+import java.io.File
 import java.time.LocalDate
+import java.util.Date
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -44,7 +55,18 @@ class UpdateLeaseAgreementEndpointTest : AuthorizationAwareEndpointIntegrationTe
     @Autowired
     private lateinit var jdbc: JdbcTemplate
 
+    @MockitoBean
+    private lateinit var storageProvider: StorageServiceProvider
+
+    @TempDir
+    lateinit var dir: File
+
     private var admin = false
+
+    @BeforeTest
+    fun setUpStorage() {
+        doReturn(StorageServiceLocal(dir.absolutePath, "/storage", 8080)).whenever(storageProvider).get()
+    }
 
     override val roles: Array<String>
         get() = if (admin) arrayOf(RoleCode.ADMIN) else arrayOf("ROLE_USER")
@@ -122,12 +144,64 @@ class UpdateLeaseAgreementEndpointTest : AuthorizationAwareEndpointIntegrationTe
     }
 
     @Test
-    fun `AC5 - a non-draft Lease agreement is not editable`() {
-        listOf("ctr-lease-3027" to 3027L, "ctr-lease-3028" to 3028L).forEach { (leaseId, _) ->
+    fun `AC4 - an awaiting agreement with one signature is not editable`() {
+        val response = update("ctr-lease-3030", UpdateLeaseAgreementRequest(restrictions = "Essai", version = 0))
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE, response.body?.error?.code)
+        assertEquals("Aucun commerce ni activite professionnelle dans le bien.", leaseDao.findByContractId("ctr-lease-3030")!!.restrictions)
+    }
+
+    @Test
+    fun `AC5 - a signed, expired or cancelled Lease agreement is refused with its contract code`() {
+        listOf(
+            "ctr-lease-3028" to ErrorCode.CONTRACT_ALREADY_SIGNED,
+            "ctr-lease-3026" to ErrorCode.CONTRACT_EXPIRED,
+            "ctr-lease-3041" to ErrorCode.CONTRACT_CANCELLED,
+        ).forEach { (leaseId, code) ->
             val response = update(leaseId, UpdateLeaseAgreementRequest(restrictions = "Essai", version = 0))
             assertEquals(HttpStatus.CONFLICT, response.statusCode, leaseId)
-            assertEquals(ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE, response.body?.error?.code, leaseId)
+            assertEquals(code, response.body?.error?.code, leaseId)
         }
+    }
+
+    @Test
+    fun `AC6 - updates an awaiting agreement before the first signature and regenerates its contract text`() {
+        val deadlineBefore = contractDao.findById("ctr-lease-3027").orElseThrow().signatureDeadline
+        val response = update(
+            "ctr-lease-3027",
+            UpdateLeaseAgreementRequest(
+                leaseStartDate = LocalDate.of(2026, 5, 1),
+                ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                ownerIdNumber = "FICTIF-000011",
+                renterIdType = ProofOfIdentityType.PASSPORT,
+                renterIdNumber = "FICTIF-000012",
+                permittedUse = "Habitation principale",
+                restrictions = "Nouvelles restrictions",
+                autoRenewal = true,
+                version = 0,
+            ),
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val contract = contractDao.findById("ctr-lease-3027").orElseThrow()
+        assertEquals(ContractStatus.PENDING_SIGNATURE, contract.status)
+        assertEquals("BAIL-2020-000004", contract.number)
+        assertEquals(deadlineBefore, contract.signatureDeadline)
+        assertTrue(contract.autoRenewal)
+        assertEquals(1L, contract.version)
+        val lease = leaseDao.findByContractId("ctr-lease-3027")!!
+        assertEquals(LocalDate.of(2026, 5, 1), lease.leaseStartDate)
+        assertEquals("Nouvelles restrictions", lease.restrictions)
+        assertTrue(contract.contentUrl != "https://storage.example.com/lease/ctr-lease-3027-old.html")
+        val path = StorageServiceLocal(dir.absolutePath, "/storage", 8080).pathOf(contract.contentUrl!!)
+        val bytes = File(dir, path!!).readBytes()
+        assertEquals(ContractHasher.contentHash(bytes), contract.contentHash)
+        val html = String(bytes, Charsets.UTF_8)
+        assertTrue(html.contains("BAIL-2020-000004"))
+        assertTrue(html.contains("Nouvelles restrictions"))
+        assertTrue(html.contains("8. Renouvellement automatique"))
+        assertFalse(smtp.waitForIncomingEmail(1000, 1), "no email expected on an edit")
     }
 
     @Test

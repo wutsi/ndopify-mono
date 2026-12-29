@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.sandbox.security
 
 import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.sandbox.world.SandboxLeaseAgreements
 import com.wutsi.ndopify.sandbox.world.SandboxListings
 import com.wutsi.ndopify.sandbox.world.SandboxMandates
 import jakarta.servlet.FilterChain
@@ -16,8 +17,9 @@ import org.springframework.web.filter.OncePerRequestFilter
  * its command-line twin (`/sandbox/access-token`), the refresh, which checks its own bearer, the e-mail code sign-in
  * (`/v1/otp`, `/v1/auth`), the confirmation link of a public form's e-mail (`/v1/mandates/confirmation`), the public
  * site's listing URLs (`sandbox.sh web` reads them), the sandbox's listing photos (only the committed file names),
- * which the browser loads without a token, and the purchase contract's content (its committed file name), which the
- * e-signature portal downloads without one, as from file storage. Without a valid token: `401` `AUTH_UNAUTHORIZED`,
+ * which the browser loads without a token, and the contracts' content (their committed file names: the purchase
+ * mandate and the new lease agreements' texts with the signed lease's PDF), which the e-signature portal downloads
+ * without one, as from file storage. Without a valid token: `401` `AUTH_UNAUTHORIZED`,
  * which signs Partner Central out. The token itself is never logged. This check runs before routing, so a route the
  * mock does not serve, called without a token (a sign-in page's own call), answers this `401` with no
  * `not-implemented` log line, not `501`: add it to the public lists below only when it is public on the server.
@@ -37,7 +39,10 @@ class SandboxAuthenticationFilter(private val tokens: SandboxTokenService) : Onc
             Regex("/sandbox/access-token"),
             Regex("/sandbox/public-listings"),
             Regex("/sandbox/images/(${SandboxListings.IMAGE_FILES.joinToString("|") { Regex.escape(it) }})"),
-            Regex("/sandbox/contracts/${Regex.escape(SandboxMandates.CONTRACT_CONTENT_FILE)}"),
+            Regex(
+                "/sandbox/contracts/(${(listOf(SandboxMandates.CONTRACT_CONTENT_FILE) + SandboxLeaseAgreements.CONTENT_FILES)
+                    .joinToString("|") { Regex.escape(it) }})",
+            ),
             Regex("/v1/tenants"),
             Regex("/v1/locations(/[^/]+)?"),
             Regex("/v1/mandates/confirmation"),

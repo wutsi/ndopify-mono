@@ -90,3 +90,7 @@
 [data-lease-form] .section > * + * {
     margin-top: var(--space-4);
 }
+
+.lease-send-form {
+    display: contents;
+}

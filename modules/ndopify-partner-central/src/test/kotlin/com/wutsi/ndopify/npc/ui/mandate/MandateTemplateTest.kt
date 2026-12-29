@@ -8,7 +8,11 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractRenewal
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingStats
@@ -108,6 +112,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
 import java.util.concurrent.CyclicBarrier
@@ -5100,5 +5105,144 @@ class MandateTemplateTest {
             assertNotNull(page.selectFirst("nav.user-menu"))
             assertEquals("← Accueil", page.selectFirst(".page-toolbar .back-link a")?.text())
         }
+    }
+
+    private fun leaseContract(
+        status: ContractStatus,
+        ownerSigned: Boolean = false,
+        renterSigned: Boolean = false,
+        signedAt: String? = null,
+        validUntil: String? = null,
+    ): Contract = LeaseAgreementViewsTest.CONTRACT.copy(
+        status = status,
+        signedAt = signedAt?.let { Date.from(Instant.parse(it)) },
+        validUntil = validUntil?.let { Date.from(Instant.parse(it)) },
+        parties = listOf(
+            ContractParty(
+                id = "cp-owner",
+                role = ContractPartyRole.OWNER,
+                legalName = "Emmanuel Tchoua",
+                legalEmail = "emmanuel@demo.invalid",
+                signatureRequired = true,
+                signed = ownerSigned,
+                signedAt = if (ownerSigned) Date.from(Instant.parse("2026-12-20T10:00:00Z")) else null,
+            ),
+            ContractParty(
+                id = "cp-renter",
+                role = ContractPartyRole.RENTER,
+                legalName = "Ariane Tchouta",
+                legalEmail = "ariane@demo.invalid",
+                signatureRequired = true,
+                signed = renterSigned,
+                signedAt = if (renterSigned) Date.from(Instant.parse("2026-12-22T10:00:00Z")) else null,
+            ),
+            ContractParty(
+                id = "cp-agent",
+                role = ContractPartyRole.AGENT,
+                legalName = "Serge Ngono",
+                legalEmail = "serge@demo.invalid",
+                signatureRequired = false,
+            ),
+        ),
+    )
+
+    private fun stubLease(contract: Contract) {
+        doReturn(LeaseAgreementViewsTest.DRAFT.copy(contract = contract)).whenever(leaseClient).getForMandate(201)
+    }
+
+    @Test
+    fun `AC2 - the awaiting Contrat de bail section tags both parties and offers no create action`() {
+        stubLease(leaseContract(ContractStatus.PENDING_SIGNATURE))
+
+        val section = render(rentalUnderOffer()).selectFirst("[data-lease-section]")!!
+
+        val tag = section.selectFirst("[data-lease-tag]")!!
+        assertEquals("En attente de signature", tag.text())
+        assertTrue(tag.hasClass("status-tag--info"))
+        val values = section.select(".review__value").map { plain(it)!! }
+        assertTrue(values[1].contains("En attente de signature"), values[1])
+        assertTrue(values[2].contains("En attente de signature"), values[2])
+        assertNotNull(section.selectFirst("[data-lease-open]"))
+        assertNull(section.selectFirst("[data-lease-create]"))
+        assertNull(section.selectFirst("[data-lease-signed-only]"))
+        assertFalse(section.text().contains("Signé le"))
+    }
+
+    @Test
+    fun `AC4 - the one-signed Contrat de bail section shows one signed party and no create action`() {
+        stubLease(leaseContract(ContractStatus.PENDING_SIGNATURE, ownerSigned = true))
+
+        val section = render(rentalUnderOffer()).selectFirst("[data-lease-section]")!!
+
+        assertEquals("En attente de signature", section.selectFirst("[data-lease-tag]")?.text())
+        val values = section.select(".review__value").map { plain(it)!! }
+        assertTrue(values[1].contains("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-20T10:00:00Z")))}"), values[1])
+        assertTrue(section.select(".review__item")[1].selectFirst(".status-tag")!!.hasClass("status-tag--success"))
+        assertTrue(values[2].contains("En attente de signature"), values[2])
+        assertTrue(section.select(".review__item")[2].selectFirst(".status-tag")!!.hasClass("status-tag--info"))
+        assertNotNull(section.selectFirst("[data-lease-open]"))
+        assertNull(section.selectFirst("[data-lease-create]"))
+    }
+
+    @Test
+    fun `AC5 - the signed Contrat de bail section shows Signé, the signed dates and no create action`() {
+        stubLease(
+            leaseContract(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+            ),
+        )
+
+        val section = render(rentalUnderOffer()).selectFirst("[data-lease-section]")!!
+
+        val tag = section.selectFirst("[data-lease-tag]")!!
+        assertEquals("Signé", tag.text())
+        assertTrue(tag.hasClass("status-tag--success"))
+        assertEquals(
+            listOf("Contrat", "Propriétaire", "Locataire", "Signé le", "Valable jusqu'au"),
+            section.select(".review__term").map { it.text() },
+        )
+        val values = section.select(".review__value").map { plain(it)!! }
+        assertTrue(values[1].contains("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-20T10:00:00Z")))}"), values[1])
+        assertTrue(values[2].contains("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-22T10:00:00Z")))}"), values[2])
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2026-12-22T10:00:00Z"))), values[3])
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2027-12-22T10:00:00Z"))), values[4])
+        assertNotNull(section.selectFirst("[data-lease-open]"))
+        assertNull(section.selectFirst("[data-lease-create]"))
+    }
+
+    @Test
+    fun `AC7 - the expired Contrat de bail section shows Expiré, Non signé and both actions`() {
+        stubLease(leaseContract(ContractStatus.EXPIRED))
+
+        val section = render(rentalUnderOffer()).selectFirst("[data-lease-section]")!!
+
+        val tag = section.selectFirst("[data-lease-tag]")!!
+        assertEquals("Expiré", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val values = section.select(".review__value").map { plain(it)!! }
+        assertTrue(values[1].contains("Non signé"), values[1])
+        assertTrue(values[2].contains("Non signé"), values[2])
+        val terms = section.select(".review__term").map { it.text() }
+        assertFalse(terms.contains("Signé le"))
+        assertEquals("/mandates/201/lease-agreement/new", section.selectFirst("[data-lease-create]")?.attr("href"))
+        assertEquals(
+            "/mandates/201/lease-agreement/ctr-lease-3014",
+            section.selectFirst("[data-lease-open]")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `AC5 - a cancelled agreement renders nothing in the Contrat de bail section`() {
+        doReturn(LeaseAgreementViewsTest.DRAFT.copy(contract = leaseContract(ContractStatus.CANCELLED)))
+            .whenever(leaseClient).getForMandate(201)
+
+        val page = render(rentalUnderOffer())
+
+        assertNull(page.selectFirst("[data-lease-section]"))
+        assertNull(page.selectFirst("[data-lease-cancel]"))
     }
 }

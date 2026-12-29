@@ -9,6 +9,7 @@ import com.wutsi.ndopify.contract.dto.GetContractResponse
 import com.wutsi.ndopify.contract.dto.GetLeaseAgreementResponse
 import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
 import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
+import com.wutsi.ndopify.contract.dto.SignContractRequest
 import com.wutsi.ndopify.contract.dto.UpdateLeaseAgreementRequest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
@@ -20,7 +21,9 @@ import com.wutsi.ndopify.sandbox.world.SandboxMandates
 import com.wutsi.ndopify.sandbox.world.SandboxVisitsAndOffers
 import com.wutsi.ndopify.sandbox.world.SandboxWorld
 import org.springframework.beans.factory.annotation.Autowired
+import java.security.MessageDigest
 import java.time.ZoneId
+import java.util.HexFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -292,5 +295,200 @@ class LeaseAgreementEndpointsTest : SandboxTest() {
         val denied = get("/v1/contracts/ctr-lease-3014", signIn(Personas.NEW_AGENT), ErrorResponse::class.java)
         assertEquals(403, denied.statusCode.value())
         assertEquals(ErrorCode.CONTRACT_ACCESS_DENIED, denied.body!!.error.code)
+    }
+
+    @Test
+    fun `AC9 - the four lease states read with their statuses, numbers, parties and stored text URL`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf(
+            Triple(SandboxMandates.LEASE_AWAITING_MANDATE, SandboxLeaseAgreements.LEASE_AWAITING_CONTRACT, ContractStatus.PENDING_SIGNATURE),
+            Triple(SandboxMandates.LEASE_ONE_SIGNED_MANDATE, SandboxLeaseAgreements.LEASE_ONE_SIGNED_CONTRACT, ContractStatus.PENDING_SIGNATURE),
+            Triple(SandboxMandates.LEASE_SIGNED_MANDATE, SandboxLeaseAgreements.LEASE_SIGNED_CONTRACT, ContractStatus.SIGNED),
+            Triple(SandboxMandates.LEASE_EXPIRED_MANDATE, SandboxLeaseAgreements.LEASE_EXPIRED_CONTRACT, ContractStatus.EXPIRED),
+        ).forEachIndexed { index, (mandateId, leaseId, status) ->
+            val mandateRead = get("/v1/mandates/$mandateId/lease-agreement", token, GetLeaseAgreementResponse::class.java)
+            assertEquals(200, mandateRead.statusCode.value(), leaseId)
+            val contract = mandateRead.body!!.contract!!
+            assertEquals(leaseId, contract.id)
+            assertEquals("BAIL-$year-00000${index + 2}", contract.number)
+            assertEquals(ContractType.LEASE_AGREEMENT, contract.type)
+            assertEquals(status, contract.status)
+            assertEquals(mandateId, contract.mandateId)
+            assertEquals(9005L + index, contract.offerId)
+            assertEquals(12, contract.durationMonths)
+            assertEquals("http://127.0.0.1:8090/sandbox/contracts/ctr-lease-${3017 + index}.html", contract.contentUrl)
+            assertEquals(SandboxMandates.LEASE_RENT, mandateRead.body!!.source.rent.amount)
+            assertEquals("OFF-$year-00000${index + 5}", mandateRead.body!!.source.offerNumber)
+            assertEquals("Nadine Bailleur (démo)", mandateRead.body!!.source.owner.name)
+            assertEquals("Marc Locataire (démo)", mandateRead.body!!.source.renter.name)
+
+            val parties = contract.parties.associateBy { it.role }
+            assertEquals(setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT), parties.keys)
+            assertTrue(parties.getValue(ContractPartyRole.OWNER).signatureRequired)
+            assertTrue(parties.getValue(ContractPartyRole.RENTER).signatureRequired)
+            assertFalse(parties.getValue(ContractPartyRole.AGENT).signatureRequired)
+            assertEquals(1003L, parties.getValue(ContractPartyRole.AGENT).partyId)
+
+            val byId = get("/v1/lease-agreements/$leaseId", token, GetLeaseAgreementResponse::class.java)
+            assertEquals(200, byId.statusCode.value(), leaseId)
+            assertEquals(contract, byId.body!!.contract)
+            assertEquals(ProofOfIdentityType.NATIONAL_ID, contract.leaseAgreement!!.ownerIdType)
+            assertEquals(ProofOfIdentityType.PASSPORT, contract.leaseAgreement!!.renterIdType)
+            assertTrue(contract.leaseAgreement!!.ownerIdNumber!!.startsWith("FICTIF-"))
+            assertTrue(contract.leaseAgreement!!.renterIdNumber!!.startsWith("FICTIF-"))
+        }
+
+        val oneSigned = get(
+            "/v1/lease-agreements/${SandboxLeaseAgreements.LEASE_ONE_SIGNED_CONTRACT}",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        ).body!!.contract!!
+        assertTrue(oneSigned.autoRenewal)
+        assertTrue(oneSigned.parties.single { it.role == ContractPartyRole.OWNER }.signed)
+        assertFalse(oneSigned.parties.single { it.role == ContractPartyRole.RENTER }.signed)
+
+        val signed = get(
+            "/v1/lease-agreements/${SandboxLeaseAgreements.LEASE_SIGNED_CONTRACT}",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        ).body!!.contract!!
+        assertTrue(signed.autoRenewal)
+        assertNotNull(signed.signedAt)
+        assertNotNull(signed.validFrom)
+        assertNotNull(signed.validUntil)
+        assertTrue(signed.validUntil!!.toInstant().isAfter(sandboxWorld.startedAt))
+        assertEquals(
+            "http://127.0.0.1:8090/sandbox/contracts/ctr-lease-3019-signed.pdf",
+            signed.signedContentUrl,
+        )
+        assertTrue(signed.parties.filter { it.signatureRequired }.all { it.signed })
+
+        val expired = get(
+            "/v1/lease-agreements/${SandboxLeaseAgreements.LEASE_EXPIRED_CONTRACT}",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        ).body!!.contract!!
+        assertFalse(expired.autoRenewal)
+        assertTrue(expired.signatureDeadline!!.toInstant().isBefore(sandboxWorld.startedAt))
+        assertTrue(expired.parties.none { it.signed })
+    }
+
+    @Test
+    fun `AC9 - send and edit answer success on the awaiting lease and change nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val before = get(
+            "/v1/lease-agreements/ctr-lease-3017",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        ).body
+
+        val sent = post("/v1/lease-agreements/ctr-lease-3017/send", token, null, String::class.java)
+        assertEquals(200, sent.statusCode.value())
+        val edited = post(
+            "/v1/lease-agreements/ctr-lease-3017",
+            token,
+            UpdateLeaseAgreementRequest(restrictions = "Autre restriction (démo)", version = 0),
+            String::class.java,
+        )
+        assertEquals(200, edited.statusCode.value())
+        val after = get(
+            "/v1/lease-agreements/ctr-lease-3017",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        ).body
+        assertEquals(before, after)
+    }
+
+    @Test
+    fun `AC9 - send and edit refuse the one-signed, signed and expired leases`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf(
+            "ctr-lease-3018" to ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE,
+            "ctr-lease-3019" to ErrorCode.CONTRACT_ALREADY_SIGNED,
+            "ctr-lease-3020" to ErrorCode.CONTRACT_EXPIRED,
+        ).forEach { (leaseId, code) ->
+            val send = post("/v1/lease-agreements/$leaseId/send", token, null, ErrorResponse::class.java)
+            assertEquals(409, send.statusCode.value(), leaseId)
+            assertEquals(code, send.body!!.error.code, leaseId)
+
+            val edit = post(
+                "/v1/lease-agreements/$leaseId",
+                token,
+                UpdateLeaseAgreementRequest(version = 0),
+                ErrorResponse::class.java,
+            )
+            assertEquals(409, edit.statusCode.value(), leaseId)
+            assertEquals(code, edit.body!!.error.code, leaseId)
+        }
+    }
+
+    @Test
+    fun `AC9 - another persona is denied the lease routes`() {
+        listOf(Personas.NEW_AGENT, Personas.CONTRACT_PARTY).forEach { persona ->
+            val token = signIn(persona)
+
+            assertEquals(
+                403,
+                post("/v1/lease-agreements/ctr-lease-3017/send", token, null, ErrorResponse::class.java).statusCode.value(),
+                persona,
+            )
+            val edit = post(
+                "/v1/lease-agreements/ctr-lease-3017",
+                token,
+                UpdateLeaseAgreementRequest(version = 0),
+                ErrorResponse::class.java,
+            )
+            assertEquals(403, edit.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, edit.body!!.error.code, persona)
+            val read = get(
+                "/v1/lease-agreements/ctr-lease-3017",
+                token,
+                ErrorResponse::class.java,
+            )
+            assertEquals(403, read.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, read.body!!.error.code, persona)
+        }
+        assertEquals(
+            404,
+            post("/v1/lease-agreements/ctr-unknown/send", signIn(Personas.BUSY_AGENT), null, ErrorResponse::class.java)
+                .statusCode.value(),
+        )
+    }
+
+    @Test
+    fun `AC9 - the contract party reads its lease and content and signs it without changing the world`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val content = rest.getForEntity("/sandbox/contracts/ctr-lease-3017.html", ByteArray::class.java)
+        assertEquals(200, content.statusCode.value())
+        assertTrue(content.headers.contentType!!.toString().startsWith("text/html"))
+        val bytes = content.body!!
+        assertTrue(String(bytes, Charsets.UTF_8).contains("Contrat de bail"))
+
+        val contract = get(
+            "/v1/contracts/ctr-lease-3017",
+            token,
+            GetContractResponse::class.java,
+        ).body!!.contract
+        assertEquals(ContractStatus.PENDING_SIGNATURE, contract.status)
+        assertEquals("ctr-lease-3017-renter", contract.parties.single { it.role == ContractPartyRole.RENTER }.id)
+
+        val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        val signed = post(
+            "/v1/contracts/ctr-lease-3017/sign",
+            token,
+            SignContractRequest("ctr-lease-3017-renter", "127.0.0.1", "test", hash),
+            String::class.java,
+        )
+        assertEquals(200, signed.statusCode.value())
+        val after = get(
+            "/v1/contracts/ctr-lease-3017",
+            token,
+            GetContractResponse::class.java,
+        ).body!!.contract
+        assertEquals(ContractStatus.PENDING_SIGNATURE, after.status)
+        assertTrue(after.parties.none { it.signed })
     }
 }

@@ -414,6 +414,10 @@ class BundledAssetsTest {
             css.contains("[data-lease-form] .section>*+*{margin-top:var(--space-4)}"),
             "the Lease agreement form keeps its section rhythm",
         )
+        assertTrue(
+            Regex("(?<![\\w.-])\\.lease-send-form\\{display:contents\\}").containsMatchIn(css),
+            "the send and resend POST forms keep their buttons in the panel actions row",
+        )
         assertEquals(
             1,
             Regex("\\.field__hint\\{font-size:var\\(--step-hint\\);line-height:1\\.5\\}").findAll(css).count(),

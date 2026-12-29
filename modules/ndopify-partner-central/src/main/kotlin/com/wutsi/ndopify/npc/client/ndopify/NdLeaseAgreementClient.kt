@@ -12,7 +12,8 @@ import org.springframework.web.client.body
 /**
  * Client for the ndopify-server Lease agreement endpoints (`/v1/mandates/{id}/lease-agreement` and
  * `/v1/lease-agreements/{id}`): the listing mandate's Lease agreement read and its source facts, one Lease
- * agreement's read, its creation and the update of its draft. Lease agreements are tenant-scoped (`X-Tenant-ID`, see
+ * agreement's read, its creation, its update and its send or resend to the parties. Lease agreements are
+ * tenant-scoped (`X-Tenant-ID`, see
  * `RestConfiguration`); only the listing mandate's Agent is allowed by ndopify-server, never an admin.
  */
 @Service
@@ -51,11 +52,19 @@ class NdLeaseAgreementClient(
             ?.leaseAgreementId
             ?: ""
 
-    /** Replaces the draft's editable fields; [UpdateLeaseAgreementRequest.version] is the one the agent read. */
+    /** Replaces the editable fields of a draft or awaiting agreement; [UpdateLeaseAgreementRequest.version] is the one the agent read. */
     fun update(leaseId: String, request: UpdateLeaseAgreementRequest) {
         rest.post()
             .uri("/v1/lease-agreements/{id}", leaseId)
             .body(request)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /** Sends a draft Lease agreement to its parties for signature, or resends an awaiting one before the first signature. */
+    fun send(leaseId: String) {
+        rest.post()
+            .uri("/v1/lease-agreements/{id}/send", leaseId)
             .retrieve()
             .toBodilessEntity()
     }

@@ -5,6 +5,10 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.GetLeaseAgreementResponse
 import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.dto.LeaseParty
@@ -45,7 +49,9 @@ import org.springframework.web.client.HttpServerErrorException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import java.time.Instant
 import java.time.LocalDate
+import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -436,7 +442,7 @@ class LeaseAgreementTemplateTest {
         )
 
         assertEquals(
-            listOf("Les parties", "Conditions du bail"),
+            listOf("Envoyer le contrat de bail aux parties", "Les parties", "Conditions du bail"),
             page.select("main h2").map { it.text() },
         )
 
@@ -509,14 +515,28 @@ class LeaseAgreementTemplateTest {
         assertEquals("Désactivé", renewal.text())
         assertFalse(renewal.hasClass("status-tag--success"))
 
-        // No send, resend, signature or cancellation surface in this story.
-        assertNull(page.selectFirst("main form"))
-        assertNull(page.selectFirst("[data-agreement-panel]"))
+        // The draft's panel offers Modifier and the plain POST form sending to the parties; no signed, resend
+        // or cancellation surface exists (#935 / #936).
+        val panel = page.selectFirst("[data-agreement-panel=draft]")!!
+        assertEquals("Envoyer le contrat de bail aux parties", panel.selectFirst("h2")?.text())
+        assertEquals(
+            listOf("Modifier", "Envoyer aux parties"),
+            panel.select(".form__actions a, .form__actions button").map { it.text() },
+        )
+        val editLink = panel.selectFirst(".form__actions a")!!
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014/edit", editLink.attr("href"))
+        val send = panel.selectFirst("form[data-lease-send]")!!
+        assertEquals("post", send.attr("method"))
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014/send", send.attr("action"))
+        assertEquals("Envoyer aux parties", send.selectFirst("button")?.text())
+        assertNull(page.selectFirst("[data-agreement-panel=awaiting]"))
+        assertNull(page.selectFirst("[data-agreement-panel=awaiting-one]"))
+        assertNull(page.selectFirst("[data-agreement-panel=expired]"))
+        assertNull(page.selectFirst("[data-agreement-panel=cancelled]"))
         assertNull(page.selectFirst("[data-lease-signed]"))
         assertNull(page.selectFirst("[data-lease-cancel]"))
         assertNull(page.selectFirst(".btn--danger"))
-        assertFalse(page.text().contains("Envoyer le contrat de bail"))
-        assertFalse(page.text().contains("Envoyer aux parties"))
+        assertFalse(page.text().contains("Renvoyer aux parties"))
         assertFalse(page.text().contains("Annuler le contrat de bail"))
 
         ScriptFixtures.write("lease-agreement", page)
@@ -632,5 +652,276 @@ class LeaseAgreementTemplateTest {
 
         assertFalse(form.text().lowercase().contains("frais de visite"))
         assertFalse(agreement.text().lowercase().contains("frais de visite"))
+    }
+
+    // #935: the awaiting, signed, expired states and the send flows
+
+    private fun contractOf(
+        status: ContractStatus,
+        ownerSigned: Boolean = false,
+        renterSigned: Boolean = false,
+        signedAt: String? = null,
+        validUntil: String? = null,
+        signedContentUrl: String? = null,
+        deadline: String? = null,
+        leaseAgreement: LeaseAgreement? = CONTRACT.leaseAgreement,
+    ): Contract = CONTRACT.copy(
+        status = status,
+        leaseAgreement = leaseAgreement,
+        signatureDeadline = deadline?.let { Date.from(Instant.parse(it)) },
+        signedAt = signedAt?.let { Date.from(Instant.parse(it)) },
+        validUntil = validUntil?.let { Date.from(Instant.parse(it)) },
+        signedContentUrl = signedContentUrl,
+        parties = listOf(
+            ContractParty(
+                id = "cp-owner",
+                role = ContractPartyRole.OWNER,
+                legalName = "Emmanuel Tchoua",
+                legalEmail = "emmanuel@demo.invalid",
+                signatureRequired = true,
+                signed = ownerSigned,
+                signedAt = if (ownerSigned) Date.from(Instant.parse("2026-12-20T10:00:00Z")) else null,
+            ),
+            ContractParty(
+                id = "cp-renter",
+                role = ContractPartyRole.RENTER,
+                legalName = "Ariane Tchouta",
+                legalEmail = "ariane@demo.invalid",
+                signatureRequired = true,
+                signed = renterSigned,
+                signedAt = if (renterSigned) Date.from(Instant.parse("2026-12-22T10:00:00Z")) else null,
+            ),
+            ContractParty(
+                id = "cp-agent",
+                role = ContractPartyRole.AGENT,
+                legalName = "Serge Ngono",
+                legalEmail = "serge@demo.invalid",
+                signatureRequired = false,
+                signed = false,
+            ),
+        ),
+    )
+
+    private fun stubContract(contract: Contract) {
+        doReturn(DRAFT.copy(contract = contract)).whenever(leaseClient).get("ctr-lease-3014")
+    }
+
+    @Test
+    fun `AC2 - the awaiting page shows the deadline, Modifier and the Renvoyer form`() {
+        stubContract(
+            contractOf(
+                ContractStatus.PENDING_SIGNATURE,
+                deadline = "2027-01-03T00:00:00Z",
+            ),
+        )
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+
+        val tag = page.selectFirst("[data-lease-tag]")!!
+        assertEquals("En attente de signature", tag.text())
+        assertTrue(tag.hasClass("status-tag--info"))
+        val panel = page.selectFirst("[data-agreement-panel=awaiting]")!!
+        assertEquals("En attente de signature", panel.selectFirst("h2")?.text())
+        val deadline = FORMATTER.date(Date.from(Instant.parse("2027-01-03T00:00:00Z")))
+        assertEquals(
+            "Le propriétaire et le locataire ont chacun reçu un lien de signature par e-mail, valable jusqu'au $deadline.",
+            text(panel.selectFirst("p")),
+        )
+        val edit = panel.selectFirst("a[data-lease-edit]")!!
+        assertEquals("Modifier", edit.text())
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014/edit", edit.attr("href"))
+        val resend = panel.selectFirst("form[data-lease-send]")!!
+        assertEquals("post", resend.attr("method"))
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014/send", resend.attr("action"))
+        assertEquals("Renvoyer aux parties", resend.selectFirst("button")?.text())
+        assertNull(page.selectFirst("[data-agreement-panel=draft]"))
+        assertNull(page.selectFirst("[data-contract-preview]"))
+        assertFalse(page.text().contains("Envoyer le contrat de bail"))
+        for (item in page.selectFirst("section[aria-labelledby=parties-title]")!!.select(".status-tag")) {
+            assertEquals("En attente de signature", item.text())
+            assertTrue(item.hasClass("status-tag--info"))
+        }
+        ScriptFixtures.write("lease-agreement-awaiting", page)
+    }
+
+    @Test
+    fun `AC4 - the one-signed page names the remaining party and offers no action`() {
+        stubContract(contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true))
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+
+        assertEquals("En attente de signature", page.selectFirst("[data-lease-tag]")?.text())
+        val parties = page.selectFirst("section[aria-labelledby=parties-title]")!!
+        val ranks = parties.select(".review__item")
+        assertEquals("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-20T10:00:00Z")))}", ranks[0].selectFirst(".status-tag")?.text())
+        assertTrue(ranks[0].selectFirst(".status-tag")!!.hasClass("status-tag--success"))
+        assertEquals("En attente de signature", ranks[1].selectFirst(".status-tag")?.text())
+        assertTrue(ranks[1].selectFirst(".status-tag")!!.hasClass("status-tag--info"))
+
+        val panel = page.selectFirst("[data-agreement-panel=awaiting-one]")!!
+        assertEquals("En attente de signature", panel.selectFirst("h2")?.text())
+        assertEquals(
+            "Le locataire doit encore signer. Le contrat de bail ne peut plus être modifié.",
+            text(panel.selectFirst("p")),
+        )
+        assertNull(page.selectFirst("[data-lease-edit]"))
+        assertNull(page.selectFirst("main form"))
+        assertNull(page.selectFirst("[data-lease-signed]"))
+        assertNull(page.selectFirst("[data-agreement-panel=awaiting]"))
+        ScriptFixtures.write("lease-agreement-awaiting-one", page)
+    }
+
+    @Test
+    fun `AC4 - the one-signed page names the Owner when only the Renter signed`() {
+        stubContract(contractOf(ContractStatus.PENDING_SIGNATURE, renterSigned = true))
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+
+        assertEquals(
+            "Le propriétaire doit encore signer. Le contrat de bail ne peut plus être modifié.",
+            text(page.selectFirst("[data-agreement-panel=awaiting-one] p")),
+        )
+    }
+
+    @Test
+    fun `AC5 - the signed page shows the signed section and its copy only when it exists`() {
+        stubContract(
+            contractOf(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+                signedContentUrl = "https://sign.example/contracts/signed.pdf",
+            ),
+        )
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+
+        val tag = page.selectFirst("[data-lease-tag]")!!
+        assertEquals("Signé", tag.text())
+        assertTrue(tag.hasClass("status-tag--success"))
+        val ranks = page.selectFirst("section[aria-labelledby=parties-title]")!!.select(".review__item")
+        assertTrue(ranks.take(2).all { it.selectFirst(".status-tag")!!.hasClass("status-tag--success") })
+        val section = page.selectFirst("[data-lease-signed]")!!
+        assertEquals("Contrat signé", section.selectFirst("h2")?.text())
+        assertEquals(
+            listOf("Signé le", "Valable jusqu'au"),
+            section.select(".review__term").map { it.text() },
+        )
+        assertEquals(
+            listOf(
+                FORMATTER.date(Date.from(Instant.parse("2026-12-22T10:00:00Z"))),
+                FORMATTER.date(Date.from(Instant.parse("2027-12-22T10:00:00Z"))),
+            ),
+            section.select(".review__value").map { text(it) },
+        )
+        val link = section.selectFirst("a[data-lease-signed-copy]")!!
+        assertEquals("Télécharger le contrat signé", link.text())
+        assertEquals("https://sign.example/contracts/signed.pdf", link.attr("href"))
+        assertNull(page.selectFirst("[data-agreement-panel]"))
+        assertNull(page.selectFirst("[data-lease-edit]"))
+        assertNull(page.selectFirst("main form"))
+        ScriptFixtures.write("lease-agreement-signed", page)
+
+        stubContract(
+            contractOf(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+            ),
+        )
+        val without = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+        assertNotNull(without.selectFirst("[data-lease-signed]"))
+        assertNull(without.selectFirst("[data-lease-signed-copy]"))
+    }
+
+    @Test
+    fun `AC6 - the edit-awaiting form keeps its title, back link, hidden version and two actions`() {
+        val awaiting = contractOf(ContractStatus.PENDING_SIGNATURE, deadline = "2027-01-03T00:00:00Z")
+        doReturn(DRAFT.copy(contract = awaiting)).whenever(leaseClient).get("ctr-lease-3014")
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014/edit"))
+
+        assertEquals("Modifier le contrat de bail — Ndopify Partner Central", page.title())
+        assertEquals("Modifier le contrat de bail", page.selectFirst("h1")?.text())
+        val back = page.selectFirst(".back-link a")!!
+        assertEquals("← Contrat de bail", back.text())
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014", back.attr("href"))
+        val form = page.selectFirst("form[data-lease-form]")!!
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014", form.attr("action"))
+        assertEquals("2", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        val actions = page.selectFirst(".lease-actions")!!
+        assertEquals(listOf("Annuler", "Enregistrer"), actions.children().map { it.text() })
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014", actions.selectFirst("a")?.attr("href"))
+        assertEquals(1, form.select("button").size)
+        assertEquals(listOf("/mandates/3014/lease-agreement/ctr-lease-3014"), form.select("a").map { it.attr("href") })
+        ScriptFixtures.write("lease-agreement-form-edit-awaiting", page)
+    }
+
+    @Test
+    fun `AC1 - an incomplete send re-renders the edit form with every missing field error`() {
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.DRAFT, leaseAgreement = LeaseAgreement())))
+            .whenever(leaseClient).get("ctr-lease-3014")
+
+        val page = render(post("/mandates/3014/lease-agreement/ctr-lease-3014/send"))
+
+        assertEquals("Modifier le contrat de bail", page.selectFirst("h1")?.text())
+        for ((field, message) in listOf(
+            "leaseStartDate" to "Indiquez la date de début du bail.",
+            "ownerIdType" to "Choisissez le type de justificatif d'identité.",
+            "ownerIdNumber" to "Saisissez le numéro du justificatif.",
+            "renterIdType" to "Choisissez le type de justificatif d'identité.",
+            "renterIdNumber" to "Saisissez le numéro du justificatif.",
+        )) {
+            assertEquals("true", page.selectFirst("#$field")?.attr("aria-invalid"), field)
+            val error = page.selectFirst("#$field-error")!!
+            assertFalse(error.hasAttr("hidden"), field)
+            assertEquals(message, error.text(), field)
+        }
+        ScriptFixtures.write("lease-agreement-form-send-errors", page)
+    }
+
+    @Test
+    fun `AC7 - the expired page shows its panel and no action and the section shows Expiré and both actions`() {
+        stubContract(contractOf(ContractStatus.EXPIRED, deadline = "2020-06-01T00:00:00Z"))
+
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014"))
+
+        val tag = page.selectFirst("[data-lease-tag]")!!
+        assertEquals("Expiré", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val panel = page.selectFirst("[data-agreement-panel=expired]")!!
+        assertEquals("Délai de signature dépassé", panel.selectFirst("h2")?.text())
+        assertEquals(
+            "Le contrat de bail a expiré : les parties ne peuvent plus le signer.",
+            text(panel.selectFirst("p")),
+        )
+        assertNull(page.selectFirst("[data-lease-edit]"))
+        assertNull(page.selectFirst("main form"))
+        assertNull(page.selectFirst("[data-lease-signed]"))
+        val rankTags = page.selectFirst("section[aria-labelledby=parties-title]")!!.select(".status-tag")
+        assertTrue(rankTags.take(2).all { it.text() == "Non signé" })
+        ScriptFixtures.write("lease-agreement-expired", page)
+    }
+
+    @Test
+    fun `AC9 - each outcome flash renders with its text and tone`() {
+        for ((key, text) in listOf(
+            LeaseAgreementOutcomes.SENT to LeaseAgreementOutcomes.SENT_TEXT,
+            LeaseAgreementOutcomes.RESENT to LeaseAgreementOutcomes.RESENT_TEXT,
+            LeaseAgreementOutcomes.UPDATED to LeaseAgreementOutcomes.UPDATED_TEXT,
+            LeaseAgreementOutcomes.CHANGED to LeaseAgreementOutcomes.CHANGED_TEXT,
+            LeaseAgreementOutcomes.ERROR to LeaseAgreementOutcomes.ERROR_TEXT,
+        )) {
+            val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").flashAttr(key, true))
+            val flash = page.selectFirst("[data-lease-flash]")!!
+            assertEquals(key, flash.attr("data-lease-flash"))
+            assertEquals(text, flash.selectFirst("p")?.text())
+            assertTrue(flash.hasClass("alert--${LeaseAgreementOutcomes.style(key)}"), key)
+            assertEquals(1, page.select("[data-lease-flash]").size)
+        }
     }
 }

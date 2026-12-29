@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.sandbox.endpoint
 
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.GetContractResponse
 import com.wutsi.ndopify.contract.dto.SearchContractResponse
@@ -125,7 +126,17 @@ class ContractEndpointsTest : SandboxTest() {
 
         assertError(get("/v1/contracts?party-id=1003", token, String::class.java), 403, ErrorCode.CONTRACT_ACCESS_DENIED)
         assertEquals(
-            listOf("ctr-lease-3014", "ctr-3005", "ctr-3011", "ctr-3010", "ctr-3003"),
+            listOf(
+                "ctr-lease-3018",
+                "ctr-lease-3017",
+                "ctr-lease-3014",
+                "ctr-3005",
+                "ctr-lease-3019",
+                "ctr-lease-3020",
+                "ctr-3011",
+                "ctr-3010",
+                "ctr-3003",
+            ),
             get("/v1/contracts?party-id=2003", token, SearchContractResponse::class.java).body!!.contracts.map { it.id },
         )
         assertEquals(
@@ -229,5 +240,38 @@ class ContractEndpointsTest : SandboxTest() {
             }
         }
         assertError(stopRenewal("ctr-3009", agent), 409, ErrorCode.CONTRACT_NOT_RENEWABLE)
+    }
+
+    @Test
+    fun `AC9 - the contract party reads the awaiting and signed lease contracts and signs the awaiting one`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        val found = get(search("ctr-lease-3017-renter"), token, SearchContractResponse::class.java).body!!.contracts
+        assertEquals(listOf("ctr-lease-3017"), found.map { it.id })
+        val awaiting = get("/v1/contracts/ctr-lease-3017", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.PENDING_SIGNATURE, awaiting.status)
+        assertEquals("BAIL-", awaiting.number.take(5))
+        assertEquals(
+            setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT),
+            awaiting.parties.map { it.role }.toSet(),
+        )
+        assertEquals("ctr-lease-3017-renter", awaiting.parties.single { it.role == ContractPartyRole.RENTER }.id)
+
+        val signed = get("/v1/contracts/ctr-lease-3019", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.SIGNED, signed.status)
+        assertEquals("ctr-lease-3019-signed.pdf", signed.signedContentUrl!!.substringAfterLast('/'))
+
+        val pdf = rest.getForEntity("/sandbox/contracts/ctr-lease-3019-signed.pdf", ByteArray::class.java)
+        assertEquals(200, pdf.statusCode.value())
+        assertTrue(pdf.headers.contentType!!.toString().startsWith("application/pdf"))
+        assertEquals("%PDF", String(pdf.body!!.copyOfRange(0, 4), Charsets.US_ASCII))
+
+        val bytes = rest.getForEntity("/sandbox/contracts/ctr-lease-3017.html", ByteArray::class.java).body!!
+        val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        val response = sign("ctr-lease-3017", token, "ctr-lease-3017-renter", hash)
+        assertEquals(200, response.statusCode.value())
+        val after = get("/v1/contracts/ctr-lease-3017", token, GetContractResponse::class.java).body!!.contract
+        assertEquals(ContractStatus.PENDING_SIGNATURE, after.status)
+        assertTrue(after.parties.none { it.signed })
     }
 }

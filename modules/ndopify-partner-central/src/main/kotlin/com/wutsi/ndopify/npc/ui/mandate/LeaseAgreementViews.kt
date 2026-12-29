@@ -1,6 +1,9 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.GetLeaseAgreementResponse
 import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.dto.LeaseAgreementSource
@@ -25,6 +28,20 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 object LeaseAgreementViews {
     val DRAFT_TAG = LeaseTagView("Brouillon", "info")
     val UNSENT_TAG = LeaseTagView("Non envoyé")
+    val AWAITING_TAG = LeaseTagView("En attente de signature", "info")
+    val SIGNED_TAG = LeaseTagView("Signé", "success")
+    val UNSIGNED_TAG = LeaseTagView("Non signé")
+    val EXPIRED_TAG = LeaseTagView("Expiré", "neutral")
+
+    const val PANEL_DRAFT = "draft"
+    const val PANEL_AWAITING = "awaiting"
+    const val PANEL_AWAITING_ONE = "awaiting-one"
+    const val PANEL_SIGNED = "signed"
+    const val PANEL_EXPIRED = "expired"
+    const val PANEL_UNAVAILABLE = "unavailable"
+
+    const val REMAINING_RENTER = "Le locataire doit encore signer."
+    const val REMAINING_OWNER = "Le propriétaire doit encore signer."
 
     const val RENEWAL_ON = "Activé"
     const val RENEWAL_OFF = "Désactivé"
@@ -72,18 +89,79 @@ object LeaseAgreementViews {
         }
         val contract = response.contract
         val source = response.source
+        val createUrl = "/mandates/${mandate.id}/lease-agreement/new"
+        if (contract == null) {
+            return LeaseSectionView(
+                id = null,
+                createUrl = createUrl,
+                openUrl = null,
+                canCreate = true,
+                tag = null,
+                number = null,
+                ownerName = source.owner.name,
+                ownerTag = null,
+                renterName = source.renter.name,
+                renterTag = null,
+            )
+        }
+        if (contract.status !in SUPPORTED_STATUSES) return null
+        val ownerParty = contract.party(ContractPartyRole.OWNER)
+        val renterParty = contract.party(ContractPartyRole.RENTER)
+        val tag = statusTag(contract.status)
+        val ownerTag = partyTag(contract, ownerParty, formatter)
+        val renterTag = partyTag(contract, renterParty, formatter)
         return LeaseSectionView(
-            id = contract?.id,
-            createUrl = "/mandates/${mandate.id}/lease-agreement/new",
-            openUrl = contract?.id?.let { "/mandates/${mandate.id}/lease-agreement/$it" },
-            tag = contract?.let { DRAFT_TAG },
-            number = contract?.number,
+            id = contract.id,
+            createUrl = createUrl,
+            openUrl = "/mandates/${mandate.id}/lease-agreement/${contract.id}",
+            canCreate = contract.status == ContractStatus.EXPIRED,
+            tag = tag,
+            number = contract.number,
             ownerName = source.owner.name,
-            ownerTag = contract?.let { UNSENT_TAG },
+            ownerTag = ownerTag,
             renterName = source.renter.name,
-            renterTag = contract?.let { UNSENT_TAG },
+            renterTag = renterTag,
+            signedAt = contract.takeIf { it.status == ContractStatus.SIGNED }
+                ?.signedAt?.let { formatter.date(it) },
+            validUntil = contract.takeIf { it.status == ContractStatus.SIGNED }
+                ?.validUntil?.let { formatter.date(it) },
         )
     }
+
+    private val SUPPORTED_STATUSES = setOf(
+        ContractStatus.DRAFT,
+        ContractStatus.PENDING_SIGNATURE,
+        ContractStatus.SIGNED,
+        ContractStatus.EXPIRED,
+    )
+
+    private fun statusTag(status: ContractStatus): LeaseTagView = when (status) {
+        ContractStatus.DRAFT -> DRAFT_TAG
+        ContractStatus.PENDING_SIGNATURE -> AWAITING_TAG
+        ContractStatus.SIGNED -> SIGNED_TAG
+        ContractStatus.EXPIRED -> EXPIRED_TAG
+        else -> EXPIRED_TAG
+    }
+
+    private fun partyTag(
+        contract: Contract,
+        party: ContractParty?,
+        formatter: TenantFormatter,
+    ): LeaseTagView = when (contract.status) {
+        ContractStatus.DRAFT -> UNSENT_TAG
+        ContractStatus.PENDING_SIGNATURE ->
+            if (party?.signed == true) signedTag(party.signedAt ?: contract.signedAt, formatter) else AWAITING_TAG
+
+        ContractStatus.SIGNED -> signedTag(party?.signedAt ?: contract.signedAt, formatter)
+        ContractStatus.EXPIRED -> UNSIGNED_TAG
+        else -> UNSIGNED_TAG
+    }
+
+    private fun signedTag(date: java.util.Date?, formatter: TenantFormatter): LeaseTagView =
+        LeaseTagView(date?.let { "Signé le ${formatter.date(it)}" } ?: "Signé", "success")
+
+    private fun Contract.party(role: ContractPartyRole): ContractParty? =
+        parties.find { party -> party.role == role }
 
     /** *Bien*: the property type, its rooms, area and furnishing, joined by " · "; null without any part. */
     fun propertyRow(mandate: Mandate): ReviewRowView? {
@@ -180,9 +258,9 @@ object LeaseAgreementViews {
     }
 
     /**
-     * The draft Lease agreement page: its number, the accepted Offer's number, *Les parties* with their proof of
-     * identity when entered, and *Conditions du bail*. A blank optional value leaves its row or proof part out; the
-     * renewal row carries the tag's tone.
+     * The Lease agreement page, for any displayed status: its number, the accepted Offer's number, *Les parties*
+     * with their signature tags, *Conditions du bail*, the state panel (draft, awaiting, awaiting-one, signed,
+     * expired), the remaining signer, the signed copy when there is one and the outcome flash.
      */
     fun agreementView(
         mandate: Mandate,
@@ -190,6 +268,7 @@ object LeaseAgreementViews {
         source: LeaseAgreementSource,
         locations: Map<Long, Location>,
         formatter: TenantFormatter,
+        outcome: String? = null,
     ): LeaseAgreementView {
         val agreement = contract.leaseAgreement ?: LeaseAgreement()
         val property = LeasePropertyFacts(
@@ -220,31 +299,85 @@ object LeaseAgreementViews {
             agreement.specialConditions?.trim()?.takeIf { it.isNotEmpty() }
                 ?.let { add(ReviewRowView("Conditions particulières", it, multiline = true)) }
         }
+        val ownerParty = contract.party(ContractPartyRole.OWNER)
+        val renterParty = contract.party(ContractPartyRole.RENTER)
+        val ownerSigned = ownerParty?.signed == true
+        val renterSigned = renterParty?.signed == true
+        val status = contract.status
+        val panel = when (status) {
+            ContractStatus.DRAFT -> PANEL_DRAFT
+            ContractStatus.PENDING_SIGNATURE ->
+                if (ownerSigned || renterSigned) PANEL_AWAITING_ONE else PANEL_AWAITING
+
+            ContractStatus.SIGNED -> PANEL_SIGNED
+            ContractStatus.EXPIRED -> PANEL_EXPIRED
+            else -> PANEL_UNAVAILABLE
+        }
+        val remainingParty = when {
+            status == ContractStatus.PENDING_SIGNATURE && ownerSigned && !renterSigned -> REMAINING_RENTER
+            status == ContractStatus.PENDING_SIGNATURE && renterSigned && !ownerSigned -> REMAINING_OWNER
+            else -> null
+        }
+        val editable = LeaseAgreementRules.editable(contract)
+        val base = "/mandates/${mandate.id}/lease-agreement/${contract.id}"
         return LeaseAgreementView(
             mandateId = mandate.id,
             leaseId = contract.id,
             backUrl = "/mandates/${mandate.id}",
-            editUrl = "/mandates/${mandate.id}/lease-agreement/${contract.id}/edit",
-            tag = DRAFT_TAG,
+            editUrl = "$base/edit",
+            sendUrl = "$base/send",
+            tag = statusTag(status),
             number = contract.number,
             offerNumber = source.offerNumber.trim().takeIf { it.isNotEmpty() },
-            owner = partyRow(source.owner, agreement.ownerIdType, agreement.ownerIdNumber),
-            renter = partyRow(source.renter, agreement.renterIdType, agreement.renterIdNumber),
+            deadline = contract.signatureDeadline?.let { formatter.date(it) },
+            owner = partyRow(
+                source.owner,
+                agreement.ownerIdType,
+                agreement.ownerIdNumber,
+                partyTag(contract, ownerParty, formatter),
+            ),
+            renter = partyRow(
+                source.renter,
+                agreement.renterIdType,
+                agreement.renterIdNumber,
+                partyTag(contract, renterParty, formatter),
+            ),
             agent = agentView(source.agent),
             terms = terms,
             renewal = if (contract.autoRenewal) RENEWAL_ON else RENEWAL_OFF,
             renewalStyle = if (contract.autoRenewal) "success" else "",
+            panel = panel,
+            remainingParty = remainingParty,
+            editable = editable,
+            sendable = editable,
+            signedAt = contract.takeIf { it.status == ContractStatus.SIGNED }
+                ?.signedAt?.let { formatter.date(it) },
+            validUntil = contract.takeIf { it.status == ContractStatus.SIGNED }
+                ?.validUntil?.let { formatter.date(it) },
+            signedCopyUrl = contract.signedContentUrl?.trim()?.takeIf { it.isNotEmpty() },
+            flash = outcome?.let { key ->
+                LeaseFlashView(
+                    outcome = key,
+                    text = LeaseAgreementOutcomes.text(key).orEmpty(),
+                    style = LeaseAgreementOutcomes.style(key),
+                )
+            },
         )
     }
 
     private fun bearerLabel(field: String, value: LeaseChargeBearer?): String =
         BEARER_LABELS[LeaseAgreementRules.bearer(field, value)].orEmpty()
 
-    private fun partyRow(party: LeaseParty, type: ProofOfIdentityType?, number: String?): LeasePartyRowView {
+    private fun partyRow(
+        party: LeaseParty,
+        type: ProofOfIdentityType?,
+        number: String?,
+        tag: LeaseTagView = UNSENT_TAG,
+    ): LeasePartyRowView {
         val phone = party.phoneNumber?.trim()?.takeIf { it.isNotEmpty() }
         return LeasePartyRowView(
             name = party.name,
-            tag = UNSENT_TAG,
+            tag = tag,
             phone = phone?.let { PhoneNumbers.display(it) },
             phoneHref = phone,
             proofType = type?.let { PROOF_OF_IDENTITY_LABELS[it] },
