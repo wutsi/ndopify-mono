@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRD-004 — /cancel in the bot menu and idle reply · prototype change</title>
+  <style>
+    main { max-width: 70ch; margin: 0 auto; padding: 2rem 1rem; line-height: 1.5; }
+    h1 { margin: 0 0 0.25rem; }
+    h2 { margin: 2rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid; }
+    .meta { margin: 0 0 0.25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+    th, td { text-align: left; vertical-align: top; padding: 0.5rem; border: 1px solid; }
+    ol, ul { padding-left: 1.4rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Ajouter un bien par messagerie — <code>/cancel</code> in the bot menu and idle reply</h1>
+      <p class="meta">PRD-004 · sections §6, §7 and §11 · decisions 22–24</p>
+      <p class="meta">Baseline: the approved PRD-004 prototype <code>.bir/prd/004-telegram-property-onboarding/prototype/</code> (its hub <a href="index.html">index.html</a>, the four screens <a href="onboarding.html">onboarding.html</a>, <a href="photos.html">photos.html</a>, <a href="position.html">position.html</a> and <a href="mandates.html">mandates.html</a>, and its design note <a href="README.md">README.md</a>).</p>
+    </header>
+
+    <section id="summary">
+      <h2>Summary</h2>
+      <p>The agent now finds <em>Annuler l'ajout d'un bien</em> (<code>/cancel</code>) in the bot menu right after <em>Ajouter un bien</em> (<code>/add</code>) on every screen, and sending <code>/cancel</code> with nothing in progress gets an explicit reply with a way to add a property instead of silence.</p>
+      <ul>
+        <li>Every bot-menu sheet gains <em>Annuler l'ajout d'un bien</em> (<code>/cancel</code>) right after <em>Ajouter un bien</em> (<code>/add</code>): menu order <code>/add</code>, <code>/cancel</code>, <code>/photos</code>, <code>/position</code> (where the channel supports pins), <code>/mandates</code>; <code>/done</code> stays typed only.</li>
+        <li>With nothing in progress, a linked, KYC-verified agent gets <em>Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.</em> with an <em>Ajouter un bien</em> button.</li>
+        <li>With an action pending, the menu's <code>/cancel</code> clears a <code>/position</code> selection, then a <code>/photos</code> selection, then an <code>/add</code> draft, using each flow's existing cancellation reply; group refusal, unlinked guidance and the silent unverified agent are unchanged.</li>
+        <li>No change to CSS, JavaScript, design tokens or components.</li>
+      </ul>
+    </section>
+
+    <section id="pages">
+      <h2>Pages in scope</h2>
+      <table>
+        <thead>
+          <tr><th>Page</th><th>Type</th><th>What changed</th><th>States</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="onboarding.html">onboarding.html</a></td>
+            <td>Changed</td>
+            <td>Menu sheet gains the <code>/cancel</code> entry right after <code>/add</code>; new idle-cancel reply state <code>cancel-idle</code> (shared by every screen's menu entry).</td>
+            <td><a href="onboarding.html?state=menu">menu</a>, <a href="onboarding.html?state=cancel-idle">cancel-idle</a>, <a href="onboarding.html?state=cancelled">cancelled</a></td>
+          </tr>
+          <tr>
+            <td><a href="photos.html">photos.html</a></td>
+            <td>Changed</td>
+            <td>Menu sheet gains the <code>/cancel</code> entry right after <code>/add</code>.</td>
+            <td><a href="photos.html?state=menu">menu</a>, <a href="photos.html?state=cancelled">cancelled</a>, <a href="photos.html?state=finished-annuler">finished-annuler</a></td>
+          </tr>
+          <tr>
+            <td><a href="position.html">position.html</a></td>
+            <td>Changed</td>
+            <td>Menu sheet and the pin-less <code>unsupported-menu</code> gain the <code>/cancel</code> entry right after <code>/add</code>.</td>
+            <td><a href="position.html?state=menu">menu</a>, <a href="position.html?state=unsupported-menu">unsupported-menu</a>, <a href="position.html?state=cancelled">cancelled</a></td>
+          </tr>
+          <tr>
+            <td><a href="mandates.html">mandates.html</a></td>
+            <td>Changed</td>
+            <td>Menu sheet gains the <code>/cancel</code> entry right after <code>/add</code>.</td>
+            <td><a href="mandates.html?state=menu">menu</a></td>
+          </tr>
+          <tr>
+            <td><a href="index.html">index.html</a></td>
+            <td>Changed</td>
+            <td>Hub links and notes updated: the menu order and the new <code>cancel-idle</code> state.</td>
+            <td><a href="index.html">hub</a></td>
+          </tr>
+          <tr>
+            <td><a href="README.md">README.md</a></td>
+            <td>Changed</td>
+            <td>Design note updated for the delta: flows, state table, copy, design-system reuse, critique record, assumption 21.</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="flow">
+      <h2>Flow</h2>
+      <ol>
+        <li>The agent opens the bot menu on any screen: <a href="onboarding.html?state=menu">onboarding.html?state=menu</a>, <a href="photos.html?state=menu">photos.html?state=menu</a>, <a href="position.html?state=menu">position.html?state=menu</a>, <a href="mandates.html?state=menu">mandates.html?state=menu</a> (pin-less channel: <a href="position.html?state=unsupported-menu">position.html?state=unsupported-menu</a>).</li>
+        <li>The agent taps <em>Annuler l'ajout d'un bien</em> (<code>/cancel</code>):
+          <ul>
+            <li>nothing in progress → <a href="onboarding.html?state=cancel-idle">onboarding.html?state=cancel-idle</a>;</li>
+            <li>a pending <code>/position</code> selection → <a href="position.html?state=cancelled">position.html?state=cancelled</a>;</li>
+            <li>a pending <code>/photos</code> selection → <a href="photos.html?state=cancelled">photos.html?state=cancelled</a>, or <a href="photos.html?state=finished-annuler">photos.html?state=finished-annuler</a> once a photo is saved;</li>
+            <li>a pending <code>/add</code> draft → <a href="onboarding.html?state=cancelled">onboarding.html?state=cancelled</a>.</li>
+          </ul>
+          In that priority order; each reply is the flow's existing cancellation reply.</li>
+        <li>Access is unchanged: a group is refused (<a href="onboarding.html?state=group">onboarding.html?state=group</a>), an unlinked chat gets the link guidance (<a href="onboarding.html?state=unlinked">onboarding.html?state=unlinked</a>), an unverified agent gets no message (the onboarding <a href="onboarding.html?state=unverified">unverified</a> state shows the KYC reply of <code>/add</code>).</li>
+      </ol>
+    </section>
+
+    <section id="decisions">
+      <h2>Design decisions</h2>
+      <ol>
+        <li><strong>One shared idle-reply state on <code>onboarding.html</code>.</strong> The idle reply has no flow context, and access refusals (<code>unlinked</code>, <code>unverified</code>, <code>group</code>) are already shared from onboarding; duplicating the same reply on three screens would add no information. Every menu sheet links to it.</li>
+        <li><strong>The idle reply's button is <code>btn--secondary</code> <em>Ajouter un bien</em>.</strong> It matches the restart pill of the other <em>Cancel or expiry</em> states (<code>cancelled</code>, <code>expired</code>) on the same screen row; the primary pill belongs to the <code>/mandates</code> empty state.</li>
+        <li><strong>The menu's <code>/cancel</code> entry links to the idle reply.</strong> The menu states show an empty chat, so nothing is in progress there. With an action pending, the menu entry sends the same <code>/cancel</code> message the existing <code>cancelled</code> and <code>finished-annuler</code> states already render; those states are reused unchanged.</li>
+        <li><strong>No separate state for the <code>/position</code> → <code>/photos</code> → <code>/add</code> priority order.</strong> It is server behaviour, and each flow's existing reply already shows its outcome; PRD §6 lists only <code>cancelled</code>, <code>expired</code> and the idle reply for the <em>Cancel or expiry</em> screen.</li>
+        <li><strong>No new component, token, CSS or JavaScript.</strong> The menu row reuses the approved <code>.menu-sheet</code> row and the idle reply reuses the approved <code>msg--bot msg--has-keys</code> bubble with one <code>btn--secondary</code> pill; <code>assets/css/chat.css</code>, <code>assets/css/partner-central.css</code> and <code>assets/js/prototype.js</code> are unchanged.</li>
+        <li><strong>This entry page is in English.</strong> PRD-004 and the design note are in English; the product copy quoted on it stays in French.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

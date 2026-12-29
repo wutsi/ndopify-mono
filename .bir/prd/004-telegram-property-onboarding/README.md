@@ -3,7 +3,7 @@
 **PRD:** PRD-004 · **Status:** ready
 **UI:** yes
 **Created:** 2026-12-18
-**Sources:** `PRODUCT.md` · interview of 2026-12-18 (no issue filed) · existing Telegram bot and mandate/listing lifecycle
+**Sources:** `PRODUCT.md` · interviews of 2026-12-18 and 2026-12-29 (no issue filed) · existing Telegram bot and mandate/listing lifecycle
 
 ## 1. Problem & why now
 
@@ -32,12 +32,14 @@ persona. The client (owner) does not participate.
 **Goals** — an agent onboards an existing property mandate (rent or sale) from a chat conversation and gets an
 active mandate attached to them, a registered customer and a draft listing; later, at the property, they capture
 its geographic position in the same chat where the channel supports a pin and add more photos to a draft listing
-from the same chat; the client signs nothing new; the flow works on other channels later.
+from the same chat; the client signs nothing new; the flow works on other channels later; the agent cancels any
+pending bot action from the menu, with an explicit reply when nothing is in progress.
 
 **Success metrics** — names to instrument, no targets: conversations started, completed, abandoned, expired;
 mandates created through messaging; customers registered or reused; draft listings created; listings reaching
 verification and publication; time from start to mandate creation; confirmation failures; conversations with
-photos; later photo uploads; later position captures; position replacements.
+photos; later photo uploads; later position captures; position replacements; `/cancel` menu invocations; idle
+`/cancel` replies.
 
 **Non-goals** — SEARCH mandates; customer chat or notification; contract or e-signature; a new web onboarding
 screen; editing from the chat other than adding photos to a draft listing; batch onboarding; Messenger or
@@ -76,8 +78,14 @@ created outside the onboarding conversation and those that already have photos �
 listing by type, neighbourhood, mandate number, owner name, compact price and photo count. The photos sent attach
 to that listing under the existing listing photo rules (images only, 5 MB each, 20 per listing counting the
 photos already there), follow the same verification and publication gates, and appear in Partner Central;
-`/annuler` or 48 hours clears a pending choice. Only adding photos is offered from the chat: removing, reordering
+`/cancel` or 48 hours clears a pending choice. Only adding photos is offered from the chat: removing, reordering
 and every other edit stay in Partner Central.
+
+The bot menu lists *Annuler l'ajout d'un bien* (`/cancel`) right after *Ajouter un bien* (`/add`) on every channel;
+`/done` stays typed only. The menu's `/cancel` clears any pending position capture, photo upload selection or
+onboarding draft in that order, as typed `/cancel` does; with nothing in progress a linked KYC-verified agent gets
+*Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.* with an *Ajouter un bien* button (group
+refusal, unlinked guidance and silent unverified agent unchanged).
 
 Prices shown in the conversation use the tenant's compact format (K/M/G, tenant currency; e.g. 150K FCFA / mois,
 45M FCFA), and price entry accepts the currency optionally, always storing the tenant's currency. The draft
@@ -117,7 +125,7 @@ checklist in chat (chat is intake); a Telegram-specific flow (channel neutrality
    *Ajouter des photos* (`/photos`) while draft, or in Partner Central.
 6. **Recap and correction:** answers as entered, owner details included; any answer changeable before confirming.
 7. **Draft conversation** saved per step and resumable; one active draft per agent (starting again offers resume
-   or discard); `/annuler` discards; the 48h expiry (system-wide, every tenant) explained, creating nothing.
+   or discard); `/cancel` discards; the 48h expiry (system-wide, every tenant) explained, creating nothing.
 8. **Handoff:** link to the mandate page in Partner Central, reminder of the later position capture, and offer to
    add another property; the listing stays draft until submitted for verification.
 9. **Position capture later (optional channel enhancement):** from the bot menu *Capturer la position d'un bien*
@@ -139,7 +147,7 @@ checklist in chat (chat is intake); a Telegram-specific flow (channel neutrality
    full identity and position status;
    picking an already-positioned listing replaces its position; a listing that has left draft is not offered; a
    pin sent without a chosen listing attaches to nothing and the bot explains how to capture; a pin outside the
-   neighbourhood is kept as sent and verification flags it; `/annuler` or the 48h TTL clears an unfinished
+   neighbourhood is kept as sent and verification flags it; `/cancel` or the 48h TTL clears an unfinished
    selection; a channel without pin support omits the action and, if the command is sent, explains and points to
    Partner Central; if never captured, the agent completes the GPS position in Partner Central.
 10. **Channel-neutral flow:** text, buttons or quick replies, links and optional images; city and neighbourhood
@@ -165,13 +173,20 @@ checklist in chat (chat is intake); a Telegram-specific flow (channel neutrality
     retried, reaching 20 photos is explained and points to Partner Central for more; a photo sent without a
     chosen listing attaches to nothing and the bot explains how to add; a choice tap echoes the short label,
     while the photo request, acknowledgements, cap notice, left-draft refusal and confirmations keep the chosen
-    listing's full identity and photo count; a listing that has left draft is not offered; `/annuler` or the
+    listing's full identity and photo count; a listing that has left draft is not offered; `/cancel` or the
     48h TTL clears an unfinished selection; only adding is offered, no removal, reorder or cover choice.
+13. **Cancel from the bot menu:** `/cancel` (*Annuler l'ajout d'un bien*) sits in the bot menu right after
+    *Ajouter un bien* (`/add`) on every channel — the menu order is `/add`, `/cancel`, `/photos`, `/position` (where
+    the channel supports pins), `/mandates` — while `/done` stays typed only. The menu's `/cancel` clears any
+    pending `/position` selection, then any pending `/photos` selection, then any `/add` draft, using each flow's
+    existing cancellation reply. With nothing in progress a linked KYC-verified agent gets *Aucune action en cours
+    à annuler. Envoyez /add pour ajouter un bien.* with an *Ajouter un bien* button; a group is refused, an
+    unlinked chat gets the link guidance and an unverified agent gets no message, as today.
 
 **Out of scope** — SEARCH mandates; customer messages; WhatsApp/Messenger; contract generation or signature;
 onboarding documents; batch; duplicate detection; position capture or photo upload for listings that have left
-draft; removing, reordering or choosing a cover photo from the chat; scheduled reminders; changes to
-verification, photo rules, publication, public wizards or dispatch; staff views; CLI.
+draft; removing, reordering or choosing a cover photo from the chat; scheduled reminders; a `/done` menu entry;
+changes to verification, photo rules, publication, public wizards or dispatch; staff views; CLI.
 
 **Constraints** — modules: `ndopify-server` (conversation flow, channel adapter, mandate/customer/listing
 creation, position capture, photo upload), `ndopify-dto` if needed, existing `ndopify-partner-central` mandate
@@ -216,7 +231,12 @@ formatter in compact K/M/G form.
 - **Handoff:** confirmation, link to the mandate page, reminder that the position can be captured later on site
   from *Capturer la position d'un bien* or `/position` (or in Partner Central), then *Ajouter un autre bien*.
 - **Interrupt & resume:** within 48h the next message resumes the interrupted step; a new start with a draft
-  offers resume or discard; `/annuler` discards; expiry discards with an explanation.
+  offers resume or discard; `/cancel` discards; expiry discards with an explanation.
+- **Cancel from the menu:** *Annuler l'ajout d'un bien* or `/cancel` clears a pending `/position` selection, then
+  a pending `/photos` selection, then an `/add` draft — each with its existing cancellation reply; with nothing in
+  progress a linked KYC-verified agent gets *Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.*
+  with an *Ajouter un bien* button; a group is refused, an unlinked chat gets the link guidance and an unverified
+  agent gets no message, as today.
 - **Start position capture:** *Capturer la position d'un bien* or `/position` lists **all** the agent's draft
   listings, whatever created them, including those that already have a position (*position enregistrée*), each
   identified by type, neighbourhood, mandate number, owner name and compact price (a sole draft listing is
@@ -229,7 +249,7 @@ formatter in compact K/M/G form.
 - **Unselected pin or problem:** a pin with no chosen listing attaches to nothing and the bot explains; a pin
   outside the neighbourhood is saved as sent and verification flags it; a save failure is explained and
   retryable; a channel without pin support omits the action or explains and points to Partner Central;
-  `/annuler` or 48h clears a selection without change.
+  `/cancel` or 48h clears a selection without change.
 - **Never captured:** the listing stays draft; the agent completes the GPS position in Partner Central before
   verification.
 - **Start photo upload:** *Ajouter des photos* or `/photos` lists **all** the agent's draft listings, whatever
@@ -243,7 +263,7 @@ formatter in compact K/M/G form.
   Partner Central; a photo sent during an onboarding photo step still belongs to the onboarding draft.
 - **Unselected photo or problem:** a photo with no chosen listing and no onboarding photo step attaches to nothing
   and the bot explains how to add; a save failure is explained and retryable; a listing that has left draft before
-  the photo is refused with an explanation and no change; `/annuler` or 48h clears a selection without change.
+  the photo is refused with an explanation and no change; `/cancel` or 48h clears a selection without change.
 
 ### Screens
 
@@ -257,7 +277,7 @@ formatter in compact K/M/G form.
 | Photos | Optional photo step | Attach photos to draft listing | Count, limit, photos acknowledged | Send images; skip; continue | Same | skipped; attached; invalid file; limit reached |
 | Recap & attestation | After last answer | Verify and confirm | All answers, owner details, attestation | Modify; confirm; cancel | Same | complete; optional skipped; failed (retry kept) |
 | Confirmation & handoff | Successful confirmation | Confirm, remind later capture, continue | Summary, mandate link, later-capture reminder, next offer | Open mandate link; add another | Same | created; failure retry |
-| Cancel or expiry | `/annuler`, message after 48h | Discard draft | What was discarded, how to restart | Start again | Same | cancelled; expired |
+| Cancel or expiry | `/cancel` (menu *Annuler l'ajout d'un bien* or typed), message after 48h | Discard a pending action or draft | What was discarded, how to restart; the idle reply when nothing is in progress | Start again; *Ajouter un bien* | Same | cancelled; expired; nothing in progress (idle reply) |
 | Position capture entry | Menu *Capturer la position d'un bien*, `/position` | Choose the draft listing to locate | All the agent's draft listings (whatever their origin, positioned ones included): type, neighbourhood, mandate number, owner name, compact price, position recorded or not | Pick a listing; cancel | Linked verified agent | one offered directly; list (including similar properties in the same neighbourhood and positioned listings); no draft listing at all; selection pending; unsupported channel |
 | Position capture pin | After choosing a listing, or an unsolicited pin | Capture the property's geo-location as GPS position | Chosen listing by type, neighbourhood, mandate number, owner name and compact price; position status; pin request | Send a location pin; cancel | Same | saved; replaced; unsolicited pin explained; save failed; cancelled; expired |
 | Photo upload entry | Menu *Ajouter des photos*, `/photos` | Choose the draft listing to add photos to | All the agent's draft listings (whatever their origin, with or without photos): type, neighbourhood, mandate number, owner name, compact price, photo count | Pick a listing; cancel | Linked verified agent | one offered directly; list (including similar properties in the same neighbourhood and listings with photos or at the limit); no draft listing at all; selection pending |
@@ -268,11 +288,12 @@ formatter in compact K/M/G form.
 French, direct, field-appropriate. Labels: *Ajouter un bien*, *Ajouter des photos*, *Location*, *Vente*, *Ville*,
 *Quartier*, *Autre quartier*, *Loyer*, *Prix de vente*, *Dépôt de garantie*, *Avance*, *Durée du bail*,
 *Disponible à partir du*, *Propriétaire*, *Prénom*, *Nom*, *E-mail*, *Numéro WhatsApp*, *Photos (optionnel)*,
-*Passer*, *Récapitulatif*, *Modifier*, *Confirmer*, *Annuler*, *Ajouter un autre bien*, *Voir le mandat*,
-*Capturer la position d'un bien*, *Choisissez le bien*, *Envoyer la position du bien*. Attestation: *Je confirme avoir
+*Passer*, *Récapitulatif*, *Modifier*, *Confirmer*, *Annuler*, *Annuler l'ajout d'un bien*, *Ajouter un autre bien*,
+*Voir le mandat*, *Capturer la position d'un bien*, *Choisissez le bien*, *Envoyer la position du bien*. Attestation: *Je confirme avoir
 l'accord de mon client pour enregistrer ce mandat.* Copy: *Aucune ville ne correspond. Essayez un autre nom.*;
 *Ce champ est obligatoire.*; a French line for an invalid photo; *Ce brouillon a expiré. Envoyez Ajouter un bien
-pour recommencer.* Handoff reminder: *Quand vous serez sur place, envoyez /position pour relever la position GPS
+pour recommencer.*; *Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.* with an *Ajouter un bien*
+button when `/cancel` finds nothing in progress. Handoff reminder: *Quand vous serez sur place, envoyez /position pour relever la position GPS
 du bien, ou complétez-la dans Partner Central.* **Amounts shown in the conversation use the tenant's compact
 format through the tenant formatter — K for thousands, M for millions, G for billions, the tenant's decimal
 separator and currency: *150K FCFA*, *152,5K FCFA*, *1,25M FCFA*, *45M FCFA*; a rental adds */ mois*.** **Price entry accepts the currency optionally, always in the tenant's
@@ -307,6 +328,8 @@ the tenant's formats; no colour-only cues.
 
 - **Onboarding agent:** linked, KYC-verified, private 1-1 chat; chat link supplies tenant and agent; one active
   draft per agent; no other agent, chat or tenant reaches it; unlinked, unverified or group chats create nothing.
+  The menu's `/cancel` follows the same chat rules; its idle reply (nothing in progress) goes only to a linked
+  KYC-verified agent — unverified agents stay silent, groups are refused, unlinked chats get the link guidance.
 - **Position capture:** all the agent's own listings while draft, whatever created them — those created
   outside the onboarding conversation included — and positioned ones included, shown *position enregistrée*
   and replaceable; a pending selection is bound to the agent, chat and chosen listing; a pin never attaches
@@ -363,6 +386,8 @@ the tenant's formats; no colour-only cues.
 | Position never captured or channel lacks pins | Listing cannot pass verification | Confirmation reminder; Partner Central GPS section always available; no gate relaxed |
 | Agent types another currency or an ambiguous amount | Wrong price stored | Currency text is optional but must be the tenant's; another currency, unreadable input or below-floor amount is refused in French and re-asked; no currency is ever chosen or stored per listing; recap shows the compact tenant amount |
 | A relative availability choice lands on the wrong day (time zone, month-end) | Listing available on the wrong date | Resolved in the tenant's time zone with calendar months (31 Jan + 1 month → 28 Feb); the bot states the resolved date and the recap shows it for correction before confirming; same 12-month bound as Partner Central |
+| Agent taps *Annuler l'ajout d'un bien* with nothing in progress | Agent thinks the bot is broken | Explicit idle reply naming the state and offering *Ajouter un bien*; verified agent always gets an answer |
+| The menu's `/cancel` ends a pending `/photos` or `/position` selection the agent meant to keep | Lost selection | Same cancellation reply as typed `/cancel` names what was discarded; `/photos` or `/position` restarts the selection |
 
 Assumptions: a linked chat identifies tenant and agent today; KYC status is readable; existing listing photo
 rules, GPS section and verification/publication gates are reusable; an active listing mandate without a signed
@@ -396,6 +421,9 @@ a draft listing can receive more photos from the bot while it stays draft.
 | 19 | On price entry (monthly rent, sale price, changed rent) the currency is optional: the agent may type the amount alone (digits with or without thousands separators/spaces, or compact K/M/G) or include the tenant's currency text (symbol or code, optional trailing */ mois* on a rent); the bot always stores the amount in the tenant's currency, with the Partner Central forms' floors (5K FCFA / mois rent, 1M FCFA sale price); another currency or invalid amount gets a French error and retry; deposit and advance are months of rent, not amounts | Owner: currency is optional since the tenant currency is used; amounts always stored in the tenant's currency as the mandate and listing forms do, with the currency shown as a suffix there | Asking for a currency; accepting a foreign currency; storing the currency text in the price; asking deposit/advance as amounts |
 | 20 | *Disponible à partir du* offers *Maintenant*, *1 mois*, *3 mois* and *Autre date*; relative choices resolve to an exact date in the tenant's time zone (today, +1 and +3 calendar months, month-end clamped), still within today and 12 months ahead as Partner Central's availability rule; *Autre date* accepts the tenant's date format (JJ/MM/AAAA for the sample tenant), validates real/not-past/within-12-months and re-asks in French on error; the bot states the resolved date and the recap shows the tenant-formatted date | Faster on a phone than typing a date; matches the domain's required date within [today, +12 months] and shows a concrete date rather than a vague relative label | Free-text date only; relative choices without *Autre date*; storing a relative period instead of a date |
 | 21 | Photo upload is a separate later action from the bot menu *Ajouter des photos* (`/photos`): choose any of the agent's draft listings whatever its origin, with or without photos, shown with its photo count; send photos under existing listing photo rules (images only, 5 MB each, 20 per listing counting existing photos) that follow the same verification and publication gates; invalid files and the 20-photo cap explained with retry or Partner Central; an unsolicited photo attaches to nothing; `/annuler` or 48h clears the selection; only adding is offered, no removal, reorder or cover choice | Owner: the agent has photos on the phone after onboarding; the same draft-only selection and photo rules keep the gates unchanged | Photos only in Partner Central; uploading to published listings from the chat; deleting or reordering photos from the chat; a new web screen |
+| 22 | The bot menu adds *Annuler l'ajout d'un bien* (`/cancel`) right after *Ajouter un bien* (`/add`) on every channel; `/done` stays typed only — reversing the earlier menu decision (prototype delta #854) that neither `/cancel` nor `/done` has a menu entry | Owner: the agent finds cancel in the menu instead of typing it; `/done` remains a typed guide | Keeping `/cancel` typed only; adding `/done` too; contextual per-chat menus |
+| 23 | The menu's `/cancel` keeps clearing every pending bot action in order — a `/position` selection, then a `/photos` selection, then an `/add` draft — each with its existing cancellation reply | Owner: one consistent `/cancel` across the bot; `/photos` and `/position` selections stay cancellable | Clearing only the `/add` draft; separate cancel commands |
+| 24 | With nothing in progress, `/cancel` replies *Aucune action en cours à annuler. Envoyez /add pour ajouter un bien.* with an *Ajouter un bien* button to a linked KYC-verified agent; group refusal, unlinked guidance and silent unverified agent unchanged | Owner: the agent gets an explicit answer instead of today's silence; matches `/done`'s idle reply | Silence (previous behavior); text without a button |
 | Prototype delta, #750 | Sale price refusal states (`sale-price-invalid`, `sale-price-foreign-currency`, `sale-price-below-minimum`), sale correction states (`recap-modify-sale`, `recap-edit-sale-price`, `recap-edited-sale`) and transaction-change states (`recap-change-transaction`, `recap-to-location`, `recap-to-location-recap`, `recap-to-sale`, `recap-to-sale-recap`) added to the prototype; sale edit copy *Nouveau prix de vente ? Actuel : …* and *Prix de vente mis à jour.* | AC3, AC5 | - |
 | Prototype delta, #783 | Key-facts states added/replaced in the prototype: rooms prompt (`facts`), bathrooms prompts (`facts-bathrooms`, `facts-bathrooms-skipped`), area prompts (`facts-area`, `facts-area-bathrooms-skipped`, `facts-area-skipped`), invalid area (`facts-area-invalid`), all-skipped (`facts-skipped`), recap with `5 et +` (`recap-five-plus`), edit path (`recap-modify` → `recap-edit-facts-rooms`, `recap-edit-facts-bathrooms`, `recap-edit-facts-area`, `recap-edited-facts`); authored copy *Indiquez une surface en m², par exemple 120.*, *Informations clés mises à jour.* and *Pièces : 5 et +* | AC1, AC2, AC3, AC4, AC5, AC6 | - |
 | Prototype delta, #793 | Owner WhatsApp country-code states added/replaced in the prototype: CM question updated to the tenant-country example (`owner-whatsapp`), blank answer (`owner-whatsapp-required`), CM refusal (`owner-whatsapp-invalid`), Senegal tenant question and refusal (`owner-whatsapp-other-country`, `owner-whatsapp-other-country-invalid`), no-example tenant question and refusal (`owner-whatsapp-no-example`, `owner-whatsapp-no-example-invalid`), number without prefix accepted (`owner-whatsapp-no-prefix`, `recap-whatsapp-no-prefix`) and the owner edit walk (`recap-modify` → `recap-edit-owner-firstname`, `recap-edit-owner-lastname`, `recap-edit-owner-email`, `recap-edit-owner-whatsapp`, `recap-edited-owner`); question and refusal copy name the tenant country's mobile example (`+237 6 71 23 45 67` for CM, `+221 70 123 45 67` for SN) and omit it when the country has no mobile example | AC1, AC2, AC3, AC4, AC5 | - |
@@ -407,7 +435,7 @@ a draft listing can receive more photos from the bot while it stays draft.
 | Prototype delta, #851 | Photo-upload and position-capture chooser buttons shortened to `n° <mandat> · <prix compact> · <prénom du propriétaire> · <quartier>` (no property type, *mandat*, owner last name, photo count, currency/period or position status on the button); the agent tap echoes repeat the short label, while the sole-listing bodies and every bot message after a tap keep the full identity with the photo count or position status; representative `entry-partial` states added to `photos.html` and `position.html` for a missing owner first name, price or neighbourhood omitted with its separator (mandate number always kept); prototype-only regular-weight `.keys .btn--choice` rule for the chooser pills (the Bot API has no button font-weight control; Telegram's client renders its own weight); 20 photo-upload states, 18 position states | AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8 | - |
 | Prototype delta, #852 | Photo-upload *Terminer* states added/updated in `photos.html` (and its hub `index.html`): once at least one photo has been saved since the choice, the acknowledgement and every later refusal (invalid file, save failure, limit reached) show *Terminer* and, below 20 photos, the line *Envoyez d'autres photos, ou touchez Terminer.*; new finish states `finished`, `finished-many`, `finished-annuler`, `finished-earlier-annuler`, `finished-cap`, `finished-cap-similar` show *Photo ajoutée à [bien].* / *N photos ajoutées à [bien].* with *Ouvrir Partner Central* to the listing's photos page (count = photos accepted since the choice); `invalid-after-saved`, `save-failed-after-saved` show *Terminer*; states with no saved photo (`limit-selected`, `limit-selected-refused`, `cancelled` and the chooser/request states) keep *Annuler*; 28 photo-upload states | AC1, AC2, AC3, AC4, AC5, AC6 | - |
 | Prototype delta, #853 | Open-mandates screen `mandates.html` added (10 states: `menu`, `list`, `page-2`, `page-3`, `page-clamped`, `few`, `partial`, `mid-action`, `empty`, `no-partner-central`) with the *Mes mandats* / `/mandates` bot-menu entry added to the menu sheet of `onboarding.html`, `photos.html`, `position.html` and `mandates.html`; each mandate button carries the shared short label prefixed with `📋` (`📋 n° <mandat> · <prix compact> · <prénom du client> · <quartier>`; several neighbourhoods as *Bastos +2*; a missing detail omitted with its separator; mandate number always shown); title *Mes mandats en cours*, total/page line (*12 mandats · page 1 sur 3*, or *5 mandats* alone when 5 or fewer), *Précédent*/*Suivant* updating the same message, empty *Vous n'avez aucun mandat en cours.* + *Ajouter un bien*, tenant without `partnerCentralUrl` refusal *La liste de vos mandats n'est pas disponible dans cette conversation. Consultez vos mandats dans Partner Central.* with no mandate, and a mid-action state keeping an `/ajouter` question; hub `index.html` and design note updated | AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10 | - |
-| Prototype delta, #854 | English typed commands (`/add`, `/cancel`, `/done`, `/photos`, `/position`, `/mandates`) in every bot menu, bubble and copy line across `onboarding.html`, `photos.html`, `position.html`, `mandates.html` and the hub, with French menu descriptions and buttons kept; the menus list *Ajouter un bien* (`/add`), *Ajouter des photos* (`/photos`), *Capturer la position d'un bien* (`/position` where the channel supports pins) and *Mes mandats* (`/mandates`, story #853) in that order, with no entry for `/cancel` or `/done`; `/cancel` reuses `cancelled` and `finished-annuler` (id kept) with `/cancel`; new states `finished-done` and `done-nothing` in `photos.html` (30 states), `done-nothing` in `position.html` (19), `done-draft` and `done-nothing` in `onboarding.html` (115); the `mandates.html` menu and `mid-action` caption use `/add`; hub links, notes, counts and design note assumption 18 updated | AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10 | - |
+| Prototype delta, #854 | English typed commands (`/add`, `/cancel`, `/done`, `/photos`, `/position`, `/mandates`) in every bot menu, bubble and copy line across `onboarding.html`, `photos.html`, `position.html`, `mandates.html` and the hub, with French menu descriptions and buttons kept; the menus list *Ajouter un bien* (`/add`), *Ajouter des photos* (`/photos`), *Capturer la position d'un bien* (`/position` where the channel supports pins) and *Mes mandats* (`/mandates`, story #853) in that order, with no entry for `/cancel` or `/done`; `/cancel` reuses `cancelled` and `finished-annuler` (id kept) with `/cancel`; new states `finished-done` and `done-nothing` in `photos.html` (30 states), `done-nothing` in `position.html` (19), `done-draft` and `done-nothing` in `onboarding.html` (115); the `mandates.html` menu and `mid-action` caption use `/add`; hub links, notes, counts and design note assumption 18 updated (the `/cancel` menu exclusion is reversed by decision 22) | AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC10 | - |
 | Prototype delta, #869 | State `mandate-ended` added to `photos.html` (31 states) and `position.html` (20): a photo or a location sent after the chosen listing's mandate ended is not saved, the selection is cleared, and the bot replies *Le mandat du bien [bien] est terminé. Cette photo n'a pas été enregistrée. Envoyez /photos pour choisir un autre bien.* + *Ajouter des photos*, or *Le mandat du bien [bien] est terminé. La position n'a pas été enregistrée. Envoyez /position pour choisir un autre bien.* + *Capturer la position d'un bien*; hub links and notes, counts and design note assumption 19 updated | AC4 | - |
 | Prototype delta, #871 | In `mandates.html`, each mandate button starts with `🔑` for a Listing mandate or `🔍` for a Search mandate, in place of #853's single `📋`, in the states `list`, `page-2`, `page-3`, `page-clamped`, `few`, `partial` and `mid-action`; the rest of the label, the order, the paging and the links are unchanged, and no kind is written in words. In `photos.html` and `position.html`, each short choice label starts with `🔑`, the emoji of the listing's mandate, in `entry`, `entry-partial`, `one-listing` and the tapped echoes; the sentences naming a property in full are unchanged. No new state (10, 31 and 20); hub notes and design note updated. The *Nouveau mandat* notification takes the same emojis (AC3, AC4) and has no prototype screen | AC1, AC2, AC5 | - |
 
@@ -447,13 +475,14 @@ Product-wide terms live in `GLOSSARY.md`.
 - **Module(s):** `ndopify-server` (conversation flow, channel adapter, mandate/customer/listing creation,
   position capture, photo upload), `ndopify-dto` if needed; existing `ndopify-partner-central` mandate page,
   listing photos and GPS checklist as handoff/fallback
-- **Prototype directory:** `docs/prd/004-telegram-property-onboarding/prototype/`
+- **Prototype directory:** `.bir/prd/004-telegram-property-onboarding/prototype/`
 - **Plans:** `plans/` in this PRD's folder
 - **Screens & states:** see §6 — phone chat prototype covering onboarding (entry, question types, location
   search, price entry with and without currency or in compact form and refused foreign currency, availability
   choices (*Maintenant*, *1 mois*, *3 mois*, *Autre date*, invalid/past/out-of-range date), photos,
-  recap/attestation, confirmation/handoff with reminder, cancel/expiry, unlinked, unverified, invalid-answer,
-  failed-confirmation, resumed), later position capture (menu entry, listing choice with
+  recap/attestation, confirmation/handoff with reminder, cancel/expiry, idle cancel reply, the `/cancel` menu
+  entry, unlinked, unverified, invalid-answer, failed-confirmation, resumed), later position capture (menu entry,
+  listing choice with
   all draft listings including similar properties in the same neighbourhood and positioned ones, pin request,
   saved, replaced, unsolicited pin, no draft listing, unsupported channel, cancel/expiry) and photo upload (menu
   entry, listing choice with photo counts, prompt, added, count acknowledged, invalid file, limit reached,
