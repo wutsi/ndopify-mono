@@ -27,21 +27,6 @@ Early-stage. Nine modules exist today — there is no SDK, admin console or trac
 | [ndopify-cli](modules/ndopify-cli)                         | Operator investigation CLI (Kotlin, no Spring): configuration check, `whoami`, operator keys (`key`), read-only `search` and `get` of a tenant's records; installed with one command, packaged as an executable jar                                                                                                                                                                                      |
 | [ndopify-sandbox](modules/ndopify-sandbox)                 | Local, never-deployed mock of the server for demos and acceptance checks: the web apps run against it unchanged, with sandbox personas and a local inbox                                                                                                                                                                                                                           |
 
-### Module Dependency
-
-```
-ndopify-dto, ndopify-mail  →  ndopify-server
-ndopify-dto, ndopify-mail  →  ndopify-sandbox   (never a dependency of another module)
-ndopify-dto  →  ndopify-web-core
-ndopify-dto, ndopify-web-core  →  ndopify-partner-central  ──(REST, runtime)──▶  ndopify-server
-ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtime)──▶  ndopify-server
-ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtime)──▶  ndopify-server
-```
-
-`ndopify-partner-central`, `ndopify-esignature` and `ndopify-web` depend on `ndopify-dto` and `ndopify-web-core` at
-build time and call `ndopify-server` over HTTP at runtime (`ndopify.server.api.base-url`); none has a database of its
-own, nor depends on another web app.
-
 ## Technologies
 
 - **Language**: Kotlin, JDK 25
@@ -55,59 +40,11 @@ own, nor depends on another web app.
 - **Build**: Maven
 - **Code quality**: ktlint (formatting), JaCoCo (coverage gate)
 
-## Architecture Overview
+## Architecture
 
-`ndopify-server` is organized by business domain under `com.wutsi.ndopify.<domain>.server`, each following the same
-layering (`endpoint` → `service` → `dao` → `domain`, plus `mapper` for entity/DTO conversion):
-
-- **refdata** — shared reference data: `Tenant`, `Location` (imported from GeoNames), `Application`, `Role`.
-- **security** — global `User` accounts with a `Membership` of each tenant (party, roles per application), JWT
-  issuance, operator API keys, and pluggable authentication (`PasswordAuthenticator`, `OtpAuthenticator` for e-mailed
-  one-time codes).
-- **party** — parties, identifications (with uploaded images), KYC cases/verifications, and payment methods. KYC
-  cases are verified through pluggable `KycCaseVerifier` strategies (identification, selfie, mobile money); data is
-  extracted from the identity-document and selfie images by a vision LLM (`KycInfoExtractor`).
-- **agent** — mobile-money agents: create, update, get and search, plus a welcome e-mail on registration.
-- **customer** — the people behind the mandates: buyers (or renters) looking for a property, owners offering one.
-- **mandate** — a customer's mandate: a `SEARCH` (a buyer's or renter's request) or a `LISTING` (an owner's property), for
-  rent or for sale.
-  Offered by `MandateDispatcher` to the best-scoring agent of its city, then followed by that agent up to its
-  contract's signature and its closing. Its e-mails (offer, assignment, approval) have a template per mandate type.
-- **contract** — contracts to be signed by their parties on ndopify-esignature: a mandate's contract is generated
-  from its type's template (search or listing mandate, for rent or for sale), and the last required signature makes it
-  `SIGNED`, with a signed PDF whose QR codes open the signatures' verify page.
-- **listing** — the property a `LISTING` mandate offers, checked on site by its agent: checklist and photos,
-  asynchronous verification, LLM-generated title/summary/description and hero image, then a public page; closed when
-  its mandate closes.
-- **match** — the listings that match an agent's `APPROVED` `SEARCH` mandates: its own inventory, or, when that has
-  no viable match, the other agents' published listings of the same city and type (co-brokerage: the two agents are
-  put in touch by e-mail). Scored, notified to the agent, proposed to the customer, then accepted or rejected by the
-  customer and expired if unanswered.
-- **visit** — a customer's on-site or video visit of a matched listing: requested, scheduled with a code, checked in
-  and out, no-show or cancelled, then rated; reminded and expired by scheduled jobs. A visit still requested or
-  confirmed is cancelled when its search or listing mandate closes. On a co-brokerage listing, the listing's agent
-  follows the other agent's confirmed visits read-only (and is e-mailed about them), without the customer's details.
-- **offer** — a buyer's offer on a published listing, made by the buyer's agent: signed by the buyer, transmitted to the
-  owner, then approved or refused. An accepted offer puts both mandates under offer, until the closing or a
-  fall-through.
-- **onboarding** — the Telegram conversations of a linked agent: onboarding a listing mandate held outside Ndopify,
-  then capturing its draft listing's photos and GPS position.
-- **stats** — read-only figures of an agent, a listing and a mandate.
-- **error** — shared exception types and a global error handler.
-
-A non-domain **`platform`** package holds shared infrastructure: the mobile-money gateway integration
-(`platform.momo`: MTN's API; Orange numbers are recognised, with no API call), file storage (`platform.storage`, local or S3), the e-mails' image sizes and address
-verification (`platform.mail`; the templates and the sender are in `ndopify-mail`), request logging
-(`platform.logger`), tenant resolution (`platform.tenant`), the Spring AI clients (`platform.ai`),
-the Telegram bot (`platform.telegram`), images, PDFs and QR codes (`platform.image`, `platform.pdf`, `platform.qrcode`)
-and operational endpoints, off in prod (`platform.endpoint`).
-
-Tenancy is request/token-scoped via the `X-Tenant-ID` header and a `tenantId` JWT claim, and enforced by Hibernate's
-`@TenantId` on the tenant-scoped entities (party, agent, customer, mandate, assignment, contract, listing, match,
-visit, offer, onboarding draft, membership, API key and their children) — every query against them is filtered automatically. Reference data (`refdata`) and users /
-credentials are global.
-
-See [AGENTS.md](AGENTS.md) for detailed build/test commands and architecture notes for AI-assisted development.
+[ARCHITECTURE.md](ARCHITECTURE.md) describes how the system is built: the modules and their dependencies, the server's
+domains, the key flows (tenancy, sign-in, signing, notifications) and the deployment. The rules for changing it are in
+[AGENTS.md](AGENTS.md).
 
 ## Getting Started
 

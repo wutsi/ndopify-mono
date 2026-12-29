@@ -201,7 +201,8 @@ per-module override.
 
 ## Conventions
 
-See [`AGENTS.md`](AGENTS.md) for architecture, multi-tenancy, testing and migration conventions. In short:
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the system is built, and [`AGENTS.md`](AGENTS.md) for multi-tenancy,
+testing and migration conventions. In short:
 
 - Assertions use `kotlin.test` (`assertEquals`, `assertFailsWith`…), not JUnit's `Assertions`.
 - Never edit an existing Flyway migration; add a new `V{version}__{description}.sql`.
