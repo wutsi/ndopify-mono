@@ -38,7 +38,7 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
   coverage badge, deploy on `main`); `_pr.yml` / `_main.yml` build everything when the root POM or settings change;
   `.github/badges/` holds the JaCoCo badges; `agent-docs-pr.yml` runs `.github/scripts/check-agent-docs.sh`
-  (`ARCHITECTURE.md` and each `AGENTS.md` within its stated byte budget, `MEMORY.md` within 100 lessons).
+  (`ARCHITECTURE.md` and each `AGENTS.md` within its stated byte budget).
 - `.bir/` (gitignored) — bir's records, on the orphan `bir` branch only, never on `main`: PRDs and their index
   (`.bir/prd/<NNN>-<slug>/`: `README.md`, `prototype/`, `images/`, `plans/`), plans (`.bir/plans/`: a story with no PRD
   files `<id>-<title>.md`, an agent change `<YYYY-MM-DD>-<topic>.md`), a story's own prototype
@@ -46,7 +46,6 @@ to Heroku, and each module has its own `AGENTS.md`. No SDK, admin console or tra
   `~/.bir/kit/scripts/record.py` writes it. `docs/reviews/` holds the code reviews (gitignored).
 - `.agents/project-profile.yaml` — this repository's values for the bir agents; `docs/agentic-workflow.md` — the
   board, the agents and their models (the review loop is bir's `WORKFLOW.md`).
-- `MEMORY.md` — the lessons with no other home (see *Memory*).
 
 ## Build & Test Commands
 
@@ -140,15 +139,6 @@ web-core, never in an app.
   Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
   wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
-- **Memory**: read `MEMORY.md` before acting, bir's agents included: their own instructions have not named it since bir
-  0.3.0, so only this rule makes them. It holds lessons that recur, are true of this repository for every
-  agent, and have no other home — never a module fact (its `AGENTS.md`), a general principle (a rule ID), a one-off (its
-  plan or review) or anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>.
-  (#<source>)`, 100 max; two lanes appending conflict — the developer keeps both, never rebases one away (it is outside
-  the deployer's conflict allowlist). The `developer` writes and commits it on the story's branch, in the fix pass,
-  for a plan defect too (the `analyst` commits nothing there); the human
-  prunes at `Done`. It ranks **below** this file, the module `AGENTS.md`s and the rule sets; an entry that contradicts
-  them is deleted, and none exists without a source.
 
 ## Network & Environment Hygiene (Hard Rules)
 
