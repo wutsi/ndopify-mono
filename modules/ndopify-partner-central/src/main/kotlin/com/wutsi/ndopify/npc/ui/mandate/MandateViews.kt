@@ -10,6 +10,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.common.OriginRules
+import com.wutsi.ndopify.npc.ui.common.PhoneNumbers
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.offer.OfferLabels
 import com.wutsi.ndopify.npc.ui.offer.OfferRules
@@ -43,8 +44,6 @@ object MandateViews {
     private const val DOCUMENTS = "Documents exigés"
     private const val KEY_FACTS = 3
     private const val LEASE_TERM = MandateLabels.LEASE_TERM
-
-    private val CAMEROON_PHONE = Regex("""^\+237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$""")
 
     /**
      * [contract], [customer] and [accepted] (the mandate's accepted offer) are null when the mandate has none or they
@@ -295,13 +294,9 @@ object MandateViews {
             name = partyName(customer),
             email = customer.party.email,
             whatsapp = whatsapp,
-            whatsappDisplay = whatsapp?.let { displayPhone(it) },
+            whatsappDisplay = whatsapp?.let { PhoneNumbers.display(it) },
             whatsappDigits = whatsapp?.filter { it.isDigit() },
             period = MandateLabels.CONTACT_PERIOD_LABELS[mandate.preferredContactPeriod],
         )
     }
-
-    /** "+237699123456" → "+237 6 99 12 34 56" (Cameroon numbers; others are shown as they are). */
-    private fun displayPhone(e164: String): String =
-        CAMEROON_PHONE.matchEntire(e164)?.groupValues?.drop(1)?.joinToString(" ", prefix = "+237 ") ?: e164
 }

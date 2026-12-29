@@ -1,0 +1,296 @@
+package com.wutsi.ndopify.sandbox.endpoint
+
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractStatus
+import com.wutsi.ndopify.contract.dto.ContractType
+import com.wutsi.ndopify.contract.dto.CreateLeaseAgreementRequest
+import com.wutsi.ndopify.contract.dto.CreateLeaseAgreementResponse
+import com.wutsi.ndopify.contract.dto.GetContractResponse
+import com.wutsi.ndopify.contract.dto.GetLeaseAgreementResponse
+import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
+import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
+import com.wutsi.ndopify.contract.dto.UpdateLeaseAgreementRequest
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.sandbox.SandboxTest
+import com.wutsi.ndopify.sandbox.world.Personas
+import com.wutsi.ndopify.sandbox.world.SandboxLeaseAgreements
+import com.wutsi.ndopify.sandbox.world.SandboxMandates
+import com.wutsi.ndopify.sandbox.world.SandboxVisitsAndOffers
+import com.wutsi.ndopify.sandbox.world.SandboxWorld
+import org.springframework.beans.factory.annotation.Autowired
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The Lease agreement routes of the sandbox: the busy agent's two rental listing mandates Under offer (3013 empty,
+ * 3014 with the draft `ctr-lease-3014`), the source facts, the draft update and creation answering the fixture draft,
+ * and the server's refusals for another persona and an ineligible mandate.
+ */
+class LeaseAgreementEndpointsTest : SandboxTest() {
+    @Autowired
+    private lateinit var sandboxWorld: SandboxWorld
+
+    private val year: Int
+        get() = sandboxWorld.startedAt.atZone(ZoneId.of("Africa/Douala")).year
+
+    @Test
+    fun `AC8 - the empty Lease agreement's mandate read returns the source facts and no Contract`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val response = get(
+            "/v1/mandates/${SandboxMandates.LEASE_EMPTY_MANDATE}/lease-agreement",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        )
+
+        assertEquals(200, response.statusCode.value())
+        assertNull(response.body!!.contract)
+        val source = response.body!!.source
+        assertEquals(SandboxMandates.LEASE_EMPTY_MANDATE, source.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_EMPTY_OFFER, source.offerId)
+        assertEquals("OFF-$year-000003", source.offerNumber)
+        assertEquals("Nadine Bailleur (démo)", source.owner.name)
+        assertEquals("nadine.bailleur@demo.invalid", source.owner.email)
+        assertEquals("+237699000007", source.owner.phoneNumber)
+        assertEquals("Marc Locataire (démo)", source.renter.name)
+        assertEquals("marc.locataire@demo.invalid", source.renter.email)
+        assertEquals("+237699000006", source.renter.phoneNumber)
+        assertEquals("Brigitte Occupée (démo)", source.agent.name)
+        assertEquals("brigitte.occupee@demo.invalid", source.agent.email)
+        assertEquals("+237699000003", source.agent.phoneNumber)
+        assertEquals(SandboxMandates.LEASE_RENT, source.rent.amount)
+        assertEquals("XAF", source.rent.currency)
+        assertEquals(PeriodicityType.MONTHLY, source.rent.periodicity)
+        assertEquals(2, source.advanceRent)
+        assertEquals(3, source.securityDeposit)
+        assertEquals(12, source.leaseTerm)
+    }
+
+    @Test
+    fun `AC8 - the draft Lease agreement's mandate read returns the draft Contract and its source`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val response = get(
+            "/v1/mandates/${SandboxMandates.LEASE_DRAFT_MANDATE}/lease-agreement",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        )
+
+        assertEquals(200, response.statusCode.value())
+        val contract = response.body!!.contract!!
+        assertEquals("ctr-lease-3014", contract.id)
+        assertEquals("BAIL-$year-000001", contract.number)
+        assertEquals(ContractType.LEASE_AGREEMENT, contract.type)
+        assertEquals(ContractStatus.DRAFT, contract.status)
+        assertEquals(12, contract.durationMonths)
+        assertFalse(contract.autoRenewal)
+        assertEquals(SandboxMandates.LEASE_DRAFT_MANDATE, contract.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER, contract.offerId)
+        assertEquals(0L, contract.version)
+
+        val parties = contract.parties.associateBy { it.role }
+        assertEquals(setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT), parties.keys)
+        assertEquals(2004L, parties.getValue(ContractPartyRole.OWNER).partyId)
+        assertTrue(parties.getValue(ContractPartyRole.OWNER).signatureRequired)
+        assertFalse(parties.getValue(ContractPartyRole.OWNER).signed)
+        assertEquals(2003L, parties.getValue(ContractPartyRole.RENTER).partyId)
+        assertTrue(parties.getValue(ContractPartyRole.RENTER).signatureRequired)
+        assertEquals(1003L, parties.getValue(ContractPartyRole.AGENT).partyId)
+        assertFalse(parties.getValue(ContractPartyRole.AGENT).signatureRequired)
+
+        val lease = contract.leaseAgreement!!
+        assertEquals(
+            sandboxWorld.startedAt.atZone(ZoneId.of("Africa/Douala")).toLocalDate().plusDays(SandboxMandates.LEASE_START_DAYS),
+            lease.leaseStartDate,
+        )
+        assertEquals(ProofOfIdentityType.NATIONAL_ID, lease.ownerIdType)
+        assertEquals("FICTIF-000001", lease.ownerIdNumber)
+        assertEquals(ProofOfIdentityType.PASSPORT, lease.renterIdType)
+        assertEquals("FICTIF-000002", lease.renterIdNumber)
+        assertEquals("Habitation principale", lease.permittedUse)
+        assertEquals("Aucun commerce ni activité professionnelle dans le bien.", lease.restrictions)
+        assertEquals(LeaseChargeBearer.RENTER, lease.taxesBearer)
+        assertEquals(LeaseChargeBearer.RENTER, lease.upkeepBearer)
+        assertEquals(LeaseChargeBearer.OWNER, lease.structureBearer)
+        assertEquals(LeaseChargeBearer.RENTER, lease.alterationsBearer)
+        assertEquals(LeaseChargeBearer.RENTER, lease.utilitiesBearer)
+        assertNotNull(lease.specialConditions)
+
+        val source = response.body!!.source
+        assertEquals(SandboxMandates.LEASE_DRAFT_MANDATE, source.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER, source.offerId)
+        assertEquals("OFF-$year-000004", source.offerNumber)
+        assertEquals("Marc Locataire (démo)", source.renter.name)
+    }
+
+    @Test
+    fun `AC8 - the Lease agreement by id returns the draft Contract and its source`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val response = get(
+            "/v1/lease-agreements/${SandboxLeaseAgreements.LEASE_CONTRACT}",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        )
+
+        assertEquals(200, response.statusCode.value())
+        assertEquals("ctr-lease-3014", response.body!!.contract!!.id)
+        assertEquals(SandboxMandates.LEASE_DRAFT_MANDATE, response.body!!.source.mandateId)
+        assertEquals("OFF-$year-000004", response.body!!.source.offerNumber)
+    }
+
+    @Test
+    fun `AC8 - unknown and non-lease contract ids are not found`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        listOf("ctr-unknown", "ctr-3013", "ctr-3014").forEach { id ->
+            val response = get("/v1/lease-agreements/$id", token, ErrorResponse::class.java)
+            assertEquals(404, response.statusCode.value(), id)
+            assertEquals(ErrorCode.LEASE_AGREEMENT_NOT_FOUND, response.body!!.error.code, id)
+        }
+    }
+
+    @Test
+    fun `AC8 - another persona and the Renter are denied`() {
+        listOf(Personas.NEW_AGENT, Personas.CONTRACT_PARTY).forEach { persona ->
+            val token = signIn(persona)
+            val mandateRead = get(
+                "/v1/mandates/${SandboxMandates.LEASE_DRAFT_MANDATE}/lease-agreement",
+                token,
+                ErrorResponse::class.java,
+            )
+            assertEquals(403, mandateRead.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, mandateRead.body!!.error.code, persona)
+
+            val leaseRead = get("/v1/lease-agreements/ctr-lease-3014", token, ErrorResponse::class.java)
+            assertEquals(403, leaseRead.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, leaseRead.body!!.error.code, persona)
+
+            val create = post(
+                "/v1/mandates/${SandboxMandates.LEASE_EMPTY_MANDATE}/lease-agreement",
+                token,
+                CreateLeaseAgreementRequest(),
+                ErrorResponse::class.java,
+            )
+            assertEquals(403, create.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, create.body!!.error.code, persona)
+
+            val update = post(
+                "/v1/lease-agreements/ctr-lease-3014",
+                token,
+                UpdateLeaseAgreementRequest(version = 0),
+                ErrorResponse::class.java,
+            )
+            assertEquals(403, update.statusCode.value(), persona)
+            assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, update.body!!.error.code, persona)
+        }
+    }
+
+    @Test
+    fun `AC8 - ineligible mandates answer the server's codes`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val sale = get("/v1/mandates/3002/lease-agreement", token, ErrorResponse::class.java)
+        assertEquals(409, sale.statusCode.value())
+        assertEquals(ErrorCode.LEASE_AGREEMENT_NOT_ALLOWED, sale.body!!.error.code)
+
+        val search = get("/v1/mandates/3003/lease-agreement", token, ErrorResponse::class.java)
+        assertEquals(400, search.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_NOT_LISTING, search.body!!.error.code)
+
+        val approved = get("/v1/mandates/3004/lease-agreement", token, ErrorResponse::class.java)
+        assertEquals(409, approved.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_NOT_UNDER_OFFER, approved.body!!.error.code)
+
+        val otherAgent = get("/v1/mandates/3101/lease-agreement", token, ErrorResponse::class.java)
+        assertEquals(403, otherAgent.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, otherAgent.body!!.error.code)
+
+        val unknown = get("/v1/mandates/9999/lease-agreement", token, ErrorResponse::class.java)
+        assertEquals(404, unknown.statusCode.value())
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, unknown.body!!.error.code)
+
+        assertEquals(401, get("/v1/mandates/3013/lease-agreement", null, String::class.java).statusCode.value())
+    }
+
+    @Test
+    fun `AC8 - the create answers the fixture draft and changes nothing, and a second create on the draft is refused`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val created = post(
+            "/v1/mandates/${SandboxMandates.LEASE_EMPTY_MANDATE}/lease-agreement",
+            token,
+            CreateLeaseAgreementRequest(),
+            CreateLeaseAgreementResponse::class.java,
+        )
+        assertEquals(200, created.statusCode.value())
+        assertEquals(SandboxLeaseAgreements.LEASE_CONTRACT, created.body!!.leaseAgreementId)
+
+        val after = get(
+            "/v1/mandates/${SandboxMandates.LEASE_EMPTY_MANDATE}/lease-agreement",
+            token,
+            GetLeaseAgreementResponse::class.java,
+        )
+        assertNull(after.body!!.contract)
+
+        val second = post(
+            "/v1/mandates/${SandboxMandates.LEASE_DRAFT_MANDATE}/lease-agreement",
+            token,
+            CreateLeaseAgreementRequest(),
+            ErrorResponse::class.java,
+        )
+        assertEquals(409, second.statusCode.value())
+        assertEquals(ErrorCode.LEASE_AGREEMENT_ALREADY_EXISTS, second.body!!.error.code)
+    }
+
+    @Test
+    fun `AC8 - the draft update answers success and changes nothing`() {
+        val token = signIn(Personas.BUSY_AGENT)
+        val before = get("/v1/lease-agreements/ctr-lease-3014", token, GetLeaseAgreementResponse::class.java).body
+
+        val response = post(
+            "/v1/lease-agreements/ctr-lease-3014",
+            token,
+            UpdateLeaseAgreementRequest(restrictions = "Autre restriction (démo)", autoRenewal = true, version = 0),
+            String::class.java,
+        )
+
+        assertEquals(200, response.statusCode.value())
+        val after = get("/v1/lease-agreements/ctr-lease-3014", token, GetLeaseAgreementResponse::class.java).body
+        assertEquals(before, after)
+
+        val stale = post(
+            "/v1/lease-agreements/ctr-lease-3014",
+            token,
+            UpdateLeaseAgreementRequest(version = 5),
+            ErrorResponse::class.java,
+        )
+        assertEquals(409, stale.statusCode.value())
+        assertEquals(ErrorCode.CONTRACT_VERSION_CONFLICT, stale.body!!.error.code)
+    }
+
+    @Test
+    fun `AC8 - the busy agent reads the draft Lease Contract through the Contract read`() {
+        val token = signIn(Personas.BUSY_AGENT)
+
+        val contract = get("/v1/contracts/ctr-lease-3014", token, GetContractResponse::class.java).body!!.contract
+
+        assertEquals(ContractType.LEASE_AGREEMENT, contract.type)
+        assertEquals(ContractStatus.DRAFT, contract.status)
+        assertEquals(SandboxMandates.LEASE_DRAFT_MANDATE, contract.mandateId)
+        assertEquals(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER, contract.offerId)
+        assertEquals("FICTIF-000001", contract.leaseAgreement!!.ownerIdNumber)
+        assertEquals("FICTIF-000002", contract.leaseAgreement!!.renterIdNumber)
+
+        val denied = get("/v1/contracts/ctr-lease-3014", signIn(Personas.NEW_AGENT), ErrorResponse::class.java)
+        assertEquals(403, denied.statusCode.value())
+        assertEquals(ErrorCode.CONTRACT_ACCESS_DENIED, denied.body!!.error.code)
+    }
+}

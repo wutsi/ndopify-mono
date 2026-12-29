@@ -20,11 +20,13 @@
     <link rel="stylesheet" href="assets/css/documents.css?v=20261218a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/offers.css?v=20261218a">
+    <link rel="stylesheet" href="assets/css/lease.css">
     <script src="assets/js/partner-central.js?v=20261228a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
     <script src="assets/js/mandate-ownership.js?v=20261128b" defer></script>
+    <script src="assets/js/lease.js" defer></script>
 </head>
 <!--
     v2 (#509): the accepted match's visit detail is one compact line — "7 déc. 2026 à 18h00 · Visite vidéo" at 13 px —
@@ -428,6 +430,50 @@
                         </div>
                     </div>
 
+                </section>
+
+                <!--
+                    #934: the rental listing mandate Under offer's *Contrat de bail* section (the approved PRD-008
+                    prototype's empty and draft states only). ?lease=empty shows "Aucun contrat de bail." and
+                    *Créer le contrat de bail*; ?lease=draft shows *Brouillon*, the BAIL number alone, the Owner and
+                    Renter tagged *Non envoyé* and *Ouvrir le contrat de bail*. Absent on a search, a sale listing or
+                    another status; sending and the later states belong to #935/#936.
+                -->
+                <section class="section" aria-labelledby="lease-title" data-lease-section hidden>
+                    <div class="section-head lease-head">
+                        <div class="section-head__title lease-head__title">
+                            <h2 id="lease-title">Contrat de bail</h2>
+                            <span class="status-tag" data-lease-tag hidden></span>
+                        </div>
+                        <div class="lease-head__actions">
+                            <a class="btn btn--secondary btn--compact" href="mandate/lease-agreement-form.html?id=203"
+                               data-lease-create hidden>Créer le contrat de bail</a>
+                            <a class="btn btn--secondary btn--compact" href="mandate/lease-agreement.html?state=draft"
+                               data-lease-open hidden>Ouvrir le contrat de bail</a>
+                        </div>
+                    </div>
+                    <p class="section-empty" data-lease-empty>Aucun contrat de bail.<br>Créez le contrat de bail pour le
+                        faire signer au propriétaire et au locataire.</p>
+                    <dl class="review review--reference" data-lease-details hidden>
+                        <div class="review__item">
+                            <dt class="review__term">Contrat</dt>
+                            <dd class="review__value"><span class="nowrap">BAIL-2026-000001</span></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span>Emmanuel Tchoua</span><span class="status-tag"
+                                        data-lease-owner-tag>Non envoyé</span></span>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span>Ariane Tchouta</span><span class="status-tag"
+                                        data-lease-renter-tag>Non envoyé</span></span>
+                            </dd>
+                        </div>
+                    </dl>
                 </section>
 
                 <!--

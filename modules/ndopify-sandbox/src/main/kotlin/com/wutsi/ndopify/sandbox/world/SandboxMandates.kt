@@ -7,6 +7,9 @@ import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractSummary
 import com.wutsi.ndopify.contract.dto.ContractType
+import com.wutsi.ndopify.contract.dto.LeaseAgreement
+import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
+import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -100,6 +103,23 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         const val RENEWABLE_SEARCH = 3010L
         const val CANCELLED_SEARCH = 3011L
         const val RENEWED_SEARCH = 3012L
+
+        /** The two rental listing mandates under offer that create a Lease agreement: 3013 empty, 3014 with a draft. */
+        const val LEASE_EMPTY_MANDATE = 3013L
+        const val LEASE_DRAFT_MANDATE = 3014L
+
+        /** The Renter's search mandates of the two accepted Offers (agent [SandboxListings.OTHER_AGENT_ID]). */
+        const val LEASE_EMPTY_SEARCH = 3015L
+        const val LEASE_DRAFT_SEARCH = 3016L
+
+        const val LEASE_EMPTY_ASSIGNMENT = 4013L
+        const val LEASE_DRAFT_ASSIGNMENT = 4014L
+
+        const val LEASE_EMPTY_CONTRACT = "ctr-3013"
+        const val LEASE_DRAFT_CONTRACT = "ctr-3014"
+
+        /** The draft Lease agreement Contract of [LEASE_DRAFT_MANDATE]'s accepted Offer. */
+        const val LEASE_CONTRACT = "ctr-lease-3014"
 
         /** The searches of the customers who visit the busy agent's own listing. */
         val OWN_LISTING_SEARCHES = listOf(VISITING_SEARCH, REQUESTING_SEARCH)
@@ -213,6 +233,12 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         /** The new rental's monthly rent, over [LETTING_LEASE_TERM] months. */
         const val LETTING_RENT = 240_000L
         private const val LETTING_LEASE_TERM = 12
+
+        /** The monthly rent of the two lease mandates and their accepted Offers. */
+        const val LEASE_RENT = 295_000L
+
+        /** The draft Lease agreement's start date: this many days after the start. */
+        const val LEASE_START_DAYS = 30L
         private const val LETTING_COMMISSION_RATE = 10.0
         private const val SALE_COMMISSION_RATE = 5.0
         private const val CO_BROKERAGE_RATE = 50
@@ -491,6 +517,33 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             status = MandateStatus.CLOSED,
             closedDaysAgo = RENTED_DAYS_AGO,
         ),
+    ) + listOf(
+        leaseMandate(
+            id = LEASE_EMPTY_MANDATE,
+            contractId = LEASE_EMPTY_CONTRACT,
+            createdDaysAgo = 8,
+            approvedDaysAgo = 6,
+            modifiedDaysAgo = 2,
+        ),
+        leaseMandate(
+            id = LEASE_DRAFT_MANDATE,
+            contractId = LEASE_DRAFT_CONTRACT,
+            createdDaysAgo = 7,
+            approvedDaysAgo = 5,
+            modifiedDaysAgo = 1,
+        ),
+        leaseSearch(
+            id = LEASE_EMPTY_SEARCH,
+            createdDaysAgo = 7,
+            approvedDaysAgo = 5,
+            modifiedDaysAgo = 2,
+        ),
+        leaseSearch(
+            id = LEASE_DRAFT_SEARCH,
+            createdDaysAgo = 6,
+            approvedDaysAgo = 4,
+            modifiedDaysAgo = 1,
+        ),
     )
 
     val assignments: List<Assignment> = listOf(
@@ -515,6 +568,8 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         accepted(RENEWABLE_ASSIGNMENT, RENEWABLE_SEARCH, offeredDaysAgo = RENEWABLE_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
         accepted(CANCELLED_ASSIGNMENT, CANCELLED_SEARCH, offeredDaysAgo = RENEWABLE_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
         accepted(RENEWED_ASSIGNMENT, RENEWED_SEARCH, offeredDaysAgo = RENEWED_APPROVED_DAYS_AGO + SEARCH_APPROVAL_DAYS),
+        accepted(LEASE_EMPTY_ASSIGNMENT, LEASE_EMPTY_MANDATE, offeredDaysAgo = 8),
+        accepted(LEASE_DRAFT_ASSIGNMENT, LEASE_DRAFT_MANDATE, offeredDaysAgo = 7),
     )
 
     /** The SHA-256 (lowercase hex) of [CONTRACT_CONTENT_PATH]'s bytes, as the e-signature portal hashes what it shows. */
@@ -610,6 +665,23 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
             autoRenewal = true,
             renewals = 1,
         ),
+        contract(
+            id = LEASE_EMPTY_CONTRACT,
+            sequence = LEASE_EMPTY_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 6,
+        ),
+        contract(
+            id = LEASE_DRAFT_CONTRACT,
+            sequence = LEASE_DRAFT_MANDATE,
+            type = ContractType.LISTING,
+            customerId = LANDLORD_CUSTOMER,
+            commissionRate = LETTING_COMMISSION_RATE,
+            signedDaysAgo = 5,
+        ),
+        leaseContract(),
     )
 
     private val ownerships: Map<Long, OwnershipVerification> = listOf(APPROVED_SALE, APPROVED_LETTING).associateWith {
@@ -708,6 +780,145 @@ class SandboxMandates(private val world: SandboxWorld, personas: Personas) {
         modifiedAt = assignment.modifiedAt,
         expiresAt = assignment.expiresAt,
     )
+
+    /** A rental listing mandate under offer of the busy agent (owner [LANDLORD_CUSTOMER]), signed. */
+    private fun leaseMandate(
+        id: Long,
+        contractId: String,
+        createdDaysAgo: Long,
+        approvedDaysAgo: Long,
+        modifiedDaysAgo: Long,
+    ) = Mandate(
+        id = id,
+        customerId = LANDLORD_CUSTOMER,
+        agentId = Personas.BUSY_AGENT_ID,
+        contractId = contractId,
+        visitFee = Money(5_000L, CURRENCY),
+        status = MandateStatus.UNDER_OFFER,
+        mandateType = MandateType.LISTING,
+        listingType = ListingType.RENTAL,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        propertyType = PropertyType.APARTMENT,
+        furnitureType = FurnitureType.FULLY_FURNISHED,
+        cityId = SandboxLocations.DOUALA,
+        neighborhoodIds = listOf(SandboxLocations.BONANJO),
+        rooms = "3",
+        parkings = "1",
+        area = 115,
+        waterMeter = true,
+        dedicatedWaterMeter = true,
+        electricityMeter = true,
+        dedicatedElectricityMeter = true,
+        generatorSet = true,
+        securityGuard = true,
+        price = Money(LEASE_RENT, CURRENCY, PeriodicityType.MONTHLY),
+        leaseTerm = LETTING_LEASE_TERM,
+        securityDeposit = 3,
+        advanceRent = 2,
+        movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+        nationality = "CM",
+        comments = "Appartement meublé, propriétaire résidant à l'étranger.",
+        createdAt = world.daysAgo(createdDaysAgo),
+        modifiedAt = world.daysAgo(modifiedDaysAgo),
+        approvedAt = world.daysAgo(approvedDaysAgo),
+    )
+
+    /** The Renter's ([TENANT_CUSTOMER]) rental search parked under offer: the accepted Offer's search mandate. */
+    private fun leaseSearch(
+        id: Long,
+        createdDaysAgo: Long,
+        approvedDaysAgo: Long,
+        modifiedDaysAgo: Long,
+    ) = Mandate(
+        id = id,
+        customerId = TENANT_CUSTOMER,
+        agentId = SandboxListings.OTHER_AGENT_ID,
+        visitFee = Money(5_000L, CURRENCY),
+        status = MandateStatus.UNDER_OFFER,
+        mandateType = MandateType.SEARCH,
+        listingType = ListingType.RENTAL,
+        propertyCategory = PropertyCategory.RESIDENTIAL,
+        propertyType = PropertyType.APARTMENT,
+        furnitureType = FurnitureType.FULLY_FURNISHED,
+        cityId = SandboxLocations.DOUALA,
+        neighborhoodIds = listOf(SandboxLocations.BONANJO),
+        rooms = "3",
+        parkings = "1",
+        waterMeter = true,
+        electricityMeter = true,
+        generatorSet = true,
+        price = Money(LEASE_RENT, CURRENCY, PeriodicityType.MONTHLY),
+        leaseTerm = LETTING_LEASE_TERM,
+        movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+        nationality = "CM",
+        comments = "Pour un appartement meublé de 3 chambres à Bonanjo.",
+        createdAt = world.daysAgo(createdDaysAgo),
+        modifiedAt = world.daysAgo(modifiedDaysAgo),
+        approvedAt = world.daysAgo(approvedDaysAgo),
+    )
+
+    /** The draft Lease agreement of [LEASE_DRAFT_MANDATE]'s accepted Offer (9004): Owner, Renter and Agent parties. */
+    private fun leaseContract(): Contract {
+        val year = world.startedAt.atZone(TIME_ZONE).year
+        val owner = customers.single { it.id == LANDLORD_CUSTOMER }.party
+        val renter = customers.single { it.id == TENANT_CUSTOMER }.party
+        val startDate = world.startedAt.atZone(TIME_ZONE).toLocalDate().plusDays(LEASE_START_DAYS)
+        return Contract(
+            id = LEASE_CONTRACT,
+            number = "BAIL-%d-%06d".format(year, 1),
+            type = ContractType.LEASE_AGREEMENT,
+            status = ContractStatus.DRAFT,
+            parties = listOf(
+                ContractParty(
+                    id = "$LEASE_CONTRACT-owner",
+                    role = ContractPartyRole.OWNER,
+                    partyId = owner.id,
+                    legalName = "${owner.firstName} ${owner.lastName}",
+                    legalEmail = owner.email,
+                    signatureRequired = true,
+                    signed = false,
+                ),
+                ContractParty(
+                    id = "$LEASE_CONTRACT-renter",
+                    role = ContractPartyRole.RENTER,
+                    partyId = renter.id,
+                    legalName = "${renter.firstName} ${renter.lastName}",
+                    legalEmail = renter.email,
+                    signatureRequired = true,
+                    signed = false,
+                ),
+                ContractParty(
+                    id = "$LEASE_CONTRACT-agent",
+                    role = ContractPartyRole.AGENT,
+                    partyId = agentParty.id,
+                    legalName = "${agentParty.firstName} ${agentParty.lastName}",
+                    legalEmail = agentParty.email,
+                    signatureRequired = false,
+                    signed = false,
+                ),
+            ),
+            createdAt = world.daysAgo(1),
+            durationMonths = LETTING_LEASE_TERM,
+            autoRenewal = false,
+            mandateId = LEASE_DRAFT_MANDATE,
+            offerId = SandboxVisitsAndOffers.LEASE_DRAFT_OFFER,
+            leaseAgreement = LeaseAgreement(
+                leaseStartDate = startDate,
+                ownerIdType = ProofOfIdentityType.NATIONAL_ID,
+                ownerIdNumber = "FICTIF-000001",
+                renterIdType = ProofOfIdentityType.PASSPORT,
+                renterIdNumber = "FICTIF-000002",
+                permittedUse = "Habitation principale",
+                restrictions = "Aucun commerce ni activité professionnelle dans le bien.",
+                taxesBearer = LeaseChargeBearer.RENTER,
+                upkeepBearer = LeaseChargeBearer.RENTER,
+                structureBearer = LeaseChargeBearer.OWNER,
+                alterationsBearer = LeaseChargeBearer.RENTER,
+                utilitiesBearer = LeaseChargeBearer.RENTER,
+                specialConditions = "Entretien du jardin à la charge du locataire (démo).",
+            ),
+        )
+    }
 
     private fun customer(
         id: Long,

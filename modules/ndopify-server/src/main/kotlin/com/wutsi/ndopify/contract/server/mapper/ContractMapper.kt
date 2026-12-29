@@ -5,9 +5,11 @@ import com.wutsi.ndopify.contract.dto.ContractParty
 import com.wutsi.ndopify.contract.dto.ContractRenewal
 import com.wutsi.ndopify.contract.dto.ContractSignature
 import com.wutsi.ndopify.contract.dto.ContractSummary
+import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.contract.server.domain.ContractRenewalEntity
+import com.wutsi.ndopify.contract.server.domain.LeaseAgreementEntity
 import org.springframework.stereotype.Service
 
 @Service
@@ -23,6 +25,7 @@ class ContractMapper {
         redactEvidence: Boolean = false,
         renewalHistory: List<ContractRenewalEntity> = emptyList(),
         renewalEnded: Boolean = false,
+        leaseAgreement: LeaseAgreementEntity? = null,
     ): Contract {
         return Contract(
             id = entity.id,
@@ -45,6 +48,28 @@ class ContractMapper {
             validFrom = entity.validFrom,
             validUntil = entity.validUntil,
             signedAt = entity.signedAt,
+            version = entity.version ?: 0,
+            mandateId = leaseAgreement?.mandateId,
+            offerId = leaseAgreement?.offerId,
+            leaseAgreement = leaseAgreement?.let { lease -> toLeaseAgreement(lease) },
+        )
+    }
+
+    fun toLeaseAgreement(entity: LeaseAgreementEntity): LeaseAgreement {
+        return LeaseAgreement(
+            leaseStartDate = entity.leaseStartDate,
+            ownerIdType = entity.ownerIdType,
+            ownerIdNumber = entity.ownerIdNumber,
+            renterIdType = entity.renterIdType,
+            renterIdNumber = entity.renterIdNumber,
+            permittedUse = entity.permittedUse,
+            restrictions = entity.restrictions,
+            taxesBearer = entity.taxesBearer,
+            upkeepBearer = entity.upkeepBearer,
+            structureBearer = entity.structureBearer,
+            alterationsBearer = entity.alterationsBearer,
+            utilitiesBearer = entity.utilitiesBearer,
+            specialConditions = entity.specialConditions,
         )
     }
 

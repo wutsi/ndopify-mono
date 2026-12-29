@@ -225,6 +225,47 @@ class SandboxVisitsAndOffersTest {
     }
 
     @Test
+    fun `AC8 - the two accepted Lease offers are received on the busy agent's listings`() {
+        val world = world("2026-12-18T22:30:00Z")
+        val empty = world.offer(SandboxVisitsAndOffers.LEASE_EMPTY_OFFER)!!
+        val draft = world.offer(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER)!!
+
+        listOf(
+            Triple(empty, 5113L, SandboxMandates.LEASE_EMPTY_SEARCH),
+            Triple(draft, 5114L, SandboxMandates.LEASE_DRAFT_SEARCH),
+        ).forEach { (offer, listingId, searchId) ->
+            assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
+            assertEquals(ListingType.RENTAL, offer.listingType)
+            assertEquals(listingId, offer.listingId)
+            assertEquals(searchId, offer.mandateId)
+            assertEquals(SandboxMandates.LEASE_RENT, offer.price.amount)
+            assertEquals("XAF", offer.price.currency)
+            assertEquals(PeriodicityType.MONTHLY, offer.price.periodicity)
+            assertEquals(2, offer.advanceRent)
+            assertEquals(3, offer.securityDeposit)
+            assertEquals(12, offer.leaseTerm)
+            assertNull(offer.closedAt)
+            assertEquals("Marc Locataire (démo)", offer.customerName)
+            assertEquals("Nadine Bailleur (démo)", offer.sellerName)
+            assertEquals(Personas.BUSY_AGENT_ID, offer.sellerAgentId)
+            assertEquals(SandboxListings.OTHER_AGENT_ID, offer.buyerAgentId)
+            assertTrue(offer.createdAt.toInstant().isBefore(Instant.parse("2026-12-18T22:30:00Z")))
+        }
+
+        assertEquals(
+            listOf(SandboxVisitsAndOffers.LEASE_EMPTY_OFFER),
+            world.searchByListingMandate(SandboxMandates.LEASE_EMPTY_MANDATE).map { it.id },
+        )
+        assertEquals(
+            listOf(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER),
+            world.searchByListingMandate(SandboxMandates.LEASE_DRAFT_MANDATE).map { it.id },
+        )
+        assertTrue(world.searchByListingMandate(SandboxMandates.APPROVED_LETTING).isEmpty())
+        assertEquals(SandboxVisitsAndOffers.LEASE_EMPTY_OFFER, world.currentAcceptedOffer(SandboxMandates.LEASE_EMPTY_MANDATE)!!.id)
+        assertEquals(SandboxVisitsAndOffers.LEASE_DRAFT_OFFER, world.currentAcceptedOffer(SandboxMandates.LEASE_DRAFT_MANDATE)!!.id)
+    }
+
+    @Test
     fun `AC6 - one request is bookable and the other no longer is, whatever the start's hour`() {
         // 22:30Z is 23:30 in Douala and 23:30Z the next day there; 05:00Z is before both slots, 15:00Z after the start day's
         listOf("2026-12-18T22:30:00Z", "2026-12-18T23:30:00Z", "2026-03-10T05:00:00Z", "2026-03-10T15:00:00Z").forEach { start ->

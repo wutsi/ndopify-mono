@@ -5,6 +5,8 @@ import com.wutsi.ndopify.agent.dto.ExperienceLevel
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
+import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
+import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import com.wutsi.ndopify.listing.dto.ContactPeriodType
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ImageStatus
@@ -72,6 +74,13 @@ class ContractStatusConverter : EnumConverter<ContractStatus>(ContractStatus::cl
 
 @Converter(autoApply = true)
 class ContractTypeConverter : EnumConverter<ContractType>(ContractType::class.java, ContractType.UNKNOWN)
+
+// A Lease agreement's optional enums: null when not entered
+@Converter(autoApply = true)
+class LeaseChargeBearerConverter : EnumConverter<LeaseChargeBearer>(LeaseChargeBearer::class.java, null)
+
+@Converter(autoApply = true)
+class ProofOfIdentityTypeConverter : EnumConverter<ProofOfIdentityType>(ProofOfIdentityType::class.java, null)
 
 // email. A missing or unknown verdict reads HIGH, so an unreadable row never refuses an address
 @Converter(autoApply = true)

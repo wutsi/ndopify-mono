@@ -71,7 +71,11 @@ class OfferEndpoints(
         if (listingMandateId != null) {
             val mandate = mandates.readMandate(listingMandateId)
             if (mandate.mandateType != MandateType.LISTING) throw BadRequestException(ErrorCode.MANDATE_NOT_LISTING)
-            return SearchOfferResponse()
+            val offers = world.searchByListingMandate(listingMandateId)
+            return SearchOfferResponse(
+                offers = offers.drop(request.offset).take(request.limit).map { world.summary(it) },
+                total = offers.size.toLong(),
+            )
         }
         if (mandateId == null) throw BadRequestException(ErrorCode.HTTP_MISSING_PARAMETER)
 

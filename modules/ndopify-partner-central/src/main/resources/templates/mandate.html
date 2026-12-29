@@ -60,6 +60,9 @@
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
+  "leaseSection" is the *Contrat de bail* section (#934, LeaseSectionView): a rental listing mandate Under offer with
+  its read succeeded; empty without a Lease agreement, its draft's number and *Brouillon* tag with one; null leaves
+  the section out altogether.
   "searchStats" is a signed APPROVED search's one-line activity under the steps (#632, SearchStatsView: its pool, the
   client's interest, its visits and its offers, a stayed match and its ended offer included), from the mandate stats
   read model like the home card; null for any other mandate, when the stats can't be read or when all counts are zero.
@@ -236,6 +239,56 @@
                                data-cancellation-reason></p>
                         </div>
                     </div>
+                </section>
+
+                <!--/*
+                    #934: the *Contrat de bail* section of a rental listing mandate Under offer, when its read
+                    succeeded (`leaseSection`, LeaseAgreementViews.section): the empty state offers Créer le contrat
+                    de bail, the draft state shows its Brouillon tag, its number alone, the Owner and Renter tagged
+                    Non envoyé, and Ouvrir le contrat de bail. Absent for any other mandate and on a failed read.
+                */-->
+                <section class="section" aria-labelledby="lease-title" th:if="${leaseSection != null}"
+                         th:with="lease=${leaseSection}" data-lease-section>
+                    <div class="section-head lease-head">
+                        <div class="section-head__title lease-head__title">
+                            <h2 id="lease-title">Contrat de bail</h2>
+                            <span th:if="${lease.tag != null}" class="status-tag"
+                                  th:classappend="${lease.tag.style != '' ? 'status-tag--' + lease.tag.style : null}"
+                                  th:text="${lease.tag.label}" data-lease-tag>Brouillon</span>
+                        </div>
+                        <div class="lease-head__actions">
+                            <a class="btn btn--secondary btn--compact" th:if="${lease.id == null}"
+                               th:href="@{${lease.createUrl}}" data-lease-create>Créer le contrat de bail</a>
+                            <a class="btn btn--secondary btn--compact" th:if="${lease.id != null}"
+                               th:href="@{${lease.openUrl}}" data-lease-open>Ouvrir le contrat de bail</a>
+                        </div>
+                    </div>
+                    <p class="section-empty" th:if="${lease.id == null}" data-lease-empty>Aucun contrat de bail.<br>Créez
+                        le contrat de bail pour le faire signer au propriétaire et au locataire.</p>
+                    <dl class="review review--reference" th:if="${lease.id != null}" data-lease-details>
+                        <div class="review__item">
+                            <dt class="review__term">Contrat</dt>
+                            <dd class="review__value"><span class="nowrap" th:text="${lease.number}">BAIL-2026-000001</span></dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span th:text="${lease.ownerName}">Emmanuel Tchoua</span><span
+                                        class="status-tag"
+                                        th:classappend="${lease.ownerTag.style != '' ? 'status-tag--' + lease.ownerTag.style : null}"
+                                        th:text="${lease.ownerTag.label}">Non envoyé</span></span>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">
+                                <span class="lease-party"><span th:text="${lease.renterName}">Ariane Tchouta</span><span
+                                        class="status-tag"
+                                        th:classappend="${lease.renterTag.style != '' ? 'status-tag--' + lease.renterTag.style : null}"
+                                        th:text="${lease.renterTag.label}">Non envoyé</span></span>
+                            </dd>
+                        </div>
+                    </dl>
                 </section>
 
                 <!--/*

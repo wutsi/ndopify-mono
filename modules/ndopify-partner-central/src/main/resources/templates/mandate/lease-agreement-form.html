@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle}, |Créer le contrat de bail d'un mandat de mise en location sous offre : informations du bien, des parties et conditions du bail.|, false)}"></head>
+<!--/*
+    The Lease agreement form (#934), on its own page: its creation (`GET /mandates/{id}/lease-agreement/new`, posting
+    to `POST /mandates/{id}/lease-agreement`) and the edit of a draft (`GET .../{leaseId}/edit`, posting to
+    `POST .../{leaseId}`). Above the form, the server's source facts are read-only: *Le bien et les parties* (the
+    Property, its location, its amenities, the Owner, the Renter and the Agent with the Agent's contact details) and
+    *Conditions de l'offre acceptée*. The form offers only *Annuler* and *Enregistrer*; a draft may stay incomplete
+    (blank start date, proofs of identity and optional texts). No send, resend, signature or cancellation exists here.
+
+    "view" is the LeaseAgreementFormView (null on denied / unknown / unavailable); "pageTitle" is the document title;
+    "denied" / "unknown" / "unavailable" mark the error states (the form page shows denied and unavailable for the
+    creation, unknown for a lease agreement that no longer exists). The page works without JavaScript: every rule is
+    checked server-side and errors are rendered under their field; assets/js/lease.js only mirrors the proof-number
+    format check and reveals the busy panel.
+*/-->
+<body data-page="lease-agreement-form">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link" th:if="${view != null}">
+                <a th:href="@{${view.backUrl}}" data-back-link th:text="${view.backLabel}">← Mandat</a>
+            </p>
+            <p class="back-link" th:if="${view == null}">
+                <a th:href="@{/#mandates-title}" data-back-link>← Accueil</a>
+            </p>
+
+            <div class="page-intro">
+                <h1 th:text="${view != null ? view.title : 'Contrat de bail'}">Créer le contrat de bail</h1>
+            </div>
+
+            <div class="alert alert--warning" th:if="${denied}" data-lease-denied>
+                <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail indisponible</h2>
+                    <p>Le contrat de bail se crée depuis un mandat de mise en location sous offre, par son agent.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning" th:if="${unknown}" data-lease-unknown>
+                <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail introuvable</h2>
+                    <p>Ce contrat de bail n'existe pas ou n'est plus disponible.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning" th:if="${unavailable}" data-lease-unavailable>
+                <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail indisponible</h2>
+                    <p>Le contrat de bail ne peut pas être affiché pour le moment. Réessayez dans quelques instants.</p>
+                </div>
+            </div>
+
+            <section class="section mandate-panel" aria-labelledby="lease-busy-title" th:if="${view != null}"
+                     data-lease-busy hidden aria-busy="true">
+                <h2 class="mandate-panel__title" id="lease-busy-title">Enregistrement en cours…</h2>
+                <p>Quelques secondes. Ne fermez pas la page.</p>
+                <p class="visually-hidden" role="status">Enregistrement du contrat de bail en cours.</p>
+            </section>
+
+            <div th:if="${view != null}" th:with="v=${view}" data-lease-form-view>
+                <div th:if="${v.formError != null}" th:class="|alert alert--${v.formErrorStyle}|" tabindex="-1"
+                     th:attr="role=${v.formErrorStyle == 'error'} ? 'alert' : 'status'" data-lease-form-error>
+                    <th:block th:if="${v.formErrorStyle == 'error'}">
+                        <svg th:replace="~{fragments/icon :: close}"></svg>
+                    </th:block>
+                    <svg th:unless="${v.formErrorStyle == 'error'}" th:replace="~{fragments/icon :: warning}"></svg>
+                    <p th:text="${v.formError}">Ce contrat de bail a été modifié entre-temps. Vos réponses sont
+                        conservées : vérifiez-les, puis enregistrez à nouveau.</p>
+                </div>
+
+                <section class="contract-preview" aria-labelledby="lease-facts-title">
+                    <h2 class="contract-preview__title" id="lease-facts-title">Le bien et les parties</h2>
+                    <dl class="review review--reference">
+                        <th:block th:replace="~{fragments/review :: items(${v.facts.rows})}"></th:block>
+                        <div class="review__item">
+                            <dt class="review__term">Agent</dt>
+                            <dd class="review__value"><span th:text="${v.agent.name}">Serge Ngono</span>
+                                <span class="lease-contact field__hint"
+                                      th:if="${v.agent.phone != null or v.agent.email != null}">
+                                    <th:block th:if="${v.agent.phone != null}">Tél&nbsp;: <span class="nowrap"
+                                            th:text="${v.agent.phone}">+237 6 99 88 77 66</span></th:block>
+                                    <th:block th:if="${v.agent.phone != null and v.agent.email != null}"> · </th:block>
+                                    <th:block th:if="${v.agent.email != null}">E-mail&nbsp;: <span
+                                            th:text="${v.agent.email}">serge@demo.invalid</span></th:block>
+                                </span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="contract-preview" aria-labelledby="offer-terms-title">
+                    <h2 class="contract-preview__title" id="offer-terms-title">Conditions de l'offre acceptée</h2>
+                    <dl class="review review--reference">
+                        <th:block th:replace="~{fragments/review :: items(${v.offerTerms})}"></th:block>
+                    </dl>
+                </section>
+
+                <form class="form" method="post" novalidate th:action="@{${v.actionUrl}}" data-lease-form>
+                    <input th:if="${v.edit}" type="hidden" name="version" th:value="${v.form.version}">
+                    <section class="section" aria-labelledby="details-title">
+                        <h2 id="details-title">Informations du bail</h2>
+
+                        <div class="field">
+                            <label class="field__label" for="leaseStartDate">Date de début du bail</label>
+                            <input class="input input--date" id="leaseStartDate" name="leaseStartDate" type="date"
+                                   autocomplete="off" aria-describedby="leaseStartDate-error"
+                                   th:value="${v.form.leaseStartDate}"
+                                   th:attr="aria-invalid=${v.errors['leaseStartDate'] != null ? 'true' : null}">
+                            <p class="field__error" id="leaseStartDate-error" data-field-error
+                               th:hidden="${v.errors['leaseStartDate'] == null}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                    th:text="${v.errors['leaseStartDate']}"></span></p>
+                        </div>
+
+                        <fieldset class="lease-fieldset">
+                            <legend class="lease-fieldset__legend">Propriétaire</legend>
+                            <div class="field">
+                                <label class="field__label" for="ownerIdType">Justificatif d'identité</label>
+                                <select class="input select" id="ownerIdType" name="ownerIdType"
+                                        aria-describedby="ownerIdType-error"
+                                        th:attr="aria-invalid=${v.errors['ownerIdType'] != null ? 'true' : null}">
+                                    <option value="">Choisissez…</option>
+                                    <option th:each="option : ${v.proofTypes}" th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${v.form.ownerIdType == option.value}">Carte nationale d'identité</option>
+                                </select>
+                                <p class="field__error" id="ownerIdType-error" data-field-error
+                                   th:hidden="${v.errors['ownerIdType'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['ownerIdType']}"></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="ownerIdNumber">Numéro du justificatif</label>
+                                <input class="input" id="ownerIdNumber" name="ownerIdNumber" type="text"
+                                       autocomplete="off" aria-describedby="ownerIdNumber-error"
+                                       th:value="${v.form.ownerIdNumber}"
+                                       th:attr="aria-invalid=${v.errors['ownerIdNumber'] != null ? 'true' : null}">
+                                <p class="field__error" id="ownerIdNumber-error" data-field-error
+                                   th:hidden="${v.errors['ownerIdNumber'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['ownerIdNumber']}"></span></p>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="lease-fieldset">
+                            <legend class="lease-fieldset__legend">Locataire</legend>
+                            <div class="field">
+                                <label class="field__label" for="renterIdType">Justificatif d'identité</label>
+                                <select class="input select" id="renterIdType" name="renterIdType"
+                                        aria-describedby="renterIdType-error"
+                                        th:attr="aria-invalid=${v.errors['renterIdType'] != null ? 'true' : null}">
+                                    <option value="">Choisissez…</option>
+                                    <option th:each="option : ${v.proofTypes}" th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${v.form.renterIdType == option.value}">Carte nationale d'identité</option>
+                                </select>
+                                <p class="field__error" id="renterIdType-error" data-field-error
+                                   th:hidden="${v.errors['renterIdType'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['renterIdType']}"></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="renterIdNumber">Numéro du justificatif</label>
+                                <input class="input" id="renterIdNumber" name="renterIdNumber" type="text"
+                                       autocomplete="off" aria-describedby="renterIdNumber-error"
+                                       th:value="${v.form.renterIdNumber}"
+                                       th:attr="aria-invalid=${v.errors['renterIdNumber'] != null ? 'true' : null}">
+                                <p class="field__error" id="renterIdNumber-error" data-field-error
+                                   th:hidden="${v.errors['renterIdNumber'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['renterIdNumber']}"></span></p>
+                            </div>
+                        </fieldset>
+
+                        <div class="field">
+                            <label class="field__label" for="permittedUse">Usage autorisé <span
+                                    class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="permittedUse" name="permittedUse" rows="2"
+                                      aria-describedby="permittedUse-error"
+                                      th:attr="aria-invalid=${v.errors['permittedUse'] != null ? 'true' : null}"
+                                      th:text="${v.form.permittedUse}"></textarea>
+                            <p class="field__error" id="permittedUse-error" data-field-error
+                               th:hidden="${v.errors['permittedUse'] == null}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                    th:text="${v.errors['permittedUse']}"></span></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="restrictions">Restrictions <span
+                                    class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="restrictions" name="restrictions" rows="2"
+                                      aria-describedby="restrictions-error"
+                                      th:attr="aria-invalid=${v.errors['restrictions'] != null ? 'true' : null}"
+                                      th:text="${v.form.restrictions}"></textarea>
+                            <p class="field__error" id="restrictions-error" data-field-error
+                               th:hidden="${v.errors['restrictions'] == null}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                    th:text="${v.errors['restrictions']}"></span></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="taxesBearer">Taxes et droits d'enregistrement</label>
+                            <select class="input select" id="taxesBearer" name="taxesBearer"
+                                    aria-describedby="taxesBearer-error"
+                                    th:attr="aria-invalid=${v.errors['taxesBearer'] != null ? 'true' : null}">
+                                <option th:each="option : ${v.bearers}" th:value="${option.value}"
+                                        th:text="${option.label}"
+                                        th:selected="${v.form.taxesBearer == option.value}">Locataire</option>
+                            </select>
+                            <p class="field__error" id="taxesBearer-error" data-field-error
+                               th:hidden="${v.errors['taxesBearer'] == null}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                    th:text="${v.errors['taxesBearer']}"></span></p>
+                        </div>
+
+                        <fieldset class="lease-fieldset">
+                            <legend class="lease-fieldset__legend">Entretien et modifications</legend>
+                            <div class="field">
+                                <label class="field__label" for="upkeepBearer">Entretien courant et petites
+                                    réparations</label>
+                                <select class="input select" id="upkeepBearer" name="upkeepBearer"
+                                        aria-describedby="upkeepBearer-error"
+                                        th:attr="aria-invalid=${v.errors['upkeepBearer'] != null ? 'true' : null}">
+                                    <option th:each="option : ${v.bearers}" th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${v.form.upkeepBearer == option.value}">Locataire</option>
+                                </select>
+                                <p class="field__error" id="upkeepBearer-error" data-field-error
+                                   th:hidden="${v.errors['upkeepBearer'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['upkeepBearer']}"></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="structureBearer">Gros travaux de structure</label>
+                                <select class="input select" id="structureBearer" name="structureBearer"
+                                        aria-describedby="structureBearer-error"
+                                        th:attr="aria-invalid=${v.errors['structureBearer'] != null ? 'true' : null}">
+                                    <option th:each="option : ${v.bearers}" th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${v.form.structureBearer == option.value}">Propriétaire</option>
+                                </select>
+                                <p class="field__error" id="structureBearer-error" data-field-error
+                                   th:hidden="${v.errors['structureBearer'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['structureBearer']}"></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="alterationsBearer">Transformations</label>
+                                <select class="input select" id="alterationsBearer" name="alterationsBearer"
+                                        aria-describedby="alterationsBearer-error"
+                                        th:attr="aria-invalid=${v.errors['alterationsBearer'] != null ? 'true' : null}">
+                                    <option th:each="option : ${v.bearers}" th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${v.form.alterationsBearer == option.value}">Locataire</option>
+                                </select>
+                                <p class="field__error" id="alterationsBearer-error" data-field-error
+                                   th:hidden="${v.errors['alterationsBearer'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['alterationsBearer']}"></span></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="utilitiesBearer">Énergies et charges</label>
+                                <select class="input select" id="utilitiesBearer" name="utilitiesBearer"
+                                        aria-describedby="utilitiesBearer-error"
+                                        th:attr="aria-invalid=${v.errors['utilitiesBearer'] != null ? 'true' : null}">
+                                    <option th:each="option : ${v.bearers}" th:value="${option.value}"
+                                            th:text="${option.label}"
+                                            th:selected="${v.form.utilitiesBearer == option.value}">Locataire</option>
+                                </select>
+                                <p class="field__error" id="utilitiesBearer-error" data-field-error
+                                   th:hidden="${v.errors['utilitiesBearer'] == null}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                        th:text="${v.errors['utilitiesBearer']}"></span></p>
+                            </div>
+                        </fieldset>
+
+                        <div class="field">
+                            <label class="field__label" for="specialConditions">Conditions particulières <span
+                                    class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="specialConditions" name="specialConditions"
+                                      rows="8" aria-describedby="specialConditions-error"
+                                      th:attr="aria-invalid=${v.errors['specialConditions'] != null ? 'true' : null}"
+                                      th:text="${v.form.specialConditions}"></textarea>
+                            <p class="field__error" id="specialConditions-error" data-field-error
+                               th:hidden="${v.errors['specialConditions'] == null}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
+                                    th:text="${v.errors['specialConditions']}"></span></p>
+                        </div>
+
+                        <div class="field">
+                            <label class="choice">
+                                <input type="checkbox" id="autoRenewal" name="autoRenewal" value="true"
+                                       th:checked="${v.form.autoRenewal}" aria-describedby="autoRenewal-hint">
+                                <span>Renouvellement automatique</span>
+                            </label>
+                            <p class="field__hint" id="autoRenewal-hint">Renouvelé pour la même durée à chaque échéance,
+                                arrêtable avant l'échéance par vous ou les parties.</p>
+                        </div>
+                    </section>
+
+                    <div class="lease-actions">
+                        <a class="btn btn--outline" th:href="@{${v.cancelUrl}}" data-lease-form-cancel>Annuler</a>
+                        <button type="submit" class="btn btn--primary" data-lease-save>Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

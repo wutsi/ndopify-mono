@@ -21,6 +21,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdAssignmentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLeaseAgreementClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -95,6 +96,11 @@ import java.time.ZoneOffset
  * checked again when it's saved. ndopify-server refuses it too once signed or closed (409, shown as [CHANGED]), and
  * cancels the contract of one out for signature: the customer can't sign the old version, the agent sends it again.
  *
+ * A rental listing mandate Under offer also shows its *Contrat de bail* section (#934,
+ * [LeaseAgreementViews.section]), after the progress steps and before *Suivi des correspondances*: a secondary read
+ * of [NdLeaseAgreementClient.getForMandate], started with the page's other reads; failing, or on any other type,
+ * listing type or status, the section is left out and the rest of the page is unchanged.
+ *
  * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): its *L'annonce* section under the
  * terms — "Créer l'annonce", posted to `ListingController`, until one exists, then the shared Listing card (#721,
  * its hero from a secondary images read, failing to *Photo indisponible*), with *Modifier l'annonce* in the section
@@ -155,6 +161,7 @@ class MandateController(
     private val visitClient: NdVisitClient,
     private val documentClient: NdMandateDocumentClient,
     private val offerClient: NdOfferClient,
+    private val leaseClient: NdLeaseAgreementClient,
     locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
     private val clock: Clock,
@@ -468,6 +475,19 @@ class MandateController(
         } else {
             null
         }
+        // #934: the Lease agreement section exists only on a rental listing mandate Under offer; the read is
+        // secondary, failing leaves the section out and the rest of the page unchanged.
+        val leaseRead = if (
+            mandate.mandateType == MandateType.LISTING &&
+            mandate.listingType == ListingType.RENTAL &&
+            mandate.status == MandateStatus.UNDER_OFFER
+        ) {
+            parallel.async {
+                lookup("lease agreement of mandate ${mandate.id}") { leaseClient.getForMandate(mandate.id) }
+            }
+        } else {
+            null
+        }
         // The page follows a signed search while active or under offer (#557); [matched] stays for the activity line
         // and, in the offer flow, for creating an offer.
         val matched = MatchRules.matched(mandate)
@@ -672,6 +692,20 @@ class MandateController(
                         null
                     },
                     listingId,
+                )
+            },
+        )
+        model.addAttribute(
+            "leaseSection",
+            leaseRead?.let {
+                LeaseAgreementViews.section(
+                    mandate,
+                    try {
+                        it.join()
+                    } catch (ex: Exception) {
+                        null
+                    },
+                    formatter(),
                 )
             },
         )

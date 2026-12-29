@@ -57,6 +57,18 @@ object ErrorCode {
     val CONTRACT_SIGNATURE_NOT_FOUND = "$PREFIX:contract:signature-not-found"
     val CONTRACT_VERSION_CONFLICT = "$PREFIX:contract:version-conflict"
 
+    /** No Lease agreement with that id (404). */
+    val LEASE_AGREEMENT_NOT_FOUND = "$PREFIX:lease-agreement:not-found"
+
+    /** An active Lease agreement already exists for the accepted Offer (409). */
+    val LEASE_AGREEMENT_ALREADY_EXISTS = "$PREFIX:lease-agreement:already-exists"
+
+    /** The Lease agreement is not a draft any more (409). */
+    val LEASE_AGREEMENT_NOT_EDITABLE = "$PREFIX:lease-agreement:not-editable"
+
+    /** The listing mandate or its accepted Offer cannot carry a Lease agreement: a sale, or an Offer without a lease term (409). */
+    val LEASE_AGREEMENT_NOT_ALLOWED = "$PREFIX:lease-agreement:not-allowed"
+
     val CUSTOMER_NOT_FOUND = "$PREFIX:customer:not-found"
 
     val HTTP_MISSING_PARAMETER = "$PREFIX:http:missing-parameter"

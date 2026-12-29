@@ -62,6 +62,14 @@ class OfferEndpointsTest : SandboxTest() {
             SearchOfferResponse(),
             get("/v1/offers?listing-mandate-id=3004&limit=100", token, SearchOfferResponse::class.java).body,
         )
+        // #934: the two lease mandates received their accepted Offer
+        val empty = get("/v1/offers?listing-mandate-id=3013&limit=100", token, SearchOfferResponse::class.java).body!!
+        assertEquals(listOf(9003L), empty.offers.map { it.id })
+        assertEquals(OfferStatus.OWNER_APPROVED, empty.offers.single().status)
+        assertEquals(1L, empty.total)
+        val draft = get("/v1/offers?listing-mandate-id=3014&limit=100", token, SearchOfferResponse::class.java).body!!
+        assertEquals(listOf(9004L), draft.offers.map { it.id })
+        assertEquals(OfferStatus.OWNER_APPROVED, draft.offers.single().status)
         assertError(get("/v1/offers?listing-mandate-id=3003", token, ErrorResponse::class.java), 400, ErrorCode.MANDATE_NOT_LISTING)
     }
 

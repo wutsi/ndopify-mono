@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle}, |Le contrat de bail d'un mandat de mise en location sous offre : les parties et les conditions du bail.|, false)}"></head>
+<!--/*
+    The draft Lease agreement page (#934), reached after creating or saving a draft: its number alone (`BAIL-xxxx`,
+    never with a contract-type prefix), the accepted Offer's number, *Les parties* (the Owner and the Renter with their
+    platform phone numbers, the proof of identity as entered and the *Non envoyé* tag; the Agent with *(ne signe pas)*
+    and its contact details) and *Conditions du bail* (the Property, the accepted Offer's terms, the entered terms and
+    *Renouvellement automatique*). A blank optional value leaves its row or proof part out; no contract-text preview
+    is shown here. This story's page is the draft's only: *Modifier* opens the edit form, and no send, resend, signed
+    or cancellation action exists yet (#935/#936).
+
+    "view" is the LeaseAgreementView (null on denied / unknown / unavailable); "saved" / "updated" are the
+    post-redirect-get flashes. The page works without JavaScript: everything is server-rendered.
+*/-->
+<body data-page="lease-agreement">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link" th:if="${view == null}">
+                <a th:href="@{/#mandates-title}" data-back-link>← Accueil</a>
+            </p>
+
+            <div class="page-intro" th:if="${view == null}">
+                <h1>Contrat de bail</h1>
+            </div>
+
+            <div class="alert alert--warning" th:if="${denied}" data-lease-denied>
+                <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail indisponible</h2>
+                    <p>Le contrat de bail se crée depuis un mandat de mise en location sous offre, par son agent.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning" th:if="${unknown}" data-lease-unknown>
+                <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail introuvable</h2>
+                    <p>Ce contrat de bail n'existe pas ou n'est plus disponible.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning" th:if="${unavailable}" data-lease-unavailable>
+                <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div>
+                    <h2 class="alert__title">Contrat de bail indisponible</h2>
+                    <p>Le contrat de bail ne peut pas être affiché pour le moment. Réessayez dans quelques instants.</p>
+                </div>
+            </div>
+
+            <th:block th:if="${view != null}" th:with="v=${view}">
+                <div class="page-toolbar">
+                    <p class="back-link"><a th:href="@{${v.backUrl}}" data-back-link>← Mandat</a></p>
+                    <a class="btn btn--secondary btn--compact" th:href="@{${v.editUrl}}" data-lease-edit>Modifier</a>
+                </div>
+
+                <div class="page-intro">
+                    <div class="lease-page-head">
+                        <h1>Contrat de bail</h1>
+                        <span class="status-tag" th:classappend="${v.tag.style != '' ? 'status-tag--' + v.tag.style : null}"
+                              th:text="${v.tag.label}" data-lease-tag>Brouillon</span>
+                    </div>
+                    <p class="mandate__meta"><span class="nowrap" th:text="${v.number}">BAIL-2026-000001</span><th:block
+                            th:if="${v.offerNumber != null}"> · Offre&nbsp;n°&nbsp;<span class="nowrap"
+                            th:text="${v.offerNumber}">OFF-2026-008010</span></th:block></p>
+                </div>
+
+                <div class="alert alert--success lease-flash" role="status" tabindex="-1" th:if="${saved}"
+                     data-lease-flash="saved">
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <p>Brouillon enregistré.</p>
+                </div>
+                <div class="alert alert--success lease-flash" role="status" tabindex="-1" th:if="${updated}"
+                     data-lease-flash="updated">
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <p>Modifications enregistrées.</p>
+                </div>
+
+                <div class="section-list">
+                    <section class="section" aria-labelledby="parties-title">
+                        <h2 id="parties-title">Les parties</h2>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Propriétaire</dt>
+                                <dd class="review__value">
+                                    <span class="lease-party"><span th:text="${v.owner.name}">Emmanuel Tchoua</span><span
+                                            class="status-tag"
+                                            th:classappend="${v.owner.tag.style != '' ? 'status-tag--' + v.owner.tag.style : null}"
+                                            th:text="${v.owner.tag.label}">Non envoyé</span></span>
+                                    <span class="lease-contact field__hint"
+                                          th:if="${v.owner.phone != null or v.owner.proofType != null or v.owner.proofNumber != null}">
+                                        <th:block th:if="${v.owner.phone != null}">Tél&nbsp;: <a class="nowrap"
+                                                th:href="|tel:${v.owner.phoneHref}|" th:text="${v.owner.phone}">+237 6 77 00 11 22</a></th:block>
+                                        <th:block
+                                                th:if="${v.owner.phone != null and (v.owner.proofType != null or v.owner.proofNumber != null)}"> · </th:block>
+                                        <th:block th:if="${v.owner.proofType != null or v.owner.proofNumber != null}">
+                                            <th:block th:if="${v.owner.proofType != null}"
+                                                      th:text="${v.owner.proofType}">Carte nationale d'identité</th:block>
+                                            <th:block
+                                                    th:if="${v.owner.proofType != null and v.owner.proofNumber != null}"> — </th:block>
+                                            <span class="nowrap" th:if="${v.owner.proofNumber != null}"
+                                                  th:text="${v.owner.proofNumber}">FICTIF-000001</span>
+                                        </th:block>
+                                    </span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Locataire</dt>
+                                <dd class="review__value">
+                                    <span class="lease-party"><span th:text="${v.renter.name}">Ariane Tchouta</span><span
+                                            class="status-tag"
+                                            th:classappend="${v.renter.tag.style != '' ? 'status-tag--' + v.renter.tag.style : null}"
+                                            th:text="${v.renter.tag.label}">Non envoyé</span></span>
+                                    <span class="lease-contact field__hint"
+                                          th:if="${v.renter.phone != null or v.renter.proofType != null or v.renter.proofNumber != null}">
+                                        <th:block th:if="${v.renter.phone != null}">Tél&nbsp;: <a class="nowrap"
+                                                th:href="|tel:${v.renter.phoneHref}|" th:text="${v.renter.phone}">+237 6 55 00 22 33</a></th:block>
+                                        <th:block
+                                                th:if="${v.renter.phone != null and (v.renter.proofType != null or v.renter.proofNumber != null)}"> · </th:block>
+                                        <th:block th:if="${v.renter.proofType != null or v.renter.proofNumber != null}">
+                                            <th:block th:if="${v.renter.proofType != null}"
+                                                      th:text="${v.renter.proofType}">Passeport</th:block>
+                                            <th:block
+                                                    th:if="${v.renter.proofType != null and v.renter.proofNumber != null}"> — </th:block>
+                                            <span class="nowrap" th:if="${v.renter.proofNumber != null}"
+                                                  th:text="${v.renter.proofNumber}">FICTIF-000002</span>
+                                        </th:block>
+                                    </span>
+                                </dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Agent</dt>
+                                <dd class="review__value">
+                                    <span class="lease-party"><span th:text="${v.agent.name}">Serge Ngono</span><span
+                                            class="field__hint">(ne signe pas)</span></span>
+                                    <span class="lease-contact field__hint"
+                                          th:if="${v.agent.phone != null or v.agent.email != null}">
+                                        <th:block th:if="${v.agent.phone != null}">Tél&nbsp;: <a class="nowrap"
+                                                th:href="|tel:${v.agent.phoneHref}|" th:text="${v.agent.phone}">+237 6 99 88 77 66</a></th:block>
+                                        <th:block th:if="${v.agent.phone != null and v.agent.email != null}"> · </th:block>
+                                        <th:block th:if="${v.agent.email != null}">E-mail&nbsp;: <span
+                                                th:text="${v.agent.email}">serge@demo.invalid</span></th:block>
+                                    </span>
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="section" aria-labelledby="lease-terms-title">
+                        <h2 id="lease-terms-title">Conditions du bail</h2>
+                        <dl class="review review--reference">
+                            <th:block th:replace="~{fragments/review :: items(${v.terms})}"></th:block>
+                            <div class="review__item">
+                                <dt class="review__term">Renouvellement automatique</dt>
+                                <dd class="review__value"><span class="status-tag"
+                                        th:classappend="${v.renewalStyle != '' ? 'status-tag--' + v.renewalStyle : null}"
+                                        th:text="${v.renewal}" data-lease-renewal>Désactivé</span></dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </th:block>
+        </div>
+    </main>
+</body>
+</html>

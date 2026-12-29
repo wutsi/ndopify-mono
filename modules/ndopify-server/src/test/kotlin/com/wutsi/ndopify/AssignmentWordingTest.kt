@@ -26,9 +26,9 @@ class AssignmentWordingTest {
         assertWording(
             listOf(
                 // modules/ndopify-server/README.md
-                Wording("modules/ndopify-server/README.md", "re-dispatches offers.", "re-dispatches assignments."),
+                Wording("modules/ndopify-server/README.md", "re-dispatches offers.", "re-dispatches assignments,"),
                 Wording("modules/ndopify-server/README.md", "KYC status, mandate offers", "KYC status, mandate"),
-                Wording("modules/ndopify-server/README.md", "and assignments, contracts to sign", "assignments, contracts to sign"),
+                Wording("modules/ndopify-server/README.md", "offers, contracts to sign", "assignments, contracts to sign"),
 
                 // modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotlet.kt
                 Wording("modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/mandate/server/bot/AssignmentBotlet.kt", "offer's expiry. The offer stays short on purpose", "assignment's expiry. The assignment stays short on purpose"),

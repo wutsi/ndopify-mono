@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc
 
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -376,6 +377,47 @@ class BundledAssetsTest {
         assertTrue(
             listings != null && listings.contains("margin:var(--space-3) 0 0"),
             "the Annonces heading keeps the --space-3 gap before the first listing card",
+        )
+    }
+
+    @Test
+    fun `AC9 - the Lease agreement CSS ships its phone layout and fieldset rhythm`() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(
+            Regex(
+                "@media\\(max-width:639\\.98px\\)\\{\\.lease-head__actions\\{flex-basis:100%\\}\\}",
+            ).containsMatchIn(css),
+            "the mandate section's actions take their own full-width row under 640px",
+        )
+        val actions = Regex("(?<![\\w.-])\\.lease-actions\\{([^}]*)\\}").find(css)?.groupValues?.get(1).orEmpty()
+        assertTrue(
+            actions.contains("display:flex") && actions.contains("flex-direction:column-reverse"),
+            "the form actions stack with the primary on top on a phone: $actions",
+        )
+        assertTrue(
+            Regex(
+                "@media\\(min-width:640px\\)\\{\\.lease-actions\\{([^}]*)\\}[^@]*\\}",
+            ).find(css)?.groupValues?.get(1)?.contains("flex-direction:row") == true,
+            "from 640px the form actions sit in a row",
+        )
+        assertTrue(
+            Regex(
+                "@media\\(max-width:639\\.98px\\)\\{\\.lease-actions \\.btn\\{width:100%\\}\\}",
+            ).containsMatchIn(css),
+            "below 640px both form buttons are full width",
+        )
+        assertTrue(
+            Regex("\\.lease-fieldset__legend\\{[^}]*font-family:var\\(--font-heading\\)").containsMatchIn(css),
+            "the fieldset legends use the heading font",
+        )
+        assertTrue(
+            css.contains("[data-lease-form] .section>*+*{margin-top:var(--space-4)}"),
+            "the Lease agreement form keeps its section rhythm",
+        )
+        assertEquals(
+            1,
+            Regex("\\.field__hint\\{font-size:var\\(--step-hint\\);line-height:1\\.5\\}").findAll(css).count(),
+            "the base .field__hint rule is not duplicated",
         )
     }
 
