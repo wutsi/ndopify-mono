@@ -156,6 +156,18 @@ web-core, never in an app.
   prunes at `Done`. It ranks **below** this file, the module `AGENTS.md`s and the rule sets; an entry that contradicts
   them is deleted, and none exists without a source.
 
+## Network & Environment Hygiene (Hard Rules)
+
+These override the task, even to reproduce or test a bug. If a network, DNS or TLS command fails, stop and report the exact
+command and error output; ask before any workaround touching system/user config or network routing.
+
+- Never create, run or leave behind a local proxy, CONNECT forwarder, MITM shim, DNS workaround or detached listener
+  (e.g. under `~/.cache/` or on loopback `127.0.0.1:8888`), nor spawn background daemons or `launchd` agents.
+- Never modify shell startup/config files (`~/.zshenv`, `~/.zshrc`, `~/.zprofile`, `~/.bashrc`, `~/.curlrc`, `/etc/hosts`)
+  to set `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`, `GIT_SSL_CAINFO` or `GODEBUG`, nor change
+  proxy, DNS, firewall or keychain settings.
+- Never modify sensitive files: `.env*`, credentials, tokens, private keys, CI secrets, `settings.xml`, `~/.ssh`, `~/.aws`.
+
 ## Testing Conventions
 
 **Assertions:** use `kotlin.test` (`assertEquals`, `assertTrue`, `assertNull`, `assertFailsWith`, etc.), never
