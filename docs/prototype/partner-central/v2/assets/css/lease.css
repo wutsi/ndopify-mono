@@ -90,3 +90,10 @@
 [data-lease-form] .section > * + * {
     margin-top: var(--space-4);
 }
+
+[data-lease-tag][hidden],
+[data-lease-owner-tag][hidden],
+[data-lease-renter-tag][hidden],
+[data-lease-edit][hidden] {
+    display: none;
+}

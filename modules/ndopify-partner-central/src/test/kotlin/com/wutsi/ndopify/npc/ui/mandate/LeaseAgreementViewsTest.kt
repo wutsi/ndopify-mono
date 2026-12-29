@@ -1,6 +1,8 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.GetLeaseAgreementResponse
@@ -24,8 +26,11 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.LOCATIONS
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import java.time.LocalDate
+import java.util.Date
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -123,7 +128,8 @@ class LeaseAgreementViewsTest {
         contract: Contract = CONTRACT,
         source: LeaseAgreementSource = SOURCE,
         mandate: Mandate = MANDATE,
-    ) = LeaseAgreementViews.agreementView(mandate, contract, source, LOCATION_NAMES, FORMATTER)
+        outcome: String? = null,
+    ) = LeaseAgreementViews.agreementView(mandate, contract, source, LOCATION_NAMES, FORMATTER, outcome)
 
     private fun formView(
         form: LeaseAgreementForm = CREATE_FORM,
@@ -428,5 +434,236 @@ class LeaseAgreementViewsTest {
         assertNull(typeOnly.owner.proofNumber)
         assertNull(typeOnly.renter.proofType)
         assertEquals("FICTIF-000002", typeOnly.renter.proofNumber)
+    }
+
+    private fun party(
+        id: String,
+        role: ContractPartyRole,
+        name: String,
+        email: String,
+        signed: Boolean = false,
+        signedAt: String? = null,
+    ) = ContractParty(
+        id = id,
+        role = role,
+        legalName = name,
+        legalEmail = email,
+        signatureRequired = role != ContractPartyRole.AGENT,
+        signed = signed,
+        signedAt = signedAt?.let { Date.from(Instant.parse(it)) },
+    )
+
+    private fun contractOf(
+        status: ContractStatus,
+        ownerSigned: Boolean = false,
+        renterSigned: Boolean = false,
+        signedAt: String? = null,
+        validUntil: String? = null,
+        signedContentUrl: String? = null,
+        ownerSignedAt: String = "2026-12-20T10:00:00Z",
+        renterSignedAt: String = "2026-12-22T10:00:00Z",
+    ) = CONTRACT.copy(
+        status = status,
+        parties = listOf(
+            party(
+                "cp-owner", ContractPartyRole.OWNER, "Emmanuel Tchoua", "emmanuel@demo.invalid",
+                ownerSigned, if (ownerSigned) ownerSignedAt else null,
+            ),
+            party(
+                "cp-renter", ContractPartyRole.RENTER, "Ariane Tchouta", "ariane@demo.invalid",
+                renterSigned, if (renterSigned) renterSignedAt else null,
+            ),
+            party("cp-agent", ContractPartyRole.AGENT, "Serge Ngono", "serge@demo.invalid"),
+        ),
+        signedAt = signedAt?.let { Date.from(Instant.parse(it)) },
+        validUntil = validUntil?.let { Date.from(Instant.parse(it)) },
+        signedContentUrl = signedContentUrl,
+    )
+
+    private fun sectionOf(contract: Contract) =
+        LeaseAgreementViews.section(MANDATE, DRAFT.copy(contract = contract), FORMATTER)!!
+
+    @Test
+    fun `an awaiting section tags both parties awaiting signature`() {
+        val section = sectionOf(contractOf(ContractStatus.PENDING_SIGNATURE))
+
+        assertEquals(LeaseAgreementViews.AWAITING_TAG, section.tag)
+        assertEquals(LeaseAgreementViews.AWAITING_TAG, section.ownerTag)
+        assertEquals(LeaseAgreementViews.AWAITING_TAG, section.renterTag)
+        assertFalse(section.canCreate)
+        assertNull(section.signedAt)
+        assertNull(section.validUntil)
+    }
+
+    @Test
+    fun `an awaiting section shows the party that signed and the other awaiting`() {
+        val section = sectionOf(contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true))
+
+        assertEquals(LeaseAgreementViews.AWAITING_TAG, section.tag)
+        assertEquals(
+            LeaseTagView("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-20T10:00:00Z")))}", "success"),
+            section.ownerTag,
+        )
+        assertEquals(LeaseAgreementViews.AWAITING_TAG, section.renterTag)
+        assertFalse(section.canCreate)
+    }
+
+    @Test
+    fun `a signed section shows Signé, both signed dates and the signed rows`() {
+        val section = sectionOf(
+            contractOf(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+            ),
+        )
+
+        assertEquals(LeaseAgreementViews.SIGNED_TAG, section.tag)
+        assertEquals(
+            LeaseTagView("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-20T10:00:00Z")))}", "success"),
+            section.ownerTag,
+        )
+        assertEquals(
+            LeaseTagView("Signé le ${FORMATTER.date(Date.from(Instant.parse("2026-12-22T10:00:00Z")))}", "success"),
+            section.renterTag,
+        )
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2026-12-22T10:00:00Z"))), section.signedAt)
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2027-12-22T10:00:00Z"))), section.validUntil)
+        assertFalse(section.canCreate)
+    }
+
+    @Test
+    fun `an expired section shows Expiré, Non signé and allows a new agreement`() {
+        val section = sectionOf(contractOf(ContractStatus.EXPIRED))
+
+        assertEquals(LeaseAgreementViews.EXPIRED_TAG, section.tag)
+        assertEquals(LeaseAgreementViews.UNSIGNED_TAG, section.ownerTag)
+        assertEquals(LeaseAgreementViews.UNSIGNED_TAG, section.renterTag)
+        assertTrue(section.canCreate)
+        assertNull(section.signedAt)
+        assertNull(section.validUntil)
+    }
+
+    @Test
+    fun `a cancelled agreement is not shown in the section`() {
+        assertNull(LeaseAgreementViews.section(MANDATE, DRAFT.copy(contract = contractOf(ContractStatus.CANCELLED)), FORMATTER))
+    }
+
+    @Test
+    fun `the draft agreement view offers the draft panel and the actions`() {
+        val view = agreementView(contract = contractOf(ContractStatus.DRAFT))
+
+        assertEquals(LeaseAgreementViews.PANEL_DRAFT, view.panel)
+        assertTrue(view.editable)
+        assertTrue(view.sendable)
+        assertNull(view.remainingParty)
+        assertNull(view.signedAt)
+        assertNull(view.validUntil)
+        assertNull(view.signedCopyUrl)
+        assertTrue(view.editUrl.endsWith("/edit"))
+        assertEquals("/mandates/3014/lease-agreement/ctr-lease-3014/send", view.sendUrl)
+    }
+
+    @Test
+    fun `the awaiting agreement view shows the deadline and stays editable`() {
+        val view = agreementView(
+            contract = contractOf(ContractStatus.PENDING_SIGNATURE).copy(
+                signatureDeadline = Date.from(Instant.parse("2027-01-03T00:00:00Z")),
+            ),
+        )
+
+        assertEquals(LeaseAgreementViews.PANEL_AWAITING, view.panel)
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2027-01-03T00:00:00Z"))), view.deadline)
+        assertTrue(view.editable)
+        assertTrue(view.sendable)
+        assertNull(view.remainingParty)
+    }
+
+    @Test
+    fun `the one-signed agreement view names the remaining party and locks the agreement`() {
+        val ownerSigned = agreementView(contract = contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true))
+        assertEquals(LeaseAgreementViews.PANEL_AWAITING_ONE, ownerSigned.panel)
+        assertEquals(LeaseAgreementViews.REMAINING_RENTER, ownerSigned.remainingParty)
+        assertFalse(ownerSigned.editable)
+        assertFalse(ownerSigned.sendable)
+
+        val renterSigned = agreementView(contract = contractOf(ContractStatus.PENDING_SIGNATURE, renterSigned = true))
+        assertEquals(LeaseAgreementViews.PANEL_AWAITING_ONE, renterSigned.panel)
+        assertEquals(LeaseAgreementViews.REMAINING_OWNER, renterSigned.remainingParty)
+        assertFalse(renterSigned.editable)
+    }
+
+    @Test
+    fun `the signed agreement view carries the signed section and its copy only when present`() {
+        val signed = agreementView(
+            contract = contractOf(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+                signedContentUrl = "https://sign.example/contracts/signed.pdf",
+            ),
+        )
+
+        assertEquals(LeaseAgreementViews.PANEL_SIGNED, signed.panel)
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2026-12-22T10:00:00Z"))), signed.signedAt)
+        assertEquals(FORMATTER.date(Date.from(Instant.parse("2027-12-22T10:00:00Z"))), signed.validUntil)
+        assertEquals("https://sign.example/contracts/signed.pdf", signed.signedCopyUrl)
+        assertFalse(signed.editable)
+        assertFalse(signed.sendable)
+
+        val withoutCopy = agreementView(
+            contract = contractOf(
+                ContractStatus.SIGNED,
+                ownerSigned = true,
+                renterSigned = true,
+                signedAt = "2026-12-22T10:00:00Z",
+                validUntil = "2027-12-22T10:00:00Z",
+            ),
+        )
+        assertNull(withoutCopy.signedCopyUrl)
+    }
+
+    @Test
+    fun `the expired agreement view shows the expired panel and no action`() {
+        val view = agreementView(contract = contractOf(ContractStatus.EXPIRED))
+
+        assertEquals(LeaseAgreementViews.PANEL_EXPIRED, view.panel)
+        assertFalse(view.editable)
+        assertFalse(view.sendable)
+        assertNull(view.signedAt)
+        assertNull(view.validUntil)
+    }
+
+    @Test
+    fun `an unexpected agreement status renders the unavailable panel`() {
+        assertEquals(LeaseAgreementViews.PANEL_UNAVAILABLE, agreementView(contract = contractOf(ContractStatus.CANCELLED)).panel)
+        assertEquals(LeaseAgreementViews.PANEL_UNAVAILABLE, agreementView(contract = contractOf(ContractStatus.UNKNOWN)).panel)
+    }
+
+    @Test
+    fun `the outcome flashes carry their text and tone`() {
+        assertEquals(LeaseAgreementOutcomes.SAVED_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.SAVED))
+        assertEquals(LeaseAgreementOutcomes.UPDATED_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.UPDATED))
+        assertEquals(LeaseAgreementOutcomes.SENT_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.SENT))
+        assertEquals(LeaseAgreementOutcomes.RESENT_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.RESENT))
+        assertEquals(LeaseAgreementOutcomes.CHANGED_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.CHANGED))
+        assertEquals(LeaseAgreementOutcomes.ERROR_TEXT, LeaseAgreementOutcomes.text(LeaseAgreementOutcomes.ERROR))
+        assertEquals("success", LeaseAgreementOutcomes.style(LeaseAgreementOutcomes.SENT))
+        assertEquals("success", LeaseAgreementOutcomes.style(LeaseAgreementOutcomes.RESENT))
+        assertEquals("warning", LeaseAgreementOutcomes.style(LeaseAgreementOutcomes.CHANGED))
+        assertEquals("error", LeaseAgreementOutcomes.style(LeaseAgreementOutcomes.ERROR))
+        assertNull(LeaseAgreementOutcomes.text("unknown"))
+        assertEquals("", LeaseAgreementOutcomes.style("unknown"))
+
+        val view = agreementView(contract = contractOf(ContractStatus.PENDING_SIGNATURE), outcome = LeaseAgreementOutcomes.SENT)
+        assertEquals(
+            LeaseFlashView(LeaseAgreementOutcomes.SENT, LeaseAgreementOutcomes.SENT_TEXT, "success"),
+            view.flash,
+        )
+        assertNull(agreementView(contract = contractOf(ContractStatus.PENDING_SIGNATURE)).flash)
     }
 }

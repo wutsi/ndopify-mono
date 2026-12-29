@@ -66,6 +66,12 @@ class SandboxVisitsAndOffers(
         const val LEASE_EMPTY_OFFER = 9003L
         const val LEASE_DRAFT_OFFER = 9004L
 
+        /** The accepted rental Offers of the four lease states' mandates: 3017's to 3020's. */
+        const val LEASE_AWAITING_OFFER = 9005L
+        const val LEASE_ONE_SIGNED_OFFER = 9006L
+        const val LEASE_SIGNED_OFFER = 9007L
+        const val LEASE_EXPIRED_OFFER = 9008L
+
         /** The sent offer's e-signature link id: UUID-shaped, as the server makes one at sending. */
         const val SENT_OFFER_LINK = "00000000-0000-4000-8000-000000009002"
 
@@ -111,6 +117,10 @@ class SandboxVisitsAndOffers(
         private const val SENT_OFFER_SEQUENCE = 2
         private const val LEASE_EMPTY_OFFER_SEQUENCE = 3
         private const val LEASE_DRAFT_OFFER_SEQUENCE = 4
+        private const val LEASE_AWAITING_OFFER_SEQUENCE = 5
+        private const val LEASE_ONE_SIGNED_OFFER_SEQUENCE = 6
+        private const val LEASE_SIGNED_OFFER_SEQUENCE = 7
+        private const val LEASE_EXPIRED_OFFER_SEQUENCE = 8
 
         /** The offers a listing's agent received (OfferStatuses.RECEIVED on the server). */
         private val RECEIVED = setOf(
@@ -185,6 +195,38 @@ class SandboxVisitsAndOffers(
             listingId = SandboxListings.LEASE_DRAFT_LISTING,
             createdDaysAgo = 2,
             acceptedDaysAgo = 1,
+        ),
+        acceptedLeaseOffer(
+            id = LEASE_AWAITING_OFFER,
+            sequence = LEASE_AWAITING_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_AWAITING_SEARCH,
+            listingId = SandboxListings.LEASE_AWAITING_LISTING,
+            createdDaysAgo = 4,
+            acceptedDaysAgo = 2,
+        ),
+        acceptedLeaseOffer(
+            id = LEASE_ONE_SIGNED_OFFER,
+            sequence = LEASE_ONE_SIGNED_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_ONE_SIGNED_SEARCH,
+            listingId = SandboxListings.LEASE_ONE_SIGNED_LISTING,
+            createdDaysAgo = 3,
+            acceptedDaysAgo = 2,
+        ),
+        acceptedLeaseOffer(
+            id = LEASE_SIGNED_OFFER,
+            sequence = LEASE_SIGNED_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_SIGNED_SEARCH,
+            listingId = SandboxListings.LEASE_SIGNED_LISTING,
+            createdDaysAgo = 3,
+            acceptedDaysAgo = 1,
+        ),
+        acceptedLeaseOffer(
+            id = LEASE_EXPIRED_OFFER,
+            sequence = LEASE_EXPIRED_OFFER_SEQUENCE,
+            searchMandateId = SandboxMandates.LEASE_EXPIRED_SEARCH,
+            listingId = SandboxListings.LEASE_EXPIRED_LISTING,
+            createdDaysAgo = 5,
+            acceptedDaysAgo = 3,
         ),
     )
 

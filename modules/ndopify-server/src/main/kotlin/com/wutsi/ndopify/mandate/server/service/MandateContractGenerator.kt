@@ -48,32 +48,9 @@ class MandateContractGenerator(
             PropertyCategory.COMMERCIAL to "Commercial",
         )
 
-        // Same labels as Partner Central's MandateLabels
-        private val PROPERTY_TYPES = mapOf(
-            PropertyType.ROOM to "Chambre",
-            PropertyType.STUDIO to "Studio",
-            PropertyType.APARTMENT to "Appartement",
-            PropertyType.HOUSE to "Maison",
-            PropertyType.VILLA to "Villa",
-            PropertyType.DUPLEX to "Duplex",
-            PropertyType.RETAIL to "Boutique, local commercial",
-            PropertyType.OFFICE to "Bureau",
-            PropertyType.INDUSTRIAL to "Entrepôt, local industriel",
-            PropertyType.BUILDING to "Immeuble",
-            PropertyType.LAND to "Terrain",
-        )
-
         private val FURNITURES = mapOf(
             FurnitureType.FULLY_FURNISHED to "Oui",
             FurnitureType.UNFURNISHED to "Non",
-        )
-
-        private val ROOMS = mapOf(
-            "1" to "1 chambre",
-            "2" to "2 chambres",
-            "3" to "3 chambres",
-            "4" to "4 chambres",
-            "5+" to "5 chambres et +",
         )
 
         private val PARKINGS = mapOf(
@@ -122,29 +99,29 @@ class MandateContractGenerator(
         // utilities (AC 9): neither wizard asks them, and a legacy row's — or an interest-seeded search's — stored
         // values must not be printed either
         val soldBuilding = mandate.listingType == ListingType.SALE && mandate.propertyType == PropertyType.BUILDING
-        val rooms = mandate.rooms?.let { ROOMS[it] ?: it.ifBlank { null } }.takeUnless { soldBuilding }
+        val rooms = MandateContractLabels.rooms(mandate.rooms).takeUnless { soldBuilding }
         val parkings = mandate.parkings?.let { PARKINGS[it] ?: it.ifBlank { null } }.takeUnless { soldBuilding }
-        val water = amenities(
-            mandate.waterMeter to "Compteur d'eau",
-            mandate.dedicatedWaterMeter to "Compteur d'eau individuel",
-            mandate.waterTank to "Citerne",
-            mandate.waterWell to "Forage",
+        val water = MandateContractLabels.amenities(
+            mandate.waterMeter to MandateContractLabels.WATER_METER,
+            mandate.dedicatedWaterMeter to MandateContractLabels.DEDICATED_WATER_METER,
+            mandate.waterTank to MandateContractLabels.WATER_TANK,
+            mandate.waterWell to MandateContractLabels.WATER_WELL,
         ).takeUnless { soldBuilding }
-        val electricity = amenities(
-            mandate.electricityMeter to "Compteur électrique",
-            mandate.dedicatedElectricityMeter to "Compteur électrique individuel",
-            mandate.generatorSet to "Groupe électrogène",
-            mandate.solarPanel to "Panneaux solaires",
+        val electricity = MandateContractLabels.amenities(
+            mandate.electricityMeter to MandateContractLabels.ELECTRICITY_METER,
+            mandate.dedicatedElectricityMeter to MandateContractLabels.DEDICATED_ELECTRICITY_METER,
+            mandate.generatorSet to MandateContractLabels.GENERATOR_SET,
+            mandate.solarPanel to MandateContractLabels.SOLAR_PANEL,
         ).takeUnless { soldBuilding }
-        val roadAccess = amenities(
-            mandate.roadPaved to "Route bitumée",
-            mandate.trackAccessibleByCar to "Piste accessible en voiture",
-            mandate.trackInaccessibleByCar to "Piste accessible à pied seulement",
+        val roadAccess = MandateContractLabels.amenities(
+            mandate.roadPaved to MandateContractLabels.ROAD_PAVED,
+            mandate.trackAccessibleByCar to MandateContractLabels.TRACK_BY_CAR,
+            mandate.trackInaccessibleByCar to MandateContractLabels.TRACK_ON_FOOT,
         ).takeUnless { soldBuilding }
-        val security = amenities(
-            mandate.securedFenced to "Clôturé et sécurisé",
-            mandate.securityGuard to "Gardien",
-            mandate.videoSurveillance to "Vidéosurveillance",
+        val security = MandateContractLabels.amenities(
+            mandate.securedFenced to MandateContractLabels.SECURED_FENCED,
+            mandate.securityGuard to MandateContractLabels.SECURITY_GUARD,
+            mandate.videoSurveillance to MandateContractLabels.VIDEO_SURVEILLANCE,
         ).takeUnless { soldBuilding }
         val contactPeriod = mandate.preferredContactPeriod?.let { CONTACT_PERIODS[it] }
         val comments = mandate.comments?.ifBlank { null }
@@ -171,7 +148,7 @@ class MandateContractGenerator(
 
             // Property
             "property_category" to CATEGORIES[mandate.propertyCategory],
-            "property_type" to (PROPERTY_TYPES[mandate.propertyType] ?: "Tout type de bien"),
+            "property_type" to MandateContractLabels.propertyType(mandate.propertyType),
             "furniture" to mandate.furnitureType?.let { FURNITURES[it] },
             "rooms" to rooms,
             "parkings" to parkings,
@@ -205,12 +182,6 @@ class MandateContractGenerator(
             "comments" to comments,
         )
     }
-
-    // "Compteur d'eau, Forage", or null when none is checked (the template leaves the group out)
-    private fun amenities(vararg amenities: Pair<Boolean, String>): String? =
-        amenities.filter { (checked, _) -> checked }
-            .joinToString(", ") { (_, label) -> label }
-            .ifEmpty { null }
 
     private fun neighbourhoods(mandate: MandateEntity): String? =
         mandate.neighborhoodIds

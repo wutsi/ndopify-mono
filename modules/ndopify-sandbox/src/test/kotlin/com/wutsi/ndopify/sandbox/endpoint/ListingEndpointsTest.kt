@@ -112,7 +112,7 @@ class ListingEndpointsTest : SandboxTest() {
         }
 
         val asked = get("/v1/listings?agent-id=1003&status=DRAFT", token, SearchListingResponse::class.java).body!!
-        assertEquals(listOf(5114L, 5113L, 5004L), asked.listings.map { it.id })
+        assertEquals(listOf(5120L, 5119L, 5118L, 5117L, 5114L, 5113L, 5004L), asked.listings.map { it.id })
         assertEquals(
             SearchListingResponse(),
             get("/v1/listings?mandate-id=3002&agent-id=1003", token, SearchListingResponse::class.java).body,

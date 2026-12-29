@@ -26,6 +26,20 @@ class LeaseAgreementRules {
         val PROOF_NUMBER_PATTERN = Regex("^[A-Za-z0-9-]+$")
     }
 
+    /**
+     * The first required field missing from [agreement], in the fixed send order: `leaseStartDate`, `ownerIdType`,
+     * `ownerIdNumber`, `renterIdType`, `renterIdNumber`; null when all are present. A blank proof number counts as
+     * missing; never returns a value.
+     */
+    fun firstMissing(agreement: LeaseAgreement): String? {
+        if (agreement.leaseStartDate == null) return "leaseStartDate"
+        if (agreement.ownerIdType == null || agreement.ownerIdType == ProofOfIdentityType.UNKNOWN) return "ownerIdType"
+        if (agreement.ownerIdNumber.isNullOrBlank()) return "ownerIdNumber"
+        if (agreement.renterIdType == null || agreement.renterIdType == ProofOfIdentityType.UNKNOWN) return "renterIdType"
+        if (agreement.renterIdNumber.isNullOrBlank()) return "renterIdNumber"
+        return null
+    }
+
     fun normalize(agreement: LeaseAgreement): LeaseAgreement {
         val normalized = agreement.copy(
             ownerIdNumber = normalizeText(agreement.ownerIdNumber),

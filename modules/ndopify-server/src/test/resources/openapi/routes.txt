@@ -83,6 +83,7 @@ POST /v1/kyc/cases/{id}/images/upload
 POST /v1/kyc/cases/{id}/submit
 POST /v1/kyc/cases/{id}/verify
 POST /v1/lease-agreements/{id}
+POST /v1/lease-agreements/{id}/send
 POST /v1/listings
 POST /v1/listings/{id}
 POST /v1/listings/{id}/images/attach

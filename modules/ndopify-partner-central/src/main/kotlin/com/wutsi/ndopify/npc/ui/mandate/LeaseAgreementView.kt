@@ -8,6 +8,9 @@ data class LeaseTagView(val label: String, val style: String = "")
 /** One option of the form's selects: the enum's name posted and its French label. */
 data class LeaseOptionView(val value: String, val label: String)
 
+/** One outcome flash of the Lease agreement page: its key, its French wording and its alert tone. */
+data class LeaseFlashView(val outcome: String, val text: String, val style: String)
+
 /**
  * The read-only facts the form's *Le bien et les parties* shows: the Property's rows (*Bien*, *Localisation*,
  * *Équipements*) and the Owner's and Renter's names, each omitted when unknown.
@@ -33,7 +36,7 @@ data class LeaseAgentView(
     val email: String? = null,
 )
 
-/** One signing party of the draft agreement: its name, *Non envoyé* tag, phone and proof of identity when entered. */
+/** One signing party of the agreement: its name, its signature tag, phone and proof of identity when entered. */
 data class LeasePartyRowView(
     val name: String,
     val tag: LeaseTagView,
@@ -43,17 +46,20 @@ data class LeasePartyRowView(
     val proofNumber: String? = null,
 )
 
-/** The mandate page's *Contrat de bail* section; [id] and the draft fields are null in the empty state. */
+/** The mandate page's *Contrat de bail* section; the contract fields are null in the empty state. */
 data class LeaseSectionView(
     val id: String?,
     val createUrl: String,
     val openUrl: String?,
+    val canCreate: Boolean,
     val tag: LeaseTagView?,
     val number: String?,
     val ownerName: String,
     val ownerTag: LeaseTagView?,
     val renterName: String,
     val renterTag: LeaseTagView?,
+    val signedAt: String? = null,
+    val validUntil: String? = null,
 )
 
 /**
@@ -78,19 +84,33 @@ data class LeaseAgreementFormView(
     val edit: Boolean,
 )
 
-/** The draft Lease agreement page: its number, Offer, parties, terms and automatic-renewal state. */
+/**
+ * The Lease agreement page: its status and party tags, its state panel (`draft`, `awaiting`, `awaiting-one`,
+ * `signed`, `expired`), the parties, the lease terms, the automatic renewal, the signed section and the outcome
+ * flash. [sendUrl] posts the send or resend; [editable] and [sendable] mark the states where an action is offered.
+ */
 data class LeaseAgreementView(
     val mandateId: Long,
     val leaseId: String,
     val backUrl: String,
     val editUrl: String,
+    val sendUrl: String,
     val tag: LeaseTagView,
     val number: String,
     val offerNumber: String?,
+    val deadline: String?,
     val owner: LeasePartyRowView,
     val renter: LeasePartyRowView,
     val agent: LeaseAgentView,
     val terms: List<ReviewRowView>,
     val renewal: String,
     val renewalStyle: String,
+    val panel: String,
+    val remainingParty: String?,
+    val editable: Boolean,
+    val sendable: Boolean,
+    val signedAt: String?,
+    val validUntil: String?,
+    val signedCopyUrl: String?,
+    val flash: LeaseFlashView?,
 )

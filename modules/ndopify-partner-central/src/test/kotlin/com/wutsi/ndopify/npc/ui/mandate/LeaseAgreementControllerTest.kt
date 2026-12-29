@@ -6,15 +6,22 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractParty
+import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.CreateLeaseAgreementRequest
+import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
 import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import com.wutsi.ndopify.contract.dto.UpdateLeaseAgreementRequest
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.error.dto.Parameter
 import com.wutsi.ndopify.npc.client.ndopify.NdLeaseAgreementClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -29,6 +36,7 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.anyLong
 import org.springframework.http.HttpStatus
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MvcResult
@@ -92,6 +100,42 @@ class LeaseAgreementControllerTest {
         HttpClientErrorException(status).apply {
             setBodyConvertFunction { ErrorResponse(Error(code = code ?: "")) }
         }
+
+    private fun invalidParameter(name: String) =
+        HttpClientErrorException(HttpStatus.BAD_REQUEST).apply {
+            setBodyConvertFunction {
+                ErrorResponse(Error(code = ErrorCode.HTTP_INVALID_PARAMETER, parameter = Parameter(name = name)))
+            }
+        }
+
+    private fun contractOf(
+        status: ContractStatus,
+        ownerSigned: Boolean = false,
+        leaseAgreement: LeaseAgreement? = CONTRACT.leaseAgreement,
+    ): Contract = CONTRACT.copy(
+        status = status,
+        leaseAgreement = leaseAgreement,
+        parties = listOf(
+            ContractParty(
+                id = "cp-owner",
+                role = ContractPartyRole.OWNER,
+                signatureRequired = true,
+                signed = ownerSigned,
+            ),
+            ContractParty(
+                id = "cp-renter",
+                role = ContractPartyRole.RENTER,
+                signatureRequired = true,
+                signed = false,
+            ),
+            ContractParty(
+                id = "cp-agent",
+                role = ContractPartyRole.AGENT,
+                signatureRequired = false,
+                signed = false,
+            ),
+        ),
+    )
 
     private fun createForm(vararg extra: Pair<String, String>): MockHttpServletRequestBuilder {
         val builder = post("/mandates/3014/lease-agreement")
@@ -716,5 +760,174 @@ class LeaseAgreementControllerTest {
 
         assertEquals("mandate/lease-agreement", result.modelAndView?.viewName)
         assertEquals("ctr-lease-3014", agreement(result).leaseId)
+    }
+
+    // Send / resend
+
+    @Test
+    fun `AC2 - POST send sends a draft and redirects to the agreement page with the sent flash`() {
+        val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", result.modelAndView?.viewName)
+        assertEquals(true, result.flashMap[LeaseAgreementController.SENT])
+        verify(leaseClient).send("ctr-lease-3014")
+    }
+
+    @Test
+    fun `AC6 - POST send resends an awaiting agreement before the first signature`() {
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.PENDING_SIGNATURE)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+
+        val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", result.modelAndView?.viewName)
+        assertEquals(true, result.flashMap[LeaseAgreementController.RESENT])
+        verify(leaseClient).send("ctr-lease-3014")
+    }
+
+    @Test
+    fun `AC1 - POST send on an incomplete agreement re-reads the form facts and renders every missing field error`() {
+        val incomplete = DRAFT.copy(contract = contractOf(ContractStatus.DRAFT, leaseAgreement = LeaseAgreement()))
+        doReturn(incomplete).whenever(leaseClient).get("ctr-lease-3014")
+
+        val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+        assertEquals("mandate/lease-agreement-form", result.modelAndView?.viewName)
+        val view = view(result)
+        assertEquals("Modifier le contrat de bail", view.title)
+        assertEquals(true, view.edit)
+        assertEquals(
+            linkedMapOf(
+                "leaseStartDate" to LeaseAgreementRules.MISSING_START_DATE,
+                "ownerIdType" to LeaseAgreementRules.MISSING_PROOF_TYPE,
+                "ownerIdNumber" to LeaseAgreementRules.MISSING_PROOF_NUMBER,
+                "renterIdType" to LeaseAgreementRules.MISSING_PROOF_TYPE,
+                "renterIdNumber" to LeaseAgreementRules.MISSING_PROOF_NUMBER,
+            ),
+            view.errors,
+        )
+        assertEquals("RENTER", view.form.taxesBearer)
+        assertNull(view.formError)
+        verify(leaseClient, never()).send(any())
+        verify(leaseClient, times(2)).get("ctr-lease-3014")
+        verify(mandateClient).get(3014)
+    }
+
+    @Test
+    fun `AC1 - a server 400 on send maps its parameter to the field error and sends nothing twice`() {
+        doThrow(invalidParameter("ownerIdNumber")).whenever(leaseClient).send("ctr-lease-3014")
+
+        val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+        assertEquals("mandate/lease-agreement-form", result.modelAndView?.viewName)
+        val view = view(result)
+        assertEquals(mapOf("ownerIdNumber" to LeaseAgreementRules.MISSING_PROOF_NUMBER), view.errors)
+        assertEquals("FICTIF-000001", view.form.ownerIdNumber)
+        assertEquals("Modifier le contrat de bail", view.title)
+        assertNull(view.formError)
+        verify(leaseClient, times(1)).send("ctr-lease-3014")
+        verify(leaseClient, times(2)).get("ctr-lease-3014")
+        verify(mandateClient).get(3014)
+    }
+
+    @Test
+    fun `AC4 - POST send on a locked agreement redirects to its page with the changed flash and never sends`() {
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+
+        val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", result.modelAndView?.viewName)
+        assertEquals(true, result.flashMap[LeaseAgreementController.CHANGED])
+        verify(leaseClient, never()).send(any())
+    }
+
+    @Test
+    fun `POST send refused by the server flashes changed to the mandate page`() {
+        for (status in listOf(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT)) {
+            doThrow(clientError(status)).whenever(leaseClient).send("ctr-lease-3014")
+
+            val result = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+            assertEquals("redirect:/mandates/3014", result.modelAndView?.viewName, status.toString())
+            assertEquals(MandateController.CHANGED, outcome(result), status.toString())
+        }
+    }
+
+    @Test
+    fun `POST send on a server or network failure redirects to the agreement page with the error flash`() {
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(leaseClient).send("ctr-lease-3014")
+
+        val server = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", server.modelAndView?.viewName)
+        assertEquals(true, server.flashMap[LeaseAgreementController.ERROR])
+
+        doThrow(ResourceAccessException("down")).whenever(leaseClient).send("ctr-lease-3014")
+        val down = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", down.modelAndView?.viewName)
+        assertEquals(true, down.flashMap[LeaseAgreementController.ERROR])
+    }
+
+    @Test
+    fun `POST send whose initial read is refused flashes changed and a failure flashes the error`() {
+        doThrow(clientError(HttpStatus.FORBIDDEN)).whenever(leaseClient).get("ctr-lease-3014")
+        val refused = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+        assertEquals("redirect:/mandates/3014", refused.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(refused))
+
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(leaseClient).get("ctr-lease-3014")
+        val server = mvc.perform(post("/mandates/3014/lease-agreement/ctr-lease-3014/send")).andReturn()
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", server.modelAndView?.viewName)
+        assertEquals(true, server.flashMap[LeaseAgreementController.ERROR])
+    }
+
+    @Test
+    fun `AC4 - GET edit of a locked agreement redirects to its agreement page`() {
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.PENDING_SIGNATURE, ownerSigned = true)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+
+        val result = mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014/edit")).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", result.modelAndView?.viewName)
+        verify(mandateClient, never()).get(anyLong())
+    }
+
+    @Test
+    fun `AC6 - POST update on an awaiting agreement with no signature saves and redirects with updated`() {
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.PENDING_SIGNATURE)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+
+        val result = mvc.perform(editForm()).andReturn()
+
+        assertEquals("redirect:/mandates/3014/lease-agreement/ctr-lease-3014", result.modelAndView?.viewName)
+        assertEquals(true, result.flashMap[LeaseAgreementController.UPDATED])
+        verify(leaseClient).update(any<String>(), any())
+    }
+
+    @Test
+    fun `GET show renders each outcome flash`() {
+        for (key in LeaseAgreementOutcomes.OUTCOMES) {
+            val result = mvc.perform(
+                get("/mandates/3014/lease-agreement/ctr-lease-3014").flashAttr(key, true),
+            ).andReturn()
+
+            val view = agreement(result)
+            assertEquals(key, view.flash?.outcome, key)
+            assertEquals(LeaseAgreementOutcomes.text(key), view.flash?.text, key)
+            assertEquals(LeaseAgreementOutcomes.style(key), view.flash?.style, key)
+        }
+    }
+
+    @Test
+    fun `GET show renders the unavailable state for an unexpected status`() {
+        doReturn(DRAFT.copy(contract = contractOf(ContractStatus.CANCELLED)))
+            .whenever(leaseClient).get("ctr-lease-3014")
+
+        val result = mvc.perform(get("/mandates/3014/lease-agreement/ctr-lease-3014")).andReturn()
+
+        assertEquals(true, model(result)["unavailable"])
+        assertEquals(false, model(result)["denied"])
+        assertNull(model(result)["view"])
     }
 }

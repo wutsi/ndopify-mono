@@ -682,22 +682,28 @@ class ContractServiceTest {
     }
 
     @Test
-    fun `AC4 - a lease agreement without a mandate sends no agent copy`() {
+    fun `AC8 - a lease agreement without a mandate confirms the stop to its signing parties and sends no agent copy`() {
         val contract = signed(validUntil = "2027-03-28T00:00:00Z")
         val customer = ContractPartyEntity(
             id = "cp-1", contract = contract, signatureRequired = true, signed = true,
             legalEmail = "ray.sponsible@gmail.com",
+        )
+        val coSigner = ContractPartyEntity(
+            id = "cp-3", contract = contract, signatureRequired = true, signed = true,
+            legalEmail = "john@example.com",
         )
         val agent = ContractPartyEntity(
             id = "cp-2", contract = contract, role = ContractPartyRole.AGENT,
             signatureRequired = false, legalEmail = "kim.possible@gmail.com",
         )
         doReturn(Optional.of(contract)).whenever(dao).findById("c-1")
-        doReturn(listOf(customer, agent)).whenever(partyDao).findByContract(contract)
+        doReturn(listOf(customer, coSigner, agent)).whenever(partyDao).findByContract(contract)
         doReturn(null).whenever(mandateStatus).mandateId("c-1")
 
-        assertEquals(0, service.sendRenewalStoppedEmails("c-1", "cp-1"))
+        assertEquals(2, service.sendRenewalStoppedEmails("c-1", "cp-1"))
 
+        verify(stopMailet).sendToCustomer(contract, customer)
+        verify(stopMailet).sendToCustomer(contract, coSigner)
         verify(stopMailet, never()).sendToAgent(any(), any(), any(), any())
     }
 

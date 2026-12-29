@@ -34,6 +34,23 @@ class ESignaturePageReadsTest : SandboxTest() {
     }
 
     @Test
+    fun `AC9 - every read of the lease contract pages answers`() {
+        val token = signIn(Personas.CONTRACT_PARTY)
+
+        listOf(
+            "/v1/contracts?contract-party-id=ctr-lease-3017-renter&limit=1&offset=0", // NdContractClient.search
+            "/v1/contracts/ctr-lease-3017", // NdContractClient.get
+            "/v1/contracts?contract-party-id=ctr-lease-3019-renter&limit=1&offset=0", // already signed
+            "/v1/contracts/ctr-lease-3019",
+            "/sandbox/contracts/ctr-lease-3017.html", // ContractContentClient.fetch
+            "/sandbox/contracts/ctr-lease-3018.html",
+            "/sandbox/contracts/ctr-lease-3019.html",
+            "/sandbox/contracts/ctr-lease-3020.html",
+            "/sandbox/contracts/ctr-lease-3019-signed.pdf",
+        ).forEach { path -> assertAnswered(path, if (path.startsWith("/sandbox/")) null else token) }
+    }
+
+    @Test
     fun `AC7 - every read of the offer page answers`() {
         val token = signIn(Personas.CONTRACT_PARTY)
 

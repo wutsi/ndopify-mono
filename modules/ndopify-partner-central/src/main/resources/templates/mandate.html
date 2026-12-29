@@ -60,9 +60,9 @@
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
-  "leaseSection" is the *Contrat de bail* section (#934, LeaseSectionView): a rental listing mandate Under offer with
-  its read succeeded; empty without a Lease agreement, its draft's number and *Brouillon* tag with one; null leaves
-  the section out altogether.
+  "leaseSection" is the *Contrat de bail* section (#934/#935, LeaseSectionView): a rental listing mandate Under offer
+  with its read succeeded; empty without a Lease agreement, or its number, status tag, the Owner's and Renter's
+  signature tags and the signed dates with one; null leaves the section out altogether.
   "searchStats" is a signed APPROVED search's one-line activity under the steps (#632, SearchStatsView: its pool, the
   client's interest, its visits and its offers, a stayed match and its ended offer included), from the mandate stats
   read model like the home card; null for any other mandate, when the stats can't be read or when all counts are zero.
@@ -242,10 +242,12 @@
                 </section>
 
                 <!--/*
-                    #934: the *Contrat de bail* section of a rental listing mandate Under offer, when its read
-                    succeeded (`leaseSection`, LeaseAgreementViews.section): the empty state offers Créer le contrat
-                    de bail, the draft state shows its Brouillon tag, its number alone, the Owner and Renter tagged
-                    Non envoyé, and Ouvrir le contrat de bail. Absent for any other mandate and on a failed read.
+                    #934/#935: the *Contrat de bail* section of a rental listing mandate Under offer, when its read
+                    succeeded (`leaseSection`, LeaseAgreementViews.section): the empty state (and an expired agreement)
+                    offers Créer le contrat de bail, the agreement shows its status tag, its number alone, the Owner
+                    and Renter tagged by their signature state, and Ouvrir le contrat de bail; a signed agreement adds
+                    Signé le and Valable jusqu'au. No cancellation action here (#936). Absent for any other mandate
+                    and on a failed read.
                 */-->
                 <section class="section" aria-labelledby="lease-title" th:if="${leaseSection != null}"
                          th:with="lease=${leaseSection}" data-lease-section>
@@ -257,7 +259,7 @@
                                   th:text="${lease.tag.label}" data-lease-tag>Brouillon</span>
                         </div>
                         <div class="lease-head__actions">
-                            <a class="btn btn--secondary btn--compact" th:if="${lease.id == null}"
+                            <a class="btn btn--secondary btn--compact" th:if="${lease.canCreate}"
                                th:href="@{${lease.createUrl}}" data-lease-create>Créer le contrat de bail</a>
                             <a class="btn btn--secondary btn--compact" th:if="${lease.id != null}"
                                th:href="@{${lease.openUrl}}" data-lease-open>Ouvrir le contrat de bail</a>
@@ -287,6 +289,14 @@
                                         th:classappend="${lease.renterTag.style != '' ? 'status-tag--' + lease.renterTag.style : null}"
                                         th:text="${lease.renterTag.label}">Non envoyé</span></span>
                             </dd>
+                        </div>
+                        <div class="review__item" th:if="${lease.signedAt != null}" data-lease-signed-only>
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" th:text="${lease.signedAt}">24 décembre 2026</dd>
+                        </div>
+                        <div class="review__item" th:if="${lease.validUntil != null}" data-lease-signed-only>
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" th:text="${lease.validUntil}">31 décembre 2027</dd>
                         </div>
                     </dl>
                 </section>

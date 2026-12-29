@@ -3,6 +3,7 @@ package com.wutsi.ndopify.sandbox.world
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.ContractType
+import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
@@ -414,5 +415,120 @@ class SandboxMandatesTest {
             assertEquals(renewed.validUntil, renewal.validUntil, start)
             assertTrue(renewed.validUntil!!.after(Date.from(world.startedAt)), start)
         }
+    }
+
+    @Test
+    fun `AC9 - the four lease states are under offer with their signed mandate contracts and lease agreements`() {
+        val year = world.startedAt.atZone(java.time.ZoneId.of("Africa/Douala")).year
+        val expected = listOf(
+            Triple(SandboxMandates.LEASE_AWAITING_MANDATE, ContractStatus.PENDING_SIGNATURE, 2),
+            Triple(SandboxMandates.LEASE_ONE_SIGNED_MANDATE, ContractStatus.PENDING_SIGNATURE, 3),
+            Triple(SandboxMandates.LEASE_SIGNED_MANDATE, ContractStatus.SIGNED, 4),
+            Triple(SandboxMandates.LEASE_EXPIRED_MANDATE, ContractStatus.EXPIRED, 5),
+        )
+        expected.forEachIndexed { index, (mandateId, status, sequence) ->
+            val mandate = mandates.mandates.single { it.id == mandateId }
+            assertEquals(MandateStatus.UNDER_OFFER, mandate.status)
+            assertEquals(MandateType.LISTING, mandate.mandateType)
+            assertEquals(ListingType.RENTAL, mandate.listingType)
+            assertEquals(SandboxMandates.LANDLORD_CUSTOMER, mandate.customerId)
+            assertEquals(Personas.BUSY_AGENT_ID, mandate.agentId)
+            assertEquals("ctr-${3017 + index}", mandate.contractId)
+            assertEquals(
+                AssignmentStatus.ACCEPTED,
+                mandates.assignments.single { it.id == 4017L + index }.status,
+            )
+            val mandateContract = mandates.contracts.single { it.id == "ctr-${3017 + index}" }
+            assertEquals(ContractStatus.SIGNED, mandateContract.status)
+            assertNotNull(mandateContract.signedAt)
+
+            val contract = mandates.contracts.single { it.id == "ctr-lease-${3017 + index}" }
+            assertEquals(ContractType.LEASE_AGREEMENT, contract.type)
+            assertEquals(status, contract.status)
+            assertEquals("BAIL-$year-00000$sequence", contract.number)
+            assertEquals(mandateId, contract.mandateId)
+            assertEquals(9005L + index, contract.offerId)
+            assertEquals(12, contract.durationMonths)
+            assertEquals(
+                "http://127.0.0.1:8090/sandbox/contracts/ctr-lease-${3017 + index}.html",
+                contract.contentUrl,
+            )
+            val parties = contract.parties.associateBy { it.role }
+            assertEquals(setOf(ContractPartyRole.OWNER, ContractPartyRole.RENTER, ContractPartyRole.AGENT), parties.keys)
+            assertEquals("ctr-lease-${3017 + index}-owner", parties.getValue(ContractPartyRole.OWNER).id)
+            assertEquals(2004L, parties.getValue(ContractPartyRole.OWNER).partyId)
+            assertTrue(parties.getValue(ContractPartyRole.OWNER).legalName.endsWith("(démo)"))
+            assertEquals("ctr-lease-${3017 + index}-renter", parties.getValue(ContractPartyRole.RENTER).id)
+            assertEquals(2003L, parties.getValue(ContractPartyRole.RENTER).partyId)
+            assertEquals("ctr-lease-${3017 + index}-agent", parties.getValue(ContractPartyRole.AGENT).id)
+            assertFalse(parties.getValue(ContractPartyRole.AGENT).signatureRequired)
+            val agreement = contract.leaseAgreement!!
+            assertEquals(
+                world.startedAt.atZone(java.time.ZoneId.of("Africa/Douala")).toLocalDate().plusDays(SandboxMandates.LEASE_START_DAYS),
+                agreement.leaseStartDate,
+            )
+            assertTrue(agreement.ownerIdNumber!!.startsWith("FICTIF-"))
+            assertTrue(agreement.renterIdNumber!!.startsWith("FICTIF-"))
+            assertEquals("Habitation principale", agreement.permittedUse)
+            assertTrue(agreement.restrictions!!.contains("activité professionnelle"))
+            assertEquals(LeaseChargeBearer.RENTER, agreement.taxesBearer)
+            assertEquals(LeaseChargeBearer.OWNER, agreement.structureBearer)
+            assertNotNull(agreement.specialConditions)
+        }
+
+        val awaiting = mandates.contracts.single { it.id == "ctr-lease-3017" }
+        assertFalse(awaiting.autoRenewal)
+        assertTrue(awaiting.parties.none { it.signed })
+        assertTrue(awaiting.signatureDeadline!!.toInstant().isAfter(world.startedAt))
+
+        val oneSigned = mandates.contracts.single { it.id == "ctr-lease-3018" }
+        assertTrue(oneSigned.autoRenewal)
+        assertTrue(oneSigned.parties.single { it.role == ContractPartyRole.OWNER }.signed)
+        assertFalse(oneSigned.parties.single { it.role == ContractPartyRole.RENTER }.signed)
+        assertTrue(oneSigned.parties.single { it.role == ContractPartyRole.RENTER }.signedAt == null)
+
+        val signed = mandates.contracts.single { it.id == "ctr-lease-3019" }
+        assertTrue(signed.autoRenewal)
+        assertTrue(signed.parties.filter { it.signatureRequired }.all { it.signed })
+        assertEquals(world.daysAgo(3), signed.signedAt)
+        assertEquals(world.daysAgo(3), signed.validFrom)
+        assertTrue(signed.validUntil!!.toInstant().isAfter(world.startedAt))
+        assertEquals(
+            "http://127.0.0.1:8090/sandbox/contracts/ctr-lease-3019-signed.pdf",
+            signed.signedContentUrl,
+        )
+
+        val expired = mandates.contracts.single { it.id == "ctr-lease-3020" }
+        assertFalse(expired.autoRenewal)
+        assertTrue(expired.parties.none { it.signed })
+        assertTrue(expired.signatureDeadline!!.toInstant().isBefore(world.startedAt))
+    }
+
+    @Test
+    fun `AC9 - the lease contract texts and signed copy are synthetic and hashed from their bytes`() {
+        val files = mapOf(
+            "ctr-lease-3017" to "ctr-lease-3017.html",
+            "ctr-lease-3018" to "ctr-lease-3018.html",
+            "ctr-lease-3020" to "ctr-lease-3020.html",
+        )
+        files.forEach { (contractId, name) ->
+            val contract = mandates.contracts.single { it.id == contractId }
+            val bytes = ClassPathResource("static/sandbox/contracts/$name").contentAsByteArray
+            assertEquals(
+                HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)),
+                mandates.contentHash(contract),
+                contractId,
+            )
+            val html = String(bytes, Charsets.UTF_8)
+            assertFalse(html.contains("<script", ignoreCase = true), name)
+            assertTrue(html.contains("Contrat de bail"), name)
+            assertTrue(html.contains("Nadine Bailleur (démo)"), name)
+            assertTrue(html.contains("Marc Locataire (démo)"), name)
+            assertTrue(html.contains("FICTIF-"), name)
+        }
+        val signed = mandates.contracts.single { it.id == "ctr-lease-3019" }
+        assertNull(mandates.contentHash(signed))
+        val pdf = ClassPathResource("static/sandbox/contracts/ctr-lease-3019-signed.pdf").contentAsByteArray
+        assertEquals("%PDF", String(pdf.copyOfRange(0, 4), Charsets.US_ASCII))
     }
 }

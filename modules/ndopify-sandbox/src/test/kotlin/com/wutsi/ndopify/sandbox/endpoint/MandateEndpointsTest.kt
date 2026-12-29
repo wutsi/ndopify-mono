@@ -45,7 +45,7 @@ class MandateEndpointsTest : SandboxTest() {
         val mandates = get(active(1003), token, SearchMandateResponse::class.java).body!!.mandates
 
         assertEquals(
-            listOf(3008L, 3009L, 3005L, 3014L, 3013L, 3010L, 3003L, 3002L, 3004L, 3012L, 3006L, 3007L),
+            listOf(3008L, 3009L, 3005L, 3014L, 3019L, 3013L, 3018L, 3010L, 3017L, 3003L, 3020L, 3002L, 3004L, 3012L, 3006L, 3007L),
             mandates.map { it.id },
         )
         assertEquals(
@@ -62,6 +62,10 @@ class MandateEndpointsTest : SandboxTest() {
                 3012L to MandateStatus.APPROVED,
                 3013L to MandateStatus.UNDER_OFFER,
                 3014L to MandateStatus.UNDER_OFFER,
+                3017L to MandateStatus.UNDER_OFFER,
+                3018L to MandateStatus.UNDER_OFFER,
+                3019L to MandateStatus.UNDER_OFFER,
+                3020L to MandateStatus.UNDER_OFFER,
             ),
             mandates.associate { it.id to it.status },
         )
@@ -159,7 +163,7 @@ class MandateEndpointsTest : SandboxTest() {
         assertEquals(403, response.statusCode.value())
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body!!.error.code)
         val ids = get(active(1004), token, SearchMandateResponse::class.java).body!!.mandates.map { it.id }
-        assertEquals((3002L..3010L).toSet() + 3012L + 3013L + 3014L, ids.toSet())
+        assertEquals((3002L..3010L).toSet() + 3012L + 3013L + 3014L + 3017L + 3018L + 3019L + 3020L, ids.toSet())
     }
 
     @Test

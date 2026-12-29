@@ -61,6 +61,12 @@ import java.time.Duration
 import java.time.ZoneId
 import java.util.Date
 
+/** The stored Lease agreement contract text's URL and the SHA-256 of its bytes ([ContractHasher.contentHash]). */
+data class LeaseAgreementContent(
+    val url: String,
+    val hash: String,
+)
+
 @Service
 class ContractService(
     private val dao: ContractRepository,
@@ -278,11 +284,15 @@ class ContractService(
     }
 
     /**
-     * Replaces the editable fields of a draft Lease agreement under its Contract lock.
+     * Replaces the editable fields of a Lease agreement under its Contract lock: a draft, or an agreement awaiting
+     * signature with no party signed yet. [content], when given, replaces the stored contract text in the same
+     * transaction; the status, number and dates stay unchanged.
      *
-     * Errors, in order: 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND] (unknown, or not a Lease agreement), 409
-     * [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE] (not a draft), 409 [ErrorCode.CONTRACT_VERSION_CONFLICT] (a stale
-     * [version]), 400 [ErrorCode.HTTP_INVALID_PARAMETER] on each invalid field. Nothing is written on a refusal.
+     * Errors, in order: 404 [ErrorCode.LEASE_AGREEMENT_NOT_FOUND] (unknown, or not a Lease agreement), closed
+     * [ErrorCode.CONTRACT_CANCELLED] / [ErrorCode.CONTRACT_EXPIRED] / [ErrorCode.CONTRACT_ALREADY_SIGNED], 409
+     * [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE] (awaiting signature with a signing party signed), 409
+     * [ErrorCode.CONTRACT_VERSION_CONFLICT] (a stale [version]), 400 [ErrorCode.HTTP_INVALID_PARAMETER] on each
+     * invalid field. Nothing is written on a refusal.
      */
     @Transactional
     fun updateLeaseAgreement(
@@ -290,14 +300,13 @@ class ContractService(
         version: Long,
         agreement: LeaseAgreement,
         autoRenewal: Boolean,
+        content: LeaseAgreementContent? = null,
     ): ContractEntity {
         val contract = dao.findByIdForUpdate(contractId) ?: throw leaseNotFound()
         if (contract.type != ContractType.LEASE_AGREEMENT) {
             throw leaseNotFound()
         }
-        if (contract.status != ContractStatus.DRAFT) {
-            throw ConflictException(error = Error(code = ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE))
-        }
+        ensureLeaseEditable(contract)
         if (version != (contract.version ?: 0)) {
             throw ConflictException(error = Error(code = ErrorCode.CONTRACT_VERSION_CONFLICT))
         }
@@ -320,12 +329,36 @@ class ContractService(
                 specialConditions = normalized.specialConditions,
             )
         )
+        val contentChanged = content != null &&
+            (content.url != contract.contentUrl || content.hash != contract.contentHash)
+        val renewalChanged = contract.autoRenewal != autoRenewal
         // Any write bumps the version, even when only the lease row changed: a stale edit is refused, never overwrites
-        if (contract.autoRenewal == autoRenewal) {
+        if (!contentChanged && !renewalChanged) {
             em.lock(contract, LockModeType.PESSIMISTIC_FORCE_INCREMENT)
             return contract
         }
-        return dao.save(contract.copy(autoRenewal = autoRenewal))
+        return dao.save(
+            contract.copy(
+                autoRenewal = autoRenewal,
+                contentUrl = content?.url ?: contract.contentUrl,
+                contentHash = content?.hash ?: contract.contentHash,
+            )
+        )
+    }
+
+    /**
+     * Refuses a Lease agreement that can no longer be edited or sent: a closed one with its contract code
+     * ([ErrorCode.CONTRACT_CANCELLED], [ErrorCode.CONTRACT_EXPIRED], [ErrorCode.CONTRACT_ALREADY_SIGNED]), and an
+     * awaiting one with any signing party signed with [ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE]. A draft or an
+     * awaiting agreement with no signature yet is editable.
+     */
+    fun ensureLeaseEditable(contract: ContractEntity) {
+        ensureNotClosed(contract)
+        if (contract.status == ContractStatus.PENDING_SIGNATURE &&
+            partyDao.findByContract(contract).any { party -> party.signatureRequired && party.signed }
+        ) {
+            throw ConflictException(error = Error(code = ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE))
+        }
     }
 
     fun findLeaseAgreement(contractId: String): LeaseAgreementEntity? = leaseDao.findByContractId(contractId)
@@ -497,6 +530,9 @@ class ContractService(
     fun sign(id: String, request: SignContractRequest): ContractEntity {
         validate(request)
         val contract = findByIdForUpdate(id)
+        if (contract.status == ContractStatus.EXPIRED) {
+            throw ConflictException(error = Error(code = ErrorCode.CONTRACT_EXPIRED))
+        }
         if (contract.status != ContractStatus.PENDING_SIGNATURE) {
             throw ConflictException(error = Error(code = ErrorCode.CONTRACT_NOT_PENDING))
         }
@@ -744,9 +780,24 @@ class ContractService(
         }
 
         val stoppingParty = parties.find { party -> party.id == stoppedByContractPartyId } ?: return 0
+        val mandateId = mandateStatus.mandateId(contractId)
+        // A lease agreement has no mandate Agent to tell: its signing parties are confirmed instead (PRD-008 §5.6)
+        if (mandateId == null) {
+            var sent = 0
+            parties.filter { party -> party.signatureRequired && party.signed }
+                .distinctBy { party -> party.legalEmail.lowercase() }
+                .forEach { party ->
+                    try {
+                        stopMailet.sendToCustomer(contract, party)
+                        sent++
+                    } catch (ex: Exception) {
+                        LOGGER.warn("Contract#$contractId - Unable to send the stop e-mail to party#${party.id}", ex)
+                    }
+                }
+            return sent
+        }
         val agentParty = parties.find { party -> party.role == ContractPartyRole.AGENT && !party.signatureRequired }
             ?: return 0
-        val mandateId = mandateStatus.mandateId(contractId) ?: return 0 // A lease agreement has no agent to tell
         return try {
             stopMailet.sendToAgent(contract, agentParty, stoppingParty, mandateId)
             1

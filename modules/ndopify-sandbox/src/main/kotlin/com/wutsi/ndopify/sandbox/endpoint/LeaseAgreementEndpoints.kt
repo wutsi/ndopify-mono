@@ -1,9 +1,12 @@
 package com.wutsi.ndopify.sandbox.endpoint
 
+import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.CreateLeaseAgreementRequest
 import com.wutsi.ndopify.contract.dto.CreateLeaseAgreementResponse
 import com.wutsi.ndopify.contract.dto.GetLeaseAgreementResponse
+import com.wutsi.ndopify.contract.dto.LeaseAgreement
+import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import com.wutsi.ndopify.contract.dto.UpdateLeaseAgreementRequest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -29,9 +32,14 @@ import org.springframework.web.bind.annotation.RestController
  *   agreement ([SandboxLeaseAgreements.LEASE_EMPTY_MANDATE]);
  * - creation answers the fixture draft and changes nothing; a second creation on an Offer that already has an active
  *   Lease agreement is `409 LEASE_AGREEMENT_ALREADY_EXISTS`;
- * - the draft update answers the server's checks and changes nothing; an unknown lease id is `404
- *   LEASE_AGREEMENT_NOT_FOUND`, a non-draft `409 LEASE_AGREEMENT_NOT_EDITABLE`, a stale version `409
- *   CONTRACT_VERSION_CONFLICT`.
+ * - the send and resend (`POST /v1/lease-agreements/{id}/send`) answer the server's checks and change nothing: an
+ *   unknown lease id is `404 LEASE_AGREEMENT_NOT_FOUND`, a closed agreement its `409 CONTRACT_CANCELLED` /
+ *   `CONTRACT_EXPIRED` / `CONTRACT_ALREADY_SIGNED`, an awaiting one with a signature `409
+ *   LEASE_AGREEMENT_NOT_EDITABLE`, an incomplete one `400 HTTP_INVALID_PARAMETER` naming its first missing required
+ *   field in the send order;
+ * - the update answers the server's checks and changes nothing: a draft or an awaiting agreement with no signature is
+ *   editable, a closed one its contract code, an awaiting one with a signature `409 LEASE_AGREEMENT_NOT_EDITABLE`, a
+ *   stale version `409 CONTRACT_VERSION_CONFLICT`.
  * An anonymous call is `401 AUTH_UNAUTHORIZED` through [com.wutsi.ndopify.sandbox.security.SandboxAuthenticationFilter].
  */
 @RestController
@@ -76,18 +84,57 @@ class LeaseAgreementEndpoints(
         return CreateLeaseAgreementResponse(leaseAgreementId = SandboxLeaseAgreements.LEASE_CONTRACT)
     }
 
+    @PostMapping("/lease-agreements/{id}/send")
+    fun send(@PathVariable id: String) {
+        val contract = leaseContractForAgent(id)
+        ensureEditable(contract)
+        ensureComplete(contract.leaseAgreement)
+    }
+
     @PostMapping("/lease-agreements/{id}")
     fun update(
         @PathVariable id: String,
         @RequestBody request: UpdateLeaseAgreementRequest,
     ) {
+        val contract = leaseContractForAgent(id)
+        ensureEditable(contract)
+        if (request.version != contract.version) throw ConflictException(ErrorCode.CONTRACT_VERSION_CONFLICT)
+    }
+
+    private fun leaseContractForAgent(id: String): Contract {
         val contract = leases.contract(id) ?: throw NotFoundException(ErrorCode.LEASE_AGREEMENT_NOT_FOUND)
         val mandate = mandateOf(contract.mandateId)
         if (access.agentIdOrNull() != mandate.agentId) throw AccessDeniedException(ErrorCode.MANDATE_ACCESS_DENIED)
         val offer = eligibleOffer(mandate)
         if (offer.id != contract.offerId) throw ConflictException(ErrorCode.MANDATE_NOT_UNDER_OFFER)
-        if (contract.status != ContractStatus.DRAFT) throw ConflictException(ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE)
-        if (request.version != contract.version) throw ConflictException(ErrorCode.CONTRACT_VERSION_CONFLICT)
+        return contract
+    }
+
+    private fun ensureEditable(contract: Contract) {
+        when (contract.status) {
+            ContractStatus.EXPIRED -> throw ConflictException(ErrorCode.CONTRACT_EXPIRED)
+            ContractStatus.CANCELLED -> throw ConflictException(ErrorCode.CONTRACT_CANCELLED)
+            ContractStatus.SIGNED -> throw ConflictException(ErrorCode.CONTRACT_ALREADY_SIGNED)
+            ContractStatus.DRAFT -> {}
+            ContractStatus.PENDING_SIGNATURE ->
+                if (contract.parties.any { party -> party.signatureRequired && party.signed }) {
+                    throw ConflictException(ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE)
+                }
+
+            else -> throw ConflictException(ErrorCode.LEASE_AGREEMENT_NOT_EDITABLE)
+        }
+    }
+
+    private fun ensureComplete(agreement: LeaseAgreement?) {
+        val missing = when {
+            agreement?.leaseStartDate == null -> "leaseStartDate"
+            agreement.ownerIdType == null || agreement.ownerIdType == ProofOfIdentityType.UNKNOWN -> "ownerIdType"
+            agreement.ownerIdNumber.isNullOrBlank() -> "ownerIdNumber"
+            agreement.renterIdType == null || agreement.renterIdType == ProofOfIdentityType.UNKNOWN -> "renterIdType"
+            agreement.renterIdNumber.isNullOrBlank() -> "renterIdNumber"
+            else -> null
+        }
+        if (missing != null) throw BadRequestException(ErrorCode.HTTP_INVALID_PARAMETER, missing)
     }
 
     private fun ownMandate(id: Long): Mandate {

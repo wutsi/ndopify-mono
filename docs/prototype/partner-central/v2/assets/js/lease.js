@@ -17,13 +17,65 @@
         el.className = "status-tag" + (tone ? " status-tag--" + tone : "");
     }
 
-    // #934: the folded prototype ships only the empty and draft states of the approved PRD-008 prototype; sending,
-    // awaiting, signed, cancelled and expired belong to #935/#936.
-    var DRAFT = { label: "Brouillon", tone: "info", unsent: "Non envoyé" };
+    var STATES = {
+        draft: {
+            label: "Brouillon", tone: "info",
+            owner: ["Non envoyé", ""], renter: ["Non envoyé", ""],
+            unsigned: true
+        },
+        awaiting: {
+            label: "En attente de signature", tone: "info",
+            owner: ["En attente de signature", "info"], renter: ["En attente de signature", "info"],
+            unsigned: true
+        },
+        "awaiting-one": {
+            label: "En attente de signature", tone: "info",
+            owner: ["Signé le 27 décembre 2026", "success"], renter: ["En attente de signature", "info"],
+            unsigned: true, renewal: true
+        },
+        signed: {
+            label: "Signé", tone: "success",
+            owner: ["Signé le 22 décembre 2026", "success"], renter: ["Signé le 24 décembre 2026", "success"],
+            signed: true, renewal: true
+        },
+        expired: {
+            label: "Expiré", tone: "",
+            owner: ["Non signé", ""], renter: ["Non signé", ""]
+        }
+    };
+
+    function stateOf(value) {
+        return STATES[value] ? value : null;
+    }
 
     function initLeaseAgreement() {
         var link = $("[data-lease-agreement]");
         if (!link) return;
+        var requested = params.get("state");
+        if (!stateOf(requested)) requested = "draft";
+        var info = STATES[requested];
+
+        setTag($("[data-lease-tag]"), info.label, info.tone);
+        setTag($("[data-lease-owner-tag]"), info.owner[0], info.owner[1]);
+        setTag($("[data-lease-renter-tag]"), info.renter[0], info.renter[1]);
+        var toolbarEdit = $(".page-toolbar [data-lease-edit]");
+        if (toolbarEdit) toolbarEdit.hidden = !(requested === "draft" || requested === "awaiting");
+
+        $all("[data-agreement-panel]").forEach(function (panel) {
+            panel.hidden = panel.getAttribute("data-agreement-panel") !== requested;
+        });
+        $all("[data-lease-signed]").forEach(function (el) {
+            el.hidden = !info.signed;
+        });
+        var renewal = $("[data-lease-renewal]");
+        if (renewal) setTag(renewal, info.renewal ? "Activé" : "Désactivé", info.renewal ? "success" : "");
+
+
+        var back = $("[data-back-link]");
+        if (back) {
+            back.href = "../mandate.html?id=203&offers=under-offer&lease=" + encodeURIComponent(requested);
+        }
+
         var flash = params.get("flash");
         $all("[data-lease-flash]").forEach(function (el) {
             el.hidden = el.getAttribute("data-lease-flash") !== flash;
@@ -48,18 +100,17 @@
             section.hidden = true;
             return;
         }
-        var draft = params.get("lease") === "draft";
+        var state = stateOf(params.get("lease"));
         section.hidden = false;
         var id = params.get("id") || "203";
         var create = $("[data-lease-create]", section);
         var open = $("[data-lease-open]", section);
         var tag = $("[data-lease-tag]", section);
-        var empty = $("[data-lease-empty]", section);
-        var details = $("[data-lease-details]", section);
-        if (!draft) {
+
+        if (!state) {
             if (tag) tag.hidden = true;
-            empty.hidden = false;
-            details.hidden = true;
+            $("[data-lease-empty]", section).hidden = false;
+            $("[data-lease-details]", section).hidden = true;
             if (create) {
                 create.hidden = false;
                 create.href = "mandate/lease-agreement-form.html?id=" + encodeURIComponent(id);
@@ -67,18 +118,27 @@
             if (open) open.hidden = true;
             return;
         }
+
+        var info = STATES[state];
         if (tag) {
             tag.hidden = false;
-            setTag(tag, DRAFT.label, DRAFT.tone);
+            setTag(tag, info.label, info.tone);
         }
-        setTag($("[data-lease-owner-tag]", section), DRAFT.unsent, "");
-        setTag($("[data-lease-renter-tag]", section), DRAFT.unsent, "");
-        empty.hidden = true;
-        details.hidden = false;
-        if (create) create.hidden = true;
+        setTag($("[data-lease-owner-tag]", section), info.owner[0], info.owner[1]);
+        setTag($("[data-lease-renter-tag]", section), info.renter[0], info.renter[1]);
+        $("[data-lease-empty]", section).hidden = true;
+        $("[data-lease-details]", section).hidden = false;
+        $all("[data-lease-signed-only]", section).forEach(function (el) {
+            el.hidden = !info.signed;
+        });
+        var canCreate = state === "expired";
+        if (create) {
+            create.hidden = !canCreate;
+            create.href = "mandate/lease-agreement-form.html?id=" + encodeURIComponent(id);
+        }
         if (open) {
             open.hidden = false;
-            open.href = "mandate/lease-agreement.html?state=draft";
+            open.href = "mandate/lease-agreement.html?state=" + encodeURIComponent(state);
         }
     }
 
@@ -119,11 +179,14 @@
         view.hidden = false;
         if (busy) busy.hidden = true;
 
-        var edit = requested === "edit" || requested === "invalid";
+        var edit = requested === "edit" || requested === "edit-awaiting" || requested === "invalid";
+        var awaiting = requested === "edit-awaiting";
         if (edit) {
             if (title) title.textContent = "Modifier le contrat de bail";
             if (back) {
-                back.href = "lease-agreement.html?state=draft";
+                back.href = awaiting
+                    ? "lease-agreement.html?state=awaiting"
+                    : "lease-agreement.html?state=draft";
                 back.textContent = "← Contrat de bail";
             }
             document.title = "Modifier le contrat de bail — Ndopify Partner Central";
@@ -197,18 +260,48 @@
             });
         }
 
+        var REQUIRED_ERRORS = {
+            leaseStartDate: "Indiquez la date de début du bail.",
+            ownerIdType: "Choisissez le type de justificatif d'identité.",
+            ownerIdNumber: "Saisissez le numéro du justificatif.",
+            renterIdType: "Choisissez le type de justificatif d'identité.",
+            renterIdNumber: "Saisissez le numéro du justificatif."
+        };
         var INVALID_ERRORS = {
             ownerIdNumber: "Saisissez un numéro valide (lettres, chiffres et tirets).",
             renterIdNumber: "Saisissez un numéro valide (lettres, chiffres et tirets)."
         };
 
-        if (requested === "invalid") {
+        function missingErrors() {
+            var errors = {};
+            ["leaseStartDate", "ownerIdType", "ownerIdNumber", "renterIdType", "renterIdNumber"]
+                .forEach(function (name) {
+                    var input = field(name);
+                    if (!input || !input.value || !input.value.trim()) {
+                        errors[name] = REQUIRED_ERRORS[name];
+                    }
+                });
+            return errors;
+        }
+
+        if (requested === "errors") {
+            setField("ownerIdType", sample.ownerType);
+            setField("ownerIdNumber", sample.ownerNumber);
+            setField("leaseStartDate", "");
+            setField("renterIdType", "");
+            setField("renterIdNumber", "");
+            setField("permittedUse", "");
+            setField("restrictions", "");
+            setField("specialConditions", "");
+            clearErrors();
+            showErrors(missingErrors());
+        } else if (requested === "invalid") {
             fill();
             setField("ownerIdNumber", "FICTIF 000001 !");
             setField("renterIdNumber", "FICTIF-000002 !");
             clearErrors();
             showErrors(INVALID_ERRORS);
-        } else if (edit) {
+        } else if (edit || awaiting) {
             fill();
             clearErrors();
         } else {
@@ -217,9 +310,13 @@
 
         var cancelLink = $("[data-lease-form-cancel]", form);
         if (cancelLink) {
-            cancelLink.href = edit
-                ? "lease-agreement.html?state=draft"
-                : "../mandate.html?id=203&offers=under-offer&lease=empty";
+            if (requested === "edit" || requested === "invalid") {
+                cancelLink.href = "lease-agreement.html?state=draft";
+            } else if (awaiting) {
+                cancelLink.href = "lease-agreement.html?state=awaiting";
+            } else {
+                cancelLink.href = "../mandate.html?id=203&offers=under-offer&lease=empty";
+            }
         }
 
         function validNumber(value) {
@@ -246,7 +343,9 @@
             event.preventDefault();
             if (!validateFormats()) return;
             if (edit) {
-                window.location.href = "lease-agreement.html?state=draft&flash=updated";
+                window.location.href = awaiting
+                    ? "lease-agreement.html?state=awaiting&flash=updated"
+                    : "lease-agreement.html?state=draft&flash=updated";
             } else {
                 window.location.href = "lease-agreement.html?state=draft&flash=saved";
             }

@@ -183,7 +183,10 @@ const ALL_FIXTURES = [
     /* #887: the confirmed visit page whose danger zone opens its cancel confirmation in place. */
     "visit-confirm",
     /* #934: the Lease agreement form (create, edit, error) and the draft agreement page. */
-    "lease-agreement-form-create", "lease-agreement-form-edit", "lease-agreement-form-error", "lease-agreement"
+    "lease-agreement-form-create", "lease-agreement-form-edit", "lease-agreement-form-error", "lease-agreement",
+    /* #935: the edit-awaiting and missing-field forms and the awaiting, one-signed, signed and expired pages. */
+    "lease-agreement-form-edit-awaiting", "lease-agreement-form-send-errors",
+    "lease-agreement-awaiting", "lease-agreement-awaiting-one", "lease-agreement-signed", "lease-agreement-expired"
 ];
 
 for (const name of ALL_FIXTURES) {

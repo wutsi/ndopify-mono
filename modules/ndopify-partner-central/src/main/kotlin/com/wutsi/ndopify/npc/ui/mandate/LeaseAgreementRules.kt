@@ -1,7 +1,9 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.contract.dto.ContractStatus
 import com.wutsi.ndopify.contract.dto.CreateLeaseAgreementRequest
+import com.wutsi.ndopify.contract.dto.LeaseAgreement
 import com.wutsi.ndopify.contract.dto.LeaseChargeBearer
 import com.wutsi.ndopify.contract.dto.ProofOfIdentityType
 import com.wutsi.ndopify.contract.dto.UpdateLeaseAgreementRequest
@@ -23,6 +25,10 @@ object LeaseAgreementRules {
     const val OPTION_ERROR = "Choisissez une option valide."
     const val TEXT_TOO_LONG = "Le texte dépasse 2 000 caractères."
 
+    const val MISSING_START_DATE = "Indiquez la date de début du bail."
+    const val MISSING_PROOF_TYPE = "Choisissez le type de justificatif d'identité."
+    const val MISSING_PROOF_NUMBER = "Saisissez le numéro du justificatif."
+
     private val PROOF_NUMBER_PATTERN = Regex("^[A-Za-z0-9-]+$")
     private val ISO_DATE_PATTERN = Regex("""\d{4}-\d{2}-\d{2}""")
 
@@ -36,6 +42,44 @@ object LeaseAgreementRules {
         "alterationsBearer" to LeaseChargeBearer.RENTER,
         "utilitiesBearer" to LeaseChargeBearer.RENTER,
     )
+
+    /**
+     * The field errors of an incomplete Lease agreement, in the send's fixed order: the start date, the Owner's
+     * proof type and number, the Renter's proof type and number. Empty when every required field is present.
+     */
+    fun missing(lease: LeaseAgreement?): Map<String, String> {
+        val errors = linkedMapOf<String, String>()
+        if (lease?.leaseStartDate == null) errors["leaseStartDate"] = MISSING_START_DATE
+        if (lease?.ownerIdType == null || lease.ownerIdType == ProofOfIdentityType.UNKNOWN) {
+            errors["ownerIdType"] = MISSING_PROOF_TYPE
+        }
+        if (lease?.ownerIdNumber.isNullOrBlank()) errors["ownerIdNumber"] = MISSING_PROOF_NUMBER
+        if (lease?.renterIdType == null || lease.renterIdType == ProofOfIdentityType.UNKNOWN) {
+            errors["renterIdType"] = MISSING_PROOF_TYPE
+        }
+        if (lease?.renterIdNumber.isNullOrBlank()) errors["renterIdNumber"] = MISSING_PROOF_NUMBER
+        return errors
+    }
+
+    /** The missing-field copy of a server parameter, or null when the parameter is not a required lease field. */
+    fun missingError(field: String?): String? = when (field) {
+        "leaseStartDate" -> MISSING_START_DATE
+        "ownerIdType", "renterIdType" -> MISSING_PROOF_TYPE
+        "ownerIdNumber", "renterIdNumber" -> MISSING_PROOF_NUMBER
+        else -> null
+    }
+
+    /**
+     * True while the Agreement can still be edited or sent: a draft, or an awaiting agreement with no signing party
+     * signed yet. False for a signed, expired or cancelled agreement, and for an awaiting one with a signature.
+     */
+    fun editable(contract: Contract?): Boolean = when (contract?.status) {
+        ContractStatus.DRAFT -> true
+        ContractStatus.PENDING_SIGNATURE ->
+            contract.parties.none { party -> party.signatureRequired && party.signed }
+
+        else -> false
+    }
 
     /** The approved allocation of [field] when the Agent leaves its select blank. */
     fun defaultBearer(field: String): LeaseChargeBearer = DEFAULT_BEARERS.getValue(field)

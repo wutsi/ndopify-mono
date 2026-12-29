@@ -2,12 +2,15 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle}, |Créer le contrat de bail d'un mandat de mise en location sous offre : informations du bien, des parties et conditions du bail.|, false)}"></head>
 <!--/*
-    The Lease agreement form (#934), on its own page: its creation (`GET /mandates/{id}/lease-agreement/new`, posting
-    to `POST /mandates/{id}/lease-agreement`) and the edit of a draft (`GET .../{leaseId}/edit`, posting to
-    `POST .../{leaseId}`). Above the form, the server's source facts are read-only: *Le bien et les parties* (the
-    Property, its location, its amenities, the Owner, the Renter and the Agent with the Agent's contact details) and
-    *Conditions de l'offre acceptée*. The form offers only *Annuler* and *Enregistrer*; a draft may stay incomplete
-    (blank start date, proofs of identity and optional texts). No send, resend, signature or cancellation exists here.
+    The Lease agreement form (#934/#935), on its own page: its creation (`GET /mandates/{id}/lease-agreement/new`,
+    posting to `POST /mandates/{id}/lease-agreement`) and the edit of a draft or an awaiting agreement before the
+    first signature (`GET .../{leaseId}/edit`, posting to `POST .../{leaseId}`). Above the form, the server's source
+    facts are read-only: *Le bien et les parties* (the Property, its location, its amenities, the Owner, the Renter
+    and the Agent with the Agent's contact details) and *Conditions de l'offre acceptée*. The form offers only
+    *Annuler* and *Enregistrer*; a draft may stay incomplete (blank start date, proofs of identity and optional
+    texts), while a send of an incomplete agreement re-renders this form with each missing field's error. Saving an
+    awaiting agreement keeps it awaiting (same number and deadline) and regenerates its contract text. No signature or
+    cancellation exists here.
 
     "view" is the LeaseAgreementFormView (null on denied / unknown / unavailable); "pageTitle" is the document title;
     "denied" / "unknown" / "unavailable" mark the error states (the form page shows denied and unavailable for the
