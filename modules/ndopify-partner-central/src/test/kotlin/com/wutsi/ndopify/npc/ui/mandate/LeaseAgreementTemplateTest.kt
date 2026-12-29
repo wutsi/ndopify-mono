@@ -113,6 +113,16 @@ class LeaseAgreementTemplateTest {
 
     private fun text(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')?.replace('\u202f', ' ')
 
+    private val checkIcon = "m6.5 10.5 2.5 2.5 4.5-5"
+    private val warningIcon = "M10 2.5 18.5 17h-17z"
+    private val errorIcon = "m7 7 6 6M13 7l-6 6"
+
+    private fun assertAlertIcon(alert: Element, expectedPath: String) {
+        val icons = alert.select("svg")
+        assertEquals(1, icons.size, alert.outerHtml())
+        assertTrue(icons.single().select("path").any { it.attr("d") == expectedPath }, alert.outerHtml())
+    }
+
     private fun createForm(vararg extra: Pair<String, String>) =
         post("/mandates/3014/lease-agreement").apply {
             mapOf(
@@ -1036,5 +1046,54 @@ class LeaseAgreementTemplateTest {
             assertTrue(flash.hasClass("alert--${LeaseAgreementOutcomes.style(key)}"), key)
             assertEquals(1, page.select("[data-lease-flash]").size)
         }
+    }
+
+    @Test
+    fun `AC1 - the sent success alert shows only the check icon`() {
+        val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").flashAttr(LeaseAgreementOutcomes.SENT, true))
+
+        val flash = page.selectFirst("[data-lease-flash=sent]")!!
+
+        assertAlertIcon(flash, checkIcon)
+    }
+
+    @Test
+    fun `AC2 - every outcome flash on the agreement page shows only its own tone icon`() {
+        for ((key, path) in listOf(
+            LeaseAgreementOutcomes.SAVED to checkIcon,
+            LeaseAgreementOutcomes.UPDATED to checkIcon,
+            LeaseAgreementOutcomes.SENT to checkIcon,
+            LeaseAgreementOutcomes.RESENT to checkIcon,
+            LeaseAgreementOutcomes.CANCELLED to checkIcon,
+            LeaseAgreementOutcomes.CHANGED to warningIcon,
+            LeaseAgreementOutcomes.ERROR to errorIcon,
+        )) {
+            val page = render(get("/mandates/3014/lease-agreement/ctr-lease-3014").flashAttr(key, true))
+
+            assertAlertIcon(page.selectFirst("[data-lease-flash]")!!, path)
+        }
+    }
+
+    @Test
+    fun `AC3 - the form error alert shows only its own tone icon`() {
+        doThrow(
+            HttpClientErrorException(HttpStatus.CONFLICT).apply {
+                setBodyConvertFunction { ErrorResponse(Error(code = ErrorCode.CONTRACT_VERSION_CONFLICT)) }
+            },
+        ).whenever(leaseClient).update(any(), any())
+        doReturn(DRAFT.copy(contract = CONTRACT.copy(version = 5))).whenever(leaseClient).get("ctr-lease-3014")
+
+        val warning = render(editForm()).selectFirst("[data-lease-form-error]")!!
+
+        assertTrue(warning.hasClass("alert--warning"))
+        assertAlertIcon(warning, warningIcon)
+
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(leaseClient).update(any(), any())
+        doReturn(DRAFT).whenever(leaseClient).get("ctr-lease-3014")
+
+        val error = render(editForm()).selectFirst("[data-lease-form-error]")!!
+
+        assertTrue(error.hasClass("alert--error"))
+        assertAlertIcon(error, errorIcon)
     }
 }

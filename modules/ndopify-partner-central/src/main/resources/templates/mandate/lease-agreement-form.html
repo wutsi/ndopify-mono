@@ -67,10 +67,9 @@
             <div th:if="${view != null}" th:with="v=${view}" data-lease-form-view>
                 <div th:if="${v.formError != null}" th:class="|alert alert--${v.formErrorStyle}|" tabindex="-1"
                      th:attr="role=${v.formErrorStyle == 'error'} ? 'alert' : 'status'" data-lease-form-error>
-                    <th:block th:if="${v.formErrorStyle == 'error'}">
-                        <svg th:replace="~{fragments/icon :: close}"></svg>
-                    </th:block>
-                    <svg th:unless="${v.formErrorStyle == 'error'}" th:replace="~{fragments/icon :: warning}"></svg>
+                    <!--/* th:replace (100) runs before th:unless (400) on one <svg>: the warning icon would always render (#956). */-->
+                    <th:block th:if="${v.formErrorStyle == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
+                    <th:block th:unless="${v.formErrorStyle == 'error'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
                     <p th:text="${v.formError}">Ce contrat de bail a été modifié entre-temps. Vos réponses sont
                         conservées : vérifiez-les, puis enregistrez à nouveau.</p>
                 </div>
